@@ -606,6 +606,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       threat_level: Map.get(c.ai.threat_table, target_guid, 0)
     })
 
+    send_to_viewers(c, %BezgelorProtocol.Packets.World.ServerEntityThreatUpdate{unit_id: guid(c), target_id: target_guid})
+
     send_to(target.connection, %ServerEntityAggroSwitch{unit_id: guid(c), target_id: target_guid})
     c = %{c | ai: %{c.ai | target_guid: target_guid}} |> Map.put(:announced_target, target_guid)
 
@@ -907,6 +909,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   defp start_evade(c, position, now) do
     send_to_viewers(c, %ServerEntityTargetUnit{unit_id: guid(c), new_target_id: 0})
+    send_to_viewers(c, %BezgelorProtocol.Packets.World.ServerEntityThreatUpdate{unit_id: guid(c), target_id: 0})
     send_to_viewers(c, %ServerUnitEnteredCombat{unit_id: guid(c), in_combat: false})
     combat_stance(c, false)
 
