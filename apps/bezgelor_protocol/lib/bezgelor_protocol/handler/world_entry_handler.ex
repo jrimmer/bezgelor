@@ -181,6 +181,8 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
     for packet <- BezgelorWorld.Marketplace.login_packets(), do: BezgelorWorld.Marketplace.Notifier.transmit(self(), packet)
     # Login notices (chat lines, a window): a few seconds later, once the client's UI is up.
     if login?, do: BezgelorWorld.Notices.login(account_id, character.id, self())
+    # Its time played this session starts (/played).
+    if login?, do: BezgelorWorld.PlayedTime.start(character.id, character.level)
 
     # 3. The zone instance owns the player's world state from here on. It needs
     # the WorldZone the player is in (path episodes): after a teleport to

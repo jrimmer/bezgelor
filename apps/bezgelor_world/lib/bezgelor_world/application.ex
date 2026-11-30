@@ -80,6 +80,8 @@ defmodule BezgelorWorld.Application do
       BezgelorWorld.Notices,
       # When each character may use /c stuck again (an ETS table that outlives zone changes)
       BezgelorWorld.Stuck.Cooldowns,
+      # Each online character's time played this session (/played)
+      BezgelorWorld.PlayedTime,
       # Group loot that stays tradable to the group for a while (an ETS table that outlives zone changes)
       BezgelorWorld.Trade.GroupWindow,
       # Ends commodity orders and auctions whose time is up (everything it ends is in the database)

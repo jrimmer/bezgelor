@@ -328,6 +328,28 @@ defmodule BezgelorDb.Characters do
     end
   end
 
+  @doc "Add `seconds` of play to a character's total and current-level time played."
+  @spec add_played(integer(), integer()) :: :ok
+  def add_played(character_id, seconds) when is_integer(seconds) and seconds > 0 do
+    Character
+    |> where([c], c.id == ^character_id)
+    |> Repo.update_all(inc: [time_played_total: seconds, time_played_level: seconds])
+
+    :ok
+  end
+
+  def add_played(_character_id, _seconds), do: :ok
+
+  @doc "A character reached a new level: its current-level time played starts again."
+  @spec reset_level_played(integer()) :: :ok
+  def reset_level_played(character_id) do
+    Character
+    |> where([c], c.id == ^character_id)
+    |> Repo.update_all(set: [time_played_level: 0])
+
+    :ok
+  end
+
   @doc """
   Get XP required for a given level.
 

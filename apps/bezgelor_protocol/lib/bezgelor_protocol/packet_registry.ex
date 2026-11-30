@@ -181,6 +181,7 @@ defmodule BezgelorProtocol.PacketRegistry do
       client_player_movement_speed_update: Handler.MovementSpeedUpdateHandler,
       # Sprint and dash (BezgelorWorld.Zone.Mobility)
       client_dash: Handler.DashHandler,
+      client_played_request: Handler.PlayedHandler,
       client_cc_state_knockdown_break: Handler.KnockdownBreakHandler,
       client_set_sprint_state: Handler.SprintStateHandler,
       # Settings/Options
