@@ -821,7 +821,22 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         true -> profile.attacks
       end
 
-    if now >= (Map.get(c, :next_attack_at) || now) and attacks != [] do
+    {c, ability} = ready_ability(c, now)
+
+    cond do
+      now < (Map.get(c, :next_attack_at) || now) ->
+        {c, []}
+
+      ability != nil ->
+        use_ability(c, ability, target_guid, profile, now)
+
+      true ->
+        swing(c, attacks, target_guid, profile, now)
+    end
+  end
+
+  defp swing(c, attacks, target_guid, profile, now) do
+    if attacks != [] do
       swing = Map.get(c, :swing, 0)
       spell4_id = Enum.at(attacks, rem(swing, length(attacks)))
 
@@ -843,6 +858,42 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     else
       {c, []}
     end
+  end
+
+  # The abilities it uses besides its auto-attack (BezgelorData.CreatureAbilities), each on its own
+  # timer: about its usual gap (80-120%) after its last use, the first at a random point of its first
+  # gap so a fight does not open with all of them. Scripted creatures and GM overrides choose their
+  # own attacks.
+  defp ready_ability(c, now) do
+    with false <- Map.has_key?(c, :script_flags) or Map.has_key?(c, :attack_override) or
+                    Map.get(c, :auto_attack, true) != true,
+         [_ | _] = abilities <- BezgelorData.CreatureAbilities.get(c.entity.creature_id) do
+      timers =
+        Map.new(abilities, fn {spell, gap, _self?} ->
+          {spell, Map.get(Map.get(c, :ability_next, %{}), spell) || now + :rand.uniform(gap)}
+        end)
+
+      c = Map.put(c, :ability_next, timers)
+      {c, Enum.find(abilities, fn {spell, _gap, _self?} -> now >= Map.fetch!(timers, spell) end)}
+    else
+      _ -> {c, nil}
+    end
+  end
+
+  defp use_ability(c, {spell4_id, gap, self?}, target_guid, profile, now) do
+    c =
+      case cast_time(spell4_id) do
+        ms when ms > 0 -> Map.put(c, :casting_until, now + ms)
+        _ -> c
+      end
+
+    next = now + round(gap * (0.8 + :rand.uniform() * 0.4))
+
+    {c
+     |> Map.update!(:ability_next, &Map.put(&1, spell4_id, next))
+     |> Map.put(:next_attack_at, now + max(profile.interval, cast_time(spell4_id)))
+     |> touch(target_guid, now),
+     [{guid(c), %{spell4_id: spell4_id, target_id: if(self?, do: guid(c), else: target_guid), user_initiated: false}}]}
   end
 
   defp cast_time(spell4_id) do
