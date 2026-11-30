@@ -1187,7 +1187,13 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # An idle creature (standing, patrolling or wandering): aggro on a hostile
   # player in range, else carry on.
-  defp idle_tick(cs, %{ai: ai} = creature_state, players, now) do
+  defp idle_tick(cs, creature_state, players, now) do
+    cs
+    |> idle_ai_tick(creature_state, players, now)
+    |> ambient_emote(creature_state.entity.guid, now)
+  end
+
+  defp idle_ai_tick(cs, %{ai: ai} = creature_state, players, now) do
     target =
       if ai.state in [:idle, :patrol, :wandering],
         do:
@@ -1210,6 +1216,46 @@ defmodule BezgelorWorld.Zone.Creatures do
       true ->
         cs
     end
+  end
+
+  # A creature out of combat plays its ambient emotes (BezgelorData.AmbientEmotes) to whoever
+  # sees it, about every `gap_ms` (75-125%); the first comes at a random point of the first gap so
+  # creatures of a kind do not all play at once.
+  defp ambient_emote(cs, guid, now) do
+    with %{ai: %{state: state}, entity: %{creature_id: creature_id}} = c when state in [:idle, :patrol, :wandering] <-
+           Map.get(cs.creatures, guid),
+         %{gap_ms: gap} = entry <- BezgelorData.AmbientEmotes.get(creature_id) do
+      case Map.get(c, :next_emote_at) do
+        nil ->
+          put(cs, Map.put(c, :next_emote_at, now + :rand.uniform(gap)))
+
+        at when now >= at ->
+          play_emote(guid, BezgelorData.AmbientEmotes.pick(entry))
+          put(cs, Map.put(c, :next_emote_at, now + round(gap * (0.75 + :rand.uniform() / 2))))
+
+        _ ->
+          cs
+      end
+    else
+      _ -> cs
+    end
+  end
+
+  defp play_emote(guid, emote_id) do
+    packet = %BezgelorProtocol.Packets.World.ServerEmote{
+      emotes_id: emote_id,
+      seed: :rand.uniform(0xFFFFFFFF),
+      source_unit_id: guid,
+      targeted: true
+    }
+
+    {:ok, writer} = BezgelorProtocol.Packets.World.ServerEmote.write(packet, BezgelorProtocol.PacketWriter.new())
+    data = BezgelorProtocol.PacketWriter.to_binary(writer)
+
+    for pid <- CreatureViewers.viewers(guid),
+        do: BezgelorProtocol.Connection.send_packet(pid, :server_emote, data)
+
+    :ok
   end
 
   defp move_tick(cs, creature_state, now) do
