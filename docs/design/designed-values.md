@@ -1574,14 +1574,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   200); NF also sets the stats to 500 / 200 in `Player.Initialise`. Where:
   `spell/vital.ex` `@regenerating`, `protocol/map_entry.ex` `entity_spawn/3`.
   Status: NF-default.
-- **Regeneration rates read as a share of the maximum per second:** Endurance
-  0.0225 (11.25 per second, 44 s from empty), Dash 0.045 (9 per second, one
-  dash back in about 11 s). The numbers are NF's seeds (properties 16 and 39);
-  reading them as "per second of the maximum" is ours, as for Suit Power.
-  Applied on the zone's 1 s resource tick, in and out of combat. Where:
-  `spell/vital.ex` `regen/5`, `zone/instance.ex` `regenerate_resources/1`.
-  Status: NF-default (rates), designed (reading), to tune against retail
-  memory (a dash every 5-10 s?).
+- **Regeneration rates read as a share of the maximum:** Endurance 0.0225
+  per second (11.25 per second, 44 s from empty); Dash 0.045 every half second
+  (9 every 0.5 s, 18 per second: one dash back in about 5.5 s, a full bar in
+  about 11 s). The numbers are NF's seeds (properties 16 and 39). Applied on
+  the zone's 1 s resource tick, in and out of combat. Where: `spell/vital.ex`
+  `regen/5` (`@regen_period_ms`), `zone/instance.ex` `regenerate_resources/1`.
+  Status: NF-default (rates); Dash's period reference, Endurance's designed.
 - **Endurance and Dash stat updates go to the player only** (not the zone):
   only the player's sprint meter shows them, and they change every 250 ms while
   sprinting. Where: `zone/player_resources.ex` `@own_stats`. Status: designed.
