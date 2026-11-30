@@ -60,6 +60,8 @@ defmodule BezgelorWorld.Zone.Loot do
     ServerCombatReward,
     ServerEntityCreate,
     ServerEntityDestroy,
+    ServerItemAdd,
+    ServerItemModified,
     ServerLootCanLoot,
     ServerLootGrant,
     ServerLootNotification,
@@ -758,6 +760,7 @@ defmodule BezgelorWorld.Zone.Loot do
                  write_behind: true
                ) do
           Enum.each(packets, &send_packet(conn, &1))
+          open_trade_windows(state, entry, recipient, packets, conn)
           :bag
         end
 
@@ -780,6 +783,38 @@ defmodule BezgelorWorld.Zone.Loot do
       _ -> {:error, :not_here}
     end
   end
+
+  # A bind-on-pickup item looted in a group stays tradable to the other members
+  # who were eligible for it (Trade.GroupWindow); the looter's client is told
+  # which characters, and for how long (ServerItemModified).
+  defp open_trade_windows(state, %{group_id: group_id, drop: %{item_id: item_id}} = entry, recipient, packets, conn)
+       when group_id not in [nil, 0] do
+    others =
+      for guid <- entry.members,
+          guid != recipient,
+          %{character: %{id: cid}} <- [state.player_info[guid]],
+          do: cid
+
+    with true <- others != [],
+         {:ok, item} <- BezgelorData.Store.get(:items, item_id),
+         true <- BezgelorWorld.Trade.Rules.bind_on_pickup?(item) do
+      realm = BezgelorWorld.Social.realm_id()
+
+      for %ServerItemAdd{guid: item_guid, item_id: ^item_id} <- packets, is_integer(item_guid) do
+        BezgelorWorld.Trade.GroupWindow.open(item_guid, others)
+
+        send_packet(conn, %ServerItemModified{
+          item_guid: item_guid,
+          characters: Enum.map(others, &{realm, &1}),
+          ms: BezgelorWorld.Trade.GroupWindow.window_ms()
+        })
+      end
+    end
+
+    :ok
+  end
+
+  defp open_trade_windows(_state, _entry, _recipient, _packets, _conn), do: :ok
 
   # Put what fits of a material in the satchel: `{left_for_bags, packets}`.
   defp to_satchel(cid, item_id, count, source) do

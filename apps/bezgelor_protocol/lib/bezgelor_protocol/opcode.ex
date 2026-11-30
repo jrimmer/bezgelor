@@ -60,6 +60,8 @@ defmodule BezgelorProtocol.Opcode do
     # Unit:PurchaseFlightPath's message and the unlocked-node add/clear
     # messages next to ServerFlightPathUpdate (0x0188).
     {:client_purchase_flight_path, 0x00FF, "ClientPurchaseFlightPath"},
+    # The characters an item may still be traded to, and for how long.
+    {:server_item_modified, 0x007E, "ServerItemModified"},
     {:server_flight_path_add, 0x0186, "ServerFlightPathAdd"},
     {:server_flight_path_clear, 0x0187, "ServerFlightPathClear"},
     # The taxi's landing sound (UnitVehicle.soundEventIdLanding of the player's taxi).

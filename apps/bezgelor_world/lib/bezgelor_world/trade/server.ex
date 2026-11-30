@@ -247,8 +247,9 @@ defmodule BezgelorWorld.Trade.Server do
 
   defp handle_request(state, who, {:add_item, id}) do
     party = Map.fetch!(state.core, who)
+    partner = Map.fetch!(state.core, if(who == :a, do: :b, else: :a))
 
-    case offerable(party.character_id, id) do
+    case offerable(party.character_id, id, partner.character_id) do
       {:ok, entry} ->
         apply_core(state, Core.add_item(state.core, who, entry, Rules.max_items()), who, :add_item)
 
@@ -260,12 +261,12 @@ defmodule BezgelorWorld.Trade.Server do
   # An item the player may offer: theirs, in the bags, tradable. The wire value is the
   # item's guid (its database id); a small number that is no item's id is read as a
   # bag slot, in case the client sends its inventory location.
-  defp offerable(character_id, id) do
+  defp offerable(character_id, id, partner_character_id) do
     item = Inventory.get_item(character_id, id) || bag_slot_item(character_id, id)
 
     case item do
       %{container_type: :bag} = item ->
-        case Rules.tradable(item) do
+        case Rules.tradable(item, partner_character_id) do
           :ok ->
             {:ok,
              %{
@@ -418,7 +419,8 @@ defmodule BezgelorWorld.Trade.Server do
 
     # Re-run at commit, on the locked rows: still the offered stack, still tradable.
     validate = fn item ->
-      if Map.get(offered, item.id) == item.quantity, do: Rules.tradable(item), else: {:error, :changed}
+      partner = if item.character_id == core.a.character_id, do: core.b.character_id, else: core.a.character_id
+      if Map.get(offered, item.id) == item.quantity, do: Rules.tradable(item, partner), else: {:error, :changed}
     end
 
     case safely(fn -> Trades.execute(offer_a, offer_b, validate_item: validate) end) do
