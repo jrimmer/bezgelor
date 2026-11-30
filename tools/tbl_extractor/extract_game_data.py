@@ -1897,6 +1897,8 @@ def transform_item(record: dict) -> dict:
         'id': record.get('ID', 0),
         'name_text_id': record.get('localizedTextIdName', 0),
         'tooltip_text_id': record.get('localizedTextIdTooltip', 0),
+        # The item's icon (a quest item's VirtualItem twin has the same one)
+        'icon': record.get('buttonIcon', ''),
         'family_id': record.get('item2FamilyId', 0),
         'category_id': record.get('item2CategoryId', 0),
         'type_id': record.get('item2TypeId', 0),

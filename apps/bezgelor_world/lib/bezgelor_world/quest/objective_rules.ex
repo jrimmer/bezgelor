@@ -411,13 +411,32 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   defp virtual_twin?(virtual_id, item_id) do
     with {:ok, virtual} <- Store.get(:virtual_items, virtual_id),
          {:ok, item} <- Store.get(:items, item_id),
-         true <- Map.get(item, :type_id) == Map.get(virtual, :item2TypeId),
-         name when is_binary(name) <- plain_name(Map.get(virtual, :localizedTextIdName)) do
-      plain_name(Map.get(item, :name_text_id)) == name
+         true <- Map.get(item, :type_id) == Map.get(virtual, :item2TypeId) do
+      same_name?(virtual, item) or same_icon?(virtual, item)
     else
       _ -> false
     end
   end
+
+  defp same_name?(virtual, item) do
+    name = plain_name(Map.get(virtual, :localizedTextIdName))
+    is_binary(name) and plain_name(Map.get(item, :name_text_id)) == name
+  end
+
+  # The translations do not always give the pair the same name (French: "Huile d'Oxien" for the
+  # VirtualItem, "Huile oxienne" for the Item2), but the pair keeps the same icon
+  # ("Icon_ItemMisc_potion_0004", the Item2's carrying a "ClientSprites:" prefix).
+  defp same_icon?(virtual, item) do
+    case {icon(Map.get(virtual, :buttonIcon)), icon(Map.get(item, :icon))} do
+      {nil, _} -> false
+      {a, b} -> a == b
+    end
+  end
+
+  defp icon(name) when is_binary(name) and name != "",
+    do: name |> String.split(":") |> List.last() |> String.downcase()
+
+  defp icon(_), do: nil
 
   # A text without its plural markup ("Oxian Oil{p:Oxian Oil}").
   defp plain_name(text_id) when is_integer(text_id) and text_id > 0 do
