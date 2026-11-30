@@ -439,6 +439,15 @@ TABLE_CONFIG = {
                         'compact': True},
     'ItemRuneInstance.tbl': {'output': 'ItemRuneInstance.json', 'key': 'itemruneinstance',
                              'transform': lambda records: records, 'compact': True},
+    # Rune sets: a set's bonuses (itemSetBonusId00-11), each with the set power it
+    # needs and a property offset or scalar, or a spell.
+    'ItemSet.tbl': {'output': 'ItemSet.json', 'key': 'itemset',
+                    'transform': lambda records: [
+                        {'ID': r['ID'], 'bonuses': [v for v in columns(r, 'itemSetBonusId', 'v')['v'] if v]}
+                        for r in records],
+                    'compact': True},
+    'ItemSetBonus.tbl': {'output': 'ItemSetBonus.json', 'key': 'itemsetbonus',
+                         'transform': lambda records: records, 'compact': True},
     # The items with fixed rune sockets (Item2.itemRuneInstanceId -> ItemRuneInstance).
     'Item2RuneInstance': {
         'source': 'Item2.tbl',

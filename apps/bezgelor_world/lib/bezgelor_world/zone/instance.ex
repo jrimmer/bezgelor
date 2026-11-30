@@ -2628,7 +2628,9 @@ defmodule BezgelorWorld.Zone.Instance do
   # spell4IdInnateAbilityPassive00..02: the Stalker's Nano Skin, the
   # Engineer's Eradicate mode). Designed: NexusForever casts none; the client
   # shows them as passive buffs (Zone.SpecHooks).
-  def handle_info({:innate_passives, guid}, state), do: {:noreply, SpecHooks.entered(state, guid)}
+  # The spells of its rune set bonuses go on with them (BezgelorWorld.EquipmentRefresh).
+  def handle_info({:innate_passives, guid}, state),
+    do: {:noreply, state |> SpecHooks.entered(guid) |> BezgelorWorld.EquipmentRefresh.sync_set_spells(guid)}
 
   # Spells leaving and joining a player's action sets (SpecHooks).
   def handle_info({:spec_auras, guid, remove, cast}, state),
