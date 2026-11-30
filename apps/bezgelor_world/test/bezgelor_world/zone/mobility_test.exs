@@ -22,6 +22,23 @@ defmodule BezgelorWorld.Zone.MobilityTest do
 
   defp aura(spell4_id, extra \\ %{}), do: Map.merge(%{spell4_id: spell4_id}, extra)
 
+  describe "knockdown break" do
+    test "a knocked-down player who presses a direction gets up and dives that way" do
+      down = info([aura(1, %{cc_state: 8})])
+
+      assert {_, [{:remove_cc, 8}, {:cast, 28_772}]} = Mobility.request(down, %{}, {:knockdown_break, 1})
+      assert {_, [{:remove_cc, 8}, {:cast, 28_773}]} = Mobility.request(down, %{}, {:knockdown_break, 2})
+      assert {_, [{:remove_cc, 8}, {:cast, 28_770}]} = Mobility.request(down, %{}, {:knockdown_break, 3})
+      assert {_, [{:remove_cc, 8}, {:cast, 28_771}]} = Mobility.request(down, %{}, {:knockdown_break, 4})
+    end
+
+    test "standing, dead, or an unknown direction does nothing" do
+      assert {_, []} = Mobility.request(info(), %{}, {:knockdown_break, 1})
+      assert {_, []} = Mobility.request(info([aura(1, %{cc_state: 8})]), %{dead?: true}, {:knockdown_break, 1})
+      assert {_, []} = Mobility.request(info([aura(1, %{cc_state: 8})]), %{}, {:knockdown_break, 9})
+    end
+  end
+
   describe "the client's spells" do
     test "dash: GameFormula 419-422 by direction" do
       assert {:ok, 25_295} = Mobility.dash_spell(1)

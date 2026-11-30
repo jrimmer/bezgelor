@@ -158,6 +158,36 @@ defmodule BezgelorWorld.Zone.Mobility do
     end
   end
 
+  # -- knockdown break ---------------------------------------------------------
+
+  # ClientCCStateKnockdownBreak: a knocked-down player pressed a direction. The knockdown
+  # (CCState 8) goes and the player dives that way: GameFormula 479 forward, 480 back, 477 left,
+  # 478 right (Plongeon avant / arrière / vers la gauche / vers la droite).
+  @knockdown 8
+  @dive_formulas %{1 => 479, 2 => 480, 3 => 477, 4 => 478}
+  @fallback_dive %{479 => 28_772, 480 => 28_773, 477 => 28_770, 478 => 28_771}
+
+  defp decide(state, info, ctx, {:knockdown_break, direction}) do
+    cond do
+      ctx[:dead?] ->
+        refuse(state, info, "knockdown break", :dead)
+
+      not knocked_down?(info) ->
+        refuse(state, info, "knockdown break", :not_knocked_down)
+
+      true ->
+        case Map.fetch(@dive_formulas, direction) do
+          {:ok, formula} ->
+            spell4_id = formula_spell(formula, @fallback_dive)
+            Logger.debug("[Mobility] #{guid(info)} breaks a knockdown #{@directions[direction]} (spell #{spell4_id})")
+            {state, [{:remove_cc, @knockdown}, {:cast, spell4_id}]}
+
+          :error ->
+            refuse(state, info, "knockdown break", {:direction, direction})
+        end
+    end
+  end
+
   # -- sprint ------------------------------------------------------------------
 
   defp decide(state, info, ctx, {:sprint, true}) do
@@ -271,6 +301,9 @@ defmodule BezgelorWorld.Zone.Mobility do
   defp mode_name(@walk), do: "Walk"
   defp mode_name(@run), do: "Run"
   defp mode_name(@sprint), do: "Sprint"
+
+  defp knocked_down?(info),
+    do: info |> Map.get(:auras, %{}) |> Map.values() |> Enum.any?(&(Map.get(&1, :cc_state) == @knockdown))
 
   defp formula_spell(formula, fallback) do
     case Store.get_game_formula(formula) do

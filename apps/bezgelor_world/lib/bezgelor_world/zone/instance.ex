@@ -4387,6 +4387,13 @@ defmodule BezgelorWorld.Zone.Instance do
               guid,
               &PlayerAuras.remove(&1, guid, fn a -> a.spell4_id in spells end, :cancelled)
             )
+
+          {:remove_cc, cc_state}, state ->
+            change_player_auras(
+              state,
+              guid,
+              &PlayerAuras.remove(&1, guid, fn a -> Map.get(a, :cc_state) == cc_state end, :removed)
+            )
         end)
     end
   end
