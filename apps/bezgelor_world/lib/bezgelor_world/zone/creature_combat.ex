@@ -60,7 +60,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     ServerEntityStandState,
     ServerEntityStatUpdateInteger,
     ServerEntityTargetUnit,
-    ServerUnitEnteredCombat
+    ServerUnitEnteredCombat,
+    ServerUnitEvaded
   }
 
   @leash_range 40.0
@@ -438,6 +439,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         {start_evade(c, position, now), [cancel_casts(c)]}
 
       distance(position, leash) > (Map.get(c, :leash_range) || @leash_range) ->
+        tell_evaded(c, players)
         {start_evade(c, position, now), [cancel_casts(c)]}
 
       true ->
@@ -872,6 +874,15 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   end
 
   # -- evade ------------------------------------------------------------------------
+
+  # The players on its threat list see it evade (their client shows "Evade").
+  defp tell_evaded(c, players) do
+    for {player_guid, _threat} <- c.ai.threat_table,
+        %{connection: connection} <- [Map.get(players, player_guid)],
+        do: send_to(connection, %ServerUnitEvaded{unit_id: guid(c)})
+
+    :ok
+  end
 
   defp start_evade(c, position, now) do
     send_to_viewers(c, %ServerEntityTargetUnit{unit_id: guid(c), new_target_id: 0})
