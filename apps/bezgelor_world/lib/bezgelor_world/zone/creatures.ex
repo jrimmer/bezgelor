@@ -1396,19 +1396,33 @@ defmodule BezgelorWorld.Zone.Creatures do
   #   - wander: true - opt-in random wandering
   # With none of these the creature stands still, like NexusForever spawns
   # without an entity_spline.
+  # A creature walks (patrol, wander) at its model's walkLand speed unless its spawn says otherwise.
   defp build_ai_options(spawn_def, world_id, position) do
-    patrol_opts(spawn_def, world_id, position) ++
-      [wander_enabled: Map.get(spawn_def, :wander, false)]
+    walk = model_walk_speed(Map.get(spawn_def, :creature_id))
+
+    patrol_opts(spawn_def, world_id, position, walk) ++
+      [wander_enabled: Map.get(spawn_def, :wander, false)] ++
+      if(walk, do: [wander_speed: walk], else: [])
   end
 
-  defp patrol_opts(spawn_def, world_id, position) do
+  defp model_walk_speed(creature_id) when is_integer(creature_id) do
+    with {:ok, %{model_info_id: id}} when is_integer(id) and id > 0 <- BezgelorData.Store.get(:creatures, creature_id) do
+      BezgelorData.Store.get_model_walk_speed(id)
+    else
+      _ -> nil
+    end
+  end
+
+  defp model_walk_speed(_creature_id), do: nil
+
+  defp patrol_opts(spawn_def, world_id, position, walk) do
     waypoints = Map.get(spawn_def, :patrol_waypoints)
 
     cond do
       is_list(waypoints) and length(waypoints) > 1 ->
         [
           patrol_waypoints: waypoints,
-          patrol_speed: Map.get(spawn_def, :patrol_speed, 3.0),
+          patrol_speed: Map.get(spawn_def, :patrol_speed) || walk || 3.0,
           patrol_mode: Map.get(spawn_def, :patrol_mode, :cyclic)
         ]
 
