@@ -34,33 +34,39 @@ defmodule BezgelorData.Runes do
   @min_quality 3
   @max_slots 8
 
-  @singles %{
-    "air" => @air,
-    "water" => @water,
-    "earth" => @earth,
-    "fire" => @fire,
-    "logic" => @logic,
-    "life" => @life,
-    "fusion" => @fusion
-  }
-
-  @combos %{
-    "steam" => [@fire, @water],
-    "magma" => [@fire, @earth],
-    "smoke" => [@fire, @air],
-    "phoenix" => [@fire, @life],
-    "plasma" => [@fire, @logic],
-    "clay" => [@water, @earth],
-    "mist" => [@water, @air],
-    "blood" => [@water, @life],
-    "ice" => [@water, @logic],
-    "sand" => [@earth, @air],
-    "floral" => [@earth, @life],
-    "metal" => [@earth, @logic],
-    "zephyr" => [@air, @life],
-    "lightning" => [@air, @logic],
-    "genetic" => [@life, @logic]
-  }
+  # Item2Type -> the elements a rune of that type fits. Single elements, in the
+  # order fire, water, earth, air, life, logic, fusion: 352-358 ("- Basic") and
+  # 419-425 ("- Set"). Combinations, in the order below: 404-418 and 426-441
+  # (432 is not a rune type).
+  @single_order [@fire, @water, @earth, @air, @life, @logic, @fusion]
+  @combo_order [
+    [@fire, @water],
+    [@fire, @earth],
+    [@fire, @air],
+    [@fire, @life],
+    [@fire, @logic],
+    [@water, @earth],
+    [@water, @air],
+    [@water, @life],
+    [@water, @logic],
+    [@earth, @air],
+    [@earth, @life],
+    [@earth, @logic],
+    [@air, @life],
+    [@air, @logic],
+    [@life, @logic]
+  ]
+  @type_elements Map.new(
+                   Enum.zip(352..358, @single_order) ++
+                     Enum.zip(419..425, @single_order) ++
+                     Enum.zip(404..418, @combo_order) ++
+                     Enum.zip(Enum.to_list(426..431) ++ Enum.to_list(433..441), @combo_order),
+                   fn
+                     {type, [_, _] = pair} -> {type, pair}
+                     {type, 7} -> {type, Enum.to_list(1..7)}
+                     {type, element} -> {type, [element]}
+                   end
+                 )
 
   @doc "Element numbers: `%{air: 1, ..., fusion: 7}`."
   def elements, do: %{air: @air, water: @water, earth: @earth, fire: @fire, logic: @logic, life: @life, fusion: @fusion}
@@ -79,26 +85,8 @@ defmodule BezgelorData.Runes do
   """
   @spec rune_elements(non_neg_integer()) :: [1..7] | nil
   def rune_elements(item_id) do
-    with {:ok, %{family_id: @rune_family, type_id: type}} <- Store.get(:items, item_id),
-         first when is_binary(first) <- type_word(type) do
-      cond do
-        first == "fusion" -> Enum.to_list(@air..@fusion)
-        Map.has_key?(@singles, first) -> [Map.fetch!(@singles, first)]
-        Map.has_key?(@combos, first) -> Map.fetch!(@combos, first)
-        true -> nil
-      end
-    else
-      _ -> nil
-    end
-  end
-
-  # "Fire Rune - Basic" -> "fire"; "Steam Rune" -> "steam"; "Rune Fragment" -> nil
-  defp type_word(type_id) do
-    with {:ok, %{localizedTextId: text}} <- Store.get(:item_types, type_id),
-         {:ok, name} <- BezgelorData.get_text(text),
-         [_, word] <- Regex.run(~r/^(\w+) Rune\b/i, name) do
-      String.downcase(word)
-    else
+    case Store.get(:items, item_id) do
+      {:ok, %{family_id: @rune_family, type_id: type}} -> Map.get(@type_elements, type)
       _ -> nil
     end
   end
