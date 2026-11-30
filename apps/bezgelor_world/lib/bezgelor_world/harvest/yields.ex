@@ -57,12 +57,14 @@ defmodule BezgelorWorld.Harvest.Yields do
   def table(%{tradeskill_id: @survivalist_id, tier: tier}), do: with_range(Map.get(@survivalist, tier), @primary)
 
   def table(%{tradeskill_id: @farmer_id, creature_id: creature_id}) do
+    # The node is named after its herb, with a word more when it is overgrown
+    # ("Overgrown Spirovine"), in any client language.
     name = creature_name(creature_id)
-    {base, range} = if String.starts_with?(name, "Overgrown "), do: {String.replace_prefix(name, "Overgrown ", ""), @overgrown}, else: {name, @primary}
 
-    case herb_item(base) do
+    case herb_item(name) do
       nil -> nil
-      item -> {item, nil, nil, range}
+      {item, ^name} -> {item, nil, nil, @primary}
+      {item, _herb_name} -> {item, nil, nil, @overgrown}
     end
   end
 
@@ -110,15 +112,23 @@ defmodule BezgelorWorld.Harvest.Yields do
     end
   end
 
+  # The herb whose name is in the node's name (the longest, so a herb named
+  # inside another herb's name is not taken for it): `{item_id, herb_name}`.
+  defp herb_item(""), do: nil
+
   defp herb_item(name) do
     Data.materials_list()
     |> Enum.filter(&(&1.tradeskillMaterialCategoryId == @herbs_category))
-    |> Enum.find_value(fn m ->
-      case BezgelorData.get_item(m.item2IdStatRevolution) do
-        {:ok, item} -> if item_name(item) == name, do: m.item2IdStatRevolution
-        _ -> nil
+    |> Enum.flat_map(fn m ->
+      with {:ok, item} <- BezgelorData.get_item(m.item2IdStatRevolution),
+           herb when is_binary(herb) and herb != "" <- item_name(item),
+           true <- String.contains?(name, herb) do
+        [{m.item2IdStatRevolution, herb}]
+      else
+        _ -> []
       end
     end)
+    |> Enum.max_by(fn {_item, herb} -> String.length(herb) end, fn -> nil end)
   end
 
   defp item_name(item) do
