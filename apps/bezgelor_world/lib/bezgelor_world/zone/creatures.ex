@@ -545,9 +545,10 @@ defmodule BezgelorWorld.Zone.Creatures do
       respawn_ms =
         BezgelorCore.TimeScale.scale_ms(
           :respawn,
-          BezgelorWorld.Zone.Respawn.delay(
+          BezgelorWorld.Zone.Respawn.for_creature(
             spawn_def[:respawn_time_ms] || creature_state.template.respawn_time,
-            creature_difficulty(creature_state)
+            creature_difficulty(creature_state),
+            creature_id(creature_state)
           )
         )
 
@@ -647,9 +648,10 @@ defmodule BezgelorWorld.Zone.Creatures do
     respawn_ms =
       BezgelorCore.TimeScale.scale_ms(
         :respawn,
-        BezgelorWorld.Zone.Respawn.delay(
+        BezgelorWorld.Zone.Respawn.for_creature(
           spawn_def[:respawn_time_ms] || creature_state.template.respawn_time,
-          creature_difficulty(creature_state)
+          creature_difficulty(creature_state),
+          creature_id(creature_state)
         )
       )
 
@@ -685,6 +687,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp creature_difficulty(_creature_state), do: nil
+
+  defp creature_id(%{entity: %{creature_id: id}}) when is_integer(id), do: id
+  defp creature_id(_creature_state), do: nil
 
   # -- auras (lasting effects) ---------------------------------------------------
 
