@@ -71,6 +71,83 @@ defmodule BezgelorWorld.ItemProperties do
   defp rune_properties(_), do: %{}
 
   @doc """
+  The rune set bonuses of equipped items, as `{offsets, scalars}`
+  (`%{property_id => value}`). A set's power is the sum of the itemSetPower
+  of its runes installed in the items; each of the set's bonuses whose
+  requiredPower that reaches gives its property offset, or multiplies the
+  property by its scalar. Bonuses that grant a spell are not applied here.
+  """
+  @spec set_bonuses([map()]) :: {%{non_neg_integer() => float()}, %{non_neg_integer() => float()}}
+  def set_bonuses(items) do
+    items
+    |> reached_set_bonuses()
+    |> Enum.filter(&((Map.get(&1, :unitProperty2Id, 0) || 0) > 0))
+    |> Enum.reduce({%{}, %{}}, fn bonus, {offsets, scalars} ->
+      property = bonus.unitProperty2Id
+      offset = Map.get(bonus, :offset, 0) || 0
+      scalar = Map.get(bonus, :scalar, 0) || 0
+
+      cond do
+        offset != 0 -> {Map.update(offsets, property, offset / 1, &(&1 + offset)), scalars}
+        scalar != 0 -> {offsets, Map.update(scalars, property, scalar / 1, &(&1 * scalar))}
+        true -> {offsets, scalars}
+      end
+    end)
+  end
+
+  @doc "The spells (Spell4 ids) the reached rune set bonuses of equipped items grant."
+  @spec set_spells([map()]) :: [pos_integer()]
+  def set_spells(items) do
+    for bonus <- reached_set_bonuses(items),
+        spell = Map.get(bonus, :spell4Id, 0) || 0,
+        spell > 0,
+        uniq: true,
+        do: spell
+  end
+
+  # Every bonus of every set whose power the installed runes reach.
+  defp reached_set_bonuses(items) do
+    items
+    |> Enum.flat_map(&installed_runes(Map.get(&1, :runes)))
+    |> Enum.reduce(%{}, fn rune, powers ->
+      case rune_set(rune) do
+        {set, power} -> Map.update(powers, set, power, &(&1 + power))
+        nil -> powers
+      end
+    end)
+    |> Enum.flat_map(fn {set, power} -> active_set_bonuses(set, power) end)
+  end
+
+  defp installed_runes(%{"installed" => installed}) when is_list(installed),
+    do: Enum.filter(installed, &(is_integer(&1) and &1 > 0))
+
+  defp installed_runes(_), do: []
+
+  defp rune_set(rune_item_id) do
+    with {:ok, %{itemRuneInstanceId: id}} <- Store.get(:item_rune_links, rune_item_id),
+         {:ok, instance} <- Store.get(:item_rune_instances, id),
+         set when is_integer(set) and set > 0 <- Map.get(instance, :itemSetId, 0) do
+      {set, Map.get(instance, :itemSetPower, 0) || 0}
+    else
+      _ -> nil
+    end
+  end
+
+  defp active_set_bonuses(set, power) do
+    case Store.get(:item_sets, set) do
+      {:ok, %{bonuses: ids}} ->
+        for id <- ids,
+            {:ok, bonus} <- [Store.get(:item_set_bonuses, id)],
+            required = Map.get(bonus, :requiredPower, 0) || 0,
+            required > 0 and required <= power,
+            do: bonus
+
+      _ ->
+        []
+    end
+  end
+
+  @doc """
   Properties (`%{property_id => value}`) an Item2 id gives when equipped.
   `circuit` is a crafted item's stored circuit data
   (`BezgelorWorld.Crafting.Circuit.crafted_data/3`): its sockets give the

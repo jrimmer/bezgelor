@@ -102,12 +102,22 @@ defmodule BezgelorWorld.Spell.PlayerProperties do
     base = base(Map.get(character, :class), Map.get(character, :level))
 
     # A broken item (durability 0, BezgelorWorld.Durability) gives no stats.
-    equipment =
+    worn =
       items
       |> Enum.reject(&BezgelorWorld.Durability.broken?/1)
       |> Enum.map(&%{item_id: &1.item_id, circuit: Map.get(&1, :circuit), runes: Map.get(&1, :runes)})
-      |> BezgelorWorld.ItemProperties.sum()
-    Map.merge(base, equipment, fn _property, a, b -> a + b end)
+
+    # Rune set bonuses: offsets add to the property, scalars multiply its total.
+    {set_offsets, set_scalars} = BezgelorWorld.ItemProperties.set_bonuses(worn)
+
+    base
+    |> Map.merge(BezgelorWorld.ItemProperties.sum(worn), fn _property, a, b -> a + b end)
+    |> Map.merge(set_offsets, fn _property, a, b -> a + b end)
+    |> then(fn props ->
+      Enum.reduce(set_scalars, props, fn {property, scalar}, acc ->
+        Map.update(acc, property, BezgelorData.Store.unit_property_default(property) * scalar, &(&1 * scalar))
+      end)
+    end)
   end
 
   @doc """

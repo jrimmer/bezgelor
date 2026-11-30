@@ -1745,7 +1745,8 @@ defmodule BezgelorWorld.Spell.Caster do
   defp check_cast(caster, spell4, request, unit, now) do
     requirements = Map.get(spell4, :caster_innate_requirements, [])
 
-    with false <- active?(Map.get(caster.cooldowns, spell4.id), now),
+    with :ok <- check_caster_state(spell4, request, unit),
+         false <- active?(Map.get(caster.cooldowns, spell4.id), now),
          true <- Charges.available?(caster.charges, spell4) || :no_charges,
          :ok <- Vital.check_requirements(unit, requirements),
          :ok <- Vital.check_costs(unit, Vital.scale_costs(Vital.costs(spell4), unit)) do
@@ -1753,9 +1754,88 @@ defmodule BezgelorWorld.Spell.Caster do
     else
       true -> {:error, @cast_result_spell_cooldown, spell4.id}
       :no_charges -> {:error, @cast_result_spell_no_charges, spell4.id}
+      {:caster_state, result} -> {:error, result, spell4.id}
       {:error, vital} -> {:error, Vital.cast_result(vital, Map.get(unit, :class)), spell4.id}
     end
   end
+
+  # The caster's state, for casts a player starts or a unit's activation:
+  # first the crowd-control states that block the spell (Spell4CCConditions,
+  # bit k of ccStateMask is CCState k), then the states it must or must not be
+  # in (Spell4Conditions: a bit of conditionMask is checked, the same bit of
+  # conditionValue says whether the state must hold). Casts other spells start
+  # (proxies, procs) are not checked. Falling, moving, vehicle, taxi, swimming
+  # and jumping are left to the client.
+  defp check_caster_state(spell4, request, unit) do
+    if user_initiated?(request) or activation?(request) do
+      with :ok <- check_cc_conditions(Map.get(spell4, :caster_cc_conditions_id, 0), unit) do
+        check_conditions(Map.get(spell4, :caster_conditions_id, 0), unit)
+      end
+    else
+      :ok
+    end
+  end
+
+  # CCState -> CastResult when it blocks the caster's own cast.
+  @cc_caster_results %{
+    0 => 73,
+    1 => 75,
+    5 => 200,
+    6 => 85,
+    7 => 204,
+    8 => 158,
+    11 => 208,
+    12 => 212,
+    24 => 271
+  }
+
+  defp check_cc_conditions(id, unit) when is_integer(id) and id > 0 do
+    with {:ok, row} <- Store.get_spell4_cc_conditions(id),
+         mask when is_integer(mask) and mask > 0 <- Map.get(row, :ccStateMask, 0),
+         state when is_integer(state) <-
+           Enum.find(Map.get(unit, :cc_states) || [], &(&1 < 32 and Bitwise.band(mask, Bitwise.bsl(1, &1)) != 0)) do
+      {:caster_state, Map.get(@cc_caster_results, state, @cast_result_spell_cancelled)}
+    else
+      _ -> :ok
+    end
+  end
+
+  defp check_cc_conditions(_id, _unit), do: :ok
+
+  # {bit, unit field, CastResult when it must not hold, when it must}
+  @caster_conditions [
+    {0x01, :dead?, 57, 58},
+    {0x02, :in_combat?, 59, 60},
+    {0x10, :stealthed?, 65, 66}
+  ]
+
+  defp check_conditions(id, unit) when is_integer(id) and id > 0 do
+    case Store.get_spell4_conditions(id) do
+      {:ok, row} ->
+        mask = Map.get(row, :conditionMask, 0) || 0
+        value = Map.get(row, :conditionValue, 0) || 0
+
+        Enum.find_value(@caster_conditions, :ok, fn {bit, field, must_not, must} ->
+          held = caster_condition(unit, field)
+          wanted = Bitwise.band(value, bit) != 0
+
+          cond do
+            Bitwise.band(mask, bit) == 0 -> nil
+            held == wanted -> nil
+            held -> {:caster_state, must_not}
+            true -> {:caster_state, must}
+          end
+        end)
+
+      :error ->
+        :ok
+    end
+  end
+
+  defp check_conditions(_id, _unit), do: :ok
+
+  defp caster_condition(unit, :dead?), do: Map.get(unit, :alive?, true) == false
+  defp caster_condition(unit, field), do: Map.get(unit, field) == true
 
   # A player-started cast of an ability with charges uses one.
   defp use_charge(caster, spell4, request) do
