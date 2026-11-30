@@ -19,7 +19,8 @@ defmodule BezgelorWorld.TeleportersTest do
       by_id = Map.new(all(), &{&1.id, &1})
       refute by_id == %{}
 
-      for t <- all() do
+      # A one-way pad (reverse nil): Surfskitter Cave into the Elder Vault, whose pad leads out to Star-Comm.
+      for t <- all(), t.reverse != nil do
         back = by_id[t.reverse]
         assert back, "#{t.id} has no reverse #{t.reverse}"
         assert back.reverse == t.id
@@ -61,24 +62,31 @@ defmodule BezgelorWorld.TeleportersTest do
     # outside, 20473 inside) stands on its top, 3.9 and 4.7 units higher.
     test "the Elder Vault pair lands on the markers on top of its pads, not at the pad units under them" do
       door = Teleporters.get("wl19336-wl20473:in")
-      back = Teleporters.get("wl19336-wl20473:out")
-      assert door.world_id == 1387 and back.world_id == 1387
+      assert door.world_id == 1387
 
       {:ok, inside} = BezgelorProtocol.Teleport.world_location(20473)
-      {:ok, outside} = BezgelorProtocol.Teleport.world_location(19336)
       assert close?(door.to.position, inside.position, 0.01)
-      assert close?(back.to.position, outside.position, 0.01)
 
       # the unit the old data landed on is the trigger; the arrival is above it, on the pad
       {_, pad_y, _} = door.to_pad
       {_, y, _} = door.to.position
       assert_in_delta y - pad_y, 4.66, 0.05
-      {_, pad_y, _} = back.to_pad
-      {_, y, _} = back.to.position
-      assert_in_delta y - pad_y, 3.89, 0.05
 
       # where the owner stood after it (report 45, y -1326.3): under the pad, 3.7 units below its top
       assert elem(door.to.position, 1) - -1326.3 > 3.0
+    end
+
+    # Levian Bay report (Leya): the Star-Comm Station pad did nothing and the vault's way out led to Surfskitter
+    # Cave. Retail ServerChangeWorld 3460 -> 1387 lands on the Star-Comm pad at (-2690.8, -1027.7, -5877.9).
+    test "the Star-Comm Station pad and the Elder Vault pad below it carry a player both ways" do
+      pads = Teleporters.for_world(1387)
+
+      assert [%{id: "star_comm-wl20473:in"} = in_] = Teleporters.inside(pads, {-2682.0, -1027.0, -5874.0}, 10.0)
+      assert close?(in_.to.position, {-2712.117, -1322.585, -5896.122}, 0.01)
+
+      assert [%{id: "star_comm-wl20473:out"} = out] = Teleporters.inside(pads, {-2711.996, -1327.246, -5896.079})
+      assert close?(out.to.position, {-2690.8, -1027.7, -5877.9}, 0.01)
+      assert out.reverse == in_.id and in_.reverse == out.id
     end
 
     # Report 48: the quest arrow of Skeech Incursion (5960) led from the Caretaker to the Elder Vault's west pad
@@ -120,9 +128,7 @@ defmodule BezgelorWorld.TeleportersTest do
                "#{t.id} lands off its pad"
 
         # on the pad, the arrival is inside its trigger: arriving there disarms it (no bounce)
-        back = Teleporters.get(t.reverse)
-
-        assert [_] = Teleporters.inside([back], t.to.position),
+        assert [_ | _] = Teleporters.inside(Teleporters.for_world(t.to.world_id), t.to.position),
                "#{t.id} lands outside the pad's trigger"
       end
     end
