@@ -30,8 +30,9 @@ defmodule BezgelorWorld.E2E.ElderVaultTeleporterSessionTest do
   @surfskitter_cave 1311
   @elder_vault 2599
   # The pad in Surfskitter Cave: its captured unit (the trigger) and its marker on top (WorldLocation2 19336).
-  @outside_pad {-2229.372, -982.843, -5188.853}
   @outside_top {-2229.484, -978.953, -5188.834}
+  # The Star-Comm Station pad: where retail lands a player on it (ServerChangeWorld 3460 -> 1387).
+  @star_comm {-2690.8, -1027.7, -5877.9}
   # The pad inside the Elder Vault: its unit, and its marker (WorldLocation2 20473), where the player lands.
   @inside_pad {-2711.996, -1327.246, -5896.079}
   @inside_top {-2712.117, -1322.585, -5896.122}
@@ -172,7 +173,8 @@ defmodule BezgelorWorld.E2E.ElderVaultTeleporterSessionTest do
     assert eventually(fn -> entity(ctx).zone_id == @elder_vault end),
            "the unit's zone is #{entity(ctx).zone_id}"
 
-    # Standing on the pad it arrived on: nothing. Walking off and back: carried back, onto the cave pad's top.
+    # Standing on the pad it arrived on: nothing. Walking off and back: carried out, up to the Star-Comm Station pad
+    # (the vault pad's way out; the cave pad is a way in only).
     {ix, iy, iz} = @inside_top
 
     client =
@@ -189,13 +191,11 @@ defmodule BezgelorWorld.E2E.ElderVaultTeleporterSessionTest do
 
     back =
       eventually(fn ->
-        with p when p != nil <- safe_position(ctx), true <- distance(p, @outside_top) < 0.5, do: p
+        with p when p != nil <- safe_position(ctx), true <- distance(p, @star_comm) < 0.5, do: p
       end)
 
     assert back,
-           "the player is not on the pad in Surfskitter Cave: #{inspect(safe_position(ctx))}"
-
-    assert elem(back, 1) - elem(@outside_pad, 1) > 3.5
+           "the player is not on the Star-Comm Station pad: #{inspect(safe_position(ctx))}"
 
     TestClient.close(client)
   end
