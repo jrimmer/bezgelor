@@ -63,7 +63,8 @@ defmodule BezgelorProtocol.Packets.World.SpellTargetInfo do
     end
   end
 
-  defp write_effect_result(writer, d) do
+  @doc "Write one SpellEffectResult (a DamageCalculator description)."
+  def write_effect_result(writer, d) do
     writer
     |> PacketWriter.write_uint32(Map.get(d, :raw_damage, 0))
     |> PacketWriter.write_uint32(Map.get(d, :raw_scaled_damage, 0))

@@ -3293,7 +3293,8 @@ defmodule BezgelorWorld.Spell.Caster do
   def periodic_tick(%{periodic: p} = aura, victim, opts) do
     if victim.alive? and victim.health > 0 do
       info = %{entry: p.effect, effect_unique_id: aura.effect_unique_id}
-      {_info, actions} = damage_target(victim, p.caster, p.effect, p.spell4, info, opts)
+      {info, actions} = damage_target(victim, p.caster, p.effect, p.spell4, info, opts)
+      actions = announce_tick(actions, aura, p.effect, victim, info)
 
       if Map.get(p.effect, :effectType) == @effect_transference do
         dealt = actions |> Enum.map(fn {:damage, _, n} -> n; _ -> 0 end) |> Enum.sum()
@@ -3305,6 +3306,25 @@ defmodule BezgelorWorld.Spell.Caster do
       []
     end
   end
+
+  # A damage tick shows as ServerSpellEffectResultAnnounce (the cast, the effect, the unit and the
+  # result), in place of a damage combat log entry; a tick that was avoided keeps its log.
+  defp announce_tick(actions, aura, effect, victim, %{damage: d}) do
+    announce =
+      encode(%BezgelorProtocol.Packets.World.ServerSpellEffectResultAnnounce{
+        server_unique_id: Map.get(aura, :cast_id, 0),
+        spell4_effect_id: Map.get(effect, :ID, 0),
+        target_id: victim.guid,
+        results: [d]
+      })
+
+    Enum.map(actions, fn
+      {:to_all, :server_combat_log, _log} -> {:to_all, :server_spell_effect_result_announce, announce}
+      action -> action
+    end)
+  end
+
+  defp announce_tick(actions, _aura, _effect, _victim, _info), do: actions
 
   defp attacker(unit) do
     Map.merge(
