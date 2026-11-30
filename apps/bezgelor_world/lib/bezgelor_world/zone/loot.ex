@@ -104,6 +104,7 @@ defmodule BezgelorWorld.Zone.Loot do
          %{character: %{id: cid}} <- state.player_info[attacker_guid] do
       group_id = Groups.group_id(cid) || 0
       tag = {attacker_guid, group_id}
+      announce_tagged(creature_guid, attacker_guid)
       state = set_creature_tag(state, creature_guid, tag)
       :telemetry.execute([:bezgelor, :loot, :tag], %{count: 1}, %{zone_id: state.zone_id})
       Logger.debug("[Loot] #{creature_guid} tagged by #{attacker_guid} (group #{group_id})")
@@ -111,6 +112,16 @@ defmodule BezgelorWorld.Zone.Loot do
     else
       _ -> state
     end
+  end
+
+  # Whoever sees the creature learns who tagged it (ServerUnitTagged), once, before its tag owner.
+  defp announce_tagged(creature_guid, tagger_guid) do
+    data = encode(%BezgelorProtocol.Packets.World.ServerUnitTagged{unit_id: creature_guid, tagger_id: tagger_guid})
+
+    for pid <- BezgelorWorld.CreatureViewers.viewers(creature_guid),
+        do: Connection.send_packet(pid, :server_unit_tagged, data)
+
+    :ok
   end
 
   defp set_creature_tag(state, creature_guid, {unit, group}) do
