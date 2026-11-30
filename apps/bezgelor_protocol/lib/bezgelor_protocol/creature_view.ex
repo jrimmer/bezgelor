@@ -105,12 +105,13 @@ defmodule BezgelorProtocol.CreatureView do
     ai = creature_state.ai
 
     movement =
-      cond do
-        spline = spline_movement(creature_state) -> [spline]
-        ai.state in [:patrol, :wandering] and length(ai.movement_path || []) > 1 ->
-          build_movement_packet(creature_state)
-        true -> []
-      end
+      visual_effects_packet(create.guid, Map.get(creature_state.entity, :creature_id)) ++
+        cond do
+          spline = spline_movement(creature_state) -> [spline]
+          ai.state in [:patrol, :wandering] and length(ai.movement_path || []) > 1 ->
+            build_movement_packet(creature_state)
+          true -> []
+        end
 
     [create_packet | movement]
   end
@@ -260,6 +261,23 @@ defmodule BezgelorProtocol.CreatureView do
       else
         []
       end
+    end
+  end
+
+  # A creature's lasting visual effects, right after it is created (BezgelorData.CreatureVisualEffects).
+  defp visual_effects_packet(guid, creature_id) do
+    case BezgelorData.CreatureVisualEffects.get(creature_id) do
+      [] ->
+        []
+
+      ids ->
+        effects =
+          for id <- ids,
+              do: %{effect_id: :erlang.unique_integer([:positive]) |> Bitwise.band(0x7FFFFFFF), unit_id: guid, visual_effect_id: id}
+
+        packet = %BezgelorProtocol.Packets.World.ServerSpellVisualListAdd{effects: effects}
+        {:ok, writer} = BezgelorProtocol.Packets.World.ServerSpellVisualListAdd.write(packet, PacketWriter.new())
+        [{:server_spell_visual_list_add, PacketWriter.to_binary(writer)}]
     end
   end
 end
