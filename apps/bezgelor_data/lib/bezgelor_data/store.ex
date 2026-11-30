@@ -270,6 +270,9 @@ defmodule BezgelorData.Store do
     :spell4_auras,
     :spell4_stack_groups,
     :spell4_group_lists,
+    # Caster state and crowd-control rules a cast checks
+    :spell4_conditions,
+    :spell4_cc_conditions,
     # Damage formulas, unit property defaults, factions, model hit radii
     :game_formulas,
     :unit_properties,
@@ -2212,6 +2215,14 @@ defmodule BezgelorData.Store do
   @spec get_spell4_stack_group(non_neg_integer()) :: {:ok, map()} | :error
   def get_spell4_stack_group(id), do: get(:spell4_stack_groups, id)
 
+  @doc "Spell4Conditions entry (conditionMask, conditionValue) by id."
+  @spec get_spell4_conditions(non_neg_integer()) :: {:ok, map()} | :error
+  def get_spell4_conditions(id), do: get(:spell4_conditions, id)
+
+  @doc "Spell4CCConditions entry (ccStateMask, ccStateFlagsRequired) by id."
+  @spec get_spell4_cc_conditions(non_neg_integer()) :: {:ok, map()} | :error
+  def get_spell4_cc_conditions(id), do: get(:spell4_cc_conditions, id)
+
   @doc "A Spell4's shared cooldown ids (Spell4 spellCoolDownId00-02, SpellCoolDown rows)."
   @spec get_spell4_cooldown_ids(non_neg_integer()) :: [pos_integer()]
   def get_spell4_cooldown_ids(spell4_id) do
@@ -3235,6 +3246,10 @@ defmodule BezgelorData.Store do
         load_client_table(:spell4_stack_groups, "Spell4StackGroup.json", "spell4stackgroup")
       end,
       fn -> load_client_table(:spell4_group_lists, "Spell4GroupList.json", "spell4grouplist") end,
+      fn -> load_client_table(:spell4_conditions, "Spell4Conditions.json", "spell4conditions") end,
+      fn ->
+        load_client_table(:spell4_cc_conditions, "Spell4CCConditions.json", "spell4ccconditions")
+      end,
       fn -> load_client_table(:game_formulas, "GameFormula.json", "gameformula") end,
       fn -> load_client_table(:unit_properties, "UnitProperty2.json", "unitproperty2") end,
       fn -> load_client_table(:factions2, "Faction2.json", "faction2") end,

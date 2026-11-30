@@ -594,6 +594,21 @@ TABLE_CONFIG = {
         'transform': lambda records: records,
         'compact': True
     },
+    # Caster state rules: each bit of conditionMask is a state (dead, in combat,
+    # stealthed, ...), the same bit of conditionValue says whether it must hold.
+    'Spell4Conditions.tbl': {
+        'output': 'Spell4Conditions.json',
+        'key': 'spell4conditions',
+        'transform': lambda records: records,
+        'compact': True
+    },
+    # Crowd-control states that block a cast: bit k of ccStateMask is CCState k.
+    'Spell4CCConditions.tbl': {
+        'output': 'Spell4CCConditions.json',
+        'key': 'spell4ccconditions',
+        'transform': lambda records: records,
+        'compact': True
+    },
     # Spell groups a spell belongs to (SpellForceRemove mode 1)
     'Spell4GroupList.tbl': {
         'output': 'Spell4GroupList.json',
@@ -1874,6 +1889,10 @@ def transform_spell(record: dict) -> dict:
             for i in (0, 1)
             if record.get(f'casterInnateRequirement{i}', 0)
         ],
+        # Caster state the cast needs (Spell4Conditions) and crowd-control
+        # states that block it (Spell4CCConditions)
+        'caster_conditions_id': record.get('spell4ConditionsIdCaster', 0),
+        'caster_cc_conditions_id': record.get('spell4CCConditionsIdCaster', 0),
     }
 
 
