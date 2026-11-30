@@ -69,6 +69,8 @@ defmodule BezgelorProtocol.Opcode do
     # Boarding a vehicle unit: the client's "Vehicle" activation (0x14039e260) sends the unit
     # and a seat (BezgelorWorld.Zone.VehicleSeats).
     {:client_vehicle_board, 0x01B0, "ClientVehicleBoard"},
+    # The characters an item may still be traded to, and for how long.
+    {:server_item_modified, 0x007E, "ServerItemModified"},
     # Services (docs/research/2026-10-11-services.md), from the client's pack and
     # unpack functions: the repair request (Global RepairItemVendor /
     # RepairAllItemsVendor, three u64), its confirmation (RepairItemCompleted),
