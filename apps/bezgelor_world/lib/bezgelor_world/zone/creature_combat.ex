@@ -66,7 +66,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @leash_range 40.0
   # A tethered creature's leg shorter than this (m) is not taken (Spell.Tether).
   @tether_min_leg 0.1
-  @aggro_range 15.0
+  # With the player's hit radius (1) and the 2 m margin of `aggro_target/3`,
+  # a player is noticed within about 12 m.
+  @aggro_range 9.0
   # Re-path a chase when its destination would move this far.
   @repath_distance 1.5
   # Stop this far inside reach, so small target moves don't restart the chase.
