@@ -101,6 +101,7 @@ defmodule BezgelorProtocol.CreatureView do
 
     {:ok, writer} = ServerEntityCreate.write(create, PacketWriter.new())
     create_packet = {:server_entity_create, PacketWriter.to_binary(writer)}
+    flags = unit_flags_packet(create.guid, Map.get(creature_state.entity, :creature_id))
 
     ai = creature_state.ai
 
@@ -112,7 +113,20 @@ defmodule BezgelorProtocol.CreatureView do
         true -> []
       end
 
-    [create_packet | movement]
+    [create_packet | flags ++ movement]
+  end
+
+  # The creature's unit flags, when it has them (BezgelorData.UnitFlags).
+  defp unit_flags_packet(guid, creature_id) do
+    case BezgelorData.UnitFlags.get(creature_id) do
+      {flags, ui_flags} ->
+        packet = %BezgelorProtocol.Packets.World.ServerUnitFlags{unit_id: guid, flags: flags, ui_flags: ui_flags}
+        {:ok, writer} = BezgelorProtocol.Packets.World.ServerUnitFlags.write(packet, PacketWriter.new())
+        [{:server_unit_flags, PacketWriter.to_binary(writer)}]
+
+      nil ->
+        []
+    end
   end
 
   # A creature following a client table spline: send the spline from where it is

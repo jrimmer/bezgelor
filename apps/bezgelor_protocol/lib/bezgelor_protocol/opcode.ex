@@ -79,6 +79,8 @@ defmodule BezgelorProtocol.Opcode do
     {:client_repair_items, 0x014C, "ClientRepairItems"},
     {:server_repair_completed, 0x014D, "ServerRepairCompleted"},
     {:server_bind_point, 0x016D, "ServerBindPoint"},
+    # A unit's flags, right after its creation (ServerUnitFlags).
+    {:server_unit_flags, 0x0889, "ServerUnitFlags"},
     {:server_item_durability_update, 0x01A7, "ServerItemDurabilityUpdate"},
     # The inlaid AMPs a character has unlocked (docs/research/2026-10-11-amps.md).
     {:server_unlocked_amps, 0x019C, "ServerUnlockedAmps"},
