@@ -285,11 +285,31 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @doc "One combat or evade tick. Returns the new state and the casts to run."
   @spec tick(map(), players(), integer()) :: {map(), [cast()]}
   def tick(%{ai: %{state: :combat}} = c, players, now) do
-    if under?(cc_states(c, now), @cc_incapacitate), do: held_tick(c, players, now), else: fight(c, players, now)
+    {c, casts} =
+      if under?(cc_states(c, now), @cc_incapacitate), do: held_tick(c, players, now), else: fight(c, players, now)
+
+    {sync_threat_list(c), casts}
   end
 
-  def tick(%{ai: %{state: :evade}} = c, _players, now), do: {evade(c, now), []}
+  def tick(%{ai: %{state: :evade}} = c, _players, now), do: {c |> evade(now) |> sync_threat_list(), []}
   def tick(c, _players, _now), do: {c, []}
+
+  # The top five of its threat list, shown to whoever sees it (the client's threat
+  # meter), sent when it changed since the last tick; an empty list once it is out
+  # of the fight.
+  defp sync_threat_list(c) do
+    top =
+      c.ai.threat_table
+      |> Enum.sort_by(fn {_guid, threat} -> -threat end)
+      |> Enum.take(5)
+
+    if top == Map.get(c, :threat_sent, []) do
+      c
+    else
+      send_to_viewers(c, %BezgelorProtocol.Packets.World.ServerEntityThreatListUpdate{unit_id: guid(c), entries: top})
+      Map.put(c, :threat_sent, top)
+    end
+  end
 
   # Threat timeout (designed, docs/design/designed-values.md, Combat: creatures). Retail creatures
   # also gave up a fight that went nowhere: the client's UnitEvaded event names the reasons Timeout
