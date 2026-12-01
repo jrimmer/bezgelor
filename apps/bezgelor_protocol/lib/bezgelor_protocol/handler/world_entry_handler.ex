@@ -30,6 +30,7 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
             [
               BezgelorWorld.Zone.PlayerQuests,
               BezgelorWorld.PlayedTime,
+              BezgelorWorld.LiveEvents,
               BezgelorWorld.Quest.QuestLog,
               BezgelorWorld.Quest.Abilities,
               BezgelorWorld.Mail.Service,
@@ -184,6 +185,9 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
     if login?, do: BezgelorWorld.Notices.login(account_id, character.id, self())
     # Its time played this session starts (/played).
     if login?, do: BezgelorWorld.PlayedTime.start(character.id, character.level)
+    # The running festivals: the client shows a live event while it is in its public event.
+    for packet <- BezgelorWorld.LiveEvents.start_packets(character.faction_id),
+        do: BezgelorProtocol.Connection.send_packet(self(), packet.__struct__.opcode(), encode(packet))
 
     # 3. The zone instance owns the player's world state from here on. It needs
     # the WorldZone the player is in (path episodes): after a teleport to

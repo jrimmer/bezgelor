@@ -70,6 +70,13 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       (default #{60_000}).
     * `idle_reset_ms` - an event nobody is in ends quietly after this
       (default #{180_000}).
+    * `alongside` - `%{objective_id => [ids]}`: objectives that activate with
+      it, outside the sequence (a step's timed bonus, an invisible counter);
+    * `succeed_with` - `%{objective_id => [ids]}`: still-active objectives that
+      succeed when it does (a "before the time runs out" bonus);
+    * `abilities` - `%{objective_id => %{spell, creatures}}`: the objective's
+      ability (its button while it is active), crediting it when used on one
+      of `creatures`.
   """
 
   require Logger
@@ -182,7 +189,10 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       faction_teams: int_map(e["faction_teams"], & &1),
       no_reward: e["no_reward"] == true,
       cooldown_ms: e["cooldown_ms"] || 60_000,
-      idle_reset_ms: e["idle_reset_ms"] || 180_000
+      idle_reset_ms: e["idle_reset_ms"] || 180_000,
+      alongside: int_map(e["alongside"], & &1),
+      succeed_with: int_map(e["succeed_with"], & &1),
+      abilities: int_map(e["abilities"], &%{spell: &1["spell"], creatures: &1["creatures"] || []})
     }
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)
     |> Map.new()

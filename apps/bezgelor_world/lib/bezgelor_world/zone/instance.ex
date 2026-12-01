@@ -1691,15 +1691,19 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast({:cast_objective_ability, guid, %{spell4_id: spell4_id} = request}, state) do
     info = state.player_info[guid]
     # A quest objective's spell, or a started path mission's tool (a SWAT gun on the path tracker)
-    allowed =
+    quest_or_path =
       info != nil and
         (PlayerQuests.quest_ability?(info, spell4_id) or
            PlayerPaths.mission_ability?(info, spell4_id))
 
+    # Or the ability of a running public event's active objective (BezgelorWorld.PublicEvent `abilities`).
+    event_ability = info != nil and BezgelorWorld.Zone.PublicEvents.ability?(state, spell4_id)
+    allowed = quest_or_path or event_ability
+
     # A zone ability (Quest.ZoneAbilities) is for one of its objective's units in reach; the
     # client checks only the subzone, so a press with none in reach is refused here, before the
     # cast bar runs.
-    in_reach = not allowed or zone_ability_in_reach?(state, guid, spell4_id)
+    in_reach = not quest_or_path or zone_ability_in_reach?(state, guid, spell4_id)
 
     Bezgelor.Events.emit(:quest_ability_cast, %{
       character_id: info && Map.get(info.character, :id),
@@ -1710,7 +1714,14 @@ defmodule BezgelorWorld.Zone.Instance do
 
     cond do
       allowed and in_reach ->
-        handle_cast({:cast_spell, guid, request}, state)
+        case handle_cast({:cast_spell, guid, request}, state) do
+          {:noreply, state} when event_ability ->
+            target = Map.get(request, :target_id)
+            {:noreply, BezgelorWorld.Zone.PublicEvents.ability_used(state, guid, spell4_id, target, &script_effect/2)}
+
+          result ->
+            result
+        end
 
       allowed ->
         Logger.info(

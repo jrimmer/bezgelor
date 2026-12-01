@@ -626,6 +626,23 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end
   end
 
+  @doc "Whether objective ability `spell4_id` belongs to an active objective of a running event here."
+  def ability?(state, spell4_id),
+    do: Enum.any?(get(state).events, fn {_id, event} -> PublicEvent.ability?(event, spell4_id) end)
+
+  @doc "A player used objective ability `spell4_id` on unit `target_id`: it counts for the objective it belongs to."
+  def ability_used(state, guid, spell4_id, target_id, effect) do
+    case state.zone_creatures.creatures[target_id] do
+      %{entity: %{creature_id: cid}} when is_integer(cid) ->
+        Enum.reduce(Map.keys(get(state).events), state, fn id, state ->
+          with_event(state, id, effect, &PublicEvent.credit(&1, guid, {:ability, spell4_id, cid}, &2))
+        end)
+
+      _ ->
+        state
+    end
+  end
+
   # PublicEventDepot rows by depot creature: interacting with it counts for
   # InteractDepot objectives (designed: without taking the item).
   defp depot_for(creature_id) do

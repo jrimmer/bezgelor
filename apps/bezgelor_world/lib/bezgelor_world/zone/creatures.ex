@@ -124,7 +124,11 @@ defmodule BezgelorWorld.Zone.Creatures do
   def world_spawn_defs(world_id) do
     case Store.get_creature_spawns(world_id) do
       {:ok, zone_data} ->
-        designed = BezgelorWorld.DesignedSpawns.for_world(world_id) ++ BezgelorWorld.PropBindings.designed_spawns(world_id)
+        # The running festivals' units count as designed ones (BezgelorWorld.LiveEvents).
+        designed =
+          BezgelorWorld.DesignedSpawns.for_world(world_id) ++ BezgelorWorld.PropBindings.designed_spawns(world_id) ++
+            BezgelorWorld.LiveEvents.spawns(world_id)
+
         # Checklist units without a captured QuestChecklistIdx get distinct ones.
         defs = BezgelorWorld.Quest.ChecklistIndex.assign(zone_data.creature_spawns ++ collectables(zone_data) ++ designed)
         # Captured units on a world prop the capture didn't bind them to (BezgelorWorld.PropBindings).
