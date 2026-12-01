@@ -3554,8 +3554,12 @@ defmodule BezgelorWorld.Spell.Caster do
   defp cc_breaks(_victim, _dealt), do: []
 
   # A critical hit (combat result 1): the attacker's procs on a critical hit (Spell.Procs trigger 145).
-  defp crit_procs(%{combat_result: 1}, caster_unit, victim), do: [{:dealt_crit, caster_unit.guid, victim.guid}]
-  defp crit_procs(_d, _caster_unit, _victim), do: []
+  # A Multi-Hit: the attacker's procs on a Multi-Hit (trigger 251; Atomize becomes usable).
+  defp crit_procs(d, caster_unit, victim) do
+    crit = if d.combat_result == 1, do: [{:dealt_crit, caster_unit.guid, victim.guid}], else: []
+    multi = if Map.get(d, :multi_hit), do: [{:dealt_multi_hit, caster_unit.guid, victim.guid}], else: []
+    crit ++ multi
+  end
 
   # A creature's hit on a player, at debug: the numbers the combat log carries (dealt after the
   # absorb and shield, absorbed, shield-mitigated) and where the player was left, so a report of

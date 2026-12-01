@@ -14,7 +14,7 @@ defmodule BezgelorProtocol.Packets.World.SpellTargetInfo do
   SpellEffectResult: raw_damage, raw_scaled_damage, absorbed_amount,
                shield_absorb_amount, adjusted_damage, overkill_amount, glance (uint32),
                killed_target bit, combat_result 4 bits, damage_type 3 bits,
-               additional results count(8) (always 0 here)
+               additional results count(8) + SpellEffectResult (a Multi-Hit)
   ```
 
   Targets are maps: `%{unit_id, target_flags, instance_count, combat_result, effects}`;
@@ -76,6 +76,16 @@ defmodule BezgelorProtocol.Packets.World.SpellTargetInfo do
     |> PacketWriter.write_bits(if(Map.get(d, :killed_target, false), do: 1, else: 0), 1)
     |> PacketWriter.write_bits(Map.get(d, :combat_result, 2), 4)
     |> PacketWriter.write_bits(Map.get(d, :damage_type, 0), 3)
-    |> PacketWriter.write_bits(0, 8)
+    |> write_additional(d)
   end
+
+  # A Multi-Hit rides on the hit as its one additional result (combat result 1, the
+  # hit's damage type).
+  defp write_additional(writer, %{multi_hit: %{} = multi} = d) do
+    writer
+    |> PacketWriter.write_bits(1, 8)
+    |> write_effect_result(Map.merge(multi, %{combat_result: 1, damage_type: Map.get(d, :damage_type, 0)}))
+  end
+
+  defp write_additional(writer, _d), do: PacketWriter.write_bits(writer, 0, 8)
 end

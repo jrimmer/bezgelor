@@ -36,6 +36,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @left_combat 44
   @avoided 51
   @dealt_crit 145
+  @dealt_multi_hit 251
   @entered_stealth 217
   @left_stealth 218
 
@@ -50,6 +51,7 @@ defmodule BezgelorWorld.Spell.Procs do
       left_combat: @left_combat,
       avoided: @avoided,
       dealt_crit: @dealt_crit,
+      dealt_multi_hit: @dealt_multi_hit,
       entered_stealth: @entered_stealth,
       left_stealth: @left_stealth
     }
