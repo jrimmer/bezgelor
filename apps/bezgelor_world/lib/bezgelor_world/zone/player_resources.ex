@@ -30,6 +30,10 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   alias BezgelorProtocol.Packets.World.ServerEntityStatUpdateFloat
   alias BezgelorWorld.Spell.{Charges, Vital}
 
+  # Resource1, a class's builder (a Warrior's Kinetic Energy), and the Warrior's class id.
+  @builder 6
+  @warrior 1
+
   @type outbound :: [{:to_all | :to_player, atom(), binary()}]
 
   @doc "Starting resources and charges for a player entering the zone."
@@ -59,10 +63,64 @@ defmodule BezgelorWorld.Zone.PlayerResources do
 
   defp modify_vital(info, guid, vital, delta, class_id, properties) do
     case Vital.modify(info.vitals, properties, vital, delta, class_id) do
-      {:changed, vitals, stat, value} -> {%{info | vitals: vitals}, [stat_update(guid, stat, value)]}
-      :unchanged -> {info, []}
+      {:changed, vitals, stat, value} ->
+        info = note_builder_gain(info, vitals)
+        {%{info | vitals: vitals}, [stat_update(guid, stat, value)]}
+
+      :unchanged ->
+        {info, []}
     end
   end
+
+  # A Warrior's Kinetic Energy (Resource1) went up: its drain waits again (`kinetic_drain/2`).
+  defp note_builder_gain(info, vitals) do
+    before = Map.get(info.vitals, @builder, 0.0)
+
+    if player_class(info) == @warrior and Map.get(vitals, @builder, 0.0) > before,
+      do: info |> Map.put(:kinetic_gain_at, now()) |> Map.delete(:kinetic_drain_at),
+      else: info
+  end
+
+  # Kinetic Energy drains, in combat or out of it: 1,500 ms after the last gain, every
+  # 250 ms, 40 while it is at 800 or more and 30 below, never more than is left.
+  @kinetic_drain_delay_ms 1_500
+  @kinetic_drain_tick_ms 250
+  @kinetic_drain_high 800
+  @kinetic_drain_high_step 40
+  @kinetic_drain_step 30
+
+  defp kinetic_drain(info, now) do
+    current = Map.get(info.vitals, @builder, 0.0)
+    gain_at = Map.get(info, :kinetic_gain_at)
+
+    cond do
+      player_class(info) != @warrior or current <= 0 ->
+        {info, []}
+
+      # No gain seen yet (a player entering with energy): the drain waits from now.
+      gain_at == nil ->
+        {Map.put(info, :kinetic_gain_at, now), []}
+
+      true ->
+        start = gain_at + @kinetic_drain_delay_ms
+        last = Map.get(info, :kinetic_drain_at) || start - @kinetic_drain_tick_ms
+        ticks = if now >= start, do: div(now - last, @kinetic_drain_tick_ms), else: 0
+
+        if ticks <= 0 do
+          {info, []}
+        else
+          left =
+            Enum.reduce(1..ticks, current, fn _, value ->
+              step = if value >= @kinetic_drain_high, do: @kinetic_drain_high_step, else: @kinetic_drain_step
+              max(value - step, 0.0)
+            end)
+
+          {Map.put(info, :kinetic_drain_at, last + ticks * @kinetic_drain_tick_ms), [{@builder, left - current}]}
+        end
+    end
+  end
+
+  defp now, do: System.monotonic_time(:millisecond)
 
   @doc """
   The player's properties with its auras' UnitPropertyModifiers applied (the
@@ -115,9 +173,11 @@ defmodule BezgelorWorld.Zone.PlayerResources do
     properties = effective_properties(info)
     class = player_class(info)
 
+    {info, kinetic} = kinetic_drain(info, now())
+
     decay =
-      if in_combat?,
-        do: [],
+      if in_combat? or class == @warrior,
+        do: kinetic,
         else: Vital.decay(info.vitals, properties, class, out_of_combat_ms, ms)
 
     info.vitals
