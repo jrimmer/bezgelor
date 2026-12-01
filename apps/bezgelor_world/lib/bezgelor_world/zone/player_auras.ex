@@ -19,6 +19,8 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   auras (`BezgelorWorld.Spell.InterruptArmor`).
   """
 
+  import Bitwise
+
   require Logger
 
   alias BezgelorProtocol.PacketWriter
@@ -138,7 +140,8 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
 
   defp finish(info, guid, before, after_auras, events) do
     info = Map.put(info, :auras, after_auras)
-    packets = for {opcode, bin} <- AuraPackets.for_events(guid, events, after_auras), do: {:to_all, opcode, bin}
+    {info, direction} = stun_events(info, events)
+    packets = direction ++ for {opcode, bin} <- AuraPackets.for_events(guid, events, after_auras), do: {:to_all, opcode, bin}
     # A Tether: the player's own client holds it to the anchor (Spell.Tether).
     packets = packets ++ for({:added, %{tether: %{anchor_id: anchor}}} <- events, do: tether_unit(anchor))
     changes = changes(before, after_auras, events)
@@ -195,6 +198,105 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
 
     {:to_all, :server_entity_stat_update_integer, PacketWriter.to_binary(writer)}
   end
+
+  # -- stun breakout -------------------------------------------------------------------
+  #
+  # A stunned player breaks out by pressing the direction the server names
+  # (ServerCCStateStunDirection, before the stun's ServerEntityCCStateSet), as the
+  # client's own breakout bar counts it (GameFormula 1108: a 250 ms tick, 0.65):
+  # a stun of D ms has D / 250 ticks and needs 0.65 x D / 250 presses; pressing
+  # the direction counts one, holding it one more per tick; a wrong direction
+  # lowers what is needed to `needed x (ticks - wrong) / ticks`. The client
+  # reports its direction keys when they change (ClientCCStateStunUpdate).
+
+  @stun 0
+  @breakout_tick_ms 250
+  @breakout_share 0.65
+  @directions [1, 2, 4, 8]
+
+  defp stun_events(info, events) do
+    Enum.reduce(events, {info, []}, fn
+      {:added, %{cc_state: @stun} = aura}, {info, packets} ->
+        duration = max(Map.get(aura, :duration, 0) || 0, @breakout_tick_ms)
+        ticks = max(div(duration, @breakout_tick_ms), 1)
+        needed = max(trunc(@breakout_share * duration / @breakout_tick_ms), 1)
+        direction = Enum.random(@directions)
+
+        breakout = %{direction: direction, ticks: ticks, base: needed, needed: needed, done: 0, wrong: 0, keys: 0, held: nil, gen: 0}
+        {Map.put(info, :stun_breakout, breakout), packets ++ [direction_packet(direction)]}
+
+      {:removed, %{cc_state: @stun}, _reason}, {info, packets} ->
+        {Map.delete(info, :stun_breakout), packets}
+
+      _event, acc ->
+        acc
+    end)
+  end
+
+  defp direction_packet(direction) do
+    packet = %BezgelorProtocol.Packets.World.ServerCCStateStunDirection{direction: direction}
+    {:ok, writer} = packet.__struct__.write(packet, PacketWriter.new())
+    {:to_player, packet.__struct__.opcode(), PacketWriter.to_binary(writer)}
+  end
+
+  @doc """
+  ClientCCStateStunUpdate: the stunned player's direction keys (`keys`, a bit per
+  direction) changed. Counts the press (or the wrong key) and breaks the stun
+  once enough. `{info, outbound, changes}`; the breakout's `held` tells the zone
+  to tick again in #{@breakout_tick_ms} ms.
+  """
+  @spec stun_keys(map(), non_neg_integer(), non_neg_integer(), integer()) :: {map(), outbound(), map()}
+  def stun_keys(info, guid, keys, now) do
+    case Map.get(info, :stun_breakout) do
+      nil ->
+        {info, [], %{}}
+
+      b ->
+        b = credit_held(b, now)
+        right = (keys &&& b.direction) != 0
+        b = if (keys &&& Bitwise.bnot(b.direction)) != 0, do: wrong_key(b), else: b
+
+        b =
+          cond do
+            right and b.held == nil -> %{b | done: b.done + 1, held: now, gen: b.gen + 1}
+            right -> b
+            true -> %{b | held: nil}
+          end
+
+        check_breakout(Map.put(info, :stun_breakout, %{b | keys: keys}), guid)
+    end
+  end
+
+  @doc "A breakout tick: a direction still held counts the time it was held."
+  @spec stun_tick(map(), non_neg_integer(), non_neg_integer(), integer()) :: {map(), outbound(), map()}
+  def stun_tick(info, guid, gen, now) do
+    case Map.get(info, :stun_breakout) do
+      %{held: held, gen: ^gen} = b when held != nil ->
+        check_breakout(Map.put(info, :stun_breakout, credit_held(b, now)), guid)
+
+      _ ->
+        {info, [], %{}}
+    end
+  end
+
+  defp credit_held(%{held: nil} = b, _now), do: b
+
+  defp credit_held(%{held: held} = b, now) do
+    ticks = div(now - held, @breakout_tick_ms)
+    %{b | done: b.done + ticks, held: held + ticks * @breakout_tick_ms}
+  end
+
+  defp wrong_key(b) do
+    wrong = min(b.wrong + 1, b.ticks)
+    %{b | wrong: wrong, needed: trunc(b.base * (b.ticks - wrong) / b.ticks)}
+  end
+
+  defp check_breakout(%{stun_breakout: %{done: done, needed: needed}} = info, guid) when done >= needed do
+    Logger.debug("[Auras] #{guid} broke out of its stun (#{done}/#{needed})")
+    remove(Map.delete(info, :stun_breakout), guid, &(Map.get(&1, :cc_state) == @stun), :broken)
+  end
+
+  defp check_breakout(info, _guid), do: {info, [], %{}}
 
   @doc "ServerEntityCCTetherUnit to the tethered player: the unit its Tether is measured from."
   @spec tether_unit(non_neg_integer()) :: {:to_player, atom(), binary()}
