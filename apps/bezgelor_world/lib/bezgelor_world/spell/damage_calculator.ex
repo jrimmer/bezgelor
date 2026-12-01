@@ -93,6 +93,10 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @magic 3
   @wisdom 4
   @rating_lifesteal 25
+  @rating_multi_hit_chance 29
+  @rating_multi_hit_amount 60
+  @base_multi_hit_amount 112
+  @base_multi_hit_chance 154
   @resist_physical 26
   @resist_tech 27
   @resist_magic 28
@@ -176,6 +180,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       damage = round(damage * (1 - mitigation(victim, damage_type) * (1 - pierce)))
       vulnerable? = vulnerable?(victim)
       damage = if vulnerable?, do: round(damage * @vulnerability_multiplier), else: damage
+      # A Multi-Hit is a second, smaller hit: a share of the hit before the crit.
+      multi = multi_hit(attacker, base, damage, random)
       {damage, result} = crit(attacker, victim, damage, random)
       {damage, glance} = glance(victim, damage, random)
 
@@ -195,8 +201,18 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
          shield_absorb_amount: shielded,
          absorbed_amount: 0,
          glance_amount: glance,
-         target_vulnerable: vulnerable?
+         target_vulnerable: vulnerable?,
+         multi_hit: multi
        }}
+    end
+  end
+
+  defp multi_hit(attacker, base, damage, random) do
+    chance = rating_percent(attacker, @rating_multi_hit_chance)
+
+    if chance > 0 and success?(chance, random) do
+      amount = rating_percent(attacker, @rating_multi_hit_amount)
+      %{raw_damage: round(base * amount), raw_scaled_damage: round(damage * amount)}
     end
   end
 
@@ -222,13 +238,41 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     adjusted = d.adjusted_damage - absorbed
     dealt = min(adjusted, health)
 
-    {Map.merge(d, %{
-       adjusted_damage: adjusted,
-       absorbed_amount: absorbed,
-       overkill_amount: adjusted - dealt,
-       killed_target: health > 0 and adjusted >= health
-     }), dealt}
+    d =
+      Map.merge(d, %{
+        adjusted_damage: adjusted,
+        absorbed_amount: absorbed,
+        overkill_amount: adjusted - dealt,
+        killed_target: health > 0 and adjusted >= health
+      })
+
+    land_multi_hit(d, dealt, absorb - absorbed, health - dealt)
   end
+
+  # The Multi-Hit lands after the hit, on what the absorb and health have left: `dealt`
+  # counts both, the absorb it took goes into the hit's `absorbed_amount`.
+  defp land_multi_hit(%{multi_hit: %{raw_scaled_damage: m} = multi} = d, dealt, absorb, health)
+       when m > 0 do
+    absorbed = min(absorb, m)
+    left = m - absorbed
+    multi_dealt = min(left, health)
+
+    multi =
+      Map.merge(multi, %{
+        adjusted_damage: 0,
+        overkill_amount: left - multi_dealt,
+        killed_target: health > 0 and left >= health
+      })
+
+    {%{
+       d
+       | multi_hit: multi,
+         absorbed_amount: d.absorbed_amount + absorbed,
+         killed_target: d.killed_target or multi.killed_target
+     }, dealt + multi_dealt}
+  end
+
+  defp land_multi_hit(d, dealt, _absorb, _health), do: {d, dealt}
 
   # DamageType Heal (NexusForever DamageType.Heal = 4).
   @heal_damage_type 4
@@ -562,6 +606,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     @rating_crit_chance_decrease => {1236, @base_avoid_crit_chance},
     @rating_critical_mitigation => {1242, @base_critical_mitigation},
     @rating_glance_chance => {1245, @base_glance_chance},
+    @rating_multi_hit_chance => {1240, @base_multi_hit_chance},
+    @rating_multi_hit_amount => {1270, @base_multi_hit_amount},
     @rating_armor_pierce => {1269, @ignore_armor_base},
     @rating_glance_amount => {1271, @base_glance_amount}
   }
