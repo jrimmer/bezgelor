@@ -2251,7 +2251,21 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
+  # An Aura spell (Spell4Base castMethod 10) whose base names a positional unit is laid where its
+  # caster stands (Defense Grid 54475: its unit 16623 holds the area the allies' buff comes from),
+  # so the area stays there when the caster moves.
+  defp ground_position(spell4, request, %{position: {_, _, _} = position}) do
+    if user_initiated?(request) and aura_field?(spell4), do: position, else: nil
+  end
+
   defp ground_position(_spell4, _request, _unit), do: nil
+
+  @cast_method_aura 10
+
+  defp aura_field?(spell4) do
+    Store.spell4_positional_unit(spell4) != nil and
+      match?({:ok, %{castMethod: @cast_method_aura}}, Store.get_spell4_base(Map.get(spell4, :base_spell_id)))
+  end
 
   defp within_reach({x, y, z} = point, %{position: {cx, _cy, cz}}, spell4) do
     range = Map.get(spell4, :max_range) || 0.0
