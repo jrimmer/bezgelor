@@ -127,7 +127,7 @@ defmodule BezgelorProtocol.Teleport do
           {:ok, %{position: {_, _, _} = position} = location} ->
             cond do
               not valid_position?(position) -> invalid_destination(state)
-              in_world?(session, location) -> relocate(state, location)
+              in_world?(session, location) -> white_out(state, location)
               true -> do_teleport(state, location)
             end
 
@@ -304,6 +304,39 @@ defmodule BezgelorProtocol.Teleport do
   # destination (the taxi landing's entity command), show the loading screen, give
   # control back. The player stays in its zone instance; the zone is told it was
   # carried (`Zone.Instance.player_relocated/4`), the other players see it move.
+  # A teleport within the world first fades the client's screen to white
+  # (ServerCinematicWhiteOut); the client answers once it is white
+  # (ClientCinematicWhiteOutFinished, about a second later) and the player is
+  # moved then (`white_out_finished/1`). `config :bezgelor_world,
+  # :teleport_white_out, false` moves at once.
+  defp white_out(state, location) do
+    if Application.get_env(:bezgelor_world, :teleport_white_out, true) do
+      {:ok, [{:server_cinematic_white_out, <<>>}], put_in(state.session_data[:white_out], location)}
+    else
+      relocate(state, location)
+    end
+  end
+
+  @doc """
+  ClientCinematicWhiteOutFinished: the screen is white, the teleport waiting
+  for it moves the player, then ServerCinematicEnd gives the game camera back
+  behind the player (facing its new yaw), which lifts the white screen.
+  `{:ok, packets, state}` (no packets without one).
+  """
+  @spec white_out_finished(map()) :: {:ok, list(), map()}
+  def white_out_finished(state) do
+    case Map.pop(state.session_data, :white_out) do
+      {nil, _} ->
+        {:ok, [], state}
+
+      {location, session} ->
+        {:ok, packets, state} = relocate(%{state | session_data: session}, location)
+        {yaw, _, _} = location[:rotation] || (session[:entity] && session[:entity].rotation) || {0.0, 0.0, 0.0}
+        camera = %BezgelorProtocol.Packets.World.ServerCinematicEnd{set_game_camera: true, yaw: yaw / 1, pitch: 0.0}
+        {:ok, packets ++ [{:server_cinematic_end, encode(camera)}], state}
+    end
+  end
+
   defp relocate(state, location) do
     session = state.session_data
     guid = session.entity_guid
