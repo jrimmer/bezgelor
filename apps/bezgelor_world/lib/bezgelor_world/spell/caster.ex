@@ -622,6 +622,21 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
+  @doc """
+  Would a press of `request` go off at `now`: no cast waiting to execute or queued, every global
+  cooldown over and the pressed spell off its cooldown. A held ability is pressed again only then
+  (`Zone.Instance`, continuous casting), so the player sees no refusal while the key is down.
+  """
+  @spec ready?(t(), request(), integer()) :: boolean()
+  def ready?(%__MODULE__{} = caster, request, now) do
+    caster.pending == %{} and caster.queued == %{} and
+      Enum.all?(caster.global_cooldowns, fn {_channel, until} -> not active?(until, now) end) and
+      case fetch_spell4(request, Map.get(request, :tier, 1)) do
+        {:ok, spell4} -> not active?(Map.get(caster.cooldowns, spell4.id), now)
+        _ -> false
+      end
+  end
+
   @doc "When global cooldown `channel` ends (nil if it isn't running)."
   @spec global_cooldown_until(t(), channel()) :: integer() | nil
   def global_cooldown_until(%__MODULE__{} = caster, channel \\ 0),

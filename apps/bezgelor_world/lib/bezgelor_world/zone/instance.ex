@@ -1385,6 +1385,22 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @impl true
+  # How often a held ability is checked for its next cast.
+  @held_cast_ms 100
+
+  def handle_cast({:cast_spell, guid, %{held: true} = request}, state) do
+    # A held key: cast now, then again each time the ability can go off, until its release.
+    request = Map.delete(request, :held)
+    {:noreply, state} = handle_cast({:cast_spell, guid, request}, state)
+    ref = make_ref()
+
+    state =
+      update_player_info(state, guid, &Map.put(&1, :held_cast, %{request: Map.put(request, :client_cast_id, 0), ref: ref}))
+
+    Process.send_after(self(), {:held_cast, guid, ref}, @held_cast_ms)
+    {:noreply, state}
+  end
+
   def handle_cast({:cast_spell, guid, request}, state) do
     now = System.monotonic_time(:millisecond)
     # NexusForever UnitEntity.CastSpell: a user-initiated cast dismounts first.
@@ -1542,6 +1558,15 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:release_spell, guid, base_id}, state) do
     now = System.monotonic_time(:millisecond)
+
+    # The held key is let go: no more casts of it.
+    state =
+      update_player_info(state, guid, fn info ->
+        case info[:held_cast] do
+          %{request: %{spell4_base_id: ^base_id}} -> Map.delete(info, :held_cast)
+          _ -> info
+        end
+      end)
 
     {:noreply,
      update_caster(state, guid, fn caster, unit -> Caster.release(caster, base_id, unit, now) end)}
@@ -2547,6 +2572,26 @@ defmodule BezgelorWorld.Zone.Instance do
   # A freed captive's cheer is over (`passed_unit_spent/5`).
   def handle_info({:captive_freed, guid, captive_id, traps}, state),
     do: {:noreply, captive_freed(state, guid, captive_id, traps)}
+
+  # A held ability: cast it again when it can go off, and look again while the key is down.
+  def handle_info({:held_cast, guid, ref}, state) do
+    case get_in(state.player_info, [guid, :held_cast]) do
+      %{ref: ^ref, request: request} ->
+        caster = get_in(state.player_info, [guid, :caster])
+        now = System.monotonic_time(:millisecond)
+
+        state =
+          if caster && Caster.ready?(caster, request, now),
+            do: elem(handle_cast({:cast_spell, guid, request}, state), 1),
+            else: state
+
+        Process.send_after(self(), {:held_cast, guid, ref}, @held_cast_ms)
+        {:noreply, state}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
 
   def handle_info({:spell_queued, guid, channel}, state) do
     now = System.monotonic_time(:millisecond)

@@ -135,7 +135,10 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
         tier: 1,
         target_id: cast.target_id,
         client_cast_id: cast.client_cast_id,
-        confirm_cast: confirm_cast?(cast)
+        confirm_cast: confirm_cast?(cast),
+        # ClientCastSpellContinuous (no client cast id): the key stays down until its release, and
+        # the zone casts the ability again each time it can go off (`Zone.Instance`).
+        held: cast.client_cast_id == 0 and not Map.has_key?(cast, :ground_position)
       }
 
       request =
