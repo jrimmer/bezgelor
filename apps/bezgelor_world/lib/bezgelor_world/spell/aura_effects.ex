@@ -50,7 +50,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   """
 
   alias BezgelorWorld.Faction
-  alias BezgelorWorld.Spell.{InterruptArmor, Prerequisite, PropertyModifiers, SupportEffects, Tether}
+  alias BezgelorWorld.Spell.{CCResilience, InterruptArmor, Prerequisite, PropertyModifiers, SupportEffects, Tether}
 
   @effect_vital_modifier 0x01
   @effect_heal_shields 0x76
@@ -193,7 +193,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
             do: %{cc_state: cc, tether: Tether.for_effect(effect, caster)},
             else: %{cc_state: cc}
 
-        aura = aura(effect, effect_id, spell4, caster, extra)
+        # The holder's CC resilience shortens it (Spell.CCResilience).
+        aura = effect |> aura(effect_id, spell4, caster, extra) |> CCResilience.scale(t.unit)
         acc |> listed(t, index, effect, effect_id) |> add_action({:apply_aura, t.unit.guid, aura})
 
       # An instant CC (no duration: Interrupt 22, the Pull 18 of a grab): it
