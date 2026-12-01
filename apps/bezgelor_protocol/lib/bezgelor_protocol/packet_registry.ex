@@ -187,6 +187,7 @@ defmodule BezgelorProtocol.PacketRegistry do
       client_fortune_notify_game: Handler.FortuneHandler,
       client_fortune_start: Handler.FortuneHandler.Start,
       client_fortune_flip_card: Handler.FortuneHandler.FlipCard,
+      client_random_roll_request: Handler.RandomRollHandler,
       client_cc_state_knockdown_break: Handler.KnockdownBreakHandler,
       client_set_sprint_state: Handler.SprintStateHandler,
       # Settings/Options
