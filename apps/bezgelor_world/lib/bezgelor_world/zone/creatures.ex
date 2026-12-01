@@ -692,6 +692,9 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # -- auras (lasting effects) ---------------------------------------------------
 
+  # CCStateApplyRulesResult of a crowd control that does not land.
+  @cc_diminishing_returns_cap 9
+
   @doc """
   A lasting effect lands on a creature (see `BezgelorWorld.Spell.Caster`
   `{:apply_aura, ...}`), by the stacking rules of `BezgelorWorld.Spell.Auras`;
@@ -703,20 +706,31 @@ defmodule BezgelorWorld.Zone.Creatures do
   def apply_aura(%__MODULE__{} = cs, guid, aura, now) do
     case Map.get(cs.creatures, guid) do
       %{ai: %{state: state}} = c when state not in [:dead, :evade] ->
-        # Taunt and Pacify diminish (Spell.DiminishingReturns).
-        case BezgelorWorld.Spell.DiminishingReturns.apply(Map.get(c, :cc_dr, %{}), aura[:cc_state], now) do
-          {:immune, dr} ->
-            put(cs, Map.put(c, :cc_dr, dr))
-
-          {:ok, factor, dr} ->
-            aura = if factor < 1.0, do: Map.update(aura, :duration, 0, &trunc(&1 * factor)), else: aura
-            add_aura(cs, Map.put(c, :cc_dr, dr), guid, aura, now)
-        end
+        apply_diminished(cs, c, guid, aura, now)
 
       _ ->
         cs
     end
   end
+
+  # Taunt and Pacify diminish (Spell.DiminishingReturns).
+  defp apply_diminished(cs, c, guid, aura, now) do
+    case BezgelorWorld.Spell.DiminishingReturns.apply(Map.get(c, :cc_dr, %{}), aura[:cc_state], now) do
+      {:immune, dr} ->
+        refuse_cc(guid, aura, @cc_diminishing_returns_cap)
+        put(cs, Map.put(c, :cc_dr, dr))
+
+      {:ok, factor, dr} ->
+        aura = if factor < 1.0, do: Map.update(aura, :duration, 0, &trunc(&1 * factor)), else: aura
+        add_aura(cs, Map.put(c, :cc_dr, dr), guid, aura, now)
+    end
+  end
+
+  # Its viewers' combat log says why it did not land.
+  defp refuse_cc(guid, %{cc_state: cc} = aura, result) when is_integer(cc),
+    do: broadcast_to_viewers(guid, AuraPackets.cc_log(guid, Map.get(aura, :caster_guid) || 0, Map.get(aura, :spell4_id) || 0, cc, result: result))
+
+  defp refuse_cc(_guid, _aura, _result), do: :ok
 
   defp add_aura(cs, c, guid, aura, now) do
     {auras, events} = Auras.add(Map.get(c, :auras, %{}), aura, now)

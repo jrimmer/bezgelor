@@ -4206,6 +4206,19 @@ defmodule BezgelorWorld.Zone.Instance do
 
     :telemetry.execute([:bezgelor, :spell, :interrupt_armor], %{count: 1}, %{cc: cc})
 
+    # The combat log: blocked by armor (Target_InterruptArmorReduced, 7), or by infinite armor
+    # (Target_InfiniteInterruptArmor, 4), the armor taking a point.
+    infinite? =
+      not Map.has_key?(state.player_info, target) and elem(Creatures.interrupt_armor(state.zone_creatures, target), 0) < 0
+
+    {opcode, data} =
+      BezgelorWorld.Spell.AuraPackets.cc_log(target, caster, spell4_id, cc,
+        result: if(infinite?, do: 4, else: 7),
+        interrupt_armor: 1
+      )
+
+    send_to_players(state, opcode, data, nil)
+
     if Map.has_key?(state.player_info, target) do
       case PlayerAuras.interrupt_armor_hit(state.player_info[target], target) do
         {_result, info, outbound} ->

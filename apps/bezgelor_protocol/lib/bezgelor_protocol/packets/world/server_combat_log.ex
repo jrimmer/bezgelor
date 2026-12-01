@@ -20,6 +20,13 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
       CombatLogHeal (type 12): heal and overheal amounts, absorption (unused
       by the client, NexusForever), effect type (8 bits), cast data.
     * `{:absorption, %{amount, cast_data}}` - CombatLogAbsorption (type 0).
+    * `{:cc_state, %{state, removed, interrupt_armor, result, diminishing_returns, cast_data}}` -
+      CombatLogCCState (type 1): the CCState (5 bits), removed (1 bit), the interrupt armor it takes
+      (uint32), the CCStateApplyRulesResult (4 bits: 0 Ok, 3 Target_Immune, 4 Target_InfiniteInterruptArmor,
+      5 Stacking_DoesNotStack, 7 Target_InterruptArmorReduced, ...; 10 on a removal), the state's
+      CCStateDiminishingReturns id (14 bits), cast data. One entry when the state lands, one when it goes.
+    * `{:cc_state_break, %{unit_id, state}}` - CombatLogCCStateBreak (type 2): the unit (uint32) broke out
+      of the CCState (5 bits).
     * `{:durability_loss, %{unit_id, amount}}` - CombatLogDurabilityLoss (type
       29): unit id (uint32) and an amount (float). The client's combat log shows
       "Your equipped items suffer a minor durability loss" when it is the
@@ -33,6 +40,8 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
   alias BezgelorProtocol.PacketWriter
 
   @type_absorption 0
+  @type_cc_state 1
+  @type_cc_state_break 2
   @type_damage 3
   @type_heal 12
   @type_deflect 17
@@ -109,6 +118,26 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
      |> PacketWriter.write_bits(@type_absorption, 6)
      |> PacketWriter.write_uint32(Map.get(a, :amount, 0))
      |> write_cast_data(a.cast_data)}
+  end
+
+  def write(%__MODULE__{entry: {:cc_state, c}}, writer) do
+    {:ok,
+     writer
+     |> PacketWriter.write_bits(@type_cc_state, 6)
+     |> PacketWriter.write_bits(c.state, 5)
+     |> write_bool(Map.get(c, :removed, false))
+     |> PacketWriter.write_uint32(Map.get(c, :interrupt_armor, 0))
+     |> PacketWriter.write_bits(Map.get(c, :result, 0), 4)
+     |> PacketWriter.write_bits(Map.get(c, :diminishing_returns, 0), 14)
+     |> write_cast_data(c.cast_data)}
+  end
+
+  def write(%__MODULE__{entry: {:cc_state_break, b}}, writer) do
+    {:ok,
+     writer
+     |> PacketWriter.write_bits(@type_cc_state_break, 6)
+     |> PacketWriter.write_uint32(b.unit_id)
+     |> PacketWriter.write_bits(b.state, 5)}
   end
 
   defp write_cast_data(writer, c) do
