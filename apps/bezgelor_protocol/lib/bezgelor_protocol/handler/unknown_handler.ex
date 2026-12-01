@@ -20,11 +20,6 @@ defmodule BezgelorProtocol.Handler.UnknownHandler do
   - Not present in NexusForever source
   - Payload appears to be 6 bytes
 
-  ### 0x00D5
-  - Related to ServerInstanceSettings (per NexusForever comments)
-  - Sent after receiving instance settings
-  - Purpose unknown
-
   ### 0x00FB
   - Observed during gameplay
   - Might be path-related (near path opcodes in enum)
@@ -84,18 +79,6 @@ defmodule BezgelorProtocol.Handler.Unknown0x0269Handler do
   @impl true
   def handle(payload, state) do
     Logger.debug("[Unknown:0x0269] Received #{byte_size(payload)} bytes after world entry")
-    {:ok, state}
-  end
-end
-
-defmodule BezgelorProtocol.Handler.Unknown0x00D5Handler do
-  @moduledoc "Handler for unknown opcode 0x00D5 (related to instance settings)"
-  @behaviour BezgelorProtocol.Handler
-  require Logger
-
-  @impl true
-  def handle(payload, state) do
-    Logger.debug("[Unknown:0x00D5] Instance settings related (#{byte_size(payload)} bytes)")
     {:ok, state}
   end
 end

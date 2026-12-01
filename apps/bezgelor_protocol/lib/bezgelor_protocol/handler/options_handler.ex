@@ -47,4 +47,65 @@ defmodule BezgelorProtocol.Handler.OptionsHandler do
         {:ok, state}
     end
   end
+
+  @doc false
+  # The player's combat log choices, kept in the session with the other options.
+  def put_option(state, key, value) do
+    options = get_in(state.session_data, [:options]) || %{}
+    put_in(state.session_data[:options], Map.put(options, key, value))
+  end
+
+  defmodule CombatOptions do
+    @moduledoc """
+    ClientCombatOptions (0x00D5): after every world change the client sends its
+    combat preferences together: the casting options (4 bits, OptionType 0 of
+    ClientOptions), whether the combat log hides other players (u32, as
+    ClientCombatLogDisableOthers) and the combat log categories it hides (14
+    bits, as ClientCombatLogDisables). The client filters its own log; the
+    server keeps them in the session.
+    """
+    @behaviour BezgelorProtocol.Handler
+
+    alias BezgelorProtocol.Handler.OptionsHandler
+    alias BezgelorProtocol.PacketReader
+
+    @impl true
+    def handle(payload, state) do
+      r = PacketReader.new(payload)
+
+      with {:ok, casting, r} <- PacketReader.read_bits(r, 4),
+           {:ok, others, r} <- PacketReader.read_bits(r, 32),
+           {:ok, disables, _r} <- PacketReader.read_bits(r, 14) do
+        {:ok,
+         state
+         |> OptionsHandler.put_option(0, casting)
+         |> OptionsHandler.put_option(:combat_log_disable_others, others)
+         |> OptionsHandler.put_option(:combat_log_disables, disables)}
+      else
+        _ -> {:ok, state}
+      end
+    end
+  end
+
+  defmodule CombatLogDisableOthers do
+    @moduledoc "ClientCombatLogDisableOthers (0x0248): u32, the combat log hides other players' entries."
+    @behaviour BezgelorProtocol.Handler
+
+    @impl true
+    def handle(<<value::little-32, _::binary>>, state),
+      do: {:ok, BezgelorProtocol.Handler.OptionsHandler.put_option(state, :combat_log_disable_others, value)}
+
+    def handle(_payload, state), do: {:ok, state}
+  end
+
+  defmodule CombatLogDisables do
+    @moduledoc "ClientCombatLogDisables (0x0249): u32, a bit per combat log category the log hides."
+    @behaviour BezgelorProtocol.Handler
+
+    @impl true
+    def handle(<<value::little-32, _::binary>>, state),
+      do: {:ok, BezgelorProtocol.Handler.OptionsHandler.put_option(state, :combat_log_disables, value)}
+
+    def handle(_payload, state), do: {:ok, state}
+  end
 end
