@@ -152,6 +152,7 @@ defmodule BezgelorProtocol.PacketRegistry do
       client_realm_select: Handler.RealmSelectHandler,
       client_entered_world: Handler.WorldEntryHandler,
       client_logout_request: Handler.LogoutHandler,
+      client_logout_confirm: Handler.LogoutConfirmHandler,
       # Client statistics/telemetry
       client_statistics_connection: Handler.StatisticsConnectionHandler,
       client_statistics_framerate: Handler.StatisticsFramerateHandler,
