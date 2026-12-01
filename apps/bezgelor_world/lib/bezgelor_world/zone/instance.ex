@@ -3154,6 +3154,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # caster is stored) rather than only sending packets or scheduling.
   defp state_action?({:modify_vital, _, _, _}), do: true
   defp state_action?({:npc_hold, _, _}), do: true
+  defp state_action?({:dealt_crit, _, _}), do: true
   defp state_action?({:damage, _, _}), do: true
   defp state_action?({:apply_aura, _, _}), do: true
   defp state_action?({:spell_success, _, _}), do: true
@@ -3399,6 +3400,10 @@ defmodule BezgelorWorld.Zone.Instance do
     end)
     |> hide_spent_unit(target, unit_id)
   end
+
+  # A critical hit: the attacker's procs on a critical hit (Spell.Procs).
+  defp apply_state_action(state, _guid, {:dealt_crit, attacker, victim}),
+    do: fire_unit_procs(state, attacker, :dealt_crit, victim)
 
   # NpcExecutionDelay: the creature holds still until the time is up (as a script's hold).
   defp apply_state_action(state, _guid, {:npc_hold, creature, ms}) do
