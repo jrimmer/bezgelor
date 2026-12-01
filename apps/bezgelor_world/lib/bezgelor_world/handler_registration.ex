@@ -161,6 +161,7 @@ defmodule BezgelorWorld.HandlerRegistration do
     # Quests (NexusForever Handler/Quest)
     {:client_quest_accept, QuestHandler.Accept},
     {:client_quest_abandon, QuestHandler.Abandon},
+    {:client_cc_state_stun_update, BezgelorWorld.Handler.StunBreakoutHandler},
     {:client_quest_complete, QuestHandler.Complete},
     {:client_quest_set_tracked, QuestHandler.SetTracked},
     {:client_cast_objective_ability, QuestHandler.CastObjectiveAbility},

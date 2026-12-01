@@ -544,6 +544,10 @@ defmodule BezgelorWorld.Zone.Instance do
   def quest_abandon({zone_id, instance_id}, guid, quest_id),
     do: GenServer.cast(via_tuple(zone_id, instance_id), {:quest_abandon, guid, quest_id})
 
+  @doc "ClientCCStateStunUpdate: a stunned player's direction keys changed (a bit per direction)."
+  def stun_keys({zone_id, instance_id}, guid, keys),
+    do: GenServer.cast(via_tuple(zone_id, instance_id), {:stun_keys, guid, keys})
+
   @doc """
   The tester command `/c quest` (`BezgelorWorld.Zone.QuestCommands`): `request` is `{:add | :prep | :complete |
   :finish | :reset, quest_id}` or `:list`. The reply is data for `BezgelorWorld.QuestShortcuts` to word.
@@ -1528,6 +1532,11 @@ defmodule BezgelorWorld.Zone.Instance do
     do: {:noreply, modify_vital(state, guid, vital, delta)}
 
   @impl true
+  def handle_cast({:stun_keys, guid, keys}, state) do
+    now = System.monotonic_time(:millisecond)
+    {:noreply, state |> change_player_auras(guid, &PlayerAuras.stun_keys(&1, guid, keys, now)) |> schedule_stun_tick(guid)}
+  end
+
   def handle_cast({:cancel_effect, guid, cast_id}, state) do
     cancellable = fn a ->
       Map.get(a, :cast_id) == cast_id and BezgelorWorld.Spell.Auras.cancellable?(a)
@@ -2548,6 +2557,12 @@ defmodule BezgelorWorld.Zone.Instance do
   # The global cooldown a queued cast was waiting for ended.
   @impl true
   def handle_info({:recheck_hidden, guid}, state), do: {:noreply, refresh_hidden(state, guid)}
+
+  # A stun breakout's direction still held (Zone.PlayerAuras.stun_tick/4).
+  def handle_info({:stun_tick, guid, gen}, state) do
+    now = System.monotonic_time(:millisecond)
+    {:noreply, state |> change_player_auras(guid, &PlayerAuras.stun_tick(&1, guid, gen, now)) |> schedule_stun_tick(guid)}
+  end
 
   # A freed captive's cheer is over (`passed_unit_spent/5`).
   def handle_info({:captive_freed, guid, captive_id, traps}, state),
@@ -3894,6 +3909,16 @@ defmodule BezgelorWorld.Zone.Instance do
   # Run a Zone.PlayerAuras change on a player's info: store it, send its
   # packets and act on what changed (properties, interrupt armor, stealth,
   # absorb, crowd control).
+  # While a stunned player holds the breakout direction, a tick every 250 ms.
+  defp schedule_stun_tick(state, guid) do
+    case get_in(state.player_info, [guid, :stun_breakout]) do
+      %{held: held, gen: gen} when held != nil -> Process.send_after(self(), {:stun_tick, guid, gen}, 250)
+      _ -> :ok
+    end
+
+    state
+  end
+
   defp change_player_auras(state, guid, fun) do
     case Map.get(state.player_info, guid) do
       nil ->
