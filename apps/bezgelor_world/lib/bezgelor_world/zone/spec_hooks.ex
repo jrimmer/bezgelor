@@ -77,7 +77,19 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     # nothing is left out there.
     granted = granted_by_amp(Map.get(character, :class), level)
     amps = amp_spells(Loadout.amps(spec)) -- granted
-    Enum.uniq(amps ++ stance_passives(character, spec, level))
+    Enum.uniq(class_start(Map.get(character, :class)) ++ amps ++ stance_passives(character, spec, level))
+  end
+
+  # Each class's "On Start" spell, a lasting passive every character of the class carries from its
+  # entry into the world: it holds the class's procs (the Warrior's 46707 gives Breaching Strikes'
+  # Fluff 54378 on a critical hit, trigger 145).
+  @class_start %{1 => 46_707, 2 => 58_450, 3 => 75_261, 4 => 52_081, 5 => 70_634, 7 => 69_704}
+
+  defp class_start(class) do
+    case Map.get(@class_start, class) do
+      nil -> []
+      spell -> [spell]
+    end
   end
 
   defp granted_by_amp(class, level) when is_integer(class) do

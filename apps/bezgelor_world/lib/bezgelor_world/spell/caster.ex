@@ -3399,9 +3399,14 @@ defmodule BezgelorWorld.Spell.Caster do
 
         {Map.put(info, :damage, d),
          [{:to_all, :server_combat_log, log} | consumed] ++
-           [{:damage, victim.guid, dealt}] ++ threat(victim, caster_unit, effect, dealt)}
+           [{:damage, victim.guid, dealt}] ++
+           threat(victim, caster_unit, effect, dealt) ++ crit_procs(d, caster_unit, victim)}
     end
   end
+
+  # A critical hit (combat result 1): the attacker's procs on a critical hit (Spell.Procs trigger 145).
+  defp crit_procs(%{combat_result: 1}, caster_unit, victim), do: [{:dealt_crit, caster_unit.guid, victim.guid}]
+  defp crit_procs(_d, _caster_unit, _victim), do: []
 
   # A creature's hit on a player, at debug: the numbers the combat log carries (dealt after the
   # absorb and shield, absorbed, shield-mitigated) and where the player was left, so a report of

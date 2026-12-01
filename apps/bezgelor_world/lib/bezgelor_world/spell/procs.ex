@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 16 | the holder took damage | "On Get Damaged Any ..." rows; Stealth On cancels stealth (38784 -> 72838); Healing Salve heals |
   | 44 | the holder left combat | "On Exit Combat: Stealth - Cooldown" (63366) |
   | 51 | the holder avoided (deflected) an attack | Nano Skin: Evasive's "Deflect Addition" (87860) |
+  | 145 | the holder dealt a critical hit | the item specials that act "on critical" (Probing Strike, Pyropulse, Staggering, Vampirism); the Warrior's "On Start" 46707 gives Breaching Strikes' Fluff 54378, which its cast needs |
   | 217 / 218 | the holder entered / left stealth | Nano Skin stances' "Stealth Buff" / "Remove Stealth Buff" |
 
   Target (dataBits03, designed): 4 is the other unit of the event (the enemy
@@ -34,6 +35,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @took_damage 16
   @left_combat 44
   @avoided 51
+  @dealt_crit 145
   @entered_stealth 217
   @left_stealth 218
 
@@ -47,6 +49,7 @@ defmodule BezgelorWorld.Spell.Procs do
       took_damage: @took_damage,
       left_combat: @left_combat,
       avoided: @avoided,
+      dealt_crit: @dealt_crit,
       entered_stealth: @entered_stealth,
       left_stealth: @left_stealth
     }
