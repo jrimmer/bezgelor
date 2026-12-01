@@ -3029,6 +3029,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # Caster actions that change the zone's state (applied in order after the
   # caster is stored) rather than only sending packets or scheduling.
   defp state_action?({:modify_vital, _, _, _}), do: true
+  defp state_action?({:npc_hold, _, _}), do: true
   defp state_action?({:damage, _, _}), do: true
   defp state_action?({:apply_aura, _, _}), do: true
   defp state_action?({:spell_success, _, _}), do: true
@@ -3273,6 +3274,19 @@ defmodule BezgelorWorld.Zone.Instance do
       )
     end)
     |> hide_spent_unit(target, unit_id)
+  end
+
+  # NpcExecutionDelay: the creature holds still until the time is up (as a script's hold).
+  defp apply_state_action(state, _guid, {:npc_hold, creature, ms}) do
+    until = now() + ms
+
+    %{
+      state
+      | zone_creatures:
+          Creatures.update(state.zone_creatures, creature, fn c ->
+            Map.put(c, :casting_until, max(Map.get(c, :casting_until) || 0, until))
+          end)
+    }
   end
 
   defp apply_state_action(state, _guid, {:forced_move, target, position}),
