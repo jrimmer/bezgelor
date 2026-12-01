@@ -76,7 +76,7 @@ mix test apps/bezgelor_world/test/quest/zone_quest_test.exs:174   # one test
   `tools/extract/README.md`). Without them only the modules tagged `@moduletag :no_client_data` run, with a notice;
   `REQUIRE_CLIENT_DATA=1` makes that an error. Tag a new test module `:no_client_data` only when it passes with the
   extracted tables absent (`no_client_data: :database` when it uses the database, so it stays out without one), and
-  never a module with oracle, soak, sweep or other opt-in tests: the include would run them too. Tests of archived third-party pages (`:ground_truth`), vendor stock (`:vendor_data`) and the
+  never a module with oracle, soak, sweep or other opt-in tests: the include would run them too. Tests of archived third-party pages (`:ground_truth`) and the
   generated terrain heights (`:terrain`, `BEZGELOR_TERRAIN_DIR`) skip when those files are absent.
 * **Database fixtures.** `use BezgelorDb.DataCase` gives each test its own sandbox owner, shared with the processes
   the test starts. Do not call `Sandbox.checkout/allow/mode` yourself. Fixtures: `create_account/1`,
@@ -137,13 +137,15 @@ so, or skip.
   failed before. See [docs/community/on-fidelity.md](docs/community/on-fidelity.md) for why we hold this line.
 * **Release notes.** Any player-visible change (a quest, combat, travel, items, a chat command, a Field Kit
   screen) adds a line to `apps/bezgelor_world/priv/release_notes.json` in the same commit, or in the merge that
-  ships it. Entries are newest first, one per release or deploy day: `{ "date", "title", "server": [...],
-  "field_kit": { "version", "items": [...] } }`, either part optional. Write what changed for the player, in
+  ships it. Entries are newest first, one per release or deploy day: `{ "date", "title", "version", "new": [...],
+  "improved": [...], "fixed": [...], "field_kit": { "version", "new", "improved", "fixed" } }`; `version`, any
+  section and `field_kit` are optional, and an item may be `{ "text", "credit" }` to say where it came from (name a
+  reporter only if they agreed). Write what changed for the player, in
   plain sentences, one line per change; no issue ids, commit hashes, code names or markup (the checks in
-  `BezgelorWorld.BugReport.ReleaseNotes.Parser` refuse them). The Field Kit `version` of the newest entry must be
-  the add-on's `toc.xml` version (a test checks it). Then run `python3 -I tools/release_notes.py`, which rewrites
-  `docs/players/release-notes.md` (the help page); `--check` fails when it is stale. The News tab and `/c news`
-  read the same file.
+  `BezgelorWorld.BugReport.ReleaseNotes.Parser` refuse them). A Field Kit `version` in the newest entry that has one
+  must be the add-on's `toc.xml` version (a test checks it). Then run `python3 -I tools/release_notes.py`, which
+  rewrites `docs/players/release-notes.md`; `--check` fails when it is stale. The website's page
+  (`/community/release-notes`), the News tab and `/c news` read the same file.
 * **One mechanism over many special cases.** Prefer a general rule that explains many quests, spells or bosses
   to a fix for one.
 * **Generated documents.** Pages under `docs/community` are partly generated. Change the generator in `tools/`

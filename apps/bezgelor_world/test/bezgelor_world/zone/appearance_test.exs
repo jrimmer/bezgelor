@@ -133,6 +133,32 @@ defmodule BezgelorWorld.Zone.AppearanceTest do
     state.player_info[guid].vanity_pet
   end
 
+  describe "equipment changes" do
+    # The Rune Rundown shoulders give BaseHealth 300 (ItemProperties).
+    @shoulders 84_804
+
+    test "putting gear on updates the character sheet and the maximum health at once",
+         %{zone: zone, character: character} do
+      conn = connection(:owner)
+      guid = enter(zone, conn, character)
+      _entry = collect_for(:owner, 200)
+
+      state = GenServer.call(Instance.via_tuple(elem(zone, 0), elem(zone, 1)), :get_state)
+      before = state.entities[guid].max_health
+
+      {:ok, [item]} = BezgelorDb.Inventory.add_item(character.id, @shoulders, 1)
+      {:ok, _} = BezgelorDb.Inventory.move_item(item, :equipped, 0, 3)
+      Instance.refresh_equipment(zone, guid)
+
+      sent = collect_until(:owner, &match?({:server_entity_properties_update, _}, &1))
+      assert {:server_entity_properties_update, _} = List.last(sent)
+
+      state = GenServer.call(Instance.via_tuple(elem(zone, 0), elem(zone, 1)), :get_state)
+      assert state.entities[guid].max_health == before + 300
+      assert state.entities[guid].health <= state.entities[guid].max_health
+    end
+  end
+
   describe "costume visuals" do
     test "wearing a costume shows its pieces to everyone", %{zone: zone, account: account, character: character, watcher: watcher} do
       rider_conn = connection(:owner)

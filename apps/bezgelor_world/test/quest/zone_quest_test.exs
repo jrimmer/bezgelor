@@ -283,8 +283,25 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
     for _ <- new, do: assert_receive({:sent, :server_spell_update, _}, 1_000)
     assert entity.max_health == trunc(BezgelorWorld.Spell.PlayerProperties.base(1, 2)[7])
 
+    # The level-up animation, effect and sound (bez-mfde, production report 13): Spell4Base 53378
+    # "Animation, PFX and Sounds displayed at level up" at tier level - 1, so 77398 (tier 1) at 2.
+    assert 77_398 in level_up_casts()
+
     assert %{level: 2, total_xp: 752} = MemoryStore.dump(@character_id)
     drain_and_check()
+  end
+
+  # The Spell4 ids of the spells the zone started in the next half second.
+  defp level_up_casts do
+    receive do
+      {:sent, :server_spell_start, data} ->
+        if ClientOracle.available?(), do: assert(:ok = ClientOracle.accepts?(:server_spell_start, data))
+        {:ok, _id, r} = PacketReader.read_uint32(PacketReader.new(data))
+        {:ok, spell4, _} = PacketReader.read_bits(r, 18)
+        [spell4 | level_up_casts()]
+    after
+      500 -> []
+    end
   end
 
   test "talking to a creature progresses TalkTo objectives", %{zone: zone, world_id: w} do

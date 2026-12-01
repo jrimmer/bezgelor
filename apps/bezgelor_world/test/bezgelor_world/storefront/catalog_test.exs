@@ -10,7 +10,11 @@ defmodule BezgelorWorld.Storefront.CatalogTest do
   test "the catalog is built from the client tables" do
     offers = Catalog.offers()
     assert length(offers) > 1_500
-    assert Enum.all?(offers, &(&1.premium_price >= 1 and &1.alternative_price == &1.premium_price * Pricing.omnibits_per_premium()))
+    beginner = Map.keys(Pricing.beginner_basics())
+
+    assert offers
+           |> Enum.reject(&(&1.id in beginner))
+           |> Enum.all?(&(&1.premium_price >= 1 and &1.alternative_price == &1.premium_price * Pricing.omnibits_per_premium()))
     assert offers |> Enum.map(& &1.id) |> Enum.uniq() |> length() == length(offers)
     assert Enum.all?(offers, &(&1.name != ""))
   end
@@ -64,6 +68,22 @@ defmodule BezgelorWorld.Storefront.CatalogTest do
     assert Enum.all?(prices, &(&1 >= 4_000 and &1 <= 99_999))
     assert Pricing.joke(:whale_pass) == Enum.max(prices)
     assert Enum.all?(Pricing.jokes(), &(Pricing.joke_alternative(Pricing.joke(&1)) <= 999_999))
+  end
+
+  test "Title: Smart Shopper is in Beginner Basics for 1 Omnibit, as Learning to Shop says (bez-y95j)" do
+    # Learning to Shop (10510) objective 21267: "Purchase "Title: Smart Shopper" with your OmniBit from
+    # the Beginner Basics section of the In-Game Store". Production report 6: it cost 800 Omnibits.
+    offer = Catalog.offer(875)
+    assert offer.name == "Title: Smart Shopper"
+    assert offer.alternative_price == 1
+    assert offer.premium_price == 1
+
+    category = Enum.find(Catalog.categories(), &(&1.id == offer.category_id))
+    assert category.name == "Beginner Basics"
+    assert category.parent_id == 0
+    # The first tab of the store, where a new player looks.
+    assert category.index == 1
+    assert Catalog.get().by_category[category.id] == [875]
   end
 
   test "text markup of the client is removed from names" do

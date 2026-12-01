@@ -102,7 +102,8 @@ defmodule BezgelorWorld.Spell.CastCompletedTest do
     assert successes(first ++ second ++ third) == List.duplicate(@power_surge, 3)
 
     {caster, interrupt} = Caster.interrupt(caster, 0)
-    assert [{:to_caster, :server_spell_interrupted1, _}] = interrupt
+    # (A creature's zone path ignores the viewers' packet and sends its own; bez-s052.)
+    assert [{:to_caster, :server_spell_interrupted1, _}, {:to_others, :server_spell_interrupted1, _}] = interrupt
     refute Caster.casting?(caster)
 
     # The scheduled execution that was already in flight finds nothing to run.

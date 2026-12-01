@@ -35,8 +35,11 @@ defmodule BezgelorPortalWeb.PlayerDocs do
     {"dying", "dying.md",
      "What happens when you die: the countdown, Wake Here, the Holo-Crypt, leaving an instance, and being brought back by a friend."},
     {"release-notes", "release-notes.md",
-     "What changed in the server and the Field Kit add-on, release by release, newest first: the same notes the Field Kit's News tab shows."}
+     "What changed in Bezgelor and the Field Kit add-on, release by release: new features, improvements and fixes."}
   ]
+
+  # A guide that has a page of its own elsewhere on the site: the card and the old address lead there.
+  @elsewhere %{"release-notes" => "/community/release-notes"}
 
   for {_, file, _} <- @pages do
     @external_resource Path.join(@root, file)
@@ -47,13 +50,14 @@ defmodule BezgelorPortalWeb.PlayerDocs do
 
                  %{
                    slug: slug,
+                   path: Map.get(@elsewhere, slug, "/help/" <> slug),
                    title: Markdown.title(path),
                    summary: summary,
                    html: Markdown.render(path, "../players", [])
                  }
                end)
 
-  @doc "The guides: slug, title, summary and HTML."
+  @doc "The guides: slug, path on the site, title, summary and HTML."
   def pages, do: @pages_data
 
   @doc "A guide by slug, or nil."

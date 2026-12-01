@@ -65,6 +65,28 @@ defmodule BezgelorWorld.Handler.VendorSellHandler do
   end
 end
 
+defmodule BezgelorWorld.Handler.VendorSellJunkHandler do
+  @moduledoc "ClientSellJunkToVendor (0x0167), the Vendor window's Sell Junk button (see `BezgelorWorld.Vendor.sell_junk/1`); not in NexusForever."
+  @behaviour BezgelorProtocol.Handler
+
+  alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.Packets.World.ClientSellJunkToVendor
+  alias BezgelorWorld.Handler.InventoryHandler
+  alias BezgelorWorld.Vendor
+
+  @impl true
+  def handle(payload, state) do
+    {:ok, _, _} = ClientSellJunkToVendor.read(PacketReader.new(payload))
+
+    InventoryHandler.run(
+      state,
+      "ClientSellJunkToVendor",
+      &Vendor.sell_junk/1,
+      Vendor.expire_buyback()
+    )
+  end
+end
+
 defmodule BezgelorWorld.Handler.VendorBuybackHandler do
   @moduledoc "ClientBuybackItemFromVendor (0x00BB), NexusForever `ClientBuybackItemFromVendorHandler` (see `BezgelorWorld.Vendor.buyback/3`)."
   @behaviour BezgelorProtocol.Handler

@@ -14613,7 +14613,7 @@
    "warn": 9
   }
  },
- "vendor_source": "vendor_inventories.json",
+ "vendor_source": "vendor_stock.json",
  "zones": {
   "10127": "Expedition: Infestation",
   "2045": "Unplaced (no zone, no spawn, no marker)",

@@ -222,6 +222,8 @@ defmodule BezgelorProtocol.Packets.World.ServerPlayerCreate do
       money: money,
       reputations: reputations,
       bind_point_id: Map.get(character, :bind_point_id) || 0,
+      # The key set the character chose (ClientSetInputKeySet; 0 = the client's defaults).
+      input_key_set: Map.get(character, :input_key_set) || 0,
       entitlements: merge_entitlements(entitlements(character), entitlements)
     }
   end

@@ -191,11 +191,10 @@ class Lint:
         with open(SEMANTICS, encoding='utf-8') as f:
             self.registry = json.load(f)['values']
         self.vendor_items = set()
-        for name, key in (('vendor_stock.json', 'vendor_stock'), ('vendor_inventories.json', 'vendor_inventories')):
-            with open(qp._path(name), encoding='utf-8') as f:
-                vendors = json.load(f)[key]
-            for v in vendors:
-                self.vendor_items.update(i['item_id'] for i in v.get('items', []))
+        with open(qp._path('vendor_stock.json'), encoding='utf-8') as f:
+            vendors = json.load(f)['vendor_stock']
+        for v in vendors:
+            self.vendor_items.update(i['item_id'] for i in v.get('items', []))
         self.reward_items = {}
         for r in qp.load('quest_rewards.json'):
             if r['quest2RewardTypeId'] == 1:

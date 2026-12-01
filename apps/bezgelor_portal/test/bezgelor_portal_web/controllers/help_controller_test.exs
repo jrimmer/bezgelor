@@ -15,9 +15,12 @@ defmodule BezgelorPortalWeb.HelpControllerTest do
     assert html =~ "Help for"
 
     for page <- PlayerDocs.pages() do
-      assert html =~ ~s(href="/help/#{page.slug}")
+      assert html =~ ~s(href="#{page.path}")
       assert html =~ page.title
     end
+
+    assert html =~ ~s(href="/community/release-notes")
+    refute html =~ ~s(href="/help/release-notes")
   end
 
   test "the index explains the chat-command style", %{conn: conn} do
@@ -77,17 +80,39 @@ defmodule BezgelorPortalWeb.HelpControllerTest do
 
   test "every guide renders", %{conn: conn} do
     for page <- PlayerDocs.pages() do
-      assert conn |> get("/help/#{page.slug}") |> html_response(200) =~ page.title
+      assert conn |> get(page.path) |> html_response(200) =~ page.title
     end
   end
 
-  test "the release notes page renders its releases", %{conn: conn} do
-    html = conn |> get("/help/release-notes") |> html_response(200)
-    assert title(html) == "Release notes · Help · Bezgelor"
-    assert html =~ "doc-prose"
-    refute html =~ "Generated from apps/"
-    assert html =~ "<h3"
+  test "the old release notes address leads to the Community page", %{conn: conn} do
+    assert conn |> get("/help/release-notes") |> redirected_to() == "/community/release-notes"
+  end
+
+  test "the release notes page shows each release's sections, each with its icon", %{conn: conn} do
+    html = conn |> get("/community/release-notes") |> html_response(200)
+    assert title(html) == "Release notes · Bezgelor"
+    entries = BezgelorWorld.BugReport.ReleaseNotes.entries()
+
+    for e <- entries, do: assert(html =~ ~s(id="release-#{e.date}"))
+    for label <- ["New Features", "Improvements", "Fixes"], do: assert(html =~ label)
+    for icon <- ~w(hero-sparkles hero-arrow-up-circle hero-wrench-screwdriver), do: assert(html =~ icon)
     assert html =~ "Field Kit "
+    assert html =~ "Reported by players"
+    refute html =~ ">Server<"
+
+    # a section shows only when it has items: one heading for each section of each release
+    headings = Regex.scan(~r/<h3[^>]*>/, html) |> length()
+    assert headings == entries |> Enum.map(&length(&1.sections)) |> Enum.sum()
+  end
+
+  test "the Community menu and page link to the release notes, under the roadmap", %{conn: conn} do
+    links = Enum.flat_map(BezgelorPortalWeb.CommunityDocs.nav(), fn {_, links} -> links end)
+    hrefs = Enum.map(links, &elem(&1, 1))
+    roadmap = Enum.find_index(hrefs, &(&1 == "/community/docs/roadmap"))
+    assert Enum.at(hrefs, roadmap + 1) == "/community/release-notes"
+
+    html = conn |> get("/community") |> html_response(200)
+    assert html =~ ~s(id="release-notes")
   end
 
   test "an unknown guide is a styled 404", %{conn: conn} do

@@ -18,8 +18,24 @@ defmodule BezgelorWorld.Why.Prereq do
 
   alias BezgelorWorld.Spell.Prerequisite
 
-  @races %{1 => "Human", 2 => "Cassian", 3 => "Granok", 4 => "Aurin", 5 => "Draken", 12 => "Mechari", 13 => "Chua", 16 => "Mordesh"}
-  @classes %{1 => "Warrior", 2 => "Engineer", 3 => "Esper", 4 => "Medic", 5 => "Stalker", 7 => "Spellslinger"}
+  @races %{
+    1 => "Human",
+    2 => "Cassian",
+    3 => "Granok",
+    4 => "Aurin",
+    5 => "Draken",
+    12 => "Mechari",
+    13 => "Chua",
+    16 => "Mordesh"
+  }
+  @classes %{
+    1 => "Warrior",
+    2 => "Engineer",
+    3 => "Esper",
+    4 => "Medic",
+    5 => "Stalker",
+    7 => "Spellslinger"
+  }
   @factions %{166 => "Dominion", 167 => "Exile"}
   @paths %{0 => "Soldier", 1 => "Settler", 2 => "Scientist", 3 => "Explorer"}
 
@@ -44,7 +60,9 @@ defmodule BezgelorWorld.Why.Prereq do
   @spec explain(non_neg_integer() | nil, map(), non_neg_integer()) :: [map()]
   def explain(id, unit, depth \\ 0)
   def explain(id, _unit, _depth) when id in [0, nil], do: []
-  def explain(_id, _unit, depth) when depth > @max_depth, do: [unknown("a condition inside a condition inside a condition")]
+
+  def explain(_id, _unit, depth) when depth > @max_depth,
+    do: [unknown("a condition inside a condition inside a condition")]
 
   def explain(id, unit, depth) do
     if Prerequisite.met?(id, unit) do
@@ -58,7 +76,8 @@ defmodule BezgelorWorld.Why.Prereq do
   end
 
   # AND: every failing condition is a reason. OR: nothing held, so "one of" them is needed.
-  defp reasons(0, results, unit, depth), do: for({c, verdict} <- results, verdict != true, r <- one(c, verdict, unit, depth), do: r)
+  defp reasons(0, results, unit, depth),
+    do: for({c, verdict} <- results, verdict != true, r <- one(c, verdict, unit, depth), do: r)
 
   defp reasons(1, results, unit, depth) do
     all = for {c, verdict} <- results, verdict != true, do: one(c, verdict, unit, depth)
@@ -80,30 +99,62 @@ defmodule BezgelorWorld.Why.Prereq do
   defp one(c, false, unit, depth), do: describe(c, unit, depth)
 
   # OtherPrerequisite: the nested entry decides.
-  defp describe({11, @not_equal, _id, _v}, _unit, _depth), do: [known("something you have already done or have blocks this")]
+  defp describe({11, @not_equal, _id, _v}, _unit, _depth),
+    do: [known("something you have already done or have blocks this")]
+
   defp describe({11, _cmp, id, _v}, unit, depth), do: explain(id, unit, depth + 1) |> or_unknown()
 
   defp describe({1, cmp, _obj, value}, _unit, _depth), do: [known(level_text(cmp, value))]
 
   defp describe({2, cmp, _obj, value}, _unit, _depth),
-    do: [known(if(cmp == @not_equal, do: "not for #{race_name(value)}s", else: "#{race_name(value)} only"))]
+    do: [
+      known(
+        if(cmp == @not_equal,
+          do: "not for #{race_name(value)}s",
+          else: "#{race_name(value)} only"
+        )
+      )
+    ]
 
   defp describe({3, cmp, _obj, value}, _unit, _depth),
-    do: [known(if(cmp == @not_equal, do: "not for #{class_name(value)}s", else: "#{class_name(value)} only"))]
+    do: [
+      known(
+        if(cmp == @not_equal,
+          do: "not for #{class_name(value)}s",
+          else: "#{class_name(value)} only"
+        )
+      )
+    ]
 
   defp describe({type, cmp, _obj, value}, _unit, _depth) when type in [243, 250],
-    do: [known(if(cmp == @not_equal, do: "not for the #{faction_name(value)}", else: "#{faction_name(value)} only"))]
+    do: [
+      known(
+        if(cmp == @not_equal,
+          do: "not for the #{faction_name(value)}",
+          else: "#{faction_name(value)} only"
+        )
+      )
+    ]
 
   defp describe({52, cmp, _obj, value}, _unit, _depth),
-    do: [known(if(cmp == @not_equal, do: "not for the #{Map.get(@paths, value, "another")} path", else: "#{Map.get(@paths, value, "another")} path only"))]
+    do: [
+      known(
+        if(cmp == @not_equal,
+          do: "not for the #{Map.get(@paths, value, "another")} path",
+          else: "#{Map.get(@paths, value, "another")} path only"
+        )
+      )
+    ]
 
-  defp describe({6, cmp, quest_id, value}, _unit, _depth), do: [known(quest_state_text(cmp, quest_id, value))]
+  defp describe({6, cmp, quest_id, value}, _unit, _depth),
+    do: [known(quest_state_text(cmp, quest_id, value))]
 
   # QuestObjective (68): a step of the quest is done (the client words it "Quest objective requirement not met").
   defp describe({68, @not_equal, quest_id, _index}, _unit, _depth),
     do: [known("you must not have done that step of #{quote_title(quest_id)}")]
 
-  defp describe({68, _cmp, quest_id, _index}, _unit, _depth), do: [known("finish #{quote_title(quest_id)} first")]
+  defp describe({68, _cmp, quest_id, _index}, _unit, _depth),
+    do: [known("finish #{quote_title(quest_id)} first")]
 
   # QuestObjective0-5 progress (22, 23, 33-36): some progress on a step of the quest.
   defp describe({type, _cmp, quest_id, _v}, _unit, _depth) when type in [22, 23, 33, 34, 35, 36],
@@ -117,29 +168,75 @@ defmodule BezgelorWorld.Why.Prereq do
     [known(if(cmp == @not_equal, do: "not in #{name}", else: "only in #{name}"))]
   end
 
+  # InSubZone (26): the player is in WorldZone `value` or inside it (the client's failure text is "Incorrect zone").
+  defp describe({26, cmp, _obj, zone_id}, _unit, _depth) do
+    name = zone_name(zone_id)
+    [known(if(cmp == @not_equal, do: "not in #{name}", else: "only in #{name}"))]
+  end
+
   defp describe({214, cmp, spell_base_id, _v}, _unit, _depth) do
-    name = BezgelorWorld.BugReport.Context.ability_name(spell_base_id) || "an ability you do not have"
-    [known(if(cmp == @not_equal, do: "you must not know #{name}", else: "you need to know #{name}"))]
+    name =
+      BezgelorWorld.BugReport.Context.ability_name(spell_base_id) || "an ability you do not have"
+
+    [
+      known(
+        if(cmp == @not_equal, do: "you must not know #{name}", else: "you need to know #{name}")
+      )
+    ]
   end
 
   defp describe({7, cmp, _id, _v}, _unit, _depth),
-    do: [known(if(cmp == @not_equal, do: "you must not have a certain achievement", else: "needs a certain achievement"))]
+    do: [
+      known(
+        if(cmp == @not_equal,
+          do: "you must not have a certain achievement",
+          else: "needs a certain achievement"
+        )
+      )
+    ]
 
   defp describe({type, cmp, _obj, _v}, _unit, _depth) when type in [15, 50],
-    do: [known(if(cmp == @not_equal, do: "cannot be done while a certain effect is on you", else: "needs a certain effect on you"))]
+    do: [
+      known(
+        if(cmp == @not_equal,
+          do: "cannot be done while a certain effect is on you",
+          else: "needs a certain effect on you"
+        )
+      )
+    ]
 
-  defp describe({19, _cmp, _obj, _v}, _unit, _depth), do: [known("needs more skill in a tradeskill")]
+  defp describe({19, _cmp, _obj, _v}, _unit, _depth),
+    do: [known("needs more skill in a tradeskill")]
 
   defp describe({116, cmp, _obj, _v}, _unit, _depth),
-    do: [known(if(cmp == @not_equal, do: "cannot be done while stealthed", else: "only while stealthed"))]
+    do: [
+      known(
+        if(cmp == @not_equal, do: "cannot be done while stealthed", else: "only while stealthed")
+      )
+    ]
 
   defp describe({type, cmp, _obj, _v}, _unit, _depth) when type in [117, 118],
-    do: [known(if(cmp == @not_equal, do: "not while a certain event is running", else: "only during a certain event"))]
+    do: [
+      known(
+        if(cmp == @not_equal,
+          do: "not while a certain event is running",
+          else: "only during a certain event"
+        )
+      )
+    ]
 
   defp describe({288, cmp, _obj, _v}, _unit, _depth),
-    do: [known(if(cmp == @not_equal, do: "you must not own a certain title", else: "needs a certain title"))]
+    do: [
+      known(
+        if(cmp == @not_equal,
+          do: "you must not own a certain title",
+          else: "needs a certain title"
+        )
+      )
+    ]
 
-  defp describe({73, _cmp, _obj, _v}, _unit, _depth), do: [known("needs more (or less) of one of your resources, such as focus")]
+  defp describe({73, _cmp, _obj, _v}, _unit, _depth),
+    do: [known("needs more (or less) of one of your resources, such as focus")]
 
   # A handled type with no sentence of its own above (it holds or fails, but the wording is generic).
   defp describe({type, _cmp, _obj, _v} = c, _unit, _depth), do: [unknown_type(type, c)]
@@ -180,6 +277,16 @@ defmodule BezgelorWorld.Why.Prereq do
     end
   end
 
+  defp zone_name(zone_id) do
+    with {:ok, %{name_text_id: text_id}} when is_integer(text_id) and text_id > 0 <-
+           BezgelorData.Store.get(:zones, zone_id),
+         {:ok, name} <- BezgelorData.get_text(text_id) do
+      name
+    else
+      _ -> "a certain zone"
+    end
+  end
+
   defp world_name(world_id) do
     case BezgelorData.Store.get_world(world_id) do
       {:ok, %{localizedTextIdName: text_id}} when is_integer(text_id) and text_id > 0 ->
@@ -198,8 +305,11 @@ defmodule BezgelorWorld.Why.Prereq do
 
   defp unknown_type(type, _condition) do
     case client_wording(type) do
-      nil -> unknown("a condition we don't fully understand yet")
-      wording -> unknown("a condition we don't fully understand yet (the game words it \"#{wording}\")")
+      nil ->
+        unknown("a condition we don't fully understand yet")
+
+      wording ->
+        unknown("a condition we don't fully understand yet (the game words it \"#{wording}\")")
     end
   end
 
@@ -222,7 +332,10 @@ defmodule BezgelorWorld.Why.Prereq do
           path = :bezgelor_data |> :code.priv_dir() |> Path.join("semantics/prerequisites.json")
 
           values =
-            with {:ok, text} <- File.read(path), {:ok, %{"values" => values}} <- Jason.decode(text), do: values, else: (_ -> %{})
+            with {:ok, text} <- File.read(path),
+                 {:ok, %{"values" => values}} <- Jason.decode(text),
+                 do: values,
+                 else: (_ -> %{})
 
           :persistent_term.put(key, values)
           values

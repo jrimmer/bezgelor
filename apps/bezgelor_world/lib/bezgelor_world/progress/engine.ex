@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Progress.Engine do
   }
 
   alias BezgelorWorld.Lore.Events, as: LoreEvents
-  alias BezgelorWorld.Progress.{Achievements, Reputation, Targets, Titles}
+  alias BezgelorWorld.Progress.{Achievements, Reputation, ScriptedAwards, Targets, Titles}
   alias BezgelorWorld.Spell.{Prerequisite, Unit}
 
   @type t :: %{
@@ -102,10 +102,12 @@ defmodule BezgelorWorld.Progress.Engine do
     count(state, event, now)
   end
 
-  defp core_event(state, {:path_changed, path}, _now), do: {put_character(state, :active_path, path), [], []}
+  defp core_event(state, {:path_changed, path}, _now),
+    do: {put_character(state, :active_path, path), [], []}
 
   # the tradeskill tiers (`%{tradeskill_id => tier}`) Prerequisite type 19 reads
-  defp core_event(state, {:tradeskill_tiers, tiers}, _now), do: {put_character(state, :tradeskills, tiers), [], []}
+  defp core_event(state, {:tradeskill_tiers, tiers}, _now),
+    do: {put_character(state, :tradeskills, tiers), [], []}
 
   defp core_event(state, {:kill, creature_id, creature_faction} = event, now) do
     {state, effects, follow_ups} = count(state, event, now)
@@ -115,7 +117,24 @@ defmodule BezgelorWorld.Progress.Engine do
             Reputation.kill_gains(creature_faction || 0, state.character[:faction_id] || 0),
           do: {:reputation_gain, faction, amount, {:kill, creature_id}, [cap: cap]}
 
-    {state, effects, follow_ups ++ gains}
+    awards = for id <- ScriptedAwards.for_kill(creature_id), do: {:scripted_grant, id}
+
+    {state, effects, follow_ups ++ gains ++ awards}
+  end
+
+  defp core_event(state, {:quest_complete, quest_id} = event, now) do
+    {state, effects, follow_ups} = count(state, event, now)
+    awards = for id <- ScriptedAwards.for_quest_complete(quest_id), do: {:scripted_grant, id}
+    {state, effects, follow_ups ++ awards}
+  end
+
+  # An achievement the retail scripts awarded (`ScriptedAwards`): completed at once, as a GM grant is,
+  # unless the character has it.
+  defp core_event(state, {:scripted_grant, id}, now) do
+    case Achievements.grant(state.achievements, id, now) do
+      {_, {:error, _reason}} -> {state, [], []}
+      {achievements, change} -> achieved(%{state | achievements: achievements}, [change])
+    end
   end
 
   defp core_event(state, {:title_grant, title_id}, _now), do: grant_title(state, title_id)
@@ -152,11 +171,23 @@ defmodule BezgelorWorld.Progress.Engine do
   defp achieved(state, []), do: {state, [], []}
 
   defp achieved(state, changes) do
-    rows = Enum.map(changes, &Map.take(Achievements.client_entry(&1.id, &1.row), [:achievement_id, :data0, :data1, :date_completed]))
+    rows =
+      Enum.map(
+        changes,
+        &Map.take(Achievements.client_entry(&1.id, &1.row), [
+          :achievement_id,
+          :data0,
+          :data1,
+          :date_completed
+        ])
+      )
 
     effects = [
       {:save_achievements, rows},
-      {:send, %ServerAchievementUpdate{achievements: Enum.map(changes, &Achievements.client_entry(&1.id, &1.row))}}
+      {:send,
+       %ServerAchievementUpdate{
+         achievements: Enum.map(changes, &Achievements.client_entry(&1.id, &1.row))
+       }}
     ]
 
     Enum.reduce(changes, {state, effects, []}, fn
@@ -199,10 +230,15 @@ defmodule BezgelorWorld.Progress.Engine do
   defp grant_title(state, title_id) do
     case Titles.add(state.titles, title_id) do
       {titles, {:error, :unknown_title}} ->
-        {%{state | titles: titles}, [{:log, :warning, "[Title] #{state.name}: title #{title_id} is not in CharacterTitle.tbl"}], []}
+        {%{state | titles: titles},
+         [
+           {:log, :warning,
+            "[Title] #{state.name}: title #{title_id} is not in CharacterTitle.tbl"}
+         ], []}
 
       {titles, {:already_owned, _}} ->
-        {%{state | titles: titles}, [{:send, %ServerTitleUpdate{title_id: title_id, already_owned: true}}], []}
+        {%{state | titles: titles},
+         [{:send, %ServerTitleUpdate{title_id: title_id, already_owned: true}}], []}
 
       {titles, {_added_or_restored, _}} ->
         state = %{state | titles: titles}
@@ -223,10 +259,15 @@ defmodule BezgelorWorld.Progress.Engine do
   defp reputation_gain(state, faction, amount, source, opts) do
     cond do
       not Reputation.tracked?(faction) ->
-        {state, [{:log, :warning, "[Reputation] #{state.name}: faction #{faction} is not tracked by the client (#{inspect(source)}); ignored"}], []}
+        {state,
+         [
+           {:log, :warning,
+            "[Reputation] #{state.name}: faction #{faction} is not tracked by the client (#{inspect(source)}); ignored"}
+         ], []}
 
       faction == state.character[:faction_id] ->
-        {state, [{:log, :debug, "[Reputation] #{state.name}: base faction #{faction} ignored"}], []}
+        {state, [{:log, :debug, "[Reputation] #{state.name}: base faction #{faction} ignored"}],
+         []}
 
       true ->
         {amounts, change} = Reputation.apply_delta(state.reputation, faction, amount, opts)
@@ -246,7 +287,11 @@ defmodule BezgelorWorld.Progress.Engine do
        "[Reputation] #{state.name} #{signed(change.delta)} with #{Reputation.name(change.faction_id)} " <>
          "(#{change.faction_id}) -> #{round(change.new)} #{Reputation.level_name(change.new_level)} (#{inspect(source)})"},
       {:telemetry, [:bezgelor, :reputation, :changed], %{delta: change.delta},
-       %{character_id: state.character_id, faction_id: change.faction_id, source: source_kind(source)}}
+       %{
+         character_id: state.character_id,
+         faction_id: change.faction_id,
+         source: source_kind(source)
+       }}
     ]
 
     {state, effects, [{:reputation_level, change.faction_id, change.new_level}]}
@@ -275,12 +320,16 @@ defmodule BezgelorWorld.Progress.Engine do
   def probes({:public_event, event_id, tier}), do: [{:public_event, event_id, tier, 1}]
 
   def probes({:challenge, challenge_id, _tiers, first_gold?}),
-    do: [{:challenge, challenge_id, 0, 1}] ++ if(first_gold?, do: [{:challenge_gold, 0, 0, 1}], else: [])
+    do:
+      [{:challenge, challenge_id, 0, 1}] ++
+        if(first_gold?, do: [{:challenge_gold, 0, 0, 1}], else: [])
+
   def probes({:zone_entered, zone_ids, _world}), do: for(id <- zone_ids, do: {:zone, id, 0, 1})
   def probes({:path_mission_completed, _path}), do: [{:path_mission, 0, 0, 1}]
 
   def probes({:path_mission_completed, _path, type}),
     do: [{:path_mission, 0, 0, 1}, {:path_mission_type, type, 0, 1}]
+
   def probes({:path_level, path, level}), do: [{:path_level, path, 0, level}]
   def probes({:currency, type, amount}) when amount > 0, do: [{:currency, type, 0, amount}]
   def probes({:taxi_node, node_id}), do: [{:taxi, node_id, 0, 1}]
@@ -303,7 +352,9 @@ defmodule BezgelorWorld.Progress.Engine do
     matches =
       case BezgelorData.Store.get(:items, item_id) do
         {:ok, item} ->
-          for id <- BezgelorData.AchievementIndex.object_ids(:salvage_match), Prerequisite.met?(id, %{item: item}), do: {:salvage_match, id, 0, count}
+          for id <- BezgelorData.AchievementIndex.object_ids(:salvage_match),
+              Prerequisite.met?(id, %{item: item}),
+              do: {:salvage_match, id, 0, count}
 
         _ ->
           []
@@ -360,7 +411,8 @@ defmodule BezgelorWorld.Progress.Engine do
   ]
 
   @spec command(t(), tuple(), DateTime.t()) :: {t(), :ok | {:error, term()}, [tuple()]}
-  def command(state, command, now) when is_tuple(command) and elem(command, 0) in @lore_commands do
+  def command(state, command, now)
+      when is_tuple(command) and elem(command, 0) in @lore_commands do
     {state, result, effects, follow_ups} = LoreEvents.command(state, command, now)
     {state, effects} = settle(state, follow_ups, now, effects)
     {state, result, effects}
@@ -430,10 +482,13 @@ defmodule BezgelorWorld.Progress.Engine do
             {:save_titles, Enum.filter(Titles.rows(titles), &(&1.title_id == title_id))},
             {:send, %ServerTitleUpdate{title_id: title_id, revoked: true}},
             {:log, :info, "[Title] #{state.name} lost title #{title_id}"},
-            {:telemetry, [:bezgelor, :title, :revoked], %{count: 1}, %{character_id: state.character_id, title_id: title_id}}
+            {:telemetry, [:bezgelor, :title, :revoked], %{count: 1},
+             %{character_id: state.character_id, title_id: title_id}}
           ] ++ active_title_cleared(state, changes)
 
-        {state, effects} = settle(state, [{:title_count, Titles.owned_count(titles)}], now, effects)
+        {state, effects} =
+          settle(state, [{:title_count, Titles.owned_count(titles)}], now, effects)
+
         {state, :ok, effects}
     end
   end
@@ -441,7 +496,8 @@ defmodule BezgelorWorld.Progress.Engine do
   def command(state, {:set_active_title, title_id}, _now) do
     case Titles.set_active(state.titles, title_id) do
       {_, {:error, reason}} ->
-        {state, {:error, reason}, [{:log, :warning, "[Title] #{state.name}: cannot use title #{title_id}: #{reason}"}]}
+        {state, {:error, reason},
+         [{:log, :warning, "[Title] #{state.name}: cannot use title #{title_id}: #{reason}"}]}
 
       {_, :unchanged} ->
         {state, :ok, []}
@@ -454,7 +510,8 @@ defmodule BezgelorWorld.Progress.Engine do
            {:save_active_title, title_id},
            {:zone_title, title_id},
            {:log, :info, "[Title] #{state.name} set active title #{title_id}"},
-           {:telemetry, [:bezgelor, :title, :set], %{count: 1}, %{character_id: state.character_id, title_id: title_id}}
+           {:telemetry, [:bezgelor, :title, :set], %{count: 1},
+            %{character_id: state.character_id, title_id: title_id}}
          ]}
     end
   end
@@ -462,7 +519,10 @@ defmodule BezgelorWorld.Progress.Engine do
   def command(state, {:grant_all_titles}, now) do
     # "client crashes if too many single title updates are sent" (NexusForever):
     # the titles are added without a packet each and the list is sent whole.
-    ids = BezgelorData.Store.list_character_titles() |> Enum.map(& &1.id) |> Enum.filter(&(&1 <= @max_title))
+    ids =
+      BezgelorData.Store.list_character_titles()
+      |> Enum.map(& &1.id)
+      |> Enum.filter(&(&1 <= @max_title))
 
     titles =
       Enum.reduce(ids, state.titles, fn id, titles -> elem(Titles.add(titles, id), 0) end)
@@ -507,7 +567,12 @@ defmodule BezgelorWorld.Progress.Engine do
   end
 
   def command(state, {:set_reputation, faction, amount}, now) do
-    command(state, {:add_reputation, faction, Reputation.clamp(amount) - Map.get(state.reputation, faction, 0.0)}, now)
+    command(
+      state,
+      {:add_reputation, faction,
+       Reputation.clamp(amount) - Map.get(state.reputation, faction, 0.0)},
+      now
+    )
   end
 
   def command(state, {:reset_reputation, faction}, _now) do
@@ -535,7 +600,11 @@ defmodule BezgelorWorld.Progress.Engine do
 
   defp active_title_cleared(state, changes) do
     if {:active, 0} in changes do
-      [{:save_active_title, 0}, {:zone_title, 0}, {:log, :info, "[Title] #{state.name}: active title cleared"}]
+      [
+        {:save_active_title, 0},
+        {:zone_title, 0},
+        {:log, :info, "[Title] #{state.name}: active title cleared"}
+      ]
     else
       []
     end
@@ -551,7 +620,8 @@ defmodule BezgelorWorld.Progress.Engine do
   @spec titles_packet(Titles.t()) :: struct()
   def titles_packet(titles) do
     %BezgelorProtocol.Packets.World.ServerTitles{
-      titles: for(t <- Titles.rows(titles), do: Map.take(t, [:title_id, :revoked, :time_remaining]))
+      titles:
+        for(t <- Titles.rows(titles), do: Map.take(t, [:title_id, :revoked, :time_remaining]))
     }
   end
 
@@ -564,7 +634,8 @@ defmodule BezgelorWorld.Progress.Engine do
   def tick(state, seconds, now) do
     case Titles.tick(state.titles, seconds) do
       {titles, []} ->
-        {%{state | titles: titles}, [{:save_titles, Enum.filter(Titles.rows(titles), &(&1.time_remaining > 0))}]}
+        {%{state | titles: titles},
+         [{:save_titles, Enum.filter(Titles.rows(titles), &(&1.time_remaining > 0))}]}
 
       {titles, changes} ->
         state = %{state | titles: titles}

@@ -17,6 +17,7 @@ defmodule BezgelorWorld.DesignedSpawns do
   require Logger
 
   @file_name "designed_spawns.json"
+  @scenery_file "designed_scenery.json"
 
   @doc "Spawn definitions of the designed spawns in `world_id`."
   @spec for_world(non_neg_integer()) :: [map()]
@@ -86,18 +87,116 @@ defmodule BezgelorWorld.DesignedSpawns do
       else: 0
   end
 
+  @moves_file "designed_spawn_moves.json"
+  # A move names its captured spawn by creature and position, within this distance (metres).
+  @move_near 0.05
+
+  @doc """
+  `defs` (a world's spawn definitions) with the designed moves of `world_id` applied
+  (`designed_spawn_moves.json`): a captured unit no player can reach where the capture put it,
+  because what it stood on is not in the world data, stands where the player can use it. The
+  Ship Controls of "Last Resistance" (39962) stood 6 m above the dock, on a transport ship the
+  world data lacks (bez-in1x). A move marked `"retire": true` takes the captured unit out of the
+  world instead (a duplicate the capture holds twice, Camp Icefury's second ship controls).
+  Missing file: no moves.
+  """
+  @spec apply_moves([map()], non_neg_integer(), %{non_neg_integer() => [map()]}) :: [map()]
+  def apply_moves(defs, world_id, all \\ moves()) do
+    case Map.get(all, world_id, []) do
+      [] ->
+        defs
+
+      moves ->
+        defs
+        |> Enum.map(&move(&1, moves))
+        |> Enum.reject(&(&1 == :retired))
+    end
+  end
+
+  defp move(%{creature_id: id, position: [_, _, _] = position} = spawn_def, moves) do
+    case Enum.find(moves, &(&1.creature_id == id and near?(&1.from, position))) do
+      nil -> spawn_def
+      %{retire: true} -> :retired
+      m -> %{spawn_def | position: m.to}
+    end
+  end
+
+  defp move(spawn_def, _moves), do: spawn_def
+
+  defp near?(a, b) do
+    d = a |> Enum.zip(b) |> Enum.map(fn {x, y} -> (x - y) * (x - y) end) |> Enum.sum()
+    :math.sqrt(d) <= @move_near
+  end
+
+  @doc "Every world's designed moves: `%{world_id => [%{creature_id, from, to}]}`."
+  @spec moves() :: %{non_neg_integer() => [map()]}
+  def moves do
+    case :persistent_term.get({__MODULE__, :moves}, nil) do
+      nil ->
+        moves = load_moves()
+        :persistent_term.put({__MODULE__, :moves}, moves)
+        moves
+
+      moves ->
+        moves
+    end
+  end
+
+  @doc false
+  def parse_moves(%{"moves" => moves}) when is_list(moves) do
+    moves
+    |> Enum.map(fn m ->
+      %{
+        world_id: m["world_id"],
+        creature_id: m["creature_id"],
+        from: Enum.map(m["from"], &(&1 * 1.0)),
+        to: Enum.map(m["to"] || m["from"], &(&1 * 1.0)),
+        retire: m["retire"] == true
+      }
+    end)
+    |> Enum.group_by(& &1.world_id)
+  end
+
+  def parse_moves(_), do: %{}
+
+  defp load_moves do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @moves_file)
+
+    with {:ok, body} <- File.read(path),
+         {:ok, json} <- Jason.decode(body) do
+      parse_moves(json)
+    else
+      _ -> %{}
+    end
+  end
+
   defp load do
     path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @file_name)
 
     with {:ok, body} <- File.read(path),
          {:ok, json} <- Jason.decode(body) do
-      spawns = parse(json)
+      spawns = Map.merge(parse(json), load_scenery(), fn _world, a, b -> a ++ b end)
       Logger.info("[Spawns] #{Enum.sum(for {_, l} <- spawns, do: length(l))} designed spawns")
       spawns
     else
       error ->
         Logger.warning("[Spawns] No designed spawns (#{path}): #{inspect(error)}")
         %{}
+    end
+  end
+
+  # `designed_scenery.json`: units the client's world shows that neither the captures nor the
+  # generator have, written by hand (the Dominion ships of Camp Icefury), in the generator's
+  # entry shape. A separate file, so regenerating `designed_spawns.json` cannot drop them.
+  # Missing file: none.
+  defp load_scenery do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @scenery_file)
+
+    with {:ok, body} <- File.read(path),
+         {:ok, json} <- Jason.decode(body) do
+      parse(json)
+    else
+      _ -> %{}
     end
   end
 end

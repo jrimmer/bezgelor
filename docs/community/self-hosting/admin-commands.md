@@ -157,8 +157,9 @@ From NexusForever's teleport commands. `/c teleport` can also be typed `/c tp`, 
 | `/c tp quest <quest id or title words>` | `characters.teleport` | To the creature that gives the quest, or, for a quest no creature gives, to its first objective or the one who takes it back |
 | `/c tp next` | `characters.teleport` | To the next step of your tracked quest (else your first active one): its map marker, else the nearest creature it asks for; a finished quest takes you to whoever receives it |
 | `/c tp next <id or title>` | `characters.teleport` | The same for one quest you have, by its number or title words |
+| `/c tp challenge <challenge id or title words>` | `characters.teleport` | To the challenge's map marker (else its start place), where its objects are; a challenge unlocks when you enter its area and starts from the challenge log. Several matches give a numbered list that `/c tp challenge <number>` picks from |
 
-Example: `/c tp quest 5694` to reach a quest's giver, then `/c tp next` once you have taken it.
+Example: `/c tp quest 5694` to reach a quest's giver, then `/c tp next` once you have taken it; `/c tp challenge pilfering pearls` to reach the clams of that challenge.
 
 NexusForever's `/c teleport name <zone>` is not ported; it answers with a pointer to `teleport location`.
 
@@ -286,6 +287,7 @@ when several quests match you get a numbered list, and `/c quest <form> <number>
 | `/c quest complete <id or title>` | `quests.modify` | Finishes all its objectives, ready to hand in |
 | `/c quest finish <id or title>` | `quests.modify` | Hands it in with its rewards (finishing the objectives first if needed) |
 | `/c quest reset <id or title>` | `quests.modify` | Takes it out of your quest log and history so it can be taken again |
+| `/c quest step <id or title> <step>` | `quests.modify` | Puts the quest at that step (0 is the first): gives it if needed and marks the steps before it done, so you can test one step |
 | `/c quest list` | `characters.view` | Your active quests with their numbers and progress |
 | `/c quest info <id or title>` | `characters.view` | Its title, level, the level it needs, its zone, who gives it and where you stand with it |
 | `/c quest setup <id or title> [reset] [level [n]] [prep\|add] [go\|next]` | `quests.modify` | Several of the above in the order a tester needs them: reset, raise your level (to `n`, or to the level the quest needs; never lowered), prep or add, then go to its giver (`go`) or its next step (`next`). Each step also needs its own command's permission (`characters.modify_level` for the level, `characters.teleport` for going); a step that fails stops the rest |

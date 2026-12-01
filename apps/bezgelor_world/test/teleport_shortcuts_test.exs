@@ -1,5 +1,5 @@
 defmodule BezgelorWorld.TeleportShortcutsTest do
-  @moduledoc "`/c tp npc`, `/c tp quest` and `/c tp next` over the real spawn and quest data (Laveka 30526 and 'Moodoo Voodoo' 6667 in Celestion, world 51)."
+  @moduledoc "`/c tp npc`, `/c tp quest`, `/c tp next` and `/c tp challenge` over the real spawn and quest data (Laveka 30526 and 'Moodoo Voodoo' 6667 in Celestion, world 51)."
   use ExUnit.Case, async: true
 
   alias BezgelorWorld.Quest.{Info, QuestLog, Relations}
@@ -330,5 +330,47 @@ defmodule BezgelorWorld.TeleportShortcutsTest do
     assert usage == Shortcuts.usage()
     assert usage =~ "/c tp npc" and usage =~ "/c tp quest" and usage =~ "/c tp next"
     assert {:say, [^usage], _} = Shortcuts.run(["name", "x"], session())
+  end
+
+  describe "challenge" do
+    # Pilfering Pearls (328): its map marker is WorldLocation2 19585, in Levian Bay (world 1387).
+    @pearls_marker {-3502.5, -997.0, -5914.4}
+
+    test "an id goes to the challenge's map marker" do
+      assert {:go, location, text, _} = Shortcuts.run(["challenge", "328"], session())
+
+      assert location.world_id == 1387
+      {x, y, z} = location.position
+      {mx, my, mz} = @pearls_marker
+      assert_in_delta x, mx, 0.1
+      assert_in_delta y, my, 0.1
+      assert_in_delta z, mz, 0.1
+      assert text =~ "(challenge 328)"
+    end
+
+    test "an unknown id and no words say so" do
+      assert {:say, ["No challenge has the id 99999999."], _} = Shortcuts.run(["challenge", "99999999"], session())
+      assert {:say, [usage], _} = Shortcuts.run(["challenge"], session())
+      assert usage =~ "/c tp challenge <challenge id or title words>"
+    end
+
+    test "title words find it, and several matches give a numbered list that a number picks from" do
+      assert {:say, ["No challenge title has those words in it."], _} =
+               Shortcuts.run(["challenge", "zzzqq", "nothing"], session())
+
+      assert {:go, %{world_id: 1387}, text, _} = Shortcuts.run(["challenge", "pilfering", "pearls"], session())
+      assert text =~ "'Pilfering Pearls' (challenge 328)"
+
+      assert {:say, [header | lines], session} = Shortcuts.run(["challenge", "the"], session())
+      assert header =~ "Several challenges match. Type /c tp challenge <number>:"
+      assert ["1. " <> _ | _] = lines
+
+      assert {:go, _, text, _} = Shortcuts.run(["challenge", "1"], session)
+      assert text =~ "(challenge "
+    end
+
+    test "the usage line names it" do
+      assert Shortcuts.usage() =~ "/c tp challenge <challenge id or title words>"
+    end
   end
 end

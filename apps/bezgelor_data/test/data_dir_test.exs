@@ -11,8 +11,14 @@ defmodule BezgelorData.DataDirTest do
   # Needs no client data: the directories are scratch ones.
   @moduletag :no_client_data
 
-  @tmp Path.join(System.tmp_dir!(), "bezgelor_data_dir_test_#{System.unique_integer([:positive])}")
-  @designed_tmp Path.join(System.tmp_dir!(), "bezgelor_data_dir_test_designed_#{System.unique_integer([:positive])}")
+  @tmp Path.join(
+         System.tmp_dir!(),
+         "bezgelor_data_dir_test_#{System.unique_integer([:positive])}"
+       )
+  @designed_tmp Path.join(
+                  System.tmp_dir!(),
+                  "bezgelor_data_dir_test_designed_#{System.unique_integer([:positive])}"
+                )
 
   setup do
     previous = Application.get_env(:bezgelor_data, :extracted_dir)
@@ -163,11 +169,9 @@ defmodule BezgelorData.DataDirTest do
     for file <- DataDir.core_extracted(), do: Path.join(@tmp, file) |> File.write!("[]")
 
     refute DataDir.ground_truth?()
-    refute DataDir.vendor_data?()
 
     {exclude, include} = DataDir.test_tags()
     assert :ground_truth in exclude
-    assert :vendor_data in exclude
     assert include == []
   end
 

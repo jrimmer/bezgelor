@@ -21,8 +21,7 @@ defmodule BezgelorData.ClientTextTest do
     * `housing_residence_plugs.json` - `tools/housing/generate_residence_plugs.py`
       (`name_text_id`).
 
-  `instances/*.json` and `vendor_inventories.json` are out of scope (a later task, and not
-  published).
+  `instances/*.json` and `vendor_stock.json` (vendor names) are out of scope: a later task.
   """
   use ExUnit.Case, async: true
 

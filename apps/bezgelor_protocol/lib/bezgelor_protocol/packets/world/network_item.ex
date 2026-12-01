@@ -176,14 +176,45 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
     }
     |> Map.merge(circuit_fields(Map.get(item, :circuit)))
     |> Map.merge(rune_fields(item))
+    |> mark_circuit_present()
   end
+
+  # The client keeps an item's rune slots only if the item's circuit data counts as present: the top
+  # byte (bits 56-63) of RandomCircuitData is at least 1. It starts at 0 for armour and weapons
+  # (Item2 family 1 and 2) that carry no circuit, and then the client clears the item's slot types
+  # when it merges the item, so the rune window lists no runes and "add slot" reads a null pointer
+  # and crashes (bez-x8q7, bez-78a2; docs/research/2026-11-30-rune-crash-circuit-count.md). Any other
+  # family counts as present from the start. The other seven bytes (the circuit's properties) are
+  # left as they are, so a plain item still has none.
+  @circuit_present Bitwise.bsl(1, 56)
+
+  @doc false
+  @spec mark_circuit_present(map()) :: map()
+  def mark_circuit_present(%{random_glyph_data: glyphs, item_id: item_id} = item)
+      when is_integer(glyphs) and glyphs != 0 do
+    case BezgelorData.Store.get(:items, item_id) do
+      {:ok, %{family_id: family}} when family in [1, 2] ->
+        data = Map.get(item, :random_circuit_data, 0)
+        Map.put(item, :random_circuit_data, Bitwise.bor(data, @circuit_present))
+
+      _ ->
+        item
+    end
+  end
+
+  def mark_circuit_present(item), do: item
 
   @doc """
   The item message fields of an item's rune slots (`BezgelorData.Runes`):
 
     * `RandomGlyphData`: the slot types, three bits each from bit 7 (the
-      client reads eight, `FUN_14056a430`); 0 for an item whose sockets are
-      fixed by its ItemRuneInstance (the client knows those);
+      client reads eight, `FUN_14056a430`), for every item, fixed sockets
+      (ItemRuneInstance) included: the client decodes them from here whatever
+      the item (a fixed-socket item sent 0 read as eight empty types). Bits
+      3-5 count the slots bought beyond the item's base count
+      (`BezgelorData.Runes.base_slots/1`): the client's slot count is the base
+      plus these, so without them a bought slot is drawn as still to buy.
+      Bits 0-2 (slots that do not count toward the limit) and 6 are sent as 0;
     * `Glyphs`: the rune item in each slot (0 for empty), one entry per slot.
 
   The slots are the stored ones (`item.runes`, once the item was engraved) or
@@ -195,20 +226,19 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
     with {:ok, row} <- BezgelorData.Store.get(:items, item_id),
          row = Map.put(row, :id, item_id),
          true <- BezgelorData.Runes.max_for(row) > 0 do
-      fixed? = BezgelorData.Runes.fixed_sockets(item_id) != nil
-
       {slots, installed} =
         case Map.get(item, :runes) do
           %{"slots" => slots, "installed" => installed} -> {slots, installed}
           _ -> slots = BezgelorData.Runes.default_slots(row, Map.get(item, :id, 0)); {slots, List.duplicate(0, length(slots))}
         end
 
-      glyph_data =
-        if fixed? do
-          0
-        else
-          slots |> Enum.take(8) |> Enum.with_index() |> Enum.reduce(0, fn {t, i}, acc -> Bitwise.bor(acc, Bitwise.bsl(Bitwise.band(t, 7), 7 + 3 * i)) end)
-        end
+      types =
+        slots |> Enum.take(8) |> Enum.with_index() |> Enum.reduce(0, fn {t, i}, acc -> Bitwise.bor(acc, Bitwise.bsl(Bitwise.band(t, 7), 7 + 3 * i)) end)
+
+      # The client works out an item's slot count itself (its base count plus bits 3-5 of this
+      # field, `Runes.base_slots/1`), so the slots the player bought go in bits 3-5.
+      added = slots |> length() |> Kernel.-(BezgelorData.Runes.base_slots(row)) |> max(0) |> min(7)
+      glyph_data = Bitwise.bor(types, Bitwise.bsl(added, 3))
 
       %{random_glyph_data: glyph_data, glyphs: Enum.take(installed, 8)}
     else

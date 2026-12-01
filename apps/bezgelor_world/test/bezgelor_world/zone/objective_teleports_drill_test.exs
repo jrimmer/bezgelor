@@ -1,0 +1,683 @@
+defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
+  @moduledoc """
+  Every teleporter step of levels 1-15 that has a mover, played the way a client must play it (bez-8ta3):
+  the real zone (its captured and designed spawns, its scripts, the Eldan pads), the quest at that step,
+  and only what the client would let a player do.
+
+    * A unit to use must be one the client was shown (ServerEntityCreate), stand within its activation's
+      reach (the activate spell's range, else 5 m) of a floor the player can stand on, and offer a click
+      (an activate spell, or a portal). The floor is the height the captured standing creatures within
+      20 m share, else the terrain. The levelling bots passed "Last Resistance" only because they sent the
+      activation straight to the server: the Ship Controls stood 6 m above the dock (report 7).
+    * A pad is walked onto from beside it; an EnterArea step is walked into.
+    * The move must come (`{:teleport_to, location}` to the connection, or `{:use_portal, unit}` for a
+      walk-in instance portal), land where the data says, on the ground where the terrain is known, and
+      the step must be credited.
+
+  The cases come from `objective_teleports.json`: its destinations and its `covered` claims. A clickable
+  instance portal is checked up to the click (shown, in reach, `Instances.portal/1` into the step's world):
+  the click itself is the connection's (`Instances.portal_interact/2`), outside the zone.
+
+  `DRILL_ONLY=8366` runs one step (by objective id); `DRILL_VERBOSE=1` prints every case; `DRILL_PLAN=<file>`
+  writes what each case did (where the player stood or walked, the unit used, where it must land) for
+  `tools/objective_teleports/network_drill.py`, which plays the same steps over the network against a
+  running server.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorData.Store
+  alias BezgelorWorld.{Instances, ObjectiveTeleports, Teleporters}
+  alias BezgelorWorld.Quest.{Info, MemoryStore}
+  alias BezgelorWorld.Test.SpellPacketDecode
+  alias BezgelorWorld.Zone.Instance
+
+  @moduletag timeout: 900_000
+
+  @default_reach 5.0
+  @floor_radius 20.0
+  @near 30.0
+  @enter_area 22
+  @activate_entity 12
+
+  setup_all do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/objective_teleports.json")
+    {:ok, table: path |> File.read!() |> Jason.decode!()}
+  end
+
+  # ---- the cases ------------------------------------------------------------------------------
+
+  defp cases(table) do
+    parsed = ObjectiveTeleports.parse(table)
+
+    # The unit a player uses for a step a script credits (`used_unit`: the Ship Controls of 8366).
+    used = Map.new(table["teleports"], &{&1["objective"], &1["used_unit"]})
+
+    entries =
+      for e <- List.flatten(Map.values(parsed.by_quest)) ++ Map.values(parsed.units) do
+        kind = if e.creature, do: :exit_unit, else: :objective
+
+        %{
+          objective: e.objective,
+          quest: e.quest,
+          kind: kind,
+          entry: e,
+          used_unit: used[e.objective]
+        }
+      end
+
+    claims =
+      for c <- table["covered"], c["by"] != "objective_teleports" do
+        %{objective: c["objective"], quest: c["quest"], kind: String.to_atom(c["by"]), claim: c}
+      end
+
+    only = System.get_env("DRILL_ONLY")
+    all = entries ++ claims
+    if only, do: Enum.filter(all, &(Integer.to_string(&1.objective) == only)), else: all
+  end
+
+  # ---- the drill --------------------------------------------------------------------------------
+
+  test "every teleporter step with a mover moves a player who plays it as a client must", %{
+    table: table
+  } do
+    results = for c <- cases(table), do: {c, drill(c)}
+    verbose = System.get_env("DRILL_VERBOSE") == "1"
+
+    for {c, r} <- results, verbose or r != :ok do
+      IO.puts("  #{c.objective} (quest #{c.quest}, #{c.kind}): #{inspect(r)}")
+    end
+
+    failures =
+      for {c, {:error, why}} <- results,
+          do: "#{c.objective} (quest #{c.quest}, #{c.kind}): #{why}"
+
+    IO.puts("drill: #{length(results)} steps, #{length(failures)} failed")
+    write_plan(results)
+    assert results != []
+    assert failures == [], Enum.join(failures, "\n")
+  end
+
+  defp drill(c) do
+    with {:ok, info} <- Info.get(c.quest),
+         index when is_integer(index) <- Enum.find_index(info.objectives, &(&1.id == c.objective)) do
+      objective = Enum.at(info.objectives, index)
+      id = 70_000 + System.unique_integer([:positive])
+      MemoryStore.reset(id)
+
+      progress =
+        for {o, i} <- Enum.with_index(info.objectives),
+            do: if(i < index, do: max(Info.max_progress(o), 1), else: 0)
+
+      MemoryStore.save_quest(id, %{
+        id: c.quest,
+        state: 1,
+        flags: 2,
+        objectives: progress,
+        reset: nil
+      })
+
+      try do
+        run(c, objective, index, id)
+      after
+        MemoryStore.reset(id)
+      end
+    else
+      _ -> {:error, "quest #{c.quest} has no objective #{c.objective}"}
+    end
+  catch
+    kind, reason ->
+      {:error, "#{kind}: #{Exception.format_banner(kind, reason) |> String.slice(0, 300)}"}
+  end
+
+  # A step moved by its own completion: walk into the area, or use the unit that credits it.
+  defp run(%{kind: :objective, used_unit: unit, entry: e} = c, o, index, id)
+       when is_integer(unit),
+       do: use_and_expect(unit, o, id, c, index, e.to)
+
+  defp run(%{kind: :objective, entry: e} = c, %{type: @enter_area} = o, index, id) do
+    with {:ok, {world, place}} <- credit_place(o) do
+      walk_and_expect(world, place, id, c, index, e.to)
+    end
+  end
+
+  defp run(%{kind: :objective, entry: e} = c, %{type: @activate_entity} = o, index, id),
+    do: use_and_expect(o.data, o, id, c, index, e.to)
+
+  defp run(%{kind: :exit_unit, entry: e} = c, o, index, id),
+    do: use_and_expect(e.creature, o, id, c, index, e.to)
+
+  defp run(%{kind: :own_unit} = c, o, index, id),
+    do: use_and_expect(o.data, o, id, c, index, :any)
+
+  # A claim's candidates in order, each from a fresh start (the quest at the step again): the first that
+  # moves the player and credits the step wins.
+  defp run(%{kind: :eldan, claim: %{"ids" => ids}} = c, o, index, id) do
+    first_ok(ids, c, o, index, id, fn tid ->
+      case Teleporters.get(tid) do
+        nil -> {:error, "no Eldan teleporter #{tid}"}
+        t -> pad_and_expect(t, o, id, c, index)
+      end
+    end)
+  end
+
+  defp run(%{kind: kind, claim: %{"creatures" => cids}} = c, o, index, id)
+       when kind in [:unit, :portal],
+       do: first_ok(cids, c, o, index, id, &portal_or_unit(&1, o, id, c, index))
+
+  defp run(c, _o, _index, _id), do: {:error, "no drill for #{inspect(c.kind)}"}
+
+  defp first_ok(candidates, c, o, index, id, try_one) do
+    Enum.reduce_while(candidates, [], fn cand, errors ->
+      reset_quest(id, c, o, index)
+
+      case try_one.(cand) do
+        :ok -> {:halt, :ok}
+        {:error, why} -> {:cont, errors ++ ["#{cand}: #{why}"]}
+      end
+    end)
+    |> case do
+      :ok -> :ok
+      errors -> {:error, Enum.join(errors, "; ")}
+    end
+  end
+
+  defp reset_quest(id, c, _o, index) do
+    {:ok, info} = Info.get(c.quest)
+
+    progress =
+      for {o, i} <- Enum.with_index(info.objectives),
+          do: if(i < index, do: max(Info.max_progress(o), 1), else: 0)
+
+    MemoryStore.save_quest(id, %{
+      id: c.quest,
+      state: 1,
+      flags: 2,
+      objectives: progress,
+      reset: nil
+    })
+
+    flush()
+  end
+
+  defp flush do
+    receive do
+      _ -> flush()
+    after
+      0 -> :ok
+    end
+  end
+
+  # Where an EnterArea step is credited: its first place (Quest.Info's locations), as {world, position}.
+  defp credit_place(o) do
+    case Enum.find_value(o.locations, &location/1) do
+      nil -> {:error, "objective #{o.id} has no place"}
+      wp -> {:ok, wp}
+    end
+  end
+
+  defp location(id) do
+    case Store.get_world_location(id) do
+      {:ok, l} -> {l.worldId, {l.position0 / 1, l.position1 / 1, l.position2 / 1}}
+      _ -> nil
+    end
+  end
+
+  defp places(o) do
+    (o.locations ++ Map.get(o, :direction, [])) |> Enum.map(&location/1) |> Enum.reject(&is_nil/1)
+  end
+
+  defp zone_for(world) do
+    zone = start_zone(world_id: world, instance_id: 800_000 + System.unique_integer([:positive]))
+    _ = Instance.info(zone)
+    zone
+  end
+
+  # The player enters with a connection; what the client is shown is what the connection's view sync
+  # would create (`BezgelorProtocol.CreatureView.enter_world/3`: the creatures within 200 m the zone does
+  # not keep from this player), registered for the connection as it would be.
+  defp enter_at(zone, id, position) do
+    conn = connection()
+    guid = enter(zone, conn, id: id, position: position, character: [level: 15], health: 100_000)
+    _ = collect_packets(300)
+    {guid, view(zone, guid, conn, position)}
+  end
+
+  defp view(zone, guid, conn, position) do
+    hidden = Instance.hidden_units(zone, guid)
+
+    for c <- Instance.creatures_in_range(zone, position, 200.0, true),
+        not MapSet.member?(hidden, c.entity.guid) do
+      BezgelorWorld.CreatureViewers.add(c.entity.guid, conn)
+      c.entity.creature_id
+    end
+  end
+
+  defp walk_and_expect(world, place, id, c, index, to) do
+    zone = zone_for(world)
+    {px, py, pz} = place
+
+    plan(c, index, %{
+      action: "walk",
+      world: world,
+      start: {px + 12.0, py, pz},
+      path: [{px + 6.0, py, pz}, place],
+      to: to
+    })
+
+    {guid, _} = enter_at(zone, id, {px + 12.0, py, pz})
+    Instance.player_moved(zone, guid, {px + 6.0, py, pz}, nil)
+    _ = Instance.info(zone)
+    Instance.player_moved(zone, guid, place, nil)
+    expect_move(id, c, index, to)
+  end
+
+  defp use_and_expect(creature_id, o, id, c, index, to) do
+    with {:ok, world, near_at} <- unit_spot(creature_id, o),
+         :ok <- clickable(creature_id) do
+      zone = zone_for(world)
+
+      # The unit as the zone has it (designed moves applied), and the floor beside it.
+      with {:ok, unit, unit_at} <- live_unit(zone, creature_id, near_at),
+           {:ok, stand} <- standing_spot(world, unit_at, creature_id),
+           :ok <- in_reach(creature_id, stand, unit_at) do
+        plan(c, index, %{
+          action: "use",
+          world: world,
+          stand: stand,
+          creature_id: creature_id,
+          unit_at: unit_at,
+          reach: reach(creature_id),
+          to: to
+        })
+
+        {guid, shown_ids} = enter_at(zone, id, stand)
+
+        with :ok <- shown(shown_ids, creature_id) do
+          press(zone, guid, unit)
+          expect_move(id, c, index, to)
+        end
+      end
+    end
+  end
+
+  defp pad_and_expect(t, o, id, c, index) do
+    zone = zone_for(t.world_id)
+    {x, y, z} = t.position
+    pads = Teleporters.for_world(t.world_id)
+
+    # The step's place first, where an EnterArea is credited before the pad (Security Sync's 9088 at the
+    # wing's marker), unless it stands on a pad; then from 15 m off, onto the pad.
+    before =
+      for {w, p} <- Enum.take(places(o), 1),
+          w == t.world_id,
+          Enum.all?(pads, &(dist(&1.position, p) > 8.0)),
+          do: p
+
+    plan(c, index, %{
+      action: "pad",
+      world: t.world_id,
+      start: {x + 15.0, y, z},
+      path: before ++ [{x + 15.0, y, z}, {x + 10.0, y, z}, t.position],
+      pad: Map.get(t, :id),
+      to: t.to
+    })
+
+    {guid, _} = enter_at(zone, id, {x + 15.0, y, z})
+
+    for p <- [{x + 15.0, y, z}] ++ before ++ [{x + 15.0, y, z}, {x + 10.0, y, z}, t.position] do
+      Instance.player_moved(zone, guid, p, nil)
+      _ = Instance.info(zone)
+    end
+
+    case expect_move(id, c, index, t.to, credit?: false) do
+      :ok ->
+        # Arrival: the player stands where it landed (the client's position after the teleport).
+        arrive(t.to, guid, id)
+        credited(id, c, index)
+
+      error ->
+        error
+    end
+  end
+
+  # After a teleport the player is somewhere else: in the same world the zone sees it there; in
+  # another world it enters that world's zone. Either way an EnterArea step there is credited.
+  defp arrive(%{world_id: world, position: p} = to, _guid, id) do
+    zone = zone_for(world)
+    {guid, _} = enter_at(zone, id, p)
+    {x, y, z} = p
+    Instance.player_moved(zone, guid, {x + 0.5, y, z}, nil)
+
+    # The client reports the zone it arrived in (ClientZoneChange), which credits an EnterZone step.
+    if zone_id = Map.get(to, :world_zone) || zone_at(world, p),
+      do: Instance.zone_entered(zone, guid, zone_id)
+
+    _ = Instance.info(zone)
+    :ok
+  end
+
+  defp zone_at(world, p) do
+    case BezgelorData.ZoneMap.zone_at(world, p) do
+      {:ok, zone} -> zone
+      _ -> nil
+    end
+  end
+
+  defp portal_or_unit(cid, o, id, c, index) do
+    with {:ok, world, unit_at} <- unit_spot(cid, o),
+         {:ok, stand} <- standing_spot(world, unit_at, cid) do
+      case Instances.portal(cid) do
+        {:ok, %{direction: :enter, world_id: into}} when is_integer(into) ->
+          walk_in = BezgelorWorld.Zone.PortalPads.walk_in?(cid)
+          zone = zone_for(world)
+
+          if walk_in do
+            {ux, uy, uz} = unit_at
+
+            plan(c, index, %{
+              action: "portal_walk",
+              world: world,
+              start: {ux + 15.0, uy, uz},
+              path: [{ux + 10.0, uy, uz}, unit_at],
+              creature_id: cid,
+              into: into
+            })
+
+            {guid, shown_ids} = enter_at(zone, id, {ux + 15.0, uy, uz})
+
+            with :ok <- shown(shown_ids, cid) do
+              for p <- [{ux + 15.0, uy, uz}, {ux + 10.0, uy, uz}, unit_at] do
+                Instance.player_moved(zone, guid, p, nil)
+                _ = Instance.info(zone)
+              end
+
+              receive do
+                {:connection_message, {:use_portal, _}} -> :ok
+              after
+                4_000 -> {:error, "walking onto portal #{cid} sent no use_portal"}
+              end
+            end
+          else
+            plan(c, index, %{
+              action: "portal_click",
+              world: world,
+              stand: stand,
+              creature_id: cid,
+              unit_at: unit_at,
+              reach: reach(cid),
+              into: into
+            })
+
+            {_guid, shown_ids} = enter_at(zone, id, stand)
+
+            with :ok <- in_reach(cid, stand, unit_at), :ok <- shown(shown_ids, cid) do
+              :ok
+            end
+          end
+
+        {:ok, other} ->
+          {:error, "portal #{cid} is #{inspect(other)}"}
+
+        _ ->
+          # A unit whose activate spell teleports: use it.
+          use_and_expect(cid, o, id, c, index, :any)
+      end
+    end
+  end
+
+  # ---- the client's rules ----------------------------------------------------------------------
+
+  # The spawn of `creature_id` nearest the step's places: {world, position}.
+  defp unit_spot(creature_id, o) do
+    ps = places(o)
+    worlds = ps |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
+
+    spots =
+      for w <- worlds,
+          {:ok, zone} <- [Store.get_creature_spawns(w)],
+          s <- (zone[:creature_spawns] || []) ++ (zone[:object_spawns] || []),
+          s.creature_id == creature_id,
+          do: {w, List.to_tuple(Enum.map(s.position, &(&1 / 1)))}
+
+    spots = spots ++ designed_spawns(creature_id, worlds)
+
+    case Enum.min_by(spots, fn {w, p} -> nearest(ps, w, p) end, fn -> nil end) do
+      nil -> {:error, "no spawn of Creature2 #{creature_id} in #{inspect(worlds)}"}
+      {w, p} -> {:ok, w, p}
+    end
+  end
+
+  defp designed_spawns(creature_id, worlds) do
+    for s <- designed_rows(), s["creature_id"] == creature_id, s["world_id"] in worlds do
+      {s["world_id"], List.to_tuple(Enum.map(s["position"], &(&1 / 1)))}
+    end
+  end
+
+  defp designed_rows do
+    Path.join(:code.priv_dir(:bezgelor_data), "data/designed_spawns.json")
+    |> File.read!()
+    |> Jason.decode!()
+    |> Map.fetch!("spawns")
+  end
+
+  defp nearest(ps, w, p),
+    do:
+      ps
+      |> Enum.filter(&(elem(&1, 0) == w))
+      |> Enum.map(&dist(elem(&1, 1), p))
+      |> Enum.min(fn -> 1.0e9 end)
+
+  # Where a player stands to use a unit at `at`: beside it, on the floor the captured standing creatures
+  # within 20 m share (at or below the unit), else on the terrain, else at the unit's own height.
+  defp standing_spot(world, {x, y, z} = at, creature_id) do
+    floors =
+      case Store.get_creature_spawns(world) do
+        {:ok, zone} ->
+          for s <- zone[:creature_spawns] || [],
+              [sx, sy, sz] = s.position,
+              :math.sqrt((sx - x) ** 2 + (sz - z) ** 2) <= @floor_radius,
+              sy <= y + 1.0,
+              s.creature_id != creature_id,
+              do: sy / 1
+
+        _ ->
+          []
+      end
+
+    floor =
+      case Enum.sort(floors) do
+        [] ->
+          case BezgelorData.Terrain.height_at(world, x, z) do
+            h when is_number(h) and h <= y + 1.0 -> h
+            _ -> y
+          end
+
+        sorted ->
+          Enum.at(sorted, div(length(sorted), 2))
+      end
+
+    {:ok, {x + 1.5, floor, z}}
+  end
+
+  defp reach(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, c} -> max((Map.get(c, :activateSpellMaxRange) || 0) * 1.0, @default_reach)
+      _ -> @default_reach
+    end
+  end
+
+  defp in_reach(creature_id, stand, at) do
+    d = dist(stand, at)
+    r = reach(creature_id)
+
+    if d <= r,
+      do: :ok,
+      else:
+        {:error,
+         "Creature2 #{creature_id} at #{inspect(round3(at))} is #{Float.round(d, 1)} m from the floor beside it " <>
+           "#{inspect(round3(stand))}, past its reach (#{r} m): the client offers no click"}
+  end
+
+  defp clickable(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, c} ->
+        spells =
+          for i <- 0..3,
+              s = Map.get(c, String.to_atom("spell4IdActivate0#{i}")) || 0,
+              s > 0,
+              do: s
+
+        if spells != [] or (Map.get(c, :instancePortalId) || 0) > 0,
+          do: :ok,
+          else: {:error, "Creature2 #{creature_id} has no activation the client could offer"}
+
+      _ ->
+        {:error, "no Creature2 #{creature_id}"}
+    end
+  end
+
+  defp shown(created, creature_id) do
+    if creature_id in created,
+      do: :ok,
+      else:
+        {:error,
+         "the client was not shown Creature2 #{creature_id} (#{length(Enum.uniq(created))} kinds in view)"}
+  end
+
+  defp live_unit(zone, creature_id, at) do
+    case creatures_of(zone, creature_id, at, 60.0) do
+      [c | _] -> {:ok, c.entity.guid, c.entity.position}
+      [] -> {:error, "Creature2 #{creature_id} is not in the zone near #{inspect(round3(at))}"}
+    end
+  end
+
+  # ClientActivateUnitCast; a ClientSideInteraction prompt (yes/no) is answered yes as the client's window does.
+  defp press(zone, guid, unit) do
+    Instance.activate_unit(zone, guid, unit, :cast, 1)
+
+    receive do
+      {:sent, :server_spell_start, <<cast_id::little-32, _::binary>>, _} ->
+        Instance.client_side_interaction(zone, guid, cast_id, 3)
+        Instance.client_side_interaction(zone, guid, cast_id, 1)
+    after
+      2_000 -> :no_spell
+    end
+  end
+
+  # ---- what must happen -----------------------------------------------------------------------
+
+  defp expect_move(id, c, index, to, opts \\ []) do
+    receive do
+      {:teleport_to, location} ->
+        with :ok <- lands(location, to), :ok <- on_ground(location) do
+          if Keyword.get(opts, :credit?, true) do
+            # The client lands and reports its zone: an EnterZone step is credited there.
+            arrive(location, nil, id)
+            credited(id, c, index)
+          else
+            :ok
+          end
+        end
+    after
+      8_000 -> {:error, "no teleport came (mailbox: #{inspect(mailbox_tags())})"}
+    end
+  end
+
+  defp lands(_location, :any), do: :ok
+
+  defp lands(location, to) do
+    cond do
+      location.world_id != to.world_id ->
+        {:error, "landed in world #{location.world_id}, the data says #{to.world_id}"}
+
+      dist(location.position, to.position) > 1.0 ->
+        {:error,
+         "landed at #{inspect(round3(location.position))}, the data says #{inspect(round3(to.position))}"}
+
+      true ->
+        :ok
+    end
+  end
+
+  # Not under the ground where the terrain is known (the coverage test's rule). Above it is a structure the
+  # terrain does not hold; far under it is inside (a lab, a vault).
+  defp on_ground(%{world_id: w, position: {x, y, z}}) do
+    case BezgelorData.Terrain.height_at(w, x, z) do
+      h when is_number(h) and y - h > -20.0 and y - h < -2.0 ->
+        {:error, "lands #{Float.round(y - h, 1)} m off the terrain"}
+
+      _ ->
+        :ok
+    end
+  end
+
+  defp credited(id, c, index) do
+    done =
+      Enum.find_value(1..30, fn _ ->
+        progress = get_in(MemoryStore.dump(id), [:quests, c.quest, :objectives]) || []
+        if Enum.at(progress, index, 0) > 0, do: true, else: Process.sleep(100) && nil
+      end)
+
+    if done, do: :ok, else: {:error, "the step (objective #{c.objective}) was not credited"}
+  end
+
+  defp mailbox_tags do
+    {:messages, ms} = Process.info(self(), :messages)
+
+    ms
+    |> Enum.map(fn
+      {:sent, op, _, _} -> op
+      {:connection_message, m} -> {:connection_message, elem(m, 0)}
+      m when is_tuple(m) -> elem(m, 0)
+      m -> m
+    end)
+    |> Enum.frequencies()
+  end
+
+  # ---- DRILL_PLAN: the cases as data, for the network drill ---------------------------------------
+
+  defp plan(c, index, entry) do
+    if System.get_env("DRILL_PLAN") do
+      step =
+        Map.merge(
+          %{objective: c.objective, quest: c.quest, index: index, kind: c.kind},
+          entry
+        )
+
+      Process.put(:drill_plan, [jsonable(step) | Process.get(:drill_plan, [])])
+    end
+
+    :ok
+  end
+
+  defp write_plan(results) do
+    if path = System.get_env("DRILL_PLAN") do
+      outcome = Map.new(results, fn {c, r} -> {{c.objective, c.kind}, r == :ok} end)
+
+      steps =
+        for s <- Enum.reverse(Process.get(:drill_plan, [])),
+            do:
+              Map.put(
+                s,
+                "passed_in_zone",
+                Map.get(outcome, {s["objective"], String.to_atom(s["kind"])})
+              )
+
+      File.write!(path, Jason.encode!(%{steps: steps}, pretty: true))
+      IO.puts("drill plan: #{length(steps)} entries written to #{path}")
+    end
+  end
+
+  defp jsonable(%{__struct__: _} = s), do: s |> Map.from_struct() |> jsonable()
+  defp jsonable(m) when is_map(m), do: Map.new(m, fn {k, v} -> {to_string(k), jsonable(v)} end)
+  defp jsonable(t) when is_tuple(t), do: t |> Tuple.to_list() |> Enum.map(&jsonable/1)
+  defp jsonable(l) when is_list(l), do: Enum.map(l, &jsonable/1)
+  defp jsonable(a) when is_atom(a) and a not in [nil, true, false], do: Atom.to_string(a)
+  defp jsonable(v), do: v
+
+  defp dist({ax, ay, az}, {bx, by, bz}),
+    do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
+
+  defp round3({x, y, z}),
+    do: {Float.round(x / 1, 1), Float.round(y / 1, 1), Float.round(z / 1, 1)}
+end

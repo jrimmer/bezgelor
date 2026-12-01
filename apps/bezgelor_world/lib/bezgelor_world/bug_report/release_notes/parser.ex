@@ -5,8 +5,12 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
   the server.
   """
 
-  @keys ~w(date title server field_kit)
-  @field_kit_keys ~w(version items)
+  # The three sections of an entry, in the order players read them.
+  @sections [new: "New Features", improved: "Improvements", fixed: "Fixes"]
+  @section_keys Enum.map(@sections, fn {key, _} -> Atom.to_string(key) end)
+  @keys ["date", "title", "version", "field_kit" | @section_keys]
+  @field_kit_keys ["version" | @section_keys]
+  @item_keys ["text", "credit"]
   @max_text 240
   @max_items 12
 
@@ -49,21 +53,55 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
     with :ok <- known_keys(raw, @keys, "entry"),
          {:ok, date} <- check_date(raw["date"]),
          {:ok, title} <- check_text(raw["title"], "title"),
-         {:ok, server} <- check_items(Map.get(raw, "server", []), "server"),
-         {:ok, field_kit, version} <- check_field_kit(Map.get(raw, "field_kit")),
-         :ok <- at_least_one(server, field_kit) do
+         {:ok, version} <- check_optional_version(raw["version"]),
+         {:ok, own} <- check_sections(raw, nil),
+         {:ok, kit, kit_version} <- check_field_kit(Map.get(raw, "field_kit")),
+         :ok <- at_least_one(own, kit) do
       {:ok,
        %{
          date: date,
          title: title,
-         server: server,
-         field_kit: field_kit,
-         field_kit_version: version
+         version: version,
+         sections: sections(own, kit),
+         server: lines(own),
+         field_kit: lines(kit),
+         field_kit_version: kit_version
        }}
     end
   end
 
   defp check_entry(_), do: {:error, "an entry must be a JSON object"}
+
+  # The items of each section found in `map`, as `%{key => [item]}`; `kit` is the Field Kit version
+  # the items belong to (nil for the game's own).
+  defp check_sections(map, kit) do
+    Enum.reduce_while(@sections, {:ok, %{}}, fn {key, _label}, {:ok, acc} ->
+      name = Atom.to_string(key)
+
+      case check_items(Map.get(map, name, []), name, kit) do
+        {:ok, items} -> {:cont, {:ok, Map.put(acc, key, items)}}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  # Only the sections that have items, in order.
+  defp sections(own, kit) do
+    for {key, label} <- @sections,
+        items = Map.get(own, key, []) ++ Map.get(kit, key, []),
+        items != [] do
+      %{key: key, label: label, items: items}
+    end
+  end
+
+  # The same items as plain lines in section order (the News tab's lists), credits in brackets.
+  defp lines(by_section) do
+    for {key, _} <- @sections, item <- Map.get(by_section, key, []), do: line(item)
+  end
+
+  @doc "An item as one line of plain text: its text, with the credit in brackets."
+  def line(%{text: text, credit: nil}), do: text
+  def line(%{text: text, credit: credit}), do: "#{text} (#{credit})"
 
   defp known_keys(map, allowed, where) do
     case Map.keys(map) -- allowed do
@@ -83,36 +121,40 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
 
   defp bad_date(date), do: {:error, "date #{inspect(date)} is not an ISO 8601 date (YYYY-MM-DD)"}
 
-  defp check_field_kit(nil), do: {:ok, [], nil}
+  defp check_field_kit(nil), do: {:ok, %{}, nil}
 
   defp check_field_kit(%{} = part) do
     with :ok <- known_keys(part, @field_kit_keys, "field_kit"),
-         {:ok, version} <- check_version(part["version"]),
-         {:ok, items} <- check_items(Map.get(part, "items", []), "field_kit items") do
-      {:ok, items, version}
+         {:ok, version} <- check_version(part["version"], "field_kit version"),
+         {:ok, by_section} <- check_sections(part, version) do
+      {:ok, by_section, version}
     end
   end
 
   defp check_field_kit(_), do: {:error, "field_kit must be an object"}
 
-  defp check_version(version) when is_binary(version) do
+  defp check_optional_version(nil), do: {:ok, nil}
+  defp check_optional_version(version), do: check_version(version, "version")
+
+  defp check_version(version, where) when is_binary(version) do
     if version =~ ~r/\A\d+\.\d+\.\d+\z/,
       do: {:ok, version},
-      else: {:error, "field_kit version #{inspect(version)} is not x.y.z"}
+      else: {:error, "#{where} #{inspect(version)} is not x.y.z"}
   end
 
-  defp check_version(version), do: {:error, "field_kit version #{inspect(version)} is not x.y.z"}
+  defp check_version(version, where), do: {:error, "#{where} #{inspect(version)} is not x.y.z"}
 
-  defp check_items(items, _where) when not is_list(items), do: {:error, "items must be a list"}
+  defp check_items(items, _where, _kit) when not is_list(items),
+    do: {:error, "items must be a list"}
 
-  defp check_items(items, _where) when length(items) > @max_items,
-    do: {:error, "more than #{@max_items} items"}
+  defp check_items(items, where, _kit) when length(items) > @max_items,
+    do: {:error, "more than #{@max_items} items in #{where}"}
 
-  defp check_items(items, where) do
+  defp check_items(items, where, kit) do
     items
     |> Enum.reduce_while({:ok, []}, fn item, {:ok, acc} ->
-      case check_text(item, where) do
-        {:ok, text} -> {:cont, {:ok, [text | acc]}}
+      case check_item(item, where, kit) do
+        {:ok, checked} -> {:cont, {:ok, [checked | acc]}}
         error -> {:halt, error}
       end
     end)
@@ -122,8 +164,26 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
     end
   end
 
-  defp at_least_one([], []), do: {:error, "an entry needs a server or a field_kit item"}
-  defp at_least_one(_, _), do: :ok
+  # An item is its text, or `{"text": ..., "credit": ...}` when it names who it came from.
+  defp check_item(%{} = item, where, kit) do
+    with :ok <- known_keys(item, @item_keys, where),
+         {:ok, text} <- check_text(item["text"], where),
+         {:ok, credit} <- check_text(item["credit"], where <> " credit") do
+      {:ok, %{text: text, credit: credit, field_kit: kit}}
+    end
+  end
+
+  defp check_item(item, where, kit) do
+    with {:ok, text} <- check_text(item, where) do
+      {:ok, %{text: text, credit: nil, field_kit: kit}}
+    end
+  end
+
+  defp at_least_one(own, kit) do
+    if Enum.all?(Map.values(own) ++ Map.values(kit), &(&1 == [])),
+      do: {:error, "an entry needs at least one item"},
+      else: :ok
+  end
 
   @doc """
   Plain text for players: non-empty, one line, no markup, no issue ids, no commit hashes and no

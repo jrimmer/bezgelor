@@ -27,14 +27,16 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   - crafting: `BezgelorWorld.Crafting` (auto-craft, start, additive,
     complete, abandon);
   - the supply satchel: `BezgelorWorld.SupplySatchel.Moves`;
+  - salvage and loot bags (ClientItemUseLootBag): `BezgelorWorld.Crafting.Salvage.use_item/2`;
   - talents (ClientTradeskillPickTalent / ResetTalents):
     `BezgelorWorld.Tradeskills.pick_talent/3`, `reset_talents/2`.
   """
 
   import BezgelorWorld.Handler.TradeskillHandler.Macros
 
-  alias BezgelorProtocol.Packets.World.ClientTradeskills
+  alias BezgelorProtocol.Packets.World.{ClientTradeskills, ServerItemError}
   alias BezgelorWorld.{Crafting, Housing, Runecrafting, Tradeskills}
+  alias BezgelorWorld.Crafting.Salvage
   alias BezgelorWorld.SupplySatchel.Moves
 
   require Logger
@@ -54,6 +56,7 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   message(RuneSlotReroll, :client_crafting_rune_slot_reroll)
   message(MoveToSatchel, :client_item_move_to_supply_satchel)
   message(MoveFromSatchel, :client_item_move_from_supply_satchel)
+  message(UseLootBag, :client_item_use_loot_bag)
 
   @doc "Every opcode this handler serves, with its module (for HandlerRegistration)."
   def registrations do
@@ -72,7 +75,8 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
       {:client_crafting_rune_slot_add, RuneSlotAdd},
       {:client_crafting_rune_slot_reroll, RuneSlotReroll},
       {:client_item_move_to_supply_satchel, MoveToSatchel},
-      {:client_item_move_from_supply_satchel, MoveFromSatchel}
+      {:client_item_move_from_supply_satchel, MoveFromSatchel},
+      {:client_item_use_loot_bag, UseLootBag}
     ]
   end
 
@@ -124,6 +128,25 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   def run(ctx, :client_crafting_rune_slot_reroll, message), do: ctx |> Runecrafting.reroll(message) |> rune_reply(ctx)
   def run(ctx, :client_item_move_to_supply_satchel, message), do: Moves.to_satchel(ctx.character, message)
   def run(ctx, :client_item_move_from_supply_satchel, message), do: Moves.from_satchel(ctx.character, message)
+
+  def run(ctx, :client_item_use_loot_bag, message),
+    do: ctx.character |> Salvage.use_item(message) |> loot_bag_result(ctx, message)
+
+  @doc false
+  # The answer to ClientItemUseLootBag from what `Salvage.use_item/2` returned.
+  def loot_bag_result({:ok, packets, _yield}, ctx, _message) do
+    # The bags changed: a quest collecting what the salvage gave (or the item it took) recounts
+    BezgelorWorld.Tradeskills.QuestHooks.items_changed(ctx.session)
+    {:ok, packets}
+  end
+
+  # No room for what the salvage gives: the client's own "inventory full" message (as for a loot or
+  # mail reward), not silence. Without it the item seems to go and comes back with nothing
+  # (owner's retest 2026-11-30: 'the item is salvaged but just returns to the inventory').
+  def loot_bag_result({:error, :item_inventory_full}, _ctx, message),
+    do: {:ok, [%ServerItemError{item_guid: Map.get(message, :item_guid, 0), error_code: :item_inventory_full}]}
+
+  def loot_bag_result({:error, _} = error, _ctx, _message), do: error
 
   # A refused completion still ends the client's craft (its window waits for
   # ServerCraftingFinish): a fail with no item and no XP (designed).

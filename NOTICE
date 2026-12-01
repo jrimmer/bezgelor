@@ -18,6 +18,12 @@ entity vendors, in apps/bezgelor_data/priv/data) are the foundation of this
 server. That work stays under the AGPL-3.0, and so does anything derived from
 it here.
 
+Jabbithole (jabbithole.com), a community WildStar database. The stock of the
+vendors it recorded, which its contributors collected from the retail game, is
+in apps/bezgelor_data/priv/data/vendor_stock.json (the records with provenance
+"reference", each naming its page as archived by the Internet Archive). With
+thanks to Jabbithole and everyone who contributed to it.
+
 Game files and trademarks
 -------------------------
 This repository does not contain WildStar's game client, its files, or game

@@ -14,7 +14,6 @@ defmodule BezgelorWorld.Quest.RefusalChatTest do
       prerequisite quest and no objective. A fresh spellslinger takes it with the giver out of view.
   """
   use ExUnit.Case, async: false
-  @moduletag :no_client_data
 
   import ExUnit.CaptureLog
 
@@ -107,6 +106,7 @@ defmodule BezgelorWorld.Quest.RefusalChatTest do
       assert out == [chat("You have already finished this quest.")]
     end
 
+    @tag :no_client_data
     test "a quest the game does not know", %{id: id} do
       {_info, out} = accept(info(id), 999_999_999)
 
@@ -232,6 +232,8 @@ defmodule BezgelorWorld.Quest.RefusalChatTest do
   end
 
   describe "rate limit" do
+    @describetag :no_client_data
+
     test "a second refusal of the same quest within the window is not said again, but is still logged",
          %{id: id} do
       log =

@@ -26,12 +26,26 @@ defmodule BezgelorProtocol.Packets.World.BiInputKeySet do
   event_type_02   : uint32
   """
 
+  # Both directions: written to the client, read from it (`read/1`; Packet.Readable is not
+  # declared, its opcode/0 callback would clash with Packet.Writable's).
   @behaviour BezgelorProtocol.Packet.Writable
 
-  alias BezgelorProtocol.PacketWriter
+  alias BezgelorProtocol.{PacketReader, PacketWriter}
+
+  # The client sends a whole key set when it saves one (NexusForever BiInputKeySetHandler), one
+  # binding per input action: InputAction.tbl has 210 rows (highest id 222). A count above this is
+  # refused before anything is read, so a forged count cannot make the server loop or allocate.
+  @max_bindings 256
+
+  @uint32_fields ~w(device_enum_00 device_enum_01 device_enum_02 code_00 code_01 code_02
+                    meta_keys_00 meta_keys_01 meta_keys_02 event_type_00 event_type_01
+                    event_type_02)a
 
   defstruct bindings: [],
             character_id: 0
+
+  @doc "The most bindings a client save may carry."
+  def max_bindings, do: @max_bindings
 
   @type binding :: %{
           input_action_id: non_neg_integer(),
@@ -66,6 +80,39 @@ defmodule BezgelorProtocol.Packets.World.BiInputKeySet do
       |> PacketWriter.write_uint64(packet.character_id)
 
     {:ok, writer}
+  end
+
+  @doc """
+  Read a key set the client saves: the count, the bindings, then the character id (0 = the
+  account's set). `{:error, :too_many_bindings}` for a count above `max_bindings/0`, `{:error,
+  :eof}` for a short packet.
+  """
+  def read(reader) do
+    with {:ok, count, reader} <- PacketReader.read_uint32(reader),
+         :ok <- if(count <= @max_bindings, do: :ok, else: {:error, :too_many_bindings}),
+         {:ok, bindings, reader} <- read_bindings(reader, count, []),
+         {:ok, character_id, reader} <- PacketReader.read_uint64(reader) do
+      {:ok, %__MODULE__{bindings: bindings, character_id: character_id}, reader}
+    end
+  end
+
+  defp read_bindings(reader, 0, acc), do: {:ok, Enum.reverse(acc), reader}
+
+  defp read_bindings(reader, n, acc) do
+    with {:ok, action_id, reader} <- PacketReader.read_bits(reader, 14),
+         {:ok, values, reader} <- read_uint32s(reader, @uint32_fields, []) do
+      binding = Map.new([{:input_action_id, action_id} | values])
+      read_bindings(reader, n - 1, [binding | acc])
+    end
+  end
+
+  defp read_uint32s(reader, [], acc), do: {:ok, acc, reader}
+
+  defp read_uint32s(reader, [field | rest], acc) do
+    case PacketReader.read_uint32(reader) do
+      {:ok, value, reader} -> read_uint32s(reader, rest, [{field, value} | acc])
+      error -> error
+    end
   end
 
   defp write_bindings(writer, []), do: writer

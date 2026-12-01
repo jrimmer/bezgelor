@@ -7,7 +7,14 @@ defmodule BezgelorWorld.BugReport.LogBuffer do
 
   * every line that carries a `character_id` (the feature tags `[Quest]`, `[Cast]`, ... set it
     for the player's own actions), at `info` and above;
-  * every `warning` and above, whoever it is about.
+  * every `warning` and above logged by the game server's own code (`BezgelorWorld`,
+    `BezgelorProtocol`, `BezgelorCore`, `BezgelorData`), whoever it is about.
+
+  Nothing is kept from the website, the login (STS) server, the API, Phoenix or Plug, not even
+  a line that carries a `character_id`: their warnings are about accounts, not the game, and the
+  portal's navigate warning once put a sign-in URL with an e-mail address and a token into a
+  player's report (production report 21). Lines with no logging module (OTP crash reports) are
+  not kept either.
 
   When a report is built, `lines/2` returns only the filing character's own lines and the
   warnings that carry no character (server-side problems), never another player's lines. Text
@@ -28,6 +35,21 @@ defmodule BezgelorWorld.BugReport.LogBuffer do
   @sweep_ms 5_000
   @drop_prefixes ["[Chat]", "[Moderation]"]
   @warning_levels [:warning, :error, :critical, :alert, :emergency]
+  # Modules whose warnings a report keeps, and modules nothing is ever kept from.
+  @game_prefixes [
+    "Elixir.BezgelorWorld.",
+    "Elixir.BezgelorProtocol.",
+    "Elixir.BezgelorCore.",
+    "Elixir.BezgelorData."
+  ]
+  @denied_prefixes [
+    "Elixir.BezgelorPortal.",
+    "Elixir.BezgelorPortalWeb.",
+    "Elixir.BezgelorAuth.",
+    "Elixir.BezgelorApi.",
+    "Elixir.Phoenix.",
+    "Elixir.Plug."
+  ]
 
   # -- :logger handler callbacks ----------------------------------------------------------
 
@@ -35,7 +57,7 @@ defmodule BezgelorWorld.BugReport.LogBuffer do
   def log(%{level: level, msg: msg, meta: meta}, _config) do
     character_id = Map.get(meta, :character_id)
 
-    if (is_integer(character_id) or level in @warning_levels) and level != :debug do
+    if keep?(level, character_id, logging_module(meta)) do
       text = format(msg)
 
       unless Enum.any?(@drop_prefixes, &String.starts_with?(text, &1)) do
@@ -43,7 +65,8 @@ defmodule BezgelorWorld.BugReport.LogBuffer do
 
         :ets.insert(
           @table,
-          {key, level, redact(text), character_id, Map.get(meta, :zone_id), Map.get(meta, :instance_id)}
+          {key, level, redact(text), character_id, Map.get(meta, :zone_id),
+           Map.get(meta, :instance_id)}
         )
       end
     end
@@ -56,6 +79,26 @@ defmodule BezgelorWorld.BugReport.LogBuffer do
   end
 
   def log(_event, _config), do: :ok
+
+  @doc false
+  # Which lines a report may keep: see the moduledoc.
+  def keep?(:debug, _character_id, _module), do: false
+
+  def keep?(level, character_id, module) do
+    name = if is_atom(module) and module != nil, do: Atom.to_string(module), else: ""
+
+    cond do
+      Enum.any?(@denied_prefixes, &String.starts_with?(name, &1)) -> false
+      is_integer(character_id) -> true
+      level in @warning_levels -> Enum.any?(@game_prefixes, &String.starts_with?(name, &1))
+      true -> false
+    end
+  end
+
+  # Elixir's Logger puts `mfa: {module, function, arity}` in the metadata of every call.
+  defp logging_module(%{mfa: {module, _function, _arity}}) when is_atom(module), do: module
+  defp logging_module(%{module: module}) when is_atom(module), do: module
+  defp logging_module(_meta), do: nil
 
   defp format({:string, chardata}), do: chardata |> IO.chardata_to_string() |> cut()
   defp format({:report, report}), do: report |> inspect(limit: 8) |> cut()
@@ -102,12 +145,24 @@ defmodule BezgelorWorld.BugReport.LogBuffer do
 
   defp same_zone?(nil, _zone_id, _instance_id), do: true
   defp same_zone?(_zone, nil, _instance_id), do: true
-  defp same_zone?({world_id, instance_id}, zone_id, inst), do: zone_id == world_id and (inst == nil or inst == instance_id)
 
-  @doc "E-mail addresses and IPv4 addresses out of a log line."
+  defp same_zone?({world_id, instance_id}, zone_id, inst),
+    do: zone_id == world_id and (inst == nil or inst == instance_id)
+
+  @doc """
+  E-mail addresses (also percent-encoded, as in a URL), IPv4 addresses and secrets out of a log line:
+  the value of a token, e-mail, password, key or code query parameter, and any Phoenix token
+  (they start with `SFMyNTY.`). The portal's navigate warning logs a whole `/auth/callback` URL.
+  """
   @spec redact(String.t()) :: String.t()
   def redact(text) do
     text
+    |> String.replace(
+      ~r/([?&](?:token|email|password|passwd|secret|key|code|totp_verified)=)[^&\s"'<>]+/i,
+      "\\1<redacted>"
+    )
+    |> String.replace(~r/\bSFMyNTY\.[A-Za-z0-9_\-.]+/, "<token>")
+    |> String.replace(~r/[A-Za-z0-9._+\-]+%40[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/iu, "<email>")
     |> String.replace(~r/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/u, "<email>")
     |> String.replace(~r/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/, "<ip>")
   end
@@ -153,7 +208,10 @@ defmodule BezgelorWorld.BugReport.LogBuffer do
   @doc false
   def sweep do
     cutoff = System.system_time(:microsecond) - @keep_us
-    :ets.select_delete(@table, [{{{:"$1", :_}, :_, :_, :_, :_, :_}, [{:<, :"$1", cutoff}], [true]}])
+
+    :ets.select_delete(@table, [
+      {{{:"$1", :_}, :_, :_, :_, :_, :_}, [{:<, :"$1", cutoff}], [true]}
+    ])
 
     excess = :ets.info(@table, :size) - @max_rows
 

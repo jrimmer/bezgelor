@@ -166,6 +166,122 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       assert count(cid, 14_700) == 0
     end
 
+    # Production report 3: Protostar's Revolutionary Rucksack (a loot bag every new character gets)
+    # could not be opened. Opening it gives the next rucksack, credits and (the first) the two
+    # provisional mount licences, not materials (Crafting.LootBags, designed).
+    test "a Protostar rucksack opens into the next one, credits and the provisional licences", %{c: c, cid: cid} do
+      c3 = Map.put(c, :level, 3)
+      give(cid, 80_875)
+      gold = BezgelorDb.Inventory.get_currency(cid, :gold)
+
+      assert {:ok, packets, yield} = Salvage.salvage(c3, guid(cid, 80_875))
+      assert Enum.sort(yield) == [{49_854, 1}, {49_979, 1}, {80_876, 1}]
+      assert count(cid, 80_875) == 0
+      assert count(cid, 80_876) == 1 and count(cid, 49_854) == 1 and count(cid, 49_979) == 1
+      assert BezgelorDb.Inventory.get_currency(cid, :gold) == gold + 25 * 3 * 3
+      assert Enum.any?(packets, &match?(%BezgelorProtocol.Packets.World.ServerItemDelete{reason: :salvage}, &1))
+      assert Enum.any?(packets, &match?(%BezgelorProtocol.Packets.World.ServerCombatReward{}, &1))
+
+      for p <- packets do
+        {op, bin} = BezgelorWorld.Housing.encode(p)
+        assert is_atom(op) and is_binary(bin)
+      end
+
+      # the last one holds only credits
+      give(cid, 80_884)
+      assert {:ok, _, []} = Salvage.salvage(Map.put(c, :level, 50), guid(cid, 80_884))
+      assert BezgelorDb.Inventory.get_currency(cid, :gold) == gold + 25 * 9 + 25 * 50 * 50
+    end
+
+    # The log is the only record of how many requests opened how many rucksacks (vm1, 2026-11-30: five of
+    # the chain in 75 seconds, which the player remembered as one).
+    test "a loot bag open is logged with its credits and where the request pointed", %{c: c, cid: cid} do
+      previous = Logger.level()
+      Logger.configure(level: :info)
+      on_exit(fn -> Logger.configure(level: previous) end)
+
+      c3 = Map.put(c, :level, 3)
+      give(cid, 80_875)
+      item = cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == 80_875))
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert {:ok, _, _} = Salvage.use_item(c3, %{location: item.location, bag_index: item.index, item_guid: 0})
+        end)
+
+      assert log =~ "opened loot bag 80875 into 1 x 80876, 1 x 49854, 1 x 49979, 225 credits"
+      assert log =~ "(location #{item.location} slot #{item.index}, guid 0)"
+
+      # An ordinary item is salvaged, with no credits to say.
+      give(cid, @sword)
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert {:ok, _, _} = Salvage.salvage(c3, guid(cid, @sword))
+        end)
+
+      assert log =~ "salvaged item #{@sword} into "
+      refute log =~ "credits"
+    end
+
+    test "a rucksack above the character's level stays shut", %{c: c, cid: cid} do
+      give(cid, 80_876)
+      assert {:error, :level_too_low} = Salvage.salvage(Map.put(c, :level, 4), guid(cid, 80_876))
+      assert count(cid, 80_876) == 1
+      assert count(cid, 80_877) == 0
+    end
+
+    test "ClientItemUseLootBag: the item at the location the client names, or by its guid", %{c: c, cid: cid} do
+      c3 = Map.put(c, :level, 3)
+      give(cid, 80_875)
+      item = cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == 80_875))
+
+      assert {:ok, _, _} = Salvage.use_item(c3, %{location: item.location, bag_index: item.index, item_guid: 0})
+      assert count(cid, 80_875) == 0 and count(cid, 80_876) == 1
+
+      # an empty slot: the guid names it
+      give(cid, @sword)
+      assert {:ok, _, [{81_821, _} | _]} = Salvage.use_item(c3, %{location: 1, bag_index: 999, item_guid: guid(cid, @sword)})
+      assert count(cid, @sword) == 0
+
+      assert {:error, :no_item} = Salvage.use_item(c3, %{location: 1, bag_index: 999, item_guid: 0})
+    end
+
+    # Owner's retest 2026-11-30: a salvage with full bags was refused with nothing sent, so the item
+    # "returned to the inventory with no resulting items". The client now gets its inventory-full error.
+    test "ClientItemUseLootBag with no room tells the client the bags are full", %{c: c, cid: cid} do
+      give(cid, @decor, 2)
+      for _ <- 1..15, do: give(cid, 1, 1)
+      {satchel, _, 0} = SupplySatchel.add(%{}, 14_700, SupplySatchel.limit())
+      BezgelorDb.Tradeskills.put_satchel(cid, satchel)
+      guid = guid(cid, @decor)
+
+      result = Salvage.salvage(c, guid, rand: seq([0.9, 0.5, 0.9, 0.9]))
+      assert {:error, :item_inventory_full} = result
+
+      assert {:ok, [%BezgelorProtocol.Packets.World.ServerItemError{error_code: :item_inventory_full, item_guid: ^guid}]} =
+               BezgelorWorld.Handler.TradeskillHandler.loot_bag_result(result, %{session: nil}, %{item_guid: guid})
+
+      assert count(cid, @decor) == 2
+    end
+
+    test "a quest's salvage item gives the items the quest collects (9048: Unusable Crafting Prototype)", %{c: c, cid: cid} do
+      # Reports 129 and 149: the ordinary roll gave ore, so quests 9035/9044/9048/9049 never progressed
+      assert BezgelorWorld.Crafting.QuestSalvage.contents(32_895) == [{32_896, 1}, {32_897, 1}]
+      give(cid, 32_895)
+      assert {:ok, _packets, yield} = Salvage.salvage(c, guid(cid, 32_895))
+      assert yield == [{32_896, 1}, {32_897, 1}]
+      assert count(cid, 32_895) == 0
+      assert total(cid, 32_896) == 1
+      assert total(cid, 32_897) == 1
+    end
+
+    test "only an exception item that a quest pushes is a quest salvage" do
+      all = BezgelorWorld.Crafting.QuestSalvage.all()
+      assert Map.keys(all) == [32_895]
+      assert BezgelorWorld.Crafting.QuestSalvage.contents(@sword) == nil
+    end
+
     test "conservation: the items that leave and arrive are exactly the item and the rolled yield", %{c: c, cid: cid} do
       before = for id <- [@light, @medium, @heavy, @sword, @support, @decor], into: %{}, do: {id, 0}
 

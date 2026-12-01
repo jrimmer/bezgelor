@@ -1759,3 +1759,74 @@ li.qa-item.qa-unverified { border-left: 4px solid #e3b341; padding-left: 0.5rem;
 .qa-table-wrap { overflow-x: auto; }
 .qa-table { border-collapse: collapse; font-size: 0.9rem; }
 .qa-table th, .qa-table td { border: 1px solid rgba(255, 255, 255, 0.2); padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
+
+/* Holotable: an instance map with markers (BezgelorPortalWeb.HolotableLive.Show, assets/js/holotable.js).
+   The stage is panned and zoomed by the hook; --ht-inverse keeps a marker the same size on screen. */
+/* The header's logo hangs into the page; the Holotable headings start below it. */
+.ht-page { padding-top: 2.5rem; }
+.ht-map {
+  position: relative;
+  /* Square, as wide as its column or as tall as the window allows, so the whole map is in view. */
+  width: min(100%, max(20rem, calc(100vh - 6rem)));
+  aspect-ratio: 1;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background: #05070d;
+  border-radius: var(--radius-box);
+  margin-inline: auto;
+}
+.ht-map:active { cursor: grabbing; }
+.ht-stage { position: absolute; inset: 0; transform-origin: 0 0; user-select: none; }
+.ht-stage img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ht-grid {
+  background-image: linear-gradient(#1f2a3a 1px, transparent 1px), linear-gradient(90deg, #1f2a3a 1px, transparent 1px);
+  background-size: 5% 5%;
+}
+.ht-reset { position: absolute; right: 0.5rem; bottom: 0.5rem; }
+.ht-item {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border: 1.5px solid #000;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%) scale(var(--ht-inverse, 1));
+  cursor: pointer;
+}
+/* Stacking, top first: selected, boss, miniboss, other creatures and doors, objectives. */
+.ht-spawn { background: #ffe14d; z-index: 1; }
+.ht-miniboss { background: #ff9d2e; width: 15px; height: 15px; z-index: 2; }
+.ht-boss { background: #ff3b3b; width: 18px; height: 18px; z-index: 3; }
+.ht-door { background: #35d6ff; border-radius: 2px; z-index: 1; }
+/* An objective often stands exactly on its boss: a larger hollow diamond underneath shows around it. */
+.ht-objective {
+  width: 22px;
+  height: 22px;
+  background: rgb(224 77 255 / 0.35);
+  border: 3px solid #e04dff;
+  border-radius: 2px;
+  transform: translate(-50%, -50%) scale(var(--ht-inverse, 1)) rotate(45deg);
+  z-index: 0;
+}
+.ht-guess { border: 1.5px dashed #fff; }
+.ht-objective.ht-guess { border: 3px dashed #e04dff; }
+.ht-unknown { opacity: 0.45; }
+/* The draft: what it adds or changes, what it removes, what it confirms. */
+.ht-draft { box-shadow: 0 0 0 3px #3dff7a; opacity: 1; z-index: 4; }
+.ht-confirmed { box-shadow: 0 0 0 2px #3dff7a; }
+.ht-removed { box-shadow: 0 0 0 3px #ff2d55; opacity: 0.5; }
+.ht-needs-height { box-shadow: 0 0 0 3px #ffb020; }
+.ht-selected { outline: 3px solid #fff; outline-offset: 2px; opacity: 1; z-index: 5; }
+.ht-placing, .ht-placing:active, .ht-placing .ht-item { cursor: crosshair; }
+.ht-key {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 9999px;
+  border: 1px solid #000;
+  vertical-align: middle;
+}
+.ht-key.ht-door { border-radius: 2px; }
+.ht-key.ht-objective { border-radius: 2px; transform: rotate(45deg); }
+.ht-key.ht-boss, .ht-key.ht-miniboss { width: 0.7rem; height: 0.7rem; }

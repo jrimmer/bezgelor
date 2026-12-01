@@ -12,7 +12,17 @@ defmodule BezgelorWorld.Quest.QuestCommandTest do
   alias BezgelorProtocol.{ClientOracle, PacketReader}
   alias BezgelorProtocol.Packets.World.ServerQuestList
   alias BezgelorWorld.CreatureManager
-  alias BezgelorWorld.Quest.{ClientActivation, Communicator, Experience, Info, MemoryStore, QuestLog, Relations}
+
+  alias BezgelorWorld.Quest.{
+    ClientActivation,
+    Communicator,
+    Experience,
+    Info,
+    MemoryStore,
+    QuestLog,
+    Relations
+  }
+
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor, PlayerQuests}
 
@@ -161,7 +171,9 @@ defmodule BezgelorWorld.Quest.QuestCommandTest do
     # objective 0 of 5959 is done. The skipped steps rang none, so prep counts it as heard: Mentioned,
     # right after 5959's completion, as the client's ClientCommunicatorAction would have made it.
     assert Enum.filter(changes, &(elem(&1, 0) == @quest)) == [{@quest, 5}]
-    assert Enum.find_index(changes, &(&1 == {@quest, 5})) > Enum.find_index(changes, &(&1 == {5959, 3}))
+
+    assert Enum.find_index(changes, &(&1 == {@quest, 5})) >
+             Enum.find_index(changes, &(&1 == {5959, 3}))
 
     # Stored as real completions, and the log a relog loads has them, and the Mention.
     for id <- @chain, do: assert(%{state: 3} = stored(id))
@@ -180,9 +192,11 @@ defmodule BezgelorWorld.Quest.QuestCommandTest do
   end
 
   # The log as `ClientActivation` reads it: %{quest_id => {state, progress}}.
-  defp client_quests(log), do: Map.new(log.quests, fn {id, q} -> {id, {q.state, q.objectives}} end)
+  defp client_quests(log),
+    do: Map.new(log.quests, fn {id, q} -> {id, {q.state, q.objectives}} end)
 
-  defp caretaker_offers?(log), do: {:new, @quest} in ClientActivation.dialog(@caretaker, client_quests(log))
+  defp caretaker_offers?(log),
+    do: {:new, @quest} in ClientActivation.dialog(@caretaker, client_quests(log))
 
   # The client's ServerQuestInit structure (0x1405fb350 reads it): the counts of the completed,
   # inactive and active lists, at +0, +0x10 and +0x20.
@@ -191,8 +205,8 @@ defmodule BezgelorWorld.Quest.QuestCommandTest do
     assert :ok = ClientOracle.accepts?(ServerQuestList.opcode(), payload)
     {:ok, %{struct: hex}} = ClientOracle.unpack(ServerQuestList.opcode(), payload)
 
-    <<completed::little-32, _::binary-size(12), inactive::little-32, _::binary-size(12), active::little-32,
-      _::binary>> = Base.decode16!(hex, case: :mixed)
+    <<completed::little-32, _::binary-size(12), inactive::little-32, _::binary-size(12),
+      active::little-32, _::binary>> = Base.decode16!(hex, case: :mixed)
 
     {completed, inactive, active}
   end
@@ -328,6 +342,25 @@ defmodule BezgelorWorld.Quest.QuestCommandTest do
 
     assert {:list, []} = cmd(zone, guid, :list)
     assert {:already_done, @quest} = cmd(zone, guid, {:finish, @quest})
+  end
+
+  test "step gives the quest when needed and fills only the steps before the one named", %{
+    zone: zone,
+    guid: guid
+  } do
+    flush()
+
+    # Not in the log: given first, then step 0 (the 1000-count objective) filled; step 1 left to play.
+    assert {:stepped, @quest, 1} = cmd(zone, guid, {:step, @quest, 1})
+    packets = flush()
+    assert [{@quest, 1}] = state_changes(packets)
+    assert [{0, 1000}] = for({@quest, i, c} <- objective_updates(packets), do: {i, c})
+    assert %{state: 1, objectives: [1000, 0]} = stored(@quest)
+
+    # Step 0 again changes nothing; a step past the last is refused.
+    assert {:stepped, @quest, 0} = cmd(zone, guid, {:step, @quest, 0})
+    assert %{state: 1, objectives: [1000, 0]} = stored(@quest)
+    assert {:no_step, @quest, 7} = cmd(zone, guid, {:step, @quest, 7})
   end
 
   test "finish on a quest still in progress fills the objectives first", %{zone: zone, guid: guid} do

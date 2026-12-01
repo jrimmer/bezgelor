@@ -336,9 +336,17 @@ defmodule BezgelorWorld.PublicEvent do
 
     e =
       case objective_id && e.objectives[objective_id] do
-        %{def: %{type: type}} = o when type in @health_bar_types ->
+        %{def: %{type: type, type_flags: tf}} = o when type in @health_bar_types ->
           o = %{o | dynamic_max: dynamic_units(e, objective_id, o)}
-          o = if unit[:max_health], do: %{o | health: {unit[:health] || unit[:max_health], unit[:max_health]}}, else: o
+
+          # Only an objective whose type flag says "health bar" shows a unit's health (as in `damaged/5`): without
+          # the flag the client's counter is the kills (The Last Resistance read 594/594, a Contractor's health,
+          # where it should read 0/5).
+          o =
+            if unit[:max_health] && (tf &&& @type_flag_health_bar) != 0,
+              do: %{o | health: {unit[:health] || unit[:max_health], unit[:max_health]}},
+              else: o
+
           mark(%{e | objectives: Map.put(e.objectives, objective_id, o)}, objective_id)
 
         _ ->
@@ -830,8 +838,12 @@ defmodule BezgelorWorld.PublicEvent do
         end
         e = %{e | objectives: Map.put(e.objectives, id, o)}
 
+        # A spec with `if_missing` spawns only when no unit of the objective is standing (the final boss a player
+        # already killed while the earlier steps ran, which would leave the step unwinnable).
         spawns =
-          for spec <- e.definition |> Map.get(:objective_spawns, %{}) |> Map.get(id, []), do: {:spawn, id, spec}
+          for spec <- e.definition |> Map.get(:objective_spawns, %{}) |> Map.get(id, []),
+              not (Map.get(spec, :if_missing, false) and Enum.any?(e.units, fn {_g, u} -> u.objective == id end)),
+              do: {:spawn, id, spec}
 
         # The client shows the start message only when the objective has one.
         start =

@@ -1,20 +1,18 @@
 defmodule BezgelorData.VendorStockTest do
   @moduledoc """
-  `vendor_stock.json` (tools/vendor_inventory_generator.py): the rule-built layer a public clone ships
-  when `vendor_inventories.json` (the archived stock) is not there. It must carry no third-party
-  material, and `Store` must serve it when the private file is absent (one loader, one ETS table, the
-  same record shape).
+  `vendor_stock.json` (tools/vendor_inventory_generator.py): what each vendor sells, from the captured
+  vendor row (`derived`), an archived retail page (`reference`) or our rules (`guess`). Only an
+  archived record cites a page, no client price is copied into the file, and `Store` serves it.
   """
   use ExUnit.Case, async: false
 
   alias BezgelorData.{DataDir, Store}
 
-  # Needs no client data: it reads the designed rule-built file only.
+  # Needs no client data: it reads the committed file only.
   @moduletag :no_client_data
 
   @data Path.join(:code.priv_dir(:bezgelor_data), "data") |> to_string()
   @stock Path.join(@data, "vendor_stock.json")
-  @inventories Path.join(@data, "vendor_inventories.json")
 
   @scratch Path.join(
              System.tmp_dir!(),
@@ -25,12 +23,12 @@ defmodule BezgelorData.VendorStockTest do
     {:ok, doc: File.read!(@stock) |> Jason.decode!()}
   end
 
-  test "every record's provenance is derived or guess, never reference", %{doc: doc} do
+  test "every record says where its stock comes from", %{doc: doc} do
     stock = doc["vendor_stock"]
     assert stock != []
 
     for record <- stock do
-      assert record["provenance"] in ["derived", "guess"],
+      assert record["provenance"] in ["derived", "reference", "guess"],
              "vendor #{record["vendor_id"]}: provenance"
 
       assert is_binary(record["basis"]) and record["basis"] != "",
@@ -41,20 +39,30 @@ defmodule BezgelorData.VendorStockTest do
 
     provenances = MapSet.new(stock, & &1["provenance"])
     assert "derived" in provenances
+    assert "reference" in provenances
     assert "guess" in provenances
   end
 
-  test "the file holds no citation, no URL and no copied price list" do
-    text = File.read!(@stock)
-
-    refute text =~ "http", "vendor_stock.json cites a URL"
-    refute text =~ "reference", "vendor_stock.json says reference"
-
-    doc = Jason.decode!(text)
+  test "only an archived record cites a page, and it names Jabbithole", %{doc: doc} do
     assert Enum.sort(Map.keys(doc)) == ["metadata", "vendor_stock"]
+
+    for record <- doc["vendor_stock"] do
+      if record["provenance"] == "reference" do
+        assert record["basis"] =~ "Jabbithole", "vendor #{record["vendor_id"]}: credit"
+
+        assert record["basis"] =~ "https://web.archive.org/",
+               "vendor #{record["vendor_id"]}: page"
+      else
+        refute Jason.encode!(record) =~ "http", "vendor #{record["vendor_id"]} cites a URL"
+      end
+    end
   end
 
-  test "the record shape is the one vendor_inventories.json uses", %{doc: doc} do
+  test "no price from the client's tables is copied into the file" do
+    refute File.read!(@stock) =~ "client_price"
+  end
+
+  test "every record has the same shape", %{doc: doc} do
     for record <- doc["vendor_stock"] do
       for key <- ~w(vendor_id creature_id vendor_type provenance basis items) do
         assert Map.has_key?(record, key), "vendor #{record["vendor_id"]}: no #{key}"
@@ -73,18 +81,9 @@ defmodule BezgelorData.VendorStockTest do
     assert Path.dirname(@stock) == DataDir.designed()
   end
 
-  test "the Store reads vendor_stock.json when vendor_inventories.json is absent" do
+  test "the Store serves vendor_stock.json from the designed directory" do
     isolate_designed()
 
-    # A private checkout has the archived file there: it wins over the rule stock.
-    if File.exists?(@inventories) do
-      File.cp!(@inventories, Path.join(@scratch, "vendor_inventories.json"))
-      assert {:ok, path} = Store.vendor_inventory_source()
-      assert Path.basename(path) == "vendor_inventories.json"
-      File.rm!(Path.join(@scratch, "vendor_inventories.json"))
-    end
-
-    # The public one ships the rule stock; the Store then serves that, through the same reader.
     File.cp!(@stock, Path.join(@scratch, "vendor_stock.json"))
 
     assert {:ok, path} = Store.vendor_inventory_source()
@@ -92,17 +91,16 @@ defmodule BezgelorData.VendorStockTest do
 
     assert :ok = Store.reload_vendor_inventories()
     assert {:ok, record} = Store.get_vendor_inventory(1)
-    assert record.provenance in ["derived", "guess"]
+    assert record.provenance == "reference"
     assert record.items != []
 
-    # With neither file there is nothing to read, not a wrong file.
+    # Without the file there is nothing to read.
     File.rm!(Path.join(@scratch, "vendor_stock.json"))
     assert Store.vendor_inventory_source() == :none
   end
 
-  # Points the designed directory at a scratch one so the test does not depend on the checkout's
-  # private/third-party files. On exit the real directory is restored and the table reloaded, so the
-  # other tests still see the private stock.
+  # Points the designed directory at a scratch one. On exit the real directory is restored and the
+  # table reloaded for the other tests.
   defp isolate_designed do
     File.mkdir_p!(@scratch)
     previous = Application.get_env(:bezgelor_data, :designed_dir)

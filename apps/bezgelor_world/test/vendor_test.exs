@@ -91,7 +91,10 @@ defmodule BezgelorWorld.VendorTest do
     guessed =
       BezgelorData.Store.get_all_vendors()
       |> Enum.find(fn v ->
-        match?({:ok, %{provenance: "guess", items: [_ | _]}}, BezgelorData.Store.get_vendor_inventory(v.id)) and
+        match?(
+          {:ok, %{provenance: "guess", items: [_ | _]}},
+          BezgelorData.Store.get_vendor_inventory(v.id)
+        ) and
           BezgelorData.Store.get_entity_vendor(v.creature_id) == :error and
           match?({:ok, _}, BezgelorData.Store.get_creature_full(v.creature_id))
       end)
@@ -105,7 +108,9 @@ defmodule BezgelorWorld.VendorTest do
     # The generated list was filtered of retail-only rows; the basis says so.
     assert inventory.basis =~ "was filtered"
 
-    assert {:ok, %ServerVendorItemsUpdated{guid: 92} = packet} = Vendor.open(guessed.creature_id, 92)
+    assert {:ok, %ServerVendorItemsUpdated{guid: 92} = packet} =
+             Vendor.open(guessed.creature_id, 92)
+
     assert packet.categories == []
     assert Enum.map(packet.items, & &1.item_id) == Enum.map(inventory.items, & &1.item_id)
     assert Enum.map(packet.items, & &1.index) == Enum.to_list(1..length(inventory.items))
@@ -117,7 +122,10 @@ defmodule BezgelorWorld.VendorTest do
     empty =
       BezgelorData.Store.get_all_vendors()
       |> Enum.find(fn v ->
-        match?({:ok, %{provenance: "guess", items: []}}, BezgelorData.Store.get_vendor_inventory(v.id)) and
+        match?(
+          {:ok, %{provenance: "guess", items: []}},
+          BezgelorData.Store.get_vendor_inventory(v.id)
+        ) and
           BezgelorData.Store.get_entity_vendor(v.creature_id) == :error and
           match?({:ok, _}, BezgelorData.Store.get_creature_full(v.creature_id))
       end)
@@ -219,5 +227,85 @@ defmodule BezgelorWorld.VendorTest do
     later = System.monotonic_time(:millisecond) + 1_800_000
     assert [%ServerBuybackItemRemoved{unique_id: 1}] = Vendor.expire_buyback(later)
     assert Vendor.session().buyback == []
+  end
+
+  # Junk (Item2Category 94): Megatech Battlebot drops, stacks of up to 100.
+  @junk_a 7437
+  @junk_b 7438
+
+  defp sale(model, location, index) do
+    item = Inventory.get_item(model, location, index)
+    Vendor.sale_currency(item, Vendor.session().vendor.sell_price_multiplier, item.quantity)
+  end
+
+  test "Sell Junk sells every junk stack in the bags, credits the sum and leaves the rest" do
+    {:ok, _} = Vendor.open(@mazzu, 77)
+    before = model([{5, @junk_a, 0, 3}, {6, @item, 2, 1}, {7, @junk_b, 4, 1}])
+    assert Vendor.junk?(@junk_a) and Vendor.junk?(@junk_b) and not Vendor.junk?(@item)
+
+    [{1, a}] = sale(before, 1, 0)
+    [{1, b}] = sale(before, 1, 4)
+
+    assert {:ok, model, [{1, total}], buyback_packets} = Vendor.sell_junk(before)
+    assert total == a + b
+
+    assert model.packets == [
+             %ServerItemDelete{guid: 5, reason: :vendor},
+             %ServerItemDelete{guid: 7, reason: :vendor}
+           ]
+
+    assert Inventory.get_item(model, 1, 2).item_id == @item
+    assert Inventory.get_item(model, 1, 0) == nil and Inventory.get_item(model, 1, 4) == nil
+
+    assert [
+             %ServerBuybackItemUpdated{item: %{item_id: @junk_a, quantity: 3}},
+             %ServerBuybackItemUpdated{item: %{item_id: @junk_b, quantity: 1}}
+           ] = buyback_packets
+
+    assert [
+             %{item_id: @junk_a, currencies: [{1, ^a}]},
+             %{item_id: @junk_b, currencies: [{1, ^b}]}
+           ] =
+             Vendor.session().buyback
+  end
+
+  test "Sell Junk with no junk is a quiet no-op, and without an open vendor it is ignored" do
+    {:ok, _} = Vendor.open(@mazzu, 77)
+    plain = model([{6, @item, 2, 1}])
+    assert {:ok, ^plain} = Vendor.sell_junk(plain)
+    assert Vendor.session().buyback == []
+
+    Vendor.restore_session(%{vendor: nil, buyback: [], next_id: 1})
+    assert {:ignore, :no_vendor} = Vendor.sell_junk(model([{5, @junk_a, 0, 3}]))
+  end
+
+  test "Sell Junk keeps a junk item the vendor would pay nothing for" do
+    {:ok, _} = Vendor.open(@mazzu, 77)
+    s = Vendor.session()
+    Vendor.restore_session(%{s | vendor: %{s.vendor | sell_price_multiplier: 0.0}})
+
+    worthless = model([{5, @junk_a, 0, 3}])
+    assert sale(worthless, 1, 0) == []
+    assert {:ok, ^worthless} = Vendor.sell_junk(worthless)
+  end
+
+  test "Sell Junk touches only the bags, not the bank" do
+    {:ok, _} = Vendor.open(@mazzu, 77)
+
+    banked =
+      Inventory.new(1, [
+        %{
+          id: 5,
+          item_id: @junk_a,
+          container_type: :bank,
+          slot: 0,
+          quantity: 3,
+          max_stack: 100,
+          durability: 100,
+          bound: false
+        }
+      ])
+
+    assert {:ok, ^banked} = Vendor.sell_junk(banked)
   end
 end

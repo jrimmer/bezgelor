@@ -8,19 +8,19 @@ This page compares what Bezgelor holds with the facts harvested from archived re
 
 | What | Count |
 |---|---:|
-| creatures in scope | 5,654 |
+| creatures in scope | 5,658 |
 | creatures with a fact | 2,903 |
 | creatures in scope with no name in our texts (cannot be matched) | 15 |
 | built-instance bosses and minibosses | 537 |
 | of those, with a fact | 375 |
-| built-instance creatures in scope | 2,140 |
+| built-instance creatures in scope | 2,144 |
 | built-instance creatures with a fact | 1,170 |
-| vendors in scope, or merchants standing in the world we spawn (vendor_inventories.json) | 355 |
+| vendors in scope, or merchants standing in the world we spawn (vendor_stock.json) | 355 |
 | vendors with retail stock | 241 |
-| vendors whose stock is exactly the retail list | 228 |
-| vendors in vendor_inventories.json: reference / guess | 228 / 653 |
-| all vendors in vendor_inventories.json | 881 |
-| items our data touches in scope | 2,523 |
+| vendors whose stock is exactly the retail list | 227 |
+| vendors in vendor_stock.json: reference / guess | 227 / 653 |
+| all vendors in vendor_stock.json | 881 |
+| items our data touches in scope | 2,529 |
 | of those, items with a retail fact | 1,327 |
 | items with a retail fact (any) | 14,845 |
 | quests in scope | 799 |
@@ -35,16 +35,16 @@ The ids in the facts are the client's: ability rows: 8,566; ability spell ids th
 
 | Area | confirmed | contradicted | filled | no source |
 |---|---:|---:|---:|---:|
-| creature level | 2611 | 107 | 59 | 2877 |
-| creature health | 2032 | 727 | 0 | 2895 |
-| creature abilities | 75 | 50 | 1826 | 3703 |
-| creature health vs retail capture | 2242 | 15 | 0 | 3397 |
+| creature level | 2611 | 107 | 59 | 2881 |
+| creature health | 2032 | 727 | 0 | 2899 |
+| creature abilities | 75 | 50 | 1826 | 3707 |
+| creature health vs retail capture | 2242 | 15 | 0 | 3401 |
 | guide numbers (Dulfy, patch notes) | 12 | 12 | 52 | 0 |
-| instance creature level | 1071 | 16 | 3 | 1050 |
-| instance creature health | 638 | 448 | 0 | 1054 |
-| instance creature abilities | 75 | 50 | 943 | 1072 |
-| vendor stock | 228 | 0 | 13 | 114 |
-| drop pools | 24 | 822 | 496 | 4312 |
+| instance creature level | 1071 | 16 | 3 | 1054 |
+| instance creature health | 638 | 448 | 0 | 1058 |
+| instance creature abilities | 75 | 50 | 943 | 1076 |
+| vendor stock | 227 | 1 | 13 | 114 |
+| drop pools | 24 | 822 | 496 | 4316 |
 | quest level | 652 | 2 | 0 | 145 |
 | quest minimum level | 652 | 2 | 0 | 145 |
 | quest giver | 537 | 2 | 50 | 210 |
@@ -358,9 +358,13 @@ Dulfy's numbers are for level-50 veteran mode, rounded as the guide rounds them 
 
 ## Vendors
 
-241 vendors (the scope, and every merchant that stands in the world we spawn) have a retail stock list; **0** of them differ from ours, **228** of them are exactly the retail list.
+241 vendors (the scope, and every merchant that stands in the world we spawn) have a retail stock list; **1** of them differ from ours, **227** of them are exactly the retail list.
 
-A vendor with an archived page gets exactly that list (`vendor_inventories.json`, provenance `reference`, built by `tools/vendor_inventory_generator.py` from `jabbithole_vendors.json`). Every other vendor keeps the list generated from its type, provenance `guess`, filtered of the client rows retail never sold and the rows it cannot price; the server offers that filtered list ([#213](https://github.com/jrimmer/bezgelor/issues/213)). "confirmed" here measures the generator's output against the page it was built from, so a vendor with a page is expected to read confirmed; the open question is the vendors with no page and the era of the pages (2014-2017).
+| Vendor | Our items | Retail items | In both | Retail examples |
+|---|---:|---:|---:|---:|
+| Supply Officer Mazzu (24491) | 24 | 21 | 18 | Small Pouch, Cloth Shirt, Simple Shoes, Cloth Gloves |
+
+A vendor with an archived page gets exactly that list (`vendor_stock.json`, provenance `reference`, built by `tools/vendor_inventory_generator.py` from `jabbithole_vendors.json`). Every other vendor keeps the list generated from its type, provenance `guess`, filtered of the client rows retail never sold and the rows it cannot price; the server offers that filtered list ([#213](https://github.com/jrimmer/bezgelor/issues/213)). "confirmed" here measures the generator's output against the page it was built from, so a vendor with a page is expected to read confirmed; the open question is the vendors with no page and the era of the pages (2014-2017).
 
 ## Drops
 

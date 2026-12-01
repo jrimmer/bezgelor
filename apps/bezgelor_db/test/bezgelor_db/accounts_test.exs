@@ -178,6 +178,31 @@ defmodule BezgelorDb.AccountsTest do
     end
   end
 
+  describe "password length (the game client's login box takes 16)" do
+    test "register_account/2 refuses a password over 16 or under 8, with the error on :password" do
+      email = "len#{System.unique_integer([:positive])}@example.com"
+
+      assert {:error, %Ecto.Changeset{errors: [password: {msg, _}]}} =
+               Accounts.register_account(email, String.duplicate("a", 17))
+
+      assert msg =~ "at most 16 characters"
+
+      assert {:error, %Ecto.Changeset{errors: [password: {short, _}]}} = Accounts.register_account(email, "short")
+      assert short =~ "at least 8 characters"
+      assert Accounts.get_by_email(email) == nil
+
+      assert {:ok, _} = Accounts.register_account(email, String.duplicate("a", 16))
+    end
+
+    test "update_password/2 refuses a password over 16 and keeps the old one" do
+      account = create_account("lenupd")
+      assert {:error, %Ecto.Changeset{errors: [password: {msg, _}]}} = Accounts.update_password(account, String.duplicate("b", 20))
+      assert msg =~ "at most 16 characters"
+      assert {:ok, updated} = Accounts.update_password(account, String.duplicate("b", 16))
+      assert updated.verifier != account.verifier
+    end
+  end
+
   describe "email verification" do
     test "register_account/2 (website sign-up) leaves the email unverified until verify_email/1" do
       {:ok, account} = Accounts.register_account("r#{System.unique_integer([:positive])}@example.com", "password")

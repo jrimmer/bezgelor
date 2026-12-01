@@ -102,6 +102,14 @@ defmodule BezgelorWorld.Storefront.Pricing do
     skill_issue_fix: 6_666
   }
 
+  # The Beginner Basics offers (AccountItem id => prices), sold for what the quests that send a new
+  # player to the store say. Title: Smart Shopper (875): Learning to Shop (10510) has the player buy
+  # it "with your OmniBit" from Beginner Basics, so 1 Omnibit (and 1 premium coin). Production
+  # report 6 (bez-y95j): priced as any title it cost 800 Omnibits.
+  @beginner_basics %{
+    875 => %{premium: 1, omnibits: 1}
+  }
+
   @omnibits_per_premium 100
 
   # A joke's Omnibit price is its premium price times this (not 100): the largest is 999,990.
@@ -109,6 +117,14 @@ defmodule BezgelorWorld.Storefront.Pricing do
 
   @doc "Omnibits one premium coin is worth in the store (designed)."
   def omnibits_per_premium, do: @omnibits_per_premium
+
+  @doc """
+  The Beginner Basics offers, `%{account_item_id => %{premium, omnibits}}`: priced for the quests
+  that send a new player to the store, not by their kind (`Storefront.Catalog` puts them in the
+  Beginner Basics category).
+  """
+  @spec beginner_basics() :: %{pos_integer() => %{premium: pos_integer(), omnibits: pos_integer()}}
+  def beginner_basics, do: @beginner_basics
 
   @doc "Base premium price of a kind of item."
   @spec base(atom()) :: pos_integer()

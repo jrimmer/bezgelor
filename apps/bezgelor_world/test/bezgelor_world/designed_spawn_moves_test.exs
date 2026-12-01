@@ -1,0 +1,65 @@
+defmodule BezgelorWorld.DesignedSpawnMovesTest do
+  @moduledoc """
+  Captured units moved where a player can reach them (`BezgelorWorld.DesignedSpawns.apply_moves/2`).
+  Production reports 7 and 9 (bez-in1x): in "Last Resistance" (5594) the Ship Controls that launch
+  the transport ship floated 6 m above the Megatech Station dock, on a ship the world data lacks,
+  and no player could use them.
+  """
+  use ExUnit.Case, async: true
+
+  alias BezgelorWorld.DesignedSpawns
+  alias BezgelorWorld.Zone.Creatures
+
+  @ship_controls 39962
+  # Where the player of report 7 stood on the dock, and the reach the client gives the controls.
+  @reporter [-8021.9, -926.6, -1277.7]
+  @client_reach 5.0
+
+  defp dist(a, b),
+    do: a |> Enum.zip(b) |> Enum.map(fn {x, y} -> (x - y) ** 2 end) |> Enum.sum() |> :math.sqrt()
+
+  test "the Ship Controls of Last Resistance stand on the dock, within the client's reach of the reporting player" do
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(870)
+    assert [controls] = for(d <- defs, d.creature_id == @ship_controls, do: d)
+
+    [_, y, _] = controls.position
+    assert_in_delta y, -926.6, 0.01
+    assert dist(controls.position, @reporter) < @client_reach
+  end
+
+  test "a move takes only the captured spawn it names" do
+    moves =
+      DesignedSpawns.parse_moves(%{
+        "moves" => [
+          %{"world_id" => 1, "creature_id" => 5, "from" => [0, 0, 0], "to" => [0, -6, 0]}
+        ]
+      })
+
+    assert %{1 => [_]} = moves
+
+    named = %{creature_id: 5, position: [0.01, 0.0, 0.0]}
+    elsewhere = %{creature_id: 5, position: [3.0, 0.0, 0.0]}
+    other = %{creature_id: 6, position: [0.0, 0.0, 0.0]}
+
+    assert [moved, ^elsewhere, ^other] =
+             DesignedSpawns.apply_moves([named, elsewhere, other], 1, moves)
+
+    assert moved.position == [0.0, -6.0, 0.0]
+
+    assert DesignedSpawns.apply_moves([named], 2, moves) == [named]
+  end
+
+  test "a move marked retire takes the captured spawn out of the world" do
+    moves =
+      DesignedSpawns.parse_moves(%{
+        "moves" => [
+          %{"world_id" => 1, "creature_id" => 5, "from" => [0, 0, 0], "retire" => true}
+        ]
+      })
+
+    named = %{creature_id: 5, position: [0.0, 0.0, 0.0]}
+    elsewhere = %{creature_id: 5, position: [3.0, 0.0, 0.0]}
+
+    assert DesignedSpawns.apply_moves([named, elsewhere], 1, moves) == [elsewhere]
+  end
+end

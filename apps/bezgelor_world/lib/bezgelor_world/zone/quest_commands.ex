@@ -20,6 +20,8 @@ defmodule BezgelorWorld.Zone.QuestCommands do
     * `{:complete, id}` - fill the objectives (`QuestLog.achieve/2`): ready to hand in.
     * `{:finish, id}` - hand it in with its rewards (`PlayerQuests.finish/2`; the objectives are filled
       first when they are not). A quest with a choice of rewards gets none of the choices.
+    * `{:step, id, index}` - put the quest at step `index` (0-based): given first if needed, the steps
+      before it filled (`QuestLog.achieve_before/3`), the rest left to play.
     * `{:reset, id}` - forget the quest, log and history (`QuestLog.forget/2`).
     * `:list` - the active quests.
 
@@ -33,7 +35,9 @@ defmodule BezgelorWorld.Zone.QuestCommands do
   alias BezgelorWorld.Zone.PlayerQuests
 
   @type request ::
-          {:add | :prep | :complete | :finish | :reset, non_neg_integer()} | :list
+          {:add | :prep | :complete | :finish | :reset, non_neg_integer()}
+          | {:step, non_neg_integer(), non_neg_integer()}
+          | :list
   @type reply :: tuple()
 
   @accepted 1
@@ -106,6 +110,34 @@ defmodule BezgelorWorld.Zone.QuestCommands do
 
       {:error, _} ->
         {info, [], {:no_quest, id}}
+    end
+  end
+
+  # `{:step, id, index}`: the quest at step `index` (given first when the player does not have it
+  # Accepted), the steps before it filled (`QuestLog.achieve_before/3`), the rest left to play.
+  def run({:step, id, index}, _snap, info) do
+    {info, out} =
+      case QuestLog.quest_state(PlayerQuests.quest_log(info), id) do
+        @accepted ->
+          {info, []}
+
+        _ ->
+          case QuestLog.force_accept(PlayerQuests.quest_log(info), id) do
+            {:ok, _log, _events} = result -> PlayerQuests.command(info, :gm_add, id, result)
+            {:error, _} -> {info, []}
+          end
+      end
+
+    case QuestLog.achieve_before(PlayerQuests.quest_log(info), id, index) do
+      {:ok, _log, _events} = result ->
+        {info, more} = PlayerQuests.command(info, :gm_complete, id, result)
+        {info, out ++ more, {:stepped, id, index}}
+
+      {:error, :no_such_step} ->
+        {info, out, {:no_step, id, index}}
+
+      {:error, _} ->
+        {info, out, {:no_quest, id}}
     end
   end
 

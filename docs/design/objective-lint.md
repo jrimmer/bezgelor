@@ -14,7 +14,7 @@ Severities: **blocker** is a required objective, or a quest, that no player can 
 
 | Rule | Severity | Findings | Quests | What it finds |
 |---|---|---:|---:|---|
-| `no-spawn` | 66 blocker, 3 note | 69 | 52 | No creature of the objective has a spawn |
+| `no-spawn` | 65 blocker, 3 note | 68 | 51 | No creature of the objective has a spawn |
 | `no-target` | 6 blocker, 2 note | 8 | 8 | The objective names no creature |
 | `marker-world` | 6 warning | 6 | 5 | The map marker is in a world where the creatures do not stand |
 | `named-no-spawn` | 2 warning | 2 | 2 | The creature the text names has no spawn |
@@ -26,7 +26,7 @@ Severities: **blocker** is a required objective, or a quest, that no player can 
 | `no-giver` | 61 blocker | 61 | 61 | Nobody can give the quest |
 | `prerequisite-other-side` | 3 blocker | 3 | 3 | The quest needs a quest of another faction or class |
 | `prerequisite-unmet` | 44 blocker | 44 | 44 | The quest's prerequisite cannot be met |
-| **Total** | | 253 | 216 | |
+| **Total** | | 252 | 215 | |
 
 ## `no-spawn`: No creature of the objective has a spawn
 
@@ -34,7 +34,6 @@ The objective is credited by creatures (its `data` or TargetGroup), and none of 
 
 | Quest | Objective | Severity | Evidence |
 |---|---:|---|---|
-| 3166 Maintaining One's Honor | 7882 | blocker | creatures 9799: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 4881 Ravenok Rumble | 6835 | blocker | creatures 18241: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 4881 Ravenok Rumble | 6858 | blocker | creatures 18506: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 4881 Ravenok Rumble | 6941 | blocker | creatures 18329: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |

@@ -64,9 +64,18 @@ defmodule BezgelorWorld.Zone.CommandHooks do
           wait = Stuck.wait_ms()
           token = make_ref()
           timer = Process.send_after(self(), {:stuck_fire, guid, token}, wait)
-          entry = %{token: token, timer: timer, from: position, bind: req[:bind], character_id: character_id}
 
-          Logger.info("[Stuck] character #{character_id} asks to be moved from #{inspect(rounded(position))}; waiting #{wait} ms")
+          entry = %{
+            token: token,
+            timer: timer,
+            from: position,
+            bind: req[:bind],
+            character_id: character_id
+          }
+
+          Logger.info(
+            "[Stuck] character #{character_id} asks to be moved from #{inspect(rounded(position))}; waiting #{wait} ms"
+          )
 
           Bezgelor.Events.emit(:stuck_started, %{
             character_id: character_id,
@@ -89,7 +98,12 @@ defmodule BezgelorWorld.Zone.CommandHooks do
   defp refused(character_id, world_id, reason) do
     name = refusal_name(reason)
     Logger.warning("[Stuck] character #{character_id}: /c stuck refused (#{name})")
-    Bezgelor.Events.emit(:stuck_refused, %{character_id: character_id, world_id: world_id, reason: name})
+
+    Bezgelor.Events.emit(:stuck_refused, %{
+      character_id: character_id,
+      world_id: world_id,
+      reason: name
+    })
   end
 
   defp refusal_name({:cooldown, _ms}), do: :cooldown
@@ -101,8 +115,11 @@ defmodule BezgelorWorld.Zone.CommandHooks do
   @spec moved(map(), non_neg_integer(), {number(), number(), number()}) :: map()
   def moved(state, guid, position) do
     case Map.get(stucks(state), guid) do
-      %{from: from} -> if Stuck.moved?(from, position), do: cancel(state, guid, :moved), else: state
-      nil -> state
+      %{from: from} ->
+        if Stuck.moved?(from, position), do: cancel(state, guid, :moved), else: state
+
+      nil ->
+        state
     end
   end
 
@@ -127,13 +144,22 @@ defmodule BezgelorWorld.Zone.CommandHooks do
       {%{timer: timer, character_id: character_id}, rest} ->
         Process.cancel_timer(timer)
         Logger.info("[Stuck] character #{character_id}: wait ended (#{reason})")
-        Bezgelor.Events.emit(:stuck_cancelled, %{character_id: character_id, world_id: state.zone_id, reason: reason})
+
+        Bezgelor.Events.emit(:stuck_cancelled, %{
+          character_id: character_id,
+          world_id: state.zone_id,
+          reason: reason
+        })
+
         if text = cancel_text(reason), do: say(state, guid, text)
         put_stuck(state, rest)
     end
   end
 
-  defp cancel_text(:moved), do: "You moved, so /c stuck was cancelled. Stand still and type /c stuck again if you are still stuck."
+  defp cancel_text(:moved),
+    do:
+      "You moved, so /c stuck was cancelled. Stand still and type /c stuck again if you are still stuck."
+
   defp cancel_text(:damaged), do: "You were hit, so /c stuck was cancelled."
   defp cancel_text(:combat), do: "You are in combat, so /c stuck was cancelled."
   defp cancel_text(:cancelled), do: "/c stuck cancelled."
@@ -186,7 +212,11 @@ defmodule BezgelorWorld.Zone.CommandHooks do
   end
 
   defp emit_cancelled(state, entry, reason) do
-    Bezgelor.Events.emit(:stuck_cancelled, %{character_id: entry.character_id, world_id: state.zone_id, reason: reason})
+    Bezgelor.Events.emit(:stuck_cancelled, %{
+      character_id: entry.character_id,
+      world_id: state.zone_id,
+      reason: reason
+    })
   end
 
   # `player.unstuck`: the start and the end, so places where players get stuck show up in the
@@ -201,7 +231,10 @@ defmodule BezgelorWorld.Zone.CommandHooks do
         "(world #{state.zone_id}, zone #{entity.zone_id}) to #{inspect(rounded(location.position))} (world #{to_world}, #{kind})"
     )
 
-    :telemetry.execute([:bezgelor, :stuck, :moved], %{count: 1}, %{kind: kind, world_id: state.zone_id})
+    :telemetry.execute([:bezgelor, :stuck, :moved], %{count: 1}, %{
+      kind: kind,
+      world_id: state.zone_id
+    })
 
     Bezgelor.Events.emit(:player_unstuck, %{
       character_id: entry.character_id,
@@ -229,8 +262,14 @@ defmodule BezgelorWorld.Zone.CommandHooks do
 
   defp say(state, guid, text) do
     with %{connection: connection} <- state.player_info[guid] do
-      {:ok, writer} = ServerChat.write(ServerChat.system(text), BezgelorProtocol.PacketWriter.new())
-      Connection.send_packet(connection, ServerChat.opcode(), BezgelorProtocol.PacketWriter.to_binary(writer))
+      {:ok, writer} =
+        ServerChat.write(ServerChat.system(text), BezgelorProtocol.PacketWriter.new())
+
+      Connection.send_packet(
+        connection,
+        ServerChat.opcode(),
+        BezgelorProtocol.PacketWriter.to_binary(writer)
+      )
     end
 
     :ok
@@ -254,9 +293,17 @@ defmodule BezgelorWorld.Zone.CommandHooks do
       ctx = Keyword.fetch!(opts, :quest_ctx).(state, entity, info)
       log = Map.get(info, :quests) || QuestLog.new()
 
-      # ctx.unit is a zone player unit with the quest log already; player_facts
-      # over the character fills any key that unit lacks (path, achievements).
-      unit = Map.merge(ctx.unit, Unit.player_facts(character, %{quests: log}))
+      # ctx.unit is a zone player unit with the quest log already; player_facts over the
+      # character fills any key that unit lacks or holds as nil (path, achievements). The unit's own
+      # values win: the character record's world_zone_id is where the player was at login, while the
+      # unit's is the zone the player is in now (an interior such as the Arboretum, 2571, which
+      # prerequisite 14313 of quest 6438 asks for); the record's zone put "only in Exo-Lab 71" in
+      # `/c why` for a player standing in it.
+      unit =
+        Unit.player_facts(character, %{quests: log})
+        |> Map.merge(ctx.unit, fn _key, fact, live -> if is_nil(live), do: fact, else: live end)
+        |> Map.put(:quests, log)
+
       now = System.monotonic_time(:millisecond)
 
       {:ok,
@@ -278,7 +325,14 @@ defmodule BezgelorWorld.Zone.CommandHooks do
          nearby: nearby(state, position, now),
          # The units the player's quest state hides (`Zone.VisibilityGates`).
          hidden: Map.get(info, :gated_units) || MapSet.new(),
-         target: target_view(state, Keyword.get(opts, :target_guid) || entity.target_guid, guid, position, now),
+         target:
+           target_view(
+             state,
+             Keyword.get(opts, :target_guid) || entity.target_guid,
+             guid,
+             position,
+             now
+           ),
          encounter_creature_id: engaged_encounter(state, position),
          counts: counts(state, Keyword.get(opts, :count, []), position, now)
        }}
@@ -309,7 +363,12 @@ defmodule BezgelorWorld.Zone.CommandHooks do
         else
           # The last stored position: close enough for "how far", without moving anything.
           d = Stuck.distance(position, c.entity.position)
-          %{entry | alive: entry.alive + 1, nearest: if(entry.nearest, do: min(entry.nearest, d), else: d)}
+
+          %{
+            entry
+            | alive: entry.alive + 1,
+              nearest: if(entry.nearest, do: min(entry.nearest, d), else: d)
+          }
         end
 
       Map.put(acc, c.entity.creature_id, entry)
@@ -322,7 +381,14 @@ defmodule BezgelorWorld.Zone.CommandHooks do
     |> Creatures.in_range(position, @quest_view_range, false, now)
     |> Enum.flat_map(fn %{entity: e} ->
       if is_integer(e.creature_id) and e.creature_id > 0,
-        do: [%{guid: e.guid, creature_id: e.creature_id, name: e.name, distance: Stuck.distance(position, e.position)}],
+        do: [
+          %{
+            guid: e.guid,
+            creature_id: e.creature_id,
+            name: e.name,
+            distance: Stuck.distance(position, e.position)
+          }
+        ],
         else: []
     end)
     |> Enum.sort_by(& &1.distance)

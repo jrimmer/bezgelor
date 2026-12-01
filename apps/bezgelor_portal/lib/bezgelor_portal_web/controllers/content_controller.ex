@@ -66,6 +66,16 @@ defmodule BezgelorPortalWeb.ContentController do
     )
   end
 
+  def release_notes(conn, _params) do
+    render_page(
+      conn,
+      :release_notes,
+      "Release notes",
+      "What changed in Bezgelor, release by release: new features, improvements and fixes, and who helped.",
+      entries: BezgelorWorld.BugReport.ReleaseNotes.entries()
+    )
+  end
+
   def news(conn, _params) do
     render_page(
       conn,

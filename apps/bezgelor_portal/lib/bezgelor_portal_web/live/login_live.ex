@@ -52,7 +52,8 @@ defmodule BezgelorPortalWeb.LoginLive do
          show_resend: false,
          resend_form: resend_form(""),
          resend_notice: nil,
-         resend_error: nil
+         resend_error: nil,
+         callback_token: nil
        )}
     end
   end
@@ -92,9 +93,26 @@ defmodule BezgelorPortalWeb.LoginLive do
       </div>
     </.form>
 
+    <%!-- The sign-in finishes with a POST of a short-lived token (never a URL), see AuthController. --%>
+    <.form
+      for={%{}}
+      id="login-callback"
+      action={~p"/auth/callback"}
+      method="post"
+      phx-trigger-action={@callback_token != nil}
+      class="hidden"
+    >
+      <input :if={@callback_token} type="hidden" name="login_token" value={@callback_token} />
+    </.form>
+
     <div :if={@show_resend} id="resend-verification" class="mt-6 space-y-3">
       <h3 class="font-semibold">Send the verification email again</h3>
-      <.form for={@resend_form} id="resend-verification-form" phx-submit="resend_verification" class="space-y-3">
+      <.form
+        for={@resend_form}
+        id="resend-verification-form"
+        phx-submit="resend_verification"
+        class="space-y-3"
+      >
         <.input
           field={@resend_form[:email]}
           type="email"
@@ -118,12 +136,17 @@ defmodule BezgelorPortalWeb.LoginLive do
     <div class="divider">OR</div>
 
     <p class="text-center text-sm text-base-content/70">
-      Don't have an account?
-      <.link href="/register" class="link link-primary">Create one</.link>
+      Don't have an account? <.link href="/register" class="link link-primary">Create one</.link>
     </p>
-    <p :if={!@show_resend} id="resend-verification-link" class="text-center text-sm text-base-content/70 mt-2">
+    <p
+      :if={!@show_resend}
+      id="resend-verification-link"
+      class="text-center text-sm text-base-content/70 mt-2"
+    >
       New accounts must verify their email address before signing in.
-      <button type="button" phx-click="show_resend" class="link link-primary">Send the verification email again</button>
+      <button type="button" phx-click="show_resend" class="link link-primary">
+        Send the verification email again
+      </button>
     </p>
     <p id="forgot-password" class="text-center text-sm text-base-content/70 mt-2">
       Forgot your password? There is no reset yet. Ask via
@@ -141,12 +164,12 @@ defmodule BezgelorPortalWeb.LoginLive do
           # We pass a token that will be verified on the other side
           {:noreply,
            socket
-           |> push_navigate(to: ~p"/auth/totp-verify?pending=#{generate_totp_pending_token(account)}")}
+           |> push_navigate(
+             to: ~p"/auth/totp-verify?pending=#{generate_totp_pending_token(account)}"
+           )}
         else
-          # No TOTP - proceed directly to login
-          {:noreply,
-           socket
-           |> push_navigate(to: ~p"/auth/callback?email=#{email}&token=#{generate_login_token(account)}")}
+          # No TOTP - finish the sign-in with a POST of the token (see the login-callback form)
+          {:noreply, assign(socket, callback_token: generate_login_token(account))}
         end
 
       {:error, :invalid_credentials} ->
@@ -157,7 +180,9 @@ defmodule BezgelorPortalWeb.LoginLive do
 
       {:error, {:account_suspended, days}} ->
         days_text = if days < 1, do: "less than a day", else: "#{Float.round(days, 1)} days"
-        {:noreply, assign(socket, error: "This account is suspended. Time remaining: #{days_text}.")}
+
+        {:noreply,
+         assign(socket, error: "This account is suspended. Time remaining: #{days_text}.")}
 
       {:error, :email_not_verified} ->
         {:noreply,
@@ -201,8 +226,13 @@ defmodule BezgelorPortalWeb.LoginLive do
       %{email_verified_at: nil, deleted_at: nil} = account ->
         Task.start(fn ->
           case Notifier.deliver_verification_email(account) do
-            {:ok, _} -> :ok
-            {:error, reason} -> Logger.warning("verification email resend failed: #{inspect(reason)}", account_id: account.id)
+            {:ok, _} ->
+              :ok
+
+            {:error, reason} ->
+              Logger.warning("verification email resend failed: #{inspect(reason)}",
+                account_id: account.id
+              )
           end
         end)
 
@@ -215,14 +245,17 @@ defmodule BezgelorPortalWeb.LoginLive do
 
   defp resend_form(email), do: to_form(%{"email" => email}, as: :resend)
 
-  # Generate a short-lived token for the callback
-  # This is a simple approach - in production you might want a more robust solution
+  # A token for the callback, valid 60 s there: the account and the address it signed in with
   defp generate_login_token(account) do
-    Phoenix.Token.sign(BezgelorPortalWeb.Endpoint, "login_token", account.id)
+    Phoenix.Token.sign(BezgelorPortalWeb.Endpoint, "login_token", {account.id, account.email})
   end
 
   # Generate a token for TOTP pending verification (short-lived, 5 minutes)
   defp generate_totp_pending_token(account) do
-    Phoenix.Token.sign(BezgelorPortalWeb.Endpoint, "totp_pending", {account.id, System.system_time(:second)})
+    Phoenix.Token.sign(
+      BezgelorPortalWeb.Endpoint,
+      "totp_pending",
+      {account.id, System.system_time(:second)}
+    )
   end
 end

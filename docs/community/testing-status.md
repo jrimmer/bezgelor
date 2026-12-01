@@ -50,7 +50,7 @@ The evidence is pooled across runs of all bot versions, and the newest run behin
 
 **Bug budget (information, not a condition).** The number of quests on the 1 to 15 path that are attempted and stuck in the [coverage matrix](coverage-matrix.md) and that no run has completed, per faction. The matrix lists them under "Known broken quests (bug budget)". The matrix itself is detailed evidence and is not the release bar.
 
-**Where it stands:** Exile 7; Dominion 11; 18 in all.
+**Where it stands:** Exile 7; Dominion 9; 16 in all.
 
 ### Published rounds
 

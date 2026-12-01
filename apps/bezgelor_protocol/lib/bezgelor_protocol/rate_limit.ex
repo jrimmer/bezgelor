@@ -49,6 +49,7 @@ defmodule BezgelorProtocol.RateLimit do
     :client_quest_complete,
     :client_vendor_purchase,
     :client_sell_item_to_vendor,
+    :client_sell_junk_to_vendor,
     :client_buyback_item_from_vendor,
     :client_housing_door_interaction,
     :client_item_use_loot_bag,

@@ -25,12 +25,10 @@ defmodule BezgelorProtocol.Packets.World.ClientRequestInputKeySet do
 
   @impl true
   def read(reader) do
-    {:ok, character_id, reader} = PacketReader.read_uint64(reader)
-
-    packet = %__MODULE__{
-      character_id: character_id
-    }
-
-    {:ok, packet, reader}
+    case PacketReader.read_uint64(reader) do
+      {:ok, character_id, reader} -> {:ok, %__MODULE__{character_id: character_id}, reader}
+      # A short packet is refused, not a crash of the connection's handler.
+      error -> error
+    end
   end
 end

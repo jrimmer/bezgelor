@@ -13,6 +13,13 @@ defmodule BezgelorPortalWeb.Router do
     plug BezgelorPortalWeb.Plugs.FetchCurrentAccount
   end
 
+  # An image behind the sign-in: the session and the account, no HTML negotiation or layout.
+  pipeline :holotable_image do
+    plug :fetch_session
+    plug :put_secure_browser_headers
+    plug BezgelorPortalWeb.Plugs.FetchCurrentAccount
+  end
+
   pipeline :api do
     plug :accepts, ["json"]
   end
@@ -41,6 +48,7 @@ defmodule BezgelorPortalWeb.Router do
     get "/downloads/bezgelor-linux.sh", DownloadController, :linux_installer
     get "/downloads/bezgelor-launcher.bat", DownloadController, :windows_launcher
     get "/community", ContentController, :community
+    get "/community/release-notes", ContentController, :release_notes
     get "/community/docs", DocsController, :index
     get "/community/docs/reports/:name", DocsController, :report
     get "/community/docs/:slug", DocsController, :show
@@ -52,8 +60,9 @@ defmodule BezgelorPortalWeb.Router do
     get "/qa", QaController, :index
     get "/qa/:id", QaController, :show
 
-    # Auth callback (not LiveView)
-    get "/auth/callback", AuthController, :callback
+    # Auth callback (not LiveView): a POST from the sign-in and two-factor pages, so the
+    # token is in the body, never in a URL (AuthController.callback/2)
+    post "/auth/callback", AuthController, :callback
   end
 
   # Auth LiveView routes with auth layout
@@ -75,7 +84,8 @@ defmodule BezgelorPortalWeb.Router do
     get "/verify/:token", VerificationController, :verify
     get "/verify-email-change/:token", EmailChangeController, :verify
     delete "/logout", AuthController, :logout
-    get "/logout", AuthController, :logout  # Also allow GET for simple links
+    # Also allow GET for simple links
+    get "/logout", AuthController, :logout
   end
 
   # Authenticated routes
@@ -94,6 +104,25 @@ defmodule BezgelorPortalWeb.Router do
       live "/settings/totp/setup", TotpSetupLive, :index
       live "/settings/totp/disable", TotpDisableLive, :index
     end
+  end
+
+  # Holotable: the instances on the client's maps (docs/design/holotable.md). Signed in, with a
+  # verified email, for the pages and for every map image.
+  live_session :holotable,
+    on_mount: [{BezgelorPortalWeb.Live.Hooks, :require_verified}],
+    layout: {BezgelorPortalWeb.Layouts, :app} do
+    scope "/holotable", BezgelorPortalWeb do
+      pipe_through :browser
+
+      live "/", HolotableLive.Index, :index
+      live "/:slug", HolotableLive.Show, :show
+    end
+  end
+
+  scope "/holotable", BezgelorPortalWeb do
+    pipe_through :holotable_image
+
+    get "/maps/:file", HolotableMapController, :show
   end
 
   # Admin routes

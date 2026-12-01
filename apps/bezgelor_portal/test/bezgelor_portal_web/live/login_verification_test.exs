@@ -84,11 +84,29 @@ defmodule BezgelorPortalWeb.LoginVerificationTest do
       refute has_element?(view, "#resend-verification-form")
     end
 
-    test "a verified account signs in" do
+    test "a verified account signs in, with the token in a POST, never in a URL" do
       account = verified()
-      {view, _html} = login(account.email)
-      {path, _flash} = assert_redirect(view)
-      assert path =~ "/auth/callback?"
+      {view, html} = login(account.email)
+      refute_redirected(view)
+      refute html =~ "/auth/callback?"
+      assert has_element?(view, "#login-callback[phx-trigger-action]")
+
+      conn = follow_trigger_action(form(view, "#login-callback"), build_conn())
+      assert redirected_to(conn) == ~p"/dashboard"
+      assert get_session(conn, :current_account_id) == account.id
+    end
+
+    test "an address typed with capital letters still signs in" do
+      # Production report: "Schryan78@gmail.com" was bounced back to the sign-in page, because the
+      # old callback compared the typed address with the stored lower-case one.
+      account = verified()
+      typed = String.upcase(String.first(account.email)) <> String.slice(account.email, 1..-1//1)
+      {view, _html} = login(typed)
+      assert has_element?(view, "#login-callback[phx-trigger-action]")
+
+      conn = follow_trigger_action(form(view, "#login-callback"), build_conn())
+      assert redirected_to(conn) == ~p"/dashboard"
+      assert get_session(conn, :current_account_id) == account.id
     end
 
     test "a verified account with 2FA still goes to the code page" do
@@ -103,8 +121,11 @@ defmodule BezgelorPortalWeb.LoginVerificationTest do
       account = unverified()
       {:ok, _} = Accounts.verify_email(account)
       {view, _html} = login(account.email)
-      {path, _flash} = assert_redirect(view)
-      assert path =~ "/auth/callback?"
+      assert has_element?(view, "#login-callback[phx-trigger-action]")
+
+      conn = follow_trigger_action(form(view, "#login-callback"), build_conn())
+      assert redirected_to(conn) == ~p"/dashboard"
+      assert get_session(conn, :current_account_id) == account.id
     end
   end
 

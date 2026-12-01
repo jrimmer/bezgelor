@@ -12,6 +12,8 @@ defmodule BezgelorWorld.QuestShortcuts do
       count as heard (some givers wait for one). Says what it completed and where the giver is.
     * `complete <id or title words>` - finish all objectives of a quest you have: ready to hand in.
     * `finish <id or title words>` - hand it in with its rewards.
+    * `step <id or title words> <step>` - put the quest at that step (0-based, as the tracker counts):
+      given first if needed, the steps before it done, the rest left to play.
     * `reset <id or title words>` - take it out of the log and the history, to take it again.
     * `list` - the active quests with their ids and progress.
     * `info <id or title words>` - its title, level, the level it needs, its zone, its givers and where
@@ -43,6 +45,7 @@ defmodule BezgelorWorld.QuestShortcuts do
     "reset" => :reset
   }
   @usage "Usage: /c quest add <id or title> | /c quest prep <id or title> | /c quest complete <id or title> | " <>
+           "/c quest step <id or title> <step number> | " <>
            "/c quest finish <id or title> | /c quest reset <id or title> | /c quest list | " <>
            "/c quest info <id or title> | /c quest setup <id or title> [reset] [level [n]] [prep|add] [go|next]"
 
@@ -61,6 +64,29 @@ defmodule BezgelorWorld.QuestShortcuts do
   @spec run([String.t()], map(), keyword()) :: {:say, [String.t()], map()}
   def run(args, session, opts \\ [])
   def run(["list"], session, opts), do: ask(:list, session, opts)
+
+  def run(["step" | words], session, opts) when words != [] do
+    {query, last} = Enum.split(words, -1)
+
+    case {Enum.join(query, " "), Integer.parse(hd(last))} do
+      {query, {index, ""}} when query != "" and index >= 0 and index <= 31 ->
+        case TeleportShortcuts.resolve_quest(
+               query,
+               session,
+               Keyword.put(opts, :command, "/c quest step")
+             ) do
+          {:ok, id, session} ->
+            ask({:step, id, index}, TeleportShortcuts.clear_offer(session), opts)
+
+          {:say, _lines, _session} = said ->
+            said
+        end
+
+      _ ->
+        {:say, ["Usage: /c quest step <quest id or title words> <step number, 0 for the first>"],
+         session}
+    end
+  end
 
   def run([verb | words], session, opts) when is_map_key(@verbs, verb) do
     command = "/c quest #{verb}"
@@ -241,8 +267,13 @@ defmodule BezgelorWorld.QuestShortcuts do
 
     heard =
       case mentioned do
-        [] -> []
-        _ -> ["Counted as heard the communicator calls the skipped steps would have rung, offering #{list_quests(mentioned)}."]
+        [] ->
+          []
+
+        _ ->
+          [
+            "Counted as heard the communicator calls the skipped steps would have rung, offering #{list_quests(mentioned)}."
+          ]
       end
 
     [completed <> Enum.join(cut)] ++ heard ++ prep_outcome(id, remaining, standing)
@@ -255,6 +286,14 @@ defmodule BezgelorWorld.QuestShortcuts do
 
   defp words({:already_ready, id}),
     do: ["#{named(id)} is already ready to hand in (/c quest finish #{id})."]
+
+  defp words({:stepped, id, index}),
+    do: [
+      "#{named(id)} is at step #{index}: the steps before it are done, the rest are yours to play."
+    ]
+
+  defp words({:no_step, id, index}),
+    do: ["#{named(id)} has no step #{index} (the first is 0)."]
 
   defp words({:no_quest, id}),
     do: ["You do not have #{named(id)} in progress. /c quest add #{id} gives it to you."]

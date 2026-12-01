@@ -31,8 +31,13 @@ defmodule BezgelorWorld.Spell.TelegraphRows do
   import Bitwise
 
   alias BezgelorCore.Telegraph
+  alias BezgelorData.Store
+  alias BezgelorWorld.Spell.CastMethod
 
   @hidden 0x40
+  @effect_proxy 0x1A
+  @effect_damage 0x08
+  @target_telegraph 0x4
 
   @doc "Is the TelegraphDamage row one the client never draws (telegraphDamageFlags 0x40)?"
   @spec hidden?(map()) :: boolean()
@@ -47,6 +52,109 @@ defmodule BezgelorWorld.Spell.TelegraphRows do
       [] -> telegraphs
       hidden -> hidden
     end
+  end
+
+  @doc """
+  The telegraphs of one execution without the lanes its Proxy spells hit themselves.
+
+  Some spells draw several lanes but deal their own damage in one of them: the others belong to
+  Proxy spells they cast, each with its own damage and a hidden (0x40) hit row in that lane. Gamma
+  Rays (Spell4 29874) draws a centre lane (row 310) and two side lanes (311, 312, x +-1.2) and casts
+  Left Line (34775) and Right Line (35886), whose hidden rows 2451 and 2452 lie in the side lanes:
+  counting 311 and 312 as Gamma Rays' own hit areas too gave 5 hits where the player expects one
+  per beam (production report 14, bez-4bpk).
+
+  The rule: a row of the cast that is not hidden, and has the same shape, width (param00), x offset
+  and rotation as a hidden row of a Proxy child that runs in the same phase (`phase`, -1 for all)
+  and is cast from the caster (its targetFlags do not aim it at telegraph targets), is that child's
+  lane, not a hit area of the cast; as long as the cast keeps a lane of its own (when every row is
+  a child's lane, as in Relentless Strikes and hundreds of others whose Proxy repeats the cast's one
+  area, nothing changes). The length may differ (Gamma Rays' lanes start 1 unit ahead of the
+  Lines'). A blanket "0x20 means decal" rule would be wrong: over a thousand spells have one 0x20
+  row that hits.
+  """
+  @spec without_proxy_lanes([Telegraph.t()], non_neg_integer() | nil, integer()) :: [
+          Telegraph.t()
+        ]
+  def without_proxy_lanes(telegraphs, spell4_id, phase \\ -1)
+
+  def without_proxy_lanes(telegraphs, spell4_id, phase) when is_integer(spell4_id) do
+    case proxy_lanes(spell4_id, phase) do
+      [] ->
+        telegraphs
+
+      lanes ->
+        case Enum.reject(telegraphs, &proxy_lane?(&1.telegraph_damage, lanes)) do
+          [] -> telegraphs
+          kept -> kept
+        end
+    end
+  end
+
+  def without_proxy_lanes(telegraphs, _spell4_id, _phase), do: telegraphs
+
+  defp proxy_lane?(td, lanes), do: not hidden?(td) and lane_key(td) in lanes
+
+  @doc """
+  The lanes (`lane_key/1`) the hidden rows of a spell's Proxy children hit, for the children cast
+  from the caster in `phase` (-1: any).
+  """
+  @spec proxy_lanes(non_neg_integer(), integer()) :: [term()]
+  def proxy_lanes(spell4_id, phase \\ -1) do
+    for %{effectType: @effect_proxy} = effect <- Store.get_spell4_effects(spell4_id),
+        band(Map.get(effect, :targetFlags, 0) || 0, @target_telegraph) == 0,
+        CastMethod.in_phase?(effect, phase),
+        child = Map.get(effect, :dataBits00, 0),
+        is_integer(child) and child > 0 and child != spell4_id,
+        td <- Store.get_spell4_telegraphs(child),
+        hidden?(td),
+        uniq: true,
+        do: lane_key(td)
+  end
+
+  @doc """
+  Does `without_proxy_lanes/3` change which of the spell's rows hit, in some phase where the spell
+  harms its telegraph targets? (Some of its rows, not all, are a Proxy child's lanes, it has no
+  hidden row, which would make the hidden rows the hit areas anyway, and a Damage effect aimed at
+  telegraph targets runs in that phase.) At client 16042: Gamma Rays' tiers and variants only.
+  """
+  @spec proxy_lanes?(non_neg_integer()) :: boolean()
+  def proxy_lanes?(spell4_id) do
+    rows = Store.get_spell4_telegraphs(spell4_id)
+
+    phases =
+      case Store.get(:spells, spell4_id) do
+        {:ok, spell4} ->
+          spell4
+          |> CastMethod.schedule(0)
+          |> Map.fetch!(:steps)
+          |> Enum.map(& &1.phase)
+          |> Enum.uniq()
+
+        _ ->
+          []
+      end
+
+    damage_phases =
+      for %{effectType: @effect_damage} = e <- Store.get_spell4_effects(spell4_id),
+          band(Map.get(e, :targetFlags, 0) || 0, @target_telegraph) != 0,
+          phase <- phases,
+          CastMethod.in_phase?(e, phase),
+          uniq: true,
+          do: phase
+
+    not Enum.any?(rows, &hidden?/1) and
+      Enum.any?(damage_phases, fn phase ->
+        active = Enum.filter(rows, &CastMethod.in_phase?(&1, phase))
+        lanes = proxy_lanes(spell4_id, phase)
+        shadowed = Enum.count(active, &proxy_lane?(&1, lanes))
+        shadowed > 0 and shadowed < length(active)
+      end)
+  end
+
+  defp lane_key(td) do
+    {Map.get(td, :damageShapeEnum), Map.get(td, :param00), Map.get(td, :xPositionOffset),
+     Map.get(td, :rotationDegrees)}
   end
 
   @doc """

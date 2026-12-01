@@ -1,8 +1,8 @@
 defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
   @moduledoc """
   The shipped release notes (apps/bezgelor_world/priv/release_notes.json): the real file is checked
-  for the rules the players read it under, a malformed file is rejected, a file entry with one part
-  only composes its body, and the entries merge with the notices newest first, at most eight.
+  for the rules the players read it under, a malformed file is rejected, an entry shows only the
+  sections that have items, and the entries merge with the notices newest first, at most eight.
   """
   use ExUnit.Case, async: true
   @moduletag :no_client_data
@@ -17,13 +17,15 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
       %{
         "date" => "2026-10-23",
         "title" => "A release",
-        "server" => ["A server change."]
+        "fixed" => ["A fix."]
       },
       attrs
     )
   end
 
   defp file(entries), do: Jason.encode!(entries)
+
+  defp items(entry), do: Enum.flat_map(entry.sections, & &1.items)
 
   describe "the shipped file" do
     test "parses to its entries, newest first, one per date" do
@@ -34,12 +36,16 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
       assert dates == Enum.uniq(dates)
     end
 
-    test "every date is ISO 8601 and every entry has items" do
+    test "every date is ISO 8601 and every entry has items in the sections, in order" do
       for e <- ReleaseNotes.entries() do
         assert {:ok, _} = Date.from_iso8601(e.date)
         assert e.title != ""
-        assert e.server != [] or e.field_kit != []
-        for item <- e.server ++ e.field_kit, do: assert(item != "")
+        assert [_ | _] = e.sections
+
+        keys = Enum.map(e.sections, & &1.key)
+        assert keys == Enum.filter([:new, :improved, :fixed], &(&1 in keys))
+        for s <- e.sections, do: assert(s.items != [])
+        assert length(items(e)) == length(e.server) + length(e.field_kit)
       end
     end
 
@@ -49,7 +55,8 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
       refute raw =~ ~r/\b(bez|bz)-[0-9a-z]+\b/i
       refute raw =~ ~r/\b([c]laude|[a]nthropic|ai|llm|llms)\b/i
 
-      for e <- ReleaseNotes.entries(), text <- [e.title | e.server ++ e.field_kit] do
+      for e <- ReleaseNotes.entries(),
+          text <- [e.title | Enum.flat_map(items(e), &[&1.text | List.wrap(&1.credit)])] do
         assert {:ok, ^text} = Parser.check_text(text, "test")
       end
     end
@@ -68,7 +75,7 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
     end
   end
 
-  describe "the player page" do
+  describe "the Markdown page" do
     # docs/players/release-notes.md is written by tools/release_notes.py (python3 -I ... --check is the
     # byte-for-byte check); here its releases and items must be the file's, in the file's order.
     test "lists the file's releases and items in order (the page is stale otherwise)" do
@@ -76,12 +83,14 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
       entries = ReleaseNotes.entries()
 
       headings = Regex.scan(~r/^## (.+)$/m, page, capture: :all_but_first) |> List.flatten()
-      assert headings == Enum.map(entries, &"#{&1.date}: #{&1.title}")
+      assert headings == Enum.map(entries, &"#{&1.date}: #{ReleaseNotes.heading(&1)}")
 
       bullets = Regex.scan(~r/^- (.+)$/m, page, capture: :all_but_first) |> List.flatten()
 
-      assert bullets == Enum.flat_map(entries, &(&1.server ++ &1.field_kit)),
+      assert bullets == Enum.flat_map(entries, fn e -> Enum.map(items(e), &ReleaseNotes.plain/1) end),
              "docs/players/release-notes.md is stale: run python3 -I tools/release_notes.py"
+
+      refute page =~ "### Server"
     end
   end
 
@@ -98,59 +107,72 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
       assert {:error, _} = ReleaseNotes.parse(file([Map.delete(entry(%{}), "date")]))
     end
 
-    test "an entry with neither part, or an empty part" do
-      assert {:error, reason} = ReleaseNotes.parse(file([entry(%{"server" => []})]))
-      assert reason =~ "needs a server or a field_kit item"
+    test "an entry with no items" do
+      assert {:error, reason} = ReleaseNotes.parse(file([entry(%{"fixed" => []})]))
+      assert reason =~ "at least one item"
 
       assert {:error, _} =
                ReleaseNotes.parse(
                  file([
-                   entry(%{"server" => [], "field_kit" => %{"version" => "1.1.9", "items" => []}})
+                   entry(%{"fixed" => [], "field_kit" => %{"version" => "1.1.9", "fixed" => []}})
                  ])
                )
     end
 
-    test "an unknown key, which is most likely a typo" do
-      assert {:error, reason} = ReleaseNotes.parse(file([entry(%{"sever" => ["x"]})]))
-      assert reason =~ "unknown keys sever"
+    test "an unknown key, which is most likely a typo or the old layout" do
+      for key <- ["fixd", "server"] do
+        assert {:error, reason} = ReleaseNotes.parse(file([entry(%{key => ["x"]})]))
+        assert reason =~ "unknown keys #{key}"
+      end
     end
 
-    test "markup in any text" do
+    test "markup in any text or credit" do
       for text <- ["Fixed <b>this</b>.", "Mining & crafting.", "A > B."] do
-        assert {:error, reason} = ReleaseNotes.parse(file([entry(%{"server" => [text]})]))
+        assert {:error, reason} = ReleaseNotes.parse(file([entry(%{"fixed" => [text]})]))
         assert reason =~ "markup"
+
+        item = %{"text" => "A fix.", "credit" => text}
+        assert {:error, reason} = ReleaseNotes.parse(file([entry(%{"fixed" => [item]})]))
+        assert reason =~ "markup"
+      end
+    end
+
+    test "a credited item without its credit, or with another key" do
+      for item <- [%{"text" => "A fix."}, %{"text" => "A fix.", "credit" => "x", "who" => "y"}] do
+        assert {:error, _} = ReleaseNotes.parse(file([entry(%{"fixed" => [item]})]))
       end
     end
 
     test "an issue id, a commit hash, and the AI names" do
       assert {:error, r1} =
-               ReleaseNotes.parse(file([entry(%{"server" => ["Fixed in bez-9l2w."]})]))
+               ReleaseNotes.parse(file([entry(%{"fixed" => ["Fixed in bez-9l2w."]})]))
 
       assert r1 =~ "issue id"
 
       assert {:error, r2} =
-               ReleaseNotes.parse(file([entry(%{"server" => ["Fixed in 7c415826."]})]))
+               ReleaseNotes.parse(file([entry(%{"fixed" => ["Fixed in 7c415826."]})]))
 
       assert r2 =~ "commit hash"
 
       for word <- ["Cl" <> "aude", "Anthr" <> "opic", "an AI", "an LLM"] do
         assert {:error, r} =
-                 ReleaseNotes.parse(file([entry(%{"server" => ["Written by #{word}."]})]))
+                 ReleaseNotes.parse(file([entry(%{"fixed" => ["Written by #{word}."]})]))
 
         assert r =~ "a name we do not publish"
       end
     end
 
     test "a line break, surrounding spaces, an empty string" do
-      assert {:error, _} = ReleaseNotes.parse(file([entry(%{"server" => ["one\ntwo"]})]))
-      assert {:error, _} = ReleaseNotes.parse(file([entry(%{"server" => [" padded"]})]))
-      assert {:error, _} = ReleaseNotes.parse(file([entry(%{"server" => [""]})]))
+      assert {:error, _} = ReleaseNotes.parse(file([entry(%{"fixed" => ["one\ntwo"]})]))
+      assert {:error, _} = ReleaseNotes.parse(file([entry(%{"fixed" => [" padded"]})]))
+      assert {:error, _} = ReleaseNotes.parse(file([entry(%{"fixed" => [""]})]))
     end
 
-    test "a Field Kit version that is not x.y.z" do
-      bad = entry(%{"server" => [], "field_kit" => %{"version" => "1.1", "items" => ["x"]}})
+    test "a version that is not x.y.z" do
+      bad = entry(%{"field_kit" => %{"version" => "1.1", "fixed" => ["x"]}})
       assert {:error, reason} = ReleaseNotes.parse(file([bad]))
       assert reason =~ "is not x.y.z"
+      assert {:error, _} = ReleaseNotes.parse(file([entry(%{"version" => "v1"})]))
     end
 
     test "entries out of order, or a repeated date" do
@@ -163,29 +185,32 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
     end
   end
 
-  describe "file entries with one part or both" do
-    test "a server-only entry has no Field Kit part and a server body" do
-      assert {:ok, [e]} = ReleaseNotes.parse(file([entry(%{})]))
-      assert e.server == ["A server change."]
-      assert e.field_kit == []
-      assert e.field_kit_version == nil
-      assert ReleaseNotes.body(e) == "Server:\n- A server change."
+  describe "sections" do
+    test "only those with items appear, named, in reading order" do
+      attrs = %{"new" => ["A feature."], "version" => "1.1.0"}
+      assert {:ok, [e]} = ReleaseNotes.parse(file([entry(attrs)]))
+      assert Enum.map(e.sections, & &1.label) == ["New Features", "Fixes"]
+      assert e.server == ["A feature.", "A fix."]
+      assert ReleaseNotes.heading(e) == "1.1.0: A release"
+      assert ReleaseNotes.body(e) == "New Features:\n- A feature.\nFixes:\n- A fix."
     end
 
-    test "a Field Kit-only entry has its heading with the version" do
-      fk = %{"version" => "1.1.9", "items" => ["One.", "Two."]}
-
-      assert {:ok, [e]} =
-               ReleaseNotes.parse(file([Map.delete(entry(%{"field_kit" => fk}), "server")]))
-
-      assert e.server == []
-      assert ReleaseNotes.body(e) == "Field Kit 1.1.9:\n- One.\n- Two."
+    test "a credit travels with its line" do
+      item = %{"text" => "A fix.", "credit" => "Reported by players"}
+      assert {:ok, [e]} = ReleaseNotes.parse(file([entry(%{"fixed" => [item]})]))
+      assert e.server == ["A fix. (Reported by players)"]
+      assert ReleaseNotes.body(e) == "Fixes:\n- A fix. (Reported by players)"
     end
 
-    test "both parts: the server section first, then the Field Kit section" do
-      fk = %{"version" => "1.0.1", "items" => ["Connects."]}
-      assert {:ok, [e]} = ReleaseNotes.parse(file([entry(%{"field_kit" => fk})]))
-      assert ReleaseNotes.body(e) == "Server:\n- A server change.\nField Kit 1.0.1:\n- Connects."
+    test "the Field Kit's items join the same sections and say they are its own" do
+      attrs = %{"field_kit" => %{"version" => "1.0.1", "new" => ["Connects."]}}
+      assert {:ok, [e]} = ReleaseNotes.parse(file([entry(attrs)]))
+      assert Enum.map(e.sections, & &1.label) == ["New Features", "Fixes"]
+      assert e.field_kit == ["Connects."]
+      assert e.field_kit_version == "1.0.1"
+
+      assert ReleaseNotes.body(e) ==
+               "New Features:\n- Field Kit 1.0.1: Connects.\nFixes:\n- A fix."
     end
   end
 
@@ -231,8 +256,8 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
     test "a shipped entry has its parts and the body; a notice has empty parts" do
       [s, n] = News.merge([notice(3, "2026-10-20")], [shipped("2026-10-21")], 8)
 
-      assert %{server: ["A server change."], field_kit: [], field_kit_version: nil} = s
-      assert s.body == "Server:\n- A server change."
+      assert %{server: ["A fix."], field_kit: [], field_kit_version: nil} = s
+      assert s.body == "Fixes:\n- A fix."
       assert %{server: [], field_kit: [], field_kit_version: nil, body: "Text 3."} = n
       assert %{id: 3, title: "Notice 3", date: "2026-10-20"} = n
     end

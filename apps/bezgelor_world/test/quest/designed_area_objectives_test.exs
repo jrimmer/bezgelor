@@ -50,7 +50,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
   describe "the designed places" do
     test "the file has one record per objective, each labelled with its evidence" do
       areas = DesignedAreas.all()
-      assert Enum.sort(Map.keys(areas)) == [10202, 13714, 14979, 15016, 15096, 18773]
+      assert Enum.sort(Map.keys(areas)) == [8476, 10202, 13714, 14979, 15016, 15096, 18773]
 
       for {id, a} <- areas do
         assert a.provenance in ["derived", "guess"], "objective #{id}"

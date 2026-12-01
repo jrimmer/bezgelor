@@ -18,6 +18,7 @@ defmodule BezgelorPortalWeb.Live.Hooks do
 
   - `:fetch_current_account` - Loads the current account if logged in (does not require auth)
   - `:require_auth` - Requires authentication, redirects to login if not authenticated
+  - `:require_verified` - `:require_auth`, and a verified email address
   - `:require_admin` - Requires authentication AND at least one admin permission AND TOTP enabled
   - `:require_admin_page` - `:require_admin`, and the key the page declares in
     `BezgelorPortalWeb.AdminPages` (every admin LiveView route uses it)
@@ -66,6 +67,27 @@ defmodule BezgelorPortalWeb.Live.Hooks do
         |> redirect(to: "/login")
 
       {:halt, socket}
+    end
+  end
+
+  # Signed in and with a verified email address: sign-in refuses an unverified account, and this
+  # holds for a session that was made some other way or before the address changed.
+  def on_mount(:require_verified, params, session, socket) do
+    case on_mount(:require_auth, params, session, socket) do
+      {:cont, socket} ->
+        if Accounts.email_verified?(socket.assigns.current_account) do
+          {:cont, socket}
+        else
+          socket =
+            socket
+            |> put_flash(:error, "Verify your email address to use this page.")
+            |> redirect(to: "/dashboard")
+
+          {:halt, socket}
+        end
+
+      {:halt, socket} ->
+        {:halt, socket}
     end
   end
 

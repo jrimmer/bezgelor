@@ -24,7 +24,21 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Inventory
-  alias BezgelorWorld.Quest.{Abilities, Communicator, DesignedCalls, EarlyCalls, Experience, Foes, Info, ObjectiveRules, QuestLog, Relations, Store}
+
+  alias BezgelorWorld.Quest.{
+    Abilities,
+    Communicator,
+    DesignedCalls,
+    EarlyCalls,
+    Experience,
+    Foes,
+    Info,
+    ObjectiveRules,
+    QuestLog,
+    Relations,
+    Store
+  }
+
   alias BezgelorWorld.Spell.{PlayerProperties, Prerequisite, Unit}
   alias BezgelorWorld.Why.QuestRefusal
 
@@ -76,7 +90,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       end
     end
 
-    {log, for({:send, %ServerQuestStateChange{} = packet} <- events, do: {packet.__struct__.opcode(), encode(packet)})}
+    {log,
+     for(
+       {:send, %ServerQuestStateChange{} = packet} <- events,
+       do: {packet.__struct__.opcode(), encode(packet)}
+     )}
   end
 
   @doc """
@@ -99,16 +117,22 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   it lets a player who abandons the quest start it again. (A designed reading:
   the client tables do not say.)
   """
-  @spec accept(map(), non_neg_integer(), non_neg_integer(), map(), non_neg_integer()) :: {map(), outbound()}
+  @spec accept(map(), non_neg_integer(), non_neg_integer(), map(), non_neg_integer()) ::
+          {map(), outbound()}
   def accept(info, quest_id, location, ctx, bag_index \\ 0)
 
   def accept(info, quest_id, @no_item, ctx, _bag_index),
-    do: accept_run(info, quest_id, QuestLog.accept(log(info), quest_id, check_ctx(info, ctx)), ctx)
+    do:
+      accept_run(info, quest_id, QuestLog.accept(log(info), quest_id, check_ctx(info, ctx)), ctx)
 
   def accept(info, quest_id, location, ctx, bag_index) do
     case starter_item(info, location, bag_index) do
       %{item_id: item_id} ->
-        item = %{item_id: item_id, quest2_id_activation: BezgelorData.Store.item_quest_activation(item_id)}
+        item = %{
+          item_id: item_id,
+          quest2_id_activation: BezgelorData.Store.item_quest_activation(item_id)
+        }
+
         check = info |> check_ctx(ctx) |> Map.put(:item, item)
         accept_run(info, quest_id, QuestLog.accept(log(info), quest_id, check), ctx)
 
@@ -296,7 +320,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     QuestRefusal.text(op, reason, quest_id, refusal_snap(info, ctx))
   rescue
     error ->
-      Logger.error("[Quest] refusal words for quest #{quest_id} failed: #{Exception.message(error)}")
+      Logger.error(
+        "[Quest] refusal words for quest #{quest_id} failed: #{Exception.message(error)}"
+      )
+
       "The game did not accept this. Type /c why quest #{quest_id} for details."
   end
 
@@ -321,7 +348,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp atomically(info, quest_id, fun) do
     impl = Store.impl()
 
-    if Code.ensure_loaded?(impl) and function_exported?(impl, :transactional?, 0) and impl.transactional?() and
+    if Code.ensure_loaded?(impl) and function_exported?(impl, :transactional?, 0) and
+         impl.transactional?() and
          Process.get(:quest_tx) == nil do
       Process.put(:quest_tx, true)
 
@@ -355,7 +383,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       "[Quest] Character #{Map.get(info.character, :id)} turn-in of #{quest_id} rolled back: #{inspect(reason)}; nothing was granted"
     )
 
-    :telemetry.execute([:bezgelor, :quest, :turn_in_rolled_back], %{count: 1}, %{quest_id: quest_id})
+    :telemetry.execute([:bezgelor, :quest, :turn_in_rolled_back], %{count: 1}, %{
+      quest_id: quest_id
+    })
+
     emit(info, :quest_turn_in_rolled_back, %{quest_id: quest_id, reason: inspect(reason)})
     {info, []}
   end
@@ -370,7 +401,6 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
           {map(), outbound()}
   def objective(info, type, data, progress \\ 1),
     do: run(info, :objective, type, QuestLog.objective_update(log(info), type, data, progress))
-
 
   @doc """
   The player killed (got credit for) creature `creature_id` (NexusForever
@@ -402,7 +432,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   `unit_guid` (the used unit's guid) makes an ActivateEntity objective count
   the unit once per player (bez-n4e, see `activated/3`).
   """
-  @spec interacted(map(), non_neg_integer(), term(), non_neg_integer() | nil) :: {map(), outbound()}
+  @spec interacted(map(), non_neg_integer(), term(), non_neg_integer() | nil) ::
+          {map(), outbound()}
   def interacted(info, creature_id, unit_guid \\ nil, checklist_bit \\ nil),
     do: creature_event(info, {:interact, creature_id}, unit_guid, checklist_bit)
 
@@ -427,7 +458,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   knows this unit is done (`QuestLog.wire_progress/3`), and a unit whose bit is set
   credits it nothing more.
   """
-  @spec activated(map(), non_neg_integer(), term(), non_neg_integer() | nil) :: {map(), outbound()}
+  @spec activated(map(), non_neg_integer(), term(), non_neg_integer() | nil) ::
+          {map(), outbound()}
   def activated(info, creature_id, unit_guid \\ nil, checklist_bit \\ nil) do
     {info, out} = creature_event(info, {:activate, creature_id}, unit_guid, checklist_bit)
     # Collecting from a source is also a way to get its quest item: the
@@ -449,7 +481,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
           {map(), outbound()}
   def emoted(info, creature_id, emote_id, unit_key \\ nil, checklist_bit \\ nil) do
     groups = MapSet.new(Relations.target_groups(creature_id))
-    match? = fn _quest_id, o -> ObjectiveRules.emote_matches?(o, creature_id, emote_id, groups) end
+
+    match? = fn _quest_id, o ->
+      ObjectiveRules.emote_matches?(o, creature_id, emote_id, groups)
+    end
+
     credit_unit(info, :emote, creature_id, match?, unit_key, checklist_bit)
   end
 
@@ -482,7 +518,13 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def purchased(info, vendor_creature_id, item_id) do
     groups = MapSet.new(Relations.target_groups(vendor_creature_id))
     match? = fn _quest_id, o -> ObjectiveRules.purchase_matches?(o, item_id, groups) end
-    run(info, :purchase, vendor_creature_id, QuestLog.objective_update_matching(log(info), match?, 1))
+
+    run(
+      info,
+      :purchase,
+      vendor_creature_id,
+      QuestLog.objective_update_matching(log(info), match?, 1)
+    )
   end
 
   @doc """
@@ -589,6 +631,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @spec quest_drops(map(), non_neg_integer()) :: [{non_neg_integer(), pos_integer()}]
   def quest_drops(info, creature_id) do
     groups = Relations.target_groups(creature_id)
+
     designed =
       MapSet.new(BezgelorData.Store.collect_drops(creature_id), &{&1.quest_id, &1.objective_id})
 
@@ -600,7 +643,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
             MapSet.member?(designed, {info_q.id, o.id}),
           Enum.at(quest.objectives, index, 0) < o.count,
           uniq: true,
-          do: {o.data, min(drop_count(creature_id), o.count - Enum.at(quest.objectives, index, 0))}
+          do:
+            {o.data, min(drop_count(creature_id), o.count - Enum.at(quest.objectives, index, 0))}
 
     Enum.uniq(collect ++ starter_drops(info, creature_id))
   end
@@ -729,7 +773,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         {info, []}
       else
         items = for {_, item_id, _} <- events, do: item_id
-        Logger.info("[Quest] Character #{id} given the supplied quest items it was missing: #{inspect(items)}")
+
+        Logger.info(
+          "[Quest] Character #{id} given the supplied quest items it was missing: #{inspect(items)}"
+        )
+
         run(info, :resupply, id, {:ok, log(info), events})
       end
     else
@@ -764,7 +812,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         Enum.reduce(wanted, {info, []}, fn item_id, {info, out} ->
           count = Inventory.item_count(model, item_id)
           match? = fn _q, o -> Info.collect_item(o) == item_id end
-          {info, more} = run(info, :collect, item_id, QuestLog.objective_set(log(info), match?, count))
+
+          {info, more} =
+            run(info, :collect, item_id, QuestLog.objective_set(log(info), match?, count))
+
           {info, out ++ more}
         end)
     end
@@ -804,7 +855,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     else
       before = log(info)
       match? = fn quest_id, o -> MapSet.member?(reached, {quest_id, o.id}) end
-      {info, more} = run(info, :location, world_id, QuestLog.objective_update_matching(before, match?, 1))
+
+      {info, more} =
+        run(info, :location, world_id, QuestLog.objective_update_matching(before, match?, 1))
 
       if log(info) == before,
         do: {info, out ++ more},
@@ -822,7 +875,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # The player's incomplete location and EnterZone objectives, cached in its info until
   # the quest log changes.
   defp location_watch(%{location_watch: {log, watch}} = info) do
-    if log == log(info), do: {info, watch}, else: location_watch(Map.delete(info, :location_watch))
+    if log == log(info),
+      do: {info, watch},
+      else: location_watch(Map.delete(info, :location_watch))
   end
 
   defp location_watch(info) do
@@ -856,13 +911,23 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def zone_entered(info, world_id, zone_id, ctx \\ %{}) do
     zones = zone_and_parents(zone_id)
     zone_set = MapSet.new(zones)
+
     match? = fn _q, o ->
       (o.type == @enter_zone and o.data in zone_set) or ObjectiveRules.zone_area?(o, zone_set)
     end
-    {info, out} = run(info, :enter_zone, zone_id, QuestLog.objective_update_matching(log(info), match?, 1))
+
+    {info, out} =
+      run(info, :enter_zone, zone_id, QuestLog.objective_update_matching(log(info), match?, 1))
+
     {info, supplied} = resupply(info)
     out = out ++ supplied
-    emit(info, :zone_entered, %{world_id: world_id, world_zone_id: zone_id, parents: Enum.drop(zones, 1)})
+
+    emit(info, :zone_entered, %{
+      world_id: world_id,
+      world_zone_id: zone_id,
+      parents: Enum.drop(zones, 1)
+    })
+
     player = communicator_player(info, Map.get(ctx, :unit, %{}))
 
     # Each call rings once per stay in the zone instance: the client answers a
@@ -871,7 +936,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     # again at every ClientZoneChange between sub-zones (dev log 2026-10-14: 2099
     # five times in 45 minutes).
     rung = Map.get(info, :rung_calls, MapSet.new())
-    ids = Enum.reject(Communicator.server_calls(world_id, zones, player), &MapSet.member?(rung, &1))
+
+    ids =
+      Enum.reject(Communicator.server_calls(world_id, zones, player), &MapSet.member?(rung, &1))
 
     calls =
       for id <- ids do
@@ -881,7 +948,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       end
 
     info = Map.put(info, :rung_calls, MapSet.union(rung, MapSet.new(ids)))
-    {info, mentions} = designed_calls(Map.put(info, :world_zone_id, zone_id), Map.get(ctx, :unit, %{}))
+
+    {info, mentions} =
+      designed_calls(Map.put(info, :world_zone_id, zone_id), Map.get(ctx, :unit, %{}))
 
     {info, out ++ calls ++ mentions}
   end
@@ -909,7 +978,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
           if player && Communicator.meets?(call, player) do
             quest_id = call.questIdDelivered
             {info, more} = run(info, :mention, quest_id, QuestLog.mention(log(info), quest_id))
-            Logger.info("[Quest] Character #{Map.get(info.character, :id)} designed call #{call.id}: #{quest_id} Mentioned")
+
+            Logger.info(
+              "[Quest] Character #{Map.get(info.character, :id)} designed call #{call.id}: #{quest_id} Mentioned"
+            )
+
             emit(info, :communicator_call, %{call_id: call.id, world_zone_id: zone})
             {info, out ++ more}
           else
@@ -942,21 +1015,31 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   list). `unit` is the player's spell unit (the delivered quests' prerequisites read it). Returns the
   info, the packets and the quests Mentioned.
   """
-  @spec mention_missed_calls(map(), non_neg_integer(), map()) :: {map(), outbound(), [non_neg_integer()]}
+  @spec mention_missed_calls(map(), non_neg_integer(), map()) ::
+          {map(), outbound(), [non_neg_integer()]}
   def mention_missed_calls(info, quest_id, unit \\ %{}) do
-    player_for = fn view -> communicator_player(Map.put(info, :quests, view), Map.put(unit, :quests, view)) end
+    player_for = fn view ->
+      communicator_player(Map.put(info, :quests, view), Map.put(unit, :quests, view))
+    end
 
-    Enum.reduce(Communicator.in_progress_deliveries(quest_id, log(info), player_for), {info, [], []}, fn
-      delivered, {info, out, mentioned} ->
-        {info, more} = run(info, :mention, delivered, QuestLog.mention(log(info), delivered))
+    Enum.reduce(
+      Communicator.in_progress_deliveries(quest_id, log(info), player_for),
+      {info, [], []},
+      fn
+        delivered, {info, out, mentioned} ->
+          {info, more} = run(info, :mention, delivered, QuestLog.mention(log(info), delivered))
 
-        if QuestLog.quest_state(log(info), delivered) == QuestLog.state(:mentioned) do
-          Logger.info("[Quest] Character #{Map.get(info.character, :id)} #{delivered} Mentioned (a call that waits on #{quest_id})")
-          {info, out ++ more, mentioned ++ [delivered]}
-        else
-          {info, out ++ more, mentioned}
-        end
-    end)
+          if QuestLog.quest_state(log(info), delivered) == QuestLog.state(:mentioned) do
+            Logger.info(
+              "[Quest] Character #{Map.get(info.character, :id)} #{delivered} Mentioned (a call that waits on #{quest_id})"
+            )
+
+            {info, out ++ more, mentioned ++ [delivered]}
+          else
+            {info, out ++ more, mentioned}
+          end
+      end
+    )
   end
 
   defp zone_and_parents(zone_id, depth \\ 0)
@@ -1013,11 +1096,21 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   """
   @spec reputation_standing(map(), non_neg_integer(), number()) :: {map(), outbound()}
   def reputation_standing(info, faction, amount) do
-    match? = fn _q, o -> ObjectiveRules.reputation_objective?(o) and o.reputation_faction == faction end
+    match? = fn _q, o ->
+      ObjectiveRules.reputation_objective?(o) and o.reputation_faction == faction
+    end
 
-    if Enum.any?(accepted_quests(log(info)), fn {_q, info_q} -> Enum.any?(info_q.objectives, &match?.(nil, &1)) end),
-      do: run(info, :reputation, faction, QuestLog.objective_set(log(info), match?, max(trunc(amount), 0))),
-      else: {info, []}
+    if Enum.any?(accepted_quests(log(info)), fn {_q, info_q} ->
+         Enum.any?(info_q.objectives, &match?.(nil, &1))
+       end),
+       do:
+         run(
+           info,
+           :reputation,
+           faction,
+           QuestLog.objective_set(log(info), match?, max(trunc(amount), 0))
+         ),
+       else: {info, []}
   end
 
   @doc """
@@ -1028,7 +1121,13 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @spec objective_advanced(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
   def objective_advanced(info, objective_id, amount) do
     match? = fn _q, o -> o.id == objective_id end
-    run(info, :advance, objective_id, QuestLog.objective_update_matching(log(info), match?, max(amount, 1)))
+
+    run(
+      info,
+      :advance,
+      objective_id,
+      QuestLog.objective_update_matching(log(info), match?, max(amount, 1))
+    )
   end
 
   @doc """
@@ -1040,7 +1139,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   + Advance" advances the Mix-O-Matic step (index 3) and the Boil-O-Matic step (4)). The spell's
   Prerequisite on the target (`prerequisiteIdTargetApply`) picks the step the quest is at.
   """
-  @spec objective_advanced(map(), non_neg_integer(), non_neg_integer(), non_neg_integer(), term(), term()) ::
+  @spec objective_advanced(
+          map(),
+          non_neg_integer(),
+          non_neg_integer(),
+          non_neg_integer(),
+          term(),
+          term()
+        ) ::
           {map(), outbound()}
   def objective_advanced(info, quest_id, index, amount, unit_key \\ nil, checklist_bit \\ nil) do
     objective_ids =
@@ -1059,7 +1165,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     result =
       if unit_key == nil,
         do: QuestLog.objective_update_matching(log(info), match?, max(amount, 1)),
-        else: QuestLog.objective_update_by_unit(log(info), match?, max(amount, 1), unit_key, checklist_bit)
+        else:
+          QuestLog.objective_update_by_unit(
+            log(info),
+            match?,
+            max(amount, 1),
+            unit_key,
+            checklist_bit
+          )
 
     run(info, :advance, quest_id, result)
   end
@@ -1112,8 +1225,13 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
         # Reputation objectives start at the standing the player already has:
         # BezgelorWorld.Progress answers with the zone's reputation_standing.
-        for o <- info_q.objectives, ObjectiveRules.reputation_objective?(o),
+        for o <- info_q.objectives,
+            ObjectiveRules.reputation_objective?(o),
             do: publish(info, {:reputation_sync, o.reputation_faction})
+
+        # Achievements the retail scripts awarded with this quest (Progress.ScriptedAwards).
+        for id <- BezgelorWorld.Progress.ScriptedAwards.for_quest_accepted(quest_id),
+            do: publish(info, {:scripted_grant, id})
 
         # CompleteQuest objectives are credited by `credit_completed_quests/1`
         # once the accept is in the log, as for every other change.
@@ -1152,7 +1270,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     amount =
       if reason == @xp_reason_cheat,
         do: amount,
-        else: BezgelorWorld.Account.EntitlementEffects.apply_xp(amount, Map.get(info, :xp_bonus, 0.0))
+        else:
+          BezgelorWorld.Account.EntitlementEffects.apply_xp(amount, Map.get(info, :xp_bonus, 0.0))
 
     character = info.character
     level = Map.get(character, :level) || 1
@@ -1164,7 +1283,13 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       %{packet: nil} ->
         {info, []}
 
-      %{packet: packet, level: new_level, total_xp: new_total, levels_gained: levels, rest_used: used} ->
+      %{
+        packet: packet,
+        level: new_level,
+        total_xp: new_total,
+        levels_gained: levels,
+        rest_used: used
+      } ->
         character =
           character
           |> Map.put(:level, new_level)
@@ -1316,7 +1441,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # A refused accept or turn-in: the server log names it (`[Quest] refused`, a warning, so the day-one bot
   # reports it with its logs) and the player is told why in chat (`refusal/5`). A refusal of any other
   # operation is an info line, and nothing is sent: NexusForever raises a QuestException for it.
-  defp run(info, op, id, {:error, reason}, ctx) when op in @told_ops, do: refusal(info, op, id, reason, ctx)
+  defp run(info, op, id, {:error, reason}, ctx) when op in @told_ops,
+    do: refusal(info, op, id, reason, ctx)
 
   defp run(info, op, id, {:error, reason}, _ctx) do
     # NexusForever raises a QuestException: nothing is sent back.
@@ -1481,7 +1607,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
             )
 
             # Inside a turn-in the whole turn-in is undone (`atomically/3`).
-            if Process.get(:quest_tx), do: raise("currency #{currency_type} x#{amount} not added: #{inspect(reason)}")
+            if Process.get(:quest_tx),
+              do: raise("currency #{currency_type} x#{amount} not added: #{inspect(reason)}")
+
             {info, []}
         end
     end
@@ -1516,16 +1644,22 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp perform(info, {:account_currency, currency_id, amount, quest_id}) do
     case Map.get(info.character, :account_id) do
       account_id when is_integer(account_id) ->
-        case Store.impl().add_account_currency(account_id, currency_id, amount, %{quest_id: quest_id}) do
+        case Store.impl().add_account_currency(account_id, currency_id, amount, %{
+               quest_id: quest_id
+             }) do
           {:ok, balance, packets} ->
             Logger.info(
               "[Quest] Character #{Map.get(info.character, :id)} received #{amount} of account currency #{currency_id} for quest #{quest_id}, balance #{balance}"
             )
 
-            :telemetry.execute([:bezgelor, :quest, :account_currency_reward], %{amount: amount}, %{
-              quest_id: quest_id,
-              currency_id: currency_id
-            })
+            :telemetry.execute(
+              [:bezgelor, :quest, :account_currency_reward],
+              %{amount: amount},
+              %{
+                quest_id: quest_id,
+                currency_id: currency_id
+              }
+            )
 
             {info, Enum.map(packets, &player/1)}
 
@@ -1536,7 +1670,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
             # Inside a turn-in the whole turn-in is undone (`atomically/3`).
             if Process.get(:quest_tx),
-              do: raise("account currency #{currency_id} x#{amount} not added: #{inspect(reason)}")
+              do:
+                raise("account currency #{currency_id} x#{amount} not added: #{inspect(reason)}")
 
             {info, []}
         end
@@ -1578,8 +1713,15 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
         case BezgelorWorld.Tradeskills.grant(character, tradeskill_id, :quest) do
           {:ok, packets} ->
-            Logger.info("[Quest] Quest #{quest_id} taught character #{id} tradeskill #{tradeskill_id}")
-            :telemetry.execute([:bezgelor, :quest, :tradeskill_reward], %{count: 1}, %{quest_id: quest_id, tradeskill_id: tradeskill_id})
+            Logger.info(
+              "[Quest] Quest #{quest_id} taught character #{id} tradeskill #{tradeskill_id}"
+            )
+
+            :telemetry.execute([:bezgelor, :quest, :tradeskill_reward], %{count: 1}, %{
+              quest_id: quest_id,
+              tradeskill_id: tradeskill_id
+            })
+
             {info, Enum.map(packets, &player/1)}
 
           {:error, _reason} ->
@@ -1611,7 +1753,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # A reward command for BezgelorWorld.Progress (reputation).
   defp publish(info, event) do
     if Process.get(:quest_tx),
-      do: Process.put(:quest_tx_publish, [{character_id(info), event} | Process.get(:quest_tx_publish, [])]),
+      do:
+        Process.put(:quest_tx_publish, [
+          {character_id(info), event} | Process.get(:quest_tx_publish, [])
+        ]),
       else: BezgelorWorld.Progress.publish(character_id(info), event)
   end
 
@@ -1636,7 +1781,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     groups = MapSet.new(Relations.target_groups(creature_id))
     quests = accepted_quests(log(info))
 
-    used? = Enum.any?(log(info).quests, fn {_id, quest} -> QuestLog.unit_recorded?(quest, unit_key) end)
+    used? =
+      Enum.any?(log(info).quests, fn {_id, quest} -> QuestLog.unit_recorded?(quest, unit_key) end)
 
     usable? =
       Enum.any?(quests, fn {quest, info_q} ->

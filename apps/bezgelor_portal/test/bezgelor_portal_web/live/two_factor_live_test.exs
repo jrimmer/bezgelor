@@ -17,7 +17,8 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
   alias BezgelorDb.Schema.{Account, AdminAuditLog}
 
   defp player(opts \\ []) do
-    {:ok, account} = Accounts.create_account("p#{System.unique_integer([:positive])}@test.local", "password")
+    {:ok, account} =
+      Accounts.create_account("p#{System.unique_integer([:positive])}@test.local", "password")
 
     if Keyword.get(opts, :two_factor, false) do
       secret = Totp.new_secret()
@@ -29,7 +30,8 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
     end
   end
 
-  defp login_as(account), do: Phoenix.ConnTest.build_conn() |> init_test_session(%{current_account_id: account.id})
+  defp login_as(account),
+    do: Phoenix.ConnTest.build_conn() |> init_test_session(%{current_account_id: account.id})
 
   describe "enrolment" do
     test "scan, enter a code, see backup codes; the account has 2FA" do
@@ -40,7 +42,11 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
       [_, b32] = Regex.run(~r/select-all">([A-Z2-7]+)</, html)
       secret = Base.decode32!(b32, padding: false)
 
-      html = render_submit(view, "verify_code", %{"verify" => %{"code" => Totp.code(secret, System.os_time(:second))}})
+      html =
+        render_submit(view, "verify_code", %{
+          "verify" => %{"code" => Totp.code(secret, System.os_time(:second))}
+        })
+
       assert html =~ "Save Your Backup Codes"
       assert Regex.scan(~r/[A-Z2-9]{5}-[A-Z2-9]{5}/, html) |> length() == Totp.backup_code_count()
 
@@ -53,7 +59,10 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
     test "a wrong code doesn't enable it" do
       {account, _, _} = player()
       {:ok, view, _} = live(login_as(account), ~p"/settings/totp/setup")
-      assert render_submit(view, "verify_code", %{"verify" => %{"code" => "000000"}}) =~ "Invalid code"
+
+      assert render_submit(view, "verify_code", %{"verify" => %{"code" => "000000"}}) =~
+               "Invalid code"
+
       refute TwoFactor.enabled?(Repo.get!(Account, account.id))
     end
   end
@@ -61,28 +70,51 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
   describe "web login verification" do
     test "five wrong codes lock it; the right code is then refused" do
       {account, secret, _} = player(two_factor: true)
-      token = Phoenix.Token.sign(BezgelorPortalWeb.Endpoint, "totp_pending", {account.id, System.system_time(:second)})
+
+      token =
+        Phoenix.Token.sign(
+          BezgelorPortalWeb.Endpoint,
+          "totp_pending",
+          {account.id, System.system_time(:second)}
+        )
+
       {:ok, view, _} = live(Phoenix.ConnTest.build_conn(), ~p"/auth/totp-verify?pending=#{token}")
 
       for _ <- 1..(TwoFactor.max_failures() - 1) do
         assert render_submit(view, "verify", %{"totp" => %{"code" => "000000"}}) =~ "Invalid code"
       end
 
-      assert render_submit(view, "verify", %{"totp" => %{"code" => "000000"}}) =~ "Too many wrong codes"
+      assert render_submit(view, "verify", %{"totp" => %{"code" => "000000"}}) =~
+               "Too many wrong codes"
 
-      assert render_submit(view, "verify", %{"totp" => %{"code" => Totp.code(secret, System.os_time(:second))}}) =~
+      assert render_submit(view, "verify", %{
+               "totp" => %{"code" => Totp.code(secret, System.os_time(:second))}
+             }) =~
                "Too many wrong codes"
     end
 
     test "a backup code logs in once" do
       {account, _secret, [code | _]} = player(two_factor: true)
-      token = Phoenix.Token.sign(BezgelorPortalWeb.Endpoint, "totp_pending", {account.id, System.system_time(:second)})
+
+      token =
+        Phoenix.Token.sign(
+          BezgelorPortalWeb.Endpoint,
+          "totp_pending",
+          {account.id, System.system_time(:second)}
+        )
+
       {:ok, view, _} = live(Phoenix.ConnTest.build_conn(), ~p"/auth/totp-verify?pending=#{token}")
 
-      assert {:error, {:live_redirect, %{to: "/auth/callback" <> _}}} =
-               render_submit(view, "verify", %{"totp" => %{"code" => code}})
+      # The sign-in finishes with a POST of the token, never a URL.
+      refute render_submit(view, "verify", %{"totp" => %{"code" => code}}) =~ "/auth/callback?"
+      assert has_element?(view, "#totp-callback[phx-trigger-action]")
 
-      assert TwoFactor.remaining_backup_codes(Repo.get!(Account, account.id)) == Totp.backup_code_count() - 1
+      assert TwoFactor.remaining_backup_codes(Repo.get!(Account, account.id)) ==
+               Totp.backup_code_count() - 1
+
+      conn = follow_trigger_action(form(view, "#totp-callback"), Phoenix.ConnTest.build_conn())
+      assert redirected_to(conn) == ~p"/dashboard"
+      assert get_session(conn, :current_account_id) == account.id
     end
   end
 
@@ -105,7 +137,9 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
       {:ok, view, _} = live(login_as(account), ~p"/settings")
       render_click(view, "switch_tab", %{"tab" => "security"})
 
-      assert render_submit(view, "regenerate_backup_codes", %{"backup_codes" => %{"code" => "000000"}}) =~
+      assert render_submit(view, "regenerate_backup_codes", %{
+               "backup_codes" => %{"code" => "000000"}
+             }) =~
                "Invalid code"
 
       html =
@@ -142,8 +176,11 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
 
       assert [log] =
                Repo.all(
-                 from l in AdminAuditLog,
-                   where: l.action == "user.reset_2fa" and l.target_id == ^user.id and l.admin_account_id == ^admin.id
+                 from(l in AdminAuditLog,
+                   where:
+                     l.action == "user.reset_2fa" and l.target_id == ^user.id and
+                       l.admin_account_id == ^admin.id
+                 )
                )
 
       assert log.details["trusted_ips_forgotten"] == 1

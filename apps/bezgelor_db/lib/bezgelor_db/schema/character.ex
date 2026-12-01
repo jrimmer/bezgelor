@@ -129,6 +129,9 @@ defmodule BezgelorDb.Schema.Character do
     field :recall_ready_at, :utc_datetime
     # When the death dialog's Wake Here cooldown ends (BezgelorWorld.Death).
     field :wake_here_ready_at, :utc_datetime
+    # The key set the character uses (ClientSetInputKeySet, InputSets: 0-2 the client's
+    # defaults, 3 the account's, 4 the character's); ServerPlayerCreate sends it (bez-wk8o).
+    field :input_key_set, :integer, default: 0
 
     # The guild shown on the nameplate (NexusForever character.guildAffiliation;
     # BezgelorWorld.Guild.Manager)

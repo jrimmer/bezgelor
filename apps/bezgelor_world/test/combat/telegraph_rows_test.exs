@@ -24,6 +24,7 @@ defmodule BezgelorWorld.Combat.TelegraphRowsTest do
   @pos {1000.0, 10.0, 1000.0}
   @telekinetic_strike 19102
   @relentless_strikes 18309
+  @tremor 36227
   @resources [{6, 1_000}, {8, 100}, {9, 100}, {15, 1_000}]
 
   setup do
@@ -57,6 +58,11 @@ defmodule BezgelorWorld.Combat.TelegraphRowsTest do
     else
       _ -> nil
     end
+  end
+
+  defp spell4!(id) do
+    {:ok, spell4} = Store.get(:spells, id)
+    spell4
   end
 
   defp connection_of(zone, guid), do: zone_state(zone).player_info[guid].connection
@@ -137,15 +143,57 @@ defmodule BezgelorWorld.Combat.TelegraphRowsTest do
     assert [{_, _, 38989, _}] = hits_of_one_cast(ctx, 5, 5, {:spell4, 38989})
   end
 
-  test "Gamma Rays (three lanes, no hidden row) hits once per lane the creature stands in", ctx do
+  # Gamma Rays (Spell4 29874) draws three lanes and does its own damage in the centre one; the side
+  # lanes belong to Left Line (34775) and Right Line (35886), Proxy spells with a hidden hit row each.
+  @gamma_rays 29874
+  @gamma_lines [34775, 35886]
+
+  test "Gamma Rays hits once per beam: the centre lane itself, each side lane by its Line spell (bez-4bpk)",
+       ctx do
+    # Production report 14: 5 hits with all three beams on the creature, 2 with only a side beam.
     {player, creature} = place(ctx, 4, 4)
-    [%{hit_areas: lanes}] = rows_containing(ctx, 29874, creature)
+    [%{all: lanes}] = rows_containing(ctx, @gamma_rays, creature)
     assert length(lanes) >= 2
 
-    hits =
-      ctx |> hits(4, player, creature, {:spell4, 29874}) |> Enum.filter(&(elem(&1, 2) == 29874))
+    hits = hits(ctx, 4, player, creature, {:spell4, @gamma_rays})
+    base = Enum.filter(hits, &(elem(&1, 2) == @gamma_rays))
+    lines = Enum.filter(hits, &(elem(&1, 2) in @gamma_lines))
 
+    assert length(base) == 1
+    assert length(lines) == length(lanes) - 1
     assert length(hits) == length(lanes)
+  end
+
+  test "Gamma Rays' own hit area is its centre lane; a spell whose Proxy repeats its one area keeps it" do
+    placed = Caster.telegraphs(spell4!(@gamma_rays), %{position: @pos, rotation: {0.0, 0.0, 0.0}})
+    assert length(placed) == 3
+
+    assert [%{telegraph_damage: %{id: 310}}] =
+             TelegraphRows.without_proxy_lanes(placed, @gamma_rays, -1)
+
+    # Relentless Strikes (32078): its one row is also its Proxy's lane; it keeps it.
+    relentless = Caster.telegraphs(spell4!(32078), %{position: @pos, rotation: {0.0, 0.0, 0.0}})
+    assert relentless != []
+    assert TelegraphRows.without_proxy_lanes(relentless, 32078, -1) == relentless
+
+    assert TelegraphRows.proxy_lanes?(@gamma_rays)
+    refute TelegraphRows.proxy_lanes?(32078)
+  end
+
+  test "Tremor (its line is its Proxy's lane) hits a creature on the line only with the eruption",
+       ctx do
+    # Tremor (36227) only proxies: the line (36637, hidden row 1015) proxies the eruption (38998)
+    # onto every unit it holds, and the eruption's two Damage rows (the client data has two) hit once
+    # each. The line lane drops out of Tremor's own hit areas (bez-4bpk) without changing that.
+    {player, creature} = place(ctx, 1, 1)
+    hits = hits(ctx, 1, player, creature, {:spell4, @tremor})
+
+    damage_rows =
+      38_998 |> Store.get_spell4_effects() |> Enum.count(&(&1.effectType == 8))
+
+    assert damage_rows == 2
+    assert length(hits) == damage_rows
+    assert Enum.all?(hits, &(elem(&1, 2) == 38_998))
   end
 
   test "Bolt Caster (three drawn lanes, one hidden lane per phase) hits once per phase whose hidden lane holds the creature",

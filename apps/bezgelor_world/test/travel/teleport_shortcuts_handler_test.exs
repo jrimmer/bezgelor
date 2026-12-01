@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Travel.TeleportShortcutsHandlerTest do
   @moduledoc """
-  `/c tp npc`, `/c tp quest` and `/c tp next` through the real handlers (the client's ClientCheat, as a
+  `/c tp npc`, `/c tp quest`, `/c tp next` and `/c tp challenge` through the real handlers (the client's ClientCheat, as a
   tester types them): the alias, the replies, the list and the pick kept in the connection's session, the
   teleport itself, and the permission. Laveka 30526 and 'Moodoo Voodoo' 6667 are in Celestion (world 51).
   """
@@ -169,6 +169,12 @@ defmodule BezgelorWorld.Travel.TeleportShortcutsHandlerTest do
              texts(packets)
   end
 
+  test "tp challenge by an unknown id says so", %{state: state} do
+    {packets, state} = run(state, "tp challenge 99999999")
+    assert ["No challenge has the id 99999999."] = texts(packets)
+    refute state.session_data[:pending_teleport]
+  end
+
   test "tp next with no quest says so", %{state: state} do
     {packets, state} = run(state, "tp next")
 
@@ -183,17 +189,18 @@ defmodule BezgelorWorld.Travel.TeleportShortcutsHandlerTest do
 
     {packets, _} = run(state, "tp")
     assert [usage] = texts(packets)
-    assert usage =~ "/c tp npc" and usage =~ "/c tp quest" and usage =~ "/c tp next"
+    assert usage =~ "/c tp npc" and usage =~ "/c tp quest" and usage =~ "/c tp next" and
+             usage =~ "/c tp challenge"
 
     {packets, _} = run(state, "help")
     assert [help] = texts(packets)
-    assert help =~ "/c tp npc <name or id>" and help =~ "/c tp next"
+    assert help =~ "/c tp npc <name or id>" and help =~ "/c tp next" and help =~ "/c tp challenge"
   end
 
   test "without the permission (and without the dev flag) none of the forms work", %{state: state} do
     Application.put_env(:bezgelor_world, :gm_commands_for_all, false)
 
-    for line <- ["tp npc 30526", "tp quest 6667", "tp next"] do
+    for line <- ["tp npc 30526", "tp quest 6667", "tp next", "tp challenge 328"] do
       {packets, state} = run(state, line)
       assert [denied] = texts(packets)
       assert denied =~ "You don't have permission to use this command"

@@ -188,8 +188,11 @@ run a modified version of the server for other people, the licence requires you 
 them. The [`tools/botkit`](tools/botkit/LICENSE) library is licensed under the MIT licence.
 
 Bezgelor is built on the work of the [NexusForever](https://github.com/NexusForever/NexusForever) project and its
-contributors (AGPL-3.0). The game data the server needs is not distributed here: each operator extracts it from
-their own copy of the client.
+contributors (AGPL-3.0). The game data the server needs from the client is not distributed here: each operator
+extracts it from their own copy of the client.
+
+With thanks to [Jabbithole](http://www.jabbithole.com) and everyone who contributed to it: much of what the vendors
+sell comes from the shop lists its contributors collected from the retail game.
 
 WildStar is a trademark of NCSOFT. Bezgelor is an unofficial fan project and is not affiliated with or endorsed by
 NCSOFT or Carbine Studios.

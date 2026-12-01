@@ -218,7 +218,7 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
 
       assert count(timed, :server_spell_go) == 2
       assert count(timed, :server_spell_finish) == 0
-      assert [{_, {:to_caster, :server_spell_interrupted1, bin}}] =
+      assert [{_, {:to_caster, :server_spell_interrupted1, bin}}, {_, {:to_others, :server_spell_interrupted1, viewers}}] =
                Enum.filter(timed, &match?({_, {_, :server_spell_interrupted1, _}}, &1))
 
       [{_, {_, :server_spell_start, <<cast_id::little-32, _::binary>>}} | _] =
@@ -230,6 +230,19 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
                  %BezgelorProtocol.Packets.World.ServerSpellInterrupted1{
                    server_unique_id: cast_id,
                    cast_result: 0x33,
+                   cancel_cast: true
+                 }
+               )
+
+      # Everyone else who saw the channel start is told it ended (bez-s052, report 29: an
+      # Electrocute cut short kept playing on other players' screens).
+      assert viewers ==
+               ClientOracle.encode(
+                 BezgelorProtocol.Packets.World.ServerSpellInterrupted1,
+                 %BezgelorProtocol.Packets.World.ServerSpellInterrupted1{
+                   server_unique_id: cast_id,
+                   cast_result: 0x22,
+                   caster_unit_id: unit.guid,
                    cancel_cast: true
                  }
                )

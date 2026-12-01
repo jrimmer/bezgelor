@@ -15,7 +15,8 @@ defmodule BezgelorData.Instances do
   `tools/research/instance_v2.py` converts the older shapes.
 
   Maps keep their JSON (string) keys. Loaded once into `:persistent_term` on
-  first use; `reload/0` re-reads the files.
+  first use; `reload/0` re-reads the files. Change files proposed with
+  Holotable (`BezgelorData.Holotable`) are applied to what is read.
   """
 
   require Logger
@@ -260,6 +261,17 @@ defmodule BezgelorData.Instances do
     :ok
   end
 
+  @doc """
+  An instance as its file has it, without the Holotable change files applied
+  (what those files are checked against), or nil.
+  """
+  @spec source(String.t()) :: instance() | nil
+  def source(slug) do
+    Path.wildcard(Path.join(dir(), "*.json"))
+    |> Enum.flat_map(&read/1)
+    |> Enum.find(&(&1["slug"] == slug))
+  end
+
   defp data do
     case :persistent_term.get(@key, nil) do
       nil ->
@@ -280,6 +292,8 @@ defmodule BezgelorData.Instances do
           instance <- read(path),
           do: {Path.basename(path), instance}
 
+    # Merged Holotable change files (priv/data/instances/holotable) apply on top.
+    entries = Enum.map(entries, fn {file, i} -> {file, BezgelorData.Holotable.apply_files(i)} end)
     all = Enum.map(entries, &elem(&1, 1))
 
     %{

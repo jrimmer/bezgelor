@@ -128,15 +128,25 @@ def main():
                 if d.get('questDirectionEntryId%02d' % i) in qe]
 
     # Quests and their directions: which quests a pair serves, and which directions name a teleporter.
+    # A door inside a lab also counts when another objective of the same quest names the teleporter
+    # (`teleporter_quest_direction`): "Security Sync" (5992) says "Use the teleporter to travel to the
+    # security level" in objective 9088, whose direction stops at the wing's pad; the direction that
+    # crosses the pad into the security level (688) is objective 9091's.
     direction_quests = collections.defaultdict(set)
     teleporter_direction = set()
+    teleporter_quest_direction = set()
     for q in quests.values():
-        for k, v in q.items():
-            o = objectives.get(v) if k.startswith('objective') and isinstance(v, int) else None
-            if o and o['questDirectionId']:
+        quest_objectives = [objectives[v] for k, v in q.items()
+                            if k.startswith('objective') and isinstance(v, int) and v in objectives]
+        names = {o['ID']: bool(TELEPORTER_TEXT.search(text(o['localizedTextIdFull']) + ' ' + text(o['localizedTextIdShort'])))
+                 for o in quest_objectives}
+        for o in quest_objectives:
+            if o['questDirectionId']:
                 direction_quests[o['questDirectionId']].add(q['ID'])
-                if TELEPORTER_TEXT.search(text(o['localizedTextIdFull']) + ' ' + text(o['localizedTextIdShort'])):
+                if names[o['ID']]:
                     teleporter_direction.add(o['questDirectionId'])
+                if any(names.values()):
+                    teleporter_quest_direction.add(o['questDirectionId'])
 
     # Captured spawns: the invisible units, and the pad units of rule 2.
     spawns = json.load(open(DATA + 'creature_spawns.json'))['zone_spawns']
@@ -196,7 +206,7 @@ def main():
                     continue
             elif lab_root(zb) is not None:
                 # a door inside a lab (a hall of the lab, another floor): only where the quest names a teleporter
-                if did not in teleporter_direction:
+                if did not in teleporter_direction and did not in teleporter_quest_direction:
                     continue
                 door_pos = wl.get(b['worldLocation2Id'])
                 if door_pos is None or not pad_near(door_pos['worldId'], [door_pos['position%d' % i] for i in range(3)]):
@@ -378,6 +388,56 @@ def main():
                         'reverse': base + ':out', 'quests': [], 'provenance': 'guess', 'basis': basis})
         records.append({'id': base + ':out', 'name': d + ': up', 'rule': 'twin_spawns', 'from': end(b), 'to': end(a),
                         'reverse': base + ':in', 'quests': [], 'provenance': 'guess', 'basis': basis})
+
+    # ---- rule 4: a shaft named by its objective ----------------------------------------------
+    # An objective naming a teleporter whose map marker stands straight above or below a marker of its own
+    # direction: the direction's marker is the pad the player stands on, the objective's the far end, where
+    # the objective is credited. "Precision Strike" (4829) objective 8083 "Go through the teleporter to exit
+    # Exo-Lab 14": its marker 37190 is 153 units above the direction's marker 20384 (radius 10.9, in the
+    # Annihilator Control Room where the previous objective ends), 1 unit apart sideways. A guess: no table
+    # names the destination.
+    ends = [(r['from']['world_id'], r['from']['position']) for r in records]
+    for oid, o in sorted(objectives.items()):
+        if not TELEPORTER_TEXT.search(text(o['localizedTextIdFull']) + ' ' + text(o['localizedTextIdShort'])):
+            continue
+        marks = [wl[o['worldLocationsIdIndicator%02d' % i]] for i in range(4) if o['worldLocationsIdIndicator%02d' % i] in wl]
+        d = qd.get(o['questDirectionId'])
+        pads = [wl[e['worldLocation2Id']] for e in entries(o['questDirectionId'])] if d else []
+        for m in marks:
+            for pw in pads:
+                if pw['worldId'] != m['worldId'] or pw['worldId'] not in open_worlds:
+                    continue
+                pm, pp = pos3(m), pos3(pw)
+                if math.hypot(pm[0] - pp[0], pm[2] - pp[2]) > ON_PAD * 2.5 or abs(pm[1] - pp[1]) < TWIN_VERTICAL:
+                    continue
+                if any(w == pw['worldId'] and math.dist(p, pp) < SNAP_RANGE for w, p in ends):
+                    continue
+                world = pw['worldId']
+                quests_served = sorted(q['ID'] for q in quests.values()
+                                       if oid in [v for k, v in q.items() if k.startswith('objective')])
+                pad = {'world_id': world, 'zone_id': pw['worldZoneId'], 'position': [round(v, 3) for v in pp],
+                       'rotation': [round(yaw([pw['facing%d' % i] for i in range(4)]), 4), 0.0, 0.0]}
+                far = {'world_id': world, 'zone_id': m['worldZoneId'], 'position': [round(v, 3) for v in pm],
+                       'rotation': [round(yaw([m['facing%d' % i] for i in range(4)]), 4), 0.0, 0.0]}
+                for e, marker in ((pad, pp), (far, pm)):
+                    standing[end_key(e)] = ('marker', marker)
+                basis = ('QuestObjective %d "%s" names a teleporter; its map marker (WorldLocation2 %d, zone %d %s) stands '
+                         '%.0f units %s its direction\'s marker WorldLocation2 %d (zone %d %s), %.1f apart sideways: a shaft, '
+                         'the direction\'s marker the pad and the objective\'s the far end. The pairing is a guess; no table '
+                         'names the destination.'
+                         % (oid, re.sub(r'<[^>]+>', '', text(o['localizedTextIdFull'])), m['ID'], m['worldZoneId'],
+                            zone_name(m['worldZoneId']) or '?', abs(pm[1] - pp[1]), 'above' if pm[1] > pp[1] else 'below',
+                            pw['ID'], pw['worldZoneId'], zone_name(pw['worldZoneId']) or '?',
+                            math.hypot(pm[0] - pp[0], pm[2] - pp[2])))
+                base = 'wl%d-wl%d' % (pw['ID'], m['ID'])
+                name = zone_name(pw['worldZoneId']) or ('zone %d' % pw['worldZoneId'])
+                records.append({'id': base + ':in', 'name': name + ': through', 'rule': 'objective_shaft', 'from': pad,
+                                'to': far, 'reverse': base + ':out', 'quests': quests_served, 'from_marker': pw['ID'],
+                                'to_marker': m['ID'], 'provenance': 'guess', 'basis': basis})
+                records.append({'id': base + ':out', 'name': name + ': back', 'rule': 'objective_shaft', 'from': far,
+                                'to': pad, 'reverse': base + ':in', 'quests': quests_served, 'from_marker': m['ID'],
+                                'to_marker': pw['ID'], 'provenance': 'guess', 'basis': basis})
+                ends.append((world, pp))
 
     # ---- where a player lands: on top of the destination pad ------------------------------
     # A captured pad unit stands at the foot of its pad; a marker on the pad stands on its top. The

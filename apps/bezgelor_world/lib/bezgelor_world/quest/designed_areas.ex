@@ -10,6 +10,10 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
     * `zones` - WorldZone ids; entering one of them (or a sub-zone, `PlayerQuests.zone_entered/4`)
       completes the objective, for places the data names only as a zone.
 
+  A record with `"also": true` adds its places to an objective that has markers of its own (the
+  objective completes at either): for a marker the player cannot reach, such as Spatial Anomaly's
+  (5684) 75 m above the ground.
+
   The set is a designed value (docs/design/designed-values.md, "Quests"). A missing file means no designed areas.
   """
 
@@ -43,6 +47,7 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
          quest_id: a["quest_id"],
          world_locations: a["world_locations"] || [],
          zones: a["zones"] || [],
+         also: a["also"] == true,
          provenance: a["provenance"],
          basis: a["basis"]
        }}

@@ -128,7 +128,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   def killed(state, _credited, _creature, _effect), do: state
 
-  @doc "A player activated a creature (ChecklistActivate, General)."
+  @doc "A player activated (used) a creature: ChecklistActivate, General, and Item/Collect challenge objects."
   def activated(state, guid, creature_id, effect) when is_integer(creature_id) do
     groups = Enum.uniq(Relations.target_groups(creature_id) ++ Challenge.creature_groups(creature_id))
 

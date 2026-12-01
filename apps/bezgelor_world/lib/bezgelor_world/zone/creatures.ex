@@ -130,7 +130,11 @@ defmodule BezgelorWorld.Zone.Creatures do
             BezgelorWorld.LiveEvents.spawns(world_id)
 
         # Checklist units without a captured QuestChecklistIdx get distinct ones.
-        defs = BezgelorWorld.Quest.ChecklistIndex.assign(zone_data.creature_spawns ++ collectables(zone_data) ++ designed)
+        defs =
+          (zone_data.creature_spawns ++ collectables(zone_data) ++ designed)
+          |> BezgelorWorld.Quest.ChecklistIndex.assign()
+          # Captured units moved where a player can reach them (bez-in1x).
+          |> BezgelorWorld.DesignedSpawns.apply_moves(world_id)
         # Captured units on a world prop the capture didn't bind them to (BezgelorWorld.PropBindings).
         {:ok, BezgelorWorld.PropBindings.apply(defs, world_id), designed}
 

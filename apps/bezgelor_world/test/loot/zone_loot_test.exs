@@ -39,8 +39,23 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     # one green; a group boss one blue.
     Application.put_env(:bezgelor_world, :loot, %{
       tiers: %{
-        standard: %{junk: 1.0, junk_max: 1, material: 0.0, sign: 0.0, gear: [{3, 1.0}], gear_rolls: 1},
-        group_boss: %{junk: 0.0, material: 0.0, sign: 0.0, gear: [], gear_rolls: 0, gear_guaranteed: 1, gear_weights: [{4, 1}]}
+        standard: %{
+          junk: 1.0,
+          junk_max: 1,
+          material: 0.0,
+          sign: 0.0,
+          gear: [{3, 1.0}],
+          gear_rolls: 1
+        },
+        group_boss: %{
+          junk: 0.0,
+          material: 0.0,
+          sign: 0.0,
+          gear: [],
+          gear_rolls: 0,
+          gear_guaranteed: 1,
+          gear_weights: [{4, 1}]
+        }
       },
       roll_time_ms: 1_500,
       round_robin_ffa_after_ms: 60_000
@@ -66,10 +81,19 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     :ok =
       Instance.update_creature({world_id, 1}, guid, fn c ->
         entity =
-          %{c.entity | creature_id: creature_id, health: 30, max_health: 30, level: level, faction: 1208}
+          %{
+            c.entity
+            | creature_id: creature_id,
+              health: 30,
+              max_health: 30,
+              level: level,
+              faction: 1208
+          }
           |> Map.put(:properties, %{33 => 0.0, 101 => 0.0, 58 => 0.0, 164 => 0.0})
 
-        c |> Map.put(:entity, entity) |> Map.put(:spawn_def, %{faction1: 1208, faction2: 1208, entity_type: 0})
+        c
+        |> Map.put(:entity, entity)
+        |> Map.put(:spawn_def, %{faction1: 1208, faction2: 1208, entity_type: 0})
       end)
 
     guid
@@ -127,9 +151,21 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
   defp group_up(a, b, rules) do
     for m <- [a, b] do
       Groups.player_online(m.cid, %{
-        name: m.name, faction: 167, race: 1, class: 1, sex: 0, level: 10, path: 0,
-        guid: m.guid, connection: m.conn, world_id: 0, world_zone_id: 0, instance_id: 1,
-        position: @position, health: 600, health_max: 600
+        name: m.name,
+        faction: 167,
+        race: 1,
+        class: 1,
+        sex: 0,
+        level: 10,
+        path: 0,
+        guid: m.guid,
+        connection: m.conn,
+        world_id: 0,
+        world_zone_id: 0,
+        instance_id: 1,
+        position: @position,
+        health: 600,
+        health_max: 600
       })
     end
 
@@ -139,8 +175,11 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     Groups.sync()
     group_id = Groups.group_id(a.cid)
     assert group_id != nil
-    Groups.request(:set_loot_rules, [a.cid, group_id, rules])
-    Groups.sync()
+
+    if rules do
+      Groups.request(:set_loot_rules, [a.cid, group_id, rules])
+      Groups.sync()
+    end
 
     on_exit(fn ->
       Groups.request(:leave, [a.cid, group_id, true])
@@ -153,7 +192,8 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
 
   defp drops(pid), do: Instance.loot_list(pid).drops
 
-  defp kill(world_id, creature, by), do: {:ok, :killed, _} = CreatureManager.damage_creature(world_id, creature, by.guid, 100)
+  defp kill(world_id, creature, by),
+    do: {:ok, :killed, _} = CreatureManager.damage_creature(world_id, creature, by.guid, 100)
 
   defp flush(tag) do
     receive do
@@ -168,17 +208,22 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
   # (other suites on the machine) delivery took over a second (issue #79).
   defp packet(tag, opcode, timeout \\ 5_000) do
     assert_receive {:sent, ^tag, ^opcode, data}, timeout
-    if ClientOracle.available?() and opcode in @loot_opcodes, do: assert(:ok = ClientOracle.accepts?(opcode, data))
+
+    if ClientOracle.available?() and opcode in @loot_opcodes,
+      do: assert(:ok = ClientOracle.accepts?(opcode, data))
+
     data
   end
 
-  defp refute_packet(tag, opcode, timeout \\ 200), do: refute_receive({:sent, ^tag, ^opcode, _}, timeout)
+  defp refute_packet(tag, opcode, timeout \\ 200),
+    do: refute_receive({:sent, ^tag, ^opcode, _}, timeout)
 
   defp bag(cid), do: DbInventory.get_items(cid, :bag)
 
   # -- tests --------------------------------------------------------------------
 
-  test "solo: a kill drops pinatas; clicking takes an item, walking over cash takes credits", ctx do
+  test "solo: a kill drops pinatas; clicking takes an item, walking over cash takes credits",
+       ctx do
     p = player("Looter", level: 10)
     a = join(ctx.zone, p, :a)
     creature = spawn_creature(ctx.world_id, @snowstalker)
@@ -270,7 +315,8 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     refute_packet(:a, :server_loot_grant)
   end
 
-  test "loot left behind leaves the client's view out of range and comes back on returning", ctx do
+  test "loot left behind leaves the client's view out of range and comes back on returning",
+       ctx do
     # bez-6a1: the client offers the Vacuum key for every lootable pinata unit it has (cash at
     # any distance, 0x1403a64f0), so a pinata must leave its view like any unit, or "V - loot"
     # stays on screen after the player walks off.
@@ -357,7 +403,11 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     assert length(ds) == 3
     [green] = Enum.filter(ds, &(&1.drop.source == :gear))
     assert green.state == :rolling
-    assert Enum.all?(ds -- [green], &(&1.state == :open and &1.can_loot == MapSet.new([a.guid, b.guid])))
+
+    assert Enum.all?(
+             ds -- [green],
+             &(&1.state == :open and &1.can_loot == MapSet.new([a.guid, b.guid]))
+           )
 
     # A green can't be picked up while it's being rolled for.
     Instance.loot(ctx.zone, a.guid, {:loot_item, green.id})
@@ -373,6 +423,36 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     packet(:b, :server_loot_grant)
     assert Enum.any?(bag(p1.character.id), &(&1.item_id == green.drop.item_id))
     refute Enum.any?(bag(p2.character.id), &(&1.item_id == green.drop.item_id))
+  end
+
+  test "a new group's defaults: the grey item is free for all, the green is rolled; a rule change applies to the next kill (bez-uooz)",
+       ctx do
+    p1 = player("Fresh", level: 10)
+    p2 = player("Party", level: 10)
+    a = join(ctx.zone, p1, :a)
+    b = join(ctx.zone, p2, :b)
+    group_id = group_up(a, b, nil)
+
+    kill(ctx.world_id, spawn_creature(ctx.world_id, @snowstalker), a)
+    ds = drops(ctx.pid)
+    [junk] = Enum.filter(ds, &(&1.drop.source == :junk))
+    [green] = Enum.filter(ds, &(&1.drop.source == :gear))
+    assert junk.state == :open and junk.can_loot == MapSet.new([a.guid, b.guid])
+    assert green.state == :rolling
+
+    # The leader now rolls everything: the next kill's grey item is rolled too.
+    Groups.request(:set_loot_rules, [
+      a.cid,
+      group_id,
+      %{loot_rule: 2, loot_rule_threshold: 2, loot_threshold: 3, harvest_rule: 1}
+    ])
+
+    Groups.sync()
+    before = MapSet.new(drops(ctx.pid), & &1.id)
+    kill(ctx.world_id, spawn_creature(ctx.world_id, @snowstalker), a)
+    fresh = Enum.reject(drops(ctx.pid), &MapSet.member?(before, &1.id))
+    [junk2] = Enum.filter(fresh, &(&1.drop.source == :junk))
+    assert junk2.state == :rolling
   end
 
   test "group credits are split between the members near the pinata", ctx do
@@ -488,7 +568,11 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     refute_packet(:a, :server_item_add)
 
     mails = BezgelorDb.Mail.list_all(p.character.id)
-    assert Enum.any?(mails, fn m -> Enum.any?(m.attachments, &(&1.item_id == gear.drop.item_id)) end)
+
+    assert Enum.any?(mails, fn m ->
+             Enum.any?(m.attachments, &(&1.item_id == gear.drop.item_id))
+           end)
+
     assert Enum.any?(DropLog.recent(5), &match?(%{how: {:mail, :pickup}}, &1))
   end
 
@@ -509,7 +593,12 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
   end
 
   test "pinatas nobody takes expire: EntityDestroy, then LootRemove for the corpse", ctx do
-    Application.put_env(:bezgelor_world, :loot, Map.put(Application.get_env(:bezgelor_world, :loot), :pinata_lifetime_ms, 300))
+    Application.put_env(
+      :bezgelor_world,
+      :loot,
+      Map.put(Application.get_env(:bezgelor_world, :loot), :pinata_lifetime_ms, 300)
+    )
+
     p = player("Slow", level: 10)
     a = join(ctx.zone, p, :a)
     creature = spawn_creature(ctx.world_id, @snowstalker)
@@ -533,7 +622,8 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
 
   # -- pinata test aids and the pinata switch (2026-10-12 client crash) ----------
 
-  test "!loot pinatas off: a kill hands the drops straight over, with no pinata unit or loot notify", ctx do
+  test "!loot pinatas off: a kill hands the drops straight over, with no pinata unit or loot notify",
+       ctx do
     p = player("Direct", level: 10)
     a = join(ctx.zone, p, :a)
     assert BezgelorWorld.Loot.Commands.run(["pinatas", "off"], ctx.zone, a.guid, nil) =~ "off"
@@ -562,7 +652,8 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     assert Settings.pinatas?()
   end
 
-  test "!loot pinata drops a cash pinata at the player's feet, owned by the player, as a kill does", ctx do
+  test "!loot pinata drops a cash pinata at the player's feet, owned by the player, as a kill does",
+       ctx do
     p = player("Pinata", level: 10)
     a = join(ctx.zone, p, :a)
     flush(:a)
@@ -572,7 +663,9 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     packet(:a, :server_loot_notify)
 
     assert [d] = drops(ctx.pid)
-    assert d.owner == a.guid and d.members == [a.guid] and d.drop == %{kind: :cash, item_id: 1, count: 25, quality: 0, source: :gm}
+
+    assert d.owner == a.guid and d.members == [a.guid] and
+             d.drop == %{kind: :cash, item_id: 1, count: 25, quality: 0, source: :gm}
 
     credits_before = DbInventory.get_currency(p.character.id, :gold)
     Instance.loot(ctx.zone, a.guid, {:loot_item, d.id})
@@ -587,25 +680,38 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     assert [%{drop: %{count: 10}}] = drops(ctx.pid)
 
     # The crash-hunt variants: only the unit, only the notify, the player's faction.
-    assert BezgelorWorld.Loot.Commands.run(["pinata", "unit", "5"], ctx.zone, a.guid, nil) =~ "(unit)"
+    assert BezgelorWorld.Loot.Commands.run(["pinata", "unit", "5"], ctx.zone, a.guid, nil) =~
+             "(unit)"
+
     packet(:a, :server_entity_create)
     refute_packet(:a, :server_loot_notify)
-    assert BezgelorWorld.Loot.Commands.run(["pinata", "notify"], ctx.zone, a.guid, nil) =~ "(notify)"
+
+    assert BezgelorWorld.Loot.Commands.run(["pinata", "notify"], ctx.zone, a.guid, nil) =~
+             "(notify)"
+
     packet(:a, :server_loot_notify)
     refute_packet(:a, :server_entity_create)
-    assert BezgelorWorld.Loot.Commands.run(["pinata", "faction"], ctx.zone, a.guid, nil) =~ "(faction)"
+
+    assert BezgelorWorld.Loot.Commands.run(["pinata", "faction"], ctx.zone, a.guid, nil) =~
+             "(faction)"
+
     packet(:a, :server_entity_create)
     packet(:a, :server_loot_notify)
     assert Enum.any?(drops(ctx.pid), &(&1.pinata_faction != 0))
     # A pinata carries its creature's model: the copper pinata (Creature2 19830,
     # display group 28680) is Creature2DisplayInfo 26461; `nodisplay` sends 0.
     assert Enum.all?(drops(ctx.pid), &(&1.pinata_display == 26_461))
-    assert BezgelorWorld.Loot.Commands.run(["pinata", "nodisplay"], ctx.zone, a.guid, nil) =~ "(nodisplay)"
+
+    assert BezgelorWorld.Loot.Commands.run(["pinata", "nodisplay"], ctx.zone, a.guid, nil) =~
+             "(nodisplay)"
+
     packet(:a, :server_entity_create)
     packet(:a, :server_loot_notify)
     assert Enum.count(drops(ctx.pid), &(&1.pinata_display == 0)) == 1
 
     assert BezgelorWorld.Loot.Commands.run(["pinata", "x"], ctx.zone, a.guid, nil) =~ "Usage"
-    assert BezgelorWorld.Loot.Commands.run(["pinata", "kill"], ctx.zone, a.guid, nil) =~ "Target a creature"
+
+    assert BezgelorWorld.Loot.Commands.run(["pinata", "kill"], ctx.zone, a.guid, nil) =~
+             "Target a creature"
   end
 end

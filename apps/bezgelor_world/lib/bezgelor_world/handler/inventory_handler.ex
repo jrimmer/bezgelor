@@ -91,13 +91,18 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
   defp quest_items_changed(session) do
     with world_id when not is_nil(world_id) <- session[:world_id],
          guid when not is_nil(guid) <- session[:entity_guid] do
-      BezgelorWorld.Zone.Instance.items_changed({world_id, session[:instance_id] || 1}, guid, :all)
+      BezgelorWorld.Zone.Instance.items_changed(
+        {world_id, session[:instance_id] || 1},
+        guid,
+        :all
+      )
     end
   end
 
   # The event stream's source/sink of the item and currency changes of each message.
   defp economy_reasons("ClientVendorPurchase"), do: {:vendor, :vendor_buy}
   defp economy_reasons("ClientSellItemToVendor"), do: {:vendor, :vendor_sell}
+  defp economy_reasons("ClientSellJunkToVendor"), do: {:vendor, :vendor_sell}
   defp economy_reasons("ClientBuybackItemFromVendor"), do: {:vendor_buyback, :vendor_buyback}
   defp economy_reasons("ClientItemDelete"), do: {:destroy, :destroy}
   defp economy_reasons("ClientRepairItems"), do: {:repair, :repair}
@@ -106,7 +111,8 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
   # A delta `{:guild, ctx, guild_id, price}` is a repair paid from a guild's
   # credits (BezgelorWorld.Guild.Bank): paid in the same transaction as the
   # repair, which fails with it.
-  defp commit(_character_id, model, [], {item_reason, _}), do: Inventory.commit(model, item_opts(item_reason))
+  defp commit(_character_id, model, [], {item_reason, _}),
+    do: Inventory.commit(model, item_opts(item_reason))
 
   defp commit(character_id, model, deltas, {item_reason, currency_reason}) do
     {guild_payments, deltas} = Enum.split_with(deltas, &match?({:guild, _, _, _}, &1))

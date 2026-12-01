@@ -148,6 +148,94 @@ defmodule BezgelorWorld.PublicEventTest do
       assert e.status == :failure
       assert {:finished, :failure} in transitions(out)
     end
+
+    # The vm1 retest (2026-11-30): the HUD read 594/594, then 481/481 (a Contractor's and a Merc's health) where
+    # the steps are "kill 5" and "kill 8"; the objective has no health-bar type flag, so it counts kills.
+    test "the counter of 773 and 774 counts kills, not a unit's health" do
+      {e, _} = PublicEvent.new(Data.template(142), definition(142), 0)
+      {e, _} = PublicEvent.join(e, @player, 0)
+
+      e =
+        Enum.reduce(1..5, e, fn g, e ->
+          {e, _} = PublicEvent.add_unit(e, g, 773, %{creature_id: 31_895, health: 594, max_health: 594, spawned: true})
+          e
+        end)
+
+      assert e.objectives[773].health == nil
+      {e, out} = PublicEvent.tick(e, 1_000)
+      status = objective_status(out, 773)
+      assert status.count == 0
+      assert status.dynamic_max in [0, 5]
+
+      {e, out} = PublicEvent.unit_killed(e, 1, 31_895, [], @player.guid, 2_000)
+      {_e, out2} = PublicEvent.tick(e, 2_500)
+      assert objective_status(out ++ out2, 773).count == 1
+    end
+
+    test "a Warbot killed before its step is replaced when the step starts; one still standing is not" do
+      killed_early = win_through_mercs(true)
+      assert [{:spawn, 308, %{creature_id: 31_792, count: 1, if_missing: true}}] = killed_early.spawns_308
+
+      # The replacement is the unit of 308: killing it wins the event.
+      {e, _} = PublicEvent.add_unit(killed_early.event, 90, 308, %{creature_id: 31_792, spawned: true})
+      {e, _} = PublicEvent.unit_killed(e, 90, 31_792, [], nil, 4_000)
+      assert e.objectives[308].status == :succeeded
+      assert e.status == :success
+
+      standing = win_through_mercs(false)
+      assert standing.spawns_308 == []
+    end
+
+    test "the rings stay clear of the raised structure and the Warbot has its captured offset" do
+      d = definition(142)
+      %{offset: {ox, _, oz}} = hd(d.objective_spawns[773])
+      assert d.objective_spawns[774] |> hd() |> Map.get(:offset) == {ox, 0.0, oz}
+      {ax, _, az} = d.anchor
+      # Creatures 38727 and 24482 stand on the deck south-west of the anchor (captured spawns of world 870);
+      # the vm1 retest lost units in that sector.
+      for {sx, sz} <- [{-7_980.2, -1_361.0}, {-7_992.1, -1_362.8}],
+          id <- [773, 774],
+          %{radius: r} = hd(d.objective_spawns[id]) do
+        center_distance = :math.sqrt(:math.pow(ax + ox - sx, 2) + :math.pow(az + oz - sz, 2))
+        assert center_distance - r >= 20.0, "ring of #{id} reaches within 20 m of (#{sx}, #{sz})"
+      end
+
+      %{offset: {wx, _, wz}} = hd(d.objective_spawns[308])
+      # (the captured Warbot, creature 31792, stands at -7958.7, -941.2, -1340.3)
+      assert_in_delta ax + wx, -7_958.7, 0.2
+      assert_in_delta az + wz, -1_340.3, 0.2
+    end
+  end
+
+  # Contractors, then Mercs, die in time; the static Warbot died at 500 ms or still stands.
+  defp win_through_mercs(warbot_killed_early?) do
+    {e, _} = PublicEvent.new(Data.template(142), definition(142), 0)
+    {e, _} = PublicEvent.add_unit(e, 99, 308, %{creature_id: 31_792, spawned: false})
+
+    {e, _} =
+      if warbot_killed_early?,
+        do: PublicEvent.unit_killed(e, 99, 31_792, [], nil, 500),
+        else: {e, []}
+
+    e = Enum.reduce(1..5, e, fn g, e -> elem(PublicEvent.add_unit(e, g, 773, %{creature_id: 31_895, spawned: true}), 0) end)
+    {e, _} = Enum.reduce(1..5, {e, []}, fn g, {e, o} -> {e2, more} = PublicEvent.unit_killed(e, g, 31_895, [], nil, 1_000); {e2, o ++ more} end)
+    e = Enum.reduce(11..18, e, fn g, e -> elem(PublicEvent.add_unit(e, g, 774, %{creature_id: 31_864, spawned: true}), 0) end)
+
+    {e, out} =
+      Enum.reduce(11..18, {e, []}, fn g, {e, o} ->
+        {e2, more} = PublicEvent.unit_killed(e, g, 31_864, [], nil, 2_000)
+        {e2, o ++ more}
+      end)
+
+    assert e.objectives[774].status == :succeeded
+    assert e.objectives[308].status == :active
+    %{event: e, spawns_308: for(s = {:spawn, 308, _} <- out, do: s)}
+  end
+
+  defp objective_status(out, id) do
+    updates = packets(out, World.ServerPublicEventObjectiveUpdate)
+    [o | _] = for %{objective: %{id: ^id} = o} <- Enum.reverse(updates), do: o
+    o.status
   end
 
   describe "timed wins and bonus objectives" do

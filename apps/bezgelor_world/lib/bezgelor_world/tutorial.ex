@@ -245,6 +245,56 @@ defmodule BezgelorWorld.Tutorial do
     end
   end
 
+  # The last step of The Face of the Enemy: kill three of the combat group (QuestObjective 21290,
+  # TargetGroup 14356, the Exile lane's Virtual Legionnaires; 21317, 14402, the Dominion lane's Virtual
+  # Elite Exiles).
+  @final_kill %{"exile" => 21_290, "dominion" => 21_317}
+  # A unit of the group counts as the spawn it came from within this many metres.
+  @refill_radius 4.0
+
+  @doc """
+  The combat step's final group, kept at the size the step still needs. The group is spawned once, when
+  the instance is first entered, and the zone does not respawn script spawns, so a Legionnaire killed
+  before the step counts (a stray hit while passing, a sim-mine blast, a kill made on the way) was gone
+  for good: the step stood at 2/3 and the quest could not be finished (player reports 92, 125, 146).
+  `living` is the live creatures of the group's ids (creature views). While the combat quest is accepted
+  and the kill is not done, the missing ones are spawned again at spawn points no live one stands at.
+  """
+  @spec refill(map(), map(), quests(), [map()]) :: [tuple()]
+  def refill(spec, player, quests, living) do
+    f = side(spec, player)
+    key = faction_key(player.faction)
+    quest = f.quests.combat
+
+    with {@accepted, progress} <- quests.(quest),
+         index when is_integer(index) <- objective_index(quest, @final_kill[key]),
+         {:ok, info} <- Info.get(quest),
+         %{} = objective <- Enum.at(info.objectives, index) do
+      need = Info.max_progress(objective) - Enum.at(progress, index, 0)
+      defs = for s <- spec.spawns, s.group == "combat_final", s.faction in ["both", key], do: s
+      ids = MapSet.new(defs, & &1.creature_id)
+      alive = Enum.filter(living, &MapSet.member?(ids, &1.creature_id))
+      missing = min(need, length(defs)) - length(alive)
+
+      if missing > 0 do
+        free = Enum.reject(defs, fn d -> Enum.any?(alive, &near_spawn?(&1, d)) end)
+
+        for d <- Enum.take(free, missing) do
+          {:spawn, d.creature_id, d.position, tag: :npe_combat_final, yaw: d.yaw}
+        end
+      else
+        []
+      end
+    else
+      _ -> []
+    end
+  end
+
+  defp near_spawn?(unit, d) do
+    at = Map.get(unit, :spawn_position) || Map.get(unit, :position)
+    is_tuple(at) and distance(at, d.position) <= @refill_radius
+  end
+
   @doc """
   Steps that should have happened (a relog or crash between two of them): the
   next pushed quest after a completed one, and the completion of an Achieved

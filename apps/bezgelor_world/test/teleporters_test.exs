@@ -141,6 +141,37 @@ defmodule BezgelorWorld.TeleportersTest do
     end
   end
 
+  # Report 136 (Exo-Lab 78, quest 5758): the player stood on the quest's map marker, 1.3 m from it,
+  # and the pad did nothing: the door's trigger is the invisible unit 14 m across the pad.
+  describe "the map marker of a door" do
+    @lab_78_marker {-5357.5, -1002.4, -1789.4}
+
+    test "a door whose marker lies away from its trigger has a trigger on the marker too" do
+      world_22 = Teleporters.for_world(22)
+      assert door = Enum.find(world_22, &(&1.id == "wl18762-wl20521:in"))
+      assert marker = Enum.find(world_22, &(&1.id == "wl18762-wl20521:in@marker"))
+
+      assert close?(marker.position, @lab_78_marker, 1.0)
+      assert marker.to == door.to and marker.quests == door.quests
+      refute close?(marker.position, door.position, 6.0)
+    end
+
+    test "stepping onto the marker of Exo-Lab 78 carries the player in; the pairs list only the doors" do
+      pads = Teleporters.for_world(22)
+      {nil, state} = Teleporters.step(pads, {-5340.0, -1002.4, -1760.0}, nil)
+
+      assert {%{id: "wl18762-wl20521:in@marker"} = fired, _} = Teleporters.step(pads, @lab_78_marker, state)
+      assert close?(destination_position(fired), {-5379.3, -1083.9, -1874.5}, 1.0)
+
+      refute Enum.any?(all(), &String.contains?(&1.id, "@marker"))
+    end
+
+    test "a door whose marker stands on its trigger has no second one" do
+      ids = for t <- Teleporters.for_world(1387), do: t.id
+      refute "wl19336-wl20473:in@marker" in ids
+    end
+  end
+
   describe "step/3" do
     setup do
       {:ok,

@@ -12,6 +12,8 @@ defmodule BezgelorWorld.FieldKitClientJoinTest do
   """
   use BezgelorDb.DataCase, async: false
   @moduletag no_client_data: :database
+  @needs_client not BezgelorProtocol.ClientOracle.available?() &&
+                  "needs the game client and the oracle"
   @moduletag :client_oracle
 
   alias BezgelorProtocol.{ClientOracle, Opcode, PacketReader, PacketWriter}
@@ -60,6 +62,7 @@ defmodule BezgelorWorld.FieldKitClientJoinTest do
     {opcode, payload, state}
   end
 
+  @tag skip: @needs_client
   test "the opcode we send is the one the client's table and switch call ServerICCommChannelJoin" do
     # Opcode.to_integer is what the connection puts on the wire.
     assert Opcode.to_integer(:server_ic_comm_channel_join) == 0x0548
@@ -70,6 +73,7 @@ defmodule BezgelorWorld.FieldKitClientJoinTest do
              "ServerICCommChannelJoinResult"
   end
 
+  @tag skip: @needs_client
   test "the client's handler takes our join reply: parsed fields, ready flag, id and callback",
        %{state: state} do
     {opcode, payload, state} = server_join_reply(state)
@@ -94,6 +98,7 @@ defmodule BezgelorWorld.FieldKitClientJoinTest do
     assert [%{"result" => 5}] = r["callbacks"]
   end
 
+  @tag skip: @needs_client
   test "the harness is not vacuous: another name, case or type is not matched by the client",
        %{state: state} do
     {opcode, payload, _state} = server_join_reply(state)
@@ -110,6 +115,7 @@ defmodule BezgelorWorld.FieldKitClientJoinTest do
     end
   end
 
+  @tag skip: @needs_client
   test "ServerICCommChannelJoinResult is not needed: the join reply alone fires the callback with Join",
        %{state: state} do
     # The join reply sets ready and runs the callback with 5 by itself. A Join result on top
@@ -133,6 +139,7 @@ defmodule BezgelorWorld.FieldKitClientJoinTest do
     assert %{"name" => @name, "result" => 5} = r["parsed"]
   end
 
+  @tag skip: @needs_client
   test "a refused channel is answered with BadName, which the client's handler reports as 4",
        %{state: state} do
     {:reply_world_encrypted, opcode, payload, _} =

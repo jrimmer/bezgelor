@@ -55,7 +55,15 @@ defmodule BezgelorWorld.Inventory do
 
   # Item state an item keeps when it leaves and re-enters the inventory (mail):
   # saved with a new item when its `stored` map has them.
-  @carried_attrs [:max_durability, :charges, :random_seed, :enchant_id, :gem_ids, :circuit, :runes]
+  @carried_attrs [
+    :max_durability,
+    :charges,
+    :random_seed,
+    :enchant_id,
+    :gem_ids,
+    :circuit,
+    :runes
+  ]
   @locations %{equipped: @equipped, bag: @inventory, bank: @bank}
 
   defstruct character_id: nil, bags: %{}, original: %{}, new_items: [], packets: [], next_ref: 1
@@ -591,7 +599,16 @@ defmodule BezgelorWorld.Inventory do
     quantity = min(count, max)
 
     model =
-      add_new(model, item_id, info, quantity, first_available(model, location), reason, attrs, location)
+      add_new(
+        model,
+        item_id,
+        info,
+        quantity,
+        first_available(model, location),
+        reason,
+        attrs,
+        location
+      )
 
     add_stacks(model, item_id, info, count - quantity, max, reason, location, attrs)
   end
@@ -604,8 +621,12 @@ defmodule BezgelorWorld.Inventory do
   @spec add(t(), non_neg_integer(), pos_integer(), atom(), map()) :: {:ok, t()} | {:error, atom()}
   def add(model, item_id, quantity, reason \\ :no_reason, attrs \\ %{}) do
     case first_available(model, @inventory) do
-      nil -> {:error, :item_inventory_full}
-      index -> {:ok, add_new(model, item_id, item_info(item_id), quantity, index, reason, attrs, @inventory)}
+      nil ->
+        {:error, :item_inventory_full}
+
+      index ->
+        {:ok,
+         add_new(model, item_id, item_info(item_id), quantity, index, reason, attrs, @inventory)}
     end
   end
 
@@ -667,9 +688,14 @@ defmodule BezgelorWorld.Inventory do
   @spec take_whole(t(), term(), atom()) :: {:ok, t(), map()} | {:error, :no_item | :not_in_bags}
   def take_whole(model, guid, reason \\ :mail) do
     case get_item_by_guid(model, guid) do
-      nil -> {:error, :no_item}
-      %{location: @inventory} = item -> {:ok, model |> remove_item(item) |> delete_item(item, reason), item}
-      _ -> {:error, :not_in_bags}
+      nil ->
+        {:error, :no_item}
+
+      %{location: @inventory} = item ->
+        {:ok, model |> remove_item(item) |> delete_item(item, reason), item}
+
+      _ ->
+        {:error, :not_in_bags}
     end
   end
 
@@ -698,10 +724,21 @@ defmodule BezgelorWorld.Inventory do
   database is updated on commit and the client gets the item again (a
   ServerItemAdd for its guid replaces it, `ItemModified`).
   """
-  @spec set_attrs(t(), map(), map()) :: t()
-  def set_attrs(model, item, attrs) do
+  @spec set_attrs(t(), map(), map(), keyword()) :: t()
+  def set_attrs(model, item, attrs, opts \\ []) do
     item = %{item | stored: Map.merge(item.stored, attrs)}
-    model |> put(item) |> push({:item_resend, item.id})
+    model = put(model, item)
+
+    # `rebuild: true`: the client gets the item taken away and added again, so it builds a new
+    # object. The client counts an item's rune slots from the glyph block its item object made
+    # when it was built (bits 3-5 of RandomGlyphData), so a slot bought while the object lives
+    # shows as still to buy until the next login (production-style retest F1, 2026-11-30).
+    model =
+      if Keyword.get(opts, :rebuild, false),
+        do: push(model, %ServerItemDelete{guid: item.id, reason: :no_reason}),
+        else: model
+
+    push(model, {:item_resend, item.id})
   end
 
   # ServerItemAdd for an item as it is now in the model.
@@ -713,7 +750,8 @@ defmodule BezgelorWorld.Inventory do
       %{
         id: item.id,
         item_id: item.item_id,
-        container_type: Enum.find_value(@containers, fn {loc, type} -> if loc == item.location, do: type end),
+        container_type:
+          Enum.find_value(@containers, fn {loc, type} -> if loc == item.location, do: type end),
         slot: item.index,
         quantity: item.quantity,
         charges: Map.get(stored, :charges),
@@ -771,7 +809,9 @@ defmodule BezgelorWorld.Inventory do
 
       true ->
         charges_left = if charges >= 1 and max_stack == 1, do: charges - 1, else: charges
-        quantity_left = if max_stack > 1 and item.quantity > 0, do: item.quantity - 1, else: item.quantity
+
+        quantity_left =
+          if max_stack > 1 and item.quantity > 0, do: item.quantity - 1, else: item.quantity
 
         cond do
           (quantity_left == 0 and max_stack > 1) or (charges_left == 0 and max_charges > 0) ->
@@ -844,7 +884,9 @@ defmodule BezgelorWorld.Inventory do
                 else: []
 
             attrs =
-              for key <- [:circuit, :runes, :charges], Map.get(now.stored, key) != Map.get(before.stored, key), into: %{} do
+              for key <- [:circuit, :runes, :charges],
+                  Map.get(now.stored, key) != Map.get(before.stored, key),
+                  into: %{} do
                 {key, Map.get(now.stored, key)}
               end
 
@@ -925,9 +967,14 @@ defmodule BezgelorWorld.Inventory do
 
       packets =
         Enum.map(model.packets, fn
-          {:item_add, ref, reason} -> ServerItemAdd.from_db(Map.fetch!(rows, Map.fetch!(ids, ref)), reason)
-          {:item_resend, guid} -> resend(model, guid)
-          packet -> packet
+          {:item_add, ref, reason} ->
+            ServerItemAdd.from_db(Map.fetch!(rows, Map.fetch!(ids, ref)), reason)
+
+          {:item_resend, guid} ->
+            resend(model, guid)
+
+          packet ->
+            packet
         end)
 
       # Inside a transaction that may still roll back, the caller emits after it
@@ -1017,7 +1064,9 @@ defmodule BezgelorWorld.Inventory do
     stash = Process.get(:bezgelor_item_id_stash, [])
 
     stash =
-      if length(stash) >= n, do: stash, else: stash ++ Db.reserve_item_ids(max(n - length(stash), @id_batch))
+      if length(stash) >= n,
+        do: stash,
+        else: stash ++ Db.reserve_item_ids(max(n - length(stash), @id_batch))
 
     {taken, rest} = Enum.split(stash, n)
     Process.put(:bezgelor_item_id_stash, rest)
@@ -1030,7 +1079,9 @@ defmodule BezgelorWorld.Inventory do
   @spec item_deltas(%__MODULE__{}) :: [{non_neg_integer(), integer()}]
   def item_deltas(%__MODULE__{} = model) do
     count = fn items ->
-      Enum.reduce(items, %{}, fn i, acc -> Map.update(acc, i.item_id, i.quantity, &(&1 + i.quantity)) end)
+      Enum.reduce(items, %{}, fn i, acc ->
+        Map.update(acc, i.item_id, i.quantity, &(&1 + i.quantity))
+      end)
     end
 
     before = count.(Map.values(model.original))

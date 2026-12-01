@@ -250,6 +250,13 @@ defmodule BezgelorProtocol.ClientOracle.TradeskillPacketsTest do
       assert {:error, _} = ClientTradeskills.read(:client_crafting_rune_install, bin([{77, 64}, {99, 32}]))
     end
 
+    test "ClientItemUseLootBag (0x015E): ItemLocation (location 9, bag index u32), then the item guid u64" do
+      assert {:ok, %{location: 1, bag_index: 12, item_guid: 4_401}} =
+               ClientTradeskills.read(:client_item_use_loot_bag, bin([{1, 9}, {12, 32}, {4_401, 64}]))
+
+      assert {:error, _} = ClientTradeskills.read(:client_item_use_loot_bag, bin([{1, 9}]))
+    end
+
     test "ServerItemAdd (0x0111) of engraved gear: slot types in RandomGlyphData, the runes in Glyphs" do
       alias BezgelorProtocol.Packets.World.ServerItemAdd
 
@@ -266,10 +273,33 @@ defmodule BezgelorProtocol.ClientOracle.TradeskillPacketsTest do
 
       packet = ServerItemAdd.from_db(stored)
       assert packet.glyphs == [78_240, 0, 0]
-      assert packet.random_glyph_data == Bitwise.bsl(4, 7) + Bitwise.bsl(2, 10) + Bitwise.bsl(7, 13)
+      # 1219 starts with 2 slots (quality 4): the third was bought, bits 3-5 = 1.
+      assert packet.random_glyph_data ==
+               Bitwise.bsl(4, 7) + Bitwise.bsl(2, 10) + Bitwise.bsl(7, 13) + Bitwise.bsl(1, 3)
       payload = ClientOracle.encode(ServerItemAdd, packet)
       assert :ok = ClientOracle.accepts?(:server_item_add, payload)
       assert {:error, _} = ClientOracle.accepts?(:server_item_add, cut(payload))
+    end
+
+    test "ServerItemAdd of rune gear: the client reads the circuit-present marker (top byte of RandomCircuitData)" do
+      alias BezgelorProtocol.Packets.World.ServerItemAdd
+
+      # Rune Rundown shoulders (Item2 family 1): without the marker the client clears the slot types
+      # of an armour item and "add slot" crashes (bez-x8q7); see network_item_rune_circuit_test.exs.
+      stored = %{id: 93, item_id: 84_804, container_type: :bag, slot: 1, quantity: 1, charges: 0, durability: 100}
+      packet = ServerItemAdd.from_db(stored)
+      assert packet.random_circuit_data == Bitwise.bsl(1, 56)
+
+      payload = ClientOracle.encode(ServerItemAdd, packet)
+      assert {:ok, %{struct: struct}} = ClientOracle.unpack(:server_item_add, payload)
+
+      # The client's message struct: RandomCircuitData at +0x28 (8 bytes), RandomGlyphData at +0x30.
+      <<_::binary-size(0x28), circuit::little-unsigned-64, glyph::little-unsigned-32, _::binary>> =
+        Base.decode16!(struct, case: :lower)
+
+      assert circuit == Bitwise.bsl(1, 56)
+      assert glyph == Bitwise.bsl(6, 7)
+      assert :ok = ClientOracle.accepts?(:server_item_add, payload)
     end
 
     test "supply satchel: ClientItemMoveToSupplySatchel (0x012A), ClientItemMoveFromSupplySatchel (0x0184)" do

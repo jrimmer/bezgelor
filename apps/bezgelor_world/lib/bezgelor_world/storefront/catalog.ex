@@ -42,9 +42,14 @@ defmodule BezgelorWorld.Storefront.Catalog do
   @root_category 26
   @featured_category 76
 
+  # Beginner Basics, the section Learning to Shop (10510) sends a new player to: first in the tree
+  # so it is the store's first tab. A designed id, unused by the client's StoreLink.tbl.
+  @beginner_basics 80
+
   # Category tree, [id, parent, name, description]. 31 Mounts, 78 Pets and 39 Dyes are the
   # ids StoreLink.tbl gives; the rest are designed.
   @categories [
+    {@beginner_basics, 0, "Beginner Basics", "A first purchase for new adventurers."},
     {31, 0, "Mounts", "Ground mounts and hoverboards."},
     {32, 31, "Mount Flair", "Front, side and rear flair for your mounts."},
     {78, 0, "Pets", "Vanity companions that follow you around."},
@@ -226,7 +231,7 @@ defmodule BezgelorWorld.Storefront.Catalog do
       |> Enum.flat_map(fn entry ->
         case offer_for(entry, display) do
           nil -> []
-          offer -> [offer]
+          offer -> [beginner_basics(offer)]
         end
       end)
       # Several AccountItem rows grant the same currency bundle: one offer each (the lowest id).
@@ -311,6 +316,17 @@ defmodule BezgelorWorld.Storefront.Catalog do
   end
 
   defp offer_for(_entry, _display), do: nil
+
+  # A Beginner Basics offer (`Pricing.beginner_basics/0`) moves to that category at its own price.
+  defp beginner_basics(%{id: id} = offer) do
+    case Map.fetch(Pricing.beginner_basics(), id) do
+      {:ok, %{premium: premium, omnibits: omnibits}} ->
+        %{offer | category_id: @beginner_basics, premium_price: premium, alternative_price: omnibits}
+
+      :error ->
+        offer
+    end
+  end
 
   @doc false
   # What an AccountItem row grants, in the words the catalog uses for it ("Common Dye Bag",

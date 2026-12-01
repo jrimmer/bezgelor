@@ -1360,8 +1360,7 @@ defmodule BezgelorData.Store do
   def get_vendor_inventory(vendor_id), do: get(:vendor_inventories, vendor_id)
 
   @doc """
-  The stock record of the vendor standing for a creature (`vendor_inventories.json`, or the rule-built
-  `vendor_stock.json` when that is absent): its items and the
+  The stock record of the vendor standing for a creature (`vendor_stock.json`): its items and the
   `provenance` / `basis` of the list (`reference`: an archived retail page; `guess`: chosen by vendor type).
   """
   @spec get_vendor_inventory_for_creature(non_neg_integer()) :: {:ok, map()} | :error
@@ -3702,9 +3701,7 @@ defmodule BezgelorData.Store do
 
     case vendor_inventory_source() do
       :none ->
-        Logger.warning(
-          "No vendor stock file (vendor_inventories.json or vendor_stock.json): no vendor sells anything"
-        )
+        Logger.warning("No vendor stock file (vendor_stock.json): no vendor sells anything")
 
       {:ok, json_path} ->
         case read_vendor_inventories(json_path) do
@@ -3729,8 +3726,8 @@ defmodule BezgelorData.Store do
   end
 
   @doc """
-  Load the vendor stock table from the file `vendor_inventory_source/0` picks. Used at start-up and by
-  the tests that check the fallback; the table is cleared first, so it is safe to call again.
+  Load the vendor stock table from the file `vendor_inventory_source/0` names. Used at start-up and by
+  the tests that point the Store elsewhere; the table is cleared first, so it is safe to call again.
   """
   @spec reload_vendor_inventories() :: :ok
   def reload_vendor_inventories do
@@ -3738,30 +3735,20 @@ defmodule BezgelorData.Store do
   end
 
   @doc """
-  The vendor stock file the Store reads: the private `vendor_inventories.json` (archived stock plus
-  guesses) when present, else the published `vendor_stock.json` (the same record shape, rules only).
-  `:none` when neither is there. Both live in the designed directory, never the extracted one.
+  The vendor stock file the Store reads, `vendor_stock.json` in the designed directory (never the
+  extracted one). `:none` when it is not there.
   """
   @spec vendor_inventory_source() :: {:ok, String.t()} | :none
   def vendor_inventory_source do
-    private = Path.join(DataDir.designed(), "vendor_inventories.json")
-    published = Path.join(DataDir.designed(), "vendor_stock.json")
-
-    cond do
-      File.exists?(private) -> {:ok, private}
-      File.exists?(published) -> {:ok, published}
-      true -> :none
-    end
+    path = Path.join(DataDir.designed(), "vendor_stock.json")
+    if File.exists?(path), do: {:ok, path}, else: :none
   end
 
-  @doc """
-  The stock records of a stock file, whichever top-level key it uses (`vendor_inventories` for the
-  private layer, `vendor_stock` for the published one). The one place the two shapes are unified.
-  """
+  @doc "The stock records of a stock file."
   @spec read_vendor_inventories(String.t()) :: {:ok, [map()]} | {:error, term()}
   def read_vendor_inventories(path) do
     with {:ok, data} <- load_json_raw(path) do
-      {:ok, Map.get(data, :vendor_inventories) || Map.get(data, :vendor_stock) || []}
+      {:ok, Map.get(data, :vendor_stock) || []}
     end
   end
 

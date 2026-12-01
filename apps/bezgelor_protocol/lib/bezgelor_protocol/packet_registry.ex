@@ -192,8 +192,10 @@ defmodule BezgelorProtocol.PacketRegistry do
       client_set_sprint_state: Handler.SprintStateHandler,
       # Settings/Options
       client_options: Handler.OptionsHandler,
-      # Keybindings
+      # Keybindings (bez-wk8o): request, save (BiInputKeySet from the client), choose a set
       client_request_input_key_set: Handler.InputKeySetHandler,
+      bi_input_key_set: Handler.InputKeySetHandler.Save,
+      client_set_input_key_set: Handler.InputKeySetHandler.Select,
       # Entity targeting/selection
       client_entity_select: Handler.EntitySelectHandler,
       # Dialog acknowledgment

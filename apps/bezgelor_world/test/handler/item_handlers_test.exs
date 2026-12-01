@@ -12,14 +12,12 @@ defmodule BezgelorWorld.Handler.ItemHandlersTest do
   alias BezgelorWorld.Handler.{ItemDeleteHandler, ItemMoveHandler, ItemSplitHandler}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
-
   @chest 81359
   @weapon 81346
   @other_chest 447
   @stackable 987
 
   setup do
-
     {:ok, account} =
       Accounts.create_account(
         "items#{System.unique_integer([:positive])}@test.com",
@@ -206,6 +204,72 @@ defmodule BezgelorWorld.Handler.ItemHandlersTest do
 
     assert Inventory.get_currency(character.id, :gold) == 1475
     assert %{item_id: 13179} = Inventory.get_item_at(character.id, :bag, 0, 1)
+  end
+
+  test "Sell Junk (0x0167) sells the junk in the bags for credits and keeps everything else",
+       ctx do
+    %{state: state, character: character} = ctx
+    {:ok, _} = Inventory.modify_currency(character.id, :gold, 100)
+
+    # Junk (Item2Category 94) in two free bag slots beside the setup's stack (0) and chest (3)
+    junk =
+      for {item_id, slot, qty} <- [{7437, 5, 3}, {7438, 6, 1}] do
+        {:ok, item} =
+          %InventoryItem{}
+          |> InventoryItem.changeset(%{
+            character_id: character.id,
+            item_id: item_id,
+            container_type: :bag,
+            bag_index: 0,
+            slot: slot,
+            quantity: qty,
+            max_stack: 100
+          })
+          |> Repo.insert()
+
+        item
+      end
+
+    # Not at a vendor: nothing happens
+    BezgelorWorld.Vendor.restore_session(%{vendor: nil, buyback: [], next_id: 1})
+    assert {:ok, _} = BezgelorWorld.Handler.VendorSellJunkHandler.handle(<<>>, state)
+    assert Enum.all?(junk, &Inventory.get_item(character.id, &1.id))
+
+    {:ok, _} = BezgelorWorld.Vendor.open(24491, 77)
+
+    assert [
+             :server_combat_reward,
+             :server_item_delete,
+             :server_item_delete,
+             :server_buyback_item_updated,
+             :server_buyback_item_updated
+           ] =
+             opcodes(BezgelorWorld.Handler.VendorSellJunkHandler.handle(<<0>>, state))
+
+    assert Inventory.get_currency(character.id, :gold) > 100
+    assert Enum.all?(junk, &(Inventory.get_item(character.id, &1.id) == nil))
+    assert %{item_id: @stackable} = Inventory.get_item_at(character.id, :bag, 0, 0)
+    assert %{item_id: @other_chest} = Inventory.get_item_at(character.id, :bag, 0, 3)
+    assert length(BezgelorWorld.Vendor.session().buyback) == 2
+
+    # Pressed again with no junk left: a quiet no-op
+    gold = Inventory.get_currency(character.id, :gold)
+    assert {:ok, _} = BezgelorWorld.Handler.VendorSellJunkHandler.handle(<<>>, state)
+    assert Inventory.get_currency(character.id, :gold) == gold
+  end
+
+  test "Sell Junk ignores whatever bytes it carries without crashing", ctx do
+    {:ok, _} = BezgelorWorld.Vendor.open(24491, 77)
+
+    for size <- [0, 1, 7, 64, 4096] do
+      result =
+        BezgelorWorld.Handler.VendorSellJunkHandler.handle(
+          :crypto.strong_rand_bytes(size),
+          ctx.state
+        )
+
+      assert match?({:ok, _}, result) or match?({:reply_multi_world_encrypted, _, _}, result)
+    end
   end
 
   test "split then delete", ctx do

@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""The player help page of the release notes (docs/players/release-notes.md).
+"""The release notes as a Markdown page (docs/players/release-notes.md).
 
     python3 -I tools/release_notes.py            # write docs/players/release-notes.md
     python3 -I tools/release_notes.py --check    # fail when the committed page is stale
 
 The source is apps/bezgelor_world/priv/release_notes.json, the same file the server reads for the
-Field Kit's News tab and `/c news` (BezgelorWorld.BugReport.ReleaseNotes). Keep the file current with
-every release (AGENTS.md, "Release notes"), then run this script and commit both.
+website's release notes page, the Field Kit's News tab and `/c news`
+(BezgelorWorld.BugReport.ReleaseNotes). Keep the file current with every release (AGENTS.md,
+"Release notes"), then run this script and commit both.
 
-Standard library only. The page is Markdown: one level-2 heading per release, then "Server" and
-"Field Kit x.y.z" level-3 headings with their items as bullets. The HTML comment at the top is stripped
-by the portal's renderer and marks the page as generated.
+Standard library only. The page is Markdown: one level-2 heading per release, then a level-3 heading
+for each section that has items (New Features, Improvements, Fixes), each with its icon. The Field
+Kit's lines say so. The HTML comment at the top is stripped by the portal's renderer and marks the
+page as generated.
 """
 import argparse
 import json
@@ -25,10 +27,28 @@ INTRO = """<!-- Generated from apps/bezgelor_world/priv/release_notes.json by to
 
 # Release notes
 
-What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. A release's
-server changes and its Field Kit changes are listed separately. The Field Kit's News tab and the
-`/c news` command in the game show the latest of these.
+What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
+Kit's News tab and the `/c news` command in the game show the latest of these.
 """
+
+# The same three sections, in the same order, as BezgelorWorld.BugReport.ReleaseNotes.Parser.
+SECTIONS = [
+    ("new", "✨ New Features"),
+    ("improved", "⬆️ Improvements"),
+    ("fixed", "\U0001f527 Fixes"),
+]
+
+
+def line(item):
+    if isinstance(item, str):
+        return item
+    return f"{item['text']} ({item['credit']})"
+
+
+def bullets(entry, key):
+    kit = entry.get("field_kit") or {}
+    own = [line(item) for item in entry.get(key, [])]
+    return own + [f"Field Kit {kit.get('version')}: {line(item)}" for item in kit.get(key, [])]
 
 
 def load(path):
@@ -39,24 +59,21 @@ def load(path):
     for i, e in enumerate(entries, 1):
         if not isinstance(e, dict) or not e.get("date") or not e.get("title"):
             raise SystemExit(f"{path}: entry {i} needs a date and a title")
-        if not e.get("server") and not (e.get("field_kit") or {}).get("items"):
-            raise SystemExit(f"{path}: entry {i} has no server or Field Kit items")
+        if not any(bullets(e, key) for key, _ in SECTIONS):
+            raise SystemExit(f"{path}: entry {i} has no items")
     return entries
 
 
 def render(entries):
     out = [INTRO]
     for e in entries:
-        out.append(f"## {e['date']}: {e['title']}\n")
-        if e.get("server"):
-            out.append("### Server\n")
-            out.append("\n".join(f"- {item}" for item in e["server"]) + "\n")
-        fk = e.get("field_kit") or {}
-        if fk.get("items"):
-            version = fk.get("version")
-            heading = f"Field Kit {version}" if version else "Field Kit"
-            out.append(f"### {heading}\n")
-            out.append("\n".join(f"- {item}" for item in fk["items"]) + "\n")
+        version = f"{e['version']}: " if e.get("version") else ""
+        out.append(f"## {e['date']}: {version}{e['title']}\n")
+        for key, label in SECTIONS:
+            items = bullets(e, key)
+            if items:
+                out.append(f"### {label}\n")
+                out.append("\n".join(f"- {item}" for item in items) + "\n")
     return "\n".join(out).rstrip("\n") + "\n"
 
 

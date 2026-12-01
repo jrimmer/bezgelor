@@ -88,7 +88,7 @@ defmodule BezgelorWorld.BugReport.News do
       Enum.map(entries, fn e ->
         %{
           id: "release-#{e.date}",
-          title: e.title,
+          title: ReleaseNotes.heading(e),
           body: ReleaseNotes.body(e),
           date: e.date,
           server: e.server,

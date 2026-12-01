@@ -55,7 +55,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     TitleHandler,
     VendorBuybackHandler,
     VendorPurchaseHandler,
-    VendorSellHandler
+    VendorSellHandler,
+    VendorSellJunkHandler
   }
 
   require Logger
@@ -84,6 +85,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     # Vendors (NexusForever Handler/Vendor)
     {:client_vendor_purchase, VendorPurchaseHandler},
     {:client_sell_item_to_vendor, VendorSellHandler},
+    # The Vendor window's Sell Junk button (from the client; not in NexusForever)
+    {:client_sell_junk_to_vendor, VendorSellJunkHandler},
     {:client_buyback_item_from_vendor, VendorBuybackHandler},
     # Repair at a vendor (from the client; not in NexusForever)
     {:client_repair_items, RepairHandler},
@@ -107,16 +110,20 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_housing_add_item_to_crate, BezgelorWorld.Handler.HousingHandler.AddItemToCrate},
     {:client_housing_crate_all_decor, BezgelorWorld.Handler.HousingHandler.CrateAll},
     {:client_housing_remodel, BezgelorWorld.Handler.HousingHandler.Remodel},
-    {:client_housing_change_interior_wallpaper, BezgelorWorld.Handler.HousingHandler.InteriorWallpaper},
+    {:client_housing_change_interior_wallpaper,
+     BezgelorWorld.Handler.HousingHandler.InteriorWallpaper},
     {:client_housing_flags_update, BezgelorWorld.Handler.HousingHandler.FlagsUpdate},
     {:client_housing_plug_update, BezgelorWorld.Handler.HousingHandler.PlugUpdate},
     {:client_housing_neighbour_invite, BezgelorWorld.Handler.HousingHandler.NeighbourInvite},
-    {:client_housing_neighbour_invite_response, BezgelorWorld.Handler.HousingHandler.NeighbourInviteResponse},
+    {:client_housing_neighbour_invite_response,
+     BezgelorWorld.Handler.HousingHandler.NeighbourInviteResponse},
     {:client_housing_neighbour_evict, BezgelorWorld.Handler.HousingHandler.NeighbourEvict},
-    {:client_housing_neighbour_set_permission, BezgelorWorld.Handler.HousingHandler.NeighbourSetPermission},
+    {:client_housing_neighbour_set_permission,
+     BezgelorWorld.Handler.HousingHandler.NeighbourSetPermission},
     {:client_housing_vendor_list, BezgelorWorld.Handler.HousingHandler.VendorList},
     {:client_housing_rename_property, BezgelorWorld.Handler.HousingHandler.Rename},
-    {:client_housing_request_random_residence_list, BezgelorWorld.Handler.HousingHandler.RandomList},
+    {:client_housing_request_random_residence_list,
+     BezgelorWorld.Handler.HousingHandler.RandomList},
     {:client_housing_take_me_home, BezgelorWorld.Handler.HousingHandler.TakeMeHome},
     {:client_housing_visit, BezgelorWorld.Handler.HousingHandler.Visit},
     {:client_housing_edit_mode, BezgelorWorld.Handler.HousingHandler.EditMode},
@@ -187,8 +194,10 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_cast_path_explorer_searching, PathMissionHandler.Searching},
     {:client_path_scientist_request_scanbot, PathMissionHandler.RequestScanbot},
     {:client_path_scientist_dismiss_scanbot, PathMissionHandler.DismissScanbot},
-    {:client_path_scientist_dismiss_scanbot_path_action, PathMissionHandler.DismissScanbotPathAction},
-    {:client_path_mission_attempt_scientist_experimentation, PathMissionHandler.AttemptExperimentation},
+    {:client_path_scientist_dismiss_scanbot_path_action,
+     PathMissionHandler.DismissScanbotPathAction},
+    {:client_path_mission_attempt_scientist_experimentation,
+     PathMissionHandler.AttemptExperimentation},
     {:client_path_settler_improvement_build_tier, PathMissionHandler.BuildTier},
     # Groups (NexusForever Handler/Group -> GroupServer; BezgelorWorld.Group.Manager)
     {:client_group_invite, GroupHandler.Invite},
@@ -209,18 +218,26 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_matching_queue_random, BezgelorWorld.Handler.MatchingHandler.QueueRandom},
     {:client_matching_queue_random_party, BezgelorWorld.Handler.MatchingHandler.QueueRandomParty},
     {:client_matching_queue_leave, BezgelorWorld.Handler.MatchingHandler.QueueLeave},
-    {:client_matching_queue_leave_as_group, BezgelorWorld.Handler.MatchingHandler.QueueLeaveAsGroup},
+    {:client_matching_queue_leave_as_group,
+     BezgelorWorld.Handler.MatchingHandler.QueueLeaveAsGroup},
     {:client_matching_queue_leave_all, BezgelorWorld.Handler.MatchingHandler.QueueLeaveAll},
-    {:client_matching_role_check_response, BezgelorWorld.Handler.MatchingHandler.RoleCheckResponse},
+    {:client_matching_role_check_response,
+     BezgelorWorld.Handler.MatchingHandler.RoleCheckResponse},
     {:client_matching_match_ready_response, BezgelorWorld.Handler.MatchingHandler.ReadyResponse},
-    {:client_matching_transfer_into_match, BezgelorWorld.Handler.MatchingHandler.TransferIntoMatch},
+    {:client_matching_transfer_into_match,
+     BezgelorWorld.Handler.MatchingHandler.TransferIntoMatch},
     {:client_matching_match_leave, BezgelorWorld.Handler.MatchingHandler.MatchLeave},
-    {:client_matching_match_initiate_looking_for_replacements, BezgelorWorld.Handler.MatchingHandler.LookForReplacements},
-    {:client_matching_stop_looking_for_replacements, BezgelorWorld.Handler.MatchingHandler.StopLookingForReplacements},
-    {:client_matching_match_initiate_vote_to_kick, BezgelorWorld.Handler.MatchingHandler.InitiateVoteKick},
+    {:client_matching_match_initiate_looking_for_replacements,
+     BezgelorWorld.Handler.MatchingHandler.LookForReplacements},
+    {:client_matching_stop_looking_for_replacements,
+     BezgelorWorld.Handler.MatchingHandler.StopLookingForReplacements},
+    {:client_matching_match_initiate_vote_to_kick,
+     BezgelorWorld.Handler.MatchingHandler.InitiateVoteKick},
     {:client_matching_match_cast_vote_kick, BezgelorWorld.Handler.MatchingHandler.CastVoteKick},
-    {:client_matching_match_initiate_vote_to_surrender, BezgelorWorld.Handler.MatchingHandler.InitiateVoteDisband},
-    {:client_matching_match_cast_vote_surrender, BezgelorWorld.Handler.MatchingHandler.CastVoteDisband},
+    {:client_matching_match_initiate_vote_to_surrender,
+     BezgelorWorld.Handler.MatchingHandler.InitiateVoteDisband},
+    {:client_matching_match_cast_vote_surrender,
+     BezgelorWorld.Handler.MatchingHandler.CastVoteDisband},
     # Duels (not in NexusForever; BezgelorWorld.Zone.Duels)
     {:client_duel_initate, DuelHandler.Initiate},
     {:client_duel_accept, DuelHandler.Accept},
@@ -330,14 +347,17 @@ defmodule BezgelorWorld.HandlerRegistration do
   """
   @spec register_all() :: :ok
   def register_all do
-    {live, unknown} = Enum.split_with(registrations(), fn {opcode, _} -> Opcode.known?(opcode) end)
+    {live, unknown} =
+      Enum.split_with(registrations(), fn {opcode, _} -> Opcode.known?(opcode) end)
 
     :ok = PacketRegistry.register_many(live)
 
     if unknown != [] do
       Logger.warning(
         "[Handlers] #{length(unknown)} world handler registrations skipped (unknown opcode): " <>
-          Enum.map_join(unknown, ", ", fn {opcode, handler} -> "#{opcode}->#{inspect(handler)}" end)
+          Enum.map_join(unknown, ", ", fn {opcode, handler} ->
+            "#{opcode}->#{inspect(handler)}"
+          end)
       )
     end
 

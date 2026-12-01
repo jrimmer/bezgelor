@@ -430,6 +430,9 @@ def main():
         return direction_markers(o, worlds)
 
     def objective_label(o, role, n, m):
+        if '_freed' in m:
+            return ('objective %d has no marker: at the holder Creature2 %d of the quest\'s "free" objective (%s of %d): guess'
+                    % (o['ID'], m['_freed'], role, n))
         if '_direction' in m:
             return ('objective %d has no marker: QuestDirection %d entry %d, WorldLocation2 %d (%s of %d)'
                     % (o['ID'], m['_direction'][0], m['_direction'][1], m['ID'], role, n))
@@ -476,6 +479,17 @@ def main():
             'provenance': 'guess' if label.endswith(': guess') else 'derived',
         })
         return True
+
+    # A hostile kill target whose objective marker lies in another world (an instance) stands, by the
+    # rule below, beside the quest giver: in a town square that puts a hostile next to the NPC the player
+    # must return to (Captain Thokov, quest 3770 "Finish Him!", beside Deadeye Brightland in Tremor Ridge:
+    # the owner was attacked on arriving by the Camp Icefury exit, 2026-11-30). These stand apart instead:
+    # creature -> (position, reason).
+    KILL_APART = {
+        13147: ((3847.5, -1013.9, -4605.2),
+                'Captain Thokov at the Deadstar attack site north of Tremor Ridge (a Deceased Deadstar lies there), '
+                '40 m from the quest giver'),
+    }
 
     def ring(center, radius, j, n):
         if n <= 1:
@@ -633,6 +647,9 @@ def main():
                             place_on(world, cid, mk, j, n, qid, role,
                                      lambda m, o=o, role=role, n=n: objective_label(o, role, n, m),
                                      respawn, repeat='_direction' in mk[0])
+                        elif cid in KILL_APART:
+                            place_on(world, cid, [point_marker(KILL_APART[cid][0], 4.0)], j, n, qid, role,
+                                     'objective %d has no marker in this world: %s: guess' % (o['ID'], KILL_APART[cid][1]), respawn)
                         else:
                             point = (giver_pos[0] + 6.0, giver_pos[1], giver_pos[2]) if n == 1 else (giver_pos[0], giver_pos[1], giver_pos[2])
                             place_on(world, cid, [point_marker(point, 20.0)], j, n, qid, role,
@@ -756,6 +773,23 @@ def main():
             seen += 1
         return area == zone_id
 
+    def freed_from_markers(q, o):
+        """Where a kill target with no marker stands when the quest first has the player free it: the
+        spot of the unit the earlier "free X from Y" objective (type 12, `data` the holder Y) names, as
+        a point marker. Report 167: Maintaining One's Honor 3166 has the player open Mercenary Prison
+        Cage 9885 and then slay Firewalker Jarrok 9799, who has no spawn and no marker of his own."""
+        out_markers = []
+        for o2 in quest_objectives(q):
+            if o2['ID'] == o['ID'] or o2.get('type') != 12 or o2.get('data') not in creatures:
+                continue
+            for world in sorted(spawn_worlds):
+                for pos in live_in_world[world].get(o2['data'], [])[:1]:
+                    w = point_marker(tuple(pos))
+                    w['worldId'] = world
+                    w['_freed'] = o2['data']
+                    out_markers.append(w)
+        return out_markers[:1]
+
     def place_missing_creatures():
         before = len(out)
         # The audit names a quest when *none* of the creature it needs has a spawn, not when one
@@ -819,6 +853,8 @@ def main():
                 if not ids:
                     continue
                 mk = target_markers(o, role, ids, spawn_worlds)
+                if not mk and role == 'kill':
+                    mk = freed_from_markers(q, o)
                 if not mk:
                     for cid in ids:
                         mark_unplaced(cid, role, qid, 'objective %d has no map marker in a world the server spawns' % o['ID'])
@@ -918,13 +954,42 @@ def main():
     # at the first one. A quest handed in over the communicator (Quest2 flags 0x0008) needs
     # no one there.
     VIEW_RANGE = 200.0
+    escort_quests = {r['quest_id'] for r in json.load(open(DATA + 'escort_routes.json'))['escort_routes']}
 
-    def receiver_in_view(rec, loc):
+    # How close a receiver shown only for its quest's hand-in stands to the receiver location
+    # (report 45, 94, 104, 111: "Waking Elderoot" 6302 is handed in at the espernetic interface, and
+    # Elderoot himself stands 33 m off; the Mini Holo that appears at the location had no spawn).
+    GATED_RANGE = 10.0
+
+    # How close the nearest receiver of a quest must stand to the receiver location for the hand-in to
+    # be where the marker says (report 158: Blood for Blood 3170 is handed in to Kezzia at the map's "1",
+    # and she stands 110 m off, in the village: "Kezzia gone"). Further than this, the receiver the
+    # location is for gets a second spawn at the marker (designed; the client's own pointer to the
+    # hand-in), as for a receiver out of view.
+    MARKER_RANGE = 50.0
+
+    def receiver_in_view(rec, loc, within=VIEW_RANGE):
         world = loc['worldId']
         at = (loc['position0'], loc['position1'], loc['position2'])
         spots = [tuple(p) for cid in rec for p in live_in_world[world].get(cid, [])]
         spots += [tuple(e['position']) for e in out if e['world_id'] == world and e['creature_id'] in rec]
-        return any(math.dist(p, at) <= VIEW_RANGE for p in spots)
+        return any(math.dist(p, at) <= within for p in spots)
+
+    def gate_names_quest(cid, qid, depth=3):
+        """Does Creature2 `cid`'s visibility prerequisite name quest `qid` (a Quest condition, type 6, or
+        an objective state, type 43, directly or through the prerequisites it combines, type 11)?"""
+        def walk(pid, d):
+            p = prerequisites.get(pid or 0)
+            if not p or d < 0:
+                return False
+            for i in range(5):
+                t, o = p.get('prerequisiteTypeId%d' % i), p.get('objectId%d' % i)
+                if t in (6, 43) and o == qid:
+                    return True
+                if t == 11 and walk(o, d - 1):
+                    return True
+            return False
+        return walk(creatures[cid].get('prerequisiteIdVisibility'), depth)
 
     def in_scope_with_designed(qid, q):
         # The sweep's scope, counting the givers' and receivers' designed spawns too (a quest
@@ -943,15 +1008,54 @@ def main():
                 continue
             qrec = [c for c in receivers.get(qid, []) if c in creatures and c not in TRAINING_ROOM]
             locs = receiver_locations(q)
-            if not qrec or not locs or any(receiver_in_view(qrec, w) for w in locs):
+            if not qrec or not locs:
+                continue
+            # An escort's receiver is the escorted unit, which walks to the hand-in itself: a second,
+            # standing copy at the marker would show two of him (Deciphering the Unknown 6878's Calidor,
+            # 112 m from the route, escort_test), so an escort quest keeps the 200 m view test.
+            reach = VIEW_RANGE if qid in escort_quests else MARKER_RANGE
+            if any(receiver_in_view(qrec, w, reach) for w in locs):
+                # Near the marker is not at the hand-in: a receiver the client shows only for this hand-in
+                # (its visibility prerequisite names the quest) stands at the receiver location,
+                # and the quest's other receiver standing some way off does not stand in for it.
+                gated = [c for c in qrec if gate_names_quest(c, qid)]
+                w = locs[0]
+                if not gated or any(receiver_in_view(gated, w, GATED_RANGE) for w in locs):
+                    continue
+                place_on(w['worldId'], min(gated), [w], 0, 1, qid, 'receiver',
+                         'quest %d receiver location (WorldLocation2 %d): the copy shown for this hand-in '
+                         '(visibility prerequisite %d names the quest) has none within %d m of it'
+                         % (qid, w['ID'], creatures[min(gated)].get('prerequisiteIdVisibility', 0), GATED_RANGE), 0)
                 continue
             w = locs[0]
             place_on(w['worldId'], receiver_for(qid, qrec), [w], 0, 1, qid, 'receiver',
                      'quest %d receiver location (WorldLocation2 %d): no receiver of the quest within %d m of it'
-                     % (qid, w['ID'], VIEW_RANGE), 0)
+                     % (qid, w['ID'], MARKER_RANGE), 0)
         return len(out) - before
 
     place_far_receivers()
+
+    # A receiver the captures put high above the ground, where the player's client shows no floor
+    # (Spatial Anomaly 5684: Researcher Zum stands 75 m above the terrain, 'No platform, no one to turn
+    # the quest into', owner's retest 2026-11-30): a second copy on the ground beside the ground place
+    # the step completes at (designed; quest -> (WorldLocation2 of that place, metres east of it)). The
+    # captured spawn stays; the hand-in works at either.
+    GROUND_RECEIVERS = {5684: (24644, 3.0)}
+
+    def place_ground_receivers():
+        for qid, (loc_id, east) in sorted(GROUND_RECEIVERS.items()):
+            w = wl.get(loc_id)
+            qrec = [c for c in receivers.get(qid, []) if c in creatures]
+            if not w or not qrec or qid not in quests:
+                continue
+            spot = point_marker((w['position0'] + east, w['position1'], w['position2']), 0.0, w['worldZoneId'])
+            spot['worldId'] = w['worldId']
+            place_on(w['worldId'], receiver_for(qid, qrec), [spot], 0, 1, qid, 'receiver',
+                     'quest %d receiver on the ground (WorldLocation2 %d, %d m east): the receiver location '
+                     'stands %d m above the terrain, where the client shows no floor: guess'
+                     % (qid, loc_id, east, 75), 0)
+
+    place_ground_receivers()
 
     # Soldier holdouts whose beacon (the unit the player presses F on to start the
     # event) the captures lack: the beacon stands at the mission's location

@@ -70,7 +70,7 @@ class Ctx:
         base = {b['ID']: b for b in g.jload('Spell4Base.json')['spell4base']}
         self.spell_name = lambda i: (lambda s: self.ours.text(base[s['base_spell_id']]['localizedTextIdName'])
                                      if s and s['base_spell_id'] in base else None)(sp.get(i))
-        self.vendors = {v['creature_id']: v for v in g.jload('vendor_inventories.json')['vendor_inventories']}
+        self.vendors = {v['creature_id']: v for v in g.jload('vendor_stock.json')['vendor_stock']}
         self.npc_vendors = {v['creature_id']: v for v in g.jload('npc_vendors.json')['npc_vendors']}
         self.full = {}
         for i in range(1, 5):
@@ -617,11 +617,11 @@ def build(ctx):
         'of those, with a fact': sum(1 for r in cre if r['creature_id'] in boss_ids and (r['level'] != 'no source' or r['abilities'] != 'no source')),
         'built-instance creatures in scope': len(inst_rows),
         'built-instance creatures with a fact': sum(1 for r in inst_rows if r['level'] != 'no source' or r['abilities'] != 'no source'),
-        'vendors in scope, or merchants standing in the world we spawn (vendor_inventories.json)': len(scope_vendors),
+        'vendors in scope, or merchants standing in the world we spawn (vendor_stock.json)': len(scope_vendors),
         'vendors with retail stock': sum(1 for r in scope_vendors if r['status'] != 'no source'),
         'vendors whose stock is exactly the retail list': sum(1 for r in scope_vendors if r.get('exact')),
-        'vendors in vendor_inventories.json: reference / guess': '%d / %d' % (sum(1 for v in ctx.vendors.values() if v.get('provenance') == 'reference'), sum(1 for v in ctx.vendors.values() if v.get('provenance') == 'guess')),
-        'all vendors in vendor_inventories.json': len(ctx.vendors),
+        'vendors in vendor_stock.json: reference / guess': '%d / %d' % (sum(1 for v in ctx.vendors.values() if v.get('provenance') == 'reference'), sum(1 for v in ctx.vendors.values() if v.get('provenance') == 'guess')),
+        'all vendors in vendor_stock.json': len(ctx.vendors),
         'items our data touches in scope': len(touched),
         'of those, items with a retail fact': len(touched & covered_items),
         'items with a retail fact (any)': len(covered_items),
@@ -815,7 +815,7 @@ def md(data):
                       ', '.join(x for x in r['retail_sample'] if x)) for r in sel[:30]]), '']
         if len(sel) > 30:
             L += ['... %d more in the JSON.' % (len(sel) - 30), '']
-    L += ['A vendor with an archived page gets exactly that list (`vendor_inventories.json`, provenance `reference`, built by `tools/vendor_inventory_generator.py` from `jabbithole_vendors.json`). '
+    L += ['A vendor with an archived page gets exactly that list (`vendor_stock.json`, provenance `reference`, built by `tools/vendor_inventory_generator.py` from `jabbithole_vendors.json`). '
           'Every other vendor keeps the list generated from its type, provenance `guess`, filtered of the client rows retail never sold and the rows it cannot price; the server offers that filtered list '
           '([#213](https://github.com/jrimmer/bezgelor/issues/213)). '
           '"confirmed" here measures the generator\'s output against the page it was built from, so a vendor with a page is expected to read confirmed; the open question is the vendors with no page and the era of the pages (2014-2017).', '',

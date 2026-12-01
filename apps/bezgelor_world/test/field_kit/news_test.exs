@@ -6,6 +6,7 @@ defmodule BezgelorWorld.FieldKit.NewsTest do
   """
   use BezgelorDb.DataCase, async: false
   @moduletag no_client_data: :database
+  @needs_client_data not BezgelorData.DataDir.available?() && "needs the extracted client data"
 
   alias BezgelorDb.Authorization.Sync
   alias BezgelorDb.{BugReports, Notices, Repo}
@@ -147,8 +148,10 @@ defmodule BezgelorWorld.FieldKit.NewsTest do
     assert first.field_kit_version == hd(shipped).field_kit_version
 
     lines = News.chat_lines(state.session_data)
-    assert "  #{hd(shipped).date} #{hd(shipped).title}" in lines
-    assert "    Server:" in lines
+    heading = BezgelorWorld.BugReport.ReleaseNotes.heading(hd(shipped))
+    assert "  #{hd(shipped).date} #{heading}" in lines
+    assert "    #{hd(hd(shipped).sections).label}:" in lines
+    refute "    Server:" in lines
   end
 
   test "the chat lines say what to answer and show the notes", %{
@@ -208,6 +211,7 @@ defmodule BezgelorWorld.FieldKit.NewsTest do
     r
   end
 
+  @tag skip: @needs_client_data
   test "the fix rows say what was written, what it was about and when it was filed", %{
     account: account,
     character: character,
@@ -261,6 +265,7 @@ defmodule BezgelorWorld.FieldKit.NewsTest do
     assert q.category == "Quest"
   end
 
+  @tag skip: @needs_client_data
   test "the chat lines show the same facts, and say so when nothing was written", %{
     account: account,
     character: character,

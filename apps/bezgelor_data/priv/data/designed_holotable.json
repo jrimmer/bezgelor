@@ -1,0 +1,12 @@
+{
+  "_comment": "Holotable's chosen values (docs/design/holotable.md, docs/design/designed-values.md). entity_types follows tools/designed_spawns/generate.py: a Creature2 CreationTypeEnum becomes the unit type the retail captures used, else a non-player unit (0).",
+  "level_radius_m": 100,
+  "level_vertical_weight": 2,
+  "height_radius_m": 30,
+  "height_check_m": 10,
+  "match_radius_m": 10,
+  "roles": ["boss", "miniboss", "trash", "enemy", "add", "attacker", "helper", "npc", "object", "interactable", "hazard"],
+  "entity_types": {"captured": {"20": 32, "18": 19}, "unit": [0, 8, 10, 13, 32]},
+  "limits": {"changes": 1000, "file_bytes": 262144, "note": 500, "title": 200, "videos": 20},
+  "github": {"repository": "jrimmer/bezgelor", "branch": "main", "link_bytes": 7000}
+}

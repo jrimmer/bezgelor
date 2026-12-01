@@ -32,7 +32,12 @@ defmodule BezgelorWorld.Loot.Rules do
   @rules %{0 => :ffa, 1 => :round_robin, 2 => :need_before_greed, 3 => :master}
 
   @type rule :: :ffa | :round_robin | :need_before_greed | :master
-  @type settings :: %{loot_rule: 0..3, loot_rule_threshold: 0..3, loot_threshold: 1..7, leader: integer() | nil}
+  @type settings :: %{
+          loot_rule: 0..3,
+          loot_rule_threshold: 0..3,
+          loot_threshold: 1..7,
+          leader: integer() | nil
+        }
 
   @doc "GroupLib.LootRule id -> rule."
   def rule_name(id), do: Map.get(@rules, id, :ffa)
@@ -48,7 +53,7 @@ defmodule BezgelorWorld.Loot.Rules do
   def rule_for(quality, settings) do
     if quality >= Map.get(settings, :loot_threshold, 3),
       do: rule_name(Map.get(settings, :loot_rule_threshold, 2)),
-      else: rule_name(Map.get(settings, :loot_rule, 2))
+      else: rule_name(Map.get(settings, :loot_rule, 0))
   end
 
   @doc """
@@ -108,8 +113,12 @@ defmodule BezgelorWorld.Loot.Rules do
           {:ok, map(), atom()} | {:error, atom()}
   def choose(%{state: :rolling} = entry, guid, action, need_allowed?, rand) do
     cond do
-      not MapSet.member?(entry.rollers, guid) -> {:error, :not_a_roller}
-      Map.has_key?(entry.rolls, guid) -> {:error, :already_rolled}
+      not MapSet.member?(entry.rollers, guid) ->
+        {:error, :not_a_roller}
+
+      Map.has_key?(entry.rolls, guid) ->
+        {:error, :already_rolled}
+
       true ->
         action = if action == :need and not need_allowed?, do: :greed, else: action
         value = if action == :pass, do: 0, else: 1 + min(trunc(rand.() * 100), 99)
@@ -121,7 +130,9 @@ defmodule BezgelorWorld.Loot.Rules do
 
   @doc "Has every roller chosen?"
   @spec rolls_complete?(map()) :: boolean()
-  def rolls_complete?(%{state: :rolling} = e), do: Enum.all?(e.rollers, &Map.has_key?(e.rolls, &1))
+  def rolls_complete?(%{state: :rolling} = e),
+    do: Enum.all?(e.rollers, &Map.has_key?(e.rolls, &1))
+
   def rolls_complete?(_entry), do: false
 
   @doc "A roller left: their roll is a pass."
@@ -139,7 +150,8 @@ defmodule BezgelorWorld.Loot.Rules do
   `{winner_guid | nil, [{guid, action, value}]}` - need beats greed, then the
   higher value; ties by a draw. `nil` when everyone passed.
   """
-  @spec decide(map(), (-> float())) :: {non_neg_integer() | nil, [{non_neg_integer(), atom(), non_neg_integer()}]}
+  @spec decide(map(), (-> float())) ::
+          {non_neg_integer() | nil, [{non_neg_integer(), atom(), non_neg_integer()}]}
   def decide(%{rollers: rollers, rolls: rolls}, rand) do
     all =
       for guid <- Enum.sort(rollers) do

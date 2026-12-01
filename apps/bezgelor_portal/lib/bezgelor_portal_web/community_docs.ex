@@ -153,11 +153,21 @@ defmodule BezgelorPortalWeb.CommunityDocs do
           p.nav,
           do: {p.nav, "/community/docs/" <> p.slug}
 
-    [
-      {"Community",
-       [{"Community home", "/community"}, {"Help for players", "/help"}] ++ community_links}
-    ] ++
-      pages
+    groups =
+      [
+        {"Community",
+         [{"Community home", "/community"}, {"Help for players", "/help"}] ++ community_links}
+      ] ++
+        pages
+
+    # The release notes are a page of their own (not a document), listed under the roadmap.
+    for {title, links} <- groups do
+      {title,
+       Enum.flat_map(links, fn
+         {_, "/community/docs/roadmap"} = link -> [link, {"Release notes", "/community/release-notes"}]
+         link -> [link]
+       end)}
+    end
   end
 
   @doc "The test reports (without HTML)."

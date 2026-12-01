@@ -2,27 +2,56 @@
 
 # Release notes
 
-What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. A release's
-server changes and its Field Kit changes are listed separately. The Field Kit's News tab and the
-`/c news` command in the game show the latest of these.
+What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
+Kit's News tab and the `/c news` command in the game show the latest of these.
+
+## 2026-11-30: 1.1.0: Holotable, ways out that work, runes, salvage and shops
+
+### ✨ New Features
+
+- Holotable, a signed-in website page with maps of the game's instances, where you can move, add and remove creatures and propose your change on GitHub. (Suggested by players)
+
+### ⬆️ Improvements
+
+- You can buy rune slots up to the game's own limit. After placing a rune or buying a slot, close and reopen the Runecrafting window to see it.
+- Settlers can light fire pits and their resource nodes stand on the ground, though some cannot be collected yet. Discoveries give loot, and Explorers path experience.
+- Vendors now sell from the shop lists seen in the retail game.
+
+### 🔧 Fixes
+
+- Leaving the Northern Wilds: the ship controls at Camp Icefury now stand on the ground and take you on to Algoroc. The camp's fence door still does not open. (Reported by players)
+- Teleports that did nothing now move you: the Levian Bay pad, the Portal to Celestion, the Exo-Lab doors, the Falkrin whirlwind, and travel steps in Lost in the Fog and The Last Resistance. (Reported by players)
+- Quests that got stuck now work: Waking Elderoot can be handed in, The Serum is the Life can be accepted, and Spatial Anomaly can be finished. (Reported by players)
+- Characters you need for a quest now stand where your map points, so you can find them and turn the quest in. (Reported by players)
+- Quests that ask you to salvage an item (break it down for parts) now give the parts they ask for, and the game tells you when your bags are too full. (Reported by players)
+- In The Last Resistance your kills count, enemies stay within reach, a Warbot destroyed too early is replaced, and the ship controls can be used. (Reported by players)
+- Challenges (optional timed goals) now count the objects you use, show your progress as you play, and show the points you earned. (Reported by players)
+- The Salvage button works, the free Protostar's Rucksack every new character gets now opens, and a vendor's Sell Junk button sells your junk. (Reported by players)
+- The Smart Shopper title now costs 1 OmniBit and can be bought, so Learning to Shop can be finished. (Reported by players)
+- Runes (upgrades you slot into gear): adding a rune slot no longer crashes the game, built-in slots list their runes, and you no longer need an engraving station. (Reported by players)
+- Your key settings are saved, health updates as soon as you change gear, level ups show their effect, cancelled spells stop for onlookers, and Gamma Rays hits once per beam. (Reported by players)
+- Sign-in details are handled more carefully, password length limits apply everywhere, and bug reports keep fewer private details.
 
 ## 2026-11-29: Solitude of Secrets circuits and the Dominion docking bay
 
-### Server
+### ⬆️ Improvements
 
-- In the Solitude of Secrets, the Eldan circuits of Servicing Circuitry are no longer drawn as loose pieces you walk through.
-- The screens of the Dominion arkship docking bay now show pictures instead of staying blank.
 - The Windows launcher now downloads from bezgelor.com, so you no longer have to go to GitHub for it.
 - The Linux launcher command is now called bezgelor-launcher, and its menu entry Bezgelor. Running the installer again replaces an earlier bezgelor-wildstar install with it.
 - In the Exile arkship docking bay, reading the Northern Wilds or Everstar Grove description now shows a short description of that destination in your chat window.
 - The account dashboard now starts with how to play: what you need, where to download the launcher, and how to sign in to the game.
-- In Deradune, the lit teleporter to the Combat Training Room for Support Training: Tanking now replaces the pad that stands there instead of being drawn beside it.
 - A new account must verify its email address, with the link in the email sent at sign-up, before it can sign in on the website or in the game. The sign-in page can send that email again. Accounts made before this change are not affected.
+
+### 🔧 Fixes
+
+- In the Solitude of Secrets, the Eldan circuits of Servicing Circuitry are no longer drawn as loose pieces you walk through.
+- The screens of the Dominion arkship docking bay now show pictures instead of staying blank.
+- In Deradune, the lit teleporter to the Combat Training Room for Support Training: Tanking now replaces the pad that stands there instead of being drawn beside it.
 - In the Everstar Grove arrival cutscene, your ship no longer lands on top of a ship already standing there.
 
 ## 2026-11-28: Character slots on a Signature account
 
-### Server
+### 🔧 Fixes
 
 - A Signature account now has all 14 character slots at character select, so the offer to unlock more slots no longer appears, also on an account that was given an extra character slot.
 - A Signature account can now create its thirteenth and fourteenth characters. An account that has used all its slots is told that the account is full.
@@ -38,23 +67,26 @@ server changes and its Field Kit changes are listed separately. The Field Kit's 
 
 ## 2026-11-11: AMPs that change your other abilities
 
-### Server
+### ✨ New Features
 
 - The Cooldown Reduction AMPs now shorten the cooldown of the abilities you cast, five percent per rank.
 - The AMPs that lower Focus costs now take their share off what your abilities cost in Focus, two percent per rank.
 - The AMPs that raise the healing you give or receive now change what your heals restore.
+
+### 🔧 Fixes
+
 - In Evil from the Ether, the "don't get hit" bonus is lost when Katja Zarkhov's exploding portals burst on a player once the bridge has begun, not only when a player dies.
 
 ## 2026-11-10: Boss fights in Stormtalon's Lair and the Ruins of Kel Voreth
 
-### Server
+### 🔧 Fixes
 
 - A boss's area attacks no longer hit the creatures on its own side, such as Blade-Wind's Electrostatic Pulse striking his Static Wisps and the Thundercall Sentinels in Stormtalon's Lair.
 - Slavemaster Drokk in the Ruins of Kel Voreth now marks a player when he reorients below 40% health, and his chasers go after that player, as the fight intends.
 
 ## 2026-11-05: Quest kills and casts count for more creatures
 
-### Server
+### 🔧 Fixes
 
 - A cast of Migisi's stinkbombs on a Redmoon Marauder now counts toward "Use Migisi's stinkbombs on Redmoon Marauders" in Redmoon's Reekage, so the quest can be finished.
 - The same holds for the other spell objective that names its targets by faction, so its casts on those creatures count too.
@@ -62,30 +94,36 @@ server changes and its Field Kit changes are listed separately. The Field Kit's 
 
 ## 2026-11-04: Dungeon runs from the group finder end properly
 
-### Server
+### 🔧 Fixes
 
 - A group that enters the Ruins of Kel Voreth or Stormtalon's Lair through the group finder is now told when the run is over and can use the Leave button, as in the expeditions.
 - The Ruins of Kel Voreth awards its 40-minute bonus when Forgemaster Trogun falls last, so a quick full clear now earns the silver medal instead of bronze.
 
 ## 2026-10-31: Abilities follow the augments your character has taken
 
-### Server
+### 🔧 Fixes
 
 - An ability that an augment grants, such as Tremor for a Warrior, is added to your ability list as soon as you take that augment, and taken off it as soon as you remove the augment, without logging in again.
 - The Exile quest "Boss Xagg's Due" in Galeras can now be finished: the Dust Stalker's access panel takes your character into Boss Xagg's ship, and the exit control panel takes it back out.
 
 ## 2026-10-27: Chambers below the terrain count for their quest steps
 
-### Server
+### 🔧 Fixes
 
 - A quest step that sends your character into a chamber beneath the terrain, such as the Augmentation Chamber of "Making Contact", now counts when your character walks in, so the quest can go on.
 
 ## 2026-10-26: Chat commands stand out on the website
 
-### Server
+### ✨ New Features
+
+- The community section of the website has a new Engineering notes page with short, dated results from the project's engineering and testing work.
+
+### ⬆️ Improvements
 
 - On the website, commands you type in the game's chat, such as /c bug or /fk, now show with a chat icon and a dotted underline, so they are not mistaken for web addresses.
-- The community section of the website has a new Engineering notes page with short, dated results from the project's engineering and testing work.
+
+### 🔧 Fixes
+
 - The tester commands /c quest prep and /c quest setup with prep now complete only earlier quests your character's race, class and faction could have done, so a Cassian is no longer given a quest only Mechari can take.
 - A cone attack, such as a Stalker's Shred, now hits an enemy that stands against your character, as it hits one a step away.
 - Clicking the transport portals of the Fragment Zero and Steady Traveler expeditions now takes your character through, so their quests can be completed.
@@ -93,42 +131,63 @@ server changes and its Field Kit changes are listed separately. The Field Kit's 
 
 ## 2026-10-25: Store offers, a new server name, and the Linux client
 
-### Server
+### ✨ New Features
 
 - On the testing server the store has a Play to Win section of novelty offers at nominal prices, and testers can give themselves coins with /c store coins.
+- The WildStar client runs on Linux through Proton. An installer script sets it up and a doctor command checks the setup. Linux is in testing: it has been tested on Arch Linux with Intel graphics.
+- The community section has a Testing status page: what has and has not been tested for release 1.0, the state of each platform, and how to help test.
+- The game now tells you why a quest cannot be accepted or handed in, and what is still left to do.
+
+### ⬆️ Improvements
+
 - The Field Kit download page shows the add-on's checksum, and the server limits floods of requests and error reports from the add-on.
 - The testing server is now called Arboria in the server list.
-- The WildStar client runs on Linux through Proton. An installer script sets it up and a doctor command checks the setup. Linux is in testing: it has been tested on Arch Linux with Intel graphics.
-- The in-game store lists its offers again, including the Featured Items page: they were sent in one message too big for the game client, so every category showed empty.
 - The download page has install steps for Windows, Linux, Steam Deck and Mac, each labelled Supported, In testing or Untested.
 - The Steam Deck and Mac guides open with numbered setup steps, followed by troubleshooting and a checklist for test reports.
 - A bag can be swapped for one with fewer slots in its bag slot as long as the items in the bags still fit in the remaining slots.
+
+### 🔧 Fixes
+
+- The in-game store lists its offers again, including the Featured Items page: they were sent in one message too big for the game client, so every category showed empty.
 - In the Combat Training Room the Holo-Assailant dummies can be hit and taunted by players of both factions, so the Support Training tanking objectives can be finished from either side.
-- The community section has a Testing status page: what has and has not been tested for release 1.0, the state of each platform, and how to help test.
 - After the confrontation in The Face of Justice, Pyrius Octavian stays in view of Dominion players, so they can fight him and finish the quest.
-- The game now tells you why a quest cannot be accepted or handed in, and what is still left to do.
 
 ## 2026-10-24: Three quests you could not finish
 
-### Server
+### ⬆️ Improvements
+
+- In By Leaps and Bounds, Shoveljaw Boulderbacks and Crushers drop Pure Loftite Fragments too, as well as the loftite crystals you jump through.
+- Field Kit 1.1.12: The News tab shows only the release notes. The fixes you helped with are checked in My reports, under Report a bug.
+
+### 🔧 Fixes
 
 - They're Back! is ready to hand in as soon as you take it, and Finish Him! follows. If you already have it, it finishes with your next quest step.
 - In The New Plague, curing the last prisoner completes the quest, and Taking Ehlsa Alive follows.
 - In Learning to Shop, taking the Smart Shopper title from your account inventory to your character completes the quest.
 - In the Tradeskill Hub's first gathering missions, equipping your new pickaxe, chainsaw or relic blaster now completes the Equip step, even if you equipped it before taking the mission, so the mission can be handed in.
 - A quest you took with full bags and never got its quest item for, such as the grenades of Fiery Vengeance or the railgun of Up, Up, and Away, now gives you that item as soon as you make room in your bags or move to another zone.
-- In By Leaps and Bounds, Shoveljaw Boulderbacks and Crushers drop Pure Loftite Fragments too, as well as the loftite crystals you jump through.
 - Health comes back out of combat again near creatures that cannot reach you: a creature that is stuck and cannot reach you lets go after 10 seconds and goes home. One that is chasing you keeps chasing.
-
-### Field Kit 1.1.12
-
-- Report rows show what you wrote in full, wrapped at word breaks, instead of cut into lines of the wrong length.
-- The News tab shows only the release notes. The fixes you helped with are checked in My reports, under Report a bug.
-- News release notes and the report rows no longer fail with a Config.lua error when they draw.
+- Field Kit 1.1.12: Report rows show what you wrote in full, wrapped at word breaks, instead of cut into lines of the wrong length.
+- Field Kit 1.1.12: News release notes and the report rows no longer fail with a Config.lua error when they draw.
 
 ## 2026-10-23: Field Kit connects, release notes on the News tab
 
-### Server
+### ✨ New Features
+
+- /c news shows the release notes and the fixes you helped with, for everyone.
+- On the testing server every player has the tester tools for their own character: quest setup, teleport to a quest, level, revive and killing the creature they target.
+- Field Kit 1.1.9: The Field Kit connects to the server in the game.
+- Field Kit 1.1.9: Settings has a Welcome window choice: always, only when a daily reward is waiting, or never.
+
+### ⬆️ Improvements
+
+- The realm list and /c help say which server you are on, for example Bezgelor - Testing, and mail about your bug report names the server you reported it on.
+- Field Kit 1.1.9: Release notes are cards: the date and title, then what the server changed and what the Field Kit changed, each as a list. A card grows to fit its words.
+- Field Kit 1.1.9: The News tab opens first, with the release notes above the fixes you helped with.
+- Field Kit 1.1.9: A request shows a loading line while it waits. A long wait for the game's send budget says how long.
+- Field Kit 1.1.9: Report rows say what you wrote, the target or category, the date filed, and the report number in the tooltip.
+
+### 🔧 Fixes
 
 - Walk-in portal pads go off when you reach their centre, not when you touch their edge.
 - A ban disconnects a banned player from every instance they are on.
@@ -137,53 +196,47 @@ server changes and its Field Kit changes are listed separately. The Field Kit's 
 - An emote aimed at a unit credits the quest objectives that name that unit.
 - Accepting a quest is refused, with a reason, when the items it would give you do not fit in your bags.
 - Quest items leave you when you abandon the quest, and starter items drop only for a character who can take that quest.
-- /c news shows the release notes and the fixes you helped with, for everyone.
 - In The Face of Justice, Pyrius Octavian turns on you once you confront him, so you can bring him to justice.
 - In Blinding Light, leaving the Recombination Chamber completes its step.
-- The realm list and /c help say which server you are on, for example Bezgelor - Testing, and mail about your bug report names the server you reported it on.
-- On the testing server every player has the tester tools for their own character: quest setup, teleport to a quest, level, revive and killing the creature they target.
-
-### Field Kit 1.1.9
-
-- Release notes are cards: the date and title, then what the server changed and what the Field Kit changed, each as a list. A card grows to fit its words.
-- The News tab opens first, with the release notes above the fixes you helped with.
-- The Field Kit connects to the server in the game.
-- The Welcome window choices are one group, and the one you pick is kept.
-- Settings has a Welcome window choice: always, only when a daily reward is waiting, or never.
-- A request shows a loading line while it waits. A long wait for the game's send budget says how long.
-- Report rows say what you wrote, the target or category, the date filed, and the report number in the tooltip.
+- Field Kit 1.1.9: The Welcome window choices are one group, and the one you pick is kept.
 
 ## 2026-10-22: Escorts and tours, combat fixes, and the Field Kit
 
-### Server
+### ✨ New Features
+
+- /c why quest explains a quest step by step, with its units and where they are; /c known lists the known issues.
+- Field Kit 1.0.1: The Field Kit, our add-on for testing and bug reports, is on the download page with its guides.
+- Field Kit 1.0.1: Why, known issues and fixes to check appear in the add-on and in the quest tracker.
+- Field Kit 1.0.1: Right-click a quest on the Quests page for the tracker's menu entries.
+
+### ⬆️ Improvements
+
+- A targeted hit misses when terrain covers the line to its target as the hit lands.
+- Field Kit 1.0.1: One status line at the top, every tab explained, and the Tester tab waits until the server answers.
+
+### 🔧 Fixes
 
 - A creature attacks only a player whose game shows it and whom it can see, so nothing strikes you from beyond the view.
-- A targeted hit misses when terrain covers the line to its target as the hit lands.
 - A hit lands when the caster's swing connects.
 - Escort and tour objectives work: an escort walks its route, and boarding a quest vehicle counts for the objective its route belongs to.
 - Area spells take their target limit from the game data, so Mending Probes heal yourself and up to four allies.
 - Friendly To All creatures that no quest asks you to kill stay at peace.
 - Heals over time heal friendly creatures, and a square area reaches the units on its corner lines.
-- /c why quest explains a quest step by step, with its units and where they are; /c known lists the known issues.
-
-### Field Kit 1.0.1
-
-- The Field Kit, our add-on for testing and bug reports, is on the download page with its guides.
-- The Field Kit joins its channel to the server even when the game's windows load late, and reports its own errors to the server as bug reports.
-- Why, known issues and fixes to check appear in the add-on and in the quest tracker.
-- Right-click a quest on the Quests page for the tracker's menu entries.
-- Tooltips appear at the cursor, not over the chat window.
-- One status line at the top, every tab explained, and the Tester tab waits until the server answers.
+- Field Kit 1.0.1: The Field Kit joins its channel to the server even when the game's windows load late, and reports its own errors to the server as bug reports.
+- Field Kit 1.0.1: Tooltips appear at the cursor, not over the chat window.
 
 ## 2026-10-21: Portals, death, loot and spells
 
-### Server
+### ⬆️ Improvements
+
+- A dead player lies as a corpse where they fell, and a player who arrives later sees the corpse lying down.
+- Loot, credits, experience and quest progress reach you first and are saved behind, so a slow disk no longer delays your loot.
+
+### 🔧 Fixes
 
 - Walk into the training teleporters and other portals the game shows no click for; they take you in.
 - A quest vehicle with a route flies it as a taxi flight, and no longer waits at the landing.
-- A dead player lies as a corpse where they fell, and a player who arrives later sees the corpse lying down.
 - A quest turn-in that your bags cannot hold is refused, and the reward is not mailed to you.
-- Loot, credits, experience and quest progress reach you first and are saved behind, so a slow disk no longer delays your loot.
 - A missile hits when it arrives, and a ground-targeted spell goes off where you placed it.
 - A cast-time spell pressed while you are still moving goes off instead of being cancelled.
 - Creatures whose spells deal no damage strike with a weapon attack, so they hit back.

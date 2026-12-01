@@ -98,8 +98,11 @@ defmodule BezgelorWorld.Account.Items do
   def initial_packets(account_id) do
     pending = Db.pending(account_id)
 
-    [%ServerAccountItems{items: Enum.map(Db.list(account_id), &wire_item/1)}] ++
-      if(pending == [], do: [], else: [%ServerPendingAccountItemsAdd{items: Enum.map(pending, &wire_pending/1)}])
+    [list_packet(account_id)] ++
+      if(pending == [],
+        do: [],
+        else: [%ServerPendingAccountItemsAdd{items: Enum.map(pending, &wire_pending/1)}]
+      )
   end
 
   @doc "Add an item to the account inventory (GM, admin, purchases). Pushes ServerAccountItemAdd."
@@ -108,17 +111,25 @@ defmodule BezgelorWorld.Account.Items do
     with {:ok, _entry} <- Store.get_account_item(account_item_id) |> known(),
          {:ok, row} <- Db.add(account_id, account_item_id, opts) do
       Logger.info("[AccountItem] account item #{account_item_id} granted", account_id: account_id)
-      :telemetry.execute([:bezgelor, :account, :item_granted], %{count: 1}, %{account_item_id: account_item_id})
+
+      :telemetry.execute([:bezgelor, :account, :item_granted], %{count: 1}, %{
+        account_item_id: account_item_id
+      })
+
       {:ok, [%ServerAccountItemAdd{item: wire_item(row)}]}
     end
   end
 
   @doc "Add a pending item (a gift or purchase waiting to be claimed). Pushes ServerPendingAccountItemAdd."
-  @spec grant_pending(integer(), integer(), keyword()) :: {:ok, [struct()]} | {:error, :unknown_item}
+  @spec grant_pending(integer(), integer(), keyword()) ::
+          {:ok, [struct()]} | {:error, :unknown_item}
   def grant_pending(account_id, account_item_id, opts \\ []) do
     with {:ok, _entry} <- Store.get_account_item(account_item_id) |> known(),
          {:ok, row} <- Db.add_pending(account_id, account_item_id, opts) do
-      Logger.info("[AccountItem] pending account item #{account_item_id} granted", account_id: account_id)
+      Logger.info("[AccountItem] pending account item #{account_item_id} granted",
+        account_id: account_id
+      )
+
       {:ok, [%ServerPendingAccountItemAdd{item: wire_pending(row)}]}
     end
   end
@@ -134,8 +145,14 @@ defmodule BezgelorWorld.Account.Items do
          {:ok, plan} <- plan(ctx, entry),
          %{} <- Db.take(ctx.account_id, row.id) do
       grants = apply_plan(ctx, entry, plan)
-      Logger.info("[AccountItem] account item #{row.account_item_id} taken", character_id: ctx[:character_id])
-      :telemetry.execute([:bezgelor, :account, :item_taken], %{count: 1}, %{account_item_id: row.account_item_id})
+
+      Logger.info("[AccountItem] account item #{row.account_item_id} taken",
+        character_id: ctx[:character_id]
+      )
+
+      :telemetry.execute([:bezgelor, :account, :item_taken], %{count: 1}, %{
+        account_item_id: row.account_item_id
+      })
 
       {[%ServerAccountItemRemove{id: row.id}] ++ grants.packets ++ [result(@op_take_item, @ok)],
        if(grants.items_changed?, do: [:items_changed, {:redeemed, entry.item2Id}], else: [])}
@@ -158,7 +175,9 @@ defmodule BezgelorWorld.Account.Items do
   def claim(ctx, transaction_id) do
     case Db.claim_pending(ctx.account_id, transaction_id) do
       {:ok, row} ->
-        Logger.info("[AccountItem] pending item #{transaction_id} claimed", character_id: ctx[:character_id])
+        Logger.info("[AccountItem] pending item #{transaction_id} claimed",
+          character_id: ctx[:character_id]
+        )
 
         {[
            %ServerPendingAccountItemRemove{transaction_id: transaction_id, redeemed: true},
@@ -208,7 +227,10 @@ defmodule BezgelorWorld.Account.Items do
   defp prerequisite(ctx, %{prerequisiteId: id}) do
     cond do
       not evaluable?(id) ->
-        Logger.debug("[AccountItem] prerequisite #{id} has conditions the server can't evaluate; trusting the client")
+        Logger.debug(
+          "[AccountItem] prerequisite #{id} has conditions the server can't evaluate; trusting the client"
+        )
+
         :ok
 
       Prerequisite.met?(id, unit(ctx)) ->
@@ -250,7 +272,8 @@ defmodule BezgelorWorld.Account.Items do
   end
 
   defp abilities(%{id: _} = character) do
-    AbilityPackets.abilities(character) ++ AbilityPackets.mount_abilities(character) ++
+    AbilityPackets.abilities(character) ++
+      AbilityPackets.mount_abilities(character) ++
       AbilityPackets.pet_abilities(character)
   rescue
     _ -> []
@@ -284,7 +307,9 @@ defmodule BezgelorWorld.Account.Items do
   defp entitlement_plan(ctx, %{entitlementId: id, entitlementCount: count}) do
     case Store.get_entitlement(id) do
       {:ok, %{maxCount: max}} ->
-        if Entitlements.count(ctx, id) + count > max, do: {:error, :max_entitlement_count}, else: :ok
+        if Entitlements.count(ctx, id) + count > max,
+          do: {:error, :max_entitlement_count},
+          else: :ok
 
       :error ->
         {:error, :invalid_account_item}
@@ -327,7 +352,8 @@ defmodule BezgelorWorld.Account.Items do
 
   defp grant_currency(acc, _ctx, %{accountCurrencyEnum: 0}), do: acc
 
-  defp grant_currency(acc, ctx, %{accountCurrencyEnum: currency, accountCurrencyAmount: amount}) when amount > 0 do
+  defp grant_currency(acc, ctx, %{accountCurrencyEnum: currency, accountCurrencyAmount: amount})
+       when amount > 0 do
     case Currencies.grant(ctx.account_id, currency, amount, "account_item") do
       {:ok, _balance, packets} -> %{acc | packets: acc.packets ++ packets}
       {:error, reason} -> log_failed("currency #{currency}", reason, acc)
@@ -350,7 +376,31 @@ defmodule BezgelorWorld.Account.Items do
 
   # -- wire --------------------------------------------------------------------------
 
-  defp wire_item(row), do: %{id: row.id, account_item_id: row.account_item_id, character_id: row.character_id}
+  # The item's Identity carries the realm too: an item bound to a character is that character's
+  # (realm, id) pair on the wire, and the client reads it as one identity (a realm of 0 never
+  # matches the real character). Unbound items stay identity 0.
+  @doc false
+  def wire_item(row) do
+    %{
+      id: row.id,
+      account_item_id: row.account_item_id,
+      character_id: row.character_id,
+      realm_id: if(row.character_id, do: BezgelorCore.Realm.id(), else: 0)
+    }
+  end
+
+  @doc "The whole account inventory as one ServerAccountItems (the client replaces its list with it)."
+  @spec list_packet(integer()) :: struct()
+  def list_packet(account_id) do
+    items = Db.list(account_id)
+
+    Logger.info(
+      "[AccountItem] sending #{length(items)} account items to account #{account_id}: " <>
+        inspect(Enum.map(items, &{&1.id, &1.account_item_id, &1.character_id}))
+    )
+
+    %ServerAccountItems{items: Enum.map(items, &wire_item/1)}
+  end
 
   defp wire_pending(row),
     do: %{
@@ -360,7 +410,8 @@ defmodule BezgelorWorld.Account.Items do
       giftable: row.giftable
     }
 
-  defp result(operation, value), do: %ServerAccountOperationResult{operation: operation, result: value}
+  defp result(operation, value),
+    do: %ServerAccountOperationResult{operation: operation, result: value}
 
   defp code_value(:invalid_account_item), do: @invalid_account_item
   defp code_value(:prereq), do: @prereq

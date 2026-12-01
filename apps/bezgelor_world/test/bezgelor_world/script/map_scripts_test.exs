@@ -27,7 +27,8 @@ defmodule BezgelorWorld.Script.MapScriptsTest do
 
   test "the registry binds each map script to its world (NF ScriptFilterOwnerId)" do
     for {module, world, _quest} <- @intro_scripts ++ [{TutorialMap, 3460, nil}] do
-      assert {module, nil} in Registry.lookup(:map, world), "#{inspect(module)} not bound to #{world}"
+      assert {module, nil} in Registry.lookup(:map, world),
+             "#{inspect(module)} not bound to #{world}"
     end
   end
 
@@ -45,7 +46,14 @@ defmodule BezgelorWorld.Script.MapScriptsTest do
   test "Northern Wilds: a player who has Reporting for Duty gets no cinematic" do
     zone = start_zone(scripts: [{:map, :all, NorthernWildsMapScript, nil}])
     id = 7_000 + System.unique_integer([:positive])
-    BezgelorWorld.Quest.MemoryStore.save_quest(id, %{id: 3480, state: 3, flags: 0, objectives: [], reset: nil})
+
+    BezgelorWorld.Quest.MemoryStore.save_quest(id, %{
+      id: 3480,
+      state: 3,
+      flags: 0,
+      objectives: [],
+      reset: nil
+    })
 
     enter(zone, connection(), id: id)
     refute_packet(:server_cinematic_notify, 500)
@@ -83,5 +91,94 @@ defmodule BezgelorWorld.Script.MapScriptsTest do
     <<_::16, _::16, second::little-32, _::binary>> = await_packet(:server_cinematic_notify)
     assert second != duration
     await_packet(:server_cinematic_complete)
+  end
+
+  # Levian Bay's landed transport (production report 21, bez-tdwd): the world unit leaves the
+  # arriving player's view while the arrival cinematic lands its own copy, and comes back after.
+  @landed_ship 50_576
+  @ship_at {-3853.9, -980.6, -6029.7}
+  @near_ship {-3850.0, -980.2, -6035.0}
+
+  defp levian_bay_zone,
+    do:
+      start_zone(
+        world_id: 1387,
+        instance_id: 910_000 + System.unique_integer([:positive]),
+        scripts: [{:map, :all, LevianBayMapScript, nil}]
+      )
+
+  defp landed_ship(zone) do
+    assert [%{entity: %{guid: guid}}] = creatures_of(zone, @landed_ship, @ship_at, 5.0)
+    guid
+  end
+
+  test "Levian Bay: the landed transport leaves the arriving player's view for the cinematic and comes back when it ends" do
+    assert LevianBayMapScript.hide_during() == [@landed_ship]
+    zone = levian_bay_zone()
+    ship = landed_ship(zone)
+
+    guid =
+      enter(zone, connection(),
+        id: 7_100 + System.unique_integer([:positive]),
+        position: @near_ship
+      )
+
+    assert_receive {:connection_message, {:hide_creature, ^ship}}, 3_000
+    await_packet(:server_cinematic_notify)
+    await_packet(:server_cinematic_complete)
+    refute_received {:connection_message, {:unhide_creature, ^ship}}
+
+    # The zone-entry view reads `hidden_units/2`: a player entering the zone is not sent the ship
+    # with the rest of the creatures in range (vm1, 2026-11-30: a new Dominion character saw the
+    # landed transport already standing there, because that set left out a script's hides).
+    assert MapSet.member?(Instance.hidden_units(zone, guid), ship)
+
+    # The client reports the cinematic ended: the ship is back for this player.
+    Instance.cinematic_state(zone, guid, 3)
+    assert_receive {:connection_message, {:unhide_creature, ^ship}}, 3_000
+    refute MapSet.member?(Instance.hidden_units(zone, guid), ship)
+  end
+
+  test "Levian Bay: a player who already has Lighting the Way sees the landed transport at once" do
+    zone = levian_bay_zone()
+    ship = landed_ship(zone)
+    id = 7_200 + System.unique_integer([:positive])
+
+    BezgelorWorld.Quest.MemoryStore.save_quest(id, %{
+      id: 6780,
+      state: 3,
+      flags: 0,
+      objectives: [],
+      reset: nil
+    })
+
+    enter(zone, connection(), id: id, position: @near_ship)
+    refute_packet(:server_cinematic_notify, 500)
+    refute_received {:connection_message, {:hide_creature, ^ship}}
+  end
+
+  test "Levian Bay: a player who leaves mid-cinematic leaves nothing behind; the hold's timer is harmless" do
+    zone = levian_bay_zone()
+    ship = landed_ship(zone)
+
+    guid =
+      enter(zone, connection(),
+        id: 7_300 + System.unique_integer([:positive]),
+        position: @near_ship
+      )
+
+    assert_receive {:connection_message, {:hide_creature, ^ship}}, 3_000
+
+    Instance.leave(zone, guid)
+
+    # The fallback (49 s after the start) firing after the player left does nothing and fails nothing.
+    trigger(zone, "LevianBayMapScript", :on_timer, [{:intro_hold, guid}, guid])
+    refute_receive {:connection_message, {:unhide_creature, ^ship}}, 500
+    assert script_errors(zone) == []
+  end
+
+  test "an intro without hide_during hides nothing and needs no end hook" do
+    assert NorthernWildsMapScript.hide_during() == []
+    refute function_exported?(NorthernWildsMapScript, :on_cinematic_end, 3)
   end
 end

@@ -27,7 +27,7 @@ defmodule BezgelorWorld.Scripts.TutorialMap do
   @impl true
   def on_load(ctx) do
     {world_id, _instance} = Context.zone(ctx)
-    {[], %{spec: Tutorial.spec(world_id), spawned?: false, construct?: false, pending: %{}}}
+    {[], %{spec: Tutorial.spec(world_id), spawned?: false, construct?: false, pending: %{}, deficits: %{}}}
   end
 
   @impl true
@@ -125,11 +125,57 @@ defmodule BezgelorWorld.Scripts.TutorialMap do
 
     with %{manifestations: %{}} = spec <- s.spec,
          players when players != [] <- Context.players(ctx) do
-      actions = Enum.flat_map(players, &guide(spec, &1, quests(ctx, &1.guid), ctx))
-      if actions == [], do: :ok, else: actions
+      guides = Enum.flat_map(players, &guide(spec, &1, quests(ctx, &1.guid), ctx))
+      {refills, deficits} = refill(spec, players, Map.get(s, :deficits, %{}), ctx)
+      actions = guides ++ refills
+
+      cond do
+        deficits != Map.get(s, :deficits, %{}) -> {actions, %{s | deficits: deficits}}
+        actions == [] -> :ok
+        true -> actions
+      end
     else
       _ -> :ok
     end
+  end
+
+  # The combat step's final group is spawned once; one killed before the step counts is spawned
+  # again once it has been missing for `@refill_after_ms` (the kill's own credit lands within a tick).
+  @refill_after_ms 3_000
+
+  defp refill(spec, players, deficits, ctx) do
+    now = Context.now(ctx)
+
+    Enum.reduce(players, {[], %{}}, fn player, {acc, kept} ->
+      living = for id <- group_ids(spec, player), c <- Context.creatures(ctx, id), do: c
+
+      case refill_spawns(spec, player, quests(ctx, player.guid), living) do
+        [] ->
+          {acc, kept}
+
+        spawns ->
+          since = Map.get(deficits, player.guid, now)
+
+          if now - since >= @refill_after_ms do
+            Logger.info("[Tutorial] #{player.name}: the combat step's group is short, #{length(spawns)} spawned again",
+              character_id: player.character_id
+            )
+
+            {acc ++ spawns, kept}
+          else
+            {acc, Map.put(kept, player.guid, since)}
+          end
+      end
+    end)
+  end
+
+  defp refill_spawns(%{variant: "arkship"}, _player, _quests, _living), do: []
+  defp refill_spawns(spec, player, quests, living), do: Tutorial.refill(spec, player, quests, living)
+
+  defp group_ids(spec, player) do
+    key = Tutorial.faction_key(player.faction)
+
+    for s <- spec.spawns, s.group == "combat_final", s.faction in ["both", key], uniq: true, do: s.creature_id
   end
 
   # "Accept the quest from the guide": met by coming near her (the client can't talk to her then).

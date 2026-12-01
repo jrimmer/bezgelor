@@ -1,0 +1,495 @@
+{
+ "_comment": "Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, 'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in the log; `used_unit` names the unit a player uses for a step a script credits, for the drill). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped`, `covered` (what moves the player at each covered step of levels 1-15) and `above_level_15`. objective_teleports_coverage_test.exs checks every teleporter step of levels 1-15 has a mover.",
+ "teleports": [
+  {
+   "objective": 9206,
+   "quest": 5868,
+   "label": "Enter the Station: 'Use the Teleporter to follow Creature2 26025 into Star-Comm Station' (Levian Bay surface pad 47103 at marker 19318)",
+   "to": {
+    "world_id": 1387,
+    "zone_id": 2599,
+    "position": [
+     -2712.117,
+     -1322.585,
+     -5896.122
+    ],
+    "yaw": 0.0
+   },
+   "provenance": "derived",
+   "derived": "the Elder Vault hub pad's arrival, the one the Surfskitter Cave door uses (eldan_teleporters.json wl19336-wl20473:in, the map marker 20473 of the pad inside); the quest's receiver (WorldLocation2 19370) stands 54 m from it, in view. Production report 17, bez-6d35."
+  },
+  {
+   "objective": 9255,
+   "quest": 5865,
+   "label": "Lost in the Fog: 'Use the Eldan Teleporter to access the cave to the surface' (pad 26007 at marker 20585)",
+   "to": {
+    "world_location": 19317
+   },
+   "provenance": "derived",
+   "derived": "QuestDirection 12 (the objective's direction): inside the vault it points at the pad (20585), outside at WorldLocation2 19317, the surface pad at Star-Comm Station; that surface end is the arrival. bez-6d35."
+  },
+  {
+   "objective": 8366,
+   "quest": 5594,
+   "label": "Last Resistance: 'Launch the Transport Ship' (Ship Controls 39962, 'Exit to Deradune')",
+   "to": {
+    "world_location": 20092
+   },
+   "provenance": "derived",
+   "derived": "the Deradune arrival of the client's own 'Teleport to Deradune from Skymap' spell (Spell4 39106, its Teleport effect's WorldLocation2 20092, Bloodfire Village); the controls' name says the ship goes to Deradune. Production reports 7 and 9, bez-in1x.",
+   "used_unit": 39962
+  },
+  {
+   "objective": 5201,
+   "quest": 3963,
+   "label": "More Important Than Revenge: 'Activate the Ship Controls inside one of the Dominion ships in Camp Icefury' (Ship Controls 27196, 'Depart Northern Wilds')",
+   "to": {
+    "world_location": 12354
+   },
+   "provenance": "derived",
+   "derived": "the quest's own completion text, 'Report to Deadeye Brightland (16622) at Tremor Ridge in Algoroc', links WorldLocation2 12354 (Tremor Ridge, world 51 zone 23), 0.2 m from Brightland's captured spawn; the controls' activate spell is 'Depart Northern Wilds - Yes/No CSI' (Spell4 32386) and has an Activate effect only, so nothing in the client data moves the player: without this entry the step completes and the player stays in the Northern Wilds (production reports 47, 53, 58, 59, 85, 89, 141, bez-ujtb).",
+   "used_unit": 27196
+  },
+  {
+   "creature": 32269,
+   "quest": 6844,
+   "objective": 12559,
+   "label": "The Path to Celestion: the Portal to Celestion in Everstar Grove (its activation, Spell4 33983, is Activate only)",
+   "to": {
+    "world_id": 51,
+    "zone_id": 1558,
+    "position": [
+     883.349,
+     -908.834,
+     -3116.26
+    ],
+    "yaw": -177.2
+   },
+   "provenance": "guess",
+   "basis": "owner-placed: the position where the owner stood on vm1 at the intended landing spot, read from his character row after logout (2026-11-30); a recollection of retail, not a capture",
+   "note": "replaces WorldLocation2 23560 (Glenview's Bulwark, zone 1569), 158 m away in another zone",
+   "derived": "the owner stood at the intended landing spot in Greenbough Glen (zone 1558) on vm1 on 2026-11-30 and logged out; the position and yaw were read from his character row (Zhenya Kholirin, id 33). It replaces the quest's receiver WorldLocation 23560 (Glenview's Bulwark, zone 1569), 158 m away in another zone. The owner's recollection of retail, not a retail capture."
+  },
+  {
+   "objective": 8197,
+   "quest": 5515,
+   "label": "Secrets of the Falkrin: 'Use the whirlwind to get to Mother Falkrin's nest in Bloodtalon Perch' (Teleport Whirlwind 25652 at Bloodtalon Tower)",
+   "to": {
+    "world_location": 19137
+   },
+   "provenance": "guess",
+   "derived": "the step's own words say the whirlwind carries the player to the nest, and the next objective (8198, 'Kill Mother Falkrin inside Her Nest') has its map marker at WorldLocation2 19137 (world 22, zone 1703, 100 m above and 216 m from the tower marker 17720 of the step): the destination is that marker, where Mother Falkrin (24007) stands. The whirlwind unit has no activate spell, so the step is done by reaching the tower. Production report 199 ('the air cannon that should send me there does not work'); an unpublished recollection of retail would improve the landing spot.",
+   "basis": "the destination is the map marker of the kill step that follows (8198), where Mother Falkrin stands: a guess at the whirlwind's landing spot, no capture of it"
+  },
+  {
+   "objective": 11518,
+   "quest": 6794,
+   "label": "The Sunken Temple [GROUP 2+]: 'Enter the Transporter in the Water Temple'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 24445 in zone 402, WorldLocation2 24552 in zone 0."
+  },
+  {
+   "objective": 12812,
+   "quest": 6882,
+   "label": "Blinding Light: 'Activate the Exit Teleporter Panel - Ellevar - T2E3 - Q6878 - JBN in the Bio-Mech AH47 Complex'",
+   "generated": true,
+   "creature": 33443,
+   "to": {
+    "world_location": 25084
+   },
+   "provenance": "guess",
+   "rule": "next_direction",
+   "basis": "the destination is read from the next objective's direction entries (see derived); no table names where the panel sends the player",
+   "derived": "Creature2 33443 'Exit Teleporter Panel - Ellevar - T2E3 - Q6878 - JBN' is an exit teleporter in zone 331 (the step's direction entry for that zone, WorldLocation2 26013, is 0.3 units from its spawn). The next objective 12845 'Leave the Recombination Chamber in the Bio-Mech AH47 Complex' leads, by its direction, from zone 331 into zone 407, where it points at WorldLocation2 25084 (zone 1702): the panel's teleporter leads into zone 407 and the player lands on that marker. A guess: no table names where the panel sends the player."
+  },
+  {
+   "objective": 13949,
+   "quest": 6960,
+   "label": "Revealing the Source: 'Use the teleporter to return to Darkwhisper Enclave'",
+   "generated": true,
+   "to": {
+    "world_location": 26686
+   },
+   "provenance": "derived",
+   "rule": "next_enter_zone",
+   "derived": "the quest's next objective 13950 'Return to Darkwhisper Enclave' (EnterZone 304) has the map marker WorldLocation2 26686 (world 51, zone 304); the step leads there, and arriving credits it."
+  }
+ ],
+ "skipped": [
+  {
+   "world": 1537,
+   "reason": "The Exile arkship tutorial (Gambler's Ruin): every Arkship CharacterCreation row is disabled, players start in the New Player Experience (3460); its own table (instances/exile-arkship.json) moves the four steps of its route."
+  },
+  {
+   "world": 1634,
+   "reason": "The Dominion arkship tutorial (Destiny): not offered at character creation (every Arkship CharacterCreation row is disabled); players start in the New Player Experience."
+  },
+  {
+   "quest": 9527,
+   "reason": "Pillar Hop: Grimvault (world 1061) content; the quest's conLevel 1 is a placeholder, not a level-1 quest."
+  }
+ ],
+ "covered": [
+  {
+   "objective": 8083,
+   "quest": 4829,
+   "by": "eldan",
+   "ids": [
+    "wl20384-wl37190:out",
+    "wl20384-wl37190:in"
+   ]
+  },
+  {
+   "objective": 8366,
+   "quest": 5594,
+   "by": "objective_teleports"
+  },
+  {
+   "objective": 5201,
+   "quest": 3963,
+   "by": "objective_teleports"
+  },
+  {
+   "objective": 8519,
+   "quest": 5714,
+   "by": "eldan",
+   "ids": [
+    "wl18545-wl20522:in"
+   ]
+  },
+  {
+   "objective": 8609,
+   "quest": 5758,
+   "by": "eldan",
+   "ids": [
+    "wl18762-wl20521:in"
+   ]
+  },
+  {
+   "objective": 9018,
+   "quest": 5859,
+   "by": "eldan",
+   "ids": [
+    "wl20560-wl20474:in",
+    "wl19336-wl20473:in"
+   ]
+  },
+  {
+   "objective": 15842,
+   "quest": 5859,
+   "by": "eldan",
+   "ids": [
+    "wl20560-wl20474:out",
+    "wl20560-wl20474:in",
+    "wl19336-wl20473:in"
+   ]
+  },
+  {
+   "objective": 9255,
+   "quest": 5865,
+   "by": "objective_teleports"
+  },
+  {
+   "objective": 9206,
+   "quest": 5868,
+   "by": "objective_teleports"
+  },
+  {
+   "objective": 9148,
+   "quest": 5905,
+   "by": "eldan",
+   "ids": [
+    "wl24941-wl20223:in"
+   ]
+  },
+  {
+   "objective": 9022,
+   "quest": 5959,
+   "by": "eldan",
+   "ids": [
+    "wl19932-wl20475:in",
+    "wl19336-wl20473:in"
+   ]
+  },
+  {
+   "objective": 9025,
+   "quest": 5959,
+   "by": "eldan",
+   "ids": [
+    "wl19932-wl20475:out"
+   ]
+  },
+  {
+   "objective": 9088,
+   "quest": 5992,
+   "by": "eldan",
+   "ids": [
+    "wl24937-wl24938:in"
+   ]
+  },
+  {
+   "objective": 9092,
+   "quest": 5992,
+   "by": "eldan",
+   "ids": [
+    "wl24937-wl24938:in"
+   ]
+  },
+  {
+   "objective": 9093,
+   "quest": 5993,
+   "by": "eldan",
+   "ids": [
+    "wl24935-wl24936:in"
+   ]
+  },
+  {
+   "objective": 9872,
+   "quest": 6426,
+   "by": "unit",
+   "creatures": [
+    23765
+   ]
+  },
+  {
+   "objective": 12559,
+   "quest": 6844,
+   "by": "objective_teleports"
+  },
+  {
+   "objective": 12960,
+   "quest": 6979,
+   "by": "own_unit",
+   "creatures": [
+    33052
+   ]
+  },
+  {
+   "objective": 13782,
+   "quest": 7574,
+   "by": "unit",
+   "creatures": [
+    36642,
+    51805
+   ]
+  },
+  {
+   "objective": 16199,
+   "quest": 8989,
+   "by": "portal",
+   "creatures": [
+    23765
+   ],
+   "world": 1319
+  },
+  {
+   "objective": 16205,
+   "quest": 8991,
+   "by": "unit",
+   "creatures": [
+    51805
+   ]
+  },
+  {
+   "objective": 19137,
+   "quest": 10037,
+   "by": "unit",
+   "creatures": [
+    71103,
+    71122
+   ]
+  },
+  {
+   "objective": 19142,
+   "quest": 10043,
+   "by": "unit",
+   "creatures": [
+    71123,
+    71124
+   ]
+  },
+  {
+   "objective": 19167,
+   "quest": 10069,
+   "by": "unit",
+   "creatures": [
+    71103,
+    71122
+   ]
+  },
+  {
+   "objective": 19169,
+   "quest": 10070,
+   "by": "unit",
+   "creatures": [
+    71124,
+    71123
+   ]
+  },
+  {
+   "objective": 19171,
+   "quest": 10071,
+   "by": "unit",
+   "creatures": [
+    71124,
+    71123
+   ]
+  },
+  {
+   "objective": 19173,
+   "quest": 10072,
+   "by": "unit",
+   "creatures": [
+    71123,
+    71124
+   ]
+  },
+  {
+   "objective": 19175,
+   "quest": 10073,
+   "by": "unit",
+   "creatures": [
+    71122,
+    71103
+   ]
+  },
+  {
+   "objective": 19177,
+   "quest": 10074,
+   "by": "unit",
+   "creatures": [
+    71122,
+    71103
+   ]
+  }
+ ],
+ "above_level_15": {
+  "reason": "Out of the day-one scope (levels 1-15) of bez-8ta3; pinned so a fix or a new gap shows in the diff. Regenerate with tools/objective_teleports/generate.py.",
+  "objectives": [
+   {
+    "objective": 9621,
+    "quest": 6273,
+    "level": 50
+   },
+   {
+    "objective": 10025,
+    "quest": 6483,
+    "level": 50
+   },
+   {
+    "objective": 12646,
+    "quest": 6943,
+    "level": 48
+   },
+   {
+    "objective": 13526,
+    "quest": 7438,
+    "level": 50
+   },
+   {
+    "objective": 13533,
+    "quest": 7440,
+    "level": 50
+   },
+   {
+    "objective": 14382,
+    "quest": 7768,
+    "level": 40
+   },
+   {
+    "objective": 14210,
+    "quest": 7856,
+    "level": 29
+   },
+   {
+    "objective": 14381,
+    "quest": 7857,
+    "level": 29
+   },
+   {
+    "objective": 14597,
+    "quest": 8003,
+    "level": 45
+   },
+   {
+    "objective": 14599,
+    "quest": 8080,
+    "level": 45
+   },
+   {
+    "objective": 15134,
+    "quest": 8173,
+    "level": 35
+   },
+   {
+    "objective": 15323,
+    "quest": 8173,
+    "level": 35
+   },
+   {
+    "objective": 15771,
+    "quest": 8793,
+    "level": 32
+   },
+   {
+    "objective": 15773,
+    "quest": 8794,
+    "level": 32
+   },
+   {
+    "objective": 16355,
+    "quest": 9063,
+    "level": 50
+   },
+   {
+    "objective": 16364,
+    "quest": 9063,
+    "level": 50
+   },
+   {
+    "objective": 16623,
+    "quest": 9063,
+    "level": 50
+   },
+   {
+    "objective": 16347,
+    "quest": 9068,
+    "level": 50
+   },
+   {
+    "objective": 16477,
+    "quest": 9122,
+    "level": 50
+   },
+   {
+    "objective": 16478,
+    "quest": 9122,
+    "level": 50
+   },
+   {
+    "objective": 16579,
+    "quest": 9122,
+    "level": 50
+   },
+   {
+    "objective": 18150,
+    "quest": 9229,
+    "level": 50
+   },
+   {
+    "objective": 18219,
+    "quest": 9501,
+    "level": 50
+   },
+   {
+    "objective": 18220,
+    "quest": 9502,
+    "level": 50
+   }
+  ]
+ }
+}

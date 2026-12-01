@@ -42,6 +42,14 @@
    "zones": [2335],
    "provenance": "guess",
    "basis": "Quest 8259 (no title text, level 29). 'Investigate the Dreg cave in Bloodwater Bay' (Location:33293, not in WorldLocation2). Its QuestDirection 490 has three entries and no WorldLocation2, only WorldZone 2335 'Bloodwater Cavern' (parent 2220 Bloodreef Bay, in Coralus, which never shipped): entering that zone is the only place the data names. The quest cannot be started in our data (no giver). Settles with the retail TriggerVolume2 5072."
+  },
+  {
+   "objective_id": 8476,
+   "quest_id": 5684,
+   "world_locations": [24644],
+   "also": true,
+   "provenance": "guess",
+   "basis": "Spatial Anomaly (Crimson Isle, level 3): 'Follow the Spatial Anomaly and Try to Catch It' completes at WorldLocation2 18214 (-7690.9, -863.6, -596.6), beside Researcher Zum on a plateau 75 m above the ground (terrain -939 there); no creature, ramp or spawned anomaly leads up, so the production reports 26, 114 and 126 could not finish. The client data holds the quest's own buffs, 'Gravitational Prevailing Upturn - Crimson Isle - Q5684' (Spell4 51694, a 4 s property effect) and 'Gravitational Damping - Q5684' (31091, 26 s), but nothing that casts them, so retail's lift was a world effect the data does not place. WorldLocation2 24644 (-7716.6, -936.0, -602.2) is the Tier 1 discovery indicator 11254 at the foot of the plateau, 29 m from Zum, where reports 114 and 126 stood: standing there completes the step, and objective_teleports.json then lifts the player to the plateau."
   }
  ]
 }

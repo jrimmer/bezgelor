@@ -1,0 +1,30 @@
+{
+ "_comment": "Scenery the client's world shows that neither the captures nor tools/designed_spawns/generate.py have, written by hand (docs/design/designed-values.md, 'Camp Icefury's Dominion ships'). Same entry shape as designed_spawns.json; loaded with it by BezgelorWorld.DesignedSpawns.",
+ "spawns": [
+  {
+   "world_id": 426,
+   "creature_id": 50464,
+   "entity_type": 10,
+   "position": [
+    4533.0,
+    -700.7,
+    -5164.1
+   ],
+   "rotation": [
+    -2.356194,
+    0.0,
+    0.0
+   ],
+   "area_id": 602,
+   "display_info": 27843,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Dominion craft of Camp Icefury (quest 3963, objective 5201 'inside one of the Dominion ships'): the capture has the ship controls (27196) but no ship. Owner retests (2026-11-30): the Icestalker Cruiser 20990 (model PRP_Ship_Imperium_Transport_000, 7 MB) was a HUGE model overtaking the level geometry; the next guess, creature 8398 'Imperium Warbot Dropship' (display 22376), did not show at all: its model, Art/Prop/Constructed/Ship/PRP_Ship_DominionDropShip_WhiteGray_000.m3, is NOT in the client's archive (only its textures are), so there is nothing to draw. ONE smaller craft stands 15 m east of the one remaining control panel: creature 50464 'Imperial Fighter - Wilderrun - 1 - Fort Vigilance Flavor' (display 27843, model PRP_attackship_dominion_000.m3, 2.1 MB, a Dominion attack ship), a flavor object with the scenery faction 219 that the captures place in Auroria (world 22), so a client shows it. The second cruiser (20991) is not placed and the second control unit is retired (designed_spawn_moves.json). Which model retail used at the camp is not in the data (the Q3487/Q3963 Icestalker Cruisers were the original): guess",
+   "provenance": "guess"
+  }
+ ]
+}

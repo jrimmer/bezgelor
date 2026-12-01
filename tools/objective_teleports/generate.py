@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Quest steps that move the player: find the ones nothing moves, and derive where they go (bez-8ta3).
+
+A teleporter step is a quest objective whose text (with its creature links spelled out) says to use, take,
+enter, ride, launch, go through or activate a teleporter, transporter, portal, teleport pad or transport ship.
+A step is covered when something in the server already moves the player there:
+
+  * an Eldan teleporter (`eldan_teleporters.json`) whose pad stands within 30 units of one of the
+    objective's places (its map markers and its QuestDirection's markers, but not the direction's entry for
+    "anywhere else", zone 0, which is the way to the area: a lab's outer door, the quest hub);
+  * a unit (captured creature or object spawn, or a designed spawn) within 30 units of those places whose
+    Creature2 activate spell has a Teleport-type effect (Teleport, RapidTransport, HousingTeleport,
+    HousingEscape) or that is an instance portal (for an EnterZone step, a portal into another world only
+    when the zone is in it); or, for an ActivateEntity objective, its own unit; or, for an EnterZone step into an
+    instance's world, a portal into that world anywhere in the world the step starts in;
+  * a hand-written entry of `objective_teleports.json` (keyed by the objective or by its unit).
+
+For a step left uncovered, two rules derive a destination, in order:
+
+  * `next_enter_zone` (derived): the step is credited where the player stands (an EnterArea or an
+    ActivateEntity) and the quest's next objective is an EnterZone with a map marker: the step leads there
+    ("Revealing the Source": "Use the teleporter to return to Darkwhisper Enclave", then "Return to
+    Darkwhisper Enclave" at WorldLocation2 26686). The entry is keyed by the objective.
+  * `next_direction` (guess): the step activates a unit described as an exit teleporter: it leads into the zone
+    the next objective's direction names after the unit's own zone, onto the marker that direction points at
+    there ("Blinding Light": the Exit Teleporter Panel in the Recombination Chamber, then "Leave the
+    Recombination Chamber", whose direction goes on into Level Two at WorldLocation2 25084). The entry is keyed
+    by the unit, while the quest is in the log.
+
+Anything else is written as unknown (`"to": null` with the reason), which the server skips and the coverage
+test (`objective_teleports_coverage_test.exs`) lists as a known gap. Steps the server cannot reach or the test
+does not judge are under `skipped` (with a reason); the uncovered steps above level 15 are pinned under
+`above_level_15`, so a fix or a new gap there shows in the diff. `covered` says, for each covered step of levels
+1-15, what moves the player; the coverage test checks each claim against the server's own data.
+
+Hand-written entries (no `generated` key) are kept as they are; generated ones are rewritten. Every
+generated destination is a designed value (docs/design/designed-values.md, "Objective teleports").
+
+Usage (from the repository root; needs the client tables):
+
+    python3 -I tools/objective_teleports/generate.py [--client-db $XDG_DATA_HOME/bezgelor/client-data/DB]
+"""
+import argparse
+import collections
+import glob
+import json
+import math
+import os
+import re
+import sys
+
+DATA_HOME = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'bezgelor')
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DATA = os.path.join(ROOT, 'apps/bezgelor_data/priv/data/')
+sys.path.insert(0, os.path.join(ROOT, 'tools/tbl_extractor'))
+
+# The coverage test uses the same reading (keep the two in step).
+STEP = re.compile(r"\b(use|take|enter|go through|step onto|step on|ride|launch|activate)\b[^.]{0,40}?"
+                  r"\b(teleporters?|transporter|portal|teleport pad|transport ship)\b", re.I)
+CREATURE_LINK = re.compile(r'\$m?\(creature=(\d+)\)')
+MARKUP = re.compile(r'<[^>]+>')
+NEAR = 30.0
+MAX_LEVEL = 15
+# Spell4Effects types that move the caster's target (BezgelorWorld.Spell.Caster).
+MOVE_EFFECTS = {0x41, 0x42, 0x6E, 0x7B}
+ENTER_AREA, ACTIVATE_ENTITY, ENTER_ZONE = 22, 12, 17
+EXIT_TELEPORTER = re.compile(r'exit teleporter', re.I)
+
+COMMENT = ("Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, "
+           "'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or "
+           "by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in "
+           "the log; `used_unit` names the unit a player uses for a step a script credits, for the drill). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw "
+           "(degrees); `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the "
+           "destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; "
+           "tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped`, `covered` (what moves the player at each covered step of levels 1-15) and `above_level_15`. "
+           "objective_teleports_coverage_test.exs checks every teleporter step of levels 1-15 has a mover.")
+
+SKIPPED = [
+    {'world': 1537, 'reason': "The Exile arkship tutorial (Gambler's Ruin): every Arkship CharacterCreation row is "
+                              'disabled, players start in the New Player Experience (3460); its own table '
+                              '(instances/exile-arkship.json) moves the four steps of its route.'},
+    {'world': 1634, 'reason': 'The Dominion arkship tutorial (Destiny): not offered at character creation (every '
+                              'Arkship CharacterCreation row is disabled); players start in the New Player Experience.'},
+    {'quest': 9527, 'reason': "Pillar Hop: Grimvault (world 1061) content; the quest's conLevel 1 is a placeholder, "
+                              'not a level-1 quest.'},
+]
+
+
+def load(name):
+    d = json.load(open(DATA + name))
+    ks = [k for k in d if k != '_comment']
+    return d[ks[0]] if len(ks) == 1 else d
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--client-db', default=os.path.join(DATA_HOME, 'client-data', 'DB'))
+    ap.add_argument('--out', default=DATA + 'objective_teleports.json')
+    args = ap.parse_args()
+
+    from tbl_extractor import TblExtractor
+    wz = {r['ID']: r for r in TblExtractor(os.path.join(args.client_db, 'WorldZone.tbl')).extract()}
+
+    texts = load('texts.json')
+    quests = {q['ID']: q for q in load('quests.json')}
+    objectives = {o['ID']: o for o in load('quest_objectives.json')}
+    wl = {r['ID']: r for r in load('world_locations.json')}
+    qd = {r['ID']: r for r in load('QuestDirection.json')}
+    qe = {r['ID']: r for r in load('QuestDirectionEntry.json')}
+    creatures = {}
+    for f in sorted(glob.glob(DATA + 'creatures_part*.json')):
+        for r in load(os.path.basename(f)):
+            creatures[r['ID']] = r
+    effects = collections.defaultdict(set)
+    for r in load('Spell4Effects.json'):
+        effects[r.get('spellId')].add(r.get('effectType'))
+    eldan = load('eldan_teleporters.json')
+    arkship = json.load(open(DATA + 'instances/exile-arkship.json')).get('tutorial', {})
+    table = DATA + 'objective_teleports.json'
+    current = json.load(open(table)) if os.path.exists(table) else {'teleports': []}
+    hand = [e for e in current.get('teleports', []) if not e.get('generated')]
+
+    def text(i):
+        return texts.get(str(i), '') if i else ''
+
+    def objective_text(o):
+        t = MARKUP.sub('', text(o['localizedTextIdFull']))
+        return CREATURE_LINK.sub(lambda m: creatures.get(int(m.group(1)), {}).get('description') or '', t)
+
+    def pos(r):
+        return (r['position0'], r['position1'], r['position2'])
+
+    def moves(cid):
+        c = creatures.get(cid) or {}
+        return bool(c.get('instancePortalId')) or any(
+            effects.get(c.get('spell4IdActivate%02d' % i, 0), set()) & MOVE_EFFECTS for i in range(4))
+
+    units = collections.defaultdict(list)          # world -> [(creature, position)]
+    for z in json.load(open(DATA + 'creature_spawns.json'))['zone_spawns']:
+        for s in z['creature_spawns'] + (z.get('object_spawns') or []):
+            if s.get('position'):
+                units[z['world_id']].append((s['creature_id'], tuple(s['position'])))
+    for s in json.load(open(DATA + 'designed_spawns.json'))['spawns']:
+        units[s['world_id']].append((s['creature_id'], tuple(s['position'])))
+
+    # Instance portals and the world they lead into (the `entrances` of instances/*.json, as
+    # BezgelorData.Instances.portals/0 reads them); the worlds a zone has map markers in.
+    portal_world = {}
+    for f in glob.glob(DATA + 'instances/*.json'):
+        doc = json.load(open(f))
+        for i in doc.get('instances', [doc]):
+            for e in i.get('entrances') or []:
+                if isinstance(e.get('creature_id'), int) and e.get('kind') == 'open_world_portal':
+                    portal_world[e['creature_id']] = i.get('world_id')
+    zone_worlds = collections.defaultdict(set)
+    for r in wl.values():
+        z, seen = r['worldZoneId'], set()
+        while z and z not in seen:
+            seen.add(z)
+            zone_worlds[z].add(r['worldId'])
+            z = wz.get(z, {}).get('parentZoneId', 0)
+
+    def leads(cid, o):
+        """Whether a moving unit can serve the step: an instance portal into another world serves an EnterZone
+        step only when the zone is in that world (a town's Fragment Zero portal is not its Combat Training Room's)."""
+        world = portal_world.get(cid)
+        return o['type'] != ENTER_ZONE or world is None or world in zone_worlds.get(o['data'], set())
+
+    def direction_entries(o):
+        d = qd.get(o['questDirectionId'])
+        if not d:
+            return []
+        return [qe[d['questDirectionEntryId%02d' % i]] for i in range(16) if d['questDirectionEntryId%02d' % i] in qe]
+
+    def places(o):
+        ids = [o['worldLocationsIdIndicator%02d' % i] for i in range(4) if o['worldLocationsIdIndicator%02d' % i]]
+        # A direction's entry for "anywhere else" (zone 0) is the way to the area (a lab's outer door, the quest
+        # hub), not the step's own teleporter.
+        ids += [e['worldLocation2Id'] for e in direction_entries(o) if e['worldZoneId']]
+        return [(wl[i]['worldId'], pos(wl[i])) for i in ids if i in wl]
+
+    hand_objectives = {e.get('objective') for e in hand}
+    hand_units = {e.get('creature') for e in hand}
+    arkship_objectives = {t['objective'] for t in arkship.get('objective_teleports', [])}
+
+    def covered(quest_id, o):
+        if o['ID'] in hand_objectives or o['ID'] in arkship_objectives:
+            return {'by': 'objective_teleports'} if o['ID'] in hand_objectives else {'by': 'arkship'}
+        if o['type'] == ACTIVATE_ENTITY and (o['data'] in hand_units or moves(o['data'])):
+            return {'by': 'own_unit', 'creatures': [o['data']]}
+        # Every candidate, nearest the step's first place first (its map marker, then its direction in
+        # order): a town has several pads side by side, lit for different quests (the Combat Training
+        # Room's four), and the Elder Vault's doors stand near each other's markers. The drill tries them
+        # in order.
+        ps = places(o)
+
+        def rank(pos3, world):
+            near = [(i, math.dist(p, pos3)) for i, (w, p) in enumerate(ps) if w == world and math.dist(p, pos3) <= NEAR]
+            return min(near) if near else None
+
+        pads = sorted((rank(r['from']['position'], r['from']['world_id']), r['id']) for r in eldan
+                      if rank(r['from']['position'], r['from']['world_id']))
+        if pads:
+            return {'by': 'eldan', 'ids': [i for _, i in pads]}
+        movers = {}
+        for w, _ in ps:
+            for cid, up in units.get(w, []):
+                k = rank(up, w)
+                if k and moves(cid) and leads(cid, o) and (cid not in movers or k < movers[cid]):
+                    movers[cid] = k
+        if movers:
+            return {'by': 'unit', 'creatures': sorted(movers, key=lambda c: (movers[c], c))}
+        # An EnterZone step into an instance's world is served by a portal into that world anywhere in the world
+        # the step starts in ("Expedition: The Steady Traveler", Dominion: the Ellevar transport 51752 stands
+        # 219 units from the step's marker).
+        if o['type'] == ENTER_ZONE:
+            for w in {w for w, _ in ps}:
+                for cid, _ in units.get(w, []):
+                    if portal_world.get(cid) in zone_worlds.get(o['data'], set()):
+                        return {'by': 'portal', 'creatures': [cid], 'world': portal_world[cid]}
+        return None
+
+    def skipped(quest_id, o):
+        worlds = {w for w, _ in places(o)}
+        return any(s.get('quest') == quest_id or s.get('world') in worlds for s in SKIPPED)
+
+    def quest_objectives(q):
+        return [objectives[q[k]] for k in ('objective0', 'objective01', 'objective02', 'objective03', 'objective04',
+                                           'objective05') if q.get(k) in objectives]
+
+    def derive(q, o):
+        """A generated entry for an uncovered step (with `to` null when nothing derives one)."""
+        title = text(q['localizedTextIdTitle'])
+        label = "%s: '%s'" % (title, objective_text(o).strip())
+        base = {'objective': o['ID'], 'quest': q['ID'], 'label': label, 'generated': True}
+        objs = quest_objectives(q)
+        after = objs[objs.index(o) + 1] if objs.index(o) + 1 < len(objs) else None
+        if o['type'] in (ENTER_AREA, ACTIVATE_ENTITY) and after and after['type'] == ENTER_ZONE:
+            marks = [after['worldLocationsIdIndicator%02d' % i] for i in range(4)
+                     if after['worldLocationsIdIndicator%02d' % i] in wl]
+            if marks:
+                m = wl[marks[0]]
+                return dict(base, to={'world_location': m['ID']}, provenance='derived', rule='next_enter_zone',
+                            derived="the quest's next objective %d '%s' (EnterZone %d) has the map marker WorldLocation2 "
+                                    '%d (world %d, zone %d); the step leads there, and arriving credits it.'
+                                    % (after['ID'], objective_text(after).strip(), after['data'], m['ID'], m['worldId'],
+                                       m['worldZoneId']))
+        if o['type'] == ACTIVATE_ENTITY and EXIT_TELEPORTER.search(creatures.get(o['data'], {}).get('description') or ''):
+            spots = [(w, p) for w, ps in units.items() for cid, p in ps if cid == o['data']]
+            own = [e for e in direction_entries(o) if e['worldLocation2Id'] in wl]
+            onward = direction_entries(after) if after else []
+            for w, p in spots:
+                near = min(own, key=lambda e: math.dist(pos(wl[e['worldLocation2Id']]), p), default=None)
+                zone = near['worldZoneId'] if near else 0
+                at = next((i for i, e in enumerate(onward) if e['worldZoneId'] == zone), None)
+                nxt = next((e for e in onward[at + 1:] if e['worldZoneId'] and e['worldLocation2Id'] in wl), None) \
+                    if at is not None else None
+                if zone and nxt and wl[nxt['worldLocation2Id']]['worldId'] == w:
+                    m = wl[nxt['worldLocation2Id']]
+                    return dict(base, creature=o['data'], to={'world_location': m['ID']}, provenance='guess',
+                                rule='next_direction',
+                                basis='the destination is read from the next objective\'s direction entries (see derived); '
+                                      'no table names where the panel sends the player',
+                                derived="Creature2 %d '%s' is an exit teleporter in zone %d (the step's direction entry for that "
+                                        "zone, WorldLocation2 %d, is %.1f units from its spawn). The next objective %d '%s' "
+                                        "leads, by its direction, from zone %d into zone %d, where it points at WorldLocation2 "
+                                        "%d (zone %d): the panel's teleporter leads into zone %d and the player lands on that "
+                                        'marker. A guess: no table names where the panel sends the player.'
+                                        % (o['data'], creatures[o['data']]['description'], zone, near['worldLocation2Id'],
+                                           math.dist(pos(wl[near['worldLocation2Id']]), p), after['ID'],
+                                           objective_text(after).strip(), zone, nxt['worldZoneId'], m['ID'],
+                                           m['worldZoneId'], nxt['worldZoneId']))
+        return dict(base, to=None, provenance='guess', rule='unknown',
+                    basis='no rule derives the destination (see unknown); to is null, so the server skips the step',
+                    unknown='no rule derives the destination: no EnterZone objective follows with a map marker, and the '
+                            "step's unit is not an exit teleporter with a direction onward. Directions: %s."
+                            % ', '.join('WorldLocation2 %d in zone %d' % (e['worldLocation2Id'], e['worldZoneId'])
+                                        for e in direction_entries(o)))
+
+    generated, above, report, coverage = [], [], [], []
+    for qid in sorted(quests):
+        q = quests[qid]
+        for o in quest_objectives(q):
+            if not STEP.search(objective_text(o)):
+                continue
+            how = covered(qid, o)
+            if how:
+                report.append((q['conLevel'], qid, o['ID'], 'covered: %s' % json.dumps(how)))
+                if q['conLevel'] <= MAX_LEVEL and not skipped(qid, o):
+                    coverage.append(dict({'objective': o['ID'], 'quest': qid}, **how))
+                continue
+            if skipped(qid, o):
+                report.append((q['conLevel'], qid, o['ID'], 'skipped'))
+            elif q['conLevel'] > MAX_LEVEL:
+                above.append({'objective': o['ID'], 'quest': qid, 'level': q['conLevel']})
+            else:
+                e = derive(q, o)
+                generated.append(e)
+                report.append((q['conLevel'], qid, o['ID'], 'generated: %s' % e['rule']))
+
+    out = {
+        '_comment': COMMENT,
+        'teleports': hand + generated,
+        'skipped': SKIPPED,
+        'covered': coverage,
+        'above_level_15': {
+            'reason': 'Out of the day-one scope (levels 1-15) of bez-8ta3; pinned so a fix or a new gap shows in the '
+                      'diff. Regenerate with tools/objective_teleports/generate.py.',
+            'objectives': above,
+        },
+    }
+    with open(args.out, 'w') as f:
+        json.dump(out, f, indent=1)
+        f.write('\n')
+    for r in sorted(report):
+        print(*r)
+    print('wrote %d hand + %d generated (%d unknown) entries, %d pinned above level %d, to %s'
+          % (len(hand), len(generated), sum(1 for e in generated if e['to'] is None), len(above), MAX_LEVEL, args.out))
+
+
+if __name__ == '__main__':
+    main()

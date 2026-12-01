@@ -125,6 +125,41 @@ defmodule BezgelorWorld.Group.CoreTest do
            )
   end
 
+  test "a new group rolls only for green and up: grey and white are free for all (bez-uooz)" do
+    s = group_of_two()
+    group = s.groups[Core.group_of(s, @a)]
+    settings = Map.take(group, [:loot_rule, :loot_rule_threshold, :loot_threshold])
+    assert settings == %{loot_rule: 0, loot_rule_threshold: 2, loot_threshold: 3}
+
+    # ItemQuality: 1 Inferior (grey), 2 Average (white), 3 Good (green), 4 Excellent, 5 Superb.
+    assert BezgelorWorld.Loot.Rules.rule_for(1, settings) == :ffa
+    assert BezgelorWorld.Loot.Rules.rule_for(2, settings) == :ffa
+    assert BezgelorWorld.Loot.Rules.rule_for(3, settings) == :need_before_greed
+    assert BezgelorWorld.Loot.Rules.rule_for(5, settings) == :need_before_greed
+  end
+
+  test "the leader's loot rules replace the defaults and reach the members; others are refused" do
+    s = group_of_two()
+    group_id = Core.group_of(s, @a)
+    rules = %{loot_rule: 2, loot_rule_threshold: 3, loot_threshold: 4, harvest_rule: 0}
+
+    {s, out} = Core.set_loot_rules(s, @a, group_id, rules)
+    group = s.groups[group_id]
+    assert Map.take(group, Map.keys(rules)) == rules
+    assert BezgelorWorld.Loot.Rules.rule_for(1, group) == :need_before_greed
+    assert BezgelorWorld.Loot.Rules.rule_for(4, group) == :master
+
+    assert [%{loot_rule: 2, loot_rule_threshold: 3, loot_threshold: 4, harvest_rule: 0}] =
+             for(
+               {:send, @b, %BezgelorProtocol.Packets.World.ServerGroupLootRulesChange{} = p} <-
+                 out,
+               do: p
+             )
+
+    {s2, _} = Core.set_loot_rules(s, @b, group_id, %{rules | loot_rule: 0})
+    assert s2.groups[group_id].loot_rule == 2
+  end
+
   test "declining tells the inviter and disbands the one-member group" do
     {s, _} = Core.invite(world(), @a, "Bob", 0)
     group_id = Core.group_of(s, @a)

@@ -17,7 +17,7 @@
   <section class="section-gaming" style="background: var(--gaming-bg-dark);">
     <div class="max-w-4xl mx-auto grid grid-cols-1 gap-6">
       <BezgelorPortalWeb.SiteComponents.game_command_legend />
-      <a :for={page <- @pages} href={~p"/help/#{page.slug}"} class="card-gaming p-6 block">
+      <a :for={page <- @pages} href={page.path} class="card-gaming p-6 block">
         <h2 class="text-xl font-bold text-white mb-2">{page.title}</h2>
         <p class="text-white/70">{page.summary}</p>
       </a>

@@ -55,7 +55,8 @@ defmodule BezgelorWorld.Script do
   Map (NF IMapScript, IInstancedMapScript, IContentMapScript, IContentPvpMapScript):
   `on_add_to_map(entity, ctx)` (players, and creatures spawned by scripts),
   `on_remove_from_map(entity, ctx)`, `on_enter_zone(player, world_zone_id, ctx)`
-  (NF IWorldEntityScript.OnEnterZone), `on_unit_death(unit, killer_guid, ctx)`,
+  (NF IWorldEntityScript.OnEnterZone), `on_cinematic_end(player_guid, cinematic, ctx)` (the
+  client reported the player's cinematic `cinematic` Ended; not in NF), `on_unit_death(unit, killer_guid, ctx)`,
   `on_public_event_finish(event_id, result, ctx)`, `on_public_event_objective(event_id,
   objective_id, status, count, ctx)` (an objective of any event of the zone became `:active`, progressed or
   became `:succeeded` / `:failed`: an adventure's director hears its sub-events), `on_public_event_vote(event_id,
@@ -122,10 +123,22 @@ defmodule BezgelorWorld.Script do
   @callback on_add_to_map(entity(), Context.t()) :: result()
   @callback on_remove_from_map(entity(), Context.t()) :: result()
   @callback on_enter_zone(entity(), non_neg_integer(), Context.t()) :: result()
+  @callback on_cinematic_end(non_neg_integer(), module(), Context.t()) :: result()
   @callback on_unit_death(entity(), non_neg_integer() | nil, Context.t()) :: result()
   @callback on_public_event_finish(non_neg_integer(), term(), Context.t()) :: result()
-  @callback on_public_event_objective(non_neg_integer(), non_neg_integer(), atom(), non_neg_integer(), Context.t()) :: result()
-  @callback on_public_event_vote(non_neg_integer(), non_neg_integer(), non_neg_integer(), Context.t()) :: result()
+  @callback on_public_event_objective(
+              non_neg_integer(),
+              non_neg_integer(),
+              atom(),
+              non_neg_integer(),
+              Context.t()
+            ) :: result()
+  @callback on_public_event_vote(
+              non_neg_integer(),
+              non_neg_integer(),
+              non_neg_integer(),
+              Context.t()
+            ) :: result()
   @callback on_match_finish(Context.t()) :: result()
   @callback on_pvp_match_state(term(), Context.t()) :: result()
   @callback on_pvp_match_finish(term(), term(), Context.t()) :: result()
@@ -143,7 +156,8 @@ defmodule BezgelorWorld.Script do
   @callback on_spell_hit(non_neg_integer(), [non_neg_integer()], Context.t()) :: result()
   @callback on_cast_completed(non_neg_integer(), [non_neg_integer()], Context.t()) :: result()
   @callback on_interrupted([non_neg_integer()], Context.t()) :: result()
-  @callback on_creature_spell(entity(), non_neg_integer(), [non_neg_integer()], Context.t()) :: result()
+  @callback on_creature_spell(entity(), non_neg_integer(), [non_neg_integer()], Context.t()) ::
+              result()
 
   @callback on_login(entity(), Context.t()) :: result()
   @callback on_logout(entity(), Context.t()) :: result()
@@ -169,7 +183,8 @@ defmodule BezgelorWorld.Script do
   @callback on_cast(non_neg_integer(), non_neg_integer(), [non_neg_integer()], Context.t()) ::
               result()
 
-  @callback on_activate(entity(), entity(), :activate | :plain | :interact, Context.t()) :: result()
+  @callback on_activate(entity(), entity(), :activate | :plain | :interact, Context.t()) ::
+              result()
 
   @callback on_public_event_status(term(), Context.t()) :: result()
   @callback on_public_event_phase(non_neg_integer(), Context.t()) :: result()
@@ -185,6 +200,7 @@ defmodule BezgelorWorld.Script do
                       on_add_to_map: 2,
                       on_remove_from_map: 2,
                       on_enter_zone: 3,
+                      on_cinematic_end: 3,
                       on_unit_death: 3,
                       on_public_event_finish: 3,
                       on_public_event_objective: 5,

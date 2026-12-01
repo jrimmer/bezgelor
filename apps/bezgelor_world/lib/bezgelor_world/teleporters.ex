@@ -97,11 +97,67 @@ defmodule BezgelorWorld.Teleporters do
   @spec enabled?() :: boolean()
   def enabled?, do: Application.get_env(:bezgelor_world, :teleporters, true)
 
-  @doc "The teleporters whose `from` end is in `world_id`."
+  @doc """
+  The triggers whose `from` end is in `world_id`: every teleporter, and for each door whose map
+  marker (`from_marker`) stands more than `@marker_gap` from the trigger's own position a second
+  trigger on the marker (`marker_triggers/0`).
+  """
   @spec for_world(non_neg_integer()) :: [t()]
   def for_world(world_id) do
-    if enabled?(), do: Map.get(all(), world_id, []), else: []
+    if enabled?(),
+      do: Map.get(all(), world_id, []) ++ Map.get(marker_triggers(), world_id, []),
+      else: []
   end
+
+  # The trigger of a door found by a quest direction is the captured invisible unit within 30 m of
+  # the quest's map marker (`tools/teleporters/generate.py`, SNAP_RANGE), and the unit can stand
+  # across the pad from the marker: Exo-Lab 78's is 14 m off (report 136: a player stood on the
+  # marker, 1.3 m from it, and nothing happened), Exo-Lab 79's 17 m, Exo-Lab A37's 20 to 29 m. The
+  # quest and the client's map send the player to the marker, so a door whose marker is further
+  # from its trigger than the sphere has a second trigger there, with the same destination. Designed.
+  @marker_gap 6.0
+
+  @doc """
+  The extra triggers on the map markers of the doors whose marker lies more than `@marker_gap`
+  sideways from the door's own trigger: `%{world_id => [t]}`, ids `"<door id>@marker"`, the door's
+  destination. They are triggers only: `all/0` (the pairs) does not list them.
+  """
+  @spec marker_triggers() :: %{non_neg_integer() => [t()]}
+  def marker_triggers do
+    case :persistent_term.get({__MODULE__, :markers}, nil) do
+      nil ->
+        found = build_marker_triggers(all())
+        :persistent_term.put({__MODULE__, :markers}, found)
+        found
+
+      found ->
+        found
+    end
+  end
+
+  @doc false
+  def build_marker_triggers(by_world) do
+    by_world
+    |> Map.values()
+    |> List.flatten()
+    |> Enum.flat_map(&marker_trigger/1)
+    |> Enum.group_by(& &1.world_id)
+  end
+
+  defp marker_trigger(%{from_marker: marker} = t) when is_integer(marker) and marker > 0 do
+    with {:ok, wl} <- BezgelorData.Store.get(:world_locations, marker),
+         true <- wl.worldId == t.world_id,
+         pos = {wl.position0 * 1.0, wl.position1 * 1.0, wl.position2 * 1.0},
+         true <- horizontal(pos, t.position) > @marker_gap do
+      [%{t | id: t.id <> "@marker", name: t.name <> " (map marker)", position: pos}]
+    else
+      _ -> []
+    end
+  end
+
+  defp marker_trigger(_), do: []
+
+  defp horizontal({x1, _, z1}, {x2, _, z2}), do: :math.sqrt((x1 - x2) * (x1 - x2) + (z1 - z2) * (z1 - z2))
 
   @doc "Every teleporter: `%{world_id => [t]}`."
   @spec all() :: %{non_neg_integer() => [t()]}

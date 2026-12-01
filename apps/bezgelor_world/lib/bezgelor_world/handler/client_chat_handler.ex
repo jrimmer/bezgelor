@@ -27,6 +27,7 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
     * `/c tp npc <name or creature id>` - to the nearest spawn of a creature, 2 units in front of it
     * `/c tp quest <quest id or title words>` - to the quest's giver
     * `/c tp next [quest]` - to the next step of that quest, or of the tracked quest
+    * `/c tp challenge <challenge id or title words>` - to the challenge's map marker
 
   Quests for testers (`BezgelorWorld.QuestShortcuts`):
 
@@ -590,8 +591,8 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
           server_line() <>
             "For everyone (each answers help): /c bug | /c remember | /c stuck | /c why | /c known | /c news | /c progress. " <>
             "Commands: /c teleport coordinates <x> <y> <z> [world] | /c teleport location <id> | " <>
-            "/c teleport transmat <name> | /c tp npc <name or id> | /c tp quest <id or title> | /c tp next [id or title] | " <>
-            "/c quest add|prep|complete|finish|reset|info <id or title> | /c quest list | /c quest setup <id or title> [reset] [level [n]] [prep|add] [go|next] | " <>
+            "/c teleport transmat <name> | /c tp npc <name or id> | /c tp quest <id or title> | /c tp next [id or title] | /c tp challenge <id or title> | " <>
+            "/c quest add|prep|complete|finish|reset|info <id or title> | /c quest step <id or title> <step> | /c quest list | /c quest setup <id or title> [reset] [level [n]] [prep|add] [go|next] | " <>
             "/c character xp <amount> | /c character level <level> | " <>
             "/c character resource <vital> <amount> | /c item add <id> [quantity] | /c item fill [free] | /c item clear-filler | " <>
             "/c currency character add credits <amount> | /c path [xp <n> | mission complete|reset <id> | holdout <id> | scanbot | " <>
@@ -1122,7 +1123,7 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
     end
   end
 
-  defp teleport([form | _] = args, state) when form in ["npc", "quest", "next"] do
+  defp teleport([form | _] = args, state) when form in ["npc", "quest", "next", "challenge"] do
     case TeleportShortcuts.run(args, state.session_data) do
       {:say, lines, session} ->
         {Enum.flat_map(lines, &system/1), %{state | session_data: session}}
@@ -1139,7 +1140,7 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
     reply(
       state,
       "Usage: /c teleport coordinates <x> <y> <z> [worldId] | /c teleport location <worldLocation2Id> | " <>
-        "/c teleport transmat <name> | /c tp npc <name or id> | /c tp quest <id or title words> | /c tp next [id or title words]"
+        "/c teleport transmat <name> | /c tp npc <name or id> | /c tp quest <id or title words> | /c tp next [id or title words] | /c tp challenge <id or title words>"
     )
   end
 

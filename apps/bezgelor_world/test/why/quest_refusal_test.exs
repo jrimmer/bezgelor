@@ -6,6 +6,7 @@ defmodule BezgelorWorld.Why.QuestRefusalTest do
   """
   use ExUnit.Case, async: true
   @moduletag :no_client_data
+  @needs_client_data not BezgelorData.DataDir.available?() && "needs the extracted client data"
 
   alias BezgelorWorld.Quest.{Info, QuestLog}
   alias BezgelorWorld.Why.QuestRefusal
@@ -59,12 +60,14 @@ defmodule BezgelorWorld.Why.QuestRefusalTest do
                "The quest giver is not nearby. Move closer to them and try again."
     end
 
+    @tag skip: @needs_client_data
     test "a prerequisite the player does not meet, in the words of /c why" do
       # Quest 3148 needs level 10; the player is level 4.
       assert QuestRefusal.text(:accept, :prerequisites, 3148, snap()) ==
                "You cannot take this quest yet: needs level 10 (you are level 4)."
     end
 
+    @tag skip: @needs_client_data
     test "a full quest log is one of the prerequisites" do
       # 40 active quests (GameFormula 655): the log has no room for another.
       ids = Enum.take(for(id <- 3000..4000, match?({:ok, _}, Info.get(id)), do: id), 40)
@@ -94,6 +97,7 @@ defmodule BezgelorWorld.Why.QuestRefusalTest do
                "You have already finished this quest."
     end
 
+    @tag skip: @needs_client_data
     test "a quest not finished names the objective still to do, as /c why does" do
       # 3886's checklist (5052, index 1) stands at 0 of 3; its SucceedCSI (5053, index 0) is done.
       quests = %{3886 => quest(3886, 1, [1, 0])}

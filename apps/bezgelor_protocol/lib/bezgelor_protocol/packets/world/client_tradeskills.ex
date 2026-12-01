@@ -8,6 +8,7 @@ defmodule BezgelorProtocol.Packets.World.ClientTradeskills do
   | Opcode | Message | Fields |
   |---|---|---|
   | 0x012A | ClientItemMoveToSupplySatchel | item guid u64, amount u32 |
+  | 0x015E | ClientItemUseLootBag | location 9, bag index u32, item guid u64 (the Salvage button, a loot bag's right-click) |
   | 0x0184 | ClientItemMoveFromSupplySatchel | material 14, amount u32, location 9, bag index u32 |
   | 0x084A | ClientCraftingAdditive | station unit u32, additive item 18, catalyst item 18 |
   | 0x084D | ClientCraftingAbandon | (empty) |
@@ -27,6 +28,7 @@ defmodule BezgelorProtocol.Packets.World.ClientTradeskills do
   """
 
   alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.Packets.World.ClientItemMove
 
   @spec read(atom(), binary()) :: {:ok, map()} | {:error, term()}
   def read(opcode, payload), do: do_read(opcode, PacketReader.new(payload))
@@ -35,6 +37,12 @@ defmodule BezgelorProtocol.Packets.World.ClientTradeskills do
     with {:ok, guid, r} <- PacketReader.read_bits(r, 64),
          {:ok, amount, _} <- PacketReader.read_bits(r, 32),
          do: {:ok, %{item_guid: guid, amount: amount}}
+  end
+
+  defp do_read(:client_item_use_loot_bag, r) do
+    with {:ok, %{location: location, bag_index: index}, r} <- ClientItemMove.read_location(r),
+         {:ok, guid, _} <- PacketReader.read_bits(r, 64),
+         do: {:ok, %{location: location, bag_index: index, item_guid: guid}}
   end
 
   defp do_read(:client_item_move_from_supply_satchel, r) do

@@ -144,8 +144,11 @@ defmodule BezgelorWorld.Quest.QuestLog do
         # The checklist bits of the units that advanced them (`wire_progress/3`).
         normalised =
           case Map.get(quest, :checklist) do
-            %{} = checklist when map_size(checklist) > 0 -> Map.put(normalised, :checklist, checklist)
-            _ -> normalised
+            %{} = checklist when map_size(checklist) > 0 ->
+              Map.put(normalised, :checklist, checklist)
+
+            _ ->
+              normalised
           end
 
         {id, normalised}
@@ -187,7 +190,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
   """
   @spec objective_complete?(t(), non_neg_integer(), non_neg_integer()) :: boolean()
   def objective_complete?(%__MODULE__{quests: quests}, quest_id, index) do
-    with %{state: state} = quest when state in [@accepted, @achieved, @completed] <- Map.get(quests, quest_id),
+    with %{state: state} = quest when state in [@accepted, @achieved, @completed] <-
+           Map.get(quests, quest_id),
          {:ok, info} <- Info.get(quest_id),
          %{} = objective <- Enum.at(info.objectives, index) do
       state == @completed or complete?(objective, Enum.at(quest.objectives, index, 0))
@@ -203,10 +207,13 @@ defmodule BezgelorWorld.Quest.QuestLog do
   """
   @spec objective_progress(t(), non_neg_integer(), non_neg_integer()) :: non_neg_integer()
   def objective_progress(%__MODULE__{quests: quests}, quest_id, index) do
-    with %{state: state} = quest when state in [@accepted, @achieved, @completed] <- Map.get(quests, quest_id),
+    with %{state: state} = quest when state in [@accepted, @achieved, @completed] <-
+           Map.get(quests, quest_id),
          {:ok, info} <- Info.get(quest_id),
          %{} = objective <- Enum.at(info.objectives, index) do
-      if state == @completed, do: Info.max_progress(objective), else: Enum.at(quest.objectives, index, 0)
+      if state == @completed,
+        do: Info.max_progress(objective),
+        else: Enum.at(quest.objectives, index, 0)
     else
       _ -> 0
     end
@@ -224,9 +231,15 @@ defmodule BezgelorWorld.Quest.QuestLog do
       {:ok, info} ->
         goals = Enum.map(info.objectives, &Info.max_progress/1)
         count = length(goals)
-        view = fn state, progress -> put_quest(log, %{id: quest_id, state: state, flags: 0, objectives: progress, reset: nil}) end
 
-        for(done <- 0..count, do: view.(@accepted, Enum.take(goals, done) ++ List.duplicate(0, count - done))) ++
+        view = fn state, progress ->
+          put_quest(log, %{id: quest_id, state: state, flags: 0, objectives: progress, reset: nil})
+        end
+
+        for(
+          done <- 0..count,
+          do: view.(@accepted, Enum.take(goals, done) ++ List.duplicate(0, count - done))
+        ) ++
           [view.(@achieved, goals)]
 
       :error ->
@@ -253,7 +266,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
           info.objectives
           |> Enum.with_index()
           |> Enum.any?(fn {o, i} ->
-            o.type == @complete_event and o.data == event_id and not complete?(o, Enum.at(quest.objectives, i))
+            o.type == @complete_event and o.data == event_id and
+              not complete?(o, Enum.at(quest.objectives, i))
           end)
 
         :error ->
@@ -493,7 +507,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
     # quest2IdActivationRequired is this quest, which casts a spell when used, and
     # which no quest pushes or rewards and no CollectItem objective asks for. The
     # zone gives it only when the player doesn't have it already.
-    supplied = for item_id <- Store.quest_activation_items(info.id), do: {:supply_item, item_id, 1}
+    supplied =
+      for item_id <- Store.quest_activation_items(info.id), do: {:supply_item, item_id, 1}
 
     previous = Map.get(log.quests, info.id)
 
@@ -532,7 +547,11 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @spec objective_update(t(), non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
           {:ok, t(), [event()]}
   def objective_update(log, type, data, progress) do
-    objective_update_matching(log, fn _quest_id, o -> o.type == type and o.data == data end, progress)
+    objective_update_matching(
+      log,
+      fn _quest_id, o -> o.type == type and o.data == data end,
+      progress
+    )
   end
 
   @doc """
@@ -545,7 +564,12 @@ defmodule BezgelorWorld.Quest.QuestLog do
           {:ok, t(), [event()]}
   def objective_update_matching(log, match?, progress) do
     update_active(log, fn quest, info ->
-      quest_objective_update(quest, info, &match?.(quest.id, &1), &apply_progress(&1, &2, progress))
+      quest_objective_update(
+        quest,
+        info,
+        &match?.(quest.id, &1),
+        &apply_progress(&1, &2, progress)
+      )
     end)
   end
 
@@ -720,9 +744,23 @@ defmodule BezgelorWorld.Quest.QuestLog do
     |> then(fn {log, events} -> {:ok, log, events} end)
   end
 
-  defp quest_objective_update(quest, info, match?, progress_fun, unit_key \\ nil, checklist_bit \\ nil)
+  defp quest_objective_update(
+         quest,
+         info,
+         match?,
+         progress_fun,
+         unit_key \\ nil,
+         checklist_bit \\ nil
+       )
 
-  defp quest_objective_update(%{state: @accepted} = quest, info, match?, progress_fun, unit_key, checklist_bit) do
+  defp quest_objective_update(
+         %{state: @accepted} = quest,
+         info,
+         match?,
+         progress_fun,
+         unit_key,
+         checklist_bit
+       ) do
     objectives = Enum.with_index(info.objectives)
 
     # Reverse index order, so that sequential steps aren't completed by the same action.
@@ -771,7 +809,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   # Achieved quests don't progress.
-  defp quest_objective_update(quest, _info, _match?, _progress_fun, _unit_key, _checklist_bit), do: {quest, []}
+  defp quest_objective_update(quest, _info, _match?, _progress_fun, _unit_key, _checklist_bit),
+    do: {quest, []}
 
   defp use_unit(quest, objective_id, ref) do
     key = ref_key(ref)
@@ -795,7 +834,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
       info.objectives
       |> Enum.take(index)
       |> Enum.with_index()
-      |> Enum.all?(fn {o, i} -> Info.optional?(o) or complete?(o, Enum.at(quest.objectives, i)) end)
+      |> Enum.all?(fn {o, i} ->
+        Info.optional?(o) or complete?(o, Enum.at(quest.objectives, i))
+      end)
     else
       true
     end
@@ -892,7 +933,10 @@ defmodule BezgelorWorld.Quest.QuestLog do
             # for it, its starter item, a supplied activation item. A quest that was only mentioned
             # or ignored holds none.
             reclaim = reclaim_events(info, quest)
-            quest = %{quest | objectives: Enum.map(quest.objectives, fn _ -> 0 end)} |> Map.delete(:used_units)
+
+            quest =
+              %{quest | objectives: Enum.map(quest.objectives, fn _ -> 0 end)}
+              |> Map.delete(:used_units)
 
             # A quest a communicator call delivers goes back to Mentioned, so
             # it can be accepted again from the call (NexusForever QuestAbandon).
@@ -959,8 +1003,11 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @spec unmention(t(), non_neg_integer()) :: result()
   def unmention(log, quest_id) do
     case Map.get(log.quests, quest_id) do
-      %{state: @mentioned} -> {:ok, %{log | quests: Map.delete(log.quests, quest_id)}, [{:delete, quest_id}]}
-      _ -> {:ok, log, []}
+      %{state: @mentioned} ->
+        {:ok, %{log | quests: Map.delete(log.quests, quest_id)}, [{:delete, quest_id}]}
+
+      _ ->
+        {:ok, log, []}
     end
   end
 
@@ -987,7 +1034,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
       # to be brought, and they're quest items).
       reclaim = quest_item_events(info)
 
-      quest = %{quest | state: @completed, reset: next_reset(Info.repeat_period(info), now(ctx))} |> Map.delete(:used_units)
+      quest =
+        %{quest | state: @completed, reset: next_reset(Info.repeat_period(info), now(ctx))}
+        |> Map.delete(:used_units)
 
       {:ok, put_quest(log, quest),
        pre_events ++ reclaim ++ reward_events ++ [state_change(quest), {:complete, quest}]}
@@ -998,15 +1047,19 @@ defmodule BezgelorWorld.Quest.QuestLog do
   # for the receiver (a design: NexusForever doesn't take them; quests ask for them to be brought, and
   # they're quest items), the starter item and a supplied activation item.
   defp quest_item_events(info) do
-    collected = for o <- info.objectives, item = Info.collect_item(o), item != nil, do: {item, o.count}
+    collected =
+      for o <- info.objectives, item = Info.collect_item(o), item != nil, do: {item, o.count}
+
     supplied = for item_id <- Store.quest_activation_items(info.id), do: {item_id, 1}
 
-    for {item_id, count} <- Info.pushed_items(info) ++ collected ++ Info.starter_items(info) ++ supplied,
+    for {item_id, count} <-
+          Info.pushed_items(info) ++ collected ++ Info.starter_items(info) ++ supplied,
         do: {:take_item, item_id, count}
   end
 
   defp reclaim_events(info, %{state: state}) when state in @active_states or state == @botched,
     do: quest_item_events(info)
+
   defp reclaim_events(_info, _quest), do: []
 
   defp quest_to_complete(log, info, ctx) do
@@ -1078,20 +1131,38 @@ defmodule BezgelorWorld.Quest.QuestLog do
        entries ++
          if(xp != 0, do: [{:xp, xp, @exp_reason_quest}], else: []) ++
          if(money != 0, do: [{:currency, @currency_credits, money}], else: []) ++
-         for({faction, amount} <- Info.reward_reputations(info), do: {:reputation, faction, amount})}
+         for(
+           {faction, amount} <- Info.reward_reputations(info),
+           do: {:reputation, faction, amount}
+         )}
     end
   end
 
   defp reward_entry(entry, quest_id) do
     case Map.get(entry, :quest2RewardTypeId) do
-      @reward_item -> [{:item, entry.objectId, entry.objectAmount}]
-      @reward_money -> [{:currency, entry.objectId, entry.objectAmount}]
-      @reward_tradeskill_xp -> [{:tradeskill_xp, entry.objectId, entry.objectAmount}]
-      @reward_reputation -> []
-      @reward_account_currency -> [{:account_currency, entry.objectId, entry.objectAmount, quest_id}]
-      @reward_grant_tradeskill -> [{:grant_tradeskill, entry.objectId, quest_id}]
-      @reward_rotation_essence -> [{:rotation_essence, entry.objectAmount, quest_id}]
-      other -> [{:unhandled_reward, other, entry.id}]
+      @reward_item ->
+        [{:item, entry.objectId, entry.objectAmount}]
+
+      @reward_money ->
+        [{:currency, entry.objectId, entry.objectAmount}]
+
+      @reward_tradeskill_xp ->
+        [{:tradeskill_xp, entry.objectId, entry.objectAmount}]
+
+      @reward_reputation ->
+        []
+
+      @reward_account_currency ->
+        [{:account_currency, entry.objectId, entry.objectAmount, quest_id}]
+
+      @reward_grant_tradeskill ->
+        [{:grant_tradeskill, entry.objectId, quest_id}]
+
+      @reward_rotation_essence ->
+        [{:rotation_essence, entry.objectAmount, quest_id}]
+
+      other ->
+        [{:unhandled_reward, other, entry.id}]
     end
   end
 
@@ -1168,11 +1239,50 @@ defmodule BezgelorWorld.Quest.QuestLog do
     end
   end
 
+  @doc """
+  Fill the objectives before step `index` (0-based, in the quest's order) of an Accepted quest and leave
+  the rest as they are: the tester command `/c quest step` puts a quest at one step, so a test (the
+  teleporter drill over the network, bez-8ta3) plays that step as a player who has done the ones before.
+  The fill goes through the normal objective update, a round per step, so sequential steps open in order.
+  """
+  @spec achieve_before(t(), non_neg_integer(), non_neg_integer()) ::
+          {:ok, t(), list()} | {:error, atom()}
+  def achieve_before(log, quest_id, index) when is_integer(index) and index >= 0 do
+    with {:ok, info} <- info(quest_id) do
+      case Map.get(log.quests, quest_id) do
+        %{state: @accepted} = quest when index <= length(info.objectives) ->
+          before = info.objectives |> Enum.take(index) |> MapSet.new(& &1.id)
+
+          {quest, events} =
+            achieve_rounds(quest, info, [], index + 1, &MapSet.member?(before, &1.id))
+
+          {:ok, put_quest(log, quest), events}
+
+        %{state: @accepted} ->
+          {:error, :no_such_step}
+
+        _ ->
+          {:error, :not_found}
+      end
+    end
+  end
+
+  defp achieve_rounds(quest, info, events, rounds, select) do
+    {quest, more} =
+      quest_objective_update(quest, info, select, fn o, _current -> Info.max_progress(o) end)
+
+    if more == [] or quest.state == @achieved or rounds <= 1,
+      do: {quest, events ++ more},
+      else: achieve_rounds(quest, info, events ++ more, rounds - 1, select)
+  end
+
   defp achieve_rounds(quest, _info, events, 0), do: {quest, events}
 
   defp achieve_rounds(quest, info, events, rounds) do
     {quest, more} =
-      quest_objective_update(quest, info, fn _o -> true end, fn o, _current -> Info.max_progress(o) end)
+      quest_objective_update(quest, info, fn _o -> true end, fn o, _current ->
+        Info.max_progress(o)
+      end)
 
     if more == [] or quest.state == @achieved,
       do: {quest, events ++ more},
@@ -1208,7 +1318,10 @@ defmodule BezgelorWorld.Quest.QuestLog do
             reset: next_reset(Info.repeat_period(info), now)
           }
 
-          steps = for state <- unseen, do: {:send, %ServerQuestStateChange{quest_id: quest_id, state: state}}
+          steps =
+            for state <- unseen,
+                do: {:send, %ServerQuestStateChange{quest_id: quest_id, state: state}}
+
           {:ok, put_quest(log, quest), steps ++ [state_change(quest), {:complete, quest}]}
       end
     end
@@ -1271,7 +1384,13 @@ defmodule BezgelorWorld.Quest.QuestLog do
         for(q <- sorted, q.state in @inactive_states, do: %{quest_id: q.id, state: q.state}),
       active:
         for q <- sorted, q.state in @active_states do
-          %{quest_id: q.id, state: q.state, flags: init_flags(q), objectives: wire_objectives(q), timer: 0}
+          %{
+            quest_id: q.id,
+            state: q.state,
+            flags: init_flags(q),
+            objectives: wire_objectives(q),
+            timer: 0
+          }
         end
     }
   end
@@ -1291,7 +1410,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
         |> Enum.with_index()
         |> Enum.take(6)
         |> Enum.reduce(quest.flags || 0, fn {o, i}, flags ->
-          if complete?(o, Enum.at(quest.objectives, i) || 0), do: flags ||| (0x04 <<< i), else: flags
+          if complete?(o, Enum.at(quest.objectives, i) || 0),
+            do: flags ||| 0x04 <<< i,
+            else: flags
         end)
 
       :error ->

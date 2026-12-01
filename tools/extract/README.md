@@ -73,6 +73,17 @@ without further setup. To refresh the committed directory instead, use `--out` t
 python3 -I tools/extract/extract_all.py --db-dir <DB> --lang-file <en-US.bin> --out apps/bezgelor_data/priv/data
 ```
 
+## Instance maps (Holotable)
+
+```bash
+python3 -I tools/extract/extract_maps.py --client-dir "<your install>/Patch"
+```
+
+Writes one PNG per map level of the instances (97, about 130 MB in all; under a minute) to `maps/` under the data directory, where
+`BezgelorData.InstanceMaps` reads them (`--out` names another directory, outside the repository). It takes the
+levels from `MapZone.json` and `MapZoneWorldJoin.json`, so run the extraction above first on a checkout without
+them. The images are the game's, so keep them to yourself as you keep the client.
+
 ## Checking an extraction
 
 `--check DIR` compares a fresh extraction with an existing data directory and prints one line per

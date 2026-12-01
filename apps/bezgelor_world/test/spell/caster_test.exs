@@ -38,6 +38,26 @@ defmodule BezgelorWorld.Spell.CasterTest do
     PacketWriter.to_binary(w)
   end
 
+  # What everyone else who saw the cast start gets when it ends early (bez-s052): the same
+  # interrupt naming the caster, with CastResult CasterMovement (0x22).
+  defp encode_viewer_interrupted(cast_id, caster_guid) do
+    {:ok, w} =
+      ServerSpellInterrupted1.write(
+        %ServerSpellInterrupted1{server_unique_id: cast_id, cast_result: 0x22, caster_unit_id: caster_guid},
+        PacketWriter.new()
+      )
+
+    PacketWriter.to_binary(w)
+  end
+
+  # The caster's interrupt (unchanged) and the viewers' one.
+  defp ended_early(cast_id, result, caster_guid) do
+    [
+      {:to_caster, :server_spell_interrupted1, encode_interrupted(cast_id, result)},
+      {:to_others, :server_spell_interrupted1, encode_viewer_interrupted(cast_id, caster_guid)}
+    ]
+  end
+
   test "an instant cast starts, executes immediately, then goes and starts its cooldown" do
     {caster, actions} = Caster.cast(Caster.new(), %{spell4_base_id: @kick}, @unit, 1_000)
 
@@ -188,19 +208,19 @@ defmodule BezgelorWorld.Spell.CasterTest do
       {caster, [_, {:schedule, _, id}]} = Caster.cast(Caster.new(), @csi, @unit, 0)
       {caster, [{:schedule, _, ^id}]} = Caster.client_side_interaction(caster, id, :started, @unit, 10)
       {caster, actions} = Caster.client_side_interaction(caster, id, :failed, @unit, 20)
-      assert actions == [{:to_caster, :server_spell_interrupted1, encode_interrupted(id, 0x92)}]
+      assert actions == ended_early(id, 0x92, @unit.guid)
       refute Caster.casting?(caster)
 
       {caster, [_, {:schedule, _, id}]} = Caster.cast(caster, @csi, @unit, 0)
       {caster, actions} = Caster.execute(caster, id, @unit, 120_000)
-      assert actions == [{:to_caster, :server_spell_interrupted1, encode_interrupted(id, 0x92)}]
+      assert actions == ended_early(id, 0x92, @unit.guid)
       refute Caster.casting?(caster)
     end
 
     test "a window cancelled before it started ends the cast (SpellCancelled) without its effects" do
       {caster, [_, {:schedule, _, id}]} = Caster.cast(Caster.new(), @csi, @unit, 0)
       {caster, actions} = Caster.client_side_interaction(caster, id, :cancelled, @unit, 10, @world)
-      assert actions == [{:to_caster, :server_spell_interrupted1, encode_interrupted(id, 0x06)}]
+      assert actions == ended_early(id, 0x06, @unit.guid)
       refute Caster.casting?(caster)
     end
 
@@ -214,7 +234,7 @@ defmodule BezgelorWorld.Spell.CasterTest do
       assert Caster.casting?(caster)
 
       {caster, actions} = Caster.execute(caster, id, @unit, 63_000)
-      assert actions == [{:to_caster, :server_spell_interrupted1, encode_interrupted(id, 0x92)}]
+      assert actions == ended_early(id, 0x92, @unit.guid)
       refute Caster.casting?(caster)
     end
 
@@ -242,7 +262,8 @@ defmodule BezgelorWorld.Spell.CasterTest do
 
       {caster, [{:schedule, 22_000, ^id}]} = Caster.client_side_interaction(caster, id, :started, @unit, 16)
       assert {caster, []} = Caster.execute(caster, id, @unit, 22_015)
-      assert {caster, [{:to_caster, :server_spell_interrupted1, _}]} = Caster.execute(caster, id, @unit, 22_016)
+      assert {caster, [{:to_caster, :server_spell_interrupted1, _}, {:to_others, :server_spell_interrupted1, _}]} =
+               Caster.execute(caster, id, @unit, 22_016)
       refute Caster.casting?(caster)
     end
   end
@@ -285,8 +306,7 @@ defmodule BezgelorWorld.Spell.CasterTest do
       {_, _, id} = List.last(actions)
 
       {caster, actions} = Caster.moved(caster)
-      assert [{:to_caster, :server_spell_interrupted1, payload}] = actions
-      assert payload == encode_interrupted(id, 0x22)
+      assert actions == ended_early(id, 0x22, 0)
       assert {_, []} = Caster.execute(caster, id, @player, 1_500, @act_world)
     end
 
@@ -430,8 +450,7 @@ defmodule BezgelorWorld.Spell.CasterTest do
     assert delay == 2_000
 
     {caster, actions} = Caster.moved(caster)
-    assert [{:to_caster, :server_spell_interrupted1, payload}] = actions
-    assert payload == encode_interrupted(id, 0x22)
+    assert actions == ended_early(id, 0x22, 0)
     refute Caster.casting?(caster)
     assert {_, []} = Caster.execute(caster, id, @unit, delay)
   end
@@ -517,7 +536,7 @@ defmodule BezgelorWorld.Spell.CasterTest do
     assert {^caster, []} = Caster.stop(caster, id + 100)
 
     {caster, actions} = Caster.stop(caster, id)
-    assert actions == [{:to_caster, :server_spell_interrupted1, encode_interrupted(id, 0x06)}]
+    assert actions == ended_early(id, 0x06, 0)
     refute Caster.casting?(caster)
   end
 
@@ -530,6 +549,32 @@ defmodule BezgelorWorld.Spell.CasterTest do
   # owner's call): movement in its first 1000 ms, and drift within 1.0 m (horizontal) of
   # where the caster stood when that grace ended, don't cancel it. Discharge's pulse spell
   # 58832 (propertyFlags 0x4000042): a channel pulsing at 410, 820 and 1230 ms.
+  describe "a cast that ends early ends for the other players too (bez-s052)" do
+    # Zone.Instance interrupt_player_cast/2 (CCInterrupt 0x101) and cancel_casts_on_death/2
+    # (CasterDead 0x39) pass the caster's guid; both perform these actions as they are.
+    test "an interrupting crowd control: the caster's interrupt as before, and the viewers'" do
+      {caster, [_, {:schedule, _, id}]} =
+        Caster.cast(Caster.new(), %{spell4_id: @stationary_cast}, @unit, 0)
+
+      {caster, actions} = Caster.interrupt(caster, 0x101, @unit.guid)
+      assert actions == ended_early(id, 0x101, @unit.guid)
+      refute Caster.casting?(caster)
+    end
+
+    test "the caster died: CasterDead for the caster, the end for everyone else, for each cast" do
+      {caster, [_, {:schedule, _, id}]} =
+        Caster.cast(Caster.new(), %{spell4_id: @stationary_cast}, @unit, 0)
+
+      {_caster, actions} = Caster.interrupt(caster, 0x39, @unit.guid)
+      assert actions == ended_early(id, 0x39, @unit.guid)
+    end
+
+    test "nothing pending: nothing is sent to anyone" do
+      assert {_caster, []} = Caster.interrupt(Caster.new(), 0x101, @unit.guid)
+      assert {_caster, []} = Caster.moved(Caster.new(), @unit.guid)
+    end
+  end
+
   describe "a stationary channel and movement" do
     @pulse 58_832
     @at {10.0, 2.0, 10.0}
@@ -577,7 +622,7 @@ defmodule BezgelorWorld.Spell.CasterTest do
 
       # (The pulses' proxied casts are instant: movement leaves them alone.)
       {caster, actions} = Caster.moved(caster, nil, {1_150, {10.5, 5.0, 10.0}, east(3.0)})
-      assert actions == [{:to_caster, :server_spell_interrupted1, encode_interrupted(id, 0x22)}]
+      assert actions == ended_early(id, 0x22, 0)
       refute Map.has_key?(caster.pending, id)
     end
 
@@ -586,12 +631,13 @@ defmodule BezgelorWorld.Spell.CasterTest do
       assert {caster, []} = Caster.moved(caster, nil, {500, @at, east(2.0)})
       # Stood at 2 m when the grace ended; 2.8 m is 0.8 m from there.
       assert {caster, []} = Caster.moved(caster, nil, {1_100, east(2.0), east(2.8)})
-      assert {_caster, [_interrupted]} = Caster.moved(caster, nil, {1_150, east(2.8), east(3.2)})
+      assert {_caster, [_interrupted, _viewers]} = Caster.moved(caster, nil, {1_150, east(2.8), east(3.2)})
     end
 
     test "without a clock or positions any movement cancels it, as before" do
       {caster, _id} = discharge_pulse()
-      assert {_caster, [{:to_caster, :server_spell_interrupted1, _}]} = Caster.moved(caster)
+      assert {_caster, [{:to_caster, :server_spell_interrupted1, _}, {:to_others, :server_spell_interrupted1, _}]} =
+               Caster.moved(caster)
     end
 
     # A Stationary cast-time cast has the same grace and drift.
@@ -604,7 +650,7 @@ defmodule BezgelorWorld.Spell.CasterTest do
       assert Map.has_key?(caster.pending, id)
 
       {caster, actions} = Caster.moved(caster, nil, {1_100, east(1.2), east(3.7)})
-      assert actions == [{:to_caster, :server_spell_interrupted1, encode_interrupted(id, 0x22)}]
+      assert actions == ended_early(id, 0x22, 0)
       refute Map.has_key?(caster.pending, id)
     end
   end

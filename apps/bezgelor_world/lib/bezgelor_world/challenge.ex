@@ -27,8 +27,13 @@ defmodule BezgelorWorld.Challenge do
     * what counts, by type: Combat (0) kills of the TargetGroup `target`;
       Ability (1) casts of Spell4 `target`; General (2) a Spell4 or TargetGroup
       target like the others, or with target 0 reaching its indicator
-      location; Item (4) and Collect (5) kills of creatures in
-      `targetGroupIdRewardPane` (designed: a drop each); ChecklistActivate (7)
+      location; Item (4) and Collect (5) kills or uses (activations) of the
+      units in `targetGroupIdRewardPane` (designed: a drop each). The panes say
+      which: of the 75 Collect challenges, 36 panes hold only challenge objects
+      (Creature2 creation type 8, such as Pilfering Pearls' Seaspine Mollusk, used
+      and never killed) and 18 only creatures ("by killing Slateface Gronyx");
+      11 have no pane and are not counted (their `target` is the collected
+      virtual item, whose source the tables do not give); ChecklistActivate (7)
       activations of the TargetGroup `target`;
     * unlocking on entering the challenge's area (`worldZoneIdRestriction`,
       else its zone); starting from the log (Activate), within 30 units of
@@ -71,7 +76,8 @@ defmodule BezgelorWorld.Challenge do
   @type t :: %__MODULE__{}
 
   @doc "Designed times: `%{duration_ms, cooldown_ms, area_fail_ms}`."
-  def times, do: %{duration_ms: @duration_ms, cooldown_ms: @cooldown_ms, area_fail_ms: @area_fail_ms}
+  def times,
+    do: %{duration_ms: @duration_ms, cooldown_ms: @cooldown_ms, area_fail_ms: @area_fail_ms}
 
   # -- table ------------------------------------------------------------------------------
 
@@ -130,7 +136,12 @@ defmodule BezgelorWorld.Challenge do
         index =
           :challenges
           |> Store.list()
-          |> Enum.group_by(fn c -> if c.worldZoneIdRestriction > 0, do: c.worldZoneIdRestriction, else: c.worldZoneId end, & &1.id)
+          |> Enum.group_by(
+            fn c ->
+              if c.worldZoneIdRestriction > 0, do: c.worldZoneIdRestriction, else: c.worldZoneId
+            end,
+            & &1.id
+          )
 
         if map_size(index) > 0, do: :persistent_term.put({__MODULE__, :areas}, index)
         index
@@ -170,10 +181,17 @@ defmodule BezgelorWorld.Challenge do
       |> Enum.flat_map(fn c ->
         target =
           cond do
-            c.target == 0 -> []
-            c.challengeTypeEnum in [@type_combat, @type_checklist] -> [c.target]
-            c.challengeTypeEnum == @type_general and Store.get(:spells, c.target) == :error -> [c.target]
-            true -> []
+            c.target == 0 ->
+              []
+
+            c.challengeTypeEnum in [@type_combat, @type_checklist] ->
+              [c.target]
+
+            c.challengeTypeEnum == @type_general and Store.get(:spells, c.target) == :error ->
+              [c.target]
+
+            true ->
+              []
           end
 
         target ++ if(c.targetGroupIdRewardPane > 0, do: [c.targetGroupIdRewardPane], else: [])
@@ -192,9 +210,14 @@ defmodule BezgelorWorld.Challenge do
       []
     else
       case groups[id] do
-        %{type: t} = g when t in [1, 9] -> data(g)
-        %{type: t} = g when t in [10, 11] -> Enum.flat_map(data(g), &group_members(&1, groups, MapSet.put(seen, id)))
-        _ -> []
+        %{type: t} = g when t in [1, 9] ->
+          data(g)
+
+        %{type: t} = g when t in [10, 11] ->
+          Enum.flat_map(data(g), &group_members(&1, groups, MapSet.put(seen, id)))
+
+        _ ->
+          []
       end
     end
   end
@@ -210,7 +233,9 @@ defmodule BezgelorWorld.Challenge do
   def tiers_for(%{tiers: tiers}, count), do: Enum.count(tiers, &(count >= max(&1, 1)))
 
   @doc "Tiers achieved when a time-tiered challenge's goal is reached with `remaining_ms` left."
-  def time_tiers(%{tiers: [_goal | times]}, remaining_ms), do: 1 + Enum.count(times, &(remaining_ms >= &1))
+  def time_tiers(%{tiers: [_goal | times]}, remaining_ms),
+    do: 1 + Enum.count(times, &(remaining_ms >= &1))
+
   def time_tiers(_info, _remaining), do: 1
 
   @doc "Reward points for completing with `tiers` (GameFormula 1268 dataint0..2, cumulative)."
@@ -254,20 +279,38 @@ defmodule BezgelorWorld.Challenge do
   defp to_ms(%DateTime{} = dt), do: DateTime.to_unix(dt, :millisecond)
 
   defp record(s, id),
-    do: Map.get(s.records, id, %{unlocked: false, completion_count: 0, failure_count: 0, best_tier: 0, last_tier: 0, reward_points: 0, cooldown_until: nil})
+    do:
+      Map.get(s.records, id, %{
+        unlocked: false,
+        completion_count: 0,
+        failure_count: 0,
+        best_tier: 0,
+        last_tier: 0,
+        reward_points: 0,
+        cooldown_until: nil
+      })
 
   @doc "Is a challenge active?"
   def active?(%__MODULE__{active: a}, id), do: Map.has_key?(a, id)
 
   @doc "The active challenge of a type, if any."
-  def active_of_type(%__MODULE__{active: a}, type), do: Enum.find_value(a, fn {id, r} -> if r.type == type, do: id end)
+  def active_of_type(%__MODULE__{active: a}, type),
+    do: Enum.find_value(a, fn {id, r} -> if r.type == type, do: id end)
 
   # -- client view ------------------------------------------------------------------------------
 
   @doc "ServerChallengeUpdate with every unlocked (or active) challenge: sent at world entry."
   def login_packet(%__MODULE__{} = s, now) do
     ids = for({id, %{unlocked: true}} <- s.records, do: id) ++ Map.keys(s.active)
-    %ServerChallengeUpdate{challenges: ids |> Enum.uniq() |> Enum.sort() |> Enum.map(&entry(s, &1, now)) |> Enum.reject(&is_nil/1)}
+
+    %ServerChallengeUpdate{
+      challenges:
+        ids
+        |> Enum.uniq()
+        |> Enum.sort()
+        |> Enum.map(&entry(s, &1, now))
+        |> Enum.reject(&is_nil/1)
+    }
   end
 
   @doc "One challenge's ServerChallengeUpdate entry."
@@ -288,7 +331,7 @@ defmodule BezgelorWorld.Challenge do
           target_group_id: info.target,
           current_count: if(run, do: run.count, else: 0),
           goal_count: goal(info, tier),
-          objective_completion: if(run && info.time_tiered, do: run.count, else: 0),
+          objective_completion: objective_completion(info, run),
           current_tier: tier,
           last_reward_tier: r.last_tier,
           completion_count: r.completion_count,
@@ -300,15 +343,36 @@ defmodule BezgelorWorld.Challenge do
           time_total_active: if(run, do: run.duration, else: @duration_ms),
           time_cooldown_dt: if(run, do: 0, else: cooldown_left),
           time_total_cooldown: @cooldown_ms,
-          time_area_fail_dt: if(run && run.area_fail_at, do: max(run.area_fail_at - now, 0), else: 0),
+          time_area_fail_dt:
+            if(run && run.area_fail_at, do: max(run.area_fail_at - now, 0), else: 0),
           time_total_area_fail: @area_fail_ms,
           tier_goals: info.tiers
         }
     end
   end
 
-  defp update_packet(s, id, now), do: {:send, %ServerChallengeUpdate{challenges: Enum.reject([entry(s, id, now)], &is_nil/1)}}
-  defp result(id, r, data \\ 0), do: {:send, %ServerChallengeResult{challenge_id: id, result: r, data: data}}
+  # ObjectiveCompletion is what the client draws a multi-kill Combat challenge's progress from:
+  # Challenge:GetTotalCount answers 100 for a Combat challenge (no flag 0x40 or 0x100) with a goal
+  # above 1, and GetCurrentCount then reads ObjectiveCompletion as a percentage of the final tier
+  # goal, never CurrentCount (WildStar64.exe 0x14048f9f0: (OC * 0.01 - G[tier] / G[final]) /
+  # (GoalCount / G[final] - G[tier] / G[final]), clamped to 0..1, times 100: the progress within
+  # the tier being worked on). We sent 0 and the tracker sat at 0% the whole run (production
+  # reports 10 and 15, bez-gdfd). Time-tiered challenges keep sending the count: their tier goals
+  # after the first are times, and what the client draws for the few time-tiered Combat ones is
+  # unverified.
+  defp objective_completion(_info, nil), do: 0
+  defp objective_completion(%{time_tiered: true}, run), do: run.count
+
+  defp objective_completion(%{tiers: tiers}, run) do
+    final = max(List.last(tiers) || 1, 1)
+    min(100, div(run.count * 100, final))
+  end
+
+  defp update_packet(s, id, now),
+    do: {:send, %ServerChallengeUpdate{challenges: Enum.reject([entry(s, id, now)], &is_nil/1)}}
+
+  defp result(id, r, data \\ 0),
+    do: {:send, %ServerChallengeResult{challenge_id: id, result: r, data: data}}
 
   # -- unlocking --------------------------------------------------------------------------------
 
@@ -333,11 +397,19 @@ defmodule BezgelorWorld.Challenge do
       {s, []}
     else
       s = put_record(s, id, %{unlocked: true})
-      {s, [update_packet(s, id, now), result(id, :unlock), {:save, id, %{unlocked_at: DateTime.utc_now()}}, {:log, :info, "unlocked #{id}"}]}
+
+      {s,
+       [
+         update_packet(s, id, now),
+         result(id, :unlock),
+         {:save, id, %{unlocked_at: DateTime.utc_now()}},
+         {:log, :info, "unlocked #{id}"}
+       ]}
     end
   end
 
-  defp put_record(s, id, changes), do: %{s | records: Map.put(s.records, id, Map.merge(record(s, id), changes))}
+  defp put_record(s, id, changes),
+    do: %{s | records: Map.put(s.records, id, Map.merge(record(s, id), changes))}
 
   # -- starting -------------------------------------------------------------------------------
 
@@ -366,14 +438,27 @@ defmodule BezgelorWorld.Challenge do
       is_integer(r.cooldown_until) and r.cooldown_until > now and not force ->
         {s, [result(id, :cooldown_active), {:log, :warning, "activate #{id} refused: cooldown"}]}
 
-      info.completion_limit != @unlimited and r.completion_count >= info.completion_limit and not force ->
-        {s, [result(id, :generic_fail), {:log, :warning, "activate #{id} refused: completed #{r.completion_count} times"}]}
+      info.completion_limit != @unlimited and r.completion_count >= info.completion_limit and
+          not force ->
+        {s,
+         [
+           result(id, :generic_fail),
+           {:log, :warning, "activate #{id} refused: completed #{r.completion_count} times"}
+         ]}
 
       not force and not at_start?(info, ctx) ->
-        {s, [result(id, :area_restriction), {:log, :warning, "activate #{id} refused: not at the start location"}]}
+        {s,
+         [
+           result(id, :area_restriction),
+           {:log, :warning, "activate #{id} refused: not at the start location"}
+         ]}
 
       not force and not in_area?(info, Map.get(ctx, :zones)) ->
-        {s, [result(id, :area_restriction), {:log, :warning, "activate #{id} refused: outside the area"}]}
+        {s,
+         [
+           result(id, :area_restriction),
+           {:log, :warning, "activate #{id} refused: outside the area"}
+         ]}
 
       true ->
         {s, out} =
@@ -382,10 +467,29 @@ defmodule BezgelorWorld.Challenge do
             other -> abandon_out(s, other, now, [result(id, :type_already_active, other)])
           end
 
-        run = %{id: id, type: info.type, count: 0, tier: 0, started_at: now, duration: @duration_ms, deadline: now + @duration_ms, area_fail_at: nil}
-        s = %{s | active: Map.put(s.active, id, run), records: Map.put(s.records, id, Map.put(r, :unlocked, true))}
+        run = %{
+          id: id,
+          type: info.type,
+          count: 0,
+          tier: 0,
+          started_at: now,
+          duration: @duration_ms,
+          deadline: now + @duration_ms,
+          area_fail_at: nil
+        }
+
+        s = %{
+          s
+          | active: Map.put(s.active, id, run),
+            records: Map.put(s.records, id, Map.put(r, :unlocked, true))
+        }
+
         share = if Map.get(ctx, :shared, false), do: [], else: [{:share, id}]
-        {s, out ++ [update_packet(s, id, now), result(id, :activate), {:log, :info, "activated #{id}"}] ++ share}
+
+        {s,
+         out ++
+           [update_packet(s, id, now), result(id, :activate), {:log, :info, "activated #{id}"}] ++
+           share}
     end
   end
 
@@ -393,9 +497,15 @@ defmodule BezgelorWorld.Challenge do
 
   defp at_start?(%{start_location: loc}, ctx) do
     case {Map.get(ctx, :position), BezgelorData.get_world_location(loc)} do
-      {{_, _, _} = p, {:ok, wl}} -> distance(p, {wl.position0, wl.position1, wl.position2}) <= max(wl.radius || 0.0, @start_radius)
-      {nil, _} -> true
-      _ -> true
+      {{_, _, _} = p, {:ok, wl}} ->
+        distance(p, {wl.position0, wl.position1, wl.position2}) <=
+          max(wl.radius || 0.0, @start_radius)
+
+      {nil, _} ->
+        true
+
+      _ ->
+        true
     end
   end
 
@@ -411,7 +521,9 @@ defmodule BezgelorWorld.Challenge do
 
   defp abandon_out(s, id, now, out) do
     s = %{s | active: Map.delete(s.active, id)}
-    {s, out ++ [result(id, :abandon), update_packet(s, id, now), {:log, :info, "abandoned #{id}"}]}
+
+    {s,
+     out ++ [result(id, :abandon), update_packet(s, id, now), {:log, :info, "abandoned #{id}"}]}
   end
 
   @doc "Leaving the world (logout, teleport): the active challenges end quietly (no cooldown, no failure)."
@@ -427,25 +539,77 @@ defmodule BezgelorWorld.Challenge do
   def event(%__MODULE__{} = s, what, now, ctx \\ %{}) do
     {s, out} = maybe_auto_start(s, what, now, ctx)
 
-    Enum.reduce(Map.values(s.active), {s, out}, fn run, {s, out} ->
-      info = info(run.id)
+    {s, out, counted} =
+      Enum.reduce(Map.values(s.active), {s, out, []}, fn run, {s, out, counted} ->
+        info = info(run.id)
 
-      if counts?(info, what) do
-        {s, more} = progress(s, run.id, 1, now)
-        {s, out ++ more}
-      else
-        {s, out}
-      end
-    end)
+        if counts?(info, what) do
+          {s, more} = progress(s, run.id, 1, now)
+          {s, out ++ more, [run.id | counted]}
+        else
+          {s, out, counted}
+        end
+      end)
+
+    {s, out ++ use_log(s, what, Enum.sort(counted))}
   end
 
+  # A used unit that a challenge of the player's takes is logged, counted or not, so that "the
+  # clams do nothing" (Pilfering Pearls, 2026-11-30) can be told from "never reached the server":
+  # which challenges counted the use, or which unlocked ones would have taken it if started.
+  defp use_log(s, {:activate, cid, groups}, counted) do
+    waiting =
+      for {id, %{unlocked: true}} <- s.records,
+          id not in counted,
+          not Map.has_key?(s.active, id),
+          info = info(id),
+          info != nil,
+          takes_use?(info, groups),
+          do: id
+
+    cond do
+      counted != [] ->
+        [{:log, :info, "used creature #{cid}: counted for #{inspect(counted)}"}]
+
+      waiting != [] ->
+        [
+          {:log, :info,
+           "used creature #{cid}: not counted, #{inspect(Enum.sort(waiting))} unlocked but not started (start it from the challenge log)"}
+        ]
+
+      true ->
+        []
+    end
+  end
+
+  defp use_log(_s, _what, _counted), do: []
+
+  defp takes_use?(%{type: t, reward_pane: tg}, groups) when t in [@type_item, @type_collect] and tg > 0,
+    do: tg in groups
+
+  defp takes_use?(%{type: @type_checklist, target: tg}, groups), do: tg in groups
+  defp takes_use?(%{type: @type_general, target: t}, groups) when t > 0, do: t in groups
+  defp takes_use?(_info, _groups), do: false
+
   defp counts?(%{type: @type_combat, target: tg}, {:kill, _cid, groups}), do: tg in groups
-  defp counts?(%{type: t, reward_pane: tg}, {:kill, _cid, groups}) when t in [@type_item, @type_collect] and tg > 0, do: tg in groups
+
+  defp counts?(%{type: t, reward_pane: tg}, {:kill, _cid, groups})
+       when t in [@type_item, @type_collect] and tg > 0, do: tg in groups
+
+  # A challenge object is used, not killed (Pilfering Pearls: the Seaspine Mollusk, bez-8brj).
+  defp counts?(%{type: t, reward_pane: tg}, {:activate, _cid, groups})
+       when t in [@type_item, @type_collect] and tg > 0, do: tg in groups
+
   defp counts?(%{type: @type_checklist, target: tg}, {:activate, _cid, groups}), do: tg in groups
   defp counts?(%{type: @type_ability, target: spell}, {:cast, spell}), do: true
   defp counts?(%{type: @type_general, target: t}, {:cast, t}) when t > 0, do: true
-  defp counts?(%{type: @type_general, target: t}, {:kill, _cid, groups}) when t > 0, do: t in groups
-  defp counts?(%{type: @type_general, target: t}, {:activate, _cid, groups}) when t > 0, do: t in groups
+
+  defp counts?(%{type: @type_general, target: t}, {:kill, _cid, groups}) when t > 0,
+    do: t in groups
+
+  defp counts?(%{type: @type_general, target: t}, {:activate, _cid, groups}) when t > 0,
+    do: t in groups
+
   defp counts?(_info, _what), do: false
 
   defp maybe_auto_start(s, {:kill, _cid, groups} = what, now, ctx) do
@@ -526,13 +690,24 @@ defmodule BezgelorWorld.Challenge do
       cooldown_until: now + @cooldown_ms
     }
 
+    # The client builds the "Completed" pop-up when the Completed result arrives, from the state it
+    # holds then (ChallengeDisplay:SetChallengeView: the medal and tFinal[GetCurrentTier()] points),
+    # and ignores later updates of a completed challenge. So an update with the run's final count
+    # and tier goes first; it said tier 0 and "0 points" while the challenge log got the points
+    # (production report 15, bez-gdfd).
+    final = %{s | active: Map.put(s.active, id, %{run | tier: tiers})}
     s = %{s | active: Map.delete(s.active, id)} |> put_record(id, changes)
 
     {s,
      [
+       update_packet(final, id, now),
        result(id, :completed, tiers),
        update_packet(s, id, now),
-       {:save, id, Map.merge(changes, %{last_completed_at: DateTime.utc_now(), cooldown_until: from_ms(changes.cooldown_until)})},
+       {:save, id,
+        Map.merge(changes, %{
+          last_completed_at: DateTime.utc_now(),
+          cooldown_until: from_ms(changes.cooldown_until)
+        })},
        {:reward, id, tiers, tiers >= 3 and r.best_tier < 3},
        {:log, :info, "completed #{id} with #{tiers} tiers"}
      ]}
@@ -602,19 +777,25 @@ defmodule BezgelorWorld.Challenge do
         end
       end)
 
-    expired = for {cid, %{id: id, at: at}} <- s.shares, now - at >= @share_timeout_ms, do: {cid, id}
+    expired =
+      for {cid, %{id: id, at: at}} <- s.shares, now - at >= @share_timeout_ms, do: {cid, id}
 
     Enum.reduce(expired, {s, out}, fn {cid, id}, {s, out} ->
       {%{s | shares: Map.delete(s.shares, cid)},
-       out ++ [{:send, %BezgelorProtocol.Packets.World.ServerChallengeShareTimeout{challenge_id: id}}]}
+       out ++
+         [{:send, %BezgelorProtocol.Packets.World.ServerChallengeShareTimeout{challenge_id: id}}]}
     end)
   end
 
   # A General challenge with no target is reaching its indicator location (races, vistas).
   defp reached?(%{type: @type_general, target: 0, indicator: loc}, {_, _, _} = p) when loc > 0 do
     case BezgelorData.get_world_location(loc) do
-      {:ok, wl} -> distance(p, {wl.position0, wl.position1, wl.position2}) <= max(wl.radius || 0.0, @reach_radius)
-      _ -> false
+      {:ok, wl} ->
+        distance(p, {wl.position0, wl.position1, wl.position2}) <=
+          max(wl.radius || 0.0, @reach_radius)
+
+      _ ->
+        false
     end
   end
 
@@ -628,15 +809,29 @@ defmodule BezgelorWorld.Challenge do
       {s, []}
     else
       {%{s | shares: Map.put(s.shares, id, %{id: id, sharer: sharer_guid, at: now})},
-       [{:send, %BezgelorProtocol.Packets.World.ServerChallengeShared{challenge_id: id, sharer_unit_id: sharer_guid}}]}
+       [
+         {:send,
+          %BezgelorProtocol.Packets.World.ServerChallengeShared{
+            challenge_id: id,
+            sharer_unit_id: sharer_guid
+          }}
+       ]}
     end
   end
 
   @doc "AcceptShared: start it (where the sharer is, without the start-location check)."
   def accept_shared(%__MODULE__{} = s, id, now, ctx) do
     case Map.pop(s.shares, id) do
-      {nil, _} -> {s, []}
-      {_offer, shares} -> activate(%{s | shares: shares}, id, now, Map.merge(ctx, %{shared: true, force: false}) |> Map.put(:position, nil))
+      {nil, _} ->
+        {s, []}
+
+      {_offer, shares} ->
+        activate(
+          %{s | shares: shares},
+          id,
+          now,
+          Map.merge(ctx, %{shared: true, force: false}) |> Map.put(:position, nil)
+        )
     end
   end
 
@@ -657,7 +852,13 @@ defmodule BezgelorWorld.Challenge do
       unlocked: for({id, %{unlocked: true}} <- s.records, do: id) |> Enum.sort(),
       active:
         Map.new(s.active, fn {id, r} ->
-          {id, %{count: r.count, tier: r.tier, remaining_ms: max(r.deadline - now, 0), left_area: r.area_fail_at != nil}}
+          {id,
+           %{
+             count: r.count,
+             tier: r.tier,
+             remaining_ms: max(r.deadline - now, 0),
+             left_area: r.area_fail_at != nil
+           }}
         end),
       records: s.records
     }

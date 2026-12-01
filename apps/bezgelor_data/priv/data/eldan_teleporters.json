@@ -805,7 +805,7 @@
    "to_marker": 21761
   },
   {
-   "basis": "QuestDirection 146 lists a door (WorldLocation2 24935, zone 1771 Exo-Lab A37) after the entries of Exo-Lab A37 - Information Station; WorldZone 1354 exits at WorldLocation2 24936 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 21 units from the marker. A player arrives on its map marker.",
+   "basis": "QuestDirection 146, 680 lists a door (WorldLocation2 24935, zone 1771 Exo-Lab A37) after the entries of Exo-Lab A37 - Information Station; WorldZone 1354 exits at WorldLocation2 24936 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 21 units from the marker. A player arrives on its map marker.",
    "from": {
     "position": [
      -5037.99,
@@ -851,7 +851,7 @@
    "to_marker": 24936
   },
   {
-   "basis": "QuestDirection 146 lists a door (WorldLocation2 24935, zone 1771 Exo-Lab A37) after the entries of Exo-Lab A37 - Information Station; WorldZone 1354 exits at WorldLocation2 24936 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 21 units from the marker. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 10 pads).",
+   "basis": "QuestDirection 146, 680 lists a door (WorldLocation2 24935, zone 1771 Exo-Lab A37) after the entries of Exo-Lab A37 - Information Station; WorldZone 1354 exits at WorldLocation2 24936 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 21 units from the marker. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 10 pads).",
    "from": {
     "position": [
      -5229.138,
@@ -1527,6 +1527,190 @@
     ],
     "world_id": 1387
    }
+  },
+  {
+   "basis": "QuestDirection 688 lists a door (WorldLocation2 24937, zone 1770 Exo-Lab A37) after the entries of Exo-Lab A37 - Security Station; WorldZone 1353 exits at WorldLocation2 24938 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 26 units from the marker. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -5040.264,
+     -1147.935,
+     271.644
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1770
+   },
+   "from_marker": 24937,
+   "id": "wl24937-wl24938:in",
+   "name": "Exo-Lab A37 - Security Station: in",
+   "provenance": "derived",
+   "quests": [
+    5992
+   ],
+   "reverse": "wl24937-wl24938:out",
+   "rule": "quest_direction",
+   "to": {
+    "arrival": [
+     -4975.57,
+     -1227.427,
+     510.237
+    ],
+    "position": [
+     -4975.57,
+     -1227.427,
+     510.237
+    ],
+    "rotation": [
+     -0.8169,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1353
+   },
+   "to_marker": 24938
+  },
+  {
+   "basis": "QuestDirection 688 lists a door (WorldLocation2 24937, zone 1770 Exo-Lab A37) after the entries of Exo-Lab A37 - Security Station; WorldZone 1353 exits at WorldLocation2 24938 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 26 units from the marker. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 10 pads).",
+   "from": {
+    "position": [
+     -4975.57,
+     -1227.427,
+     510.237
+    ],
+    "rotation": [
+     -0.8169,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1353
+   },
+   "from_marker": 24938,
+   "id": "wl24937-wl24938:out",
+   "name": "Exo-Lab A37 - Security Station: out",
+   "provenance": "derived",
+   "quests": [
+    5992
+   ],
+   "reverse": "wl24937-wl24938:in",
+   "rule": "quest_direction",
+   "to": {
+    "arrival": [
+     -5040.264,
+     -1143.275,
+     271.644
+    ],
+    "position": [
+     -5040.264,
+     -1147.935,
+     271.644
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1770
+   },
+   "to_marker": 24937
+  },
+  {
+   "basis": "QuestObjective 8083 \"Go through the teleporter to exit Exo-Lab 14\" names a teleporter; its map marker (WorldLocation2 37190, zone 786 Exo-Site 14) stands 153 units above its direction's marker WorldLocation2 20384 (zone 2772 Annihilator Control Room 14A), 1.1 apart sideways: a shaft, the direction's marker the pad and the objective's the far end. The pairing is a guess; no table names the destination. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     4871.005,
+     -1216.473,
+     -4228.782
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 2772
+   },
+   "from_marker": 20384,
+   "id": "wl20384-wl37190:in",
+   "name": "Annihilator Control Room 14A: through",
+   "provenance": "guess",
+   "quests": [
+    4829
+   ],
+   "reverse": "wl20384-wl37190:out",
+   "rule": "objective_shaft",
+   "to": {
+    "arrival": [
+     4872.068,
+     -1063.542,
+     -4228.964
+    ],
+    "position": [
+     4872.068,
+     -1063.542,
+     -4228.964
+    ],
+    "rotation": [
+     1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 786
+   },
+   "to_marker": 37190
+  },
+  {
+   "basis": "QuestObjective 8083 \"Go through the teleporter to exit Exo-Lab 14\" names a teleporter; its map marker (WorldLocation2 37190, zone 786 Exo-Site 14) stands 153 units above its direction's marker WorldLocation2 20384 (zone 2772 Annihilator Control Room 14A), 1.1 apart sideways: a shaft, the direction's marker the pad and the objective's the far end. The pairing is a guess; no table names the destination. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     4872.068,
+     -1063.542,
+     -4228.964
+    ],
+    "rotation": [
+     1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 786
+   },
+   "from_marker": 37190,
+   "id": "wl20384-wl37190:out",
+   "name": "Annihilator Control Room 14A: back",
+   "provenance": "guess",
+   "quests": [
+    4829
+   ],
+   "reverse": "wl20384-wl37190:in",
+   "rule": "objective_shaft",
+   "to": {
+    "arrival": [
+     4871.005,
+     -1216.473,
+     -4228.782
+    ],
+    "position": [
+     4871.005,
+     -1216.473,
+     -4228.782
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 2772
+   },
+   "to_marker": 20384
   }
  ]
 }

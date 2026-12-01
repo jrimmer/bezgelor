@@ -23,6 +23,10 @@ defmodule BezgelorPortalWeb.CommunityDocs.Markdown do
       frag = if uri.fragment, do: "#" <> uri.fragment, else: ""
 
       cond do
+        # The release notes have a page of their own, in the Community section.
+        abs == "/docs/players/release-notes.md" ->
+          "/community/release-notes" <> frag
+
         String.starts_with?(abs, "/docs/players/") and String.ends_with?(abs, ".md") ->
           "/help/" <> Path.basename(abs, ".md") <> frag
 

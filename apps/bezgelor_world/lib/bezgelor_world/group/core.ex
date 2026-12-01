@@ -1032,7 +1032,10 @@ defmodule BezgelorWorld.Group.Core do
     group = state.groups[group_id]
     group = %{group | flags: group.flags &&& bnot(@open_world)}
     state = put_group(state, group)
-    {state, group_id, out ++ to_members(state, group, %ServerGroupFlagsChanged{group_id: group_id, flags: group.flags})}
+
+    {state, group_id,
+     out ++
+       to_members(state, group, %ServerGroupFlagsChanged{group_id: group_id, flags: group.flags})}
   end
 
   @doc """
@@ -1094,8 +1097,12 @@ defmodule BezgelorWorld.Group.Core do
       members: %{},
       invites: %{},
       request: nil,
-      # NexusForever Group.Initialise defaults.
-      loot_rule: 2,
+      # Items below the threshold (grey and white) are free for all; green and up
+      # (loot_threshold 3, ItemQuality Good) are need before greed. NexusForever's
+      # Group.Initialise rolls everything (loot_rule 2), which made a party roll on grey
+      # vendor trash (production report 25, bez-uooz); no retail default is in evidence.
+      # Designed: docs/design/designed-values.md, Group loot.
+      loot_rule: 0,
       loot_rule_threshold: 2,
       loot_threshold: 3,
       harvest_rule: 1,

@@ -8,6 +8,7 @@ defmodule BezgelorWorld.BugReport.RetestTest do
   """
   use BezgelorDb.DataCase, async: false
   @moduletag no_client_data: :database
+  @needs_client_data not BezgelorData.DataDir.available?() && "needs the extracted client data"
 
   import BezgelorWorld.BugReportFixtures
 
@@ -222,6 +223,7 @@ defmodule BezgelorWorld.BugReport.RetestTest do
       assert "   Set up: /c quest setup 7 reset level add go" in tester
     end
 
+    @tag skip: @needs_client_data
     test "/c bug list and Chat.recent: open and fixed reports carry what was written, the target and the date",
          ctx do
       today = DateTime.to_date(DateTime.utc_now()) |> Date.to_iso8601()

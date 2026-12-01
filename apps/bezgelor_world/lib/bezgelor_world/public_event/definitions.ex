@@ -26,7 +26,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     * `spawns`, `objective_spawns` (`%{objective_id => [spec]}`),
       `phase_spawns` - creatures the event spawns when it starts, when an
       objective activates, or on a phase: `%{creature_id, count, radius,
-      offset}` (offset from the anchor).
+      offset, aggro, if_missing}` (offset from the anchor; `if_missing`: only when no unit of the objective stands, so
+      an objective spawn is the replacement of a static unit that was killed early).
     * `sequence` - `[[objective ids], ...]`: each step activates when the
       previous one has succeeded (the first with the initial objectives).
     * `credit` - `%{objective_id => %{kill: [ids], activate: [ids],
@@ -226,7 +227,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       count: s["count"] || 1,
       radius: num(s["radius"]) || 10.0,
       offset: vec(s["offset"]) || {0.0, 0.0, 0.0},
-      aggro: s["aggro"] || false
+      aggro: s["aggro"] || false,
+      if_missing: s["if_missing"] || false
     }
   end
 

@@ -1,0 +1,49 @@
+{
+ "_comment": "Designed moves of captured units (docs/design/designed-values.md, 'Designed spawns'): a captured unit the player cannot reach where the capture put it, because what it stood on is not in the world data, is moved to where the player can use it. Each entry names the captured spawn (creature and position, matched within 5 cm), where it goes, and the basis. Hand-written, not generated.",
+ "moves": [
+  {
+   "world_id": 870,
+   "creature_id": 39962,
+   "from": [
+    -8022.099,
+    -920.5583,
+    -1275.31
+   ],
+   "to": [
+    -8022.099,
+    -926.6,
+    -1275.31
+   ],
+   "label": "Ship Controls - Crimson Isle - Exit to Deradune (quest 5594 Last Resistance, objective 8366 'Launch the Transport Ship')",
+   "basis": "designed: the capture stands the controls 6 m above the Megatech Station dock, on the deck of a transport ship the world data does not have; the activation reach is 5 m, so no player could use them (production reports 7 and 9, bez-in1x). Lowered onto the dock at the height two reporting players stood (-926.6), same x and z, 2.4 m from where they stood."
+  },
+  {
+   "world_id": 426,
+   "creature_id": 27196,
+   "from": [
+    4530.839,
+    -694.2775,
+    -5196.129
+   ],
+   "label": "ship controls - q3963 northern wilds, the second pair (retired: Camp Icefury has one landing ship, one set of controls)",
+   "basis": "designed: the capture holds two ship-control units 36 m apart (spawns 595 and 596, quest checklist indices 0 and 1, 'inside one of the Dominion ships'). The owner (2026-11-30 retest on vm1, build 799e2ec464) reads Camp Icefury as a one-ship landing area and asked for the duplicate ships and panels to go. The second control unit is taken out; the first (4518.0, -5164.1) stays beside the one ship and takes the quest step. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
+   "world_id": 426,
+   "creature_id": 27196,
+   "from": [
+    4518.046,
+    -694.8517,
+    -5164.074
+   ],
+   "to": [
+    4518.046,
+    -701.125,
+    -5164.074
+   ],
+   "label": "ship controls - q3963 northern wilds, the second ship (quest 3963 More Important Than Revenge, objective 5201 'Activate the ship controls inside one of the Dominion ships', Camp Icefury)",
+   "basis": "designed: like the first ship's controls, the capture stands these 6.3 m above the ground inside a Dominion ship (an Icestalker Cruiser) the capture never saw, beyond the 5 m activation reach. On 2026-11-30 the owner stood at Camp Icefury on vm1 with the first controls already lowered and found a control panel floating a few metres above his head, not clickable (retest sheet item 5d), which can only be this one. Lowered onto the ground at the client terrain's height under it (-701.125), same x and z."
+  }
+ ]
+}

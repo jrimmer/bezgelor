@@ -91,10 +91,11 @@ defmodule BezgelorWorld.Path.Settler do
   @doc """
   Where a hub's resource nodes go: its resource map places (WorldLocation2
   `{id, position}`), else a ring around each of its depots (`depots` maps a
-  depot creature id to its positions).
+  depot creature id to its positions; `height_fun.(x, z)` is the terrain height the ring's nodes stand on).
   """
-  @spec node_places(map(), %{non_neg_integer() => [tuple()]}) :: [{float(), float(), float()}]
-  def node_places(hub, depots) do
+  @spec node_places(map(), %{non_neg_integer() => [tuple()]}, (number(), number() -> number() | nil)) ::
+          [{float(), float(), float()}]
+  def node_places(hub, depots, height_fun \\ fn _x, _z -> nil end) do
     places =
       for r <- 0..2,
           l <- 0..3,
@@ -111,11 +112,21 @@ defmodule BezgelorWorld.Path.Settler do
           {x, y, z} <- Map.get(depots, group.creature2IdDepot, []),
           i <- 0..(@ring_count - 1) do
         angle = 2 * :math.pi() * i / @ring_count
-        {x + @ring_radius * :math.cos(angle), y, z + @ring_radius * :math.sin(angle)}
+        rx = x + @ring_radius * :math.cos(angle)
+        rz = z + @ring_radius * :math.sin(angle)
+        {rx, ground(height_fun.(rx, rz), y), rz}
       end
       |> Enum.uniq()
     end
   end
+
+  # A ring node stands on the terrain under it. The depot's own height is only a stand-in: on a slope a
+  # node at the depot's height is buried or floats (3 to 5 m at the Everstar Grove and Levian Bay hubs,
+  # prod reports 51, 98, 147), and a depot inside a structure or underground (hub 128's depot is 258 m
+  # below the terrain) keeps its own height, as does a map with no terrain.
+  @ground_limit 12.0
+  defp ground(terrain, depot_y) when is_number(terrain) and abs(terrain - depot_y) <= @ground_limit, do: terrain / 1
+  defp ground(_terrain, depot_y), do: depot_y
 
   @doc "The PathSettlerImprovement row of a group's tier, or nil."
   def tier(group, tier) when tier in 0..3 do

@@ -38,6 +38,7 @@ defmodule BezgelorDb.Accounts do
   # by the client, so the account could be created on the website and never log in. 16 characters
   # signed in with the real client (6, 12 and 16 did, 24 did not); the 17 to 23 range is untested.
   @max_password_length 16
+  @min_password_length 8
 
   @doc "The longest password the website accepts (the game client's login box takes no more)."
   @spec max_password_length() :: pos_integer()
@@ -468,6 +469,12 @@ defmodule BezgelorDb.Accounts do
   """
   @spec register_account(String.t(), String.t()) :: {:ok, Account.t()} | {:error, Ecto.Changeset.t()}
   def register_account(email, password) do
+    with :ok <- check_password_length(password, :insert) do
+      do_register_account(email, password)
+    end
+  end
+
+  defp do_register_account(email, password) do
     {salt, verifier} = BezgelorCrypto.Password.generate_salt_and_verifier(email, password)
 
     Repo.transaction(
@@ -697,11 +704,42 @@ defmodule BezgelorDb.Accounts do
   """
   @spec update_password(Account.t(), String.t()) :: {:ok, Account.t()} | {:error, Ecto.Changeset.t()}
   def update_password(account, new_password) do
-    {salt, verifier} = BezgelorCrypto.Password.generate_salt_and_verifier(account.email, new_password)
+    with :ok <- check_password_length(new_password, :update) do
+      {salt, verifier} = BezgelorCrypto.Password.generate_salt_and_verifier(account.email, new_password)
 
-    account
-    |> Ecto.Changeset.change(%{salt: salt, verifier: verifier})
-    |> Repo.update()
+      account
+      |> Ecto.Changeset.change(%{salt: salt, verifier: verifier})
+      |> Repo.update()
+    end
+  end
+
+  # Only the SRP verifier is stored, so the length can be checked only here, whichever page or tool
+  # sets the password. The game client's login box takes no more than the maximum, so a longer
+  # password could never sign in. The error is a changeset error on :password, which the pages show.
+  defp check_password_length(password, action) when is_binary(password) do
+    length = String.length(password)
+
+    cond do
+      length < @min_password_length ->
+        {:error, password_length_error("must be at least #{@min_password_length} characters", action)}
+
+      length > @max_password_length ->
+        {:error,
+         password_length_error("must be at most #{@max_password_length} characters (the game client takes no more)", action)}
+
+      true ->
+        :ok
+    end
+  end
+
+  defp check_password_length(_password, action),
+    do: {:error, password_length_error("can't be blank", action)}
+
+  defp password_length_error(message, action) do
+    %Account{}
+    |> Ecto.Changeset.change()
+    |> Ecto.Changeset.add_error(:password, message)
+    |> Map.put(:action, action)
   end
 
   @doc """

@@ -3,6 +3,7 @@ defmodule BezgelorWorld.ChallengeTest do
   use ExUnit.Case, async: true
 
   alias BezgelorProtocol.Packets.World.{ServerChallengeResult, ServerChallengeUpdate}
+  alias BezgelorProtocol.{PacketReader, PacketWriter}
   alias BezgelorWorld.Challenge
 
   # 77 "Grinding Up Gronyx": Combat, TargetGroup 2248, tiers 3/6/8, area 786 (Algoroc 13).
@@ -13,8 +14,15 @@ defmodule BezgelorWorld.ChallengeTest do
   # 47 "Supply Run": General, time-tiered (0xC): goal 1 (tier 0 = 0 -> 1), silver 90 s left, gold 120 s left.
   @supply_run 47
 
-  defp results(out), do: for({:send, %ServerChallengeResult{result: r, data: d}} <- out, do: {ServerChallengeResult.result(r), d})
-  defp updates(out), do: for({:send, %ServerChallengeUpdate{challenges: cs}} <- out, c <- cs, do: c)
+  defp results(out),
+    do:
+      for(
+        {:send, %ServerChallengeResult{result: r, data: d}} <- out,
+        do: {ServerChallengeResult.result(r), d}
+      )
+
+  defp updates(out),
+    do: for({:send, %ServerChallengeUpdate{challenges: cs}} <- out, c <- cs, do: c)
 
   defp unlocked(id) do
     {s, _} = Challenge.unlock(%Challenge{}, id, 0)
@@ -22,8 +30,17 @@ defmodule BezgelorWorld.ChallengeTest do
   end
 
   test "table data: type, target, tiers, area, flags" do
-    assert %{type: 0, target: @gronyx_tg, tiers: [3, 6, 8], restriction_zone: 786, time_tiered: false} = Challenge.info(@gronyx)
-    assert %{type: 2, time_tiered: true, tiers: [0, 90_000, 120_000]} = Challenge.info(@supply_run)
+    assert %{
+             type: 0,
+             target: @gronyx_tg,
+             tiers: [3, 6, 8],
+             restriction_zone: 786,
+             time_tiered: false
+           } = Challenge.info(@gronyx)
+
+    assert %{type: 2, time_tiered: true, tiers: [0, 90_000, 120_000]} =
+             Challenge.info(@supply_run)
+
     assert Challenge.goal(Challenge.info(@supply_run), 0) == 1
     assert Challenge.tiers_for(Challenge.info(@gronyx), 6) == 2
     assert Challenge.time_tiers(Challenge.info(@supply_run), 100_000) == 2
@@ -53,23 +70,49 @@ defmodule BezgelorWorld.ChallengeTest do
     s = unlocked(@gronyx)
     {s, out} = Challenge.activate(s, @gronyx, 1_000, %{zones: [786, 13]})
     assert {1, 0} in results(out)
-    assert [%{activated: true, goal_count: 3, time_total_active: 300_000, time_activated_dt: 300_000}] = updates(out)
+
+    assert [
+             %{
+               activated: true,
+               goal_count: 3,
+               time_total_active: 300_000,
+               time_activated_dt: 300_000
+             }
+           ] = updates(out)
+
     assert {:share, @gronyx} in out
 
     kill = {:kill, 21_001, [@gronyx_tg]}
 
-    {s, out} = Enum.reduce(1..3, {s, []}, fn _, {s, _} -> Challenge.event(s, kill, 2_000, %{zones: [786]}) end)
+    {s, out} =
+      Enum.reduce(1..3, {s, []}, fn _, {s, _} ->
+        Challenge.event(s, kill, 2_000, %{zones: [786]})
+      end)
+
     # Bronze reached: TierAchieved with the 0-based tier.
     assert {9, 0} in results(out)
     assert [%{current_tier: 1, current_count: 3, goal_count: 6}] = updates(out)
 
-    {s, _} = Enum.reduce(1..3, {s, []}, fn _, {s, _} -> Challenge.event(s, kill, 3_000, %{zones: [786]}) end)
-    {s, out} = Enum.reduce(1..2, {s, []}, fn _, {s, _} -> Challenge.event(s, kill, 4_000, %{zones: [786]}) end)
+    {s, _} =
+      Enum.reduce(1..3, {s, []}, fn _, {s, _} ->
+        Challenge.event(s, kill, 3_000, %{zones: [786]})
+      end)
+
+    {s, out} =
+      Enum.reduce(1..2, {s, []}, fn _, {s, _} ->
+        Challenge.event(s, kill, 4_000, %{zones: [786]})
+      end)
 
     assert {8, 3} in results(out)
     assert {:reward, @gronyx, 3, true} in out
     refute Challenge.active?(s, @gronyx)
-    assert [%{activated: false, on_cooldown: true, completion_count: 1, last_reward_tier: 3}] = updates(out)
+    # An update with the run's final tier goes before Completed (the pop-up reads the tier then),
+    # the cooldown state after it.
+    assert [
+             %{activated: true, current_tier: 3},
+             %{activated: false, on_cooldown: true, completion_count: 1, last_reward_tier: 3}
+           ] =
+             updates(out)
 
     # On cooldown now.
     {_s, out} = Challenge.activate(s, @gronyx, 5_000, %{zones: [786]})
@@ -79,7 +122,12 @@ defmodule BezgelorWorld.ChallengeTest do
   test "the timer runs out: with a tier it completes (TimerExpired, then Completed); without, it fails" do
     s = unlocked(@gronyx)
     {s, _} = Challenge.activate(s, @gronyx, 0, %{})
-    {s, _} = Enum.reduce(1..4, {s, []}, fn _, {s, _} -> Challenge.event(s, {:kill, 1, [@gronyx_tg]}, 10, %{}) end)
+
+    {s, _} =
+      Enum.reduce(1..4, {s, []}, fn _, {s, _} ->
+        Challenge.event(s, {:kill, 1, [@gronyx_tg]}, 10, %{})
+      end)
+
     {s2, out} = Challenge.tick(s, 300_000, %{})
     assert [{4, 0}, {8, 1} | _] = results(out)
     assert {:reward, @gronyx, 1, false} in out
@@ -119,7 +167,10 @@ defmodule BezgelorWorld.ChallengeTest do
     s = s |> Challenge.unlock(76, 0) |> elem(0)
     {s, _} = Challenge.activate(s, @gronyx, 0, %{})
     {s, out} = Challenge.activate(s, 76, 10, %{})
-    assert [{3, 0}, {10, @gronyx}, {1, 0}] = results(out) |> Enum.sort_by(fn {r, _} -> {r != 3, r != 10} end)
+
+    assert [{3, 0}, {10, @gronyx}, {1, 0}] =
+             results(out) |> Enum.sort_by(fn {r, _} -> {r != 3, r != 10} end)
+
     assert Challenge.active?(s, 76)
     refute Challenge.active?(s, @gronyx)
   end
@@ -153,8 +204,117 @@ defmodule BezgelorWorld.ChallengeTest do
     assert [{:send, %{challenge_id: @gronyx}}] = out
   end
 
+  # 335 "Construct Crusher": Combat, one tier of 5, no flags (production report 15's follow-up).
+  @construct_crusher 335
+
+  # ObjectiveCompletion of the first entry of a written ServerChallengeUpdate: after the u32 count,
+  # Id 14 and Type 4 bits and five u32 (TargetGroupId, QualifyCount, QualityTotal, CurrentCount,
+  # GoalCount): 178 bits. CurrentTier is the u32 after it.
+  defp written_progress(%ServerChallengeUpdate{} = packet) do
+    {:ok, w} = ServerChallengeUpdate.write(packet, PacketWriter.new())
+    r = PacketReader.new(PacketWriter.to_binary(w))
+    {:ok, 1, r} = PacketReader.read_uint32(r)
+    {:ok, _, r} = PacketReader.read_bits(r, 178)
+    {:ok, objective_completion, r} = PacketReader.read_uint32(r)
+    {:ok, current_tier, _} = PacketReader.read_uint32(r)
+    {objective_completion, current_tier}
+  end
+
+  defp packets(out), do: for({:send, %ServerChallengeUpdate{} = p} <- out, do: p)
+
+  test "the tracker's progress: ObjectiveCompletion is the percentage of the final goal (bez-gdfd)" do
+    # The client draws a multi-kill Combat challenge's progress from ObjectiveCompletion, never from
+    # CurrentCount; we sent 0 and the tracker sat at 0% the whole run.
+    info = Challenge.info(@construct_crusher)
+    assert %{type: 0, tiers: [5], time_tiered: false} = info
+    kill = {:kill, 1, [info.target]}
+
+    s = unlocked(@construct_crusher)
+    {s, _} = Challenge.activate(s, @construct_crusher, 0, %{force: true})
+    {s, _} = Challenge.event(s, kill, 1_000, %{zones: [info.restriction_zone]})
+    {s, out} = Challenge.event(s, kill, 2_000, %{zones: [info.restriction_zone]})
+
+    assert [%{current_count: 2, goal_count: 5}] = updates(out)
+    assert [packet] = packets(out)
+    assert written_progress(packet) == {40, 0}
+
+    # Gronyx (tiers 3/6/8): 4 kills are 50% of the final goal; the client shows 33% of silver.
+    g = unlocked(@gronyx)
+    {g, _} = Challenge.activate(g, @gronyx, 0, %{zones: [786, 13]})
+
+    {_g, out} =
+      Enum.reduce(1..4, {g, []}, fn _, {g, _} ->
+        Challenge.event(g, {:kill, 1, [@gronyx_tg]}, 1_000, %{zones: [786]})
+      end)
+
+    assert [packet] = packets(out)
+    assert written_progress(packet) == {50, 1}
+
+    # The completion: the update before Completed carries the tier the pop-up's points come from.
+    {_s, out} =
+      Enum.reduce(1..3, {s, []}, fn _, {s, _} ->
+        Challenge.event(s, kill, 3_000, %{zones: [info.restriction_zone]})
+      end)
+
+    sends = for {:send, p} <- out, do: p
+
+    assert [
+             %ServerChallengeUpdate{} = before,
+             %ServerChallengeResult{result: :completed, data: 1} | _
+           ] = sends
+
+    assert written_progress(before) == {100, 1}
+  end
+
+  # 328 "Pilfering Pearls": Collect, reward pane TargetGroup 6418 = the Seaspine Mollusk (26462), a
+  # challenge object (creation type 8) that is used, never killed; one tier of 6; area 1305.
+  @pearls 328
+  @mollusk 26_462
+
+  test "a Collect challenge counts the use of its challenge object (Pilfering Pearls, bez-8brj)" do
+    info = Challenge.info(@pearls)
+    assert %{type: 5, reward_pane: 6418, tiers: [6], restriction_zone: 1305} = info
+    groups = Challenge.creature_groups(@mollusk)
+    assert 6418 in groups
+
+    s = unlocked(@pearls)
+    {s, _} = Challenge.activate(s, @pearls, 0, %{force: true})
+    use = {:activate, @mollusk, groups}
+
+    {s, out} = Challenge.event(s, use, 1_000, %{zones: [1305]})
+    assert [%{current_count: 1, goal_count: 6}] = updates(out)
+
+    {s, out} =
+      Enum.reduce(2..6, {s, []}, fn n, {s, _} ->
+        Challenge.event(s, use, 1_000 + n, %{zones: [1305]})
+      end)
+
+    assert {8, 1} in results(out)
+    assert Enum.any?(out, &match?({:reward, @pearls, 1, _}, &1))
+    refute Challenge.active?(s, @pearls)
+  end
+
+  test "a Combat challenge still counts kills only, never a use of its target" do
+    s = unlocked(@gronyx)
+    {s, _} = Challenge.activate(s, @gronyx, 0, %{zones: [786, 13]})
+
+    {s, out} = Challenge.event(s, {:activate, 21_001, [@gronyx_tg]}, 1_000, %{zones: [786]})
+    assert out == []
+    assert s.active[@gronyx].count == 0
+
+    {s, _} = Challenge.event(s, {:kill, 21_001, [@gronyx_tg]}, 2_000, %{zones: [786]})
+    assert s.active[@gronyx].count == 1
+  end
+
   test "login: every unlocked challenge in one ServerChallengeUpdate" do
-    s = %Challenge{} |> Challenge.unlock(@gronyx, 0) |> elem(0) |> Challenge.unlock(76, 0) |> elem(0)
-    assert %ServerChallengeUpdate{challenges: [%{id: 76}, %{id: @gronyx}]} = Challenge.login_packet(s, 0)
+    s =
+      %Challenge{}
+      |> Challenge.unlock(@gronyx, 0)
+      |> elem(0)
+      |> Challenge.unlock(76, 0)
+      |> elem(0)
+
+    assert %ServerChallengeUpdate{challenges: [%{id: 76}, %{id: @gronyx}]} =
+             Challenge.login_packet(s, 0)
   end
 end

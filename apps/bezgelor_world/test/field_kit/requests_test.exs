@@ -7,6 +7,7 @@ defmodule BezgelorWorld.FieldKit.RequestsTest do
   """
   use BezgelorDb.DataCase, async: false
   @moduletag no_client_data: :database
+  @needs_client_data not BezgelorData.DataDir.available?() && "needs the extracted client data"
 
   alias BezgelorDb.{Authorization, BugReports}
   alias BezgelorDb.Authorization.Sync
@@ -113,6 +114,7 @@ defmodule BezgelorWorld.FieldKit.RequestsTest do
       assert data["ops"]["quest.setup"] and data["ops"]["tp.quest"]
     end
 
+    @tag skip: @needs_client_data
     test "store.coins: a tester's own premium coins on testing, refused on production", %{
       account: account,
       state: state

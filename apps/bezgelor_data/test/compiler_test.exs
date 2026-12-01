@@ -31,7 +31,11 @@ defmodule BezgelorData.CompilerTest do
     on_exit(fn ->
       restore(:designed_dir, previous_designed)
       restore(:extracted_dir, previous_extracted)
-      if previous_env, do: System.put_env("BEZGELOR_COMPILED_DIR", previous_env)
+      # Unset again when it was unset: a test here sets it, and a leftover value
+      # leaks into later modules (DataDirTest's cache_dir/0 test, by seed).
+      if previous_env,
+        do: System.put_env("BEZGELOR_COMPILED_DIR", previous_env),
+        else: System.delete_env("BEZGELOR_COMPILED_DIR")
       File.chmod(dir, 0o755)
       File.rm_rf!(base)
     end)

@@ -52,6 +52,24 @@ defmodule BezgelorWorld.QuestShortcutsTest do
     assert_received {:asked, _, _, :list}
   end
 
+  test "step takes the quest and a step number, and words the reply" do
+    assert {:say, [text], _} = run(["step", "5960", "1"], session(), {:stepped, 5960, 1})
+    assert_received {:asked, {51, 1}, 77, {:step, 5960, 1}}
+    assert text =~ "'Skeech Incursion' (quest 5960) is at step 1"
+
+    assert {:say, [text], _} = run(["step", "5960", "9"], session(), {:no_step, 5960, 9})
+    assert_received {:asked, _, _, {:step, 5960, 9}}
+    assert text =~ "has no step 9"
+
+    # No step number, or a bad one: the usage, and nothing asked.
+    for args <- [["step", "5960"], ["step", "5960", "x"], ["step", "5960", "40"]] do
+      assert {:say, [usage], _} = run(args, session())
+      assert usage =~ "Usage: /c quest step"
+    end
+
+    refute_received {:asked, _, _, _}
+  end
+
   test "title words find the quest; several matches give a numbered list that a number picks from" do
     assert {:say, [header | lines], listed} = run(["add", "skeech"], session(), {:ready, 1})
     refute_received {:asked, _, _, _}

@@ -44,9 +44,14 @@ defmodule BezgelorWorld.BugReport.ContextTest do
     }
   end
 
-  test "character, world, position and the client build", %{session: session, character: character} do
+  test "character, world, position and the client build", %{
+    session: session,
+    character: character
+  } do
     ctx =
-      Context.capture(Map.put(session, :entity_guid, 1000), entity_lookup: lookup(%{1000 => player_entity(character)}))
+      Context.capture(Map.put(session, :entity_guid, 1000),
+        entity_lookup: lookup(%{1000 => player_entity(character)})
+      )
 
     assert ctx["schema"] == 1
     assert ctx["character"]["id"] == character.id
@@ -63,7 +68,8 @@ defmodule BezgelorWorld.BugReport.ContextTest do
   # Reports 45 and 46 (world 1387): "zone_id": 0, "world_name": null. The player had come into Levian Bay by a
   # teleport that named no zone, so its unit kept zone 0, which won over the zone the client had reported since; and
   # the world's name was read from the WorldZone with the world's id (none for 1387; for 870 a zone in Murkmire).
-  test "the zone the client reported wins over a unit's unknown 0; the world is named by its map", %{session: session, character: character} do
+  test "the zone the client reported wins over a unit's unknown 0; the world is named by its map",
+       %{session: session, character: character} do
     entity = %{player_entity(character) | world_id: 1387, zone_id: 0}
     session = Map.merge(session, %{entity_guid: 1000, world_id: 1387, zone_id: 2599})
     ctx = Context.capture(session, entity_lookup: lookup(%{1000 => entity}))
@@ -105,7 +111,10 @@ defmodule BezgelorWorld.BugReport.ContextTest do
     assert Context.world_name(22, 0) == "Western"
   end
 
-  test "the chosen quest: state and every objective with its progress", %{session: session, character: character} do
+  test "the chosen quest: state and every objective with its progress", %{
+    session: session,
+    character: character
+  } do
     {quest_id, title, info} = accept_quest(character.id, 3)
 
     ctx = Context.capture(session, quest_id: quest_id, entity_lookup: lookup(%{}))
@@ -119,18 +128,37 @@ defmodule BezgelorWorld.BugReport.ContextTest do
     assert first["id"] == hd(info.objectives).id
   end
 
-  test "a quest the character does not have is reported as such, with its title", %{session: session} do
+  test "a quest the character does not have is reported as such, with its title", %{
+    session: session
+  } do
     {quest_id, title, _} = quest()
     ctx = Context.capture(session, quest_id: quest_id, entity_lookup: lookup(%{}))
-    assert ctx["quest"] == %{"id" => quest_id, "title" => title, "state" => "not in the quest log"}
+
+    assert ctx["quest"] == %{
+             "id" => quest_id,
+             "title" => title,
+             "state" => "not in the quest log"
+           }
   end
 
   test "no quest chosen means no quest section", %{session: session} do
     assert Context.capture(session, entity_lookup: lookup(%{}))["quest"] == nil
   end
 
-  test "the target comes from the player's entity, and recent casts from the cast handler", %{session: session, character: character} do
-    creature = %Entity{guid: 2000, type: :creature, name: "Pump-Action Rolf", level: 5, creature_id: 1234, health: 80, max_health: 100}
+  test "the target comes from the player's entity, and recent casts from the cast handler", %{
+    session: session,
+    character: character
+  } do
+    creature = %Entity{
+      guid: 2000,
+      type: :creature,
+      name: "Pump-Action Rolf",
+      level: 5,
+      creature_id: 1234,
+      health: 80,
+      max_health: 100
+    }
+
     Activity.cast(character.id, 111, 2000)
     Activity.cast(character.id, 222, 2000)
 
@@ -146,7 +174,10 @@ defmodule BezgelorWorld.BugReport.ContextTest do
     assert Enum.all?(ctx["recent_casts"], &(&1["target_guid"] == 2000 and &1["ago_s"] >= 0))
   end
 
-  test "a target that has gone is still named by its guid", %{session: session, character: character} do
+  test "a target that has gone is still named by its guid", %{
+    session: session,
+    character: character
+  } do
     Activity.target(character.id, 4242)
     ctx = Context.capture(session, entity_lookup: lookup(%{}))
     assert ctx["target"] == %{"guid" => 4242, "name" => nil, "gone" => true}
@@ -219,7 +250,10 @@ defmodule BezgelorWorld.BugReport.ContextTest do
   test "current_quests lists active quests by name; recent_abilities the distinct last abilities",
        %{character: character} do
     {quest_id, title, _} = accept_quest(character.id)
-    assert %{id: ^quest_id, title: ^title} = Enum.find(Context.current_quests(character.id), &(&1.id == quest_id))
+
+    assert %{id: ^quest_id, title: ^title} =
+             Enum.find(Context.current_quests(character.id), &(&1.id == quest_id))
+
     assert Context.current_quests(nil) == []
 
     Activity.cast(character.id, 5, 0)
@@ -229,6 +263,34 @@ defmodule BezgelorWorld.BugReport.ContextTest do
   end
 
   test "LogBuffer.redact removes e-mail and IPv4 addresses" do
-    assert LogBuffer.redact("mail a.b+c@x-y.example.org and 10.0.0.255 ok") == "mail <email> and <ip> ok"
+    assert LogBuffer.redact("mail a.b+c@x-y.example.org and 10.0.0.255 ok") ==
+             "mail <email> and <ip> ok"
+  end
+
+  test "LogBuffer.redact removes a percent-encoded e-mail, secret query values and Phoenix tokens" do
+    # The portal's navigate warning logs a whole callback URL (report 21 stored one).
+    url =
+      ~s(navigate event to "https://example.test/auth/callback?email=someone%40example.com&token=SFMyNTY.g2gDYT1u_bAA-9.xyz-1" failed)
+
+    redacted = LogBuffer.redact(url)
+
+    assert redacted ==
+             ~s(navigate event to "https://example.test/auth/callback?email=<redacted>&token=<redacted>" failed)
+
+    refute redacted =~ "someone"
+    refute redacted =~ "SFMyNTY"
+
+    # An encoded address outside a query value, a bare token, and the totp callback.
+    assert LogBuffer.redact("mail a.b%40x.example.org ok") == "mail <email> ok"
+
+    assert LogBuffer.redact("sent SFMyNTY.g2gD.abc_d to the client") ==
+             "sent <token> to the client"
+
+    assert LogBuffer.redact("/auth/callback?totp_verified=7&token=abc") ==
+             "/auth/callback?totp_verified=<redacted>&token=<redacted>"
+
+    # Ordinary lines are left alone, including a percent sign and a key in a log line.
+    assert LogBuffer.redact("discount 50%40 off, key=value, a=b&c=d") ==
+             "discount 50%40 off, key=value, a=b&c=d"
   end
 end

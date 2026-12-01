@@ -204,7 +204,7 @@ The data is generated, not parsed: `tools/provenance/guess_index.py` writes
 from `ZONES` of `tools/community/fidelity_map.py`, `LEVELS` of `tools/community/instance_results.py`
 and the `guess`-labelled records under each creature in `instances/*.json` (the rules of
 `tools/provenance/report.py`, which writes `wildstar-delta.md`), plus `designed_spawns.json` and
-the `guess` records of `vendor_inventories.json` (the vendors with no archived stock list). `BezgelorData.Guesses` reads it into
+the `guess` records of `vendor_stock.json` (the vendors with no archived stock list). `BezgelorData.Guesses` reads it into
 `:persistent_term` when the data application starts. The two tools that own its sources
 regenerate it too and check it: `python3 -I tools/provenance/report.py` (the delta document) and
 `python3 -I tools/community/fidelity_map.py` (the fidelity map) each write the index after their own

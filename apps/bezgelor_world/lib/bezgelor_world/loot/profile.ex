@@ -117,7 +117,8 @@ defmodule BezgelorWorld.Loot.Profile do
   def lootable?(%__MODULE__{family: family, tier: tier}) when is_binary(family) and tier != nil, do: true
   def lootable?(_profile), do: false
 
-  defp weight(difficulty_id) do
+  @doc "The cluster contribution weight of a Creature2Difficulty id (0.0 when unknown)."
+  def weight(difficulty_id) do
     case Store.get(:creature_difficulties, difficulty_id) do
       {:ok, d} -> Map.get(d, :clusterContributionValueDifficulty) || 0.0
       _ -> 0.0

@@ -7,8 +7,8 @@ defmodule BezgelorWorld.Vendor do
 
   Vendor stock, in order of authority: NexusForever's world database
   (`BezgelorData.Store.get_entity_vendor/1`, keyed by creature id; retail
-  captures, one vendor), then the lists of `vendor_inventories.json` (built by
-  `tools/vendor_inventory_generator.py`): an archived retail page (provenance
+  captures, one vendor), then the lists of `vendor_stock.json` (built by
+  `tools/vendor_inventory_generator.py`): an archived Jabbithole page (provenance
   `reference`), and where there is no page the filtered generated list
   (provenance `guess`). A vendor with none opens an empty shop.
 
@@ -43,6 +43,13 @@ defmodule BezgelorWorld.Vendor do
   @extra_currency 2
 
   @buyback_lifetime_ms 1_800_000
+  # Item2Category 94 "Junk": what the Vendor window's Sell Junk button counts (Vendor.lua
+  # UpdateSellJunkButton: itemInBag:GetItemCategory() == Item.CodeEnumItem2Category.Junk, over
+  # GetInventoryItems, the bags).
+  @junk_category 94
+  @bags 1
+  # Bounds one Sell Junk request (the bags hold far fewer items than this).
+  @max_junk_per_sale 256
   @session_key {__MODULE__, :session}
 
   # -- prices (NexusForever ItemInfo, checked against the client's) -----------------
@@ -79,7 +86,14 @@ defmodule BezgelorWorld.Vendor do
       explicit
     else
       {:ok, f1026} = Store.get_game_formula(1026)
-      sell = trunc(Durability.f32(Durability.f32(calculated_amount(item)) * Durability.f32(f1026.datafloat0)))
+
+      sell =
+        trunc(
+          Durability.f32(
+            Durability.f32(calculated_amount(item)) * Durability.f32(f1026.datafloat0)
+          )
+        )
+
       [{@credits, max(sell, 1)}, {@credits, 0}]
     end
   end
@@ -236,7 +250,7 @@ defmodule BezgelorWorld.Vendor do
   end
 
   @doc """
-  The stock of a vendor from `vendor_inventories.json` (or `vendor_stock.json`), as a shop (`{:ok, vendor}`), or `:error`
+  The stock of a vendor from `vendor_stock.json`, as a shop (`{:ok, vendor}`), or `:error`
   when the vendor has no usable list. The archived retail pages (`reference`) and their derivatives
   (`derived`) are offered as they are, and a `guess` record offers its filtered generated stock: the
   generator has dropped the client rows retail never sold ("Deprecated", "zz", "TEST", "[PH]") and
@@ -256,7 +270,9 @@ defmodule BezgelorWorld.Vendor do
         entries =
           items
           |> Enum.with_index(1)
-          |> Enum.map(fn {item, index} -> %{index: index, item_id: item.item_id, category_index: 0} end)
+          |> Enum.map(fn {item, index} ->
+            %{index: index, item_id: item.item_id, category_index: 0}
+          end)
 
         {:ok, shop(entries)}
 
@@ -393,6 +409,60 @@ defmodule BezgelorWorld.Vendor do
   end
 
   @doc """
+  The Vendor window's Sell Junk button (ClientSellJunkToVendor, 0x0167): sell every junk item in
+  the bags (Item2Category 94, the set the button counts) to the open vendor, each whole stack as
+  `sell/3` sells it: the same credit, the same item deletion (reason Vendor) and one buyback entry
+  per stack. A junk item the vendor would pay nothing for (no sell price, or worn down to 0) is
+  kept, so nothing is thrown away. The credits are summed per currency. Nothing to sell is a quiet
+  no-op (`{:ok, model}`): the auto-sell option sends this on every vendor open. No open vendor is
+  ignored, as for a single sale. NexusForever has no handler for the message; the behaviour is the
+  button's, read from the client (designed where the client says nothing).
+  """
+  def sell_junk(model) do
+    with %{} = vendor <- session().vendor || {:ignore, :no_vendor} do
+      model
+      |> Inventory.items()
+      |> Enum.filter(
+        &(&1.location == @bags and junk?(&1.item_id) and
+            sale_currency(&1, vendor.sell_price_multiplier, &1.quantity) != [])
+      )
+      |> Enum.sort_by(& &1.index)
+      |> Enum.take(@max_junk_per_sale)
+      |> Enum.reduce({:ok, model, [], []}, fn item, {:ok, model, currency, packets} ->
+        case sell(model, %{location: item.location, bag_index: item.index}, item.quantity) do
+          {:ok, model, sold, after_packets} ->
+            {:ok, model, add_currency(currency, sold), packets ++ after_packets}
+
+          {:ignore, _} ->
+            {:ok, model, currency, packets}
+        end
+      end)
+      |> case do
+        {:ok, model, [], []} -> {:ok, model}
+        sold -> sold
+      end
+    end
+  end
+
+  @doc "Whether an Item2 id is junk: Item2Category 94, what the Sell Junk button counts."
+  @spec junk?(non_neg_integer()) :: boolean()
+  def junk?(item_id) do
+    case Store.get(:items, item_id) do
+      {:ok, item} -> Map.get(item, :category_id) == @junk_category
+      :error -> false
+    end
+  end
+
+  defp add_currency(total, sold) do
+    Enum.reduce(sold, total, fn {type, amount}, acc ->
+      case List.keyfind(acc, type, 0) do
+        {^type, have} -> List.keyreplace(acc, type, 0, {type, have + amount})
+        nil -> acc ++ [{type, amount}]
+      end
+    end)
+  end
+
+  @doc """
   What selling `quantity` of a stored item to a vendor with `multiplier` pays,
   `[{currency_type_id, amount}]`, as the client prices it (`Item:GetSellPrice`,
   WildStar64 `0x14041bcc0`): per unit and per sell entry, credits are
@@ -473,7 +543,14 @@ defmodule BezgelorWorld.Vendor do
         field ->
           {:ok, currency} = Db.modify_currency(character_id, field, delta)
           # currency.changed with its source or sink (the event stream).
-          BezgelorWorld.EconomyEvents.currency(character_id, type, delta, Map.fetch!(currency, field), reason)
+          BezgelorWorld.EconomyEvents.currency(
+            character_id,
+            type,
+            delta,
+            Map.fetch!(currency, field),
+            reason
+          )
+
           [ServerCombatReward.currency(type, Map.fetch!(currency, field))]
       end
     end)

@@ -16,7 +16,7 @@ Markdown. It is built from the same sources, by the same rules, as the documents
     as a whole by apps/bezgelor_data/priv/provenance.json), the public events that name it
     (the `public_event*.json` files the registry lists) and the patrol path it walks when a spawn
     names one (patrol_paths.json);
-  * the vendors whose stock is our own choice (the `guess` records of vendor_inventories.json; the others
+  * the vendors whose stock is our own choice (the `guess` records of vendor_stock.json; the others
     carry the list of an archived retail page).
 
 The per-file provenance rules (provenance + basis) are the ones tools/provenance/report.py applies;
@@ -512,14 +512,8 @@ def build():
         out_creatures[str(cid)] = e
 
     # vendors whose stock is our own choice: the records labelled guess (the others carry the list of an
-    # archived retail page, tools/vendor_inventory_generator.py). The private repository ships
-    # vendor_inventories.json; a checkout without it (and its third-party pages) uses the published rule
-    # stock vendor_stock.json, the file the Store then serves.
-    inv_path = os.path.join(DATA, 'vendor_inventories.json')
-    if not os.path.exists(inv_path):
-        inv_path = os.path.join(DATA, 'vendor_stock.json')
-    inv_doc = load(inv_path)
-    inv = (inv_doc.get('vendor_inventories') or inv_doc.get('vendor_stock')) or []
+    # archived retail page, tools/vendor_inventory_generator.py; vendor_stock.json is what the Store serves).
+    inv = load(os.path.join(DATA, 'vendor_stock.json'))['vendor_stock']
     vendors = sorted({v['creature_id'] for v in inv if v.get('provenance') == 'guess'})
 
     return collections.OrderedDict([

@@ -48,6 +48,12 @@
     "spawns"
    ]
   },
+  "designed_scenery.json": {
+   "area": "Open world and spawns: Quest spawns",
+   "sections": [
+    "spawns"
+   ]
+  },
   "designed_quest_areas.json": {
    "area": "Quests: Area objectives",
    "sections": [
@@ -122,12 +128,6 @@
     "soldier_missions"
    ]
   },
-  "vendor_inventories.json": {
-   "area": "Economy: Vendors",
-   "sections": [
-    "vendor_inventories"
-   ]
-  },
   "vendor_stock.json": {
    "area": "Economy: Vendors",
    "sections": [
@@ -175,6 +175,19 @@
    "sections": [
     "items",
     "creatures"
+   ]
+  },
+  "objective_teleports.json": {
+   "area": "Quests: Teleporter steps",
+   "sections": [
+    "teleports"
+   ]
+  },
+  "prop_bindings.json": {
+   "area": "Open world and spawns: Map prop bindings",
+   "sections": [
+    "bindings",
+    "designed_units"
    ]
   }
  },
@@ -283,6 +296,21 @@
    "area": "Open world and spawns: Retail facts (ground truth)",
    "provenance": "reference",
    "basis": "Boss health, interrupt armor, thresholds and loot rules read from Dulfy guides and patch notes (July 2014) as archived by the Wayback Machine; a fact is kept only when the cited page contains the number (tools/ground_truth/guide_facts.py)."
+  },
+  "designed_spawn_moves.json": {
+   "area": "Open world and spawns: Quest spawns",
+   "provenance": "guess",
+   "basis": "Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks): each move names where a reporting player stood or the terrain under the unit; docs/design/designed-values.md."
+  },
+  "designed_holotable.json": {
+   "area": "Server and tooling: Holotable",
+   "provenance": "guess",
+   "basis": "Settings we chose for Holotable's map levels (the file's _comment; docs/design/designed-values.md, Holotable)."
+  },
+  "designed_destination_texts.json": {
+   "area": "New player experience: Docking bay consoles",
+   "provenance": "guess",
+   "basis": "Designed text, not retail: what a New Player Experience docking bay console tells the player about its destination (the file's _comment)."
   }
  },
  "excluded": {

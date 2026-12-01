@@ -244,6 +244,28 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert Enum.all?(places, fn {x, _, z} -> abs(:math.sqrt(x * x + z * z) - 35.0) < 0.01 end)
     end
 
+    test "ring nodes stand on the terrain, not at the depot's height" do
+      hub = PathData.row(:settler_hub, 116)
+      depot = {0.0, -977.0, 0.0}
+      # a slope: the ground rises 4 m east of the depot
+      slope = fn x, _z -> -977.0 + x / 35.0 * 4.0 end
+      places = Settler.node_places(hub, %{26_351 => [depot]}, slope)
+      assert length(places) == 6
+      assert Enum.all?(places, fn {x, y, _z} -> abs(y - slope.(x, 0)) < 1.0e-9 end)
+      assert Enum.any?(places, fn {_x, y, _z} -> abs(y - -977.0) > 3.0 end)
+    end
+
+    test "a ring keeps the depot's height where the terrain is missing or far from it (a depot inside a structure)" do
+      hub = PathData.row(:settler_hub, 128)
+      depot = {0.0, -1326.0, 0.0}
+
+      for height_fun <- [fn _, _ -> nil end, fn _, _ -> -1067.8 end] do
+        places = Settler.node_places(hub, %{26_502 => [depot]}, height_fun)
+        assert length(places) == 6
+        assert Enum.all?(places, fn {_x, y, _z} -> y == -1326.0 end)
+      end
+    end
+
     test "a project's resources and depot" do
       assert %{depot: 35_818, count: 30, resources: [{0, 35_819, 39_524, 1}]} =
                Settler.project(row(1980))

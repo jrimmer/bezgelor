@@ -69,7 +69,16 @@ defmodule BezgelorData.Runes do
                  )
 
   @doc "Element numbers: `%{air: 1, ..., fusion: 7}`."
-  def elements, do: %{air: @air, water: @water, earth: @earth, fire: @fire, logic: @logic, life: @life, fusion: @fusion}
+  def elements,
+    do: %{
+      air: @air,
+      water: @water,
+      earth: @earth,
+      fire: @fire,
+      logic: @logic,
+      life: @life,
+      fusion: @fusion
+    }
 
   @doc "The most rune slots the message carries."
   def max_slots, do: @max_slots
@@ -104,7 +113,10 @@ defmodule BezgelorData.Runes do
     with {:ok, %{itemRuneInstanceId: id}} <- Store.get(:item_rune_links, item_id),
          {:ok, instance} <- Store.get(:item_rune_instances, id),
          true <- instance.definedSocketCount > 0 do
-      for i <- 0..(instance.definedSocketCount - 1), type = Map.get(instance, :"definedSocketType0#{i}", 0), type >= 7, do: type - 6
+      for i <- 0..(instance.definedSocketCount - 1),
+          type = Map.get(instance, :"definedSocketType0#{i}", 0),
+          type >= 7,
+          do: type - 6
     else
       _ -> nil
     end
@@ -112,7 +124,8 @@ defmodule BezgelorData.Runes do
 
   @doc "Can the item carry rune slots of its own (equippable armour and weapons of good quality or better)?"
   @spec gear?(map()) :: boolean()
-  def gear?(%{family_id: family, quality_id: quality, type_id: type}) when family in @gear_families and quality >= @min_quality do
+  def gear?(%{family_id: family, quality_id: quality, type_id: type})
+      when family in @gear_families and quality >= @min_quality do
     with {:ok, %{itemSlotId: slot}} <- Store.get(:item_types, type),
          {:ok, %{equippedSlotFlags: flags}} <- Store.get(:item_slots, slot) do
       flags != 0
@@ -140,6 +153,73 @@ defmodule BezgelorData.Runes do
   end
 
   @doc """
+  The most slots "add rune slot" may reach, as the client's own limit function
+  computes it (WildStar64.exe 16042, `0x14040efb0`, traced 2026-11-30, bez-x8q7):
+  the item's rune instance's `socketCountMax` when it is non-zero, else its
+  quality's `maxRunes`, plus one when the item's flags have bit 12 (`0x1000`; no
+  item in this client's Item2 has it), at most 8. Fixed sockets do not lower it:
+  the Rune Rundown shoulders (one fixed Life socket, instance 139 with
+  `socketCountMax` 0, quality 3 with `maxRunes` 2) may add one slot, which the
+  client offers. 0 for an item that cannot carry runes (`max_for/1` is 0).
+  """
+  @spec add_limit(map()) :: non_neg_integer()
+  def add_limit(%{id: id} = item) do
+    if max_for(item) == 0 do
+      0
+    else
+      base =
+        case rune_instance(id) do
+          %{socketCountMax: max} when is_integer(max) and max > 0 -> max
+          _ -> Map.get(Store.get(:item_qualities, item.quality_id) |> ok_or(%{}), :maxRunes, 0)
+        end
+
+      flag = if Bitwise.band(Map.get(item, :flags) || 0, 0x1000) != 0, do: 1, else: 0
+      min(base + flag, @max_slots)
+    end
+  end
+
+  @doc """
+  The slots the client counts for an item before any slot was bought: its rune instance's
+  `definedSocketCount` (an item with an instance), else its quality's `defaultRunes`, plus one for
+  item flag bit 12, at most `add_limit/1` (the client's limit function `0x14040efb0`: A =
+  that count, B = the add limit, A = min(A, B)). The client's slot count is
+  `min(min(A + RandomGlyphData bits 3-5, B) + bits 0-2, B)` (0x14040cff6-0x14040d034), so a slot
+  the player bought must be sent as one more in bits 3-5; the types and installed runes alone
+  do not make the client draw it (bez-x8q7).
+  """
+  @spec base_slots(map()) :: non_neg_integer()
+  def base_slots(%{id: id} = item) do
+    base =
+      case rune_instance(id) do
+        %{definedSocketCount: n} when is_integer(n) -> n
+        _ -> Map.get(Store.get(:item_qualities, item.quality_id) |> ok_or(%{}), :defaultRunes, 0)
+      end
+
+    flag = if Bitwise.band(Map.get(item, :flags) || 0, 0x1000) != 0, do: 1, else: 0
+    min(base + flag, add_limit(item))
+  end
+
+  @doc """
+  May an item with `slot_count` slots get one more? The client's add check compares
+  the slot count, less the slots that do not count toward the limit (RandomGlyphData
+  bits 0-2, `free`; this server sends 0), with `add_limit/1`, unsigned: more free
+  slots than slots never allows an add.
+  """
+  @spec may_add_slot?(map(), non_neg_integer(), non_neg_integer()) :: boolean()
+  def may_add_slot?(item, slot_count, free \\ 0) do
+    slot_count >= free and slot_count - free < add_limit(item)
+  end
+
+  defp rune_instance(item_id) do
+    with {:ok, %{itemRuneInstanceId: id}} <- Store.get(:item_rune_links, item_id),
+         {:ok, instance} <- Store.get(:item_rune_instances, id) do
+      instance
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
   The slot types a fresh item has: its fixed sockets, or its quality's
   `defaultRunes` slots of random elements (never Fusion), drawn from `seed`
   (the item's database id, so the same item always has the same slots).
@@ -152,9 +232,17 @@ defmodule BezgelorData.Runes do
 
       _ ->
         if gear?(item) do
-          count = Map.get(Store.get(:item_qualities, item.quality_id) |> ok_or(%{}), :defaultRunes, 0)
+          count =
+            Map.get(Store.get(:item_qualities, item.quality_id) |> ok_or(%{}), :defaultRunes, 0)
+
           s = :rand.seed_s(:exsss, {seed, id, 17})
-          {types, _} = Enum.map_reduce(List.duplicate(nil, count), s, fn _, s -> {t, s} = :rand.uniform_s(6, s); {t, s} end)
+
+          {types, _} =
+            Enum.map_reduce(List.duplicate(nil, count), s, fn _, s ->
+              {t, s} = :rand.uniform_s(6, s)
+              {t, s}
+            end)
+
           types
         else
           []

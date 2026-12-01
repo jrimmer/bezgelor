@@ -351,6 +351,20 @@ defmodule BezgelorDb.Characters do
   end
 
   @doc """
+  Set the key set a character uses (ClientSetInputKeySet: 3 the account's, 4 the character's;
+  NexusForever Player.InputKeySet). ServerPlayerCreate sends it at the next login (bez-wk8o).
+  """
+  @spec set_input_key_set(integer(), 0..4) :: :ok | {:error, :not_found}
+  def set_input_key_set(character_id, input_key_set) when input_key_set in 0..4 do
+    case Character
+         |> where([c], c.id == ^character_id)
+         |> Repo.update_all(set: [input_key_set: input_key_set]) do
+      {1, _} -> :ok
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc """
   Get XP required for a given level.
 
   WildStar XP curve: level * 1000 base, with exponential growth.

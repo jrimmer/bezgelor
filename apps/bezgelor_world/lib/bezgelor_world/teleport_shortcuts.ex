@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.TeleportShortcuts do
   @moduledoc """
-  `/c tp npc`, `/c tp quest` and `/c tp next`: short ways to a test spot, so a tester does not have to dig
+  `/c tp npc`, `/c tp quest`, `/c tp next` and `/c tp challenge`: short ways to a test spot, so a tester does not have to dig
   coordinates out of the spawn data (the chat handler runs them behind the same permission as the other
   teleport commands, `BezgelorWorld.Handler.ClientChatHandler`).
 
@@ -19,6 +19,11 @@ defmodule BezgelorWorld.TeleportShortcuts do
       where its unit's route starts (a watch: ends), a ride at its quest vehicle (`BezgelorWorld.Escorts`); a
       finished quest goes to its receiver.
 
+    * `challenge <challenge id or title words>` - the challenge's map marker (`worldLocation2IdIndicator`,
+      where the client shows it), else its start location, else the first place of its zone's marker list;
+      the title words are searched as a quest's. A challenge unlocks when its area is entered and starts from
+      the challenge log, so this is the way to its objects (Pilfering Pearls: the clams).
+
   The player lands 2 units in front of the spawn, facing it. A list is kept per connection in the session
   (`:tp_offered`) for five minutes.
 
@@ -31,7 +36,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
   alias BezgelorData.{Names, Store}
   alias BezgelorProtocol.Teleport
   alias BezgelorWorld.BugReport.Context
-  alias BezgelorWorld.{DesignedSpawns, Escorts}
+  alias BezgelorWorld.{Challenge, DesignedSpawns, Escorts}
   alias BezgelorWorld.PlayerCommands
   alias BezgelorWorld.Quest.{Communicator, Info, ObjectiveRules, QuestLog, Relations}
 
@@ -43,8 +48,10 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
   @quest_command "/c tp quest"
   @next_command "/c tp next"
+  @challenge_command "/c tp challenge"
 
-  @usage "Usage: /c tp npc <name or creature id> | /c tp quest <quest id or title words> | /c tp next [quest id or title words]"
+  @usage "Usage: /c tp npc <name or creature id> | /c tp quest <quest id or title words> | /c tp next [quest id or title words] | " <>
+           "/c tp challenge <challenge id or title words>"
 
   @type location :: map()
   @type result :: {:go, location(), String.t(), map()} | {:say, [String.t()], map()}
@@ -63,6 +70,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
   def run(["npc" | words], session, opts), do: npc(Enum.join(words, " "), session, opts)
   def run(["quest" | words], session, opts), do: quest(Enum.join(words, " "), session, opts)
   def run(["next"], session, opts), do: next(session, opts, nil)
+  def run(["challenge" | words], session, opts), do: challenge(Enum.join(words, " "), session, opts)
 
   def run(["next" | words], session, opts) do
     case resolve_quest(Enum.join(words, " "), session, Keyword.put(opts, :command, @next_command)) do
@@ -92,6 +100,116 @@ defmodule BezgelorWorld.TeleportShortcuts do
   @spec to_npc(non_neg_integer(), map(), keyword()) :: result()
   def to_npc(creature_id, session, opts \\ []) when is_integer(creature_id),
     do: search_npc(Integer.to_string(creature_id), session, opts)
+
+  # -- challenge ---------------------------------------------------------------------------
+
+  defp challenge("", session, _opts),
+    do: {:say, ["Usage: /c tp challenge <challenge id or title words>"], session}
+
+  defp challenge(query, session, opts) do
+    opts = Keyword.put(opts, :command, @challenge_command)
+
+    case pick(query, :challenge, session, opts) do
+      {:ok, {:challenge, id}} -> go_challenge(id, session)
+      :none -> search_challenge(query, session, opts)
+    end
+  end
+
+  defp search_challenge(query, session, opts) do
+    case Integer.parse(query) do
+      {id, ""} ->
+        if Challenge.info(id) == nil,
+          do: {:say, ["No challenge has the id #{id}."], session},
+          else: go_challenge(id, session)
+
+      _ ->
+        words = query |> String.downcase() |> String.split()
+        needle = Enum.join(words, " ")
+
+        matches =
+          challenge_titles()
+          |> Enum.filter(fn {_id, lower, _title} -> Enum.all?(words, &String.contains?(lower, &1)) end)
+          |> Enum.sort_by(fn {id, lower, _} -> {lower != needle, String.length(lower), id} end)
+
+        case matches do
+          [] ->
+            {:say, ["No challenge title has those words in it."], session}
+
+          [{id, _, _}] ->
+            go_challenge(id, session)
+
+          _ ->
+            case Enum.filter(matches, fn {_id, lower, _} -> lower == needle end) do
+              [{id, _, _}] -> go_challenge(id, session)
+              _ -> list_challenges(matches, session, opts)
+            end
+        end
+    end
+  end
+
+  defp list_challenges(matches, session, opts) do
+    shown = Enum.take(matches, @list_max)
+
+    lines =
+      shown
+      |> Enum.with_index(1)
+      |> Enum.map(fn {{id, _, title}, i} -> "#{i}. #{title} (challenge #{id})" end)
+
+    more = length(matches) - length(shown)
+    footer = if more > 0, do: ["(#{more} more; be more specific)"], else: []
+
+    {:say, ["Several challenges match. Type #{@challenge_command} <number>:" | lines] ++ footer,
+     offer(session, :challenge, Enum.map(shown, fn {id, _, _} -> {:challenge, id} end), opts)}
+  end
+
+  # The map marker the client shows for the challenge, else where it starts.
+  defp go_challenge(challenge_id, session) do
+    case Challenge.info(challenge_id) do
+      nil ->
+        {:say, ["No challenge has the id #{challenge_id}."], session}
+
+      info ->
+        title = challenge_title(info) || "challenge #{challenge_id}"
+
+        case marker_place(Enum.filter([info.indicator, info.start_location], &(&1 > 0)), me(session)) do
+          {:ok, location} ->
+            {:go, location, "To the marker of '#{title}' (challenge #{challenge_id}), #{place(location.world_id, location.zone_id)}",
+             forget(session)}
+
+          :none ->
+            {:say, ["'#{title}' (challenge #{challenge_id}) has no map marker or start place I know of."], session}
+        end
+    end
+  end
+
+  defp challenge_title(info) do
+    case Names.text(info.name_text_id) do
+      title when is_binary(title) and title != "" -> String.trim(title)
+      _ -> nil
+    end
+  end
+
+  # [{challenge id, lowercase title, title}], read once.
+  defp challenge_titles do
+    case :persistent_term.get({__MODULE__, :challenge_titles}, nil) do
+      nil ->
+        list =
+          for c <- Store.list(:challenges),
+              id = Map.get(c, :id) || Map.get(c, :ID),
+              is_integer(id),
+              info = Challenge.info(id),
+              title = challenge_title(info),
+              title != nil do
+            {id, String.downcase(title), title}
+          end
+
+        if list != [], do: :persistent_term.put({__MODULE__, :challenge_titles}, list)
+        list
+
+      list ->
+        list
+    end
+  end
 
   # -- npc ---------------------------------------------------------------------------------
 
@@ -525,7 +643,9 @@ defmodule BezgelorWorld.TeleportShortcuts do
   end
 
   defp marker_or_target_place(objective, me) do
-    markers = Map.get(objective, :locations, []) ++ Map.get(objective, :direction, [])
+    markers =
+      Map.get(objective, :travel_locations) ||
+        Map.get(objective, :locations, []) ++ Map.get(objective, :direction, [])
 
     case marker_place(markers, me) do
       {:ok, location} ->

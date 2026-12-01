@@ -268,7 +268,7 @@ All data stored in `apps/bezgelor_data/priv/data/`:
 - `prerequisites.json` - Unlock conditions
 
 ### Generated
-- `vendor_inventories.json` - Vendor item mappings: the retail list of every vendor with an archived page (provenance `reference`), a list chosen by vendor type for the rest (`guess`, not offered by the server); `tools/vendor_inventory_generator.py`
+- `vendor_stock.json` - Vendor item mappings: the retail list of every vendor with an archived Jabbithole page (provenance `reference`), a list chosen by vendor type for the rest (`guess`); `tools/vendor_inventory_generator.py`
 
 ### Imported (NexusForever.WorldDatabase)
 - `creature_spawns.json` - World spawn positions

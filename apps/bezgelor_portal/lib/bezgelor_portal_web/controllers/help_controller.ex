@@ -16,6 +16,9 @@ defmodule BezgelorPortalWeb.HelpController do
 
   def show(conn, %{"slug" => slug}) do
     case PlayerDocs.page(slug) do
+      %{path: path} when path != "/help/" <> slug ->
+        redirect(conn, to: path)
+
       nil ->
         conn
         |> put_status(:not_found)

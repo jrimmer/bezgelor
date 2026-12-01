@@ -42,6 +42,25 @@ defmodule BezgelorProtocol.Packets.World.ClientVendorSell do
   end
 end
 
+defmodule BezgelorProtocol.Packets.World.ClientSellJunkToVendor do
+  @moduledoc """
+  ClientSellJunkToVendor (0x0167): the Vendor window's Sell Junk button and its auto-sell-junk
+  option (`SellJunkToVendor()`, Vendor.lua `OnSellJunk` and `OnInvokeVendorWindow`). The message
+  carries nothing: the client's message table gives it the pack function it shares with
+  ClientLogoutConfirm (`0x140001ba0`, which writes no bits). NexusForever has no message for it.
+  Whatever bytes arrive are ignored.
+  """
+  @behaviour BezgelorProtocol.Packet.Readable
+
+  defstruct []
+
+  @impl true
+  def opcode, do: :client_sell_junk_to_vendor
+
+  @impl true
+  def read(reader), do: {:ok, %__MODULE__{}, reader}
+end
+
 defmodule BezgelorProtocol.Packets.World.ClientBuybackItemFromVendor do
   @moduledoc "ClientBuybackItemFromVendor (0x00BB): `UniqueId u32` (NexusForever)."
   @behaviour BezgelorProtocol.Packet.Readable

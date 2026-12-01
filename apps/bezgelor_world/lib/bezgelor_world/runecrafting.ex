@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Runecrafting do
   |---|---|
   | ClientCraftingRuneInstall (item, the rune for every slot) | `install/2`: the new runes leave the bags and go in their slots |
   | ClientCraftingRuneSlotClear (item, slot, recover, group currency) | `clear/2`: the rune is destroyed, or (recover) returns to the bags for a fee |
-  | ClientCraftingRuneSlotAdd (item, chosen element) | `add_slot/2`: a new slot of a random element for credits (up to the quality's maximum) |
+  | ClientCraftingRuneSlotAdd (item, chosen element) | `add_slot/2`: a new slot of a random element for credits, up to the client's own limit (`Runes.add_limit/1`; fixed-socket gear included) |
   | ClientCraftingRuneSlotReroll (item, slot, element) | `reroll/2`: an empty slot changes to another random element for credits |
 
   and gets ServerTradeskillSigilResult (a `TradeskillResult`) and the item
@@ -28,8 +28,9 @@ defmodule BezgelorWorld.Runecrafting do
   Rules of a slot (`BezgelorData.Runes`): a rune fits its element's slot, a
   Fusion slot takes any rune, a Fusion rune any slot; the same rune twice on
   one item is refused (DuplicateRune); the item must be gear that can carry
-  runes; the player must stand at a crafting or engraving station (none of
-  these messages names one, so any station within reach counts).
+  runes. No station is needed: the client's Runecrafting window disables only
+  rune creation away from an engraving station (`CraftingLib.IsAtEngravingStation`,
+  Runecrafting.lua); editing equipment works anywhere.
 
   Installed runes give their properties through `BezgelorWorld.ItemProperties`
   while the item is equipped (the same stat system as any item; set bonuses
@@ -42,7 +43,7 @@ defmodule BezgelorWorld.Runecrafting do
   alias BezgelorDb.Tradeskills, as: Db
   alias BezgelorProtocol.Packets.World.ServerCombatReward
   alias BezgelorProtocol.Packets.World.Tradeskills, as: P
-  alias BezgelorWorld.{EconomyEvents, Inventory, Interaction}
+  alias BezgelorWorld.{EconomyEvents, Inventory}
   alias Bezgelor.Events
 
   require Logger
@@ -89,11 +90,21 @@ defmodule BezgelorWorld.Runecrafting do
 
     {slots, installed} =
       case stored_runes do
-        %{"slots" => s, "installed" => i} -> {s, i}
-        _ -> s = Runes.default_slots(row, db_id); {s, List.duplicate(0, length(s))}
+        %{"slots" => s, "installed" => i} ->
+          {s, i}
+
+        _ ->
+          s = Runes.default_slots(row, db_id)
+          {s, List.duplicate(0, length(s))}
       end
 
-    %{slots: slots, installed: installed, max: Runes.max_for(row), fixed?: Runes.fixed_sockets(item_id) != nil, row: row}
+    %{
+      slots: slots,
+      installed: installed,
+      max: Runes.max_for(row),
+      fixed?: Runes.fixed_sockets(item_id) != nil,
+      row: row
+    }
   end
 
   defp item_row(item_id) do
@@ -108,7 +119,8 @@ defmodule BezgelorWorld.Runecrafting do
   it. Returns `{:ok, %{installed: [..], consume: %{rune_id => 1}}}` or
   `{:error, reason}`; `owned` maps a rune item id to how many the bags hold.
   """
-  @spec plan_install(map(), [non_neg_integer()], %{non_neg_integer() => non_neg_integer()}) :: {:ok, map()} | {:error, atom()}
+  @spec plan_install(map(), [non_neg_integer()], %{non_neg_integer() => non_neg_integer()}) ::
+          {:ok, map()} | {:error, atom()}
   def plan_install(%{slots: slots, installed: installed}, requested, owned) do
     cond do
       slots == [] -> {:error, :invalid_item}
@@ -136,10 +148,17 @@ defmodule BezgelorWorld.Runecrafting do
 
             elements ->
               cond do
-                not Runes.fits?(elements, slot) -> {:halt, {:error, :invalid_slot}}
-                wanted in acc or wanted in Enum.map(rows, &elem(&1, 1)) -> {:halt, {:error, :duplicate_rune}}
-                Map.get(owned, wanted, 0) <= Map.get(consume, wanted, 0) -> {:halt, {:error, :missing_rune}}
-                true -> {:cont, {:ok, acc ++ [wanted], Map.update(consume, wanted, 1, &(&1 + 1))}}
+                not Runes.fits?(elements, slot) ->
+                  {:halt, {:error, :invalid_slot}}
+
+                wanted in acc or wanted in Enum.map(rows, &elem(&1, 1)) ->
+                  {:halt, {:error, :duplicate_rune}}
+
+                Map.get(owned, wanted, 0) <= Map.get(consume, wanted, 0) ->
+                  {:halt, {:error, :missing_rune}}
+
+                true ->
+                  {:cont, {:ok, acc ++ [wanted], Map.update(consume, wanted, 1, &(&1 + 1))}}
               end
           end
       end
@@ -153,10 +172,11 @@ defmodule BezgelorWorld.Runecrafting do
   @doc "Credits for recovering a rune, adding a slot (`slots` the item has) or rerolling one (designed)."
   @spec cost(:recover | :add | :reroll, map(), non_neg_integer()) :: non_neg_integer()
   def cost(kind, %{row: row}, slots \\ 0) do
-    mult = case Data.item_quality(row.quality_id) do
-      %{runeCostMultiplier: m} -> m
-      _ -> 1.0
-    end
+    mult =
+      case Data.item_quality(row.quality_id) do
+        %{runeCostMultiplier: m} -> m
+        _ -> 1.0
+      end
 
     base = (Map.get(row, :power_level) || 1) * mult
 
@@ -174,32 +194,58 @@ defmodule BezgelorWorld.Runecrafting do
   @spec install(ctx(), map()) :: {:ok, [struct()], boolean()} | {:error, atom()}
   def install(ctx, %{item_guid: guid, rune_item_ids: requested}) do
     order(ctx, :install, guid, fn model, item, st ->
-      owned = for id <- Enum.uniq(requested), id != 0, into: %{}, do: {id, Inventory.item_count(model, id)}
+      owned =
+        for id <- Enum.uniq(requested),
+            id != 0,
+            into: %{},
+            do: {id, Inventory.item_count(model, id)}
 
       with {:ok, plan} <- plan_install(st, requested, owned),
            {:ok, model} <- take_runes(model, plan.consume) do
         installed_now = for {a, b} <- Enum.zip(plan.installed, st.installed), a != b, do: a
-        model = Inventory.set_attrs(model, item, %{runes: %{"slots" => st.slots, "installed" => plan.installed}})
+
+        model =
+          Inventory.set_attrs(model, item, %{
+            runes: %{"slots" => st.slots, "installed" => plan.installed}
+          })
+
         {:ok, model, 0, %{installed: installed_now}}
       end
     end)
   end
 
   @doc "ClientCraftingRuneSlotClear."
-  def clear(ctx, %{item_guid: guid, slot_index: index, recover: recover?, use_group_currency: group?}) do
+  def clear(ctx, %{
+        item_guid: guid,
+        slot_index: index,
+        recover: recover?,
+        use_group_currency: group?
+      }) do
     order(ctx, :clear, guid, fn model, item, st ->
-      slot = Enum.find([index, index - 1], fn i -> i >= 0 and i < length(st.slots) and Enum.at(st.installed, i) != 0 end)
+      slot =
+        Enum.find([index, index - 1], fn i ->
+          i >= 0 and i < length(st.slots) and Enum.at(st.installed, i) != 0
+        end)
 
       cond do
-        group? -> {:error, :insufficient_fund}
-        slot == nil -> {:error, :invalid_slot}
+        group? ->
+          {:error, :insufficient_fund}
+
+        slot == nil ->
+          {:error, :invalid_slot}
+
         true ->
           rune = Enum.at(st.installed, slot)
           cost = if recover?, do: cost(:recover, st), else: 0
           installed = List.replace_at(st.installed, slot, 0)
 
-          with {:ok, model} <- if(recover?, do: Inventory.create(model, rune, 1, :craft), else: {:ok, model}) do
-            model = Inventory.set_attrs(model, item, %{runes: %{"slots" => st.slots, "installed" => installed}})
+          with {:ok, model} <-
+                 if(recover?, do: Inventory.create(model, rune, 1, :craft), else: {:ok, model}) do
+            model =
+              Inventory.set_attrs(model, item, %{
+                runes: %{"slots" => st.slots, "installed" => installed}
+              })
+
             {:ok, model, cost, %{removed: rune, recovered?: recover?, slot: slot}}
           end
       end
@@ -209,13 +255,26 @@ defmodule BezgelorWorld.Runecrafting do
   @doc "ClientCraftingRuneSlotAdd."
   def add_slot(ctx, %{item_guid: guid, not_fusion: chosen?}) do
     order(ctx, :add_slot, guid, fn model, item, st ->
+      # The client's own limit (Runes.add_limit/1): fixed-socket gear may add up to it too
+      # (the Rune Rundown shoulders, production report 5, were refused while the client offered it).
       cond do
-        chosen? -> {:error, :insufficient_fund}
-        st.fixed? -> {:error, :invalid_item}
-        length(st.slots) >= st.max -> {:error, :rune_slot_limit}
+        chosen? ->
+          {:error, :insufficient_fund}
+
+        not Runes.may_add_slot?(st.row, length(st.slots)) ->
+          {:error, :rune_slot_limit}
+
         true ->
           type = :rand.uniform(6)
-          model = Inventory.set_attrs(model, item, %{runes: %{"slots" => st.slots ++ [type], "installed" => st.installed ++ [0]}})
+
+          model =
+            Inventory.set_attrs(
+              model,
+              item,
+              %{runes: %{"slots" => st.slots ++ [type], "installed" => st.installed ++ [0]}},
+              rebuild: true
+            )
+
           {:ok, model, cost(:add, st, length(st.slots)), %{slot: length(st.slots), type: type}}
       end
     end)
@@ -224,16 +283,38 @@ defmodule BezgelorWorld.Runecrafting do
   @doc "ClientCraftingRuneSlotReroll."
   def reroll(ctx, %{item_guid: guid, slot_index: index, rune_type: chosen}) do
     order(ctx, :reroll, guid, fn model, item, st ->
-      slot = Enum.find([index, index - 1], fn i -> i >= 0 and i < length(st.slots) and Enum.at(st.installed, i) == 0 end)
+      slot =
+        Enum.find([index, index - 1], fn i ->
+          i >= 0 and i < length(st.slots) and Enum.at(st.installed, i) == 0
+        end)
 
       cond do
-        chosen != 0 -> {:error, :insufficient_fund}
-        st.fixed? -> {:error, :invalid_item}
-        slot == nil -> {:error, :invalid_slot}
+        chosen != 0 ->
+          {:error, :insufficient_fund}
+
+        st.fixed? ->
+          {:error, :invalid_item}
+
+        slot == nil ->
+          {:error, :invalid_slot}
+
         true ->
           current = Enum.at(st.slots, slot)
           type = Enum.random(Enum.to_list(1..6) -- [current])
-          model = Inventory.set_attrs(model, item, %{runes: %{"slots" => List.replace_at(st.slots, slot, type), "installed" => st.installed}})
+
+          model =
+            Inventory.set_attrs(
+              model,
+              item,
+              %{
+                runes: %{
+                  "slots" => List.replace_at(st.slots, slot, type),
+                  "installed" => st.installed
+                }
+              },
+              rebuild: true
+            )
+
           {:ok, model, cost(:reroll, st), %{slot: slot, type: type}}
       end
     end)
@@ -242,23 +323,28 @@ defmodule BezgelorWorld.Runecrafting do
   # -- the order ----------------------------------------------------------------------------
 
   # One atomic engraving: the character locked, the item found among the
-  # equipped items and the bags, a station in reach; `fun` returns `{:ok,
+  # equipped items and the bags; `fun` returns `{:ok,
   # model, cost, info}` or `{:error, reason}`. The credits are paid and the
   # model committed together.
-  defp order(%{character: %{id: cid} = character} = ctx, kind, guid, fun) do
+  defp order(%{character: %{id: cid} = character}, kind, guid, fun) do
     result =
       BezgelorDb.WriteBehind.transaction(cid, fn ->
         Db.lock_character!(cid)
         model = Inventory.load(cid)
 
-        with :ok <- station(ctx),
-             {:ok, item} <- find(model, guid),
+        with {:ok, item} <- find(model, guid),
              st = state(%{id: item.id, item_id: item.item_id}, item.stored.runes),
-             :ok <- (if st.max > 0, do: :ok, else: {:error, :invalid_item}),
+             :ok <- if(st.max > 0, do: :ok, else: {:error, :invalid_item}),
              {:ok, model, cost, info} <- fun.(model, item, st),
              {:ok, currency_packets} <- pay(cid, cost),
              {:ok, packets} <- Inventory.commit(model, emit: false) do
-          %{model: model, item: item, cost: cost, info: info, packets: currency_packets ++ packets}
+          %{
+            model: model,
+            item: item,
+            cost: cost,
+            info: info,
+            packets: currency_packets ++ packets
+          }
         else
           {:error, reason} -> Repo.rollback(reason)
         end
@@ -267,14 +353,39 @@ defmodule BezgelorWorld.Runecrafting do
     case result do
       {:ok, done} ->
         after_commit(character, kind, done)
-        {:ok, done.packets ++ [result_packet(:success)], done.item.location == @equipped}
+
+        {:ok, done.packets ++ reopen_notice(kind) ++ [result_packet(:success)],
+         done.item.location == @equipped}
 
       {:error, reason} ->
-        Logger.warning("[Runecraft] #{character[:name] || cid} #{kind} refused: #{inspect(reason)}", character_id: cid)
-        Events.emit(:craft_refused, %{character_id: cid, schematic_id: 0, reason: reason, kind: kind})
+        Logger.warning(
+          "[Runecraft] #{character[:name] || cid} #{kind} refused: #{inspect(reason)}",
+          character_id: cid
+        )
+
+        Events.emit(:craft_refused, %{
+          character_id: cid,
+          schematic_id: 0,
+          reason: reason,
+          kind: kind
+        })
+
         {:error, if(is_atom(reason), do: reason, else: :unknown_error)}
     end
   end
+
+  # The engraving window keeps the item object it was opened with and redraws only for an
+  # ItemModified of that very object (Runecrafting.lua OnItemModified compares the item). A bought or
+  # rerolled slot comes with the item deleted and added again (a new object, so the client counts
+  # the slots anew), so the open window still holds the old one: the player reopens it.
+  defp reopen_notice(kind) when kind in [:add_slot, :reroll],
+    do: [
+      BezgelorProtocol.Packets.World.Chat.ServerChat.system(
+        "The item's rune slots changed: close and reopen the Runecrafting window to use them."
+      )
+    ]
+
+  defp reopen_notice(_kind), do: []
 
   defp find(model, guid) do
     case Inventory.get_item_by_guid(model, guid) do
@@ -307,36 +418,32 @@ defmodule BezgelorWorld.Runecrafting do
     end
   end
 
-  # Any station in reach (the messages name none): `ctx.station_near?` replaces the test.
-  defp station(ctx) do
-    near? = Map.get(ctx, :station_near?, &near_station?/1)
-    if near?.(ctx.session), do: :ok, else: {:error, :missing_engraving_station}
-  end
-
-  defp near_station?(session) do
-    with world_id when not is_nil(world_id) <- session[:world_id],
-         %{position: position} <- session[:entity] do
-      BezgelorWorld.Zone.Instance.creatures_in_range({world_id, session[:instance_id] || 1}, position, Interaction.range())
-      |> Enum.any?(fn c -> Data.station(c.entity.creature_id) != nil end)
-    else
-      _ -> false
-    end
-  catch
-    :exit, _ -> false
-  end
-
   defp after_commit(%{id: cid} = character, kind, done) do
     EconomyEvents.items(cid, Inventory.item_deltas(done.model), :runecrafting)
     event = %{character_id: cid, item_id: done.item.item_id, cost: done.cost}
 
     case kind do
-      :install -> Events.emit(:craft_rune_installed, Map.put(event, :runes, done.info.installed))
-      :clear -> Events.emit(:craft_rune_removed, Map.merge(event, %{rune_id: done.info.removed, recovered: done.info.recovered?}))
-      :add_slot -> Events.emit(:craft_rune_slot_added, Map.put(event, :slot_type, done.info.type))
-      :reroll -> Events.emit(:craft_rune_slot_rerolled, Map.put(event, :slot_type, done.info.type))
+      :install ->
+        Events.emit(:craft_rune_installed, Map.put(event, :runes, done.info.installed))
+
+      :clear ->
+        Events.emit(
+          :craft_rune_removed,
+          Map.merge(event, %{rune_id: done.info.removed, recovered: done.info.recovered?})
+        )
+
+      :add_slot ->
+        Events.emit(:craft_rune_slot_added, Map.put(event, :slot_type, done.info.type))
+
+      :reroll ->
+        Events.emit(:craft_rune_slot_rerolled, Map.put(event, :slot_type, done.info.type))
     end
 
     :telemetry.execute([:bezgelor, :runecraft, kind], %{count: 1, cost: done.cost}, %{})
-    Logger.info("[Runecraft] #{character[:name] || cid} #{kind} on item #{done.item.item_id}: #{inspect(done.info)}, cost #{done.cost}", character_id: cid)
+
+    Logger.info(
+      "[Runecraft] #{character[:name] || cid} #{kind} on item #{done.item.item_id}: #{inspect(done.info)}, cost #{done.cost}",
+      character_id: cid
+    )
   end
 end

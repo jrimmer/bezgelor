@@ -658,8 +658,14 @@ defmodule BezgelorPortalWeb.SettingsLive do
                password_strength: nil
              )}
 
-          {:error, _changeset} ->
-            {:noreply, assign(socket, password_error: "Failed to update password. Please try again.", password_success: nil)}
+          {:error, %Ecto.Changeset{errors: errors}} ->
+            message =
+              case Keyword.get(errors, :password) do
+                {text, _opts} -> "New password " <> text <> "."
+                nil -> "Failed to update password. Please try again."
+              end
+
+            {:noreply, assign(socket, password_error: message, password_success: nil)}
         end
     end
   end
