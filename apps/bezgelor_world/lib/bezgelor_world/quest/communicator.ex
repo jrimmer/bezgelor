@@ -63,6 +63,15 @@ defmodule BezgelorWorld.Quest.Communicator do
   def delivered?(quest_id), do: delivering(quest_id) != []
 
   @doc """
+  Whether `quest_id` is turned in by communicator: a call delivers the quest while waiting on that same
+  quest (CommunicatorMessages questIdDelivered = quest00/01/02 = the quest: "Scientific Method" 6650's
+  call 3168 from its receiver, Professor Cornelius, once the quest is achieved).
+  """
+  @spec turns_in?(non_neg_integer()) :: boolean()
+  def turns_in?(quest_id),
+    do: Enum.any?(delivering(quest_id), fn m -> Enum.any?(@quest_conditions, fn {q, _} -> f(m, q) == quest_id end) end)
+
+  @doc """
   Whether a call that delivers `quest_id` meets the player's conditions, so the
   quest may be accepted without a quest giver (NexusForever `QuestAdd`). The
   player's location isn't checked (the client checked it when it showed the
