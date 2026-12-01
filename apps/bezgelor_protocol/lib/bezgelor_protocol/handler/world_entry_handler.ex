@@ -29,6 +29,7 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
   @compile {:no_warn_undefined,
             [
               BezgelorWorld.Zone.PlayerQuests,
+              BezgelorWorld.PlayedTime,
               BezgelorWorld.Quest.QuestLog,
               BezgelorWorld.Quest.Abilities,
               BezgelorWorld.Mail.Service,

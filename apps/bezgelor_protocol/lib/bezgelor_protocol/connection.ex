@@ -4,6 +4,7 @@ defmodule BezgelorProtocol.Connection do
               BezgelorWorld.WorldManager,
               BezgelorWorld.VisibilityBroadcaster,
               BezgelorWorld.Progress,
+              BezgelorWorld.PlayedTime,
               BezgelorWorld.Social.Presence,
               BezgelorWorld.Guild.Manager,
               BezgelorWorld.Zone.Instance,
