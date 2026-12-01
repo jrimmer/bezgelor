@@ -137,11 +137,11 @@ defmodule BezgelorWorld.Spell.AurasTest do
   end
 
   describe "packets" do
-    test "a removed application sends CC remove and buff remove; stacks send BuffsUpdate" do
+    test "a removed application sends CC remove, its combat log entry and buff remove; stacks send BuffsUpdate" do
       {auras, _} = add(%{}, aura(38017, id: 3, cast: 9, cc: 8))
       {auras, events} = Auras.remove(auras, {:cast_id, 9}, :removed)
       packets = AuraPackets.for_events(@mob, events, auras)
-      assert [:server_entity_cc_state_remove, :server_spell_buff_remove] = Enum.map(packets, &elem(&1, 0))
+      assert [:server_entity_cc_state_remove, :server_combat_log, :server_spell_buff_remove] = Enum.map(packets, &elem(&1, 0))
       for {op, bin} <- packets, do: assert(:ok = ClientOracle.accepts?(op, bin))
 
       {auras, _} = add(%{}, aura(@power_charge, id: 1, cast: 1))

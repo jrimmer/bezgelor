@@ -293,7 +293,9 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
 
   defp check_breakout(%{stun_breakout: %{done: done, needed: needed}} = info, guid) when done >= needed do
     Logger.debug("[Auras] #{guid} broke out of its stun (#{done}/#{needed})")
-    remove(Map.delete(info, :stun_breakout), guid, &(Map.get(&1, :cc_state) == @stun), :broken)
+    {info, outbound, changes} = remove(Map.delete(info, :stun_breakout), guid, &(Map.get(&1, :cc_state) == @stun), :broken)
+    {opcode, bin} = BezgelorWorld.Spell.AuraPackets.cc_break_log(guid, @stun)
+    {info, outbound ++ [{:to_all, opcode, bin}], changes}
   end
 
   defp check_breakout(info, _guid), do: {info, [], %{}}
