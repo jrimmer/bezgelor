@@ -4,6 +4,7 @@ defmodule BezgelorProtocol.Connection do
               BezgelorWorld.WorldManager,
               BezgelorWorld.VisibilityBroadcaster,
               BezgelorWorld.Progress,
+              BezgelorWorld.Fortune,
               BezgelorWorld.Social.Presence,
               BezgelorWorld.Guild.Manager,
               BezgelorWorld.Zone.Instance,
@@ -983,6 +984,8 @@ defmodule BezgelorProtocol.Connection do
       # The player's progression tracker (achievements, titles, reputation) ends
       # with the session; its changes were written as they happened.
       if character && character.id, do: BezgelorWorld.Progress.stop(character.id)
+      # A Fortunes game left unfinished: its unturned cards are given all the same.
+      BezgelorWorld.Fortune.finish(state.session_data)
 
       if character && character.id do
         # What the zone queued for the character (loot, experience, quest
@@ -1015,7 +1018,8 @@ defmodule BezgelorProtocol.Connection do
         :hidden_creatures,
         :last_view_sync,
         :taxi_flight,
-        :taxi_vendor
+        :taxi_vendor,
+        :fortune
       ])
     )
   end

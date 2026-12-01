@@ -181,6 +181,10 @@ defmodule BezgelorProtocol.PacketRegistry do
       client_player_movement_speed_update: Handler.MovementSpeedUpdateHandler,
       # Sprint and dash (BezgelorWorld.Zone.Mobility)
       client_dash: Handler.DashHandler,
+      client_fortune_notify_storefront: Handler.FortuneHandler,
+      client_fortune_notify_game: Handler.FortuneHandler,
+      client_fortune_start: Handler.FortuneHandler.Start,
+      client_fortune_flip_card: Handler.FortuneHandler.FlipCard,
       client_set_sprint_state: Handler.SprintStateHandler,
       # Settings/Options
       client_options: Handler.OptionsHandler,
