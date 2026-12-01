@@ -96,6 +96,13 @@ defmodule BezgelorWorld.HandlerRegistration do
     # Housing (NexusForever Handler/Housing, completed; BezgelorWorld.Housing,
     # Zone.HousingHooks, Housing.Neighbours)
     {:client_housing_residence_privacy_level, BezgelorWorld.Handler.HousingHandler.Privacy},
+    {:client_housing_request_community_placed_residences_list, BezgelorWorld.Handler.HousingHandler.CommunityPlacedList},
+    {:client_housing_request_random_community_list, BezgelorWorld.Handler.HousingHandler.CommunityRandomList},
+    {:client_housing_community_removal, BezgelorWorld.Handler.HousingHandler.CommunityRemoval},
+    {:client_housing_request_community_placement, BezgelorWorld.Handler.HousingHandler.CommunityPlacement},
+    {:client_housing_community_privacy_level, BezgelorWorld.Handler.HousingHandler.CommunityPrivacy},
+    {:client_housing_community_rename, BezgelorWorld.Handler.HousingHandler.CommunityRename},
+    {:client_housing_community_donate, BezgelorWorld.Handler.HousingHandler.CommunityDonate},
     {:client_housing_decor_update, BezgelorWorld.Handler.HousingHandler.DecorUpdate},
     {:client_housing_add_item_to_crate, BezgelorWorld.Handler.HousingHandler.AddItemToCrate},
     {:client_housing_crate_all_decor, BezgelorWorld.Handler.HousingHandler.CrateAll},
