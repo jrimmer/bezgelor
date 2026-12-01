@@ -76,8 +76,8 @@ ResourceMax_7 38, ResourceRegenMultiplier_7 39, MoveSpeedMultiplier 100 (default
 
 * **Entry:** Endurance 500 and Dash 200 in the player's own ServerEntityCreate (Stats 2 and 9, float)
   and as ServerEntityStatUpdateFloat from the zone (`Zone.PlayerResources.enter/2`).
-* **Regeneration** (`Spell.Vital`): both refill each second at their regeneration property's share
-  of the maximum (11.25 Endurance, 9 Dash per second), in and out of combat, except Endurance while
+* **Regeneration** (`Spell.Vital`): Endurance regains its regeneration property's share of the maximum every
+  100 ms (11.25, a full meter in about 4.4 s), Dash every 500 ms (9), in and out of combat, except Endurance while
   Sprint 1316 is on. Maximums and rates include aura modifiers. Updates go to the player only.
 * **Dash** (`ClientDash` -> `Zone.Mobility`): the zone casts the direction's spell for the player
   (not user initiated); the cast checks and spends the 100 Dash (Stat 9 update) and sends
