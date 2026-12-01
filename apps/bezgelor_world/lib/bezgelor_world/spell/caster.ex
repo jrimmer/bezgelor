@@ -1766,7 +1766,7 @@ defmodule BezgelorWorld.Spell.Caster do
             guid,
             id,
             cast,
-            "the caster moved and the spell is interrupted by movement (propertyFlags 0x40)"
+            "the caster moved and the spell is interrupted by movement (propertyFlags 0x200)"
           )
 
     actions =
@@ -1781,7 +1781,7 @@ defmodule BezgelorWorld.Spell.Caster do
     )
   end
 
-  # Which pending casts movement interrupts: those whose spell has propertyFlags 0x40
+  # Which pending casts movement interrupts: those whose spell has propertyFlags 0x200
   # ("Stationary"), a single cast only while it is still in its cast time (the wait for an
   # instant's effect delay is not a cast bar). A unit's activate spell (its cast time may be
   # the unit's) reads the spell's flag: the client's per-unit record (0x140561040) has the
