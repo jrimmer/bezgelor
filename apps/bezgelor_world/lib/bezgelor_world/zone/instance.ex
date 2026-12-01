@@ -707,6 +707,14 @@ defmodule BezgelorWorld.Zone.Instance do
     do: GenServer.cast(via_tuple(zone_id, instance_id), {:broadcast_packet, packet, exclude_guid})
 
   @doc """
+  Send a packet struct to the players within `radius` metres of entity `guid`,
+  that player included.
+  """
+  @spec broadcast_packet_near({non_neg_integer(), instance_id()}, struct(), non_neg_integer(), number()) :: :ok
+  def broadcast_packet_near({zone_id, instance_id}, packet, guid, radius),
+    do: GenServer.cast(via_tuple(zone_id, instance_id), {:broadcast_packet_near, packet, guid, radius})
+
+  @doc """
   A player's active title changed (`BezgelorWorld.Progress`): the zone keeps it
   for players who enter later and tells everyone here (ServerTitleSet).
   """
@@ -1827,6 +1835,17 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_cast({:broadcast_packet, packet, exclude_guid}, state) do
     send_packet_to_players(state, packet, exclude_guid)
+    {:noreply, state}
+  end
+
+  def handle_cast({:broadcast_packet_near, packet, guid, radius}, state) do
+    with %Entity{position: position} <- Map.get(state.entities, guid) do
+      state.spatial_grid
+      |> SpatialGrid.entities_in_range(position, radius * 1.0)
+      |> Enum.filter(&Map.has_key?(state.player_info, &1))
+      |> Enum.each(&send_packet_to_player(state, &1, packet))
+    end
+
     {:noreply, state}
   end
 
