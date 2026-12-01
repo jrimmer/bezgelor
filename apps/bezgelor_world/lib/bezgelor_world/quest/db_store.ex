@@ -157,6 +157,7 @@ defmodule BezgelorWorld.Quest.DbStore do
   def save_experience(character_id, total_xp, level, rest_bonus_xp),
     do:
       write(character_id, :character, "save experience", :experience, fn ->
+        BezgelorWorld.PlayedTime.level(character_id, level)
         Characters.set_experience(character_id, total_xp, level, rest_bonus_xp)
       end)
 

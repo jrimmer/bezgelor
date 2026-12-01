@@ -4,6 +4,7 @@ defmodule BezgelorProtocol.Connection do
               BezgelorWorld.WorldManager,
               BezgelorWorld.VisibilityBroadcaster,
               BezgelorWorld.Progress,
+              BezgelorWorld.PlayedTime,
               BezgelorWorld.Social.Presence,
               BezgelorWorld.Guild.Manager,
               BezgelorWorld.Zone.Instance,
@@ -983,6 +984,8 @@ defmodule BezgelorProtocol.Connection do
       # The player's progression tracker (achievements, titles, reputation) ends
       # with the session; its changes were written as they happened.
       if character && character.id, do: BezgelorWorld.Progress.stop(character.id)
+      # Its time played this session goes to its totals (/played).
+      if character && character.id, do: BezgelorWorld.PlayedTime.stop(character.id)
 
       if character && character.id do
         # What the zone queued for the character (loot, experience, quest
