@@ -51,10 +51,11 @@ defmodule BezgelorWorld.Spell.CastMethod do
   @charge_release 7
   @multiphase 8
 
-  # Spell4 propertyFlags bit read by the client's Spell:IsMovingInterrupted
-  # (0x1405ee7b0: flags & 0x40). Electrocute and Particle Ejector have it;
-  # Runic Healing ("while stationary, healing increased") doesn't.
-  @moving_interrupted 0x40
+  # Spell4 propertyFlags: 0x40 is only the tooltip's "Stationary" label; channels such as
+  # Discharge, Electrocute and Flak Cannon carry it and keep pulsing while the caster runs.
+  # Movement cancels a cast whose spell has 0x200, unless it also has 0x400 (mount summons).
+  @moving_interrupted 0x200
+  @moving_allowed 0x400
 
   def normal, do: @normal
   def channeled, do: @channeled
@@ -83,11 +84,13 @@ defmodule BezgelorWorld.Spell.CastMethod do
   @spec repress_belongs_to_cast?(map()) :: boolean()
   def repress_belongs_to_cast?(spell4), do: of(spell4) in [@rapid_tap, @charge_release, @press_hold]
 
-  @doc "Is the cast interrupted when the caster moves (propertyFlags 0x40)?"
+  @doc "Is the cast interrupted when the caster moves (propertyFlags 0x200 without 0x400)?"
   @spec moving_interrupted?(map()) :: boolean()
   def moving_interrupted?(%{id: id}) do
-    flags = Map.get(Store.get_spell4_casting(id), :propertyFlags, 0)
-    Bitwise.band(flags, @moving_interrupted) != 0
+    flags = Map.get(Store.get_spell4_casting(id), :propertyFlags, 0) || 0
+
+    Bitwise.band(flags, @moving_interrupted) != 0 and
+      Bitwise.band(flags, @moving_allowed) == 0
   end
 
   @typedoc """
