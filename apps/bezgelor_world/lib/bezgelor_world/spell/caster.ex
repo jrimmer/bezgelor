@@ -3399,9 +3399,24 @@ defmodule BezgelorWorld.Spell.Caster do
 
         {Map.put(info, :damage, d),
          [{:to_all, :server_combat_log, log} | consumed] ++
-           [{:damage, victim.guid, dealt}] ++ threat(victim, caster_unit, effect, dealt)}
+           [{:damage, victim.guid, dealt}] ++ threat(victim, caster_unit, effect, dealt) ++ cc_breaks(victim, dealt)}
     end
   end
+
+  # Crowd control that a hit breaks: CCStates.defaultBreakProbability is 1.0 for Sleep (1) and 0 for every
+  # other state, so a sleeping unit wakes when it takes damage. A creature's snapshot lists its states; a
+  # player's does not, so the removal is asked for and finds nothing when the player is not asleep.
+  @cc_sleep 1
+  # (the CCState bit mask of those states)
+  @breaks_on_damage 0b10
+
+  defp cc_breaks(victim, dealt) when dealt > 0 do
+    if Map.get(victim, :type) == :player or @cc_sleep in Map.get(victim, :cc_states, []),
+      do: [{:remove_auras, victim.guid, {:cc_mask, @breaks_on_damage}, :removed, []}],
+      else: []
+  end
+
+  defp cc_breaks(_victim, _dealt), do: []
 
   # A creature's hit on a player, at debug: the numbers the combat log carries (dealt after the
   # absorb and shield, absorbed, shield-mitigated) and where the player was left, so a report of
