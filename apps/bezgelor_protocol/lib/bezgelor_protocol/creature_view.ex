@@ -73,7 +73,9 @@ defmodule BezgelorProtocol.CreatureView do
   @spec maybe_sync(map()) :: map()
   def maybe_sync(%{session_data: session_data} = state) do
     with world_id when not is_nil(world_id) <- session_data[:world_id],
-         %{position: position} when not is_nil(position) <- session_data[:entity],
+         %{position: own} when not is_nil(own) <- session_data[:entity],
+         # During a cinematic the view follows its camera (Handler.CameraSubjectHandler).
+         position = session_data[:camera_subject] || own,
          true <- due?(session_data[:last_view_sync], position) do
       %{state | session_data: sync(session_data, world_id, position)}
     else
