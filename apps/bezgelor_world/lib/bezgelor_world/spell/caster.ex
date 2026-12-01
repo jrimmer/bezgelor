@@ -230,6 +230,7 @@ defmodule BezgelorWorld.Spell.Caster do
   @effect_housing_escape 0x74
   # SupportStuck (130): the unstuck kills its caster; dataBits00 (a float) is 1.0 for the free one.
   @effect_support_stuck 130
+  @effect_npc_execution_delay 35
   @effect_summon_mount 0x24
   @effect_unlock_mount 0x7D
   # GiveSchematic (NexusForever SpellEffectType 0x26): dataBits00 the TradeskillSchematic2
@@ -2759,6 +2760,17 @@ defmodule BezgelorWorld.Spell.Caster do
     EffectCoverage.record(effect)
 
     cond do
+      # NpcExecutionDelay: a creature that cast the spell holds still for the row's durationTime
+      # after it executes (no movement, no other cast) before its AI goes on.
+      type == @effect_npc_execution_delay ->
+        hold =
+          case {Map.get(caster_unit, :type), Map.get(effect, :durationTime) || 0} do
+            {:creature, ms} when ms > 0 -> [{:npc_hold, caster_unit.guid, ms}]
+            _ -> []
+          end
+
+        {targets, actions ++ hold, proxies}
+
       type == @effect_support_stuck ->
         free? = Map.get(effect, :dataBits00, 0) != 0
 
