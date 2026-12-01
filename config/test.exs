@@ -140,3 +140,6 @@ config :bezgelor_protocol, :trust_checks,
   movement: [mode: :log],
   rate_limit: [mode: :log],
   zone: [source: :server]
+
+# Teleports within a world move at once (no white-out to wait for).
+config :bezgelor_world, :teleport_white_out, false

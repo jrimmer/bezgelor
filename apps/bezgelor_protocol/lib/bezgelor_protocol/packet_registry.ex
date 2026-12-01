@@ -206,6 +206,7 @@ defmodule BezgelorProtocol.PacketRegistry do
       client_unknown_0x00D5: Handler.OptionsHandler.CombatOptions,
       client_combat_log_disable_others: Handler.OptionsHandler.CombatLogDisableOthers,
       client_combat_log_disables: Handler.OptionsHandler.CombatLogDisables,
+      client_cinematic_white_out_finished: Handler.WhiteOutFinishedHandler,
       client_unknown_0x00FB: Handler.Unknown0x00FBHandler,
       # The client's acknowledgement of a ServerMovementControl (named Server0635 in NexusForever)
       client_unknown_0x0635: Handler.MovementControlAckHandler
