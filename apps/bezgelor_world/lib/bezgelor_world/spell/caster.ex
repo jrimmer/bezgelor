@@ -3434,10 +3434,23 @@ defmodule BezgelorWorld.Spell.Caster do
       (Map.get(effect, :threatMultiplier, 1.0) || 1.0) *
         (Map.get(Map.get(caster, :properties, %{}), @property_threat_multiplier, 1.0) || 1.0)
 
-    case round(dealt * multiplier) - dealt do
-      0 -> []
-      extra -> [{:threat, victim.guid, caster.guid, {:add, extra}}]
-    end
+    total = dealt * multiplier
+    # ThreatTransfer auras on the attacker send their share to their casters (`Auras.threat_transfers/1`).
+    transfers = for {to, share} <- Map.get(caster, :threat_transfers, []), to != caster.guid, do: {to, share}
+    sum = transfers |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+    scale = if sum > 1.0, do: 1.0 / sum, else: 1.0
+    given = sum * scale
+
+    own =
+      case round(total * (1 - given)) - dealt do
+        0 -> []
+        extra -> [{:threat, victim.guid, caster.guid, {:add, extra}}]
+      end
+
+    own ++
+      for {to, share} <- transfers,
+          (amount = round(total * share * scale)) > 0,
+          do: {:threat, victim.guid, to, {:add, amount}}
   end
 
   defp threat(_victim, _caster, _effect, _dealt), do: []

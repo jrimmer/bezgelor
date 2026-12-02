@@ -360,6 +360,10 @@ defmodule BezgelorWorld.Spell.Auras do
 
   @doc "Proc auras listening for `trigger`."
   @spec procs(t(), non_neg_integer()) :: [aura()]
+  @doc "Where a unit's threat goes (ThreatTransfer auras): `[{caster_guid, share}]`."
+  def threat_transfers(auras),
+    do: for(%{threat_transfer: share, caster_guid: to} <- Map.values(auras), share > 0, do: {to, share})
+
   def procs(auras, trigger),
     do: for(%{proc: %{trigger: ^trigger}} = a <- Map.values(auras), do: a)
 
