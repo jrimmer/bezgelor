@@ -70,6 +70,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_spell_force_remove 0x50
   @effect_stealth 0x53
   @effect_delay_death 0x79
+  @effect_threat_transfer 0x2F
   @effect_disguise 0x1F
   @effect_full_screen_effect 0x5F
   @effect_remove_stealth 0x54
@@ -85,6 +86,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_fluff,
     @effect_proc,
     @effect_delay_death,
+    @effect_threat_transfer,
     @effect_modify_interrupt_armor,
     @effect_spell_effect_immunity,
     @effect_stealth,
@@ -290,6 +292,19 @@ defmodule BezgelorWorld.Spell.AuraEffects do
           prerequisite: Map.get(effect, :dataBits03, 0)
         }
       })
+
+  # ThreatTransfer (47) mode 0 (dataBits00): while it lasts, dataBits01 (a float) of the threat
+  # its holder generates goes to the aura's caster instead (Engineer Code Red: 25% of the allies'
+  # threat to the Engineer). The other modes are creature and pet ones.
+  defp run(@effect_threat_transfer, effect, effect_id, t, index, spell4, caster, acc) do
+    extra =
+      case Map.get(effect, :dataBits00, 0) do
+        0 -> %{threat_transfer: float(Map.get(effect, :dataBits01, 0), 0.0)}
+        _ -> %{}
+      end
+
+    lasting(effect, effect_id, t, index, spell4, caster, acc, extra)
+  end
 
   defp run(@effect_modify_interrupt_armor, effect, effect_id, t, index, spell4, caster, acc),
     do:
