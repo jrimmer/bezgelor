@@ -4,6 +4,7 @@ defmodule BezgelorWorld.VendorTest do
 
   alias BezgelorProtocol.Packets.World.{
     ServerBuybackItemRemoved,
+    ServerBuybackItems,
     ServerBuybackItemUpdated,
     ServerItemDelete,
     ServerItemError,
@@ -226,6 +227,18 @@ defmodule BezgelorWorld.VendorTest do
     assert Vendor.expire_buyback() == []
     later = System.monotonic_time(:millisecond) + 1_800_000
     assert [%ServerBuybackItemRemoved{unique_id: 1}] = Vendor.expire_buyback(later)
+    assert Vendor.session().buyback == []
+  end
+
+  # The client fails on a ServerBuybackItemRemoved for an item its list lacks and drops the player
+  # to the login screen; on a vendor open the whole list goes instead, expired items left out.
+  test "a vendor open sends the whole buyback list, without expired items" do
+    {:ok, _} = Vendor.open(@mazzu, 77)
+    {:ok, _, _, _} = Vendor.sell(model([{5, @item, 2, 1}]), %{location: 1, bag_index: 2}, 1)
+    assert %ServerBuybackItems{items: [%{unique_id: 1}]} = Vendor.buyback_list()
+
+    later = System.monotonic_time(:millisecond) + 1_800_000
+    assert %ServerBuybackItems{items: []} = Vendor.buyback_list(later)
     assert Vendor.session().buyback == []
   end
 
