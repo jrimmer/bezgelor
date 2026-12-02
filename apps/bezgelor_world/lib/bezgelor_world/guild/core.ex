@@ -234,25 +234,7 @@ defmodule BezgelorWorld.Guild.Core do
     state = %{state | online: MapSet.put(state.online, cid)}
     guilds = guilds_of(state, cid)
 
-    init =
-      case guilds do
-        [] ->
-          []
-
-        _ ->
-          affiliated = Map.get(state.affiliation, cid)
-          index = Enum.find_index(guilds, &(&1.id == affiliated)) || 0
-
-          [
-            {:send, cid,
-             %P.Init{
-               nameplate_index: index,
-               guilds: Enum.map(guilds, &View.guild_data(&1, state.chars, state.online, now)),
-               selves: Enum.map(guilds, &View.member(&1, state.chars, state.online, cid, now)),
-               withdraw: Enum.map(guilds, &View.withdraw_info(&1, cid, now))
-             }}
-          ]
-      end
+    {_state, init} = init(state, cid, now)
 
     tell =
       Enum.flat_map(guilds, fn g ->
@@ -270,6 +252,30 @@ defmodule BezgelorWorld.Guild.Core do
       end
 
     {state, init ++ tell ++ achievements}
+  end
+
+  @doc """
+  ServerGuildInit for a character entering the world: its guilds, sent even with none (an empty
+  list). The client keeps its guild list "loading" (GuildLib.IsLoading) until a ServerGuildInit
+  comes, and its Guild tab shows the join / register screen while it does, even after a
+  ServerGuildJoin; it starts loading again each time it enters the world.
+  """
+  @spec init(state(), integer(), DateTime.t()) :: {state(), effects()}
+  def init(state, cid, now) do
+    guilds = guilds_of(state, cid)
+    affiliated = Map.get(state.affiliation, cid)
+    index = Enum.find_index(guilds, &(&1.id == affiliated)) || 0
+
+    {state,
+     [
+       {:send, cid,
+        %P.Init{
+          nameplate_index: index,
+          guilds: Enum.map(guilds, &View.guild_data(&1, state.chars, state.online, now)),
+          selves: Enum.map(guilds, &View.member(&1, state.chars, state.online, cid, now)),
+          withdraw: Enum.map(guilds, &View.withdraw_info(&1, cid, now))
+        }}
+     ]}
   end
 
   @doc "A member left the world: the others are told (and see the logout time)."
