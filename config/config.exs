@@ -150,7 +150,11 @@ config :bezgelor_world,
   # (horizontal) of where the caster stood when the grace ended.
   # Designed, to tune (docs/design/designed-values.md, Spells).
   stationary_cast_grace_ms: 1_000,
-  stationary_cast_drift_m: 1.0
+  stationary_cast_drift_m: 1.0,
+  # A player's channeled cast sends no TelegraphPositions in its ServerSpellGo: the client draws
+  # the channel's telegraph on the caster itself, and positions left a second, fixed telegraph
+  # where the channel began. true: send them, as before (BezgelorWorld.Spell.Caster).
+  player_channel_go_telegraphs: false
 
 # Loot rates and rules: any key of BezgelorWorld.Loot.Config.defaults/0 (tiers
 # merge per tier and key); documented in docs/design/designed-values.md (Loot).
