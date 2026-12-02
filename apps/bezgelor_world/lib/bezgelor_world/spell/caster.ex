@@ -208,6 +208,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # SpellEffectType
   @effect_vital_modifier 0x01
   @effect_sap_vital 0x1E
+  # DistributedDamage: a Damage its targets share.
+  @effect_distributed_damage 0x21
   @effect_damage 0x08
   # Heal (Spell.SupportEffects): a cast's damage or heal effect that selected no target is logged.
   @effect_heal 0x0A
@@ -3113,10 +3115,27 @@ defmodule BezgelorWorld.Spell.Caster do
 
       # Effects gated on the caster (e.g. the Warrior auto-attack's proxies)
       # only run when it meets their prerequisite.
-      type in [@effect_vital_modifier, @effect_sap_vital, @effect_damage, @effect_proxy, @effect_transference] and
+      type in [
+        @effect_vital_modifier,
+        @effect_sap_vital,
+        @effect_damage,
+        @effect_proxy,
+        @effect_transference,
+        @effect_distributed_damage
+      ] and
           Prerequisite.met?(Map.get(effect, :prerequisiteIdCasterApply, 0), caster_unit) ->
         effect_id = next_effect_id(world)
         timing = go_timing(HitTiming.timing(effect, spell4, caster_unit), effect, params)
+
+        # DistributedDamage (Warrior Rive, Stalker Maelstrom): the units the row hits share its
+        # damage evenly (one target takes it all, four take about a quarter each).
+        calc_opts =
+          if type == @effect_distributed_damage do
+            hit = Enum.count(targets, &(Bitwise.band(&1.flags, flags) != 0))
+            Keyword.put(calc_opts, :share, 1 / max(hit, 1))
+          else
+            calc_opts
+          end
 
         targets
         |> Enum.with_index()
@@ -3404,6 +3423,10 @@ defmodule BezgelorWorld.Spell.Caster do
     id = Map.get(effect, :prerequisiteIdTargetApply, 0)
     id in [0, nil] or not Prerequisite.handled?(id) or Prerequisite.met?(id, t.unit, caster_unit)
   end
+  # DistributedDamage: a Damage whose amount the units it hits share (`opts[:share]`, set in
+  # dispatch_effect/6; DamageCalculator reads the row's damage fields as for Damage).
+  defp apply_effect(@effect_distributed_damage, effect, effect_id, t, index, spell4, caster_unit, opts, acc),
+    do: apply_effect(@effect_damage, effect, effect_id, t, index, spell4, caster_unit, opts, acc)
 
   # VitalModifier: change the target's Vital dataBits00 by dataBits01 (signed).
   # The zone applies it (players only) and tells the client the new value.

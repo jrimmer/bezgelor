@@ -172,7 +172,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     if success?(max(deflect - strikethrough, 0.0), random) do
       :deflect
     else
-      base = base_damage(attacker, victim, effect)
+      # A DistributedDamage row's share for this unit (`opts[:share]`, Spell.Caster).
+      base = round(base_damage(attacker, victim, effect) * Keyword.get(opts, :share, 1.0))
       damage = trunc(base * (random.(95, 103) / 100))
       # Strikethrough beyond the victim's deflect pierces armor.
       pierce = min(rating_percent(attacker, @rating_armor_pierce) + max(strikethrough - deflect, 0.0), 1.0)
