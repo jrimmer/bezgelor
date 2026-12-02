@@ -5646,6 +5646,73 @@ defmodule BezgelorWorld.Zone.Instance do
   # `{:unit_activated, ...}` from the spell's Activate effect; a ClientSideInteraction answered
   # yes is the same spell succeeding), or the unit has no activate spell. Lore, quests, paths,
   # activities, scripts.
+  # A quest holdout's flag unit (BezgelorWorld.Quest.Holdouts: the Bonebound Totem of "A Meeting in
+  # Darkness"): the player who activates it with the holdout still to do starts it where the unit stands,
+  # or joins the one running there. A win advances the holdout's objective and the required ones that
+  # share its quest direction.
+  defp start_quest_holdout(state, guid, unit_id) do
+    with %{} = info <- state.player_info[guid],
+         %Entity{} = entity <- state.entities[guid],
+         creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id) do
+      creature_id
+      |> BezgelorWorld.Quest.Holdouts.quests_flagged_by()
+      |> Enum.reduce(state, &quest_holdout(&2, guid, info, &1, unit_id))
+    else
+      _ -> state
+    end
+  end
+
+  defp quest_holdout(state, guid, info, quest_id, unit_id) do
+    key = {:quest_holdout, quest_id, unit_id}
+    progress = quest_progress(info, quest_id)
+
+    with [_ | _] <- progress,
+         {:ok, quest} <- BezgelorWorld.Quest.Info.get(quest_id),
+         {holdout, _} <-
+           quest.objectives
+           |> Enum.with_index()
+           |> Enum.find(fn {o, i} -> Enum.at(progress, i, 0) < 1 and BezgelorWorld.Quest.Holdouts.holdout?(o) end) do
+      if ScriptHooks.running?(state, key) do
+        ScriptHooks.signal(state, key, {:join, guid}, nil, &script_effect/2)
+      else
+        position =
+          case Creatures.get(state.zone_creatures, unit_id, now()) do
+            %{entity: %{position: p}} -> p
+            _ -> state.entities[guid].position
+          end
+
+        objectives =
+          for {o, i} <- Enum.with_index(quest.objectives),
+              o.id == holdout.id or
+                (holdout.direction != [] and o.direction == holdout.direction and
+                   not BezgelorWorld.Quest.Info.optional?(o) and Enum.at(progress, i, 0) < 1),
+              do: o.id
+
+        args = %{
+          mission_id: {:quest, quest_id},
+          plan: BezgelorWorld.Quest.Holdouts.plan(holdout),
+          participants: [guid],
+          position: position,
+          beacon: unit_id,
+          objectives: objectives
+        }
+
+        Logger.info("[Quest] #{guid} started the holdout of quest #{quest_id} (objectives #{inspect(objectives)})")
+        ScriptHooks.start(state, key, BezgelorWorld.Scripts.PathHoldout, args, unit_id, &script_effect/2)
+      end
+    else
+      _ -> state
+    end
+  end
+
+  # The objective progress of an accepted quest in the player's log, or [].
+  defp quest_progress(info, quest_id) do
+    case info |> Map.get(:quests) |> then(&(&1 && Map.get(&1.quests, quest_id))) do
+      %{state: 1, objectives: progress} -> progress
+      _ -> []
+    end
+  end
+
   defp unit_activated(state, guid, unit_id) do
     log_activation(state, guid, unit_id)
     state = LoreHooks.activated(state, guid, unit_id, :cast)
@@ -5674,6 +5741,7 @@ defmodule BezgelorWorld.Zone.Instance do
     )
     |> ActivityHooks.used(guid, :activate, unit_id, &script_effect/2)
     |> ScriptHooks.unit_used(guid, :activate, unit_id, &script_effect/2)
+    |> start_quest_holdout(guid, unit_id)
     # (After the scripts: a unit its script set casting, such as an armed mine going off, stays.)
     |> hide_spent_unit(guid, unit_id)
     |> BezgelorWorld.Zone.HousingExit.used(guid, unit_id)
