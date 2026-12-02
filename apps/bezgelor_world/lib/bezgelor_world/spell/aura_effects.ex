@@ -69,6 +69,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_facility_modification 0x47
   @effect_spell_force_remove 0x50
   @effect_stealth 0x53
+  @effect_aggro_immune 0x4D
   @effect_disguise 0x1F
   @effect_full_screen_effect 0x5F
   @effect_remove_stealth 0x54
@@ -86,6 +87,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_modify_interrupt_armor,
     @effect_spell_effect_immunity,
     @effect_stealth,
+    @effect_aggro_immune,
     @effect_scale,
     @effect_facility_modification,
     @effect_disguise_outfit,
@@ -281,6 +283,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp run(@effect_spell_effect_immunity, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{effect_immunity: Map.get(effect, :dataBits00, 0)})
+
+  # AggroImmune (77): while it lasts, creatures do not start a fight with its holder (Holoring
+  # speed boosts, the quests' "No Aggro").
+  defp run(@effect_aggro_immune, effect, effect_id, t, index, spell4, caster, acc),
+    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{aggro_immune: true})
 
   defp run(@effect_stealth, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{stealth: true})

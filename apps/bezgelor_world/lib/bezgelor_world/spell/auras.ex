@@ -327,6 +327,10 @@ defmodule BezgelorWorld.Spell.Auras do
   @spec stealthed?(t()) :: boolean()
   def stealthed?(auras), do: Enum.any?(Map.values(auras), &Map.get(&1, :stealth, false))
 
+  @doc "Do the auras keep creatures from starting a fight with their holder (AggroImmune)?"
+  @spec aggro_immune?(t()) :: boolean()
+  def aggro_immune?(auras), do: Enum.any?(Map.values(auras), &Map.get(&1, :aggro_immune, false))
+
   @doc "Interrupt armor the auras give (ModifyInterruptArmor), what's left of it."
   @spec interrupt_armor(t()) :: non_neg_integer()
   def interrupt_armor(auras),
