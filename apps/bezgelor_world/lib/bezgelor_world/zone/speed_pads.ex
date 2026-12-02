@@ -45,6 +45,25 @@ defmodule BezgelorWorld.Zone.SpeedPads do
 
   A pad fires at most once per `cooldown/1` per player, so one crossing casts
   once (a player who stops on a pad doesn't get a cast per movement packet).
+
+  ## Touch pickups
+
+  Records with `on_foot` fire for any player who touches them, mounted or not
+  (designed, docs/design/designed-values.md, "Speed pads"):
+
+    * the Speed Boost critters (Creature2 62476, the small burning figures of
+      the Northern Wilds Landing Site, Levian Bay and Blighthaven, 84 spawns):
+      retail gave each its Speed Boost Aura (72260, castMethod Aura, never
+      ending), which proxies Speed Boost (72259, MoveSpeedMultiplier x2.0 for
+      5 s) on one unit per execution; nothing in the client tables links the
+      creature to the aura, so the touch is detected here. They walk patrol
+      paths (`moving`): the trigger is the creature's current position. A
+      critter that boosted a player leaves (`despawn`, as its Speed Boost
+      Despawn 72261, a DespawnUnit on the caster) and comes back after its
+      spawn's respawn time (300 s);
+    * the Explorer path's trail markers (47945 Trailblazing, 49872 Skyblazing,
+      60274 Cloudblazing, 54101 a Grimvault special node): each casts the spell
+      of its own internal name, for an Explorer (`path` "explorer").
   """
 
   require Logger
@@ -52,7 +71,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   alias BezgelorCore.AI
   alias BezgelorData.Store
   alias BezgelorWorld.Spell.Unit
-  alias BezgelorWorld.Zone.Creatures
+  alias BezgelorWorld.Zone.{Creatures, Discoveries}
 
   # The shortest interval between two casts of one pad on one player, for a
   # spell whose own effects name no duration (the holoring's tier proxy).
@@ -67,7 +86,12 @@ defmodule BezgelorWorld.Zone.SpeedPads do
           position: {float(), float(), float()},
           radius: float(),
           cooldown_ms: non_neg_integer(),
-          kind: String.t() | nil
+          kind: String.t() | nil,
+          on_foot: boolean(),
+          moving: boolean(),
+          despawn: boolean(),
+          path: String.t() | nil,
+          center_height: float()
         }
 
   @doc "Is the feature on? `config :bezgelor_world, :speed_pads, false` turns it off."
@@ -180,26 +204,80 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   player leaves it with the rest of its zone state. A live pad the segment
   passes near without crossing logs a near-miss debug line, rate-limited the
   same way (`:speed_pad_near_misses`).
+
+  A hoverboard pad fires for a mounted player, a touch pickup (`on_foot`) for
+  any player, an Explorer's marker (`path` "explorer") for an Explorer only. A
+  moving pad is where its creature is now; one that leaves after use (`despawn`)
+  is despawned by `despawn.(state, pad_guid)` after its cast.
   """
-  @spec moved(map(), non_neg_integer(), tuple(), tuple(), (map(), non_neg_integer() -> map())) ::
-          map()
-  def moved(state, guid, from, to, cast) do
+  @spec moved(
+          map(),
+          non_neg_integer(),
+          tuple(),
+          tuple(),
+          (map(), non_neg_integer() -> map()),
+          (map(), non_neg_integer() -> map())
+        ) :: map()
+  def moved(state, guid, from, to, cast, despawn \\ fn state, _pad_guid -> state end) do
     with [_ | _] = pads <- Map.get(state, :speed_pads, []),
-         %{mount: mount, ghost: nil} = info when mount != nil <- Map.get(state.player_info, guid) do
-      now = System.monotonic_time(:millisecond)
+         %{ghost: nil} = info <- Map.get(state.player_info, guid),
+         now = System.monotonic_time(:millisecond),
+         [_ | _] = pads <- for_player(state, pads, info, now) do
       state = log_near_misses(state, guid, info, pads, from, to, now)
       info = state.player_info[guid]
 
       fired =
         crossed(pads, from, to) |> Enum.filter(&live?(state, &1)) |> due(info, :speed_pads, now)
 
-      if fired == [], do: state, else: fire(state, guid, info, fired, cast)
+      if fired == [], do: state, else: fire(state, guid, info, fired, cast, despawn)
     else
       _ -> state
     end
   end
 
-  defp fire(state, guid, info, fired, cast) do
+  # The pads that fire for this player, each where it is now: a hoverboard pad or holoring for a
+  # mounted rider, a touch pickup for anyone, an Explorer's marker for an Explorer.
+  defp for_player(state, pads, info, now) do
+    for pad <- pads,
+        Map.get(pad, :on_foot, false) or Map.get(info, :mount) != nil,
+        path_matches?(Map.get(pad, :path), info),
+        located = located(state, pad, now),
+        located != nil,
+        do: located
+  end
+
+  defp path_matches?(nil, _info), do: true
+
+  defp path_matches?("explorer", info) do
+    case Map.get(info, :path) do
+      %{active: active} -> Discoveries.explorer?(active)
+      _ -> false
+    end
+  end
+
+  defp path_matches?(_path, _info), do: false
+
+  # A moving pad (a critter on its patrol) is at its creature's current position, raised by its
+  # centre height; nil while the creature is dead, despawned or gone. A pad that stays put is at
+  # its index entry's position.
+  defp located(state, %{moving: true} = pad, now) do
+    case Creatures.get(state.zone_creatures, pad.guid, now) do
+      nil ->
+        nil
+
+      creature ->
+        if AI.dead?(creature.ai) or Map.get(creature, :despawned, false) do
+          nil
+        else
+          {x, y, z} = creature.entity.position
+          %{pad | position: {x, y + Map.get(pad, :center_height, 0.0), z}}
+        end
+    end
+  end
+
+  defp located(_state, pad, _now), do: pad
+
+  defp fire(state, guid, info, fired, cast, despawn) do
     fired_pads = Enum.map(fired, & &1.pad)
 
     Logger.debug(
@@ -215,7 +293,10 @@ defmodule BezgelorWorld.Zone.SpeedPads do
 
     state = put_in(state.player_info[guid], remember(info, :speed_pads, fired))
 
-    Enum.reduce(fired_pads, state, fn pad, state -> cast.(state, pad.spell4_id) end)
+    Enum.reduce(fired_pads, state, fn pad, state ->
+      state = cast.(state, pad.spell4_id)
+      if Map.get(pad, :despawn, false), do: despawn.(state, pad.guid), else: state
+    end)
   end
 
   # A debug line for each live pad the rider passed near without firing, at
@@ -274,14 +355,22 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     creature_id = creature.entity.creature_id
 
     with record when record != nil <- record(creature_id) do
+      height = center_height(creature_id)
+      spell4_id = record[:spell4_id] || record[:spell4Id]
+
       %{
         guid: creature.entity.guid,
         creature_id: creature_id,
-        spell4_id: record[:spell4_id] || record[:spell4Id],
-        position: pad_position(creature, center_height(creature_id)),
+        spell4_id: spell4_id,
+        position: pad_position(creature, height),
         radius: radius(creature_id),
-        cooldown_ms: cooldown(record[:spell4_id] || record[:spell4Id]),
-        kind: Map.get(record, :kind)
+        cooldown_ms: cooldown(spell4_id),
+        kind: Map.get(record, :kind),
+        on_foot: Map.get(record, :on_foot) == true,
+        moving: Map.get(record, :moving) == true,
+        despawn: Map.get(record, :despawn) == true,
+        path: Map.get(record, :path),
+        center_height: height
       }
     else
       _ -> nil

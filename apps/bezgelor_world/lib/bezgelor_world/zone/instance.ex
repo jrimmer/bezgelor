@@ -1725,9 +1725,13 @@ defmodule BezgelorWorld.Zone.Instance do
               |> CommandHooks.moved(guid, position)
               |> TeleporterHooks.moved(guid, position, &teleporter_cast(&1, guid, &2))
               |> PortalPads.moved(guid, position)
-              |> SpeedPads.moved(guid, entity.position, position, fn state, spell4_id ->
-                speed_pad_cast(state, guid, spell4_id)
-              end)
+              |> SpeedPads.moved(
+                guid,
+                entity.position,
+                position,
+                &speed_pad_cast(&1, guid, &2),
+                &apply_state_action(&1, guid, {:despawn_unit, &2, 0})
+              )
               |> inert_units_moved(guid, entity.position, position),
             else: state
 
