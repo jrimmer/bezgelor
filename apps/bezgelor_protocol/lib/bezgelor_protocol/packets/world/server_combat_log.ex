@@ -34,6 +34,7 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
 
   @type_absorption 0
   @type_damage 3
+  @type_life_steal 9
   @type_heal 12
   @type_deflect 17
   @type_immune 18
@@ -82,6 +83,16 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
      |> PacketWriter.write_bits(@type_mount, 6)
      |> write_bool(Map.get(m, :dismounted, false))
      |> write_cast_data(m.cast_data)}
+  end
+
+  # The unit that healed from its hit, the health it got back and a third value that is always 0.
+  def write(%__MODULE__{entry: {:life_steal, l}}, writer) do
+    {:ok,
+     writer
+     |> PacketWriter.write_bits(@type_life_steal, 6)
+     |> PacketWriter.write_uint32(l.unit_id)
+     |> PacketWriter.write_uint32(l.amount)
+     |> PacketWriter.write_uint32(0)}
   end
 
   def write(%__MODULE__{entry: {:heal, h}}, writer) do
