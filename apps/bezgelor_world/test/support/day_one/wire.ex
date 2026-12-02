@@ -193,8 +193,14 @@ defmodule BezgelorWorld.DayOne.Wire do
     |> PacketWriter.to_binary()
   end
 
-  @doc "ClientResurrectAccept: UnitId u32, ResurrectionType u32 (1 Wake Here)."
-  def resurrect_accept(unit, type \\ 1), do: <<unit::little-32, type::little-32>>
+  @doc "ClientResurrectAccept: UnitId u32, ResurrectionType 7 bits (1 Wake Here), data u32 (0)."
+  def resurrect_accept(unit, type \\ 1) do
+    PacketWriter.new()
+    |> PacketWriter.write_uint32(unit)
+    |> PacketWriter.write_bits(type, 7)
+    |> PacketWriter.write_bits(0, 32)
+    |> PacketWriter.to_binary()
+  end
 
   @doc "ClientRequestActionSetChanges: actions 4-bit count + u32 each, spec 3, tiers 5-bit count + (base 18, tier 8), AMPs 7-bit count + u16 each."
   def action_set_changes(actions, spec, tiers, amps) do

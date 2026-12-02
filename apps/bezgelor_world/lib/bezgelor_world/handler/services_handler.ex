@@ -145,6 +145,10 @@ defmodule BezgelorWorld.Handler.BindHandler do
       client has no bind message of its own, and a System chat line alone went
       unnoticed in the client test (bug report 4).
 
+  A successful bind also counts as a use of the terminal for quests
+  (`BezgelorWorld.Zone.Instance.credit_activation/3`): an objective whose units
+  include the terminal advances, as an activation would advance it.
+
   A refusal (too far, wrong faction, not a terminal) is a System chat line and
   changes nothing.
   """
@@ -163,6 +167,7 @@ defmodule BezgelorWorld.Handler.BindHandler do
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Handler.InventoryHandler
   alias BezgelorWorld.{BindPoint, Recall}
+  alias BezgelorWorld.Zone.Instance, as: ZoneInstance
 
   require Logger
 
@@ -190,6 +195,7 @@ defmodule BezgelorWorld.Handler.BindHandler do
       })
 
       state = update_character(state, bind_point.id)
+      credit_quests(session, request.unit_id)
 
       InventoryHandler.reply(success_packets(bind_point.id), state)
     else
@@ -225,6 +231,17 @@ defmodule BezgelorWorld.Handler.BindHandler do
     end
   end
 
+  # The bind is the terminal's use: a quest objective that asks for it ("Bind at the Transmat
+  # Terminal", quest 9875's objective 18910: ActivateEntity, TargetGroup 8393 = the Bloodfire
+  # Village terminal 10817) counts it as an activation. The client sends no activation for a
+  # terminal, only this message.
+  defp credit_quests(session, unit_id) do
+    with world_id when not is_nil(world_id) <- session[:world_id],
+         guid when not is_nil(guid) <- session[:entity_guid] do
+      ZoneInstance.credit_activation({world_id, session[:instance_id] || 1}, guid, unit_id)
+    end
+  end
+
   defp update_character(state, bind_point_id) do
     case state.session_data[:character] do
       %{} = character ->
@@ -243,9 +260,20 @@ end
 defmodule BezgelorWorld.Handler.StuckHandler do
   @moduledoc """
   ClientStuck (0x0831): the Recall button and the /stuck window
-  (`BezgelorWorld.Recall.start/3`). `RecallBind`, `RecallHouse` and the
-  unstuck (`RecallDeath`) start their cast in the zone. A recall that can't start (no bind point, no
+  (`BezgelorWorld.Recall.start/3`). `RecallBind` and `RecallHouse` start the
+  recall cast in the zone. A recall that can't start (no bind point, no
   residence) is a System chat line.
+
+  The window's third choice, `RecallDeath` (the "free suicide" unstuck, Spell4
+  52577, or 53455 while that is on cooldown), runs `/c stuck`
+  (`BezgelorWorld.Stuck.Chat`): the same wait, refusals (dead, in combat, a fight
+  in the instance, the cooldown) and System chat lines. The server does not cast
+  the client's spell, which would kill the player. The client made a spell object
+  for it before sending the message (`0x14053bcc0` calls `0x1403988d0`, then sends
+  the object's id as `cast_id`); no cast result is sent for it, since a failed
+  ServerSpellCastResult also shows the cast-failure text (`0x1405a5010` ->
+  `0x1403a12a0`). The object stays in the client's pending list, as a refused
+  recall's and a bind's do.
   """
   @behaviour BezgelorProtocol.Handler
 
@@ -269,9 +297,21 @@ defmodule BezgelorWorld.Handler.StuckHandler do
     case action do
       1 -> recall(:recall_bind, cast_id, state)
       2 -> recall(:recall_house, cast_id, state)
-      3 -> recall(:recall_death, cast_id, state)
+      3 -> unstuck(cast_id, state)
       other -> unsupported(other, state)
     end
+  end
+
+  defp unstuck(cast_id, state) do
+    session = state.session_data
+    lines = BezgelorWorld.Stuck.Chat.run("", session)
+
+    Logger.info(
+      "[Stuck] #{session[:character_name]} chose RecallDeath in the Stuck window (cast #{cast_id}): " <>
+        "#{inspect(List.first(lines))}"
+    )
+
+    InventoryHandler.reply(Enum.map(lines, &ServerChat.system/1), state)
   end
 
   defp recall(kind, cast_id, state) do

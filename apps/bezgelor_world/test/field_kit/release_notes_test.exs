@@ -186,6 +186,12 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
   end
 
   describe "sections" do
+    test "a section may have as many items as the release needs" do
+      many = for n <- 1..30, do: "Fix number #{n}."
+      assert {:ok, [entry]} = Parser.parse(file([entry(%{"fixed" => many})]))
+      assert length(items(entry)) == 30
+    end
+
     test "only those with items appear, named, in reading order" do
       attrs = %{"new" => ["A feature."], "version" => "1.1.0"}
       assert {:ok, [e]} = ReleaseNotes.parse(file([entry(attrs)]))

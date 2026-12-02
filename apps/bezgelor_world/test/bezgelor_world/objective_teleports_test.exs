@@ -75,12 +75,12 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
   test "the Portal to Celestion moves a player on The Path to Celestion into Greenbough Glen, and nobody else" do
     entry = ObjectiveTeleports.exit_unit(32269, log([{6844, [0]}]))
     assert entry.to.world_id == 51
-    # The spot the owner stood at in Greenbough Glen (1558), the zone objective 12559 asks for; it
+    # The spot a test character stood at in Greenbough Glen (1558), the zone objective 12559 asks for; it
     # replaced the quest's receiver, Glenview's Bulwark (1569), 158 m away in another zone.
     assert entry.to.world_zone == 1558
     assert entry.to.position == {883.349, -908.834, -3116.26}
-    # The facing the owner stood in (-3.0928 rad). The data's yaw is in degrees, so a radian value
-    # there (the first attempt) turned the player the wrong way (vm1 2026-11-30).
+    # The facing that character stood in (-3.0928 rad). The data's yaw is in degrees, so a radian value
+    # there (the first attempt) turned the player the wrong way (on a test server, 2026-11-30).
     {yaw, 0.0, 0.0} = entry.to.rotation
     assert_in_delta yaw, -3.0928, 0.001
     assert ObjectiveTeleports.exit_unit(32269, log([])) == nil
@@ -88,14 +88,26 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     assert ObjectiveTeleports.exit_unit(12_345, log([{6844, [0]}])) == nil
   end
 
+  # The portal beside the Celestion arrival (Creature2 37049, Spell4 44214: Activate and a RavelSignal)
+  # moved players back to Everstar Grove in a test build, and the client crashed after the move.
+  # Its entry is a known gap (to: null) until a client test shows a move that does not crash.
+  test "the Portal from Everstar Grove in Celestion is a known gap: it moves nobody" do
+    assert ObjectiveTeleports.exit_unit(37049, log([{6844, [1]}])) == nil
+    assert ObjectiveTeleports.exit_unit(37049, log([{6844, [0]}])) == nil
+    assert ObjectiveTeleports.exit_unit(37049, log([])) == nil
+    # The Portal to Celestion still takes a player of The Path to Celestion there.
+    assert ObjectiveTeleports.exit_unit(32269, log([{6844, [1]}])) != nil
+  end
+
   test "every entry of the table with a destination loads; a known gap (to: null) does not" do
     table = ObjectiveTeleports.all()
     entries = Enum.flat_map(table.by_quest, &elem(&1, 1)) ++ Map.values(table.units)
 
-    # The six hand-written entries (Enter the Station's two, Last Resistance, Camp Icefury's ship
-    # controls, the Celestion portal, the whirlwind of 5515) and the two
-    # generated ones with a destination (13949, the panel 33443).
+    # The six hand-written entries with a destination (Enter the Station's two, Last Resistance, Camp
+    # Icefury's ship controls, the Celestion portal, the whirlwind of 5515) and the two generated ones
+    # (13949, the panel 33443). The way back from Celestion (37049) is a known gap.
     assert length(entries) == 8
+    refute Enum.any?(entries, &(&1.creature == 37049))
     refute Enum.any?(entries, &(&1.objective == 11_518))
     for e <- entries, do: assert(is_integer(e.to.world_id) and tuple_size(e.to.position) == 3)
   end

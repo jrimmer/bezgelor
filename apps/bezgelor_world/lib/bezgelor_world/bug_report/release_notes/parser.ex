@@ -12,7 +12,6 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
   @field_kit_keys ["version" | @section_keys]
   @item_keys ["text", "credit"]
   @max_text 240
-  @max_items 12
 
   @doc "Parses the JSON text of a release notes file: `{:ok, entries}` (checked, newest first) or `{:error, reason}`."
   def parse(json) when is_binary(json) do
@@ -146,9 +145,6 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
 
   defp check_items(items, _where, _kit) when not is_list(items),
     do: {:error, "items must be a list"}
-
-  defp check_items(items, where, _kit) when length(items) > @max_items,
-    do: {:error, "more than #{@max_items} items in #{where}"}
 
   defp check_items(items, where, kit) do
     items

@@ -40,6 +40,27 @@ The README's *Quick Start* and *Running the Server* sections explain how to run 
   checked with them by someone who has the client.
 * Tests that start a server listen on port `0` and read the port back; do not hard-code a port.
 
+## Pull requests
+
+One change per pull request, committed with your own name and an email address (a GitHub no-reply address is
+fine), with its tests. When it is merged, you are added to [CONTRIBUTORS.md](CONTRIBUTORS.md).
+
+### Show that the game did it
+
+A change to what the game does needs evidence that WildStar did it. For each message, number and rule, say in the
+description where it comes from:
+
+* **The client** is the strongest source: a message's reader or handler, a table and row, an addon's Lua. A
+  recording or a patch note counts too, with a link and a timestamp. Another emulator is a good lead, not proof.
+* **For a message**, say what the client does when it receives it, or what the client writes bit by bit. Its name
+  and its byte layout are not enough: a message can parse correctly and mean something else.
+* **For a number or a rule of your own**, say that it is your choice, and record it as described below.
+* **For a new data file**, say what produced it, add the script under `tools/`, and mark its provenance. Values
+  copied from client tables stay out of the repository.
+* **Say what you tested**, in the tests and in a real client.
+
+"I could not check this" is a welcome thing to write. It tells us where to look.
+
 ## Conventions
 
 * **Say how sure you are.** Generated data carries a `provenance` of `reference` (taken from a retail source),

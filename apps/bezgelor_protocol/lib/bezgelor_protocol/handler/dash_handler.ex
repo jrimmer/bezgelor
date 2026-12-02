@@ -24,9 +24,10 @@ defmodule BezgelorProtocol.Handler.DashHandler do
     with {:ok, direction} <- read(payload),
          world_id when not is_nil(world_id) <- session[:world_id],
          guid when not is_nil(guid) <- session[:entity_guid] do
+      # The zone decides (dead, mounted, direction, and the cast itself); an accepted dash
+      # comes back as {:dash_granted}, and only then does the movement check allow its distance.
       ZoneInstance.mobility({world_id, session[:instance_id] || 1}, guid, {:dash, direction})
-      # The client moves itself: the movement check allows the dash's distance.
-      {:ok, BezgelorProtocol.MovementCheck.dashed(state)}
+      {:ok, state}
     else
       {:error, reason} ->
         Logger.warning("[Mobility] Failed to parse ClientDash: #{inspect(reason)}")

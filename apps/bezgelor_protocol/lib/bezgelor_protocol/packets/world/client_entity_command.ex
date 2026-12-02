@@ -40,6 +40,7 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
           | {:set_rotation, {float(), float(), float()}}
           | {:set_rotation_face_unit, non_neg_integer()}
           | {:set_rotation_face_position, {float(), float(), float()}}
+          | {:set_platform, non_neg_integer()}
           | {:other, non_neg_integer()}
 
   @type t :: %__MODULE__{
@@ -66,6 +67,14 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
   @doc "Last position in the packet, if any."
   @spec position(t()) :: {float(), float(), float()} | nil
   def position(%__MODULE__{commands: commands}), do: last(commands, :set_position)
+
+  @doc """
+  The unit the client says the player stands on (SetPlatform), or nil when the packet has no
+  SetPlatform. 0 is "none": the positions that follow are the world's again; any other unit
+  makes them relative to it.
+  """
+  @spec platform(t()) :: non_neg_integer() | nil
+  def platform(%__MODULE__{commands: commands}), do: last(commands, :set_platform)
 
   @doc "Last rotation in the packet, if any."
   @spec rotation(t()) :: {float(), float(), float()} | nil
@@ -137,8 +146,13 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
     end
   end
 
+  # SetPlatform: UnitId uint32 (NexusForever SetPlatformCommand).
+  defp read_model(@set_platform, r) do
+    with {:ok, id, r} <- PacketReader.read_uint32(r), do: {:ok, {:set_platform, id}, r}
+  end
+
   # Fixed-size models: {id, bits}
-  defp read_model(id, r) when id in [@set_time, @set_platform, @set_state, @set_mode],
+  defp read_model(id, r) when id in [@set_time, @set_state, @set_mode],
     do: skip(id, r, 32)
 
   defp read_model(id, r) when id in [@set_velocity, @set_move], do: skip(id, r, 48 + 1)

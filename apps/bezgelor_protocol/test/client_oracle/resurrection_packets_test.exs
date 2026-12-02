@@ -164,14 +164,27 @@ defmodule BezgelorProtocol.ClientOracle.ResurrectionPacketsTest do
     end
   end
 
-  test "ClientResurrectAccept reads NexusForever's layout" do
+  test "ClientResurrectAccept: the unit, the type in 7 bits, then 32 bits (the client's pack, 71 bits)" do
     bytes =
       PacketWriter.new()
       |> PacketWriter.write_uint32(0x2000_0001)
-      |> PacketWriter.write_bits(1, 32)
+      |> PacketWriter.write_bits(1, 7)
+      |> PacketWriter.write_bits(0, 32)
       |> PacketWriter.to_binary()
 
-    assert {:ok, %ClientResurrectAccept{unit_id: 0x2000_0001, rez_type: 1}, _} =
+    assert {:ok, %ClientResurrectAccept{unit_id: 0x2000_0001, rez_type: 1, rez_data: 0}, _} =
+             ClientResurrectAccept.read(PacketReader.new(bytes))
+  end
+
+  test "ClientResurrectAccept from another player's resurrection (SpellCasterLocation, 0x04)" do
+    bytes =
+      PacketWriter.new()
+      |> PacketWriter.write_uint32(0x2000_0002)
+      |> PacketWriter.write_bits(0x04, 7)
+      |> PacketWriter.write_bits(0x2000_0003, 32)
+      |> PacketWriter.to_binary()
+
+    assert {:ok, %ClientResurrectAccept{unit_id: 0x2000_0002, rez_type: 0x04, rez_data: 0x2000_0003}, _} =
              ClientResurrectAccept.read(PacketReader.new(bytes))
   end
 end

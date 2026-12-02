@@ -1090,9 +1090,11 @@ defmodule BezgelorWorld.Quest.QuestLog do
   defp check_achieved(%{state: @achieved}), do: :ok
   defp check_achieved(_), do: {:error, :not_achieved}
 
-  # By communicator: Quest2 flag 0x8, or a call of the quest's own that turns it in.
+  # By communicator: Quest2 flag 0x8 (NexusForever), or flag 0x10000, the call that closes the quest
+  # (`Info.call_turn_in?/1`: the client sends this hand-in only from such a call).
   defp check_receiver(info, true, _ctx) do
-    if Info.communicator_received?(info) or BezgelorWorld.Quest.Communicator.turns_in?(info.id),
+    if Info.communicator_received?(info) or Info.call_turn_in?(info) or
+           BezgelorWorld.Quest.Communicator.turns_in?(info.id),
       do: :ok,
       else: {:error, :no_communicator}
   end

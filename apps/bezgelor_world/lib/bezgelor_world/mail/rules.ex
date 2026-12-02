@@ -245,9 +245,15 @@ defmodule BezgelorWorld.Mail.Rules do
          :ok <- check_inbox(facts[:recipient_mail_count] || 0),
          postage = postage(speed, facts[:sell_credits] || []),
          :ok <- check_funds(facts.credits, postage + req.credits) do
-      {:ok, %{speed: speed, postage: postage}}
+      {:ok, %{speed: effective_speed(speed, attach?), postage: postage}}
     end
   end
+
+  # The delivery speed applies to attached items only. Without attachments the
+  # client disables its speed buttons but still sends the default (Hour), and the
+  # postage is the text rate whatever the speed, so text and credits go instantly.
+  defp effective_speed(speed, true), do: speed
+  defp effective_speed(_speed, false), do: :instant
 
   defp check_speed(value) do
     case speed(value) do
@@ -304,7 +310,7 @@ defmodule BezgelorWorld.Mail.Rules do
       Enum.any?(items, &(&1.item == nil or &1.item.location != 1)) ->
         {:error, :mail_invalid_inventory_slot}
 
-      Enum.any?(items, &bound?(&1.item)) ->
+      Enum.any?(items, &soulbound?(&1.item)) ->
         {:error, :mail_cannot_transfer_item}
 
       true ->
@@ -312,8 +318,9 @@ defmodule BezgelorWorld.Mail.Rules do
     end
   end
 
-  defp bound?(%{stored: %{bound: true}}), do: true
-  defp bound?(_), do: false
+  # The row's `bound` or the item's bind-on-pickup bit (Trade.Rules.soulbound?/2).
+  defp soulbound?(%{item_id: item_id, stored: stored}),
+    do: BezgelorWorld.Trade.Rules.soulbound?(item_id, Map.get(stored, :bound) == true)
 
   defp check_inbox(count),
     do: if(count >= max_inbox(), do: {:error, :mail_failed_to_create}, else: :ok)

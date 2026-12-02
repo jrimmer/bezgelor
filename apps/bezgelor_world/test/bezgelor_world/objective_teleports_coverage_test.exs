@@ -219,7 +219,8 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
 
   test "every teleporter step of levels 1-15 has something that moves the player", %{table: table} do
     destinations = for e <- table["teleports"], e["to"] != nil, do: e["objective"]
-    gaps = for e <- table["teleports"], e["to"] == nil, do: e["objective"]
+    # (An exit unit with no destination, the way back from Celestion, is no step's gap.)
+    gaps = for e <- table["teleports"], e["to"] == nil, e["objective"] != nil, do: e["objective"]
     claims = Map.new(table["covered"], &{&1["objective"], &1})
 
     found = steps()

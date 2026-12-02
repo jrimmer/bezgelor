@@ -232,7 +232,8 @@ defmodule BezgelorProtocol.Packets.World.ServerLootWinner do
     * a winner identity of 0 fires `LootRollAllPassed`;
     * otherwise a winner Value of 0xFFFFFFFF takes the no-roll award branch
       (the item went to the winner without a roll), any other value fires
-      `LootRollWon`;
+      `LootRollWon`, which carries no value (FUN_140428e40): the winner's
+      number is shown only if their roll is also in the list;
     * then the item leaves the roll list.
   """
   @behaviour BezgelorProtocol.Packet.Writable

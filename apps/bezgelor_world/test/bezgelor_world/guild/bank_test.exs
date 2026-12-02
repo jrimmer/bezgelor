@@ -16,9 +16,10 @@ defmodule BezgelorWorld.Guild.BankTest do
 
   @moduletag :database
 
-  # Item2 1107 stacks to 6; item 1 does not stack.
-  @stackable 1107
-  @single 1
+  # Item2 6066 stacks to 6; 175 does not stack. Neither carries a bind bit: 1107 and 1, used
+  # before, are bind-on-pickup (bind_flags 0x08), and the guild bank refuses soulbound items.
+  @stackable 6_066
+  @single 175
 
   setup do
     :ok = Ecto.Adapters.SQL.Sandbox.checkout(BezgelorDb.Repo)

@@ -116,7 +116,8 @@ defmodule BezgelorWorld.Guild.Bank do
             _ -> rollback(:no_bank_item_selected)
           end
 
-        if Map.get(item.stored, :bound), do: rollback(:cannot_deposit_bank_item)
+        if BezgelorWorld.Trade.Rules.soulbound?(item.item_id, Map.get(item.stored, :bound) == true),
+          do: rollback(:cannot_deposit_bank_item)
         count = pick_count(req.count, item.quantity)
         slot = req.slot || Guilds.first_free_slot(gid, tab, @slots) || rollback(:cannot_deposit_bank_item)
         if slot not in 0..(@slots - 1), do: rollback(:cannot_deposit_bank_item)

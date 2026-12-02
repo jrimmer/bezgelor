@@ -84,8 +84,20 @@ defmodule BezgelorCore.MovementBudgetTest do
 
     assert {:ok, _} =
              state
-             |> MovementBudget.credit(15.0)
+             |> MovementBudget.credit(15.0, @limits)
              |> MovementBudget.check(15.0, 100, 10.0, @limits)
+  end
+
+  test "credits do not stack: the budget holds at most the cap and one dash above it" do
+    state = MovementBudget.new(0, 10.0, @limits)
+
+    state =
+      state
+      |> MovementBudget.credit(15.0, @limits)
+      |> MovementBudget.credit(15.0, @limits)
+      |> MovementBudget.credit(15.0, @limits)
+
+    assert_in_delta state.budget, MovementBudget.cap(10.0, @limits) + 15.0, 1.0e-9
   end
 
   test "token bucket: a burst, then the rate" do

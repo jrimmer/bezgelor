@@ -83,6 +83,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   @entity_type_taxi 9
   @entity_type_collectable_unit 8
   @entity_type_simple 10
+  # Platform: a unit players stand on and the server moves, a lift (NexusForever PlatformEntity;
+  # its model is the NonPlayer one, {CreatureId(18), QuestChecklistIdx(8)})
+  @entity_type_platform 11
   @entity_type_mailbox 12
   @entity_type_ai_turret 13
   # InstancePortal: the way into (or out of) an instanced map (NexusForever InstancePortalEntity)
@@ -112,6 +115,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   @doc "Entity types spawnable through the creature pipeline (share the NonPlayer model)."
   def unit_model_types, do: @unit_model_types
+
+  @doc "EntityType Platform: a lift players stand on (`BezgelorWorld.Zone.Lifts`)."
+  def platform_type, do: @entity_type_platform
 
   @doc """
   EntityType MailBox: spawned through the creature pipeline too, but its model
@@ -253,6 +259,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
             quest_checklist_idx: 0,
             # The prop of the client's world this unit replaces (WorldPlacement; 0: none)
             active_prop_id: 0,
+            # UnknownC8 type 1's 18-bit value, which the client keeps at unit+0x140 and matches
+            # against TargetGroups of type 9 (0: the structure is of type 0; BezgelorData.UnitNameGroups)
+            unit_name_id: 0,
             # Mount entity model fields (type = 7): UnitVehicle id, owner unit id
             # and passengers (%{seat_type, seat_position, unit_id})
             unit_vehicle_id: 0,
@@ -320,6 +329,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
           creature_id: non_neg_integer(),
           quest_checklist_idx: non_neg_integer(),
           active_prop_id: non_neg_integer(),
+          unit_name_id: non_neg_integer(),
           # Common fields
           create_flags: non_neg_integer(),
           stats: [stat()],
@@ -382,9 +392,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       # WorldPlacement: type 1 (ActivePropId 64 bits, SocketId 14 bits) for a unit bound to a
       # prop of the client's own world, else type 0 and a false bool
       |> write_world_placement(packet.active_prop_id)
-      # UnknownC8: type=0, bool=false
-      |> PacketWriter.write_bits(0, 2)
-      |> PacketWriter.write_bits(0, 1)
+      # UnknownC8: type 1 (a 32-bit value, kept at unit+0x138, and an 18-bit one, kept at unit+0x140)
+      # for a creature a TargetGroup of type 9 lists, else type 0 and a false bool
+      |> write_unknown_c8(packet.unit_name_id)
       # MiniMapMarker (14 bits)
       |> PacketWriter.write_bits(0, 14)
       # DisplayInfo (17 bits)
@@ -394,6 +404,23 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       |> PacketWriter.flush_bits()
 
     {:ok, writer}
+  end
+
+  # NexusForever ServerEntityCreate.UnknownStructureC8. The client reads type 1 as 32 bits then 18
+  # bits (0x140080e80) and stores the second at unit+0x140 (0x140456960), where a type 9 TargetGroup
+  # is matched (0x1403b4960). The first stays 0: it is the value type 15 objectives match at
+  # unit+0x138, and a non-zero one also registers the unit under it (0x14045ad90).
+  defp write_unknown_c8(writer, id) when is_integer(id) and id > 0 do
+    writer
+    |> PacketWriter.write_bits(1, 2)
+    |> PacketWriter.write_bits(0, 32)
+    |> PacketWriter.write_bits(id, 18)
+  end
+
+  defp write_unknown_c8(writer, _id) do
+    writer
+    |> PacketWriter.write_bits(0, 2)
+    |> PacketWriter.write_bits(0, 1)
   end
 
   # NexusForever ServerEntityCreate.WorldPlacement. Retail sent type 1 for every unit that
@@ -416,6 +443,11 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   # Branch entity model writing based on entity type
   defp write_entity_model(writer, %{entity_type: type} = packet) when type in @unit_model_types do
+    write_nonplayer_entity_model(writer, packet)
+  end
+
+  # NexusForever PlatformEntityModel: CreatureId 18 bits, QuestChecklistIdx 8 (the NonPlayer layout).
+  defp write_entity_model(writer, %{entity_type: @entity_type_platform} = packet) do
     write_nonplayer_entity_model(writer, packet)
   end
 
@@ -1187,6 +1219,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     mailbox? =
       spawn_def[:entity_type] in [
         @entity_type_mailbox,
+        @entity_type_platform,
         @entity_type_bind_point,
         @entity_type_instance_portal,
         @entity_type_harvest_unit
@@ -1248,6 +1281,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       passengers: Map.get(creature_state, :passengers) || [],
       quest_checklist_idx: spawn_def[:quest_checklist_idx] || 0,
       active_prop_id: spawn_def[:active_prop_id] || 0,
+      unit_name_id: if(BezgelorData.UnitNameGroups.member?(creature_id), do: creature_id, else: 0),
       owner_id: get_in(spawn_def, [:pet, :owner]) || 0,
       create_flags: creature_create_flags(spawn_def),
       stats: stats,
@@ -1346,6 +1380,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
         if (spawn_def[:unit_vehicle_id] || 0) > 0, do: type, else: @entity_type_nonplayer
 
       @entity_type_mailbox -> @entity_type_mailbox
+      @entity_type_platform -> @entity_type_platform
       @entity_type_pet -> @entity_type_pet
       @entity_type_door -> @entity_type_door
       @entity_type_bind_point -> @entity_type_bind_point

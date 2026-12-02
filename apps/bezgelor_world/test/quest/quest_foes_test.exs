@@ -65,6 +65,14 @@ defmodule BezgelorWorld.Quest.QuestFoesTest do
       refute Foes.turn?(player(@dominion), %{faction: @dominion_npc, creature_id: 30_256})
     end
 
+    test "a captive the player frees is never turned (12537, reached by 3797's kill group)" do
+      # "Securing the Area" (3797, Exile) kills yetis and grimspores through group 1177, which
+      # nests a type 9 group holding the Captive Exile Soldier 12537 of 3781.
+      {:ok, info} = Info.get(3797)
+      assert 12_537 in Enum.flat_map(info.objectives, &Foes.targets/1)
+      refute Foes.turn?(player(@exile), %{faction: 219, creature_id: 12_537})
+    end
+
     test "the level 1-15 quests of this shape" do
       # One-side quests whose kill objective counts a creature a player of that side cannot fight
       # by its Creature2 faction (and that is no service NPC).

@@ -234,7 +234,7 @@ def designed_screens(index_path, area):
             'position': [round(pos[i] + pos0[i], 3) for i in range(3)], 'rotation': [y, 0.0, 0.0],
             'active_prop_id': (uid << 32) | word, 'prop': uid, 'prop_model': model, 'provenance': 'guess',
             'basis': 'Designed: the capture has no unit in the Destiny docking bay, whose screens are dark '
-                     '(owner reports bez-2mpm, bez-r6kx). Prop %d (%s) of dressing %d of %s, placed at the '
+                     '(test reports bez-2mpm, bez-r6kx). Prop %d (%s) of dressing %d of %s, placed at the '
                      "layout's PROp record (word 0x%08x); the unit is the Exile bay's wall screen, Creature2 "
                      '74908 "NPEU - Screen - Flavor - State3", which stands on such props there'
                      % (uid, model, dressing, os.path.basename(DOMINION_ROOT), word),
@@ -344,6 +344,42 @@ def pad_bindings(index_path):
     return out
 
 
+# -- designed units drawn as a map prop ------------------------------------------------------------
+#
+# Elderoot (Creature2 36247, "Everstar Grove - 1 - Q7540 - Quest Giver - Elderoot") is drawn with the
+# whole tree, PRP_Tree_Elderoot_000 (Creature2DisplayInfo 27745, hit radius 75). The capture has no unit
+# of him; his designed spawn stands at the quest marker WorldLocation2 40355, a point 41 m above the
+# ground and 28 m from the trunk of the map's own Elderoot, the prop 1616496
+# (Cine_EverstarGrove_ElderrootAwakened_EXPORT_elderoot, the only Elderoot prop of its area). Unbound,
+# the client drew a second tree in the air beside the map's (player reports on 8784: "Elderoot is
+# double spawned"), and the map's tree, a prop, could not be talked to. The unit is bound to the prop
+# and moved onto it, as Everstar Grove's landed Aurin ship 48242 is bound to the map's copy of the ship
+# (another model of the same thing). creature -> (world, map prefix, prop model, how far the prop may be).
+PROP_UNITS = {36247: (990, 'map/eastern/eastern.', 'Cine_EverstarGrove_ElderrootAwakened_EXPORT_elderoot.m3', 75.0)}
+
+
+def prop_unit_bindings(index_path):
+    index = unpack.Index(index_path)
+    archive = unpack.ArchiveData(unpack.archive_path_for(index_path))
+    designed = json.load(open(DESIGNED))['spawns']
+    out = []
+    for cid, (world, prefix, model, reach) in sorted(PROP_UNITS.items()):
+        for s in [s for s in designed if s['world_id'] == world and s['creature_id'] == cid]:
+            records = area_records(index, archive, cells(prefix, [s['position']]))
+            near = [(math.dist(r[0], s['position']), pid, r) for pid, r in records.items()
+                    if r[1] == model and math.dist(r[0], s['position']) <= reach]
+            if len(near) != 1:
+                sys.exit('%d props %s within %.0f m of the designed %d' % (len(near), model, reach, cid))
+            d, pid, r = near[0]
+            out.append({'world_id': world, 'creature_id': cid, 'position': s['position'],
+                        'active_prop_id': pid, 'prop': pid, 'prop_model': model,
+                        'move_to': [round(v, 3) for v in r[0]], 'yaw': r[3], 'provenance': 'derived',
+                        'basis': 'Designed spawn of %d (%s); the unit is drawn as the whole tree and the map prop %d '
+                                 '(%s), %.1f m away, is that tree: it is bound to it and moved onto it, so the '
+                                 'client draws one tree, the unit' % (cid, s.get('basis', ''), pid, model, d)})
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--index', default=os.path.join(os.environ.get('XDG_DATA_HOME', os.path.expanduser('~/.local/share')),
@@ -354,7 +390,7 @@ def main():
     spawns = zones[WORLD]
     area = read_area_props(a.index)
     found = (bindings(read_layout(a.index, LAYOUT), spawns, placement(area, LAYOUT)) + area_bindings(area, spawns)
-             + pad_bindings(a.index) + arrival_bindings(a.index, zones))
+             + pad_bindings(a.index) + arrival_bindings(a.index, zones) + prop_unit_bindings(a.index))
     doc = {'generated_by': 'tools/research/npe/prop_bindings.py', 'bindings': found,
            'designed_units': designed_screens(a.index, area)}
     text = json.dumps(doc, indent=1) + '\n'

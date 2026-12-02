@@ -54,6 +54,12 @@
     "spawns"
    ]
   },
+  "designed_lifts.json": {
+   "area": "Open world and spawns: Quest spawns",
+   "sections": [
+    "lifts"
+   ]
+  },
   "designed_quest_areas.json": {
    "area": "Quests: Area objectives",
    "sections": [
@@ -168,6 +174,12 @@
    "area": "Open world and spawns: Speed pads",
    "sections": [
     "overrides"
+   ]
+  },
+  "designed_food_buffs.json": {
+   "area": "Economy: Food buffs",
+   "sections": [
+    "buffs"
    ]
   },
   "loot/path.json": {

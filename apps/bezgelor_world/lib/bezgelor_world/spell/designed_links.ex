@@ -21,7 +21,13 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
 
   Found by checking every level 1-6 ability's tooltip references against the
   spells its effects and thresholds reach (2026-10-10).
+
+  Crafted food casts the buff its tooltip promises after eating when the meal's
+  channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
+  `tools/food_buffs.py`).
   """
+
+  alias BezgelorWorld.Spell.FoodBuffs
 
   @links %{
     26468 => [42148],
@@ -30,6 +36,12 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
 
   @doc "Spell4 ids to cast on the caster when a Spell4Base's cast finishes executing."
   @spec on_finish(map()) :: [non_neg_integer()]
-  def on_finish(%{base_spell_id: base}), do: Map.get(@links, base, [])
+  def on_finish(spell4) when is_map(spell4) do
+    Map.get(@links, Map.get(spell4, :base_spell_id), []) ++ food(spell4)
+  end
+
   def on_finish(_spell4), do: []
+
+  defp food(%{id: id}) when is_integer(id), do: List.wrap(FoodBuffs.buff(id))
+  defp food(_spell4), do: []
 end

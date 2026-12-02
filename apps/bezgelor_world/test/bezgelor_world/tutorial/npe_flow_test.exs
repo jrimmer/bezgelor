@@ -232,6 +232,9 @@ defmodule BezgelorWorld.Tutorial.NpeFlowTest do
     end
   end
 
+  # The whole Exile flow takes about a minute (59 s before a player's Go stopped waiting for the
+  # effect delay, 62 s after, on a busy machine), which is the default test timeout.
+  @tag timeout: 180_000
   test "Exile: cryo start to the Northern Wilds departure", %{id: id, zone: zone} do
     guid = enter(zone, connection(), id: id, position: @start, character: [level: 1], health: 100_000)
 

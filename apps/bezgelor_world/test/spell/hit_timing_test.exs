@@ -181,13 +181,16 @@ defmodule BezgelorWorld.Spell.HitTimingTest do
   end
 
   describe "a player's ability" do
-    test "a melee row lands at the Hit of the player's model (Kick: 166 ms delay, then 167 ms)" do
+    test "a melee row lands at the Hit of the player's model (Kick: Go at once, 166 ms delay, then 167 ms)" do
       target = creature(1, ahead(3.0), %{})
 
       {at, actions} = go(%{spell4_base_id: @kick, target_id: target.guid}, player(1), [target])
 
-      assert at == 166
-      assert [{167, guid, landed}] = impacts(actions)
+      # The Go goes out at the press (the swing's trail and sound play with the animation); the
+      # hit lands after Kick's 166 ms delayTime and then the model's 167 ms to its Hit, as when the
+      # Go waited the 166 ms.
+      assert at == 0
+      assert [{333, guid, landed}] = impacts(actions)
       assert guid == target.guid
       assert [{:damage, ^guid, amount}] = for({:damage, _, _} = d <- landed, do: d)
       assert amount > 0

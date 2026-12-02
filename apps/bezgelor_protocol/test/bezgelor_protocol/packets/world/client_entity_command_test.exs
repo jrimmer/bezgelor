@@ -101,6 +101,43 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommandTest do
     assert ClientEntityCommand.facing(packet) == {:rotation, {1.25, 0.0, 0.0}}
   end
 
+  test "SetPlatform names the unit the player stands on; the position after it is relative" do
+    payload =
+      PacketWriter.new()
+      |> PacketWriter.write_uint32(9)
+      |> PacketWriter.write_uint32(3)
+      |> PacketWriter.write_bits(1, 5)
+      |> PacketWriter.write_uint32(0x4000_0456)
+      |> PacketWriter.write_bits(2, 5)
+      |> vec3({0.5, 0.25, -1.0})
+      |> PacketWriter.write_bits(0, 1)
+      |> PacketWriter.write_bits(24, 5)
+      |> PacketWriter.write_uint32(0x02)
+      |> PacketWriter.flush_bits()
+      |> PacketWriter.to_binary()
+
+    {:ok, packet} = ClientEntityCommand.read(payload)
+    assert packet.complete
+    assert ClientEntityCommand.platform(packet) == 0x4000_0456
+    assert ClientEntityCommand.position(packet) == {0.5, 0.25, -1.0}
+
+    # Stepping off: SetPlatform 0, and a packet without one says nothing about the platform.
+    off =
+      PacketWriter.new()
+      |> PacketWriter.write_uint32(9)
+      |> PacketWriter.write_uint32(1)
+      |> PacketWriter.write_bits(1, 5)
+      |> PacketWriter.write_uint32(0)
+      |> PacketWriter.flush_bits()
+      |> PacketWriter.to_binary()
+
+    {:ok, packet} = ClientEntityCommand.read(off)
+    assert ClientEntityCommand.platform(packet) == 0
+
+    {:ok, packet} = ClientEntityCommand.read(movement_payload({1.0, 2.0, 3.0}, {0.0, 0.0, 0.0}))
+    assert ClientEntityCommand.platform(packet) == nil
+  end
+
   test "SetRotationFaceUnit and SetRotationFacePosition decode, and the last facing holds" do
     payload =
       PacketWriter.new()

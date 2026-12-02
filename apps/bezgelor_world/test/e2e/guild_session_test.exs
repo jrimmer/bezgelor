@@ -309,7 +309,8 @@ defmodule BezgelorWorld.E2E.GuildSessionTest do
     # -- The bank: a perk gives tab 1; Beta (council) deposits an item and credits
     {:ok, _} = Guilds.apply_ops([{:perk, gid, 36, %{unlocked_at: DateTime.utc_now()}}])
     Manager.reload()
-    item = MailFixtures.give(ctx.beta, 1, 1)
+    # Item2 175: no bind bit (the bank refuses soulbound items).
+    item = MailFixtures.give(ctx.beta, 175, 1)
 
     a = open_tab(a, gid, 0)
     {a, tab} = TestClient.expect(a, :server_guild_bank_tab_inventory, 10_000)
@@ -320,7 +321,7 @@ defmodule BezgelorWorld.E2E.GuildSessionTest do
     b = deposit(b, gid, item.id, 0, 3, 0)
     {b, _} = TestClient.expect(b, :server_item_delete, 10_000)
     {a, _} = TestClient.expect(a, :server_guild_bank_inventory_add, 10_000)
-    assert [%{slot: 3, item_id: 1}] = Guilds.bank_items(gid, 0)
+    assert [%{slot: 3, item_id: 175}] = Guilds.bank_items(gid, 0)
 
     b = money(b, gid, -30_000)
     {b, _} = TestClient.expect(b, :server_combat_reward, 10_000)

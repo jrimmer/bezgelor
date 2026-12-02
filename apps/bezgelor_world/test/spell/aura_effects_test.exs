@@ -294,10 +294,19 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     assert {_, [], _} = BezgelorWorld.Spell.SupportEffects.apply(3, effect, 1, t, 0, %{id: 1}, me, [], {[t], [], []})
   end
 
+  # The hits a player's early Go holds for the spell's effect delay (`{:impact, ms, unit, landed,
+  # blocked}`, Spell.Caster `go_shift`), taken where they land.
+  defp landed(actions) do
+    Enum.flat_map(actions, fn
+      {:impact, _ms, _unit, landed, _blocked} -> landed
+      action -> [action]
+    end)
+  end
+
   test "threat: a damage effect's threatMultiplier and the caster's ThreatMultiplier property" do
     # Juggernaut's ThreatMultiplier (property 132) x2.75: extra threat on top of the damage.
     warrior = %{player(1, vitals: %{6 => 1000.0}) | properties: Map.put(player(1).properties, 132, 2.75)}
-    actions = run(%{spell4_base_id: 38017}, warrior, [creature(1)])
+    actions = run(%{spell4_base_id: 38017}, warrior, [creature(1)]) |> landed()
     [{:damage, _, dealt}] = for {:damage, _, _} = d <- actions, do: d
     assert [{:threat, 0x4000_0001, _, {:add, extra}}] = for({:threat, _, _, _} = t <- actions, do: t)
     assert extra == round(dealt * 2.75) - dealt

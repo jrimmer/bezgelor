@@ -99,7 +99,10 @@ defmodule BezgelorProtocol.Opcode do
     {:client_storefront_request_history, 0x082E, "ClientStorefrontRequestHistory"},
     {:server_store_error, 0x098A, "ServerStoreError"},
     {:server_store_purchase_offer_result, 0x098C, "ServerStorePurchaseOfferResult"},
-    {:server_store_purchase_history, 0x098E, "ServerStorePurchaseHistory"}
+    {:server_store_purchase_history, 0x098E, "ServerStorePurchaseHistory"},
+    # A unit's stealth state (unit id, 1 bit): the client's handler calls the unit's SetStealth
+    # (see Packets.World.ServerUnitStealth).
+    {:server_unit_stealth, 0x08F5, "ServerUnitStealth"}
   ]
 
   # NexusForever has two names for 0x07DF; prefer the one our code uses.

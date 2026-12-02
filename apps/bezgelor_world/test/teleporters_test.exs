@@ -15,11 +15,19 @@ defmodule BezgelorWorld.TeleportersTest do
   @lab_79_door_top {-5040.0, -1001.0, -2044.0}
 
   describe "the data" do
-    test "every teleporter has a reverse that leads back to where it starts" do
+    test "every teleporter has a reverse that leads back to where it starts, or says why it has none" do
       by_id = Map.new(all(), &{&1.id, &1})
       refute by_id == %{}
 
-      # A one-way pad (reverse nil): Surfskitter Cave into the Elder Vault, whose pad leads out to Star-Comm.
+      for t <- all(), t.reverse == nil do
+        assert t.rule == "designed", "#{t.id} has no reverse"
+
+        assert is_binary(t.one_way) and t.one_way != "",
+               "#{t.id} has no reverse and no one_way reason"
+
+        assert t.provenance in ["derived", "guess"]
+      end
+
       for t <- all(), t.reverse != nil do
         back = by_id[t.reverse]
         assert back, "#{t.id} has no reverse #{t.reverse}"
@@ -128,9 +136,40 @@ defmodule BezgelorWorld.TeleportersTest do
                "#{t.id} lands off its pad"
 
         # on the pad, the arrival is inside its trigger: arriving there disarms it (no bounce)
-        assert [_ | _] = Teleporters.inside(Teleporters.for_world(t.to.world_id), t.to.position),
-               "#{t.id} lands outside the pad's trigger"
+        if t.reverse do
+          back = Teleporters.get(t.reverse)
+
+          assert [_] = Teleporters.inside([back], t.to.position),
+                 "#{t.id} lands outside the pad's trigger"
+        end
       end
+    end
+
+    # Reports on "Enter the Station" (5868) and "Lost in the Fog" (5865) after 1.1.0: nothing carried a player from
+    # the Star-Comm Station surface pad into The Elder Vault once the quest step was done (the 1.1.0 move fires when
+    # objective 9206 completes). The client's directions name the pad (WorldLocation2 19317/19318) as the way in.
+    test "the Star-Comm Station surface pad leads into The Elder Vault, onto the hub pad" do
+      pad = Teleporters.get("wl19318-wl20473:in")
+      assert pad.world_id == 1387 and pad.rule == "designed" and pad.provenance == "derived"
+      assert pad.reverse == nil and pad.one_way =~ "Surfskitter Cave"
+      assert 5868 in pad.quests and 5865 in pad.quests and 5859 in pad.quests
+
+      # the trigger is the captured pad unit (Creature2 47103), under the marker the quest points at
+      {:ok, marker} = BezgelorProtocol.Teleport.world_location(19318)
+      assert close?(pad.position, marker.position, 5.0)
+
+      # it lands where the Surfskitter Cave door lands, on the hub pad's marker, inside that door's trigger
+      cave = Teleporters.get("wl19336-wl20473:in")
+      assert pad.to == cave.to
+      assert pad.to.world_zone == 2599
+
+      assert [%{id: "wl19336-wl20473:out"}] =
+               Teleporters.inside(Teleporters.for_world(1387), pad.to.position)
+
+      # a player walking onto it from beside the pad is carried
+      pads = Teleporters.for_world(1387)
+      {nil, state} = Teleporters.step(pads, {-2672.0, -1027.1, -5874.5}, nil)
+      assert {%{id: "wl19318-wl20473:in"}, _} = Teleporters.step(pads, marker.position, state)
     end
 
     test "a quest names its doors" do

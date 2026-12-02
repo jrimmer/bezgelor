@@ -57,6 +57,8 @@ defmodule BezgelorWorld.Quest.Info do
   # QuestFlags / Quest2 flags tested by NexusForever QuestInfo.
   @flag_auto_complete 0x0001
   @flag_communicator_received 0x0008
+  # Read by the client: the quest is handed in from the call that closes it (see call_turn_in?/1).
+  @flag_call_turn_in 0x10000
   # Not in NexusForever: read by the client (see needs_mention?/1 and retakeable?/1).
   @flag_retakeable 0x0020
   @flag_needs_mention 0x0400
@@ -263,6 +265,17 @@ defmodule BezgelorWorld.Quest.Info do
   def auto_complete?(info), do: flag?(info, @flag_auto_complete)
   @doc "The quest can be accepted and completed via the communicator."
   def communicator_received?(info), do: flag?(info, @flag_communicator_received)
+
+  @doc """
+  Quest2 flag 0x10000: the quest is handed in from the communicator call that closes it. The client's
+  call display (FUN_14043bf30, 0x14043c100) shows a call that delivers a quest the player has Accepted
+  or Achieved only when the quest has this flag (and the call is one of the quest's own); the call's
+  hand-in button then sends ClientQuestComplete with its communicator bit set (FUN_140557000: the bit
+  is "a call dialog is open"). 31 quests have the flag, all with a call whose condition is that quest
+  Achieved (3673 "Contact with Thayd", call 1281; 5604, call 4501; 6650 "Scientific Method", call
+  3168), and only 4 of them also have flag 0x8.
+  """
+  def call_turn_in?(info), do: flag?(info, @flag_call_turn_in)
   def cannot_abandon?(info), do: flag?(info, @flag_cannot_abandon)
   def cannot_abandon_when_achieved?(info), do: flag?(info, @flag_cannot_abandon_when_achieved)
   def contract?(info), do: flag?(info, @flag_contract)

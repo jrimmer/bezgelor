@@ -47,6 +47,15 @@ defmodule BezgelorWorld.SpawnOverlapTest do
       assert [{^first, ^twin, _}] = SpawnOverlap.overlaps([first, twin, stacked])
     end
 
+    test "two spawns bound to different world props are two units, however close" do
+      captured = spawn_def(100, [0.0, 0.0, 0.0], %{active_prop_id: 1_121_016})
+      designed = spawn_def(100, [0.08, 0.0, 0.03], %{active_prop_id: 866_696, designed: true})
+      assert [] = SpawnOverlap.overlaps([captured, designed])
+
+      same_prop = spawn_def(100, [0.08, 0.0, 0.03], %{active_prop_id: 1_121_016, designed: true})
+      assert [{^captured, ^same_prop, _}] = SpawnOverlap.overlaps([captured, same_prop])
+    end
+
     test "a capture and a designed spawn of another entity type are still one place" do
       captured = spawn_def(100, [0.0, 0.0, 0.0], %{entity_type: 10})
       designed = spawn_def(100, [0.0, 0.0, 0.0], %{entity_type: 0, designed: true})

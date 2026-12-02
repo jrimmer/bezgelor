@@ -57,8 +57,30 @@ defmodule BezgelorWorld.Handler.MailHandler do
     %{
       character_id: character_id,
       character_name: name,
-      at_mailbox?: &mailbox_in_range?(session, &1)
+      at_mailbox?: &mailbox_in_range?(session, &1),
+      near_mailbox?: fn -> any_mailbox_in_range?(session) end
     }
+  end
+
+  @doc """
+  Is the player within reach of any mailbox in their zone? For a request that
+  cannot name one: the client sends mail without attachments with mailbox unit 0.
+  """
+  @spec any_mailbox_in_range?(map()) :: boolean()
+  def any_mailbox_in_range?(session) do
+    with world_id when not is_nil(world_id) <- session[:world_id],
+         %{position: player} when not is_nil(player) <- session[:entity] do
+      {world_id, session[:instance_id] || 1}
+      |> ZoneInstance.creatures_in_range(player, range())
+      |> Enum.any?(
+        &(&1.spawn_def[:entity_type] == @mailbox_entity_type and
+            distance(player, &1.entity.position) < range())
+      )
+    else
+      _ -> false
+    end
+  catch
+    :exit, _ -> false
   end
 
   @doc """

@@ -27,9 +27,11 @@ defmodule BezgelorWorld.MailTest do
 
   @moduletag :database
 
-  # Item2 12886 stacks to 6; item 1 does not stack.
-  @stackable 12_886
-  @single 1
+  # Item2 6066 stacks to 6; 175 does not stack. Neither carries a bind bit (Item2 bind_flags 0).
+  # 12886 and 1, the items these tests used before, are bind-on-pickup (bind_flags 0x08), and
+  # mail refuses soulbound items.
+  @stackable 6_066
+  @single 175
 
   setup do
     :ok = Ecto.Adapters.SQL.Sandbox.checkout(Repo)
@@ -104,6 +106,44 @@ defmodule BezgelorWorld.MailTest do
                {@single, 1},
                {@stackable, 4}
              ]
+    end
+
+    # The client names a mailbox only when items are attached; credits alone come with unit 0.
+    test "credits alone are sent from beside a mailbox with unit 0", %{sender: s, receiver: r} do
+      assert [%ServerCombatReward{}, %ServerMailResult{action: 1, result: :ok}] =
+               Mail.send_mail(ctx(s), send_req(r, %{credits: 1_000, mailbox_unit_id: 0}))
+
+      assert [%{currency_amount: 1_000}] = Db.list_inbox(r.character.id)
+    end
+
+    # With nothing attached the client disables its speed buttons but still sends
+    # its default, Hour (1); the mail must not wait an hour the sender never chose.
+    test "credits alone arrive at once even with the client's default Hour speed",
+         %{sender: s, receiver: r} do
+      assert [%ServerCombatReward{}, %ServerMailResult{action: 1, result: :ok}] =
+               Mail.send_mail(
+                 ctx(s),
+                 send_req(r, %{credits: 100, mailbox_unit_id: 0, delivery_speed: 1})
+               )
+
+      assert [%{currency_amount: 100, delivery_time: 0}] = Db.list_inbox(r.character.id)
+    end
+
+    test "credits alone are refused away from any mailbox", %{sender: s, receiver: r} do
+      assert [%ServerMailResult{result: :mail_mailbox_out_of_range}] =
+               Mail.send_mail(ctx(s, false), send_req(r, %{credits: 1_000, mailbox_unit_id: 0}))
+
+      assert credits(s) == 100_000
+      assert Db.count(r.character.id) == 0
+    end
+
+    test "items still need the mailbox the client names", %{sender: s, receiver: r} do
+      sword = give(s, @single, 1)
+
+      assert [%ServerMailResult{result: :mail_mailbox_out_of_range}] =
+               Mail.send_mail(ctx(s), send_req(r, %{item_guids: [sword.id], mailbox_unit_id: 0}))
+
+      assert Db.count(r.character.id) == 0
     end
 
     test "unknown recipient, self, and bad items change nothing", %{sender: s, receiver: r} do
@@ -195,7 +235,8 @@ defmodule BezgelorWorld.MailTest do
     end
 
     test "a timed delivery is stored but not shown until it arrives", %{sender: s, receiver: r} do
-      Mail.send_mail(ctx(s), send_req(r, %{delivery_speed: 1}))
+      sword = give(s, @single, 1)
+      Mail.send_mail(ctx(s), send_req(r, %{delivery_speed: 1, item_guids: [sword.id]}))
       assert Db.count(r.character.id) == 1
       assert Db.list_inbox(r.character.id) == []
       later = DateTime.add(DateTime.utc_now(), 3601, :second)

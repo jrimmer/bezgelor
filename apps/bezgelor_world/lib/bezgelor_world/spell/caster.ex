@@ -146,6 +146,7 @@ defmodule BezgelorWorld.Spell.Caster do
     EffectCoverage,
     FieldUnit,
     HitTiming,
+    Missile,
     Prerequisite,
     Summons,
     SupportEffects,
@@ -938,7 +939,9 @@ defmodule BezgelorWorld.Spell.Caster do
     actions =
       if Map.has_key?(caster.queued, channel),
         do: [],
-        else: [{:schedule_queued, max(caster.global_cooldowns[channel] - now, 0), channel}]
+        else: [
+          {:schedule_queued, max((caster.global_cooldowns[channel] || now) - now, 0), channel}
+        ]
 
     {%{caster | queued: Map.put(caster.queued, channel, request)}, actions}
   end
@@ -1272,7 +1275,8 @@ defmodule BezgelorWorld.Spell.Caster do
           taxi_node: Map.get(cast, :taxi_node),
           phase: step.phase,
           emm: emm,
-          root_spell4_id: root_spell4_id(cast, spell4)
+          root_spell4_id: root_spell4_id(cast, spell4),
+          go_shift: Map.get(cast, :go_shift, 0)
         }
 
         {targets, effect_actions, proxies} = execute_effects(spell4, unit, targets, world, params)
@@ -1341,12 +1345,21 @@ defmodule BezgelorWorld.Spell.Caster do
         tracked? = last? and Map.get(cast, :kind, :single) == :single
         parent = if tracked?, do: %{parent_cast_id: cast_id}, else: %{}
 
+        # The builder a pacing default attack casts holds the attack's channel
+        # (`paces_builder?/2`).
+        parent =
+          case Map.get(cast, :paces_channel) do
+            nil -> parent
+            channel -> Map.put(parent, :holds_channel, channel)
+          end
+
         # Proxy effects: the caster casts the proxied spell (at the target the
         # proxy hit, if not itself), which runs through the same loop (not
         # user-initiated, parented to this spell).
         {caster, proxy_actions, children} =
           Enum.reduce(proxies ++ designed, {caster, [], 0}, fn proxied, {caster, acc, children} ->
-            delay = Map.get(proxied, :proxy_delay_ms, 0)
+            # A player's early Go (`go_shift`): the proxy still goes off when it did.
+            delay = Map.get(proxied, :proxy_delay_ms, 0) + Map.get(cast, :go_shift, 0)
 
             request =
               proxied
@@ -1375,7 +1388,7 @@ defmodule BezgelorWorld.Spell.Caster do
           encode(%ServerSpellGo{
             server_unique_id: cast_id,
             primary_destination: Map.get(cast, :ground_position) || unit.position,
-            target_infos: target_infos(targets, spell4, unit.guid),
+            target_infos: target_infos(targets, spell4, unit.guid, Map.get(cast, :go_shift, 0)),
             initial_positions: [initial_position(unit)],
             telegraph_positions: Enum.map(telegraphs, &telegraph_position(&1, unit)),
             phase: step.phase
@@ -1569,7 +1582,7 @@ defmodule BezgelorWorld.Spell.Caster do
     # it lands.
     hold =
       Enum.max([
-        finish_hold(spell4)
+        min(finish_hold(spell4) + Map.get(cast, :go_shift, 0), @max_finish_hold)
         | for({:impact, ms, _, _, _} <- effect_actions, do: min(ms, @max_finish_hold))
       ])
 
@@ -2044,9 +2057,17 @@ defmodule BezgelorWorld.Spell.Caster do
     channel = blocking_channel(spell4)
 
     if user_initiated?(request) and not ignores_global_cooldown?(request) and channel != nil and
-         active?(Map.get(caster.global_cooldowns, channel), now),
+         (active?(Map.get(caster.global_cooldowns, channel), now) or
+            pacing_attack_pending?(caster, channel)),
        do: {:error, @cast_result_spell_global_cooldown, channel},
        else: :ok
+  end
+
+  # A default attack that paces by its builder (`paces_builder?/2`) and hasn't executed yet:
+  # its builder's hold on the channel is about to start, so a second press handled before
+  # that execution (two attack packets in one read) waits for it as well.
+  defp pacing_attack_pending?(caster, channel) do
+    Enum.any?(caster.pending, fn {_id, cast} -> Map.get(cast, :paces_channel) == channel end)
   end
 
   # GlobalCooldownEnum ("this isn't entirely correct, research
@@ -2069,6 +2090,47 @@ defmodule BezgelorWorld.Spell.Caster do
   defp starting_channel(%{global_cooldown_enum: @gcd_own}), do: @gcd_own
   defp starting_channel(_spell4), do: @gcd_abilities
 
+  # The Esper's and the Engineer's default attacks (Psyblade Strike 960, Heavy Shot 40510:
+  # the Class table's spell4IdAttackPrimary00) are the only class default attacks with no
+  # global cooldown id (Spell4 globalCooldownId 0, GlobalCooldownEnum 2); every other
+  # class's has one (Sword Strike 129, 1000 ms). Each attack only proxies the class's
+  # builder on the action set, or a fallback hit at the target, and those proxies start no
+  # global cooldown here (`check_global_cooldown/4`), so clicking fast cast one builder per
+  # click (reports 247 and 258). Such an attack holds its own channel for as long as a
+  # press of the builder's key would take to come round again: the builder's cast bar or
+  # its global cooldown, the longer (`builder_hold/1`). Designed: the client's own pacing
+  # of these attacks is not read; see docs/design/designed-values.md.
+  defp paces_builder?(spell4, request) do
+    user_initiated?(request) and not ignores_global_cooldown?(request) and
+      Map.get(spell4, :global_cooldown_enum) == @gcd_own and
+      Map.get(spell4, :global_cooldown_id, 0) in [0, nil] and
+      class_default_attack?(spell4.id)
+  end
+
+  @class_attack_fields [
+    :spell4IdAttackPrimary00,
+    :spell4IdAttackPrimary01,
+    :spell4IdAttackUnarmed00,
+    :spell4IdAttackUnarmed01
+  ]
+
+  defp class_default_attack?(spell4_id) do
+    Enum.any?(Store.list(:classes), fn class ->
+      Enum.any?(@class_attack_fields, &(Map.get(class, &1) == spell4_id))
+    end)
+  end
+
+  # How long a builder cast by a pacing default attack holds the attack's channel.
+  defp builder_hold(spell4) do
+    global_cooldown =
+      case Store.get_spell_cooldown_time(Map.get(spell4, :global_cooldown_id, 0)) do
+        ms when is_integer(ms) and ms > 0 -> ms
+        _ -> 0
+      end
+
+    max(global_cooldown, CastMethod.duration(spell4))
+  end
+
   defp start(caster, spell4, request, unit, now, cast_id) do
     spell4 = with_activate_cast_time(spell4, request)
 
@@ -2079,8 +2141,15 @@ defmodule BezgelorWorld.Spell.Caster do
         _ -> 0
       end
 
-    schedule = CastMethod.schedule(spell4, spell4.cast_time + effect_delay(spell4))
     csi? = CastMethod.of(spell4) == @client_side_interaction
+
+    # A player's cast goes off (ServerSpellGo, on which the client plays the swing's weapon
+    # trail and sound) without waiting for the effect delay; its effects still land when they
+    # did when the Go waited (`go_shift`, `go_timing/3`). A creature's cast still waits.
+    held = effect_delay(spell4)
+    early = if early_go?(unit) and not csi?, do: held, else: 0
+    schedule = CastMethod.schedule(spell4, spell4.cast_time + held - early)
+    go_shift = if schedule.kind == :single, do: early, else: 0
 
     # NexusForever Spell.Cast: a non-player caster's telegraphs are placed when
     # the cast starts ("non-player entities will be stood still to cast") and
@@ -2108,6 +2177,9 @@ defmodule BezgelorWorld.Spell.Caster do
       # SpellParameters.TaxiNode (Rapid Transport), for the RapidTransport effect.
       taxi_node: Map.get(request, :taxi_node),
       started_at: now,
+      # How much earlier than the effect delay a player's Go went out (`start/6`): what the
+      # effects, the proxies and the Finish add back.
+      go_shift: go_shift,
       # Executions (CastMethod.schedule/2) and the innate costs each pays.
       kind: schedule.kind,
       steps: schedule.steps,
@@ -2128,7 +2200,10 @@ defmodule BezgelorWorld.Spell.Caster do
       parent_cast_id: Map.get(request, :parent_cast_id),
       # The unit the cast comes from when that is not the caster (`%{guid, position}`): the trap
       # that set it off (Zone.Traps). A Tether it lands is anchored there (Spell.Tether).
-      origin_unit: Map.get(request, :origin_unit)
+      origin_unit: Map.get(request, :origin_unit),
+      # A default attack paced by its builder (`paces_builder?/2`): the channel the builders
+      # it proxies hold.
+      paces_channel: if(paces_builder?(spell4, request), do: @gcd_own)
     }
 
     channel = starting_channel(spell4)
@@ -2142,6 +2217,11 @@ defmodule BezgelorWorld.Spell.Caster do
             later(Map.get(caster.global_cooldowns, channel), now + global_cooldown)
           ),
         else: caster.global_cooldowns
+
+    global_cooldowns =
+      global_cooldowns
+      |> hold_channel(cast.paces_channel, now + first_step_at(schedule))
+      |> hold_channel(Map.get(request, :holds_channel), now + builder_hold(spell4))
 
     caster = %{
       caster
@@ -2340,11 +2420,52 @@ defmodule BezgelorWorld.Spell.Caster do
   # swing (2026-10-10 client test). Execution, and with it ServerSpellGo and
   # the effects, waits for the earliest effect's delay; effects with later
   # delays aren't staggered further.
+  #
+  # A player's ServerSpellGo no longer waits (`early_go?/1`): the client plays
+  # the spell's Go visuals (the weapon trail, the swing sound) when the Go
+  # arrives, so a Go held for the delay put them a quarter second behind the
+  # swing animation the ServerSpellConfirmCast had already started. The cast
+  # keeps the delay as `go_shift`: the hits land that much later (`go_timing/3`),
+  # ServerSpellGo tells the client to hold their numbers back as long (EffectInfo
+  # DelayTime, `target_infos/4`), and proxies and the Finish wait for it too, so
+  # the damage comes exactly when it did.
   defp effect_delay(spell4) do
     spell4.id
     |> Store.get_spell4_effects()
     |> Enum.map(&(Map.get(&1, :delayTime) || 0))
     |> Enum.min(fn -> 0 end)
+  end
+
+  # Does this caster's ServerSpellGo go out at once rather than after the effect delay? Players
+  # only; `config :bezgelor_world, player_go_waits_for_effect_delay: true` restores the wait.
+  defp early_go?(%{type: :player}),
+    do: Application.get_env(:bezgelor_world, :player_go_waits_for_effect_delay, false) != true
+
+  defp early_go?(_unit), do: false
+
+  # A row's hit timing (`HitTiming.timing/3`, `move_delay/2`) after an early Go (`go_shift`): a
+  # row already timed waits the shift longer, and an instant hit or heal the client holds back
+  # by its DelayTime (`go_delayed_row?/1`) waits the shift; the rest land at the Go, as before.
+  defp go_timing(timing, effect, params) do
+    case Map.get(params, :go_shift, 0) do
+      shift when is_integer(shift) and shift > 0 ->
+        cond do
+          timing != nil -> %{timing | animation_ms: timing.animation_ms + shift}
+          go_delayed_row?(effect) -> %{missile: nil, animation_ms: shift}
+          true -> nil
+        end
+
+      _ ->
+        timing
+    end
+  end
+
+  # A row whose result the client shows after its EffectInfo DelayTime (Spell.HitTiming): an
+  # instant (not periodic) Damage, Heal, DistanceDependentDamage, DistributedDamage, HealShields
+  # or DamageShields.
+  defp go_delayed_row?(effect) do
+    Map.get(effect, :effectType) in Missile.timed_types() and
+      (Map.get(effect, :tickTime) || 0) == 0
   end
 
   # A ground cast's field unit (Spell.FieldUnit): the client sends its missiles there (0x140545760)
@@ -2980,7 +3101,7 @@ defmodule BezgelorWorld.Spell.Caster do
       type in [@effect_vital_modifier, @effect_damage, @effect_proxy, @effect_transference] and
           Prerequisite.met?(Map.get(effect, :prerequisiteIdCasterApply, 0), caster_unit) ->
         effect_id = next_effect_id(world)
-        timing = HitTiming.timing(effect, spell4, caster_unit)
+        timing = go_timing(HitTiming.timing(effect, spell4, caster_unit), effect, params)
 
         targets
         |> Enum.with_index()
@@ -3011,7 +3132,12 @@ defmodule BezgelorWorld.Spell.Caster do
       type in support_effects and
           Prerequisite.met?(Map.get(effect, :prerequisiteIdCasterApply, 0), caster_unit) ->
         effect_id = next_effect_id(world)
-        timing = HitTiming.timing(effect, spell4, caster_unit) || move_delay(effect, spell4)
+        timing =
+          go_timing(
+            HitTiming.timing(effect, spell4, caster_unit) || move_delay(effect, spell4),
+            effect,
+            params
+          )
 
         targets
         |> Enum.with_index()
@@ -3798,8 +3924,10 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # NexusForever SendSpellGo: targets with effects; targets whose every effect
-  # was dropped (deflected) are left out; proxy effects aren't listed.
-  defp target_infos(targets, spell4, caster_guid) do
+  # was dropped (deflected) are left out; proxy effects aren't listed. After a
+  # player's early Go (`go_shift`), a hit or heal the client times carries the
+  # shift as its DelayTime, so the client shows the number when the server lands it.
+  defp target_infos(targets, spell4, caster_guid, go_shift) do
     self_target? = self_target?(spell4)
 
     targets
@@ -3819,6 +3947,7 @@ defmodule BezgelorWorld.Spell.Caster do
             %{
               spell4_effect_id: e.entry.id,
               effect_unique_id: e.effect_unique_id,
+              delay_time: if(go_shift > 0 and go_delayed_row?(e.entry), do: go_shift, else: 0),
               time_remaining: Map.get(e, :time_remaining, -1),
               damage: Map.get(e, :damage)
             }
@@ -3911,6 +4040,15 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp later(nil, time), do: time
   defp later(current, time), do: max(current, time)
+
+  # Hold global cooldown `channel` until at least `until` (nothing for a nil channel).
+  defp hold_channel(global_cooldowns, nil, _until), do: global_cooldowns
+
+  defp hold_channel(global_cooldowns, channel, until),
+    do: Map.put(global_cooldowns, channel, later(Map.get(global_cooldowns, channel), until))
+
+  defp first_step_at(%{steps: [%{at: at} | _]}) when is_integer(at), do: at
+  defp first_step_at(_schedule), do: 0
 
   defp cast_result(client_cast_id, spell4_id, result) do
     {:to_caster, :server_spell_cast_result,

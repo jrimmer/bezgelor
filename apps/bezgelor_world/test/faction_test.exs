@@ -120,6 +120,41 @@ defmodule BezgelorWorld.FactionTest do
       assert Faction.units_hostile?(@player, %{type: :creature, faction: 219, creature_id: 37_224})
     end
 
+    # Reports 84 and 168 (damage also in 73 and 81): captives the player is sent to free took
+    # damage and died, and the kill counted. They are Friendly To All units with an activate
+    # spell, named by an ActivateEntity (5) objective, whose kill-or-use rule made them kill
+    # targets: the Captive Exile Soldiers of Q3781 (objective 4880, TargetGroup 2143) and the
+    # Imprisoned Survivor of Q3668 (4745, TargetGroup 7261).
+    test "a Friendly To All unit a quest asks the player to free or use is no kill target (reports 84, 168)" do
+      for id <- [12_537, 21_015, 21_016, 14_124] do
+        refute Faction.kill_target?(id), "creature #{id} is a kill target"
+        refute Faction.units_hostile?(@player, %{type: :creature, faction: 219, creature_id: id})
+        refute Faction.units_hostile?(%{@player | faction: @dominion}, %{type: :creature, faction: 219, creature_id: id})
+      end
+
+      # Fought, not freed (no activate spell): the NPE's Sim-Turrets and Eldan Defense Construct.
+      for id <- [73_494, 74_862, 73_499] do
+        assert Faction.kill_target?(id), "creature #{id} is no kill target"
+        assert Faction.units_hostile?(@player, %{type: :creature, faction: 219, creature_id: id})
+      end
+
+      # A Combat challenge still makes one fightable (Warm-Weather Pumera, also thawed for Q5061).
+      assert Faction.kill_target?(19_968)
+    end
+
+    test "freeing a captive still credits its objective" do
+      alias BezgelorWorld.Quest.{ObjectiveRules, Relations}
+
+      soldiers = %{type: 5, data: 2143, target_group: 2143}
+      prisoners = %{type: 5, data: 0, target_group: 7261}
+
+      for id <- [12_537, 21_015, 21_016] do
+        assert ObjectiveRules.matches?(soldiers, {:activate, id}, Relations.target_groups(id))
+      end
+
+      assert ObjectiveRules.matches?(prisoners, {:activate, 14_124}, Relations.target_groups(14_124))
+    end
+
     test "a neutral quest giver can't be fought; a neutral 219 Sim-Turret can" do
       # 13646 Senior Security Specialist (Protostar 255, gives quest 3891).
       giver = %{type: :creature, faction: 255, creature_id: 13_646}

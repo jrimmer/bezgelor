@@ -74,7 +74,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp excluding(spawns, nil), do: spawns
-  defp excluding(spawns, exclude), do: Enum.reject(spawns, &MapSet.member?(exclude, &1.creature_id))
+
+  defp excluding(spawns, exclude),
+    do: Enum.reject(spawns, &MapSet.member?(exclude, &1.creature_id))
 
   defp with_entity_types(spawns, nil), do: spawns
   defp with_entity_types(spawns, types) when map_size(types) == 0, do: spawns
@@ -103,8 +105,16 @@ defmodule BezgelorWorld.Zone.Creatures do
           )
         end
 
-        {count, cs} = spawn_from_definitions(cs, defs |> excluding(exclude) |> with_entity_types(entity_types))
-        Logger.info("Loaded #{count} creature spawns for world #{world_id} (#{length(designed)} designed)")
+        {count, cs} =
+          spawn_from_definitions(
+            cs,
+            defs |> excluding(exclude) |> with_entity_types(entity_types)
+          )
+
+        Logger.info(
+          "Loaded #{count} creature spawns for world #{world_id} (#{length(designed)} designed)"
+        )
+
         {count, %{cs | loaded: true}}
 
       :error ->
@@ -124,9 +134,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   def world_spawn_defs(world_id) do
     case Store.get_creature_spawns(world_id) do
       {:ok, zone_data} ->
-        # The running festivals' units count as designed ones (BezgelorWorld.LiveEvents).
         designed =
-          BezgelorWorld.DesignedSpawns.for_world(world_id) ++ BezgelorWorld.PropBindings.designed_spawns(world_id) ++
+          BezgelorWorld.DesignedSpawns.for_world(world_id) ++
+            BezgelorWorld.PropBindings.designed_spawns(world_id) ++
+            BezgelorWorld.Zone.Lifts.spawn_defs(world_id) ++
             BezgelorWorld.LiveEvents.spawns(world_id)
 
         # Checklist units without a captured QuestChecklistIdx get distinct ones.
@@ -135,6 +146,7 @@ defmodule BezgelorWorld.Zone.Creatures do
           |> BezgelorWorld.Quest.ChecklistIndex.assign()
           # Captured units moved where a player can reach them (bez-in1x).
           |> BezgelorWorld.DesignedSpawns.apply_moves(world_id)
+
         # Captured units on a world prop the capture didn't bind them to (BezgelorWorld.PropBindings).
         {:ok, BezgelorWorld.PropBindings.apply(defs, world_id), designed}
 
@@ -152,8 +164,12 @@ defmodule BezgelorWorld.Zone.Creatures do
   # ServerEntityCreate writes them with their own model (just the creature id).
   # BindPoint objects (entity type 19, the Transmat Terminals) are spawned the
   # same way: the player binds to them (`BezgelorWorld.BindPoint`).
-  # Other object-only types (doors, platforms, portals) have models of their own
-  # and stay unspawned.
+  # Other object-only types (portals) have models of their own and stay unspawned.
+  # Platforms are spawned only where the zone moves them (BezgelorWorld.Zone.Lifts).
+  # Doors stay unspawned too, except the ones a script opens (`@scripted_doors`): a door is
+  # shut on spawn (StandState State0) and the client blocks the way where the door's world
+  # prop stands (its ActivePropId) until a unit of the door says open, so a door nothing
+  # opens would close its place for good.
   @collectable_unit 8
   @mailbox 12
   @bind_point 19
@@ -164,6 +180,12 @@ defmodule BezgelorWorld.Zone.Creatures do
   # InstancePortal objects (entity type 14): the way into an instanced map
   # (Stormtalon's Lair's in Galeras) or out of it (BezgelorWorld.Instances).
   @instance_portal 14
+  @door 4
+  # Door units a script opens: the Icefury Fence Door (16799), opened by the Barrier Control
+  # Panel (BezgelorWorld.Scripts.CampIcefuryBarrier), and the Cage Doors of Grimveil Enclave
+  # (31974, "Information Extraction" 6660), opened by their own activation
+  # (BezgelorWorld.Scripts.GrimveilCageDoors).
+  @scripted_doors [16_799, 31_974]
   @plain_object_types [@mailbox, @bind_point, @instance_portal, @harvest_unit]
 
   defp collectables(zone_data) do
@@ -171,17 +193,28 @@ defmodule BezgelorWorld.Zone.Creatures do
       MapSet.new(zone_data.creature_spawns, fn s -> {s.creature_id, rounded(s.position)} end)
 
     for s <- Map.get(zone_data, :object_spawns, []),
-        Map.get(s, :entity_type) in [@collectable_unit, @mailbox, @bind_point, @instance_portal, @harvest_unit] or
-          crafting_station?(s),
+        Map.get(s, :entity_type) in [
+          @collectable_unit,
+          @mailbox,
+          @bind_point,
+          @instance_portal,
+          @harvest_unit
+        ] or
+          scripted_door?(s) or crafting_station?(s),
         not MapSet.member?(known, {s.creature_id, rounded(s.position)}),
         do: if(crafting_station?(s), do: Map.put(s, :plain, true), else: s)
   end
+
+  defp scripted_door?(%{entity_type: @door, creature_id: id}), do: id in @scripted_doors
+  defp scripted_door?(_), do: false
 
   # Crafting stations (Simple objects, entity type 10, whose creature has a
   # Creature2.tradeSkillIdStation: the Crafting Stations and Cooking Grills of the
   # cities and hubs): the client opens its crafting windows near one and names it
   # in its craft messages (BezgelorWorld.Crafting).
-  defp crafting_station?(%{entity_type: 10, creature_id: id}), do: BezgelorData.Tradeskills.station(id) != nil
+  defp crafting_station?(%{entity_type: 10, creature_id: id}),
+    do: BezgelorData.Tradeskills.station(id) != nil
+
   defp crafting_station?(_), do: false
 
   defp rounded(position), do: Enum.map(position, &Float.round(&1 / 1, 1))
@@ -248,7 +281,11 @@ defmodule BezgelorWorld.Zone.Creatures do
       {:ok, creature_state} ->
         # Static entities (doors, objects) don't wander; scripted units stand
         # still until their script moves them.
-        creature_state = %{creature_state | ai: AI.new(creature_state.spawn_position, wander_enabled: false)}
+        creature_state = %{
+          creature_state
+          | ai: AI.new(creature_state.spawn_position, wander_enabled: false)
+        }
+
         {{:ok, creature_state.entity.guid}, put(cs, creature_state)}
 
       {:error, reason} ->
@@ -431,9 +468,16 @@ defmodule BezgelorWorld.Zone.Creatures do
           # Procs on its death (a player's debuff such as Analyze Weakness),
           # read before kill/2 clears its auras.
           {_auras, _events, procs} =
-            BezgelorWorld.Spell.Procs.fire(Map.get(creature_state, :auras, %{}), :death, guid, attacker_guid, now)
+            BezgelorWorld.Spell.Procs.fire(
+              Map.get(creature_state, :auras, %{}),
+              :death,
+              guid,
+              attacker_guid,
+              now
+            )
 
-          {{:ok, :killed, Map.put(info, :procs, procs)}, put(cs, kill(creature_state, cs.world_id, now))}
+          {{:ok, :killed, Map.put(info, :procs, procs)},
+           put(cs, kill(creature_state, cs.world_id, now))}
         else
           {{:ok, :damaged, info}, put(cs, creature_state)}
         end
@@ -488,7 +532,8 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         broadcast_entity_commands(
           guid,
-          CreatureMovement.stop_commands(new_entity.position) ++ CreatureCombat.facing_commands(creature_state, false)
+          CreatureMovement.stop_commands(new_entity.position) ++
+            CreatureCombat.facing_commands(creature_state, false)
         )
 
         broadcast_to_viewers(guid, death_state(guid, false, new_entity.health))
@@ -515,7 +560,8 @@ defmodule BezgelorWorld.Zone.Creatures do
               busy_by: nil,
               incarnation: System.unique_integer([:positive, :monotonic]),
               casting_until: nil,
-              fixate: nil
+              fixate: nil,
+              threat_sent: nil
             }
           )
         )
@@ -630,7 +676,8 @@ defmodule BezgelorWorld.Zone.Creatures do
           if moving?(creature_state, now) or Map.get(creature_state, :announced_target) do
             broadcast_entity_commands(
               guid,
-              CreatureMovement.stop_commands(died_at) ++ [%{type: :set_rotation_defaults, blend: false}]
+              CreatureMovement.stop_commands(died_at) ++
+                [%{type: :set_rotation_defaults, blend: false}]
             )
           end
 
@@ -641,7 +688,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       creature_state
       |> then(&%{&1 | entity: %{&1.entity | position: position}})
       |> Map.merge(%{move: nil, leash_position: nil, announced_target: nil, auras: %{}})
-      |> Map.delete(:threat_seen)
+      |> Map.drop([:threat_seen, :threat_sent])
 
     broadcast_to_viewers(guid, death_state(guid, true, 0))
 
@@ -676,8 +723,15 @@ defmodule BezgelorWorld.Zone.Creatures do
   # A flyer's corpse comes down to the terrain (Zone.CorpseFall); returns where it lands.
   defp fall_corpse(%{entity: entity}, world_id, died_at, landing, fall_ms) do
     drop = elem(died_at, 1) - elem(landing, 1)
-    broadcast_entity_commands(entity.guid, CorpseFall.commands(died_at, landing, fall_ms, entity.rotation || {0.0, 0.0, 0.0}))
-    Logger.debug("[CorpseFall] #{entity.name} (#{entity.guid}) falls #{Float.round(drop, 1)} m in #{fall_ms} ms to #{inspect(landing)}")
+
+    broadcast_entity_commands(
+      entity.guid,
+      CorpseFall.commands(died_at, landing, fall_ms, entity.rotation || {0.0, 0.0, 0.0})
+    )
+
+    Logger.debug(
+      "[CorpseFall] #{entity.name} (#{entity.guid}) falls #{Float.round(drop, 1)} m in #{fall_ms} ms to #{inspect(landing)}"
+    )
 
     :telemetry.execute([:bezgelor, :corpse_fall, :fall], %{drop: drop, ms: fall_ms}, %{
       creature_id: entity.creature_id,
@@ -772,7 +826,8 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   @doc "A creature's auras (a `Spell.Auras` container)."
   @spec auras(t(), non_neg_integer()) :: map()
-  def auras(%__MODULE__{} = cs, guid), do: cs.creatures |> Map.get(guid, %{}) |> Map.get(:auras, %{})
+  def auras(%__MODULE__{} = cs, guid),
+    do: cs.creatures |> Map.get(guid, %{}) |> Map.get(:auras, %{})
 
   @doc """
   Periodic auras due a tick: returns them as `{creature_guid, aura}` (for the
@@ -812,7 +867,9 @@ defmodule BezgelorWorld.Zone.Creatures do
               cs |> put(Map.put(c, :auras, auras)) |> recharge_armor_after_cc(guid, events)
             end
 
-          if auras == %{}, do: %{cs | aura_holders: MapSet.delete(cs.aura_holders, guid)}, else: cs
+          if auras == %{},
+            do: %{cs | aura_holders: MapSet.delete(cs.aura_holders, guid)},
+            else: cs
       end
     end)
   end
@@ -830,9 +887,16 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Disable), at debug, so a report of a creature that can't be hurt or keeps acting shows why.
   defp log_aura_events(guid, events) do
     Enum.each(events, fn
-      {:added, aura} -> if logged_aura?(aura), do: Logger.debug("[Auras] creature #{guid} gains #{describe_aura(aura)}")
-      {:removed, aura, reason} -> if logged_aura?(aura), do: Logger.debug("[Auras] creature #{guid} loses #{describe_aura(aura)} (#{reason})")
-      _ -> :ok
+      {:added, aura} ->
+        if logged_aura?(aura),
+          do: Logger.debug("[Auras] creature #{guid} gains #{describe_aura(aura)}")
+
+      {:removed, aura, reason} ->
+        if logged_aura?(aura),
+          do: Logger.debug("[Auras] creature #{guid} loses #{describe_aura(aura)} (#{reason})")
+
+      _ ->
+        :ok
     end)
   end
 
@@ -914,7 +978,12 @@ defmodule BezgelorWorld.Zone.Creatures do
 
       now - hit_at >= interval ->
         base = min(base + count, max)
-        broadcast_to_viewers(c.entity.guid, armor_stat(c.entity.guid, base + Auras.interrupt_armor(Map.get(c, :auras, %{}))))
+
+        broadcast_to_viewers(
+          c.entity.guid,
+          armor_stat(c.entity.guid, base + Auras.interrupt_armor(Map.get(c, :auras, %{})))
+        )
+
         c |> Map.put(:interrupt_armor, base) |> Map.put(:armor_hit_at, if(base < max, do: now))
 
       true ->
@@ -1030,7 +1099,11 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         # A script's spawn (no respawn) is gone for good once its corpse is.
         if get_in(creature_state, [:spawn_def, :respawn_time_ms]) == 0,
-          do: %{cs | creatures: Map.delete(cs.creatures, guid), aura_holders: MapSet.delete(cs.aura_holders, guid)},
+          do: %{
+            cs
+            | creatures: Map.delete(cs.creatures, guid),
+              aura_holders: MapSet.delete(cs.aura_holders, guid)
+          },
           else: put(cs, Map.put(creature_state, :despawned, true))
 
       _ ->
@@ -1096,7 +1169,11 @@ defmodule BezgelorWorld.Zone.Creatures do
     position = CreatureCombat.current_position(creature_state, now)
 
     if moving?(creature_state, now),
-      do: broadcast_entity_commands(creature_state.entity.guid, CreatureMovement.stop_commands(position))
+      do:
+        broadcast_entity_commands(
+          creature_state.entity.guid,
+          CreatureMovement.stop_commands(position)
+        )
 
     %{
       creature_state
@@ -1108,7 +1185,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp moving?(creature_state, now),
-    do: Map.get(creature_state, :move) != nil or AI.current_position(creature_state.ai, now) != nil
+    do:
+      Map.get(creature_state, :move) != nil or AI.current_position(creature_state.ai, now) != nil
 
   # -- AI ---------------------------------------------------------------------------
 
@@ -1172,7 +1250,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp active?(ai), do: ai.state in [:combat, :evade]
 
   defp plain_object?(%{spawn_def: %{plain: true}}), do: true
-  defp plain_object?(%{spawn_def: %{entity_type: type}}) when type in @plain_object_types, do: true
+
+  defp plain_object?(%{spawn_def: %{entity_type: type}}) when type in @plain_object_types,
+    do: true
+
   defp plain_object?(_), do: false
 
   # A creature that just started to evade resets: its auras go (debuffs, crowd
@@ -1202,7 +1283,10 @@ defmodule BezgelorWorld.Zone.Creatures do
         max = max_armor(c)
 
         if base_armor(c) < max do
-          broadcast_to_viewers(guid, armor_stat(guid, max + Auras.interrupt_armor(Map.get(c, :auras, %{}))))
+          broadcast_to_viewers(
+            guid,
+            armor_stat(guid, max + Auras.interrupt_armor(Map.get(c, :auras, %{})))
+          )
         end
 
         put(cs, c |> Map.put(:interrupt_armor, nil) |> Map.put(:armor_hit_at, nil))
@@ -1397,7 +1481,9 @@ defmodule BezgelorWorld.Zone.Creatures do
           name: template.name,
           display_info: display_info,
           outfit_info: outfit_info,
-          faction: spawn_def[:faction1] || creature2_faction(creature_id) || faction_to_int(template.faction),
+          faction:
+            spawn_def[:faction1] || creature2_faction(creature_id) ||
+              faction_to_int(template.faction),
           level: level,
           position: position,
           rotation: spawn_rotation(spawn_def[:rotation]),
@@ -1435,8 +1521,12 @@ defmodule BezgelorWorld.Zone.Creatures do
   # ServerEntityCreate's SetRotation sends and what a creature returns to when
   # it leaves a fight (`CreatureCombat`). Spawn definitions carry a list (the
   # static data) or a tuple (scripts); none means north (0, 0, 0).
-  defp spawn_rotation([x, y, z]) when is_number(x) and is_number(y) and is_number(z), do: {x / 1, y / 1, z / 1}
-  defp spawn_rotation({x, y, z}) when is_number(x) and is_number(y) and is_number(z), do: {x / 1, y / 1, z / 1}
+  defp spawn_rotation([x, y, z]) when is_number(x) and is_number(y) and is_number(z),
+    do: {x / 1, y / 1, z / 1}
+
+  defp spawn_rotation({x, y, z}) when is_number(x) and is_number(y) and is_number(z),
+    do: {x / 1, y / 1, z / 1}
+
   defp spawn_rotation(_), do: {0.0, 0.0, 0.0}
 
   # NexusForever entity_stats Level (stat 10), as sent in ServerEntityCreate.
@@ -1653,7 +1743,11 @@ defmodule BezgelorWorld.Zone.Creatures do
       # Creature2 names a display *group*; the entity packet carries one of its
       # Creature2DisplayInfo ids (by weight). Sending the group id drew script
       # spawns as the client's placeholder symbol (2026-10-12).
-      display_info: BezgelorData.Store.display_info_for_group(Map.get(creature_data, :display_group_id, 0), :rand.uniform()),
+      display_info:
+        BezgelorData.Store.display_info_for_group(
+          Map.get(creature_data, :display_group_id, 0),
+          :rand.uniform()
+        ),
       ai_type: ai_type,
       aggro_range: if(ai_type == :aggressive, do: 15.0, else: 0.0),
       leash_range: 40.0,
@@ -1675,7 +1769,11 @@ defmodule BezgelorWorld.Zone.Creatures do
     outfit_info =
       if spawn_def[:outfit_info] && spawn_def.outfit_info > 0,
         do: spawn_def.outfit_info,
-        else: BezgelorData.Store.outfit_info_for_group(Map.get(creature_data, :outfit_group_id, 0), :rand.uniform())
+        else:
+          BezgelorData.Store.outfit_info_for_group(
+            Map.get(creature_data, :outfit_group_id, 0),
+            :rand.uniform()
+          )
 
     {:ok, template, display_info, outfit_info}
   end
@@ -1759,7 +1857,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # animates the leg from one command); spells and other readers want where it
   # is now.
   defp at_current_position(creature_state, now),
-    do: put_in(creature_state.entity.position, CreatureCombat.current_position(creature_state, now))
+    do:
+      put_in(creature_state.entity.position, CreatureCombat.current_position(creature_state, now))
 
   defp health_update(guid, health) do
     {:server_entity_health_update,

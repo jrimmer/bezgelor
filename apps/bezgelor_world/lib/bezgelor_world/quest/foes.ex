@@ -91,7 +91,9 @@ defmodule BezgelorWorld.Quest.Foes do
   Does creature unit `creature` (a spell unit: `:faction`, `:creature_id`, `:vendor?`) need turning
   for player unit `player` (`:faction`, `:reputation`)? When the player can't fight it
   (`Faction.units_hostile?/2`), unless it is a service NPC (a quest giver or receiver, a vendor):
-  turning one would take it from everyone else's quests.
+  turning one would take it from everyone else's quests. Nor a captive or object the player frees
+  or uses (`Faction.freed_by_use?/1`): a kill objective that names one, which is then no kill target,
+  reaches it by a stray group ("Securing the Area", 3797, and the Captive Exile Soldier 12537).
   """
   @spec turn?(map(), map()) :: boolean()
   def turn?(player, creature) do
@@ -99,6 +101,7 @@ defmodule BezgelorWorld.Quest.Foes do
       Map.put(player, :type, :player),
       Map.put(creature, :type, :creature)
     ) and
-      not Faction.service_npc?(creature)
+      not Faction.service_npc?(creature) and
+      not Faction.freed_by_use?(Map.get(creature, :creature_id))
   end
 end

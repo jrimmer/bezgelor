@@ -105,6 +105,9 @@ Opcodes are 16-bit identifiers sent at the start of each packet to identify the 
 | Opcode | Hex | Direction | Name | Description |
 |--------|-----|-----------|------|-------------|
 | 0x012B | 012B | C→S | ClientOptions | Client option change |
+| 0x00D5 | 00D5 | C→S | ClientCombatOptions | Casting options (4 bits), hide other players in the combat log (1 bit), hidden combat log categories (14 bits); sent after every world change. Kept in the session, not used |
+| 0x0248 | 0248 | C→S | ClientCombatLogDisableOthers | Hide other players in the combat log (uint32, 0 or 1). Kept, not used |
+| 0x0249 | 0249 | C→S | ClientCombatLogDisables | Hidden combat log categories (uint32, a bit each). Kept, not used |
 
 ### World Server - Marketplace
 
@@ -131,14 +134,12 @@ These opcodes have been observed from the client but are not documented in Nexus
 |--------|-----|-----------|-------------|-------|
 | 0x0269 | 0269 | C→S | Sent after world entry | ~4 bytes payload, purpose unknown |
 | 0x07CC | 07CC | C→S | Sent periodically | ~6 bytes payload, possibly heartbeat |
-| 0x00D5 | 00D5 | C→S | After instance settings | Related to ServerInstanceSettings |
 | 0x00FB | 00FB | C→S | Occasional | Near path opcodes in enum, may be path-related |
 
 ### Investigation Status
 
 - **0x0269**: No NexusForever handler, no documentation. Payload analysis needed.
 - **0x07CC**: Sent frequently, likely client state. Does not appear in NexusForever.
-- **0x00D5**: NexusForever comment mentions this with ServerInstanceSettings.
 - **0x00FB**: Near ServerPathExplorerPowerMapWaiting (0x00FA), may be path-related.
 
 ## EntityCommand Types

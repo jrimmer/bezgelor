@@ -173,7 +173,8 @@ world suite takes several minutes. [AGENTS.md](AGENTS.md) has the full details.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) first. It covers the tests, the conventions, release notes and how to cite
 the evidence for a change. If you played WildStar, your memories of how the game behaved are useful; the
-[ground truth](docs/community/ground-truth.md) page says how to share them.
+[ground truth](docs/community/ground-truth.md) page says how to share them. [CONTRIBUTORS.md](CONTRIBUTORS.md)
+thanks the people whose work is in the project.
 
 * **In the game:** type `/c bug` in chat and answer the questions, or use the Field Kit's report window. The
   [reporting page](https://bezgelor.com/help/reporting-bugs) explains what to include.

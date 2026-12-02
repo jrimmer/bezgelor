@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
 
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorDb.Inventory, as: DbInventory
-  alias BezgelorProtocol.ClientOracle
+  alias BezgelorProtocol.{ClientOracle, PacketReader}
   alias BezgelorWorld.CreatureManager
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Loot.{DropLog, Settings}
@@ -220,6 +220,24 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
 
   defp bag(cid), do: DbInventory.get_items(cid, :bag)
 
+  # ServerLootWinner: LootUnitId 32, the winner's LootRoll (RealmId 14, Id 64, Value 32), ItemId 18,
+  # OtherRollsCount 32, then that many LootRolls. Returns {winner, rolls} as {character_id, value}.
+  defp decode_winner(data) do
+    roll = fn r ->
+      {:ok, _realm, r} = PacketReader.read_bits(r, 14)
+      {:ok, id, r} = PacketReader.read_bits(r, 64)
+      {:ok, value, r} = PacketReader.read_bits(r, 32)
+      {{id, value}, r}
+    end
+
+    {:ok, _loot_unit_id, r} = PacketReader.read_bits(PacketReader.new(data), 32)
+    {winner, r} = roll.(r)
+    {:ok, _item_id, r} = PacketReader.read_bits(r, 18)
+    {:ok, count, r} = PacketReader.read_bits(r, 32)
+    {rolls, _r} = Enum.map_reduce(List.duplicate(nil, count), r, fn _, r -> roll.(r) end)
+    {winner, rolls}
+  end
+
   # -- tests --------------------------------------------------------------------
 
   test "solo: a kill drops pinatas; clicking takes an item, walking over cash takes credits",
@@ -423,6 +441,52 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     packet(:b, :server_loot_grant)
     assert Enum.any?(bag(p1.character.id), &(&1.item_id == green.drop.item_id))
     refute Enum.any?(bag(p2.character.id), &(&1.item_id == green.drop.item_id))
+  end
+
+  # The client prints a roll ("X rolled N for <item>", the LootRoll event) only for the entries of
+  # ServerLootWinner's roll list (FUN_1403db610 loops over OtherRolls and calls FUN_140428ac0, which
+  # fires LootRoll with the value); the winner's own LootRoll only fires LootRollWon, which carries no
+  # value (FUN_140428e40; NeedVsGreed.lua OnLootRollWon prints no number). So the winner's roll must
+  # be in the list too, or the winner never sees their own number. A pass is not a roll: listed, it
+  # would print "rolled 0 (Greed)".
+  test "need/greed: every member hears every roll, the winner's own included; a pass is not listed", ctx do
+    p1 = player("Greedier", level: 10)
+    p2 = player("Greedish", level: 10)
+    a = join(ctx.zone, p1, :a)
+    b = join(ctx.zone, p2, :b)
+    group_up(a, b, %{loot_rule: 0, loot_rule_threshold: 2, loot_threshold: 3, harvest_rule: 0})
+    both = Enum.sort([p1.character.id, p2.character.id])
+
+    # Both greed: both rolls are listed for both members.
+    flush(:a)
+    flush(:b)
+    kill(ctx.world_id, spawn_creature(ctx.world_id, @snowstalker), a)
+    packet(:a, :server_loot_notify)
+    [green] = Enum.filter(drops(ctx.pid), &(&1.drop.source == :gear and &1.state == :rolling))
+    Instance.loot(ctx.zone, a.guid, {:roll, green.id, :greed})
+    Instance.loot(ctx.zone, b.guid, {:roll, green.id, :greed})
+
+    for tag <- [:a, :b] do
+      {{winner, _}, rolls} = decode_winner(packet(tag, :server_loot_winner))
+      assert winner in both
+      assert rolls |> Enum.map(&elem(&1, 0)) |> Enum.sort() == both
+      assert Enum.all?(rolls, fn {_id, value} -> value in 1..100 end)
+    end
+
+    # One passes: only the greed is listed, and it is the winner's.
+    flush(:a)
+    flush(:b)
+    kill(ctx.world_id, spawn_creature(ctx.world_id, @snowstalker), a)
+    packet(:a, :server_loot_notify)
+    [green] = Enum.filter(drops(ctx.pid), &(&1.drop.source == :gear and &1.state == :rolling))
+    Instance.loot(ctx.zone, a.guid, {:roll, green.id, :pass})
+    Instance.loot(ctx.zone, b.guid, {:roll, green.id, :greed})
+
+    for tag <- [:a, :b] do
+      {{winner, value}, rolls} = decode_winner(packet(tag, :server_loot_winner))
+      assert winner == p2.character.id
+      assert rolls == [{p2.character.id, value}]
+    end
   end
 
   test "a new group's defaults: the grey item is free for all, the green is rolled; a rule change applies to the next kill (bez-uooz)",

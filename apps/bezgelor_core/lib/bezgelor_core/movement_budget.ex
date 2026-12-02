@@ -15,8 +15,8 @@ defmodule BezgelorCore.MovementBudget do
     them, but the budget kept filling while they were on the way: a stall of up
     to `burst_s` costs nothing. A unit that stands still and then jumps far
     finds the budget capped.
-  * `credit/2` adds metres a known server-side event allows beyond the cap (a
-    dash).
+  * `credit/3` adds metres a known server-side event allows beyond the cap (a
+    dash), up to one such dash above the cap at most.
 
   Pure: the caller keeps the state and passes the clock.
   """
@@ -73,9 +73,16 @@ defmodule BezgelorCore.MovementBudget do
     end
   end
 
-  @doc "Allow `metres` more than the budget holds (a dash the server knows of)."
-  @spec credit(t(), number()) :: t()
-  def credit(state, metres), do: %{state | budget: state.budget + metres}
+  @doc """
+  Allow `metres` more than the budget holds (a dash the server knows of). The
+  allowance does not stack: the budget goes no higher than the cap plus one such
+  `metres`, so repeated credits add nothing beyond that.
+  """
+  @spec credit(t(), number(), limits()) :: t()
+  def credit(state, metres, limits) do
+    ceiling = max(cap(state.speed, limits) + metres, state.budget)
+    %{state | budget: min(state.budget + metres, ceiling)}
+  end
 
   @doc "The budget's cap for `speed`."
   @spec cap(number(), limits()) :: float()

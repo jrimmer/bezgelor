@@ -1,5 +1,5 @@
 {
- "_comment": "Scenery the client's world shows that neither the captures nor tools/designed_spawns/generate.py have, written by hand (docs/design/designed-values.md, 'Camp Icefury's Dominion ships'). Same entry shape as designed_spawns.json; loaded with it by BezgelorWorld.DesignedSpawns.",
+ "_comment": "Scenery the client's world shows that neither the captures nor tools/designed_spawns/generate.py have, written by hand (docs/design/designed-values.md, 'Camp Icefury's Dominion ships' and 'Camp Icefury fence'). Same entry shape as designed_spawns.json; loaded with it by BezgelorWorld.DesignedSpawns.",
  "spawns": [
   {
    "world_id": 426,
@@ -23,8 +23,34 @@
    "respawn_time_ms": 0,
    "quest_id": 0,
    "role": "scenery",
-   "basis": "Dominion craft of Camp Icefury (quest 3963, objective 5201 'inside one of the Dominion ships'): the capture has the ship controls (27196) but no ship. Owner retests (2026-11-30): the Icestalker Cruiser 20990 (model PRP_Ship_Imperium_Transport_000, 7 MB) was a HUGE model overtaking the level geometry; the next guess, creature 8398 'Imperium Warbot Dropship' (display 22376), did not show at all: its model, Art/Prop/Constructed/Ship/PRP_Ship_DominionDropShip_WhiteGray_000.m3, is NOT in the client's archive (only its textures are), so there is nothing to draw. ONE smaller craft stands 15 m east of the one remaining control panel: creature 50464 'Imperial Fighter - Wilderrun - 1 - Fort Vigilance Flavor' (display 27843, model PRP_attackship_dominion_000.m3, 2.1 MB, a Dominion attack ship), a flavor object with the scenery faction 219 that the captures place in Auroria (world 22), so a client shows it. The second cruiser (20991) is not placed and the second control unit is retired (designed_spawn_moves.json). Which model retail used at the camp is not in the data (the Q3487/Q3963 Icestalker Cruisers were the original): guess",
+   "basis": "Dominion craft of Camp Icefury (quest 3963, objective 5201 'inside one of the Dominion ships'): the capture has the ship controls (27196) but no ship. Client tests on a test server (2026-11-30): the Icestalker Cruiser 20990 (model PRP_Ship_Imperium_Transport_000, 7 MB) was a HUGE model overtaking the level geometry; the next guess, creature 8398 'Imperium Warbot Dropship' (display 22376), did not show at all: its model, Art/Prop/Constructed/Ship/PRP_Ship_DominionDropShip_WhiteGray_000.m3, is NOT in the client's archive (only its textures are), so there is nothing to draw. ONE smaller craft stands 15 m east of the one remaining control panel: creature 50464 'Imperial Fighter - Wilderrun - 1 - Fort Vigilance Flavor' (display 27843, model PRP_attackship_dominion_000.m3, 2.1 MB, a Dominion attack ship), a flavor object with the scenery faction 219 that the captures place in Auroria (world 22), so a client shows it. The second cruiser (20991) is not placed and the second control unit is retired (designed_spawn_moves.json). Which model retail used at the camp is not in the data (the Q3487/Q3963 Icestalker Cruisers were the original): guess",
    "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 12653,
+   "entity_type": 10,
+   "position": [
+    4488.677,
+    -700.975,
+    -5182.163
+   ],
+   "rotation": [
+    1.6581,
+    -0.3078,
+    -0.0264
+   ],
+   "area_id": 602,
+   "display_info": 24059,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "active_prop_id": 866696,
+   "role": "scenery",
+   "basis": "Camp Icefury's Barrier Control Panel is two map props back to back on the fence line, both PRP_ControlPanel_Imperium_Base_Monitor_000: 1121016 (4488.760, -700.975, -5182.195, facing the ships) and 866696 (4488.677, -700.975, -5182.163, facing away from them, the side the camp's players stand on), read from the area file's PROp records (tools/research/npe/prop_bindings.py area_records). The capture has one unit of 12653, bound to 1121016 (spawn 277, ActivePropId 1121016), so the client drew 866696 as a bare prop no player could select (a tester, in a client test: 'the barrier control panel on this side of the fence isn't selectable, just the one on the opposite side'). This second unit of the same creature stands exactly on 866696, bound to it. Its rotation is the prop's quaternion (-0.1042, -0.669, -0.1132, 0.7272) in the convention that turns 1121016's quaternion into the captured unit's rotation (-1.4937, -0.3078, -0.0265): yaw-pitch-roll about Y, X, Z with yaw turned by pi, fitted to within 1e-4. Respawn as the captured unit. Position and rotation derived from the client map; that retail had a unit here too is inferred (the capture saw only one): derived",
+   "provenance": "derived"
   }
  ]
 }

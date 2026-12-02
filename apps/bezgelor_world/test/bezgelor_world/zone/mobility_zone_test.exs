@@ -42,6 +42,9 @@ defmodule BezgelorWorld.Zone.MobilityZoneTest do
             verdict = if ClientOracle.available?(), do: ClientOracle.accepts?(opcode, data), else: :ok
             send(test, {:sent, opcode, data, verdict})
 
+          {:dash_granted} ->
+            send(test, :dash_granted)
+
           _ ->
             :ok
         end
@@ -156,6 +159,30 @@ defmodule BezgelorWorld.Zone.MobilityZoneTest do
     # 4.5% of 200 per second: the meter climbs again.
     collect_until(&stat_is?(&1, @stat_dash, fn v -> v > 0.0 end), 4_000)
     assert vital(zone, 16) > 0.0
+  end
+
+  test "a ClientDash grants no movement allowance by itself (only the zone's start does)" do
+    dash = PacketWriter.new() |> PacketWriter.write_bits(1, 3) |> PacketWriter.to_binary()
+    state = %{session_data: %{world_id: 1, entity_guid: 2, move_check: %{budget: 0.0, at: 0, speed: 10.0}}}
+    assert {:ok, ^state} = BezgelorProtocol.Handler.DashHandler.handle(dash, state)
+  end
+
+  test "a dash is granted to its connection only when its cast starts", %{zone: zone} do
+    enter(zone, connection())
+    collect_until(&stat_is?(&1, @stat_dash, fn v -> v == 200.0 end))
+
+    Instance.mobility(zone, @guid, {:dash, 1})
+    collect_until(&stat_is?(&1, @stat_dash, fn v -> v == 100.0 end))
+    assert_receive :dash_granted, 1_000
+
+    Instance.mobility(zone, @guid, {:dash, 3})
+    collect_until(&stat_is?(&1, @stat_dash, fn v -> v == 0.0 end))
+    assert_receive :dash_granted, 1_000
+
+    # Out of Dash: the cast is refused, and the refused dash grants no movement.
+    Instance.mobility(zone, @guid, {:dash, 2})
+    collect_until(&match?({:server_spell_cast_result, _}, &1))
+    refute_receive :dash_granted, 300
   end
 
   test "out of combat: Sprint mode sprints for free; the sprint key in Run mode too", %{zone: zone} do

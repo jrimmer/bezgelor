@@ -1,0 +1,216 @@
+defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
+  @moduledoc """
+  Objectives whose own data names a unit other than the one players use or kill in the world
+  (player reports 185, 189, 194, 201, 251, 253):
+
+    * "Stitched Together" (6623), 10298: VirtualCollect over TargetGroup 3556, the Murdered Aurin
+      31009/31010, which have no activate spell. At 24 of their 25 spawns stands an Aurin Remains
+      (48395 or 48396, activate spell 1817), whose Creature2 row ties it to the quest's objective 0
+      (`questAnimStateId` 6623, `questAnimObjectiveIndex` 0); the objective's text names 48395.
+    * "Seeing is Believing" (6913), 12693: ActivateEntity over TargetGroup 7597, the Disabled
+      Augmentation Engine 32955 (no activate spell, an empty prompt). Beside it stands the
+      Augmentation Engine Main Control 51747 (spell 1817, "Enabling Power"), tied to the quest
+      (`questAnimStateId` 6913, every objective) and offered while objective 1 or 2 is active
+      (`prerequisiteIdAnimState` 23786, type 43).
+    * "Vigilance" (6604), 11553: "Break up the fighting", TargetGroup 7574 = Cadet Catian 31007;
+      players turn to Defender Velio 31830, the other brawler (the same Creature2 template, 2.7 m away,
+      and the TalkTo of the step after it). Designed.
+    * "Out For Lunch" (6887), 12584: "Rescue ... from Webwood Cocoons", ActivateEntity with `data` the
+      cocoon 32512, which nothing can use: a kill of it counts.
+
+  Negatives check that nothing else starts counting.
+  """
+  use ExUnit.Case, async: true
+
+  alias BezgelorWorld.Faction
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations}
+  alias BezgelorWorld.Zone.PlayerQuests
+
+  @accepted 1
+
+  defp objective(quest_id, objective_id) do
+    {:ok, info} = Info.get(quest_id)
+    index = Enum.find_index(info.objectives, &(&1.id == objective_id))
+    {Enum.at(info.objectives, index), index}
+  end
+
+  defp matches?(objective, kind, creature_id),
+    do:
+      ObjectiveRules.matches?(
+        objective,
+        {kind, creature_id},
+        Relations.target_groups(creature_id)
+      )
+
+  defp info(quest_id, progress),
+    do: %{
+      character: %{id: nil, level: 20},
+      quests: QuestLog.new([%{id: quest_id, state: @accepted, objectives: progress}]),
+      guid: 1
+    }
+
+  defp progress(info, quest_id) do
+    %{objectives: objectives} = Enum.find(QuestLog.active(info.quests), &(&1.id == quest_id))
+    objectives
+  end
+
+  describe "Stitched Together (6623), objective 10298" do
+    test "the data is as described" do
+      {o, 0} = objective(6623, 10_298)
+      assert {o.type, o.data, o.target_group, o.count} == {32, 152, 3556, 4}
+    end
+
+    test "using an Aurin Remains (48395 or 48396) counts; killing one does not" do
+      {o, _} = objective(6623, 10_298)
+      assert matches?(o, :activate, 48_395)
+      assert matches?(o, :activate, 48_396)
+      refute matches?(o, :kill, 48_395)
+      # The objective's own units still count.
+      assert matches?(o, :activate, 31_009)
+    end
+
+    test "the Recombinator of the quest's last step (31604, objective index 2) does not count" do
+      {o, _} = objective(6623, 10_298)
+      refute matches?(o, :activate, 31_604)
+    end
+
+    test "four Aurin Remains complete the objective in the quest log" do
+      info =
+        Enum.reduce([48_395, 48_396, 48_395, 48_396], info(6623, [0, 0, 0]), fn id, info ->
+          {info, _out} = PlayerQuests.activated(info, id)
+          info
+        end)
+
+      assert [4, 0, 0] = progress(info, 6623)
+    end
+  end
+
+  describe "Seeing is Believing (6913), objective 12693" do
+    test "the data is as described" do
+      {o, 1} = objective(6913, 12_693)
+      assert {o.type, o.data, o.target_group} == {5, 0, 7597}
+    end
+
+    test "using the Main Control (51747) counts for 12693 and for no other step of the quest" do
+      {o, _} = objective(6913, 12_693)
+      assert matches?(o, :activate, 51_747)
+      refute matches?(o, :kill, 51_747)
+
+      {collect, _} = objective(6913, 12_692)
+      refute matches?(collect, :activate, 51_747)
+      {kill, _} = objective(6913, 12_694)
+      refute matches?(kill, :activate, 51_747)
+    end
+
+    test "using the Main Control completes the step after the components are collected" do
+      {info, _out} = PlayerQuests.activated(info(6913, [6, 0, 0]), 51_747)
+      assert [6, 1, 0] = progress(info, 6913)
+    end
+  end
+
+  describe "Vigilance (6604), objective 11553" do
+    test "the data is as described" do
+      {o, 4} = objective(6604, 11_553)
+      assert {o.type, o.data, o.target_group} == {5, 0, 7574}
+    end
+
+    test "talking to Defender Velio (31830) breaks up the fight; attacking him does not, and he stays at peace" do
+      {o, _} = objective(6604, 11_553)
+      assert matches?(o, :interact, 31_830)
+      assert matches?(o, :activate, 31_830)
+      refute matches?(o, :kill, 31_830)
+      refute Faction.kill_target?(31_830)
+      # Cadet Catian still counts as before.
+      assert matches?(o, :interact, 31_007)
+    end
+
+    test "Velio counts for no other objective of the quest but his own TalkTo" do
+      {:ok, info} = Info.get(6604)
+
+      counted =
+        for o <- info.objectives, matches?(o, :interact, 31_830), do: o.id
+
+      assert Enum.sort(counted) == [10_515, 11_553]
+    end
+
+    test "talking to Velio completes the step in the quest log, then the next talk asks him" do
+      info = info(6604, [1, 1, 1, 1, 0, 0])
+      {info, _out} = PlayerQuests.interacted(info, 31_830)
+      assert [1, 1, 1, 1, 1, 0] = progress(info, 6604)
+      {info, _out} = PlayerQuests.interacted(info, 31_830)
+      assert [1, 1, 1, 1, 1, 1] = progress(info, 6604)
+    end
+  end
+
+  describe "Out For Lunch (6887), objective 12584" do
+    test "the data is as described" do
+      {o, 0} = objective(6887, 12_584)
+      assert {o.type, o.data, o.target_group, o.count} == {5, 32_512, 4306, 6}
+    end
+
+    test "killing a Webwood Cocoon (32512) counts, and the cocoon can be fought" do
+      {o, _} = objective(6887, 12_584)
+      assert matches?(o, :kill, 32_512)
+      assert Faction.kill_target?(32_512)
+      # The captive inside (32771) is not a target.
+      refute matches?(o, :kill, 32_771)
+      refute matches?(o, :activate, 32_771)
+    end
+
+    test "six cocoons complete the objective in the quest log" do
+      info =
+        Enum.reduce(1..6, info(6887, [0]), fn _, info ->
+          {info, _out} = PlayerQuests.creature_killed(info, 32_512)
+          info
+        end)
+
+      assert [6] = progress(info, 6887)
+    end
+  end
+
+  describe "nothing else starts counting" do
+    test "the client-tied stand-ins reach 23 objectives through 27 units, all ActivateEntity or VirtualCollect" do
+      stand_ins = ObjectiveRules.anim_stand_ins()
+
+      pairs =
+        for {creature, objectives} <- stand_ins,
+            objective <- objectives,
+            do: {creature, objective}
+
+      assert length(pairs) == 27
+      assert pairs |> Enum.map(&elem(&1, 1)) |> Enum.uniq() |> length() == 23
+
+      for {creature, objective_id} <- pairs do
+        {:ok, row} = BezgelorData.Store.get_quest_objective(objective_id)
+        assert row.type in [5, 32], "#{creature} => #{objective_id}"
+      end
+    end
+
+    test "killing a stand-in or a designed unit does not make anything else a kill target" do
+      assert ObjectiveRules.designed_kill_units() == MapSet.new([32_512])
+      refute Faction.kill_target?(51_747)
+      refute Faction.kill_target?(48_396)
+    end
+
+    test "a quest's flavour units do not stand in when the objective's own unit can be used" do
+      # "Inspect Toric's schedule" (10306): the Schedule 30612 has its own activate spell; the books
+      # of the command post (31123, 32124) are tied to the same step but are not the schedule.
+      {o, _} = objective(6604, 10_306)
+      assert matches?(o, :activate, 30_612)
+      refute matches?(o, :activate, 31_123)
+      refute matches?(o, :activate, 32_124)
+    end
+
+    test "an ActivateEntity that names a quest giver as data does not make him a kill target" do
+      # "Confront Toric Antevian" (10314): data 30238, the quest giver.
+      {o, _} = objective(6605, 10_314)
+      refute matches?(o, :kill, 30_238)
+      refute Faction.kill_target?(30_238)
+    end
+
+    test "a TalkTo target of another quest does not count for 11553" do
+      {o, _} = objective(6604, 11_553)
+      refute matches?(o, :interact, 30_240)
+    end
+  end
+end

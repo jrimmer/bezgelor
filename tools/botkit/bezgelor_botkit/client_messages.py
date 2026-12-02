@@ -242,5 +242,5 @@ def chat(text: str, channel: int = ChatChannel.SAY, chat_id: int = 0, message_id
 
 
 def resurrect_accept(unit_id: int, rez_type: int = 1) -> Message:
-    """ClientResurrectAccept: unit u32, resurrection type u32 (1 wake here)."""
-    return op.ClientResurrectAccept, BitWriter().u32(unit_id).u32(rez_type).to_bytes()
+    """ClientResurrectAccept: unit u32, resurrection type 7 bits (1 wake here), data u32 (0)."""
+    return op.ClientResurrectAccept, BitWriter().u32(unit_id).bits(rez_type, 7).u32(0).to_bytes()

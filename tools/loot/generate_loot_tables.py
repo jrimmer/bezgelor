@@ -60,7 +60,7 @@ DATA = ROOT / 'apps' / 'bezgelor_data' / 'priv' / 'data'
 TEXTS = DATA / 'texts.json'
 DROPS_FACTS = DATA / 'ground_truth' / 'jabbithole_drops.json'
 
-GENERATOR_VERSION = 2
+GENERATOR_VERSION = 3
 
 # --- client constants ------------------------------------------------------
 
@@ -76,6 +76,14 @@ CATEGORY_SETTLER_RESOURCE = 111
 # Item2.bindFlags 16: bind on equip (the world-drop pool); 8 is bind on pickup
 # (quest rewards and starting gear).
 BIND_ON_EQUIP = 16
+# Item2.flags 0x4000: a retired item. The client's Item:IsDeprecated() returns this bit
+# (WildStar64.exe 1.7.8.16042, 0x14041ca70: flags >> 14 & 1) and NexusForever names it
+# ItemFlags.Depreciated. 804 of the 834 items named "[DEP]..." carry it, and so do the
+# first runecrafting system's signs (Sign of Air 29604, Sign of Logic 29600, ...), which
+# the later signs (78089-78095, the only ones with a loot pinata) replaced. Of the
+# survivalist materials the old tables held, every flagged one is a material of no
+# crafting schematic and every unflagged one of at least two. No table drops one.
+ITEM_FLAG_DEPRECATED = 0x4000
 
 # Junk body-part types (Item2Type) -> body type of the creature named in it.
 JUNK_TYPE_BODY = {
@@ -168,6 +176,11 @@ def load(db, table):
     return TblExtractor(str(Path(db) / f'{table}.tbl')).extract()
 
 
+def deprecated(item):
+    """A retired item (Item2.flags 0x4000): never put in a drop pool."""
+    return bool(item['flags'] & ITEM_FLAG_DEPRECATED)
+
+
 def checksum(path):
     h = hashlib.sha256()
     with open(path, 'rb') as f:
@@ -184,7 +197,7 @@ def build_families(db, texts, items):
 
     junk = []
     for i in items:
-        if i['item2CategoryId'] != CATEGORY_JUNK:
+        if i['item2CategoryId'] != CATEGORY_JUNK or deprecated(i):
             continue
         t = i['item2TypeId']
         if t in JUNK_TYPE_BODY or (t == JUNK_TYPE_GENERIC and i['itemQualityId'] <= 2) or t == JUNK_TYPE_TREASURE:
@@ -297,7 +310,7 @@ def build_materials(texts, items, families):
                 r'\b(' + '|'.join(re.escape(x).replace(r'\ ', r'\s*') for x in variants) + r')s?\b', re.I)
     for i in items:
         name = clean_name(T(i['localizedTextIdName']))
-        if not name or name.startswith('[') or 'deprecat' in name.lower():
+        if not name or name.startswith('[') or 'deprecat' in name.lower() or deprecated(i):
             continue
         entry = {'id': i['ID'], 'q': i['itemQualityId'], 'pl': i['powerLevel'], '_name': name}
         if i['item2CategoryId'] == CATEGORY_SURVIVALIST:
@@ -323,7 +336,9 @@ def build_materials(texts, items, families):
         'tiers': dict(sorted(tiers.items())),
         'family_meat': {k: sorted(v, key=lambda e: (e['pl'], e['id'])) for k, v in sorted(family_meat.items())},
         'signs': signs,
-        'body_materials': BODY_MATERIALS,
+        # A kind with no tier left (pelt and bone are all retired) is not offered: the
+        # material roll then picks among the kinds that drop something.
+        'body_materials': {body: [k for k in kinds if tiers.get(k)] for body, kinds in BODY_MATERIALS.items()},
     }
 
 
@@ -340,6 +355,8 @@ def build_gear(db, texts, items):
         if i['itemSourceId'] != ITEM_SOURCE_WORLD_DROP or i['item2FamilyId'] not in (FAMILY_ARMOR, FAMILY_WEAPON):
             continue
         if not 3 <= i['itemQualityId'] <= 6 or i['bindFlags'] != BIND_ON_EQUIP or i['ID'] in quest_items:
+            continue
+        if deprecated(i):
             continue
         name = clean_name(T(i['localizedTextIdName']))
         if not name or name.startswith('['):

@@ -24,7 +24,11 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   require Logger
 
   alias BezgelorProtocol.PacketWriter
-  alias BezgelorProtocol.Packets.World.{ServerEntityCCTetherUnit, ServerEntityStatUpdateInteger}
+  alias BezgelorProtocol.Packets.World.{
+    ServerEntityCCTetherUnit,
+    ServerEntityStatUpdateInteger,
+    ServerUnitStealth
+  }
   alias BezgelorWorld.Spell.{AuraPackets, Auras, InterruptArmor, Prerequisite}
 
   @stat_interrupt_armor 21
@@ -152,7 +156,27 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
         _ -> []
       end
 
-    {info, packets ++ armor, changes}
+    # The client sets a unit's stealth state only from this message (or the create flag): without it
+    # the stealth aura is just a buff, and its own Stealth prerequisite (Analyze Weakness) fails.
+    stealth =
+      case changes do
+        %{stealth: change} -> [stealth_packet(guid, change == :entered)]
+        _ -> []
+      end
+
+    {info, packets ++ stealth ++ armor, changes}
+  end
+
+  @doc "ServerUnitStealth (0x08F5) for a unit, to everyone who sees it."
+  @spec stealth_packet(non_neg_integer(), boolean()) :: {:to_all, atom(), binary()}
+  def stealth_packet(guid, stealthed?) do
+    {:ok, writer} =
+      ServerUnitStealth.write(
+        %ServerUnitStealth{unit_id: guid, stealthed: stealthed?},
+        PacketWriter.new()
+      )
+
+    {:to_all, :server_unit_stealth, PacketWriter.to_binary(writer)}
   end
 
   @doc "What `events` changed (see the module doc)."

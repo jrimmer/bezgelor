@@ -15,6 +15,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     * **Target**: the top of the threat list (NexusForever `CombatAI`). A new
       target is announced with ServerEntityTargetUnit to the viewers and
       ServerEntityAggroSwitch to the targeted player (`CreatureEntity.SetTarget`).
+    * **Threat list**: its top five go to the players who target the creature
+      (ServerEntityThreatListUpdate), after a combat tick that changed them, and
+      empty once it evades or dies.
     * **Aggro**: an idle creature whose faction is hostile to a live player
       within #{15.0} units (plus both hit radii) attacks it. Neutral creatures
       only fight back, unless a script makes them `aggressive` (`aggro_target/3`).
@@ -60,6 +63,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     ServerEntityStandState,
     ServerEntityStatUpdateInteger,
     ServerEntityTargetUnit,
+    ServerEntityThreatListUpdate,
     ServerUnitEnteredCombat
   }
 
@@ -292,27 +296,66 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     {c, casts} =
       if under?(cc_states(c, now), @cc_incapacitate), do: held_tick(c, players, now), else: fight(c, players, now)
 
-    {sync_threat_list(c), casts}
+    {sync_threat_list(c, players), casts}
   end
 
-  def tick(%{ai: %{state: :evade}} = c, _players, now), do: {c |> evade(now) |> sync_threat_list(), []}
+  def tick(%{ai: %{state: :evade}} = c, players, now), do: {c |> evade(now) |> sync_threat_list(players), []}
   def tick(c, _players, _now), do: {c, []}
 
-  # The top five of its threat list, shown to whoever sees it (the client's threat
-  # meter), sent when it changed since the last tick; an empty list once it is out
-  # of the fight.
-  defp sync_threat_list(c) do
-    top =
-      c.ai.threat_table
-      |> Enum.sort_by(fn {_guid, threat} -> -threat end)
-      |> Enum.take(5)
+  # -- the threat list ----------------------------------------------------------------
 
-    if top == Map.get(c, :threat_sent, []) do
+  # ServerEntityThreatListUpdate goes only to the players whose target is the creature: the
+  # client keeps the list for the player's current target and drops it for any other unit
+  # (docs/design/designed-values.md, Combat: creatures).
+
+  @doc """
+  A player with `connection` selected creature `c`: send it the creature's current threat list,
+  if there is one (a creature that is fighting).
+  """
+  @spec show_threat_list(map(), pid()) :: :ok
+  def show_threat_list(%{ai: %{state: :combat}} = c, connection) do
+    case top_threat(c) do
+      [] -> :ok
+      top -> send_to(connection, threat_list(guid(c), top))
+    end
+  end
+
+  def show_threat_list(_c, _connection), do: :ok
+
+  @doc """
+  Creature `unit_id` left its fight without another tick (it died): send an empty threat list to
+  the players of `players` who target it.
+  """
+  @spec clear_threat_list(non_neg_integer(), players()) :: :ok
+  def clear_threat_list(unit_id, players), do: send_to_targeting(players, threat_list(unit_id, []))
+
+  # After a combat or evade tick: the list again when it, or the unit the creature targets (the
+  # client puts that unit first), differs from the last one; empty once it is out of the fight.
+  defp sync_threat_list(c, players) do
+    top = top_threat(c)
+    sent = {c.ai.target_guid, top}
+
+    if Map.get(c, :threat_sent) == sent do
       c
     else
-      send_to_viewers(c, %BezgelorProtocol.Packets.World.ServerEntityThreatListUpdate{unit_id: guid(c), entries: top})
-      Map.put(c, :threat_sent, top)
+      send_to_targeting(players, threat_list(guid(c), top))
+      Map.put(c, :threat_sent, sent)
     end
+  end
+
+  defp top_threat(c) do
+    c.ai.threat_table
+    |> Enum.sort_by(fn {guid, threat} -> {-threat, guid} end)
+    |> Enum.take(ServerEntityThreatListUpdate.places())
+  end
+
+  defp threat_list(unit_id, entries), do: %ServerEntityThreatListUpdate{unit_id: unit_id, entries: entries}
+
+  defp send_to_targeting(players, %{unit_id: unit} = packet) do
+    Enum.each(players, fn
+      {_player, %{target: ^unit, connection: connection}} -> send_to(connection, packet)
+      _ -> :ok
+    end)
   end
 
   # Threat timeout (designed, docs/design/designed-values.md, Combat: creatures). Retail creatures

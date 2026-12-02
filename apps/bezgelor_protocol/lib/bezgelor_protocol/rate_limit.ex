@@ -63,6 +63,8 @@ defmodule BezgelorProtocol.RateLimit do
   @spec family(atom()) :: :movement | :cast | :chat | :interaction | :other
   def family(opcode) when opcode in @movement, do: :movement
   def family(opcode) when opcode in @interaction, do: :interaction
+  # /roll writes into other players' chat.
+  def family(:client_random_roll_request), do: :chat
 
   def family(opcode) do
     name = Atom.to_string(opcode)

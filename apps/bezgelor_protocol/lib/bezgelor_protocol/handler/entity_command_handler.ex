@@ -85,6 +85,10 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
           )
         end
 
+        # On a lift the client's positions are relative to it: the server works with the
+        # zone's (the others are sent what the client sent).
+        {state, packet} = on_platform(packet, state)
+
         # The server checks how far the player could have moved (MovementCheck): in
         # :reject mode a position that fails is neither relayed nor applied, and the
         # client is put back.
@@ -106,6 +110,62 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
       {:error, reason} ->
         Logger.warning("[EntityCommand] Failed to parse: #{inspect(reason)}")
         {:ok, state}
+    end
+  end
+
+  # A player standing on a platform unit sends SetPlatform(unit) and then positions relative to
+  # it (docs/research/2026-10-10-taxis.md). The platforms the zone moves are its lifts
+  # (`BezgelorWorld.Zone.Lifts`): for one, the position is turned into the zone's before the
+  # server checks and keeps it (`session_data.platform`: `{unit, :lift | :other}` or nil, what the
+  # client last said). Any other platform (a mount, a vehicle) is left as it was.
+  defp on_platform(packet, state) do
+    state = note_platform(ClientEntityCommand.platform(packet), packet, state)
+
+    case state.session_data[:platform] do
+      {unit, :lift} -> {state, relative_to_world(packet, unit, state)}
+      _ -> {state, packet}
+    end
+  end
+
+  defp note_platform(nil, _packet, state), do: state
+
+  defp note_platform(unit, _packet, state) do
+    zone = zone_of(state)
+
+    kind =
+      cond do
+        unit == 0 -> nil
+        zone == nil -> {unit, :other}
+        match?({:ok, _}, ZoneInstance.platform_to_world(zone, unit, {0.0, 0.0, 0.0})) -> {unit, :lift}
+        true -> {unit, :other}
+      end
+
+    guid = state.session_data[:entity_guid]
+    if zone != nil and guid != nil, do: ZoneInstance.player_platform(zone, guid, unit)
+
+    put_in(state, [Access.key(:session_data), :platform], kind)
+  end
+
+  # A relative position is a few metres at most; a larger one is the world's (a teleport the client
+  # did not reset its platform for), and ends the ride as far as the server is concerned.
+  defp relative_to_world(packet, unit, state) do
+    with {x, y, z} = relative when abs(x) < 30 and abs(y) < 30 and abs(z) < 30 <-
+           ClientEntityCommand.position(packet),
+         zone when zone != nil <- zone_of(state),
+         {:ok, world} <- ZoneInstance.platform_to_world(zone, unit, relative) do
+      %{packet | commands: Enum.map(packet.commands, &world_command(&1, world))}
+    else
+      _ -> packet
+    end
+  end
+
+  defp world_command({:set_position, _}, world), do: {:set_position, world}
+  defp world_command(command, _world), do: command
+
+  defp zone_of(state) do
+    case state.session_data[:world_id] do
+      nil -> nil
+      world_id -> {world_id, state.session_data[:instance_id] || 1}
     end
   end
 

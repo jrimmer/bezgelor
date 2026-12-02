@@ -160,4 +160,173 @@ defmodule BezgelorWorld.Spell.DefaultAttackCastTest do
       {_c, _a, true} = press(c, %{spell4_id: @sword_strike}, 1000)
     end
   end
+
+  # The Esper's and the Engineer's default attacks (Psyblade Strike 960, Heavy Shot 40510)
+  # have no global cooldown of their own (Spell4 globalCooldownId 0, GlobalCooldownEnum 2):
+  # each attack casts the class's builder on the action set (a Proxy row gated by a "this
+  # ability is on the Limited Action Set" prerequisite) or, with none there, a fallback hit
+  # at the target. Every other class's default attack has a global cooldown id (Sword
+  # Strike 1000 ms). Reports 247 and 258: clicking fast fired one builder per click. The
+  # attack now holds its own channel for as long as a press of the builder's key would
+  # take to come round again: the longer of the builder's global cooldown and cast bar.
+  describe "pacing of a default attack without a global cooldown (Esper, Engineer)" do
+    @psyblade_strike 960
+    @heavy_shot 40510
+    # Esper builders: Telekinetic Strike (Spell4Base 19102: tier 1 = 32893, 1250 ms cast,
+    # 1000 ms global cooldown) and Psychic Frenzy (21613: 36009, 500 ms cast, 750 ms
+    # global cooldown, a three-tap threshold spell).
+    @telekinetic_base 19102
+    @telekinetic 32893
+    @frenzy_base 21613
+    @frenzy 36009
+    # Engineer builders: Pulse Blast (26468: 42276, 1250 ms multiphase cast, 1250 ms global
+    # cooldown) and Flak Cannon (25623: 41426, instant, 1250 ms global cooldown).
+    @pulse_blast_base 26468
+    @pulse_blast 42276
+    @flak_base 25623
+    @flak 41426
+
+    defp class_player(action_set) do
+      %{player(action_set) | abilities: action_set}
+    end
+
+    # A default attack pressed at `now`: whether the attack started, the builder it cast
+    # (its Spell4 id, or nil), and the caster after the attack executed. The zone runs
+    # the attack's execution (`{:schedule, 0, id}`) as soon as its timer fires.
+    defp attack(caster, spell4_id, unit, now) do
+      {caster, actions} = Caster.cast(caster, %{spell4_id: spell4_id}, unit, now)
+
+      case for({:schedule, _delay, id} <- actions, do: id) do
+        [id] ->
+          {caster, _go} = Caster.execute(caster, id, unit, now, %{})
+          {caster, true, builder(caster)}
+
+        [] ->
+          {caster, false, nil}
+      end
+    end
+
+    # The newest pending builder cast's Spell4 id (cast ids increase).
+    defp builder(caster) do
+      case Enum.max_by(caster.pending, fn {id, _cast} -> id end, fn -> nil end) do
+        {_id, cast} -> cast.spell4.id
+        nil -> nil
+      end
+    end
+
+    # The queued press, replayed when the channel's hold ends (`{:schedule_queued, ...}`).
+    defp replay(caster, unit, now) do
+      {caster, actions} = Caster.cast_queued(caster, 2, unit, now)
+
+      case for({:schedule, _delay, id} <- actions, do: id) do
+        [id] ->
+          {caster, _go} = Caster.execute(caster, id, unit, now, %{})
+          {caster, true, builder(caster)}
+
+        [] ->
+          {caster, false, nil}
+      end
+    end
+
+    test "Engineer: two attacks 100 ms apart give one Pulse Blast; the second follows at 1250 ms" do
+      unit = class_player([@pulse_blast_base])
+
+      {c, true, @pulse_blast} = attack(Caster.new(), @heavy_shot, unit, 0)
+      assert Caster.global_cooldown_until(c, 2) == 1250
+
+      # The click 100 ms later starts nothing: it waits for the hold to end.
+      {c, actions} = Caster.cast(c, %{spell4_id: @heavy_shot}, unit, 100)
+      assert actions == [{:schedule_queued, 1150, 2}]
+      assert map_size(c.pending) == 1
+
+      # At the end of the hold the waiting click attacks.
+      {c, true, @pulse_blast} = replay(c, unit, 1250)
+      assert Caster.global_cooldown_until(c, 2) == 2500
+    end
+
+    test "Engineer: an attack after the interval casts at once" do
+      unit = class_player([@pulse_blast_base])
+      {c, true, @pulse_blast} = attack(Caster.new(), @heavy_shot, unit, 0)
+      {_c, true, @pulse_blast} = attack(c, @heavy_shot, unit, 1250)
+    end
+
+    test "Engineer: Flak Cannon (instant) is held for its 1250 ms global cooldown" do
+      unit = class_player([@flak_base])
+      {c, true, @flak} = attack(Caster.new(), @heavy_shot, unit, 0)
+      assert Caster.global_cooldown_until(c, 2) == 1250
+      {_c, false, nil} = attack(c, @heavy_shot, unit, 400)
+    end
+
+    test "Esper: two attacks 100 ms apart give one Telekinetic Strike; the next at 1250 ms" do
+      unit = class_player([@telekinetic_base])
+
+      {c, true, @telekinetic} = attack(Caster.new(), @psyblade_strike, unit, 0)
+      assert Caster.global_cooldown_until(c, 2) == 1250
+
+      {c, false, nil} = attack(c, @psyblade_strike, unit, 100)
+      assert map_size(c.pending) == 1
+
+      {_c, true, @telekinetic} = replay(c, unit, 1250)
+    end
+
+    test "Esper: a fast second click doesn't step Psychic Frenzy's combo early" do
+      unit = class_player([@frenzy_base])
+
+      {c, true, @frenzy} = attack(Caster.new(), @psyblade_strike, unit, 0)
+      # The longer of its 750 ms global cooldown and 500 ms cast bar.
+      assert Caster.global_cooldown_until(c, 2) == 750
+
+      # No second tap at 100 ms: the threshold window stays at its first step.
+      {c, false, nil} = attack(c, @psyblade_strike, unit, 100)
+      assert map_size(c.pending) == 1
+      assert c.thresholds[@frenzy].index == 0
+    end
+
+    # A crafted burst (two attack packets handled before the first attack's execution
+    # timer fires) gets one attack too.
+    test "a second attack before the first one executed waits for it" do
+      unit = class_player([@pulse_blast_base])
+
+      {c, [_start, {:schedule, 0, id}]} =
+        Caster.cast(Caster.new(), %{spell4_id: @heavy_shot}, unit, 0)
+
+      {c, actions} = Caster.cast(c, %{spell4_id: @heavy_shot}, unit, 0)
+      refute Enum.any?(actions, &match?({:schedule, _, _}, &1))
+
+      {c, _go} = Caster.execute(c, id, unit, 0, %{})
+      assert builder(c) == @pulse_blast
+      assert Caster.global_cooldown_until(c, 2) == 1250
+    end
+
+    # The client resends a held attack on its own timer, and network jitter can bring a
+    # resend in a little early: it waits the few milliseconds left, it is never dropped.
+    test "a player attacking at the pace, with jitter, is never refused" do
+      unit = class_player([@pulse_blast_base])
+      {c, true, @pulse_blast} = attack(Caster.new(), @heavy_shot, unit, 0)
+
+      # 40 ms early: queued for the end of the hold, then attacks.
+      {c, actions} = Caster.cast(c, %{spell4_id: @heavy_shot}, unit, 1210)
+      assert actions == [{:schedule_queued, 40, 2}]
+      {c, true, @pulse_blast} = replay(c, unit, 1250)
+
+      # 60 ms late: attacks at once.
+      {_c, true, @pulse_blast} = attack(c, @heavy_shot, unit, 2560)
+    end
+
+    test "the other classes' default attacks keep their own global cooldown" do
+      unit = class_player([@relentless_base])
+      {c, true, @relentless} = attack(Caster.new(), @sword_strike, unit, 0)
+      # Sword Strike's own 1000 ms, not Relentless Strikes' 750 ms global cooldown.
+      assert Caster.global_cooldown_until(c, 2) == 1000
+      assert Caster.global_cooldown_until(c, 0) == nil
+      # (The second swing casts Relentless Strikes' second stage.)
+      {_c, true, 32079} = attack(c, @sword_strike, unit, 1000)
+    end
+
+    test "the builder's hold doesn't touch the abilities' global cooldown" do
+      unit = class_player([@telekinetic_base, @frenzy_base])
+      {c, true, @telekinetic} = attack(Caster.new(), @psyblade_strike, unit, 0)
+      assert Caster.global_cooldown_until(c, 0) == nil
+    end
+  end
 end

@@ -18,6 +18,7 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
   alias BezgelorDb.Schema.InventoryItem
   alias BezgelorDb.{Accounts, CharacterServices, Characters, Realms, Repo}
   alias BezgelorProtocol.{PacketWriter, TcpListener}
+  alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.TestClient
 
   @moduletag :database
@@ -83,7 +84,7 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
         race: 1,
         class: 1,
         level: 3,
-        faction_id: 167,
+        faction_id: Keyword.get(opts, :faction_id, 167),
         world_id: world,
         world_zone_id: zone,
         location_x: x,
@@ -581,6 +582,116 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
                     4.0
 
     assert c.recall_ready_at != nil
+    TestClient.close(client)
+  end
+
+  # -- quest credit for binding (player reports 156, 255) --------------------------------------
+
+  # Bloodfire Village (Deradune, world 22): its Transmat Terminal (Creature2 10817, bind point 8,
+  # Dominion). Quest 9875's last objective, 18910 (ActivateEntity, data 0, TargetGroup 8393 =
+  # creature 10817, sequential), is binding there. The four objectives before it are done.
+  @bloodfire_terminal {-5598.124, -983.4636, -782.9216}
+  @bloodfire_far {-5568.0, -983.4, -782.9}
+  @bind_quest 9875
+  @bind_objective_index 4
+
+  # Quest 9875 accepted, in the tests' quest store (BezgelorWorld.Quest.MemoryStore).
+  defp with_bind_quest(p) do
+    MemoryStore.reset(p.character.id)
+    on_exit(fn -> MemoryStore.reset(p.character.id) end)
+
+    :ok =
+      MemoryStore.save_quest(p.character.id, %{
+        id: @bind_quest,
+        state: 1,
+        flags: 2,
+        objectives: [1, 1, 1, 1, 0],
+        reset: nil
+      })
+
+    p
+  end
+
+  defp bind_progress(p) do
+    guid = BezgelorCore.EntityId.player(p.character.id)
+    {:ok, snap} = BezgelorWorld.Zone.Instance.command_snapshot({22, 1}, guid, nil)
+
+    assert %{state: state} = snap.unit.quests.quests[@bind_quest],
+           "quest #{@bind_quest} not in the log"
+
+    # Accepted (1), or Achieved (2) once its last objective is done.
+    assert state in [1, 2]
+
+    BezgelorWorld.Quest.QuestLog.objective_progress(
+      snap.unit.quests,
+      @bind_quest,
+      @bind_objective_index
+    )
+  end
+
+  @tag timeout: 600_000
+  test "binding to a terminal credits the quest objective that asks for it", ctx do
+    p = player(@bloodfire_terminal, area: {22, 1215}, faction_id: 166) |> with_bind_quest()
+    client = enter(ctx.port, p)
+    terminal = unit(22, @bloodfire_terminal, 10_817)
+    assert bind_progress(p) == 0
+
+    client =
+      TestClient.send_packet(
+        client,
+        :client_cast_bind_point_spell,
+        <<5::little-32, terminal::little-32>>
+      )
+
+    {client, bind} = TestClient.expect(client, :server_bind_point)
+    assert <<8::little-16>> = bind
+    {client, _} = TestClient.expect(client, :server_quest_objective_update, 5_000)
+    assert bind_progress(p) == 1
+    # It was the last objective: the quest is ready to hand in.
+    {client, _} = TestClient.expect(client, :server_quest_state_change, 5_000)
+    TestClient.close(client)
+  end
+
+  @tag timeout: 600_000
+  test "a refused bind (too far from the terminal) credits nothing", ctx do
+    p = player(@bloodfire_far, area: {22, 1215}, faction_id: 166) |> with_bind_quest()
+    client = enter(ctx.port, p)
+    terminal = unit(22, @bloodfire_terminal, 10_817)
+
+    client =
+      TestClient.send_packet(
+        client,
+        :client_cast_bind_point_spell,
+        <<6::little-32, terminal::little-32>>
+      )
+
+    {client, _} = TestClient.expect(client, :server_chat)
+    {client, packets} = TestClient.collect(client, 1_500)
+
+    refute Enum.any?(packets, fn {op, _} ->
+             op in [:server_bind_point, :server_quest_objective_update]
+           end)
+
+    assert CharacterServices.get(p.character.id).bind_point_id in [nil, 0]
+    assert bind_progress(p) == 0
+    TestClient.close(client)
+  end
+
+  # -- the Stuck window's third choice (player reports 142, 233) --------------------------------
+
+  @tag timeout: 600_000
+  test "the Stuck window's RecallDeath starts the /c stuck wait, told in System chat", ctx do
+    p = player(@far)
+    client = enter(ctx.port, p)
+
+    # ClientStuck action 3: the "free suicide" unstuck the window offers.
+    client = stuck(client, 3, 13)
+    {client, _} = TestClient.expect(client, :server_chat)
+    {client, packets} = TestClient.collect(client, 1_000)
+    refute Enum.any?(packets, fn {op, _} -> op == :server_spell_cast_result end)
+
+    guid = BezgelorCore.EntityId.player(p.character.id)
+    assert BezgelorWorld.Zone.Instance.stuck_cancel({51, 1}, guid) == :cancelled
     TestClient.close(client)
   end
 

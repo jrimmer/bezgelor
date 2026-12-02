@@ -84,6 +84,7 @@ defmodule BezgelorWorld.Quest.Relations do
     :persistent_term.erase({__MODULE__, :target_groups})
     :persistent_term.erase({__MODULE__, :faction_groups})
     :persistent_term.erase({__MODULE__, :faction_group_creatures})
+    BezgelorData.UnitNameGroups.reset()
     :ok
   end
 

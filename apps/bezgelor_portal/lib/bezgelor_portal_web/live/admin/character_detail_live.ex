@@ -6,7 +6,8 @@ defmodule BezgelorPortalWeb.Admin.CharacterDetailLive do
   - Character info display
   - Inventory/currencies view
   - Level modification
-  - Teleport
+  - Teleport (an online character is moved in the game; an offline one has its
+    saved place changed)
   - Rename
   - Delete/Restore
   - Item grant (offline characters, into their bags)
@@ -748,7 +749,8 @@ defmodule BezgelorPortalWeb.Admin.CharacterDetailLive do
           </div>
         </div>
         <p class="text-sm text-base-content/70">
-          Leave fields empty to keep current values. Only works if character is offline.
+          Leave fields empty to keep current values. An online character is moved at once (give X,
+          Y and Z to move it to another world); an offline one appears there at the next login.
         </p>
         <div class="modal-action">
           <button type="button" class="btn" phx-click="hide_teleport_modal">Cancel</button>
@@ -960,17 +962,22 @@ defmodule BezgelorPortalWeb.Admin.CharacterDetailLive do
     if map_size(attrs) == 0 do
       {:noreply, put_flash(socket, :error, "No changes specified")}
     else
-      case Characters.admin_teleport(character, attrs) do
-        {:ok, updated} ->
-          Authorization.log_action(admin, "character.teleport", "character", character.id, attrs)
+      case BezgelorWorld.Portal.teleport_character(character.id, attrs) do
+        {:ok, %{world_id: world_id, position: {x, y, z}}} ->
+          Authorization.log_action(admin, "character.teleport", "character", character.id, Map.put(attrs, :online, true))
+          # The connection saves the new place itself.
+          moved = %{character | world_id: world_id, location_x: x, location_y: y, location_z: z}
 
           {:noreply,
            socket
-           |> put_flash(:info, "Character teleported")
-           |> assign(character: updated, show_teleport_modal: false)}
+           |> put_flash(:info, "#{character.name} is online and has been moved")
+           |> assign(character: moved, show_teleport_modal: false)}
 
-        {:error, _} ->
-          {:noreply, put_flash(socket, :error, "Failed to teleport")}
+        {:error, :offline} ->
+          save_teleport(socket, attrs)
+
+        {:error, reason} ->
+          {:noreply, put_flash(socket, :error, teleport_refusal(reason, character.name))}
       end
     end
   end
@@ -1291,6 +1298,43 @@ defmodule BezgelorPortalWeb.Admin.CharacterDetailLive do
   defp currency_id_to_atom(8), do: :crafting_vouchers
   defp currency_id_to_atom(9), do: :war_coins
   defp currency_id_to_atom(_), do: nil
+
+  # An offline character: its saved place, which its next login reads.
+  defp save_teleport(socket, attrs) do
+    %{current_account: admin, character: character} = socket.assigns
+
+    case Characters.admin_teleport(character, attrs) do
+      {:ok, updated} ->
+        Authorization.log_action(admin, "character.teleport", "character", character.id, attrs)
+
+        {:noreply,
+         socket
+         |> put_flash(:info, "Saved: #{character.name} is offline and will appear there at the next login")
+         |> assign(character: updated, show_teleport_modal: false)}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Failed to teleport")}
+    end
+  end
+
+  defp teleport_refusal(:timeout, name),
+    do: "No answer from #{name}'s game. Check where they are before trying again"
+
+  defp teleport_refusal(reason, name) do
+    why =
+      case reason do
+        :dead -> "is dead and must wake first"
+        :pending -> "already has a teleport under way"
+        :on_taxi -> "is on a taxi"
+        :not_in_world -> "is not in the world yet; try again in a moment"
+        :invalid_world -> "cannot be sent there: there is no such world"
+        :invalid_destination -> "cannot be sent there: the position is off the map"
+        :incomplete_position -> "needs X, Y and Z to move to another world"
+        other -> "was refused by the server (#{inspect(other)})"
+      end
+
+    "Not moved: #{name} #{why}"
+  end
 
   defp maybe_put_float(map, _key, ""), do: map
   defp maybe_put_float(map, _key, nil), do: map

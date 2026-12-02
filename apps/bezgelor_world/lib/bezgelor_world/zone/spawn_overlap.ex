@@ -13,6 +13,9 @@ defmodule BezgelorWorld.Zone.SpawnOverlap do
       units further apart than that are separate units, even when only 0.5 m
       apart (the captures have 156 such pairs, for example creature 16623 twice, 0.5 m apart vertically), and stay.
 
+  Two spawns bound to different world props (each with its own `active_prop_id`) are never
+  an overlap: the client draws each in place of its own prop.
+
   `BezgelorWorld.Zone.Creatures` drops the later one at load and logs it under
   `[Spawns]`; a test over every world (`spawn_overlap_test.exs`) keeps the data clean,
   so the load-time drop is a safety net, not the fix.
@@ -92,6 +95,9 @@ defmodule BezgelorWorld.Zone.SpawnOverlap do
     b_designed = Map.get(b, :designed, false)
 
     cond do
+      on_other_props?(a, b) ->
+        []
+
       a_designed and not b_designed and d <= @designed_radius ->
         [{ib, ia, d}]
 
@@ -105,6 +111,15 @@ defmodule BezgelorWorld.Zone.SpawnOverlap do
       true ->
         []
     end
+  end
+
+  # Each stands in place of a different world prop (ActivePropId): the client draws each one
+  # where its own prop was, so they are two things however close (the two faces of Camp
+  # Icefury's Barrier Control Panel, props 1121016 and 866696, 9 cm apart, back to back).
+  defp on_other_props?(a, b) do
+    pa = Map.get(a, :active_prop_id) || 0
+    pb = Map.get(b, :active_prop_id) || 0
+    pa > 0 and pb > 0 and pa != pb
   end
 
   defp distance([x1, y1, z1], [x2, y2, z2]) do

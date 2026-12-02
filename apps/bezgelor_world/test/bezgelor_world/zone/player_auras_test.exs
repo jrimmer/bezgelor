@@ -62,12 +62,17 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
     {info, _out, changes} = PlayerAuras.apply(info(), @guid, aura(1, 1, %{modifier: modifier}), 0)
     assert changes.properties == [100]
 
-    {info, _out, changes} = PlayerAuras.apply(info, @guid, aura(38784, 2, %{stealth: true, duration: 0}), 0)
+    {info, out, changes} = PlayerAuras.apply(info, @guid, aura(38784, 2, %{stealth: true, duration: 0}), 0)
     assert changes.stealth == :entered and PlayerAuras.stealthed?(info)
+    # The client takes the state from ServerUnitStealth: unit id, then the bit (1: stealthed).
+    assert {:to_all, :server_unit_stealth, <<unit::little-32, _::7, 1::1>>} = List.keyfind(out, :server_unit_stealth, 1)
+    assert unit == @guid
 
     {info, out, changes} = PlayerAuras.remove(info, @guid, :stealth, :removed)
     assert changes.stealth == :left and not PlayerAuras.stealthed?(info)
-    assert [{:to_all, :server_spell_buff_remove, _}] = check(out)
+
+    assert [{:to_all, :server_spell_buff_remove, _}, {:to_all, :server_unit_stealth, <<_::32, _::7, 0::1>>}] =
+             check(out)
   end
 
   test "an absorb aura's removal says the shield is gone" do

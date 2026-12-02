@@ -99,8 +99,21 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
     PacketWriter.to_binary(w)
   end
 
-  defp damage_actions(actions), do: for({:damage, guid, amount} <- actions, do: {guid, amount})
-  defp payload(actions, opcode), do: for({_, ^opcode, bin} <- actions, do: bin)
+  # What the cast did, with the hits a player's early Go holds for the spell's effect delay
+  # (`{:impact, ms, unit, landed, blocked}`, Spell.Caster `go_shift`) taken where they land: these
+  # tests are about what the hits do, not when (missile_timing_test.exs and
+  # hit_timing_test.exs have the timing).
+  defp landed(actions) do
+    Enum.flat_map(actions, fn
+      {:impact, _ms, _unit, landed, _blocked} -> landed
+      action -> [action]
+    end)
+  end
+
+  defp damage_actions(actions),
+    do: for({:damage, guid, amount} <- landed(actions), do: {guid, amount})
+
+  defp payload(actions, opcode), do: for({_, ^opcode, bin} <- landed(actions), do: bin)
 
   # Kick's damage for @player (AssaultRating 1000, level 3):
   # round(1000 x 0.25 x 0.0656) + 3 x 4.16 = 16 + 12.48 -> 28 (the client rounds the
@@ -129,7 +142,9 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
     # The cast id is server-wide (Caster.next_cast_id/0): take it from the packet.
     [<<cast_id::little-32, _::binary>>] = payload(actions, :server_spell_go)
 
-    # Effect ids: 1 = CCStateSet (Knockdown, 3 s, shown as a debuff), 2 = Damage.
+    # Effect ids: 1 = CCStateSet (Knockdown, 3 s, shown as a debuff), 2 = Damage. The Go goes out
+    # at the press; the Damage's DelayTime (Kick's 166 ms delayTime) has the client hold its number
+    # until the hit lands (Spell.Caster `go_shift`).
     expected_go =
       encode(%ServerSpellGo{
         server_unique_id: cast_id,
@@ -146,6 +161,7 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
               %{
                 spell4_effect_id: 140_383,
                 effect_unique_id: 2,
+                delay_time: 166,
                 time_remaining: -1,
                 damage: damage
               }
@@ -184,19 +200,21 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
              })
            ]
 
-    # The combat log and damage come before SpellGo (NexusForever order).
-    # Knockdown aura, then the damage (combat log, health), then SpellGo, then
-    # the cast's quest SpellSuccess report.
+    # Knockdown aura, then the damage (combat log, health) held for Kick's 166 ms delay, then
+    # SpellGo, then the cast's quest SpellSuccess report. When the Go waited for the delay, the
+    # combat log and damage came before it (NexusForever order).
     assert Enum.map(actions, &elem(&1, 0)) == [
              :to_caster,
              :apply_aura,
-             :to_all,
-             :damage,
+             :impact,
              :to_all,
              :spell_success,
              # ServerSpellFinish once the Knockdown is gone (#392)
              :schedule_finish
            ]
+
+    assert [{:impact, 166, _, [{:to_all, :server_combat_log, _}, {:damage, _, _}], _}] =
+             for({:impact, _, _, _, _} = impact <- actions, do: impact)
 
     assert {:apply_aura, _, %{cc_state: 8, duration: 3000, cast_id: ^cast_id}} =
              List.keyfind(actions, :apply_aura, 0)
@@ -290,18 +308,22 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
   test "Relentless Strikes proxies to the spell that does the damage" do
     {caster, actions} = execute(@relentless_strikes, [])
 
-    # The caster casts 70033 (not user-initiated), which executes like any cast.
+    # 32078's Go goes out at once; the caster casts 70033 (not user-initiated) after 32078's
+    # 266 ms effect delay, when it did when the Go waited for the delay, and 70033 executes like
+    # any cast.
     assert [
              {:to_all, :server_spell_go, _},
              {:spell_success, 32078, []},
-             {:to_all, :server_spell_start, _},
-             {:schedule, _delay, id},
+             {:delayed_cast, 266, %{spell4_id: 70033} = request},
              # its ServerSpellFinish waits for the threshold window and for 70033 (#392)
-             {:schedule_finish, 0, _}
+             {:schedule_finish, _hold, _}
            ] = actions
 
+    {caster, actions} = Caster.cast(caster, request, @player, 266)
+    [id] = for {:schedule, _delay, id} <- actions, do: id
+
     mob = creature(1, ahead(2.0))
-    {_caster, actions} = Caster.execute(caster, id, @player, 0, world([mob]))
+    {_caster, actions} = Caster.execute(caster, id, @player, 266, world([mob]))
     assert [{guid, amount}] = damage_actions(actions)
     assert guid == mob.guid
     # 70033: round(1000 x 0.25 x 0.2285 = 57.125) + 3 x 7.24 = 57 + 21.72 -> 78

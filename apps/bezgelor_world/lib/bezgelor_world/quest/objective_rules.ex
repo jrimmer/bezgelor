@@ -144,7 +144,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # tour's sights does not count it.
   def matches?(%{id: objective_id} = objective, event, groups) do
     not BezgelorWorld.Escorts.on_arrival?(objective_id) and
-      (unit_matches?(objective, event, groups) or boards?(objective_id, event))
+      (unit_matches?(objective, event, groups) or boards?(objective_id, event) or
+         designed_credit?(objective_id, event))
   end
 
   def matches?(objective, event, groups), do: unit_matches?(objective, event, groups)
@@ -311,6 +312,163 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   defp boards?(_objective_id, _event), do: false
 
+  # -- units the client ties to an objective --------------------------------------------
+
+  # Creature2 questAnimObjectiveIndex for "every objective of the quest".
+  @all_objectives 0xFFFFFFFF
+  # Prerequisite type 43: objective `value` of quest `objectId` is active (`Spell.Prerequisite`).
+  @objective_active 43
+
+  @doc """
+  Does activating `creature_id` advance `objective` as the unit the client ties to it in place of the
+  objective's own units?
+
+  A Creature2 row names the quest step it belongs to: `questAnimStateId` (a quest) and
+  `questAnimObjectiveIndex` (the objective's index, or 0xFFFFFFFF for every objective, when the row's
+  `prerequisiteIdAnimState` names the steps: its IsObjectiveActive (43) conditions on that quest). Such
+  a unit stands in for an ActivateEntity (5) or VirtualCollect (32) objective when it has an activate
+  spell and none of the objective's own units (`data` and its TargetGroup) has one: the client offers
+  the cast on the stand-in and nothing on them.
+
+    * "Stitched Together" (6623), 10298: TargetGroup 3556 is the Murdered Aurin 31009/31010 (a prompt,
+      no spell); at 24 of their 25 spawns stands an Aurin Remains, 48395 or 48396 (spell 1817,
+      `questAnimStateId` 6623, index 0), and the objective's text names 48395.
+    * "Seeing is Believing" (6913), 12693: TargetGroup 7597 is the Disabled Augmentation Engine 32955
+      (an empty prompt, no spell); 7 m from it stands the Augmentation Engine Main Control 51747
+      (spell 1817, "Enabling Power", 6913 with every objective, `prerequisiteIdAnimState` 23786 =
+      objective 1 or 2 active; objective 2 is a kill).
+
+  Where an objective's own unit has a spell, the units tied to the same step are scenery that
+  reacts to it ("Inspect Toric's schedule", 10306: the Schedule 30612 has its own spell; the command
+  post's books 31123, 32124 ... are tied to the same step) and do not count. Of the 2,504 creatures with a
+  `questAnimStateId`, the rule makes 27 stand-ins for 23 objectives (among them
+  the cooking tutorials' supply cases, 2744 to 2755, and the Dirt Mounds of 8141). A reading of the client's link,
+  docs/design/designed-values.md, Quests.
+  """
+  @spec anim_stand_in?(map(), non_neg_integer()) :: boolean()
+  def anim_stand_in?(%{id: objective_id}, creature_id) when is_integer(objective_id) do
+    case Map.get(anim_stand_ins(), creature_id) do
+      nil -> false
+      objectives -> MapSet.member?(objectives, objective_id)
+    end
+  end
+
+  def anim_stand_in?(_objective, _creature_id), do: false
+
+  @doc "Every `anim_stand_in?/2` pair, as creature id => objective ids, built once from the client tables."
+  @spec anim_stand_ins() :: %{non_neg_integer() => MapSet.t()}
+  def anim_stand_ins do
+    case :persistent_term.get({__MODULE__, :anim_stand_ins}, nil) do
+      nil ->
+        creatures = Store.list(:creatures_full)
+        stand_ins = build_anim_stand_ins(creatures)
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if creatures != [], do: :persistent_term.put({__MODULE__, :anim_stand_ins}, stand_ins)
+        stand_ins
+
+      stand_ins ->
+        stand_ins
+    end
+  end
+
+  defp build_anim_stand_ins(creatures) do
+    pairs =
+      for creature <- creatures,
+          id = Map.get(creature, :ID) || Map.get(creature, :id),
+          quest_id = Map.get(creature, :questAnimStateId) || 0,
+          is_integer(id) and quest_id > 0 and not no_activate_spell?(creature),
+          {:ok, info} <- [BezgelorWorld.Quest.Info.get(quest_id)],
+          index <- anim_objective_indexes(creature, quest_id),
+          %{type: type} = objective <- [Enum.at(info.objectives, index)],
+          type in [@activate_entity, @virtual_collect],
+          own = own_units(objective),
+          own != [] and id not in own,
+          Enum.all?(own, &spell_less_unit?/1),
+          do: {id, objective.id}
+
+    Enum.reduce(pairs, %{}, fn {creature_id, objective_id}, acc ->
+      Map.update(acc, creature_id, MapSet.new([objective_id]), &MapSet.put(&1, objective_id))
+    end)
+  end
+
+  defp anim_objective_indexes(creature, quest_id) do
+    case Map.get(creature, :questAnimObjectiveIndex) || 0 do
+      @all_objectives ->
+        case Store.get_prerequisite(Map.get(creature, :prerequisiteIdAnimState) || 0) do
+          {:ok, row} ->
+            for i <- 0..2,
+                Map.get(row, :"prerequisiteTypeId#{i}") == @objective_active,
+                Map.get(row, :"objectId#{i}") == quest_id,
+                do: Map.get(row, :"value#{i}")
+
+          _ ->
+            []
+        end
+
+      index ->
+        [index]
+    end
+  end
+
+  # The units an objective names itself: its TargetGroup's, and for an ActivateEntity its `data` (a creature,
+  # or a TargetGroup when no creature has that id). VirtualCollect's `data` is a virtual item.
+  defp own_units(%{type: type, data: data} = objective) do
+    group = BezgelorData.Paths.target_group_creatures(Map.get(objective, :target_group, 0) || 0)
+
+    named =
+      cond do
+        type != @activate_entity or data in [0, nil] -> []
+        creature?(data) -> [data]
+        true -> BezgelorData.Paths.target_group_creatures(data)
+      end
+
+    Enum.uniq(named ++ group)
+  end
+
+  defp spell_less_unit?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} -> no_activate_spell?(creature)
+      _ -> true
+    end
+  end
+
+  # -- designed credit units --------------------------------------------------------------
+
+  # Units that count for an objective though nothing in the client data ties them to it: our choice, not
+  # retail evidence (docs/design/designed-values.md, Quests). Objective id => [{event kinds, creature id}].
+  @designed_credit_units %{
+    # "Break up the fighting at The Emperor's Blessing" (Vigilance 6604): TargetGroup 7574 holds Cadet Catian
+    # 31007; the other brawler, Defender Velio 31830 (the same Creature2 template "Pub Patron ... Q6604",
+    # 2.7 m from him, and the TalkTo of the next step, 10515), breaks it up too. Not by a kill: he stays at
+    # peace.
+    11_553 => [{[:activate, :interact], 31_830}],
+    # "Rescue Webwood Captives from Webwood Cocoons" (Out For Lunch 6887): `data` and TargetGroup 4306 name
+    # the cocoon 32512, which has nothing to press (no activate spell, prompt or datacube) and which both
+    # factions can fight; a kill of it counts. The shape (an ActivateEntity whose `data` is an inert unit of
+    # its own TargetGroup) holds 23 rows; for 12 the player can fight the unit, and for three of those the
+    # step is something else (the scrab scans 14208 and 14209, the Repair Bot's targeting laser 7091), so the
+    # kill is not a general rule.
+    12_584 => [{[:kill], 32_512}]
+  }
+
+  defp designed_credit?(objective_id, {kind, creature_id}) do
+    Enum.any?(Map.get(@designed_credit_units, objective_id, []), fn {kinds, id} ->
+      id == creature_id and kind in kinds
+    end)
+  end
+
+  defp designed_credit?(_objective_id, _event), do: false
+
+  @doc "The creatures a designed credit unit (see `@designed_credit_units`) lets the player kill for credit."
+  @spec designed_kill_units() :: MapSet.t()
+  def designed_kill_units do
+    for {_objective, units} <- @designed_credit_units,
+        {kinds, id} <- units,
+        :kill in kinds,
+        into: MapSet.new(),
+        do: id
+  end
+
   defp unit_matches?(objective, {kind, creature_id}, groups) do
     data = objective.data
     tg = Map.get(objective, :target_group, 0)
@@ -353,7 +511,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         data == creature_id
 
       {:activate, @activate_entity} ->
-        activate_names?
+        activate_names? or anim_stand_in?(objective, creature_id)
 
       {:activate, t} when t in [@activate_entity2, @succeed_csi] ->
         names_creature?
@@ -368,7 +526,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         data == 0 and in_group?.(tg)
 
       {:activate, @virtual_collect} ->
-        in_group?.(tg)
+        in_group?.(tg) or anim_stand_in?(objective, creature_id)
 
       {:activate, @gather_resource} ->
         data == creature_id

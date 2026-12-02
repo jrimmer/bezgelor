@@ -39,6 +39,27 @@ defmodule BezgelorData.LootTest do
     for s <- Loot.signs(), do: assert({:ok, %{category_id: 177}} = BezgelorData.get_item(s.id))
   end
 
+  # Item2.flags 0x4000 is the client's Item:IsDeprecated() (a retired item). A tester report: the
+  # first runecrafting system's Sign of Air (29604) and Sign of Logic (29600) dropped from
+  # creatures of level 15 and above.
+  test "no table drops a retired item; the signs are the seven current ones" do
+    junk = for {_key, f} <- Loot.families(), j <- f.junk, do: j
+
+    materials =
+      for kind <- ~w(leather pelt bone meat poultry bug_meat fish),
+          m <- Loot.material_tiers(kind),
+          do: m
+
+    retired =
+      for item <- junk ++ materials ++ Loot.signs(),
+          {:ok, %{flags: flags}} = BezgelorData.get_item(item.id),
+          Bitwise.band(flags, 0x4000) != 0,
+          do: item.id
+
+    assert retired == []
+    assert Loot.signs() |> Enum.map(& &1.id) |> Enum.sort() == Enum.to_list(78_089..78_095)
+  end
+
   test "world-drop gear covers every class at every level band and quality 3-5" do
     for q <- 3..5, level <- [5, 10, 20, 30, 40, 50], class <- @classes do
       # the roller's band, widened once (Config gear_level_band 3, gear_widen 3)

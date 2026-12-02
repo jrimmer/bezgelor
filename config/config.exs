@@ -150,7 +150,11 @@ config :bezgelor_world,
   # (horizontal) of where the caster stood when the grace ended.
   # Designed, to tune (docs/design/designed-values.md, Spells).
   stationary_cast_grace_ms: 1_000,
-  stationary_cast_drift_m: 1.0
+  stationary_cast_drift_m: 1.0,
+  # A player's ServerSpellGo goes out as the cast goes off, so the client plays the swing's
+  # weapon trail and sound with its animation; the hits still land after the spell's effect
+  # delay (BezgelorWorld.Spell.Caster `go_shift`). true: the Go waits for the delay, as before.
+  player_go_waits_for_effect_delay: false
 
 # Loot rates and rules: any key of BezgelorWorld.Loot.Config.defaults/0 (tiers
 # merge per tier and key); documented in docs/design/designed-values.md (Loot).

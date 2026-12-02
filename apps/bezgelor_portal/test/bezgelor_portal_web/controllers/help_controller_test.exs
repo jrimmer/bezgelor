@@ -105,6 +105,43 @@ defmodule BezgelorPortalWeb.HelpControllerTest do
     assert headings == entries |> Enum.map(&length(&1.sections)) |> Enum.sum()
   end
 
+  test "a tag after a release line has no space inside its edges, so it cannot break after its left border",
+       %{conn: conn} do
+    html = conn |> get("/community/release-notes") |> html_response(200)
+    assert html =~ ~r/>Reported by players<\/span>/
+    assert html =~ ~r/>Community contribution<\/span>/
+    refute html =~ ~r/>\s+Reported by players\s+<\/span>/
+  end
+
+  test "the release notes page opens the newest three releases and folds the older ones away", %{conn: conn} do
+    html = conn |> get("/community/release-notes") |> html_response(200)
+    entries = BezgelorWorld.BugReport.ReleaseNotes.entries()
+    {newest, earlier} = Enum.split(entries, 3)
+    assert earlier != []
+
+    [before_fold, folded] = String.split(html, ~s(<details id="earlier-releases"), parts: 2)
+    [folded, _after] = String.split(folded, "</details>", parts: 2)
+    escape = &(&1 |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string())
+
+    assert folded =~ "Earlier releases (#{length(earlier)})"
+
+    for e <- newest do
+      assert before_fold =~ ~s(id="release-#{e.date}")
+      assert before_fold =~ escape.(e.title)
+    end
+
+    for e <- earlier do
+      assert folded =~ ~s(id="release-#{e.date}")
+      refute before_fold =~ ~s(id="release-#{e.date}")
+    end
+
+    assert folded =~ escape.(hd(earlier).title)
+
+    # newest first: the anchors appear in the order of the file
+    dates = Regex.scan(~r/id="release-([\d-]+)"/, html) |> Enum.map(&List.last/1)
+    assert dates == Enum.map(entries, & &1.date)
+  end
+
   test "the Community menu and page link to the release notes, under the roadmap", %{conn: conn} do
     links = Enum.flat_map(BezgelorPortalWeb.CommunityDocs.nav(), fn {_, links} -> links end)
     hrefs = Enum.map(links, &elem(&1, 1))

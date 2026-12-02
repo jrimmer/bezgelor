@@ -76,12 +76,13 @@ defmodule BezgelorWorld.Spell.SpellLifecycleTest do
   end
 
   describe "ServerSpellFinish (#392)" do
-    test "an instant hit finishes right after its ServerSpellGo" do
+    test "an instant hit finishes when its hit lands (Kick: its Go at once, the hit 166 ms later)" do
       {caster, actions} = Caster.cast(Caster.new(), %{spell4_base_id: @kick}, @unit, 1_000)
       cast_id = start(actions)
       {caster, actions} = Caster.execute(caster, cast_id, @unit, 1_000)
 
-      assert {:schedule_finish, 0, ^cast_id} = List.last(actions)
+      # A player's Go no longer waits for Kick's 166 ms delayTime; the Finish waits for the hit.
+      assert {:schedule_finish, 166, ^cast_id} = List.last(actions)
       assert %{^cast_id => %{due: false, aura_targets: []}} = Caster.finishing(caster)
 
       {caster, actions} = Caster.finish_due(caster, cast_id, fn _ -> flunk("no auras to look up") end, 1_000)
@@ -168,10 +169,20 @@ defmodule BezgelorWorld.Spell.SpellLifecycleTest do
   end
 
   # Execute `cast_id` and every cast it starts, firing their finish timers (no auras); the
-  # cast ids in the order their ServerSpellFinish went out.
+  # cast ids in the order their ServerSpellFinish went out. A proxy that waits
+  # (`{:delayed_cast, ms, request}`: a player's after the effect delay its early Go skipped, or
+  # Leap's landing) is cast as if its time had come.
   defp run_out(caster, cast_id, now, finished) do
     {caster, actions} = Caster.execute(caster, cast_id, @unit, now)
-    children = for {:schedule, _, id} <- actions, do: id
+
+    {caster, started} =
+      Enum.reduce(for({:delayed_cast, _ms, request} <- actions, do: request), {caster, []}, fn
+        request, {caster, acc} ->
+          {caster, started} = Caster.cast(caster, request, @unit, now)
+          {caster, acc ++ started}
+      end)
+
+    children = for {:schedule, _, id} <- actions ++ started, do: id
 
     {caster, finished} =
       Enum.reduce(children, {caster, finished ++ finishes(actions)}, fn id, {caster, finished} ->

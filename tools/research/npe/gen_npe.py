@@ -63,9 +63,9 @@ LOCATIONS = {
                  'NF character_create (creationStart 4, every race) = WorldLocation2 51596, zone 6009'),
     'combat_exile': dict(loc(51615, 'Warfare Woods, Exile simulation arrival', 'guess', '', yaw=180.0),
                          position=[-173.1, -879.5, 263.1], basis=(
-                             'The owner stood at (-173.1, -879.5, 263.1) in the Exile lane (x, height, z; in-game reports bez-shn8 / '
-                             'bez-rp7a) and says the player should warp in there. Owner-observed position, not a retail WorldLocation2, '
-                             'so it is a guess (the height is the owner\'s -879.5, the top of the landing pad; the terrain under it is -881.5 and landing there puts the character inside the pad, bez-shn8 retest). The retail Dorian Walker (capture spawn 198, -167.5 -847.9 625.6) is 364 m from it, past '
+                             'A test character stood at (-173.1, -879.5, 263.1) in the Exile lane (x, height, z; in-game reports bez-shn8 / '
+                             'bez-rp7a), and the project chose that spot for the player to warp in. An observed position, not a retail WorldLocation2, '
+                             'so it is a guess (the height is the observed -879.5, the top of the landing pad; the terrain under it is -881.5 and landing there puts the character inside the pad, found in a client test, bez-shn8). The retail Dorian Walker (capture spawn 198, -167.5 -847.9 625.6) is 364 m from it, past '
                              'the 200 m view range (179 m from the old landing), so Dorian is also placed (spawn e_dorian_arrival) 12 m '
                              'ahead of this spot. The cinematic keeps its own camera spot')),
     'combat_dominion': loc(52853, 'Warfare Woods, Dominion lane start', 'guess',
@@ -209,7 +209,7 @@ SPAWNS = (
         spawn('e_legionnaire_3', 'Virtual Legionnaire', 73492, 51740, 'guess',
               'TargetGroup 14356; centre of objective 21290\'s area', faction='exile', group='combat_final', role='add'),
         spawn('e_dorian_arrival', 'Dorian Walker', 73491, [-173.1, -881.5, 275.1], 'guess',
-              '12 m ahead of the Exile arrival (owner-observed -173.1 -879.5 263.1), so the guide is in view and in reach on '
+              '12 m ahead of the Exile arrival (observed -173.1 -879.5 263.1), so the guide is in view and in reach on '
               'arrival: the retail Dorian of the lane (capture spawn 198, -167.5 -847.9 625.6) is 364 m from it, past the 200 m '
               'view range (bez-rp7a). Height is the terrain\'s there', faction='exile', group='always'),
         spawn('d_artemis_arrival', 'Artemis Zin', 74861, [30.22, -877.9, 239.54], 'guess',

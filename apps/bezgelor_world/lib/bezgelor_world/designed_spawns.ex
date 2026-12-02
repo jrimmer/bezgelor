@@ -72,7 +72,16 @@ defmodule BezgelorWorld.DesignedSpawns do
       quest_id: e["quest_id"],
       label: e["basis"]
     }
+    |> put_active_prop(e["active_prop_id"])
   end
+
+  # An entry may stand on a world prop of the client's map (`active_prop_id`, the prop's id): the
+  # client draws the unit in place of that prop (`BezgelorWorld.PropBindings`), so a prop the
+  # capture has no unit for becomes a unit a player can select.
+  defp put_active_prop(spawn_def, id) when is_integer(id) and id > 0,
+    do: Map.put(spawn_def, :active_prop_id, id)
+
+  defp put_active_prop(spawn_def, _id), do: spawn_def
 
   # The generator gives each entry the entity type its Creature2 CreationTypeEnum names, as
   # the captures carry it (a Simple quest object such as 5960's Skeech Burrow 26640 is not a

@@ -9,7 +9,11 @@ defmodule BezgelorWorld.Handler.PathMissionHandler do
     * ClientPathExplorerPowerMapProgress (0x00F9) -> `{:power_map_progress, mission}`
     * ClientCastPathExplorerSearching (0x0099) -> `{:search, clue_id}`
     * ClientPathScientistRequestScanbot (0x0180) -> `{:request_scanbot, profile}`
-    * ClientPathScientistDismissScanbot (0x00F0, 0x015F) -> `:dismiss_scanbot`
+    * ClientPathScientistDismissScanbot (0x00F0) -> `:dismiss_scanbot`
+    * ClientPathScientistDismissScanbotPathAction (0x015F) -> `:scan_with_scanbot`: despite its
+      name, the message the client's path action sends while the scanbot is out (the Scan button
+      and key, `PlayerPathLib.PathAction`; the client's function at 0x140571200 sends 0x015F then
+      and the summon, 0x0180, otherwise), so it asks for a scan and never dismisses
     * ClientPathMissionAttemptScientistExperimentation (0x066A) -> `:attempt_experiment`
     * ClientPathSettlerImprovementBuildTier (0x0670) -> `{:build_tier, group, tier}`
   """
@@ -54,7 +58,7 @@ defmodule BezgelorWorld.Handler.PathMissionHandler do
         {DismissScanbot, W.ClientPathScientistDismissScanbot,
          quote(do: fn _ -> :dismiss_scanbot end)},
         {DismissScanbotPathAction, W.ClientPathScientistDismissScanbotPathAction,
-         quote(do: fn _ -> :dismiss_scanbot end)},
+         quote(do: fn _ -> :scan_with_scanbot end)},
         {AttemptExperimentation, W.ClientPathMissionAttemptScientistExperimentation,
          quote(do: fn _ -> :attempt_experiment end)},
         {BuildTier, W.ClientPathSettlerImprovementBuildTier,

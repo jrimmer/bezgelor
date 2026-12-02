@@ -55,7 +55,7 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
 
   @doc """
   ServerSpellGo: `%{server_unique_id, primary_destination, target_ids, targets, telegraphs}`
-  (`targets`: `%{unit_id, flags}` in order).
+  (`targets`: `%{unit_id, flags, effects}` in order; `effects`: `%{spell4_effect_id, delay_time}`).
   """
   def go(bin) do
     r = PacketReader.new(bin)
@@ -145,17 +145,24 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
     {:ok, flags, r} = PacketReader.read_bits(r, 8)
     {:ok, _instances, r} = PacketReader.read_bits(r, 16)
     {:ok, _result, r} = PacketReader.read_bits(r, 4)
-    {:ok, effects, r} = PacketReader.read_bits(r, 8)
-    r = Enum.reduce(List.duplicate(nil, effects), r, fn _, r -> effect_info(r) end)
-    {%{unit_id: unit_id, flags: flags}, r}
+    {:ok, count, r} = PacketReader.read_bits(r, 8)
+
+    {effects, r} =
+      Enum.reduce(List.duplicate(nil, count), {[], r}, fn _, {acc, r} ->
+        {effect, r} = effect_info(r)
+        {acc ++ [effect], r}
+      end)
+
+    {%{unit_id: unit_id, flags: flags, effects: effects}, r}
   end
 
   defp effect_info(r) do
-    {:ok, _effect, r} = PacketReader.read_bits(r, 19)
+    {:ok, effect_id, r} = PacketReader.read_bits(r, 19)
     {:ok, _unique, r} = PacketReader.read_uint32(r)
-    {:ok, _delay, r} = PacketReader.read_uint32(r)
+    {:ok, delay, r} = PacketReader.read_uint32(r)
     {:ok, _remaining, r} = PacketReader.read_uint32(r)
     {:ok, kind, r} = PacketReader.read_bits(r, 2)
+    effect = %{spell4_effect_id: effect_id, delay_time: delay}
 
     if kind == 1 do
       r = Enum.reduce(1..7, r, fn _, r -> elem(PacketReader.read_uint32(r), 2) end)
@@ -163,10 +170,10 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
       {:ok, _result, r} = PacketReader.read_bits(r, 4)
       {:ok, _type, r} = PacketReader.read_bits(r, 3)
       {:ok, 0, r} = PacketReader.read_bits(r, 8)
-      r
+      {effect, r}
     else
       {:ok, _, r} = PacketReader.read_bits(r, 1)
-      r
+      {effect, r}
     end
   end
 

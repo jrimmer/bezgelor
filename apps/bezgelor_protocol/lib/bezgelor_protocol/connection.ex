@@ -272,6 +272,12 @@ defmodule BezgelorProtocol.Connection do
     {:noreply, BezgelorProtocol.MovementCheck.speed_property(state, property, value)}
   end
 
+  # The zone accepted the player's ClientDash (the cast started): its distance is allowed
+  # (BezgelorProtocol.MovementCheck.dashed/1). A refused dash sends nothing.
+  def handle_info({:dash_granted}, state) do
+    {:noreply, BezgelorProtocol.MovementCheck.dashed(state)}
+  end
+
   # The zone moved the player itself (a ForcedMove: Gate's blink, a knockback): the
   # connection's copy of the position follows, so the movement check measures the
   # client's next position from there.

@@ -52,8 +52,11 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
     # The unit a player uses for a step a script credits (`used_unit`: the Ship Controls of 8366).
     used = Map.new(table["teleports"], &{&1["objective"], &1["used_unit"]})
 
+    # An exit unit that serves no step (the way back from Celestion, 37049) is tested on its own
+    # (Zone.ExitUnitsTest): the drill plays steps.
     entries =
-      for e <- List.flatten(Map.values(parsed.by_quest)) ++ Map.values(parsed.units) do
+      for e <- List.flatten(Map.values(parsed.by_quest)) ++ Map.values(parsed.units),
+          e.objective != nil do
         kind = if e.creature, do: :exit_unit, else: :objective
 
         %{
@@ -115,6 +118,9 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
         objectives: progress,
         reset: nil
       })
+
+      # Nothing an earlier case left behind (packets, a move) is read as this one's.
+      flush()
 
       try do
         run(c, objective, index, id)
@@ -239,7 +245,7 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
     conn = connection()
     guid = enter(zone, conn, id: id, position: position, character: [level: 15], health: 100_000)
     _ = collect_packets(300)
-    {guid, view(zone, guid, conn, position)}
+    {guid, view(zone, guid, conn, position), conn}
   end
 
   defp view(zone, guid, conn, position) do
@@ -250,6 +256,38 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
       BezgelorWorld.CreatureViewers.add(c.entity.guid, conn)
       c.entity.creature_id
     end
+  end
+
+  # Walks the player along `path`, one movement update per point, and stops once a move has come: the
+  # connection ignores the client's movement after a move until the client acknowledges it
+  # (`BezgelorProtocol.Teleport.relocate/2`), so a client walks no further where it stood.
+  defp walk(zone, guid, conn, path) do
+    Enum.reduce_while(path, :ok, fn p, :ok ->
+      Instance.player_moved(zone, guid, p, nil)
+      _ = Instance.info(zone)
+      if moved?(conn), do: {:halt, :ok}, else: {:cont, :ok}
+    end)
+  end
+
+  # A move the zone sent while it handled the update reaches the test through the connection: a
+  # message sent to the connection after the zone answered comes back behind it.
+  defp moved?(conn) do
+    ref = make_ref()
+    send(conn, {:drill_sync, ref})
+
+    receive do
+      {:connection_message, {:drill_sync, ^ref}} -> :ok
+    after
+      2_000 -> :ok
+    end
+
+    {:messages, ms} = Process.info(self(), :messages)
+
+    Enum.any?(ms, fn
+      {:teleport_to, _} -> true
+      {:connection_message, {:use_portal, _}} -> true
+      _ -> false
+    end)
   end
 
   defp walk_and_expect(world, place, id, c, index, to) do
@@ -264,10 +302,8 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
       to: to
     })
 
-    {guid, _} = enter_at(zone, id, {px + 12.0, py, pz})
-    Instance.player_moved(zone, guid, {px + 6.0, py, pz}, nil)
-    _ = Instance.info(zone)
-    Instance.player_moved(zone, guid, place, nil)
+    {guid, _, conn} = enter_at(zone, id, {px + 12.0, py, pz})
+    walk(zone, guid, conn, [{px + 6.0, py, pz}, place])
     expect_move(id, c, index, to)
   end
 
@@ -290,7 +326,7 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
           to: to
         })
 
-        {guid, shown_ids} = enter_at(zone, id, stand)
+        {guid, shown_ids, _conn} = enter_at(zone, id, stand)
 
         with :ok <- shown(shown_ids, creature_id) do
           press(zone, guid, unit)
@@ -322,12 +358,14 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
       to: t.to
     })
 
-    {guid, _} = enter_at(zone, id, {x + 15.0, y, z})
+    {guid, _, conn} = enter_at(zone, id, {x + 15.0, y, z})
 
-    for p <- [{x + 15.0, y, z}] ++ before ++ [{x + 15.0, y, z}, {x + 10.0, y, z}, t.position] do
-      Instance.player_moved(zone, guid, p, nil)
-      _ = Instance.info(zone)
-    end
+    walk(
+      zone,
+      guid,
+      conn,
+      [{x + 15.0, y, z}] ++ before ++ [{x + 15.0, y, z}, {x + 10.0, y, z}, t.position]
+    )
 
     case expect_move(id, c, index, t.to, credit?: false) do
       :ok ->
@@ -344,7 +382,7 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   # another world it enters that world's zone. Either way an EnterArea step there is credited.
   defp arrive(%{world_id: world, position: p} = to, _guid, id) do
     zone = zone_for(world)
-    {guid, _} = enter_at(zone, id, p)
+    {guid, _, _conn} = enter_at(zone, id, p)
     {x, y, z} = p
     Instance.player_moved(zone, guid, {x + 0.5, y, z}, nil)
 
@@ -383,13 +421,10 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
               into: into
             })
 
-            {guid, shown_ids} = enter_at(zone, id, {ux + 15.0, uy, uz})
+            {guid, shown_ids, conn} = enter_at(zone, id, {ux + 15.0, uy, uz})
 
             with :ok <- shown(shown_ids, cid) do
-              for p <- [{ux + 15.0, uy, uz}, {ux + 10.0, uy, uz}, unit_at] do
-                Instance.player_moved(zone, guid, p, nil)
-                _ = Instance.info(zone)
-              end
+              walk(zone, guid, conn, [{ux + 15.0, uy, uz}, {ux + 10.0, uy, uz}, unit_at])
 
               receive do
                 {:connection_message, {:use_portal, _}} -> :ok
@@ -408,7 +443,7 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
               into: into
             })
 
-            {_guid, shown_ids} = enter_at(zone, id, stand)
+            {_guid, shown_ids, _conn} = enter_at(zone, id, stand)
 
             with :ok <- in_reach(cid, stand, unit_at), :ok <- shown(shown_ids, cid) do
               :ok
@@ -569,7 +604,7 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   defp expect_move(id, c, index, to, opts \\ []) do
     receive do
       {:teleport_to, location} ->
-        with :ok <- lands(location, to), :ok <- on_ground(location) do
+        with :ok <- lands(location, to), :ok <- on_ground(location), :ok <- moved_once() do
           if Keyword.get(opts, :credit?, true) do
             # The client lands and reports its zone: an EnterZone step is credited there.
             arrive(location, nil, id)
@@ -580,6 +615,19 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
         end
     after
       8_000 -> {:error, "no teleport came (mailbox: #{inspect(mailbox_tags())})"}
+    end
+  end
+
+  # One move per step: a second one (a pad's comes `Teleporters.carry_delay_ms/0` after it fires) would
+  # carry the player again, and here it would be read as the next case's move.
+  defp moved_once do
+    receive do
+      {:teleport_to, again} ->
+        {:error,
+         "a second move came (#{inspect(again[:source])}), to world #{again.world_id} at " <>
+           inspect(round3(again.position))}
+    after
+      Teleporters.carry_delay_ms() + 300 -> :ok
     end
   end
 

@@ -107,6 +107,29 @@ class GeneratedTables(unittest.TestCase):
         self.assertIn('Tough Meat', meat)
         self.assertNotIn('Mammodin Flank', meat)
 
+    @unittest.skipUnless((DB / 'Item2.tbl').exists(), 'no client tables (WILDSTAR_DATA)')
+    def test_no_pool_drops_a_retired_item(self):
+        flags = {i['ID']: i['flags'] for i in gen.load(DB, 'Item2')}
+        pools = {
+            'junk': [j for f in self.families['families'].values() for j in f['junk']],
+            'generic_junk': [j for v in self.families['generic_junk'].values() for j in v],
+            'tiers': [m for v in self.materials['tiers'].values() for m in v],
+            'family_meat': [m for v in self.materials['family_meat'].values() for m in v],
+            'signs': self.materials['signs'],
+            'gear': self.gear['items'],
+        }
+        for pool, items in pools.items():
+            retired = [i['id'] for i in items if flags[i['id']] & gen.ITEM_FLAG_DEPRECATED]
+            self.assertEqual(retired, [], pool)
+        # A tester report: the first system's Sign of Air (29604) and Sign of Logic (29600) dropped
+        # at level 15 and above; the signs that drop are the later seven, whatever the level.
+        self.assertEqual(sorted(s['id'] for s in self.materials['signs']), list(range(78089, 78096)))
+
+    def test_every_body_material_kind_has_tiers(self):
+        for body, kinds in self.materials['body_materials'].items():
+            for kind in kinds:
+                self.assertTrue(self.materials['tiers'].get(kind), (body, kind))
+
 class PathResources(unittest.TestCase):
     """The Settler hub resource drops (PathSettlerHub item2IdResource00-02) from
     the archived Jabbithole pages (ground_truth/jabbithole_drops.json)."""

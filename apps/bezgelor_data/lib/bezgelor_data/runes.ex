@@ -8,7 +8,9 @@ defmodule BezgelorData.Runes do
   number them 7 to 13, the same order). A rune item's element is its Item2Type
   (reference): "Fire Rune - Basic" (352-358) and "- Set" (419-425) are single
   elements, "Steam Rune" and the other fifteen combinations (404-418, 426-441)
-  fit either of their two elements, and a "Fusion Rune" fits any slot.
+  fit either of their two elements, and a "Fusion Rune" fits any slot. The
+  element is read from the type's id (`@type_elements`), never from its name,
+  so the language of the server's text table does not matter.
 
   **Slots.** `ItemQuality` gives each quality `defaultRunes` and `maxRunes`
   (Good 1 and 2 up to Artifact 5 and 6; reference); a few dozen dungeon items

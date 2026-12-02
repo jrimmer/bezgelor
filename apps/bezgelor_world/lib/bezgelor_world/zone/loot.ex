@@ -35,8 +35,8 @@ defmodule BezgelorWorld.Zone.Loot do
       ServerChannelUpdateLoot + ServerCombatReward.
     * Rolls: a drop with RequiresRoll is in GameLib.GetLootRolls (the
       NeedVsGreed popup); ClientLootRollAction answers; ServerLootRoll tells
-      the party each choice; ServerLootWinner ends it (need rolls are sent as
-      value + 100).
+      the party each choice; ServerLootWinner ends it, listing every Need and
+      Greed roll, the winner's included (need rolls are sent as value + 100).
     * Master loot: a drop with a master list is in GameLib.GetMasterLoot;
       the master's ClientLootAssignMaster picks the member.
 
@@ -936,6 +936,13 @@ defmodule BezgelorWorld.Zone.Loot do
       {BezgelorCore.Realm.id(), character_id(guid), v}
     end
 
+    # The roll list: every Need and Greed, the winner's own included. The client prints a roll
+    # (LootRoll) only for the entries of this list; the winner field fires LootRollWon, which
+    # carries no value (FUN_1403db610), so without its own entry the winner never sees their
+    # number. A pass was already announced by ServerLootRoll and is not a roll: listed, it would
+    # print as a Greed of 0.
+    listed = rolls |> Enum.reject(&(elem(&1, 1) == :pass)) |> Enum.map(encoded)
+
     case winner do
       nil ->
         # Everyone passed: free for all.
@@ -943,7 +950,7 @@ defmodule BezgelorWorld.Zone.Loot do
           loot_unit_id: entry.id,
           winner: {0, 0, 0},
           item_id: entry.drop.item_id,
-          other_rolls: Enum.map(rolls, encoded)
+          other_rolls: listed
         })
 
         :telemetry.execute([:bezgelor, :loot, :winner], %{count: 1}, %{outcome: :all_passed})
@@ -957,7 +964,7 @@ defmodule BezgelorWorld.Zone.Loot do
           loot_unit_id: entry.id,
           winner: encoded.(won),
           item_id: entry.drop.item_id,
-          other_rolls: rolls |> List.delete(won) |> Enum.map(encoded)
+          other_rolls: listed
         })
 
         :telemetry.execute([:bezgelor, :loot, :winner], %{count: 1}, %{outcome: :won})

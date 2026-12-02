@@ -3,14 +3,15 @@ defmodule BezgelorWorld.Spell.MissileTimingTest do
   Hits the client times by a missile (`BezgelorWorld.Spell.Missile`), with the client's own
   tables: Mind Burst's damage waits for its psychic bird (Spell4ClientMissile 3966: 99 ms, a
   500 ms birth, then 175 m/s), a creature's missile (the Probebot's auto-attack, 66 ms then
-  200 m/s) likewise, and an instant melee hit (Kick) lands at once. ServerSpellGo goes out at
-  the Go in every case, checked by the client's parser.
+  200 m/s) likewise, and an instant melee hit (Kick) lands after its effect delay, its Go going
+  out at once. ServerSpellGo goes out at the Go in every case, checked by the client's parser.
   """
   use ExUnit.Case, async: true
 
   alias BezgelorCore.Telegraph
   alias BezgelorProtocol.ClientOracle
   alias BezgelorWorld.Spell.{Caster, Missile, PlayerProperties}
+  alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
 
   @pos {100.0, 0.0, 100.0}
   @yaw 1.5
@@ -100,6 +101,14 @@ defmodule BezgelorWorld.Spell.MissileTimingTest do
   defp impacts(actions),
     do: for({:impact, ms, target, landed, _blocked} <- actions, do: {ms, target, landed})
 
+  # The EffectInfo DelayTimes of every effect the casts' ServerSpellGo lists.
+  defp go_delays(actions) do
+    for {_, :server_spell_go, bin} <- actions,
+        target <- Decode.go(bin).targets,
+        effect <- target.effects,
+        do: effect.delay_time
+  end
+
   defp check_packets(actions) do
     for {_, opcode, payload} <- actions,
         is_binary(payload),
@@ -156,15 +165,22 @@ defmodule BezgelorWorld.Spell.MissileTimingTest do
     end
   end
 
-  test "an instant melee hit (Kick) lands at the Go" do
+  test "an instant melee hit (Kick): its Go goes out at once, the hit lands after its 166 ms delay" do
     target = creature(1, ahead(3.0))
 
-    {_at, actions} =
+    {at, actions} =
       go(%{spell4_base_id: @kick, target_id: target.guid}, player(1, %{}), [target])
 
-    assert impacts(actions) == []
-    assert [{:damage, guid, amount}] = for({:damage, _, _} = d <- actions, do: d)
-    assert guid == target.guid and amount > 0
+    # The Go goes out at the press, so the client plays the swing's trail and sound with its
+    # animation; the hit waits for Kick's delayTime (166 ms) as it did when the Go waited, and the
+    # Go's EffectInfo DelayTime tells the client to hold the number back as long.
+    assert at == 0
+    assert for({:damage, _, _} = d <- actions, do: d) == []
+    assert [{166, guid, landed}] = impacts(actions)
+    assert guid == target.guid
+    assert [{:damage, ^guid, amount}] = for({:damage, _, _} = d <- landed, do: d)
+    assert amount > 0
+    assert Enum.max(go_delays(actions)) == 166
     check_packets(actions)
   end
 

@@ -11,7 +11,8 @@ defmodule BezgelorWorld.Mail.ExpiryTest do
   alias BezgelorWorld.Mail.Expiry
 
   @moduletag :database
-  @single 1
+  # Item2 175 does not stack and carries no bind bit (mail refuses soulbound items).
+  @single 175
 
   setup do
     :ok = Ecto.Adapters.SQL.Sandbox.checkout(Repo)

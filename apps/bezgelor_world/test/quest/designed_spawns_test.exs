@@ -113,6 +113,43 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert Enum.any?(info.objectives, &(&1.data in placed))
   end
 
+  test "the Coldburrow prisoners of 3668 each stand beside a different captured unit (reports 73, 81, 223)" do
+    # Rescue Exile Prisoners (objective 4745) needs 5 Imprisoned Survivors (14124); the capture has 2,
+    # deep in Coldburrow Cavern. The 3 top-ups stood on a 12 m ring round marker 8858, which no data
+    # says is floor: players found them in the cave walls. Each now stands within a few metres of a
+    # spot where a captured unit stood (so on the floor at that height), and no two share one.
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(426)
+    captured = Enum.reject(defs, &Map.get(&1, :designed, false))
+
+    prisoners =
+      Enum.filter(
+        DesignedSpawns.for_world(426),
+        &(&1.creature_id == 14_124 and &1.quest_id == 3668)
+      )
+
+    assert length(prisoners) == 3
+    assert length(Scope.places(14_124)) == 5
+
+    beside =
+      for p <- prisoners do
+        c = Enum.min_by(captured, &distance(&1.position, p.position))
+        d = distance(c.position, p.position)
+
+        assert d <= 2.5,
+               "prisoner at #{inspect(p.position)} is #{Float.round(d, 1)} m from the nearest captured unit"
+
+        assert abs(Enum.at(c.position, 1) - Enum.at(p.position, 1)) <= 0.5
+
+        refute c.creature_id == 14_124,
+               "prisoner at #{inspect(p.position)} stands on a captured prisoner"
+
+        c.position
+      end
+
+    assert Enum.uniq(beside) == beside,
+           "two prisoners beside one captured unit: #{inspect(beside)}"
+  end
+
   test "the Dominion start and levelling worlds get their quest creatures too (day one as a Mechari, #308)" do
     # Huntress Kezzia (Blood for Blood), the Captured Shadeleaf Weaver (Enhanced Interrogation),
     # Watti Mozz (No Refunds) and the Eldan Artifact (Mysteries from the Lake) had no spawn in world 22.

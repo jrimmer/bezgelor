@@ -47,12 +47,13 @@ defmodule BezgelorWorld.MailFixtures do
     %{account: account, character: character}
   end
 
-  @doc "A `BezgelorWorld.Mail` context; every mailbox unit is in range unless `in_range` is false."
+  @doc "A `BezgelorWorld.Mail` context; the player stands at a mailbox unless `in_range` is false."
   def ctx(p, in_range \\ true) do
     %{
       character_id: p.character.id,
       character_name: p.character.name,
-      at_mailbox?: fn unit -> in_range and unit != 0 end
+      at_mailbox?: fn unit -> in_range and unit != 0 end,
+      near_mailbox?: fn -> in_range end
     }
   end
 

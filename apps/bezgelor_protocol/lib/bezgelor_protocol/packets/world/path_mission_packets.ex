@@ -466,7 +466,7 @@ defmodule BezgelorProtocol.Packets.World.PathMissionPackets do
     [],
     direction: :client,
     doc:
-      "ClientPathScientistDismissScanbotPathAction (0x015F): dismiss the scanbot with the path action key."
+      "ClientPathScientistDismissScanbotPathAction (0x015F): the path action (the Scan button and key) while the scanbot is out. The name is the project's table name; the client's path action function (0x140571200) sends it in place of the summon (0x0180), so it asks the bot to scan and does not dismiss it."
   )
 
   defmessage(

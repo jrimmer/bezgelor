@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Portal do
   - announcements (ServerRealmBroadcast, NexusForever's `!broadcast message`,
     oracle-tested; encoded once per broadcast)
   - zone instances (Zone.InstanceSupervisor / Zone.Instance info)
+  - moving an online character (BezgelorProtocol.Teleport, in its connection)
   - server status
 
   Systems that don't exist yet (public events, world bosses, dungeon
@@ -19,9 +20,9 @@ defmodule BezgelorWorld.Portal do
   the audit log.
   """
 
-  alias BezgelorProtocol.PacketWriter
+  alias BezgelorProtocol.{PacketWriter, Teleport}
   alias BezgelorProtocol.Packets.World.ServerRealmBroadcast
-  alias BezgelorWorld.WorldManager
+  alias BezgelorWorld.{Services, WorldManager}
   alias BezgelorWorld.Zone.InstanceSupervisor
 
   require Logger
@@ -86,6 +87,68 @@ defmodule BezgelorWorld.Portal do
     Logger.info("[Portal] Kicked #{inspect(who)}: #{reason}")
     :telemetry.execute([:bezgelor, :portal, :kick], %{count: 1}, Map.new(who))
     :ok
+  end
+
+  # ============================================================================
+  # Moving a player
+  # ============================================================================
+
+  @doc """
+  Move an online character now (the admin Teleport button). `target` holds any of
+  `:world_id`, `:location_x`, `:location_y` and `:location_z`; coordinates it leaves out
+  come from where the player stands, and a move to another world needs all three. Runs
+  in the character's connection, as `/c teleport` does, and returns where the player was
+  sent.
+
+  `{:error, :offline}` when the character isn't online: the caller changes the saved
+  place instead. After any other error but `:timeout` nothing moved: `:dead`,
+  `:pending`, `:on_taxi`, `:not_in_world`, `:invalid_world`, `:invalid_destination`,
+  `:incomplete_position`, or an instance's own reason.
+  """
+  @spec teleport_character(integer(), map()) :: {:ok, map()} | {:error, atom() | String.t()}
+  def teleport_character(character_id, target) do
+    if Services.online?(character_id) do
+      with {:ok, location} = moved <- Services.run(character_id, &move(&1, target)) do
+        Logger.info("[Portal] Moved character #{character_id} to #{inspect(location)}")
+
+        :telemetry.execute([:bezgelor, :portal, :teleport], %{count: 1}, %{
+          character_id: character_id,
+          world_id: location.world_id
+        })
+
+        moved
+      end
+    else
+      {:error, :offline}
+    end
+  end
+
+  # In the character's connection.
+  defp move(state, target) do
+    session = state.session_data
+
+    with %{position: {_, _, _} = here} <- session[:entity],
+         {:ok, location} <- destination(session[:world_id], here, target) do
+      case Teleport.teleport_to(state, Map.put(location, :source, :gm)) do
+        {:ok, packets, state} -> {{:ok, location}, packets, state}
+        {:error, reason, packets, state} -> {{:error, reason}, packets, state}
+      end
+    else
+      {:error, reason} -> {{:error, reason}, [], state}
+      _ -> {{:error, :not_in_world}, [], state}
+    end
+  end
+
+  defp destination(current_world, {x, y, z}, target) do
+    world_id = Map.get(target, :world_id, current_world)
+    given = [target[:location_x], target[:location_y], target[:location_z]]
+
+    if world_id != current_world and Enum.any?(given, &is_nil/1) do
+      {:error, :incomplete_position}
+    else
+      [x, y, z] = Enum.zip_with(given, [x, y, z], &((&1 || &2) / 1))
+      {:ok, %{world_id: world_id, position: {x, y, z}}}
+    end
   end
 
   # ============================================================================

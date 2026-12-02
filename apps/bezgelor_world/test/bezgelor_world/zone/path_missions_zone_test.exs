@@ -576,5 +576,40 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       assert %{completed: false, flags: 20} = await_mission(@scan_vitalium, 60_000)
       assert MemoryStore.dump(9_101_020).missions[@scan_vitalium].objective_flags == 20
     end
+
+    # Production reports 285 and 348: the Scan button dismissed the bot. The client's path action
+    # sends 0x015F while the bot is out (client function 0x140571200), and that is a scan request.
+    test "the Scan button's message (0x015F) scans and keeps the scanbot" do
+      {zone, guid} = start(2, 9_101_021)
+      {world_id, instance_id} = zone
+      [%{id: spawner}] = for s <- script_list(zone), s.name == "PathTestSpawner", do: s
+
+      Instance.path_mission(zone, guid, {:request_scanbot, 1})
+      _ = await_packet(:server_path_scientist_scanbot_state, 30_000)
+
+      Instance.scripts(
+        zone,
+        {:trigger, spawner, :on_signal,
+         [{:spawn, @vitalium_crystal, {4160.0, -744.0, -5536.0}}, nil]}
+      )
+
+      [crystal | _] =
+        eventually(
+          fn -> creatures_of(zone, @vitalium_crystal, {4160.0, -744.0, -5536.0}, 10.0) end,
+          2_000
+        )
+
+      Instance.set_target(zone, guid, crystal.entity.guid)
+
+      session = %{session_data: %{entity_guid: guid, world_id: world_id, instance_id: instance_id}}
+      handler = BezgelorWorld.Handler.PathMissionHandler.DismissScanbotPathAction
+      assert {:ok, _} = handler.handle(<<0>>, session)
+
+      assert %{completed: false, flags: 20} = await_mission(@scan_vitalium, 60_000)
+
+      # The bot is still out.
+      state = :sys.get_state(GenServer.whereis(Instance.via_tuple(world_id, instance_id)))
+      assert Map.has_key?(state.path_hooks.scanbots, guid)
+    end
   end
 end

@@ -18,9 +18,10 @@ defmodule BezgelorWorld.Mail do
   recipients who are online are told through `BezgelorWorld.Mail.Service`
   after the commit. The pure rules are `BezgelorWorld.Mail.Rules`.
 
-  `ctx` is `%{character_id, character_name, at_mailbox?}` where `at_mailbox?`
-  is a function from a mailbox unit id to "that unit is a mailbox in range"
-  (the handler knows the zone and the player's position).
+  `ctx` is `%{character_id, character_name, at_mailbox?, near_mailbox?}` where
+  `at_mailbox?` is a function from a mailbox unit id to "that unit is a mailbox
+  in range" and `near_mailbox?` says whether any mailbox is in range (the
+  handler knows the zone and the player's position).
   """
 
   import Bitwise, only: [|||: 2]
@@ -45,7 +46,8 @@ defmodule BezgelorWorld.Mail do
   @type ctx :: %{
           character_id: integer(),
           character_name: String.t(),
-          at_mailbox?: (non_neg_integer() -> boolean())
+          at_mailbox?: (non_neg_integer() -> boolean()),
+          near_mailbox?: (-> boolean())
         }
 
   # CurrencyType.Credits
@@ -71,6 +73,13 @@ defmodule BezgelorWorld.Mail do
     end
   end
 
+  # The client names a mailbox only when items are attached. Without any it sends unit 0, even
+  # beside one, so credits are checked against whichever mailbox is in reach.
+  defp send_at_mailbox?(ctx, %{item_guids: [], credits: credits}) when credits > 0,
+    do: ctx.near_mailbox?.()
+
+  defp send_at_mailbox?(ctx, req), do: ctx.at_mailbox?.(req.mailbox_unit_id)
+
   defp do_send(ctx, req) do
     cid = ctx.character_id
     recipient = Characters.get_character_by_name(String.trim(req.name))
@@ -84,7 +93,7 @@ defmodule BezgelorWorld.Mail do
     facts = %{
       recipient: recipient && %{id: recipient.id},
       sender_id: cid,
-      at_mailbox?: ctx.at_mailbox?.(req.mailbox_unit_id),
+      at_mailbox?: send_at_mailbox?(ctx, req),
       items: items,
       sell_credits: Enum.map(items, &sell_credits/1),
       credits: Map.get(DbInventory.money(cid), @credits, 0),

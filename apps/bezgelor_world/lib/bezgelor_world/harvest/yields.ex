@@ -10,15 +10,13 @@ defmodule BezgelorWorld.Harvest.Yields do
   | Mining (13) | the tier's ore chunk: Iron, Titanium, Platinum, Xenocite, Galactium | its crystal: Luminite, Zyphyrite, Hydrogem, Shadeslate, Novacite | its gem: Quartz, Sapphire, Diamond, Chrysalus, Starshard |
   | Relic Hunter (18) | the tier's Omni-Plasm: Standard to Kinetic | its Eldan part: Transformer to Acceleron | a reclaimed Eldan relic (tiers 2-5) |
   | Survivalist (15) | the tier's wood: Knotted Heartwood, Ironbark, Ancient, Augmented Hardwood, Primal Hardwood | - | - |
-  | Farmer (20) | the plant of the node's name (Spirovine, Yellowbell, ...); an "Overgrown" node gives 3-6 | - | - |
+  | Farmer (20) | the plant of the node's look (Spirovine, Yellowbell, ...: one Creature2 display group per plant); an overgrown node (TradeskillHarvestingInfo 169-188) gives 3-6 | - | - |
 
   Item ids are the materials' `item2IdStatRevolution` (what the satchel
   holds). Nodes without a gathering tradeskill (quest objects to destroy, such
   as the Fallen Trees) give nothing. The ranges and chances are designed
   (`docs/design/designed-values.md`, Tradeskills).
   """
-
-  alias BezgelorData.Tradeskills, as: Data
 
   @mining_id 13
   @survivalist_id 15
@@ -47,8 +45,36 @@ defmodule BezgelorWorld.Harvest.Yields do
   }
   @survivalist %{1 => {14_700, nil, nil}, 2 => {14_701, nil, nil}, 3 => {14_702, nil, nil}, 4 => {14_703, nil, nil}, 5 => {14_704, nil, nil}}
 
-  # TradeskillMaterialCategory "Herbs and Produce"
-  @herbs_category 10
+  # The herb of a farm node by the node creature's Creature2 display group: each of the twenty
+  # herbs of the supply satchel (TradeskillMaterialCategory "Herbs and Produce") has its own
+  # group, shared by its two plain nodes and its overgrown one. Mushroom nodes (Growthshroom,
+  # Harvestshroom, Renewshroom) have other groups and give nothing. No node or item name is read,
+  # so the language of the text table does not matter (derived: each group was matched to its herb
+  # through the English node and item names, 60 of 60 nodes).
+  @herbs %{
+    27_489 => 3_908,
+    27_488 => 12_815,
+    27_491 => 12_816,
+    27_505 => 14_181,
+    27_529 => 14_196,
+    27_519 => 14_203,
+    27_526 => 14_426,
+    27_521 => 14_615,
+    27_510 => 14_649,
+    27_524 => 15_482,
+    27_516 => 15_624,
+    27_525 => 15_626,
+    27_512 => 15_628,
+    27_506 => 15_630,
+    27_520 => 15_632,
+    27_515 => 15_634,
+    27_518 => 15_640,
+    27_514 => 15_642,
+    27_517 => 15_647,
+    27_509 => 15_771
+  }
+  # TradeskillHarvestingInfo 169-188: the overgrown nodes ("Giant Growth"), one per herb.
+  @overgrown_infos 169..188
 
   @doc "The table of a node: `{primary, secondary, rare, primary_range}` or nil (gives nothing)."
   @spec table(map() | nil) :: {non_neg_integer(), non_neg_integer() | nil, non_neg_integer() | nil, {pos_integer(), pos_integer()}} | nil
@@ -56,15 +82,13 @@ defmodule BezgelorWorld.Harvest.Yields do
   def table(%{tradeskill_id: @relic_id, tier: tier}), do: with_range(Map.get(@relic, tier), @primary)
   def table(%{tradeskill_id: @survivalist_id, tier: tier}), do: with_range(Map.get(@survivalist, tier), @primary)
 
-  def table(%{tradeskill_id: @farmer_id, creature_id: creature_id}) do
-    # The node is named after its herb, with a word more when it is overgrown
-    # ("Overgrown Spirovine"), in any client language.
-    name = creature_name(creature_id)
-
-    case herb_item(name) do
-      nil -> nil
-      {item, ^name} -> {item, nil, nil, @primary}
-      {item, _herb_name} -> {item, nil, nil, @overgrown}
+  def table(%{tradeskill_id: @farmer_id, creature_id: creature_id} = node) do
+    with {:ok, %{display_group_id: group}} <- BezgelorData.Store.get(:creatures, creature_id),
+         {:ok, item} <- Map.fetch(@herbs, group) do
+      {item, nil, nil,
+       if(Map.get(node, :harvesting_info_id) in @overgrown_infos, do: @overgrown, else: @primary)}
+    else
+      _ -> nil
     end
   end
 
@@ -101,40 +125,5 @@ defmodule BezgelorWorld.Harvest.Yields do
       end
 
     %{kind: :item, item_id: item_id, count: count, quality: quality, source: :harvest}
-  end
-
-  defp creature_name(creature_id) do
-    with {:ok, c} <- BezgelorData.Store.get(:tradeskill_creatures, creature_id),
-         {:ok, name} <- BezgelorData.get_text(c.localizedTextIdName) do
-      name |> String.replace(~r/\{p:[^}]*\}/, "") |> String.trim()
-    else
-      _ -> ""
-    end
-  end
-
-  # The herb whose name is in the node's name (the longest, so a herb named
-  # inside another herb's name is not taken for it): `{item_id, herb_name}`.
-  defp herb_item(""), do: nil
-
-  defp herb_item(name) do
-    Data.materials_list()
-    |> Enum.filter(&(&1.tradeskillMaterialCategoryId == @herbs_category))
-    |> Enum.flat_map(fn m ->
-      with {:ok, item} <- BezgelorData.get_item(m.item2IdStatRevolution),
-           herb when is_binary(herb) and herb != "" <- item_name(item),
-           true <- String.contains?(name, herb) do
-        [{m.item2IdStatRevolution, herb}]
-      else
-        _ -> []
-      end
-    end)
-    |> Enum.max_by(fn {_item, herb} -> String.length(herb) end, fn -> nil end)
-  end
-
-  defp item_name(item) do
-    case BezgelorData.get_text(Map.get(item, :name_text_id, 0)) do
-      {:ok, name} -> name |> String.replace(~r/\{p:[^}]*\}/, "") |> String.trim()
-      _ -> ""
-    end
   end
 end

@@ -178,6 +178,28 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
       assert {:error, :no_communicator} = QuestLog.complete(achieved(), @quest, 0, true, ctx())
     end
 
+    test "a quest closed by its own call is handed in by communicator (Quest2 flag 0x10000)" do
+      # 3673 "Contact with Thayd" (call 1281), 5604 "Tactical Demolitions" (call 4501) and 6650
+      # "Scientific Method" (call 3168) have flag 0x10000, not 0x08: the client's hand-in button on the
+      # call sends ClientQuestComplete with the communicator bit, and it was refused.
+      for quest_id <- [3673, 5604, 6650] do
+        {:ok, info} = Info.get(quest_id)
+        assert Info.call_turn_in?(info)
+        refute Info.communicator_received?(info)
+
+        log = QuestLog.new([%{id: quest_id, state: 2, flags: 0, objectives: List.duplicate(0, length(info.objectives))}])
+
+        assert {:ok, log, _events} = QuestLog.complete(log, quest_id, 0, true, ctx())
+        assert QuestLog.quest_state(log, quest_id) == 3
+      end
+    end
+
+    test "a quest with no call to close it is still refused by communicator" do
+      # 3480 has neither flag; only the 31 quests with flag 0x10000 are handed in from a call.
+      {:ok, info} = Info.get(@quest)
+      refute Info.call_turn_in?(info)
+    end
+
     test "rewards experience and credits, then Completed" do
       receiver = ctx(%{visible_creatures: MapSet.new([@brightland])})
       {:ok, log, events} = QuestLog.complete(achieved(), @quest, 0, false, receiver)

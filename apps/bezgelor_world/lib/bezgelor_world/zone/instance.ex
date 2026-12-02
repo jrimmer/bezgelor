@@ -98,6 +98,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.LoreHooks
   alias BezgelorWorld.Zone.TeleporterHooks
   alias BezgelorWorld.Zone.PortalPads
+  alias BezgelorWorld.Zone.Lifts
   alias BezgelorWorld.Zone.ClientSideInteractions
 
   alias BezgelorWorld.Spell.{
@@ -432,6 +433,30 @@ defmodule BezgelorWorld.Zone.Instance do
           :ok
   def player_moved({zone_id, instance_id}, guid, position, rotation) do
     GenServer.cast(via_tuple(zone_id, instance_id), {:player_moved, guid, position, rotation})
+  end
+
+  @doc """
+  A player's client says it stands on the unit `unit_id` (SetPlatform; 0: on none), the way it
+  does on a lift (`BezgelorWorld.Zone.Lifts`). Non-blocking.
+  """
+  @spec player_platform({non_neg_integer(), instance_id()}, non_neg_integer(), non_neg_integer()) :: :ok
+  def player_platform({zone_id, instance_id}, guid, unit_id) do
+    GenServer.cast(via_tuple(zone_id, instance_id), {:player_platform, guid, unit_id})
+  end
+
+  @doc """
+  A position relative to the lift `unit_id` as the zone's: `{:ok, position}`, or `:error` when the
+  unit is no lift of this zone (a mount or a vehicle: the caller leaves its position alone).
+  """
+  @spec platform_to_world(
+          {non_neg_integer(), instance_id()},
+          non_neg_integer(),
+          Entity.position()
+        ) :: {:ok, Entity.position()} | :error
+  def platform_to_world({zone_id, instance_id}, unit_id, relative) do
+    GenServer.call(via_tuple(zone_id, instance_id), {:platform_to_world, unit_id, relative}, @call_timeout)
+  catch
+    :exit, _ -> :error
   end
 
   @doc """
@@ -822,6 +847,22 @@ defmodule BezgelorWorld.Zone.Instance do
         via_tuple(zone_id, instance_id),
         {:activate_unit, guid, unit_id, mode, client_cast_id}
       )
+
+  @doc """
+  The player used unit `unit_id` by a message of its own rather than an activation: a bind to a
+  Transmat Terminal (ClientCastBindPointSpell, `BezgelorWorld.Handler.BindHandler`). The quest
+  objectives that count the unit's activation count it, once per unit, as for an activation
+  (`PlayerQuests.activated/4`); nothing else an activation does (lore, paths, scripts, hiding a
+  spent unit) happens.
+  """
+  @spec credit_activation(
+          {non_neg_integer(), instance_id()},
+          non_neg_integer(),
+          non_neg_integer()
+        ) ::
+          :ok
+  def credit_activation({zone_id, instance_id}, guid, unit_id),
+    do: GenServer.cast(via_tuple(zone_id, instance_id), {:credit_activation, guid, unit_id})
 
   @doc """
   ClientSpellClientSideInteraction: the player answered the client-side
@@ -1306,6 +1347,9 @@ defmodule BezgelorWorld.Zone.Instance do
         portal_pads: PortalPads.index(zone_creatures)
     }
 
+    # The lifts players ride (Zone.Lifts).
+    state = Map.put(state, :lifts, Lifts.index(zone_creatures))
+
     state = ActivityHooks.zone_loaded(state)
     # A residence's instance loads its residence (BezgelorWorld.Zone.HousingHooks).
     state = BezgelorWorld.Zone.HousingHooks.zone_loaded(state)
@@ -1528,6 +1572,11 @@ defmodule BezgelorWorld.Zone.Instance do
 
       info ->
         target = if target_guid > 0, do: target_guid
+        # A creature in a fight: its threat list now, which the client did not keep while it
+        # was not the target.
+        with %{} = creature <- Map.get(state.zone_creatures.creatures, target),
+             do: BezgelorWorld.Zone.CreatureCombat.show_threat_list(creature, info.connection)
+
         {:noreply, put_in(state.player_info[guid], %{info | target: target})}
     end
   end
@@ -1626,6 +1675,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
     {:noreply, TeleporterHooks.landed(state, guid, &teleporter_cast(&1, guid, &2))}
   end
+
+  def handle_cast({:player_platform, guid, unit_id}, state),
+    do: {:noreply, Lifts.platform_changed(state, guid, unit_id)}
 
   def handle_cast({:player_moved, guid, position, rotation}, state) do
     ghost = get_in(state.player_info, [guid, :ghost])
@@ -2016,6 +2068,9 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  def handle_cast({:credit_activation, guid, unit_id}, state),
+    do: {:noreply, use_unit(state, guid, unit_id)}
+
   def handle_cast({:client_side_interaction, guid, cast_id, response}, state) do
     answer = ClientSideInteractions.answer(response)
     # Read the cast's unit before the update runs it (an instant cast leaves
@@ -2256,6 +2311,13 @@ defmodule BezgelorWorld.Zone.Instance do
         with %Entity{} = other_entity <- Map.get(state.entities, guid),
              {:ok, data} <- player_create_packet(other_entity, other.character) do
           Connection.send_packet(connection, :server_entity_create, data)
+
+          # One already in stealth stays stealthed for the newcomer (the client takes the state
+          # from this message, or a create flag, not from the aura).
+          if PlayerAuras.stealthed?(other) do
+            {:to_all, opcode, bin} = PlayerAuras.stealth_packet(guid, true)
+            Connection.send_packet(connection, opcode, bin)
+          end
         end
       end)
 
@@ -2613,6 +2675,16 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @impl true
+  def handle_call({:platform_to_world, unit_id, relative}, _from, state) do
+    reply =
+      case Lifts.get(state, unit_id) do
+        nil -> :error
+        lift -> {:ok, Lifts.to_world(lift, now(), relative)}
+      end
+
+    {:reply, reply, state}
+  end
+
   def handle_call(:info, _from, state) do
     info = %{
       zone_id: state.zone_id,
@@ -2807,6 +2879,8 @@ defmodule BezgelorWorld.Zone.Instance do
     {state, trap_casts} = Traps.tick(state, now, &trap_foe(state, &1, &2, &3, &4))
     # Summoned creatures whose time is up, or whose summoner's fight ended, go (Zone.Summons).
     state = Summons.tick(state, now, &summoner_fighting?(state, &1, now))
+    # The lifts go where the players on them want (Zone.Lifts).
+    state = Lifts.tick(state, now)
 
     state =
       Enum.reduce(trap_casts, state, fn {owner, request}, state ->
@@ -3493,6 +3567,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
           creature = get_in(state.zone_creatures.creatures, [target_guid, :entity])
           state = stop_dead_creature_casts(state, target_guid)
+          # Its threat list is gone, and a dead creature is not ticked again.
+          BezgelorWorld.Zone.CreatureCombat.clear_threat_list(target_guid, state.player_info)
 
           {result,
            credit_kill(
@@ -3778,6 +3854,7 @@ defmodule BezgelorWorld.Zone.Instance do
          alive?: (entity.health || 0) > 0,
          level: entity.level || 1,
          connection: info.connection,
+         target: info.target,
          stealthed?: PlayerAuras.stealthed?(info),
          aggro_immune?: BezgelorWorld.Spell.Auras.aggro_immune?(Map.get(info, :auras) || %{}),
          # What its client is not shown, and the world for line of sight (BezgelorWorld.Sight).
@@ -4655,33 +4732,47 @@ defmodule BezgelorWorld.Zone.Instance do
         {info, actions} = Mobility.request(info, ctx, request)
         state = put_in(state.player_info[guid], info)
 
-        Enum.reduce(actions, state, fn
-          {:cast, spell4_id}, state ->
-            cast_for(state, guid, %{spell4_id: spell4_id}, now())
+        {state, started?} =
+          Enum.reduce(actions, {state, false}, fn
+            {:cast, spell4_id}, {state, started?} ->
+              request = %{spell4_id: spell4_id, user_initiated: false}
 
-          {:remove, spells}, state ->
-            change_player_auras(
-              state,
-              guid,
-              &PlayerAuras.remove(&1, guid, fn a -> a.spell4_id in spells end, :cancelled)
-            )
+              {state, cast_actions} =
+                update_caster_actions(state, guid, fn caster, unit, info ->
+                  Caster.cast(caster, SpecHooks.with_tier(request, info), unit, now())
+                end)
 
-          {:remove_cc, cc_state}, state ->
-            # The player broke out of it (CombatLogCCStateBreak).
-            {opcode, data} = BezgelorWorld.Spell.AuraPackets.cc_break_log(guid, cc_state)
-            send_to_players(state, opcode, data, nil)
+              started = Enum.any?(cast_actions || [], &match?({:to_all, :server_spell_start, _}, &1))
+              {state, started? or started}
 
-            change_player_auras(
-              state,
-              guid,
-              &PlayerAuras.remove(
-                &1,
-                guid,
-                fn a -> Map.get(a, :cc_state) == cc_state end,
-                :removed
-              )
-            )
-        end)
+            {:remove, spells}, {state, started?} ->
+              {change_player_auras(
+                 state,
+                 guid,
+                 &PlayerAuras.remove(&1, guid, fn a -> a.spell4_id in spells end, :cancelled)
+               ), started?}
+
+            {:remove_cc, cc_state}, {state, started?} ->
+              # The player broke out of it (CombatLogCCStateBreak).
+              {opcode, data} = BezgelorWorld.Spell.AuraPackets.cc_break_log(guid, cc_state)
+              send_to_players(state, opcode, data, nil)
+
+              {change_player_auras(
+                 state,
+                 guid,
+                 &PlayerAuras.remove(&1, guid, fn a -> Map.get(a, :cc_state) == cc_state end, :removed)
+               ), started?}
+          end)
+
+        # A dash the zone accepted (its cast started; a refused one starts nothing) is
+        # allowed its distance by the connection's movement check.
+        with {:dash, _} <- request,
+             true <- started?,
+             %{connection: connection} when is_pid(connection) <- state.player_info[guid] do
+          send(connection, {:dash_granted})
+        end
+
+        state
     end
   end
 
@@ -5836,7 +5927,13 @@ defmodule BezgelorWorld.Zone.Instance do
         )
 
         send(connection, {:teleport_to, Map.put(entry.to, :source, :objective)})
-        state
+
+        # The player is on its way: a pad the same movement update reached (checked after the
+        # quests) is disarmed, as at an arrival, instead of moving the player a second time. Enter
+        # the Station's move (9206) fires at the edge of its 15 m area, the Star-Comm surface pad
+        # 4 m from the same marker. Later updates are the connection's: it ignores the client's
+        # movement until the client acknowledges the move.
+        state |> TeleporterHooks.arrived(guid) |> PortalPads.arrived(guid)
 
       _ ->
         state

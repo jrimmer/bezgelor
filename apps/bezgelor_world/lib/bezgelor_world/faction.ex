@@ -184,7 +184,8 @@ defmodule BezgelorWorld.Faction do
   (report 26: a Crash Survivor 11172 standing by a yeti took a Medic's
   Discharge and fought back), so only the ones some content asks the player
   to kill can be fought (`kill_target?/1`: the New Player Experience's
-  Sim-Turrets and construct, Exact Change 4.0, the Q5905 Skeledroids, ...).
+  Sim-Turrets and construct, Exact Change 4.0, the Q5905 Skeledroids, ...; not
+  the captives the player is sent to free, reports 84 and 168).
   Designed (2026-10-22), replacing the 2026-10-14 reading that kept every 219
   creature fightable. For 219 the peace is one way (`units_hostile?/2`): the
   player can't hurt such a creature, but its own spells, which are scripted
@@ -206,7 +207,9 @@ defmodule BezgelorWorld.Faction do
   Does some content ask the player to kill this creature? A creature whose kill
   advances a quest objective (`Quest.ObjectiveRules.matches?/3` with a kill:
   KillCreature, KillTargetGroup(s), the "kill named" type, VirtualCollect, a
-  kill-or-use ActivateEntity group, ...), counts for a challenge (Combat,
+  kill-or-use ActivateEntity group, ...; not a Friendly To All unit with an
+  activate spell that an ActivateEntity objective names, which the player frees
+  or uses: `freed_by_use?/1`), counts for a challenge (Combat,
   General, Item and Collect target groups, `Challenge.creature_groups/1`) or a
   public event's kill objective (KillTargetGroup, KillClusterTargetGroup), or
   that a Soldier holdout sends at the player (its waves and bosses).
@@ -221,6 +224,7 @@ defmodule BezgelorWorld.Faction do
       nil ->
         set =
           quest_kill_targets()
+          |> MapSet.union(BezgelorWorld.Quest.ObjectiveRules.designed_kill_units())
           |> MapSet.union(challenge_kill_targets())
           |> MapSet.union(event_kill_targets())
           |> MapSet.union(BezgelorData.Paths.holdout_attackers())
@@ -233,18 +237,51 @@ defmodule BezgelorWorld.Faction do
     end
   end
 
+  # QuestObjectiveType ActivateEntity: its kill-or-use rule (`Quest.ObjectiveRules`) counts a kill too.
+  @activate_entity 5
+
   defp quest_kill_targets do
-    for o <- Store.list(:quest_objectives),
-        objective = %{
-          type: Map.get(o, :type, 0),
-          data: Map.get(o, :data, 0) || 0,
-          target_group: Map.get(o, :targetGroupIdRewardPane, 0) || 0
-        },
-        id <- objective_candidates(objective),
-        BezgelorWorld.Quest.ObjectiveRules.matches?(objective, {:kill, id}, BezgelorWorld.Quest.Relations.target_groups(id)),
-        into: MapSet.new(),
-        do: id
+    hits =
+      for o <- Store.list(:quest_objectives),
+          objective = %{
+            type: Map.get(o, :type, 0),
+            data: Map.get(o, :data, 0) || 0,
+            target_group: Map.get(o, :targetGroupIdRewardPane, 0) || 0
+          },
+          id <- objective_candidates(objective),
+          BezgelorWorld.Quest.ObjectiveRules.matches?(objective, {:kill, id}, BezgelorWorld.Quest.Relations.target_groups(id)),
+          do: {id, objective.type}
+
+    used =
+      for {id, @activate_entity} <- hits, freed_by_use?(id), into: MapSet.new(), do: id
+
+    for {id, _type} <- hits, not MapSet.member?(used, id), into: MapSet.new(), do: id
   end
+
+  @doc """
+  Is this a Friendly To All (219) creature with an activate spell? Named by an ActivateEntity
+  objective, such a unit is one the player frees or uses ("Rescue Exile Prisoners", 4745: the
+  Imprisoned Survivor 14124; "Rescue ... from the Dominion", 4880: the Captive Exile Soldiers
+  12537/21015/21016), not one to kill (reports 84 and 168: captives took damage and died, and the
+  kill counted). Designed (2026-12-01): such a unit is no quest kill target (`kill_target?/1`),
+  whatever other objective names it, and no quest foe (`Quest.Foes.turn?/2`): 12537 is also in a
+  type 9 group nested in the yeti and grimspore kill group of 4918 ("Securing the Area", 3797). Its
+  activation still credits the objective; a challenge, public event or holdout can still make it a
+  target.
+  """
+  @spec freed_by_use?(integer() | nil) :: boolean()
+  def freed_by_use?(creature_id) when is_integer(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} ->
+        friendly_to_all?(%{faction: Map.get(creature, :factionId)}) and
+          Enum.any?(0..3, &((Map.get(creature, :"spell4IdActivate0#{&1}") || 0) != 0))
+
+      _ ->
+        false
+    end
+  end
+
+  def freed_by_use?(_), do: false
 
   # The creatures an objective could name: `data` itself, and the members of `data` and of its
   # own TargetGroup when they are groups.

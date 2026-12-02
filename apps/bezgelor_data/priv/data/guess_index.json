@@ -2360,6 +2360,7 @@
   "14011": {"guesses":[{"what":"drops"}]},
   "14033": {"guesses":[{"what":"drops"}]},
   "14042": {"guesses":[{"what":"drops"}]},
+  "14124": {"quest_spawn":true,"guesses":[],"placed":[3,3],"name":{"text_id":127278}},
   "14136": {"guesses":[{"what":"drops"}]},
   "14163": {"guesses":[{"what":"drops"}]},
   "14181": {"guesses":[{"what":"drops"}]},

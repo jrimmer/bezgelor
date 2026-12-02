@@ -64,6 +64,7 @@ defmodule BezgelorProtocol.RateLimitTest do
     assert RateLimit.family(:client_spell_stop_cast) == :cast
     assert RateLimit.family(:client_chat) == :chat
     assert RateLimit.family(:client_emote) == :chat
+    assert RateLimit.family(:client_random_roll_request) == :chat
     assert RateLimit.family(:client_loot_item) == :interaction
     assert RateLimit.family(:client_entity_interact) == :interaction
     assert RateLimit.family(:client_statistics_watchdog) == :other

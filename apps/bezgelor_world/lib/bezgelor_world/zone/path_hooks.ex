@@ -369,8 +369,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
          creature when is_integer(creature) <- PathData.resource_node(item) do
       places = Settler.node_places(hub, depot_positions(state), &BezgelorData.Terrain.height_at(state.zone_id, &1, &2))
 
-      # Info, not debug: vm1 and production log from info up, and a retest ("F does nothing", E1
-      # 2026-11-30) needs to see whether the zone made the nodes at all.
+      # Info, not debug: the test servers and production log from info up, and a client test ("F does
+      # nothing", 2026-11-30) needs to see whether the zone made the nodes at all.
       Logger.info("[Path] Settler hub #{hub_id}: #{length(places)} resource nodes of item #{item}")
 
       Enum.reduce(places, state, &spawn_resource_node(&2, creature, item, &1, effect))
@@ -833,6 +833,23 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
+  @doc """
+  ClientPathScientistDismissScanbotPathAction (0x015F): the Scan button or key, which the client
+  sends only while the scanbot is out (its path action sends the summon, 0x0180, otherwise). The
+  bot starts scanning the player's target now instead of at its next tick (the same conditions as
+  the tick's: in range, not scanned before, an open scan mission wants it, no scan running and
+  the cooldown over). The bot stays; with none out, nothing happens.
+  """
+  def scan_with_scanbot(state, guid) do
+    case Map.get(hooks(state).scanbots, guid) do
+      %{scan: nil} = bot ->
+        if due?(bot.ready_at, now()), do: maybe_start_scan(state, guid, bot, now()), else: state
+
+      _ ->
+        state
+    end
+  end
+
   # Tell the scientist which nearby units its open scan missions count (scannable markers).
   defp mark_scannables(state, guid) do
     with %{} = info <- state.player_info[guid], %Entity{position: pos} <- state.entities[guid] do
@@ -1179,7 +1196,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   A path mission request from the player's client or a GM command
   (`BezgelorWorld.Zone.Instance.path_mission/3`): `{:progress_report, mission,
   index}`, `{:power_map_progress, mission}`, `{:search, clue_id}`,
-  `{:request_scanbot, profile}`, `:dismiss_scanbot`, `:attempt_experiment`,
+  `{:request_scanbot, profile}`, `:dismiss_scanbot`, `:scan_with_scanbot`, `:attempt_experiment`,
   `{:build_tier, group, tier}`, `{:start_holdout, mission}`, `{:cancel_holdout, mission}`.
   """
   def client(state, guid, request, effect) do
@@ -1198,6 +1215,9 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
       :dismiss_scanbot ->
         dismiss_scanbot(state, guid)
+
+      :scan_with_scanbot ->
+        scan_with_scanbot(state, guid)
 
       :attempt_experiment ->
         attempt_experiment(state, guid, effect)

@@ -68,10 +68,70 @@ defmodule BezgelorWorld.Zone.ExitUnitsTest do
 
     assert_receive {:teleport_to, location}, 6_000
     assert location.world_id == 51
-    # Greenbough Glen, where the owner stood on vm1 (the quest's receiver, Glenview's Bulwark in
+    # Greenbough Glen, where a test character stood on a test server (the quest's receiver, Glenview's Bulwark in
     # zone 1569, was 158 m away in another zone).
     assert location.world_zone == 1558
     assert location.position == {883.349, -908.834, -3116.26}
+  end
+
+  # The report after 1.1.0: "Portal from Everstar Grove does not take you back" (world 51, zone 2447).
+  # The portal beside the Celestion arrival (Creature2 37049) casts Spell4 44214, a yes/no whose only
+  # effects are Activate and a RavelSignal for retail's script: nothing in the client data moves the player.
+  # A test build moved the player to Everstar Grove from it, and the client crashed after the move
+  # (in a client test); a dead portal is better than a crash, so it moves nobody until a client test shows
+  # a move that does not crash (objective_teleports.json, the entry's `unknown`).
+  describe "the Portal from Everstar Grove in Celestion" do
+    # Beside the portal (its activation reaches 2 m).
+    @celestion_portal {883.5, -909.8, -3133.6}
+
+    for {name, quest} <- [
+          {"on The Path to Celestion",
+           %{id: 6844, state: 1, flags: 2, objectives: [1], reset: nil}},
+          {"after The Path to Celestion",
+           %{id: 6844, state: 3, flags: 2, objectives: [1], reset: nil}}
+        ] do
+      test "does not move a player #{name} (the move crashed the client)", %{id: id} do
+        MemoryStore.save_quest(id, unquote(Macro.escape(quest)))
+        zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
+
+        guid =
+          enter(zone, connection(),
+            id: id,
+            position: @celestion_portal,
+            character: [level: 5],
+            health: 10_000
+          )
+
+        collect_packets(200)
+
+        press(zone, guid, unit(zone, 37049, @celestion_portal))
+
+        # The yes went through (the cast goes off, its Go accepted by the client's parser when the
+        # oracle is set up), and nothing moves the player.
+        assert_receive {:sent, :server_spell_go, _, :ok}, 6_000
+        refute_receive {:teleport_to, _}, 1_500
+      end
+    end
+
+    # The Portal to Celestion takes only players with The Path to Celestion in their log; the way back
+    # has the same gate, so nobody arrives in Everstar Grove without a portal to return by.
+    test "does not move a player who never took The Path to Celestion", %{id: id} do
+      zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: @celestion_portal,
+          character: [level: 5],
+          health: 10_000
+        )
+
+      collect_packets(200)
+
+      press(zone, guid, unit(zone, 37049, @celestion_portal))
+
+      refute_receive {:teleport_to, _}, 1_500
+    end
   end
 
   test "using a unit is logged with the unit and its creature (nothing else says a click arrived)",

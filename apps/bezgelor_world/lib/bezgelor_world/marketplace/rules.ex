@@ -109,12 +109,14 @@ defmodule BezgelorWorld.Marketplace.Rules do
 
   @doc """
   May this inventory row go on the auction house? Any item that is not retired
-  and not soulbound (the `bound` flag of the row), a stack as a whole.
+  and not soulbound (the `bound` flag of the row, or the bind-on-pickup bit), a stack as a whole.
   """
   @spec auctionable?(map()) :: boolean()
   def auctionable?(%{item_id: item_id} = stored) do
     case Store.get(:items, item_id) do
-      {:ok, item} -> not depreciated?(item) and not Map.get(stored, :bound, false)
+      {:ok, item} ->
+        not depreciated?(item) and
+          not BezgelorWorld.Trade.Rules.soulbound?(item_id, Map.get(stored, :bound, false) == true)
       :error -> false
     end
   end

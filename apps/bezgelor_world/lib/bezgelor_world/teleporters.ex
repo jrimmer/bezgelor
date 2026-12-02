@@ -13,7 +13,9 @@ defmodule BezgelorWorld.Teleporters do
   A teleporter is a trigger sphere (`radius/0`) around its `from` end that carries the
   player to its `to` end through the ordinary teleport (`BezgelorProtocol.Teleport`), also
   within one world: the Exo-Labs lie under the hillsides of the same world. Every door is
-  two teleporters, one each way (`reverse`). The player lands on top of the far pad (the
+  two teleporters, one each way (`reverse`), except a hand-written pad that leads one way only
+  (`one_way` says why: the Star-Comm Station surface pad into The Elder Vault, whose hub pad is
+  already another door's inner end). The player lands on top of the far pad (the
   `to` end's `arrival`: the map marker on the pad, or the captured pad unit raised by the
   height of a pad), not at its trigger (`to_pad`, the reverse's `position`): a captured
   pad unit stands at the foot of the pad, and landing on it put the player under the pad.
@@ -54,6 +56,7 @@ defmodule BezgelorWorld.Teleporters do
           to: BezgelorProtocol.Teleport.location(),
           to_pad: position(),
           reverse: String.t() | nil,
+          one_way: String.t() | nil,
           quests: [non_neg_integer()]
         }
   @typedoc "The ids of the teleporters a player is standing in (or arrived in) and may not fire."
@@ -283,6 +286,7 @@ defmodule BezgelorWorld.Teleporters do
       to: location(to),
       to_pad: to_position(to["position"]),
       reverse: e["reverse"],
+      one_way: e["one_way"],
       quests: e["quests"] || [],
       from_marker: e["from_marker"],
       to_marker: e["to_marker"],

@@ -66,13 +66,19 @@ defmodule BezgelorPortalWeb.ContentController do
     )
   end
 
+  # The newest releases show open; every older one sits in a collapsed "Earlier releases" block.
+  @open_releases 3
+
   def release_notes(conn, _params) do
+    {newest, earlier} = Enum.split(BezgelorWorld.BugReport.ReleaseNotes.entries(), @open_releases)
+
     render_page(
       conn,
       :release_notes,
       "Release notes",
       "What changed in Bezgelor, release by release: new features, improvements and fixes, and who helped.",
-      entries: BezgelorWorld.BugReport.ReleaseNotes.entries()
+      newest: newest,
+      earlier: earlier
     )
   end
 

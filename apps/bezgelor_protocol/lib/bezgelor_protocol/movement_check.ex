@@ -134,12 +134,16 @@ defmodule BezgelorProtocol.MovementCheck do
     end
   end
 
-  @doc "A ClientDash: the dash may move the player `dash_m` beyond the budget."
+  @doc """
+  A dash the zone accepted (the zone's `{:dash_granted}`, not the ClientDash itself:
+  a refused dash grants nothing): the dash may move the player `dash_m` beyond the budget.
+  """
   @spec dashed(map()) :: map()
   def dashed(state) do
     case state.session_data[:move_check] do
       %{} = budget ->
-        put_budget(state, MovementBudget.credit(budget, TrustChecks.movement().dash_m))
+        limits = TrustChecks.movement()
+        put_budget(state, MovementBudget.credit(budget, limits.dash_m, limits))
 
       _ ->
         state
