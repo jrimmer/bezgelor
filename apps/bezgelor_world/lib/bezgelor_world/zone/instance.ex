@@ -4772,9 +4772,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # DelayDeath (Spell.AuraEffects): a hit that would kill a player holding one does not while its
   # hold lasts. On the fatal hit, the first held DelayDeath whose Prerequisite the player meets
-  # casts its spell; one that keeps the player alive (mode other than 2) leaves it at 1 health and
-  # nothing kills it for its hold time, one that does not (mode 2) lets it die.
-  @delay_death_dies 2
+  # casts its spell and the DelayDeath combat log goes out; the player stays at 1 health and nothing
+  # kills it for the hold time (every mode: units holding a mode 2 one stay at 1 health too).
 
   defp delay_death(state, guid, 0) do
     now = now()
@@ -4795,16 +4794,26 @@ defmodule BezgelorWorld.Zone.Instance do
             {state, 0}
 
           %{delay_death: d} = aura ->
+            # The aura's caster casts the spell on the saved player (a Medic's Mending Probes
+            # casts its heal on the ally), and the combat log names the saved player.
             state =
               if d.spell4_id > 0,
-                do: cast_for(state, aura.caster_guid, %{spell4_id: d.spell4_id, user_initiated: false}, now),
+                do:
+                  cast_for(
+                    state,
+                    aura.caster_guid,
+                    %{spell4_id: d.spell4_id, target_id: guid, user_initiated: false},
+                    now
+                  ),
                 else: state
 
-            if d.mode == @delay_death_dies do
-              {state, 0}
-            else
-              {put_in(state.player_info[guid][:death_held_until], now + d.hold_ms), 1}
-            end
+            send_packet_to_players(state, %BezgelorProtocol.Packets.World.ServerCombatLog{
+              entry:
+                {:delay_death,
+                 %{cast_data: %{caster_id: guid, target_id: 0, spell4_id: aura.spell4_id, combat_result: 8}}}
+            })
+
+            {put_in(state.player_info[guid][:death_held_until], now + d.hold_ms), 1}
         end
       end
     else

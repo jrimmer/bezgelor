@@ -278,10 +278,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     lasting(effect, effect_id, t, index, spell4, caster, acc, %{proc: proc})
   end
 
-  # DelayDeath (121): while the aura lasts, a hit that would kill its holder does not. dataBits00
-  # 0 keeps it alive (at 1 health) for dataBits02 ms, during which nothing kills it; 2 lets it die
-  # (Spectral Form, Self-Destruct). Either way it casts dataBits01. dataBits03 is the Prerequisite
-  # the holder must meet (the "once every N s" debuff the cast puts on it).
+  # DelayDeath (121): while the aura lasts, a hit that would kill its holder leaves it at 1 health
+  # and nothing kills it for dataBits02 ms; the aura's caster casts dataBits01 on it. dataBits03 is
+  # the Prerequisite the holder must meet (the "once every N s" debuff the cast puts on it).
+  # dataBits00 (0, 1 or 2) does not change that: holders of a mode 2 one stay at 1 health too.
   defp run(@effect_delay_death, effect, effect_id, t, index, spell4, caster, acc),
     do:
       lasting(effect, effect_id, t, index, spell4, caster, acc, %{
