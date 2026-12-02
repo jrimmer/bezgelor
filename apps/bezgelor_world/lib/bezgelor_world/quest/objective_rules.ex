@@ -716,7 +716,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   """
   def event_stand_in?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) != [] and
-      (not event_defined?(objective.data) or unserved?(objective))
+      (not event_defined?(objective.data) or unserved?(objective)) and
+      not BezgelorWorld.Quest.Holdouts.holdout?(objective)
   end
 
   @doc """
@@ -734,7 +735,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   """
   def paired_event?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) == [] and
-      not event_runs_for_quest?(objective)
+      not event_runs_for_quest?(objective) and not BezgelorWorld.Quest.Holdouts.holdout?(objective)
   end
 
   @doc """
