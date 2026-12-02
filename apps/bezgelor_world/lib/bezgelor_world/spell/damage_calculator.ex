@@ -174,6 +174,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       pierce = min(rating_percent(attacker, @rating_armor_pierce) + max(strikethrough - deflect, 0.0), 1.0)
 
       damage = round(damage * (1 - mitigation(victim, damage_type) * (1 - pierce)))
+      damage = round(damage * taken_multiplier(victim, damage_type))
       vulnerable? = vulnerable?(victim)
       damage = if vulnerable?, do: round(damage * @vulnerability_multiplier), else: damage
       {damage, result} = crit(attacker, victim, damage, random)
@@ -565,6 +566,14 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     @rating_armor_pierce => {1269, @ignore_armor_base},
     @rating_glance_amount => {1271, @base_glance_amount}
   }
+
+  # The victim's Damage Taken Multiplier for the hit's damage type (UnitProperty2 159 Physical,
+  # 160 Tech, 161 Magic: damageType + 158, as Damage Dealt is damageType + 140; 1.0 by default).
+  # A debuff that raises it makes the unit take more, a buff that lowers it less; never below 0.
+  defp taken_multiplier(victim, damage_type) when damage_type in [@physical, @tech_damage, @magic_damage],
+    do: max(property(victim, damage_type + 158), 0.0)
+
+  defp taken_multiplier(_victim, _damage_type), do: 1.0
 
   @doc "A unit's chance or amount (a fraction) for a rating property (`@rating_formulas`)."
   @spec rating_percent(map(), non_neg_integer()) :: float()
