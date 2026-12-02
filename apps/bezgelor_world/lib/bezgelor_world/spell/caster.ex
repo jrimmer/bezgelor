@@ -207,6 +207,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # SpellEffectType
   @effect_vital_modifier 0x01
+  @effect_sap_vital 0x1E
   @effect_damage 0x08
   # Heal (Spell.SupportEffects): a cast's damage or heal effect that selected no target is logged.
   @effect_heal 0x0A
@@ -334,6 +335,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:hold_facing, float()}
           | {:damage, non_neg_integer(), non_neg_integer()}
           | {:modify_vital, non_neg_integer(), non_neg_integer(), integer()}
+          | {:sap_vital, non_neg_integer(), non_neg_integer(), float()}
           | {:schedule_queued, non_neg_integer(), channel()}
           | {:schedule_threshold, non_neg_integer(), non_neg_integer()}
           | {:spell_success, non_neg_integer(), [non_neg_integer()]}
@@ -3098,7 +3100,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
       # Effects gated on the caster (e.g. the Warrior auto-attack's proxies)
       # only run when it meets their prerequisite.
-      type in [@effect_vital_modifier, @effect_damage, @effect_proxy, @effect_transference] and
+      type in [@effect_vital_modifier, @effect_sap_vital, @effect_damage, @effect_proxy, @effect_transference] and
           Prerequisite.met?(Map.get(effect, :prerequisiteIdCasterApply, 0), caster_unit) ->
         effect_id = next_effect_id(world)
         timing = go_timing(HitTiming.timing(effect, spell4, caster_unit), effect, params)
@@ -3403,6 +3405,31 @@ defmodule BezgelorWorld.Spell.Caster do
        Vital.signed(Map.get(effect, :dataBits01, 0))}
 
     {targets, actions ++ [action], proxies}
+  end
+
+  # SapVital: the target's Vital dataBits00 changes by a share of its maximum, dataBits02 (a
+  # float, percent); dataBits03 1 gives it, 0 takes it (Level-Up 410: Health and Endurance
+  # back to 100 %; Bone Snare takes 5 % of the health). The zone applies it.
+  defp apply_effect(@effect_sap_vital, effect, effect_id, t, index, _spell4, _caster, _opts, acc) do
+    {targets, actions, proxies} = acc
+    info = %{entry: effect, effect_unique_id: effect_id}
+    targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
+
+    percent =
+      case <<Map.get(effect, :dataBits02, 0) || 0::unsigned-32>> do
+        <<f::float-32>> when f > 0 -> f
+        _ -> 0.0
+      end
+
+    sign = if Map.get(effect, :dataBits03, 0) == 1, do: 1, else: -1
+    vital = Map.get(effect, :dataBits00, 0)
+
+    action =
+      if percent > 0 and vital > 0,
+        do: [{:sap_vital, t.unit.guid, vital, sign * percent / 100}],
+        else: []
+
+    {targets, actions ++ action, proxies}
   end
 
   # Damage over time (a tickTime and a duration): an aura on the target that

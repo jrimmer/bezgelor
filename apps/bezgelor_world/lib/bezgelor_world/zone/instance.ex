@@ -3230,6 +3230,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:npc_hold, _, _}), do: true
   defp state_action?({:dealt_crit, _, _}), do: true
   defp state_action?({:dealt_multi_hit, _, _}), do: true
+  defp state_action?({:sap_vital, _, _, _}), do: true
   defp state_action?({:damage, _, _}), do: true
   defp state_action?({:apply_aura, _, _}), do: true
   defp state_action?({:spell_success, _, _}), do: true
@@ -3257,6 +3258,50 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp apply_state_action(state, _guid, {:modify_vital, target, vital, delta}),
     do: modify_vital(state, target, vital, delta)
+
+  # SapVital (Spell.Caster): a share of the vital's maximum given (> 0) or taken (< 0). Health
+  # (vital 1) goes through the heal and damage paths; the other vitals are the player's resources.
+  @vital_health 1
+
+  defp apply_state_action(state, guid, {:sap_vital, target, @vital_health, share}) do
+    max_health =
+      case Map.get(state.entities, target) do
+        %Entity{max_health: max} when is_integer(max) ->
+          max
+
+        _ ->
+          case Creatures.get(state.zone_creatures, target, now()) do
+            %{entity: %Entity{max_health: max}} when is_integer(max) -> max
+            _ -> 0
+          end
+      end
+
+    amount = round(max_health * abs(share))
+
+    cond do
+      amount == 0 -> state
+      share > 0 -> apply_state_action(state, guid, {:heal, target, amount})
+      true -> apply_state_action(state, guid, {:damage, target, amount})
+    end
+  end
+
+  defp apply_state_action(state, _guid, {:sap_vital, target, vital, share}) do
+    case Map.get(state.player_info, target) do
+      %{vitals: _} = info ->
+        properties = PlayerResources.effective_properties(info)
+
+        case BezgelorWorld.Spell.Vital.resource(vital, PlayerResources.player_class(info)) do
+          {:ok, _v, _stat, max_property} ->
+            modify_vital(state, target, vital, (Map.get(properties, max_property, 0.0) || 0.0) * share)
+
+          :error ->
+            state
+        end
+
+      _ ->
+        state
+    end
+  end
 
   # Quest objectives from casts (SpellSuccess, QuestAdvanceObjective).
   defp apply_state_action(state, guid, {:spell_success, spell4_id, hit}) do
@@ -4794,6 +4839,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # server to play a level's effect again); that the server casts it on the level up itself is our
   # reading, as no other code path in the client data shows the effect (designed-values.md).
   @level_up_visual_base 53_378
+  @level_up_spell 410
 
   defp level_up_visual(state, guid, level) when is_integer(level) and level > 1 do
     case BezgelorData.Abilities.tier_spell4(@level_up_visual_base, level - 1) do
@@ -5605,6 +5651,8 @@ defmodule BezgelorWorld.Zone.Instance do
       )
 
       state = level_up_visual(state, guid, character.level)
+      # Spell4 410 "Level-Up": its SapVital effects fill Health and Endurance.
+      state = cast_for(state, guid, %{spell4_id: @level_up_spell, target_id: guid, user_initiated: false}, now())
 
       SocialHooks.level_changed(character)
       SpecHooks.leveled_up(state, guid, old_level)
