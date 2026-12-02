@@ -3221,7 +3221,8 @@ defmodule BezgelorWorld.Zone.Instance do
     :cast_started,
     :consume_shield,
     :heal_shield,
-    :interrupt_cast
+    :interrupt_cast,
+    :stop_casts
   ]
 
   # Caster actions that change the zone's state (applied in order after the
@@ -4564,6 +4565,42 @@ defmodule BezgelorWorld.Zone.Instance do
     if Map.has_key?(state.player_info, target),
       do: interrupt_player_cast(state, target),
       else: interrupt_creature_cast(state, target)
+  end
+
+  # SpellForceRemoveChanneled (Spell.AuraEffects): the target's casts under way of a Spell4 or a
+  # Spell4Base stop, as retail does with CastResult 8; the spell carrying the effect goes on.
+  @cast_result_force_removed 0x08
+
+  defp aura_action(state, _guid, {:stop_casts, target, selector, except}) do
+    picks = BezgelorWorld.Spell.Auras.selector(selector)
+    match? = fn spell4 -> spell4.id != except and picks.(%{spell4_id: spell4.id}) end
+
+    case {Map.get(state.player_info, target), Map.get(state.creature_casters, target)} do
+      {%{caster: caster} = info, _} ->
+        {caster, actions, _stopped} = Caster.interrupt_matching(caster, match?, @cast_result_force_removed, target)
+        Enum.each(actions, &perform_spell_action(state, target, info, &1))
+        put_in(state.player_info[target].caster, caster)
+
+      {nil, nil} ->
+        state
+
+      {nil, caster} ->
+        # Not an interrupt by crowd control: no Moment of Opportunity.
+        case Caster.interrupt_matching(caster, match?, @cast_result_force_removed) do
+          {_caster, _actions, stopped} when map_size(stopped) == 0 ->
+            state
+
+          {caster, actions, _stopped} ->
+            for {kind, opcode, data} <- actions, kind in [:to_all, :to_others],
+                do: send_to_players(state, opcode, data, nil)
+
+            %{
+              state
+              | creature_casters: Map.put(state.creature_casters, target, caster),
+                zone_creatures: Creatures.update(state.zone_creatures, target, &Map.put(&1, :casting_until, nil))
+            }
+        end
+    end
   end
 
   # Shields (Zone.PlayerResources): damage took part of a hit from a player's

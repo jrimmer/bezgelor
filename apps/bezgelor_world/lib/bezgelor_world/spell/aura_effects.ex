@@ -39,6 +39,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     * SpellForceRemove (80): dataBits00 1 = a spell group
       (Spell4GroupList), 2 = a Spell4, 3 = a Spell4Base; dataBits01 the id
       (Spell Surge's toggle-off removes group 615, its buff).
+    * SpellForceRemoveChanneled (51, `{:stop_casts, guid, selector, spell4_id}`): the
+      target's casts under way of a Spell4 (dataBits00 2) or Spell4Base (3) stop.
     * SpellDispel (53): up to dataBits01 applications of Spell4Base.spellClass
       dataBits03 (36 BuffDispellable, 38 DebuffDispellable).
     * CCStateBreak (27): the CC states in the dataBits00 mask.
@@ -68,6 +70,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_spell_dispel 0x35
   @effect_facility_modification 0x47
   @effect_spell_force_remove 0x50
+  @effect_spell_force_remove_channeled 0x33
   @effect_stealth 0x53
   @effect_aggro_immune 0x4D
   @effect_delay_death 0x79
@@ -100,6 +103,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   @instant [
     @effect_spell_force_remove,
+    @effect_spell_force_remove_channeled,
     @effect_spell_dispel,
     @effect_cc_state_break,
     @effect_remove_stealth,
@@ -355,6 +359,24 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         |> add_action({:remove_auras, t.unit.guid, {kind, Map.get(effect, :dataBits01, 0)}, :removed, []})
 
       :error ->
+        acc
+    end
+  end
+
+  # SpellForceRemoveChanneled (51): the target's casts under way of a Spell4 (dataBits00 2) or a
+  # Spell4Base (3), dataBits01, stop (Quantum Cascade rank 2 ends the target's earlier Quantum
+  # Cascade). The spell carrying the effect is left out: Locus of Power names its own base and
+  # runs its full duration.
+  # ponytail: left out by Spell4 id, so an earlier cast of that very Spell4 also goes on; pass the
+  # cast id if a spell needs its own older casts stopped.
+  defp run(@effect_spell_force_remove_channeled, effect, effect_id, t, index, spell4, _caster, acc) do
+    case Map.fetch(@force_remove_selectors, Map.get(effect, :dataBits00, 0)) do
+      {:ok, kind} when kind in [:spell4, :spell4_base] ->
+        acc
+        |> listed(t, index, effect, effect_id)
+        |> add_action({:stop_casts, t.unit.guid, {kind, Map.get(effect, :dataBits01, 0)}, spell4.id})
+
+      _ ->
         acc
     end
   end

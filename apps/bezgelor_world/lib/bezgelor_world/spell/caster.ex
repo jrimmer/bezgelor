@@ -1931,6 +1931,19 @@ defmodule BezgelorWorld.Spell.Caster do
     {%{caster | pending: Map.merge(caster.pending, kept)}, actions, stopped}
   end
 
+  @doc """
+  The pending casts whose Spell4 `match?` selects are interrupted as by `interrupt/3`; the others
+  go on (SpellForceRemoveChanneled). Returns the casts stopped (`%{cast_id => cast}`) as well.
+  """
+  @spec interrupt_matching(t(), (map() -> boolean()), non_neg_integer(), non_neg_integer() | nil) ::
+          {t(), [action()], map()}
+  def interrupt_matching(%__MODULE__{pending: pending} = caster, match?, cast_result, guid \\ nil) do
+    {stopped, kept} = Map.split_with(pending, fn {_id, cast} -> match?.(cast.spell4) end)
+
+    {caster, actions} = interrupt(%{caster | pending: stopped}, cast_result, guid)
+    {%{caster | pending: Map.merge(caster.pending, kept)}, actions, stopped}
+  end
+
   @doc "Is anything being cast?"
   @spec casting?(t()) :: boolean()
   def casting?(%__MODULE__{pending: pending}), do: map_size(pending) > 0
