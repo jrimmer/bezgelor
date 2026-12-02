@@ -149,7 +149,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     # The caster's persistence prerequisite is a gate on lasting effects only
     # (Power Charge's 903, in combat): an instant row that carries one still
     # runs, because nothing of it lasts to persist.
-    if Prerequisite.met?(Map.get(effect, :prerequisiteIdTargetApply, 0), t.unit) and
+    if Prerequisite.met?(Map.get(effect, :prerequisiteIdTargetApply, 0), t.unit, caster_unit) and
          caster_persistence_holds?(effect, caster_unit) and
          not BezgelorWorld.Zone.Duels.interferes?(t.unit, caster_unit),
        do: run(type, effect, effect_id, t, index, spell4, caster_unit, acc),

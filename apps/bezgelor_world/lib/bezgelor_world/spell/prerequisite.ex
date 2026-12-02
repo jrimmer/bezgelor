@@ -176,6 +176,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       on a unit that carries an `:item` - the achievements for salvaging items of
       some family, category and level hold such a prerequisite as their objective.
       NexusForever names none of them.
+    * 60 the unit's stacks of the aura Spell4 `objectId` that the other unit (`met?/3`)
+      put on it, compared with `value` (stacks < 2, = 2, ...). Only that caster's
+      applications count. With no other unit, Equal fails and NotEqual holds.
+    * 108 PositionalRequirement - where the other unit (`met?/3`) stands round the unit:
+      the PositionalRequirement row `objectId` (`angleCenter`, `angleRange`, degrees;
+      `flags` bit 0 measures the unit round the other unit instead). The bearing is
+      `atan2(ref.x - pos.x, ref.z - pos.z) - ref yaw`; it holds within `angleRange / 2`
+      of `angleCenter`. Equal holds inside, NotEqual outside; with no other unit or no
+      row, Equal fails and NotEqual holds.
   """
 
   alias BezgelorData.Store
@@ -222,6 +231,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_item_level 137
   @type_health 40
   @type_spell_stack 59
+  @type_spell_stack_by_other 60
+  @type_positional 108
   @type_eldan_augmentation 227
 
   # Every type with a rule below (the semantic registry's consumers list,
@@ -259,6 +270,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_faction,
                    @type_base_faction,
                    @type_spell_stack,
+                   @type_spell_stack_by_other,
+                   @type_positional,
                    @type_item_on_character,
                    @type_in_sub_zone,
                    @type_random_percent,
@@ -297,8 +310,30 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   is for)? The types that compare two units (130) read `other`; the rest are as `met?/2`.
   """
   @spec met?(non_neg_integer() | nil, map(), map() | nil) :: boolean()
-  def met?(id, unit, %{guid: guid}), do: met?(id, Map.put(unit, :prerequisite_other, guid))
+  def met?(id, unit, %{guid: guid} = other) do
+    unit
+    |> Map.put(:prerequisite_other, guid)
+    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation]))
+    |> then(&met?(id, &1))
+  end
   def met?(id, unit, _other), do: met?(id, unit)
+
+  @doc """
+  Does every condition of prerequisite `id` have a rule here? False for an unknown id. A damage
+  row's target prerequisite is only checked when it does (`Spell.Caster`).
+  """
+  @spec handled?(non_neg_integer() | nil) :: boolean()
+  def handled?(id) when is_integer(id) and id > 0 do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        Enum.all?(0..2, &(Map.get(entry, :"prerequisiteTypeId#{&1}", 0) in [0 | @handled_types]))
+
+      _ ->
+        false
+    end
+  end
+
+  def handled?(_id), do: false
 
   defp evaluate(id, unit) do
     case Store.get_prerequisite(id) do
@@ -381,6 +416,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :auras,
         :aura_stacks,
         :aura_casters,
+        :aura_caster_stacks,
+        :prerequisite_other_unit,
+        :position,
+        :rotation,
         :prerequisite_other,
         :class,
         :vitals,
@@ -483,6 +522,30 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # Power Charge 42569, stacks < 2 to add one, Equal 2 to spend them).
   # :aura_stacks is the count; without it a listed aura counts 1 (an
   # unstacked aura and a unit the zone hasn't given the map to).
+  # 60: the unit's stacks of aura `spell4_id` that the other unit put on it (the moduledoc).
+  defp condition_met?({@type_spell_stack_by_other, comparison, spell4_id, value}, unit) do
+    case Map.get(unit, :prerequisite_other) do
+      nil when comparison == @not_equal ->
+        true
+
+      nil ->
+        false
+
+      other ->
+        stacks = Map.get(Map.get(unit, :aura_caster_stacks) || %{}, {spell4_id, other}, 0)
+        compare_value(comparison, stacks, value)
+    end
+  end
+
+  # PositionalRequirement (108): the other unit round the unit (the moduledoc).
+  defp condition_met?({@type_positional, comparison, object_id, _value}, unit) do
+    case {comparison, positioned?(unit, Map.get(unit, :prerequisite_other_unit), object_id)} do
+      {@equal, inside?} -> inside? == true
+      {@not_equal, inside?} -> inside? != true
+      _ -> :unhandled
+    end
+  end
+
   defp condition_met?({@type_spell_stack, comparison, spell4_id, value}, unit) do
     stacks = Map.get(unit, :aura_stacks) || stacks_from_auras(unit)
     compare_value(comparison, Map.get(stacks, spell4_id, 0), value)
@@ -788,6 +851,28 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   defp client_quest_state(state) when state in [1, 2, 3], do: state
   defp client_quest_state(_state), do: 0
+
+  # Is the other unit within PositionalRequirement `id`'s cone round the unit? nil when it can't
+  # be told (no other unit, no position or yaw, no row). Flags bit 0 swaps the two units.
+  defp positioned?(unit, %{position: _, rotation: _} = other, id) do
+    with %{angleCenter: center, angleRange: range} = row <- Store.positional_requirement(id),
+         {ref, pos} = if(Bitwise.band(Map.get(row, :flags, 0), 1) == 1, do: {other, unit}, else: {unit, other}),
+         %{position: {rx, _, rz}, rotation: {yaw, _, _}} when is_number(yaw) <- ref,
+         %{position: {px, _, pz}} <- pos do
+      bearing = (:math.atan2(rx - px, rz - pz) - yaw) * 180 / :math.pi()
+      angle_apart(bearing, center) <= range / 2
+    else
+      _ -> nil
+    end
+  end
+
+  defp positioned?(_unit, _other, _id), do: nil
+
+  defp angle_apart(a, b) do
+    d = :math.fmod(a - b, 360.0)
+    d = if d < 0, do: d + 360.0, else: d
+    min(d, 360.0 - d)
+  end
 
   defp compare_membership(@equal, object_id, set), do: object_id in set
   defp compare_membership(@not_equal, object_id, set), do: object_id not in set
