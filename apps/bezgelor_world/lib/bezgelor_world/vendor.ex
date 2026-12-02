@@ -24,6 +24,7 @@ defmodule BezgelorWorld.Vendor do
 
   alias BezgelorProtocol.Packets.World.{
     ServerBuybackItemRemoved,
+    ServerBuybackItems,
     ServerBuybackItemUpdated,
     ServerCombatReward,
     ServerVendorItemsUpdated
@@ -207,6 +208,18 @@ defmodule BezgelorWorld.Vendor do
     {expired, live} = Enum.split_with(s.buyback, &(now - &1.sold_at >= @buyback_lifetime_ms))
     put_session(%{s | buyback: live})
     Enum.map(expired, &%ServerBuybackItemRemoved{unique_id: &1.unique_id})
+  end
+
+  @doc """
+  The whole buyback list for a vendor being opened (ServerBuybackItems), expired items dropped
+  first. The client replaces its list with this one; it is sent after ServerVendorItemsUpdated on
+  every vendor open. Expired items are not sent as ServerBuybackItemRemoved here: the client
+  fails on a removal for an item its list lacks and drops the player to the login screen.
+  """
+  @spec buyback_list(integer()) :: struct()
+  def buyback_list(now \\ System.monotonic_time(:millisecond)) do
+    _removed = expire_buyback(now)
+    %ServerBuybackItems{items: session().buyback}
   end
 
   # -- open ----------------------------------------------------------------------
