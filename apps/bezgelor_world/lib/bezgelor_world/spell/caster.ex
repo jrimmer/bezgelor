@@ -3700,13 +3700,14 @@ defmodule BezgelorWorld.Spell.Caster do
         {Map.put(info, :damage, d),
          [{:to_all, :server_combat_log, log} | consumed] ++
            [{:damage, victim.guid, dealt}] ++
-           life_steal(caster_unit, dealt) ++
-           threat(victim, caster_unit, effect, dealt) ++ cc_breaks(victim, dealt) ++ crit_procs(d, caster_unit, victim)}
+          life_steal(caster_unit, dealt + d.shield_absorb_amount) ++
+            threat(victim, caster_unit, effect, dealt) ++ cc_breaks(victim, dealt) ++ crit_procs(d, caster_unit, victim)}
     end
   end
 
-  # Lifesteal: a player heals for the damage its hit dealt times its Lifesteal (UnitProperty2 137,
-  # with Lifesteal Rating 25 through GameFormula 1233), and the combat log's LifeSteal entry says so.
+  # Lifesteal: a player heals for the damage its hit took off health and shield times its Lifesteal
+  # (UnitProperty2 137, with Lifesteal Rating 25 through GameFormula 1233), and the combat log's
+  # LifeSteal entry says so.
   defp life_steal(%{type: :player, guid: guid} = attacker, dealt) when dealt > 0 do
     case round(dealt * DamageCalculator.rating_percent(attacker(attacker), 25)) do
       amount when amount > 0 ->
