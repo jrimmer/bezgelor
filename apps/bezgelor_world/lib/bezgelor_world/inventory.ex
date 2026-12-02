@@ -27,12 +27,16 @@ defmodule BezgelorWorld.Inventory do
   alias BezgelorProtocol.Packets.World.{
     ServerItemAdd,
     ServerItemDelete,
+    ServerItemFlags,
     ServerItemMove,
     ServerItemStackCountUpdate,
     ServerItemSwap
   }
 
   require Logger
+
+  # Item2 bind_flags: bind on equip (the gear that binds when worn; bind on pickup is 0x08).
+  @bind_on_equip 0x10
 
   @equipped 0
   @inventory 1
@@ -321,7 +325,9 @@ defmodule BezgelorWorld.Inventory do
             add_item(model, %{item | location: nil}, location, index)
           end
 
-        push(model, %ServerItemMove{guid: item.id, location: item.location, bag_index: item.index})
+        model
+        |> push(%ServerItemMove{guid: item.id, location: item.location, bag_index: item.index})
+        |> bind_if_equipped(item)
 
       dst ->
         cond do
@@ -337,11 +343,42 @@ defmodule BezgelorWorld.Inventory do
           true ->
             {model, item, dst} = swap(model, item, dst)
 
-            push(model, %ServerItemSwap{
+            model
+            |> push(%ServerItemSwap{
               to: %{guid: item.id, location: item.location, bag_index: item.index},
               from: %{guid: dst.id, location: dst.location, bag_index: dst.index}
             })
+            |> bind_if_equipped(item)
+            |> bind_if_equipped(dst)
         end
+    end
+  end
+
+  # Bind on equip: an item of Item2 bind_flags 0x10 that is put on becomes soulbound for good.
+  # Its row is `bound` (saved with the move) and the client is told (ServerItemFlags Soulbound),
+  # so it asks to bind it once: it asked at every equip, as nothing set `bound` (player report,
+  # 2026-12-02). Bound items also load flagged (`NetworkItem.from_db/1`).
+  defp bind_if_equipped(model, %{location: @equipped, stored: stored} = item) do
+    if Map.get(stored, :bound) != true and bind_on_equip?(item.item_id) do
+      item = %{item | stored: Map.put(stored, :bound, true)}
+
+      model
+      |> put(item)
+      |> push(%ServerItemFlags{guid: item.id, flags: ServerItemFlags.soulbound()})
+    else
+      model
+    end
+  end
+
+  defp bind_if_equipped(model, _item), do: model
+
+  defp bind_on_equip?(item_id) do
+    case Store.get(:items, item_id) do
+      {:ok, %{bind_flags: flags}} when is_integer(flags) ->
+        Bitwise.band(flags, @bind_on_equip) != 0
+
+      _ ->
+        false
     end
   end
 
@@ -884,7 +921,7 @@ defmodule BezgelorWorld.Inventory do
                 else: []
 
             attrs =
-              for key <- [:circuit, :runes, :charges],
+              for key <- [:circuit, :runes, :charges, :bound],
                   Map.get(now.stored, key) != Map.get(before.stored, key),
                   into: %{} do
                 {key, Map.get(now.stored, key)}
