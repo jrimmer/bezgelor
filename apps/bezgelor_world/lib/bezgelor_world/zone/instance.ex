@@ -4726,6 +4726,9 @@ defmodule BezgelorWorld.Zone.Instance do
             state
 
           {outcome, health} ->
+            {state, health} =
+              if outcome == :defeated, do: {state, health}, else: delay_death(state, guid, health)
+
             state = dismount_player(state, guid, dismounted_by_damage: true)
             state = put_in(state.entities[guid], %{entity | health: health})
             # A creature's hit (its swing, a boss's area attack) is an exchange with the player
@@ -4766,6 +4769,50 @@ defmodule BezgelorWorld.Zone.Instance do
         state
     end
   end
+
+  # DelayDeath (Spell.AuraEffects): a hit that would kill a player holding one does not while its
+  # hold lasts. On the fatal hit, the first held DelayDeath whose Prerequisite the player meets
+  # casts its spell; one that keeps the player alive (mode other than 2) leaves it at 1 health and
+  # nothing kills it for its hold time, one that does not (mode 2) lets it die.
+  @delay_death_dies 2
+
+  defp delay_death(state, guid, 0) do
+    now = now()
+
+    with %{} = info <- Map.get(state.player_info, guid),
+         %Entity{} = entity <- Map.get(state.entities, guid) do
+      if Map.get(info, :death_held_until, 0) > now do
+        {state, 1}
+      else
+        unit = spell_unit(state, entity, info)
+
+        info
+        |> Map.get(:auras, %{})
+        |> BezgelorWorld.Spell.Auras.delay_deaths()
+        |> Enum.find(&BezgelorWorld.Spell.Prerequisite.met?(&1.delay_death.prerequisite, unit))
+        |> case do
+          nil ->
+            {state, 0}
+
+          %{delay_death: d} = aura ->
+            state =
+              if d.spell4_id > 0,
+                do: cast_for(state, aura.caster_guid, %{spell4_id: d.spell4_id, user_initiated: false}, now),
+                else: state
+
+            if d.mode == @delay_death_dies do
+              {state, 0}
+            else
+              {put_in(state.player_info[guid][:death_held_until], now + d.hold_ms), 1}
+            end
+        end
+      end
+    else
+      _ -> {state, 0}
+    end
+  end
+
+  defp delay_death(state, _guid, health), do: {state, health}
 
   defp creature_hit_player(state, attacker, guid) do
     case state.zone_creatures.creatures do

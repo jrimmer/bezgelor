@@ -360,6 +360,9 @@ defmodule BezgelorWorld.Spell.Auras do
 
   @doc "Proc auras listening for `trigger`."
   @spec procs(t(), non_neg_integer()) :: [aura()]
+  @doc "The auras whose DelayDeath (`delay_death`) is held."
+  def delay_deaths(auras), do: for(%{delay_death: %{}} = aura <- Map.values(auras), do: aura)
+
   def procs(auras, trigger),
     do: for(%{proc: %{trigger: ^trigger}} = a <- Map.values(auras), do: a)
 
