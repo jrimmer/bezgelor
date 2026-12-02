@@ -1730,7 +1730,8 @@ defmodule BezgelorWorld.Zone.Instance do
                 entity.position,
                 position,
                 &speed_pad_cast(&1, guid, &2),
-                &apply_state_action(&1, guid, {:despawn_unit, &2, 0})
+                # A boosting critter leaves and a new one stands in its place at once.
+                &%{&1 | zone_creatures: Creatures.despawn_unit(&1.zone_creatures, &2, respawn_ms: 1)}
               )
               |> inert_units_moved(guid, entity.position, position),
             else: state

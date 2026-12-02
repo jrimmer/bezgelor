@@ -574,21 +574,22 @@ defmodule BezgelorWorld.Zone.Creatures do
   and to targeting; it comes back as a new incarnation (`respawn/2`) when its spawn's respawn
   period has passed (`Zone.Respawn`, like a killed creature of its rank), and a spawn with no
   respawn (a script's) is removed for good. A dead, despawned or unknown creature is left alone.
+  `respawn_ms:` sets the delay instead (a Speed Boost critter comes back at once).
   """
-  @spec despawn_unit(t(), non_neg_integer()) :: t()
-  def despawn_unit(%__MODULE__{} = cs, guid) do
+  @spec despawn_unit(t(), non_neg_integer(), keyword()) :: t()
+  def despawn_unit(%__MODULE__{} = cs, guid, opts \\ []) do
     case Map.get(cs.creatures, guid) do
       %{} = creature_state ->
         if AI.dead?(creature_state.ai) or Map.get(creature_state, :despawned, false),
           do: cs,
-          else: do_despawn_unit(cs, guid, creature_state)
+          else: do_despawn_unit(cs, guid, creature_state, opts)
 
       nil ->
         cs
     end
   end
 
-  defp do_despawn_unit(cs, guid, creature_state) do
+  defp do_despawn_unit(cs, guid, creature_state, opts) do
     spawn_def = Map.get(creature_state, :spawn_def) || %{}
 
     if spawn_def[:respawn_time_ms] == 0 do
@@ -597,14 +598,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       if creature_state.respawn_timer, do: Process.cancel_timer(creature_state.respawn_timer)
 
       respawn_ms =
-        BezgelorCore.TimeScale.scale_ms(
-          :respawn,
-          BezgelorWorld.Zone.Respawn.for_creature(
-            spawn_def[:respawn_time_ms] || creature_state.template.respawn_time,
-            creature_difficulty(creature_state),
-            creature_id(creature_state)
-          )
-        )
+        Keyword.get_lazy(opts, :respawn_ms, fn -> respawn_ms(spawn_def, creature_state) end)
 
       timer =
         if is_integer(respawn_ms) and respawn_ms > 0,
@@ -629,6 +623,17 @@ defmodule BezgelorWorld.Zone.Creatures do
         })
       )
     end
+  end
+
+  defp respawn_ms(spawn_def, creature_state) do
+    BezgelorCore.TimeScale.scale_ms(
+      :respawn,
+      BezgelorWorld.Zone.Respawn.for_creature(
+        spawn_def[:respawn_time_ms] || creature_state.template.respawn_time,
+        creature_difficulty(creature_state),
+        creature_id(creature_state)
+      )
+    )
   end
 
   @doc "A SetBusy effect: mark a creature busy with `by` (a player guid), or clear it."

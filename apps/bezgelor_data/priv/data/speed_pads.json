@@ -4,6 +4,7 @@
     {
       "creature_id": 62476,
       "spell4_id": 72259,
+      "aura_spell4_id": 72260,
       "kind": "speed_critter",
       "on_foot": true,
       "moving": true,
