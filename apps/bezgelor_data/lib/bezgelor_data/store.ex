@@ -249,6 +249,8 @@ defmodule BezgelorData.Store do
     :spell4_aoe_targets,
     # The constraints (Spell4AoeTargetConstraints: angle, targetCount, minRange, maxRange), by id
     :spell4_aoe_target_constraints,
+    # Positional cones (PositionalRequirement: angleCenter, angleRange, flags), by id
+    :positional_requirements,
     # A crowd-control state's numbers (CCStateAdditionalData: the Tether's length), by id
     :cc_state_additional_data,
     # Client-side interaction windows (ClientSideInteraction: type, time limit), by Spell4Base clientSideInteractionId
@@ -1657,6 +1659,18 @@ defmodule BezgelorData.Store do
   end
 
   def spell4_positional_unit(_spell4), do: nil
+
+  @doc """
+  A PositionalRequirement row (the cone of prerequisite type 108): `angleCenter` and
+  `angleRange` in degrees, `flags`. `nil` for an unknown id or when the table wasn't extracted.
+  """
+  @spec positional_requirement(non_neg_integer()) :: map() | nil
+  def positional_requirement(id) do
+    case get(:positional_requirements, id) do
+      {:ok, row} -> row
+      _ -> nil
+    end
+  end
 
   @doc """
   A Spell4's AoE target constraints (Spell4 `spell4AoeTargetConstraintsId`, a
@@ -3225,6 +3239,13 @@ defmodule BezgelorData.Store do
           :spell4_aoe_target_constraints,
           "Spell4AoeTargetConstraints.json",
           "spell4aoetargetconstraints"
+        )
+      end,
+      fn ->
+        load_client_table(
+          :positional_requirements,
+          "PositionalRequirement.json",
+          "positionalrequirement"
         )
       end,
       fn ->

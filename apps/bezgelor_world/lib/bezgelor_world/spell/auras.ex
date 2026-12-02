@@ -223,6 +223,17 @@ defmodule BezgelorWorld.Spell.Auras do
   def casters(auras), do: for(aura <- Map.values(auras), do: {aura.spell4_id, Map.get(aura, :caster_guid)})
 
   @doc """
+  The stacks of each aura Spell4 by caster: `%{{spell4_id, caster_guid} => stacks}` (the
+  prerequisite type 60 counts only the stacks the other unit put on, `Spell.Prerequisite`).
+  """
+  @spec caster_stacks(t()) :: %{{non_neg_integer(), non_neg_integer() | nil} => non_neg_integer()}
+  def caster_stacks(auras) do
+    Enum.reduce(Map.values(auras), %{}, fn aura, acc ->
+      Map.update(acc, {aura.spell4_id, Map.get(aura, :caster_guid)}, Map.get(aura, :stacks, 1), &(&1 + Map.get(aura, :stacks, 1)))
+    end)
+  end
+
+  @doc """
   A predicate for `remove/4` from an effect's selector:
 
     * `{:spell4, id}`, `{:spell4_base, id}`, `{:spell_group, id}`

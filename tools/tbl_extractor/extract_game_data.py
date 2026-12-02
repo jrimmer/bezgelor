@@ -803,6 +803,13 @@ TABLE_CONFIG = {
         'transform': lambda records: records,
         'compact': True
     },
+    # The cones of prerequisite type 108 (PositionalRequirement: angleCenter, angleRange, flags).
+    'PositionalRequirement.tbl': {
+        'output': 'PositionalRequirement.json',
+        'key': 'positionalrequirement',
+        'transform': lambda records: records,
+        'compact': True
+    },
     # A crowd-control state's numbers (CCStateSet dataBits07 names the row): the Tether's length
     # (dataFloat00) the client holds its own player to (Spell.Tether).
     'CCStateAdditionalData.tbl': {
