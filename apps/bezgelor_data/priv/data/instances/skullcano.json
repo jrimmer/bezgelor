@@ -63,8 +63,8 @@
   {
    "position": [627.92, -998.32, -199.57],
    "yaw": -10.26,
-   "world_location_id": 17870,
-   "basis": "WorldLocation2 17870 is the quest location \"Skullcano Island\" (Quest2 7598, 9738) at the south-east shore; the entrance is a hover boat (derived, InstancePortal 28 \"Travel to Skullcano\", creature 32444).; instance start (boat landing): the arrival position and facing on entering the instance (derived)",
+   "world_location_id": 17726,
+   "basis": "WorldLocation2 17870 is the quest location \"Skullcano Island\" (Quest2 7598, 9738) at the south-east shore; the entrance is a hover boat (derived, InstancePortal 28 \"Travel to Skullcano\", creature 32444).; instance start (boat landing): WorldLocation2 17726, the arrival position and facing on entering the instance (derived)",
    "kind": "start",
    "world_id": 1263,
    "provenance": "derived"
@@ -2965,7 +2965,7 @@
    "opens_on_objective": 323,
    "position": [-834.74, -697.6, -463.94],
    "yaw": 93.8,
-   "basis": "The only door the map places near Mordechai is an Eldan iris door (scale 2.25, facing 93.8); the door unit itself is invisible, so it stands in that door (guess). Creature2 32943 \"e324 - Mordechai Redmoon - Door\": closed until Bosun Octog is down",
+   "basis": "The only door the map places near Mordechai is an Eldan iris door (scale 2.25, facing 93.8), on the edge of his arena (the Redmoon Terraformer sub-zone); the door unit itself is invisible, so it stands in that door (guess). Creature2 32943 \"e324 - Mordechai Redmoon - Door\": closed until Bosun Octog is down",
    "provenance": "guess"
   }
  ],
