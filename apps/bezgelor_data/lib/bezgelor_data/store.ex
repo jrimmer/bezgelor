@@ -2456,6 +2456,32 @@ defmodule BezgelorData.Store do
     |> Enum.uniq_by(fn %{slot: slot} -> slot end)
   end
 
+  @doc """
+  The customization values a race and sex can wear, by label: every value that an
+  enabled CharacterCustomization row of the race and sex (or of race 0, the rows
+  every race shares) names for the label, sorted. These are the rows
+  `get_item_visuals/3` reads, so a value outside this list gives no visual.
+
+  Returns `%{label_id => [value]}`; a label with no rows for the race and sex is
+  absent.
+  """
+  @spec customization_values(non_neg_integer(), non_neg_integer()) :: %{
+          non_neg_integer() => [non_neg_integer()]
+        }
+  def customization_values(race, sex) do
+    (get_customizations_for_race_sex(race, sex) ++ get_customizations_for_race_sex(0, sex))
+    |> Enum.filter(&(&1.flags == 2))
+    |> Enum.flat_map(fn entry ->
+      [
+        {entry.characterCustomizationLabelId00, entry.value00},
+        {entry.characterCustomizationLabelId01, entry.value01}
+      ]
+    end)
+    |> Enum.reject(fn {label, _value} -> label == 0 end)
+    |> Enum.group_by(fn {label, _} -> label end, fn {_, value} -> value end)
+    |> Map.new(fn {label, values} -> {label, values |> Enum.uniq() |> Enum.sort()} end)
+  end
+
   # Check if an entry matches the given customizations
   defp matches_customization?(entry, custom_map) do
     label0 = entry.characterCustomizationLabelId00

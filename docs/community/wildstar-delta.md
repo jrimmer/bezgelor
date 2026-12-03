@@ -142,6 +142,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 983 | 11,929 | 9,004 | 41.1% | 520 / 1,822 |
 | **All** | 983 | 11,923 | 9,004 | 41.1% | 520 / 1,823 |
 | **All** | 983 | 11,922 | 9,004 | 41.1% | 520 / 1,822 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 307 / 639 |
+| **All** | 983 | 11,923 | 9,004 | 41.1% | 520 / 1,822 |
 
 ## Combat and classes
 
@@ -7415,7 +7417,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-638 entries in the [designed-values register](../design/designed-values.md): 307 guess or to tune, 289 designed with a stated basis, 2 deviations from NexusForever, 40 taken from the client.
+639 entries in the [designed-values register](../design/designed-values.md): 307 guess or to tune, 289 designed with a stated basis, 3 deviations from NexusForever, 40 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7432,7 +7434,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Initialization Core Y-83 (raid, Levels 1-3) | 18 | 13 | 5 | 0 | 0 |
 | Logging, testing and tooling | 2 | 0 | 2 | 0 | 0 |
 | Login notices (character select and in game) | 12 | 2 | 10 | 0 | 0 |
-| Network and session | 10 | 1 | 8 | 0 | 1 |
+| Network and session | 11 | 1 | 8 | 1 | 1 |
 | Observability (F9) | 8 | 0 | 8 | 0 | 0 |
 | Persistence: the client first, the database after (bez-7pn) | 10 | 2 | 7 | 1 | 0 |
 | Player bug reports (`!bug`, the client windows, the br tracker) | 17 | 3 | 14 | 0 | 0 |

@@ -32,7 +32,7 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
   alias BezgelorData.Store
   alias BezgelorDb.{Characters, Inventory}
   alias BezgelorCore.Zone
-  alias BezgelorProtocol.CreationStart
+  alias BezgelorProtocol.{CreationStart, Customization}
   alias BezgelorProtocol.Handler.CharacterListHandler
 
   require Logger
@@ -212,12 +212,16 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
       total_xp: total_xp
     }
 
+    # A value the race and sex cannot wear would leave its body slots out
+    # (BezgelorProtocol.Customization): keep a value they can.
+    packet = keep_wearable_values(packet, race, sex, account_id)
+
     # Convert customization data
     customization_attrs = ClientCharacterCreate.customization_to_map(packet)
 
     # Compute appearance visuals from labels/values using CharacterCustomization table
     # This converts the customization options to actual body slot/displayId pairs
-    visuals = compute_visuals(race, sex, packet.labels, packet.values)
+    visuals = Customization.visuals(race, sex, packet.labels, packet.values)
     customization_attrs = Map.put(customization_attrs, :visuals, visuals)
 
     result = Characters.create_character(account_id, character_attrs, customization_attrs, max_characters: slots)
@@ -286,10 +290,19 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
     PacketWriter.to_binary(writer)
   end
 
-  # Compute ItemVisual entries from customization labels/values
-  defp compute_visuals(race, sex, labels, values) do
-    customizations = Enum.zip(labels, values)
-    Store.get_item_visuals(race, sex, customizations)
+  defp keep_wearable_values(packet, race, sex, account_id) do
+    case Customization.normalize(race, sex, packet.labels, packet.values) do
+      {_values, []} ->
+        packet
+
+      {values, fixes} ->
+        Logger.info(
+          "[CharacterCreate] Account #{account_id}: values no row names replaced " <>
+            "(label, sent, kept): #{inspect(fixes)}"
+        )
+
+        %{packet | values: values}
+    end
   end
 
   # Add starting gear from the character creation template

@@ -4655,6 +4655,18 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   100 customisations, 200 bones in [-10, 10]. Where:
   `handler/character_create_handler.ex`. Status: designed (name rules are not
   the client's).
+- **A customisation value the race and sex cannot wear becomes the label's lowest
+  value.** A value that no enabled CharacterCustomization row of the race and sex (or
+  of race 0) names gives no body visual, so the character entered the world without
+  the slots it feeds (an Aurin woman sent Skin Color 19, where she has 1 to 10, had
+  no face or skin). Such a value is replaced by the lowest value those rows name for
+  the label, at creation and, for characters stored before, when the character list
+  is built (the row is saved). A label with no rows for the race and sex is kept as
+  sent; bones are never changed. Basis: NexusForever refuses the creation instead
+  (`CustomisationManager.Validate`, CreateFailed), which tells the player nothing
+  about which option to change; how the client comes to send such values (its
+  appearance codes are one way in) is not traced. Where:
+  `BezgelorProtocol.Customization`. Status: designed, NF deviation.
 - **Character slots: 2 plus the BaseCharacterSlots entitlement (12), counted against the
   realm's characters.** A Signature account is sent the entitlement's maxCount (12, so 14
   slots, the client's own maximum: RewardPropertyPremiumModifier rows 117 and 118); a stored

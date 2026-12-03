@@ -136,7 +136,12 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
       {:error, :not_authenticated}
     else
       # Filter characters to only show those on the current realm
-      characters = Characters.list_characters(account_id, realm_id)
+      # A look stored with a value its race and sex cannot wear is repaired first
+      # (BezgelorProtocol.Customization), so the list and the world show the full body.
+      characters =
+        account_id
+        |> Characters.list_characters(realm_id)
+        |> Enum.map(&BezgelorProtocol.Customization.repair/1)
 
       # Calculate max level achieved across all characters
       # Always report at least level 50 to unlock all character creation options

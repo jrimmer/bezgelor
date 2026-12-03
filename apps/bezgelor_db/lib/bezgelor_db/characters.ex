@@ -553,6 +553,20 @@ defmodule BezgelorDb.Characters do
     |> Repo.insert()
   end
 
+  @doc """
+  Replace a character's customization values and body visuals (the
+  `character_appearances` row): `attrs` holds `:values` and `:visuals`. Used to
+  repair a look whose stored values give no visual
+  (`BezgelorProtocol.Customization`).
+  """
+  @spec update_customization(CharacterAppearance.t(), map()) ::
+          {:ok, CharacterAppearance.t()} | {:error, Ecto.Changeset.t()}
+  def update_customization(%CharacterAppearance{} = appearance, attrs) do
+    appearance
+    |> CharacterAppearance.changeset(Map.take(attrs, [:values, :visuals]))
+    |> Repo.update()
+  end
+
   defp insert_appearance(character_id, attrs) do
     appearance_attrs = Map.put(attrs, :character_id, character_id)
 
