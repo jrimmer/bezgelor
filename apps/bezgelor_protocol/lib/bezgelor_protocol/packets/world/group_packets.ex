@@ -226,10 +226,23 @@ defmodule BezgelorProtocol.Packets.World.ServerGroupMemberStatUpdate do
   12 packed floats (health, max, shield, max, interrupt armor, max, absorption,
   max, focus, max, healing absorb, max), PhaseFlags1 uint32, PhaseFlags2 uint32,
   Path 3 bits.
+
+  The phase flags say whether the member and the player see each other. The client keeps
+  them on the member (WildStar64.exe 0x140607490: PhaseFlags1 at +0xec, PhaseFlags2 at +0xf0)
+  and `GroupLib.GetMemberVisibility` (0x140744860) answers `bCanISee` = PhaseFlags1 AND the
+  player's own flags, `bCanSeeMe` = PhaseFlags2 AND the player's other flags. The player's
+  flags start at 1 (0x1403e2c86) and only ServerPhaseVisibilityWorldLocation changes them,
+  which the server never sends. The group window marks a member whose flags miss as in
+  another phase (GroupDisplay.lua `DrawMemberPortrait`, `Group_WrongPhaseMember`), so both are
+  1, as in NexusForever (`Character.PhaseFlags1/2`). We had sent 0 and every member was marked
+  so (production reports 351, 674).
   """
   @behaviour BezgelorProtocol.Packet.Writable
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.Group
+
+  # The phase every player is in (the client's own default, see the moduledoc).
+  @phase_flags 1
 
   defstruct group_id: 0, target: {1, 0}, character: %{}
 
@@ -257,8 +270,8 @@ defmodule BezgelorProtocol.Packets.World.ServerGroupMemberStatUpdate do
 
     {:ok,
      writer
-     |> PacketWriter.write_uint32(0)
-     |> PacketWriter.write_uint32(0)
+     |> PacketWriter.write_uint32(@phase_flags)
+     |> PacketWriter.write_uint32(@phase_flags)
      |> PacketWriter.write_bits(Map.get(c, :path, 0), 3)}
   end
 end
