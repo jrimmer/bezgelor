@@ -1437,7 +1437,15 @@ defmodule BezgelorWorld.Zone.Instance do
 
     {:noreply,
      update_caster(state, guid, fn caster, unit, info ->
-       traced_cast(caster, SpecHooks.with_tier(request, info), unit, now)
+       # A held key's press (ClientCastSpellContinuous, `held: true` from the handler): the
+       # caster presses it again while the key stays down (Spell.Caster.hold_key/3).
+       {held?, request} = Map.pop(SpecHooks.with_tier(request, info), :held, false)
+
+       {caster, held_actions} =
+         if held?, do: Caster.hold_key(caster, request, now), else: {caster, []}
+
+       {caster, actions} = traced_cast(caster, request, unit, now)
+       {caster, held_actions ++ actions}
      end)}
   end
 
@@ -2626,6 +2634,18 @@ defmodule BezgelorWorld.Zone.Instance do
     {:noreply,
      update_caster(state, guid, fn caster, unit ->
        Caster.cast_queued(caster, channel, unit, now)
+     end)}
+  end
+
+  # A held ability key's timer (Spell.Caster `{:schedule_held, ms, base}`): pressed again while
+  # the key is down. A player who left, logged out or died meanwhile presses nothing
+  # (update_caster/3 skips them).
+  def handle_info({:spell_held, guid, base}, state) do
+    now = System.monotonic_time(:millisecond)
+
+    {:noreply,
+     update_caster(state, guid, fn caster, unit ->
+       Caster.held_tick(caster, base, unit, now)
      end)}
   end
 
@@ -5135,6 +5155,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp perform_spell_action(_state, guid, _info, {:schedule_queued, delay_ms, channel}),
     do: Process.send_after(self(), {:spell_queued, guid, channel}, max(delay_ms, 0))
+
+  defp perform_spell_action(_state, guid, _info, {:schedule_held, delay_ms, base}),
+    do: Process.send_after(self(), {:spell_held, guid, base}, max(delay_ms, 0))
 
   defp perform_spell_action(_state, guid, _info, {:schedule_threshold, delay_ms, spell4_id}),
     do: Process.send_after(self(), {:spell_threshold, guid, spell4_id}, max(delay_ms, 0))
