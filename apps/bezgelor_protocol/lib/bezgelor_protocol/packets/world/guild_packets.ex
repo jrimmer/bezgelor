@@ -77,8 +77,11 @@ defmodule BezgelorProtocol.Packets.World.Guild do
   def guild(writer, id), do: identity(writer, {realm_id(), id})
 
   @doc false
-  # An unused slot is written with permissions 0x1 (bit 0: the slot is free), as retail writes it:
-  # with 0 the client takes every slot for a rank and offers no free one to add.
+  # A free slot is written with permissions 0x1 (bit 0: the slot is unused; NexusForever's
+  # `Disabled`). The client's GetRanks reports bit 0 inverted as `bValid` (0x140697551), and the
+  # roster offers "add rank" only while a slot is not valid: with 0 every slot read as a rank with
+  # an empty name and none could be added. Masks from the client have bit 0 cleared
+  # (`BezgelorWorld.Guild.Permissions.clamp/2`), so a real rank never carries it.
   def rank(writer, nil),
     do: rank(writer, %{name: "", permissions: 0x1, bank_permissions: 0, money_limit: 0, repair_limit: 0})
 
