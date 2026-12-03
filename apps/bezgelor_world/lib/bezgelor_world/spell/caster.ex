@@ -3584,14 +3584,6 @@ defmodule BezgelorWorld.Spell.Caster do
     {targets, actions, proxies}
   end
 
-  # A damage, vital, transference or proxy row's prerequisite on its target (prerequisiteIdTargetApply),
-  # checked with the caster as the other unit: Impale's and Stagger's positional rows (type 108)
-  # land only from where they ask. A prerequisite with a condition type `Spell.Prerequisite` has no
-  # rule for is not checked, so an unknown condition never stops a hit.
-  defp target_apply?(effect, t, caster_unit) do
-    id = Map.get(effect, :prerequisiteIdTargetApply, 0)
-    id in [0, nil] or not Prerequisite.handled?(id) or Prerequisite.met?(id, t.unit, caster_unit)
-  end
   # DistributedDamage: a Damage whose amount the units it hits share (`opts[:share]`, set in
   # dispatch_effect/6; DamageCalculator reads the row's damage fields as for Damage).
   defp apply_effect(@effect_distributed_damage, effect, effect_id, t, index, spell4, caster_unit, opts, acc),
