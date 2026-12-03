@@ -888,4 +888,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(19215, %{public_events: in_event, public_event_objective_percents: %{1644 => 29.9}})
     refute Prerequisite.met?(19215, %{public_events: in_event})
   end
+
+
+
+  # 200: row 37105 (OR: objective 2921 bit 1, objective 2676 bit 1) and 32968 (value 0).
+  test "200: a public event objective's checklist bits" do
+    assert Prerequisite.met?(37105, %{public_event_checklists: %{2676 => 3}})
+    refute Prerequisite.met?(37105, %{public_event_checklists: %{2676 => 2}})
+    refute Prerequisite.met?(32968, %{public_event_checklists: %{3019 => 0xFFFF}})
+  end
 end

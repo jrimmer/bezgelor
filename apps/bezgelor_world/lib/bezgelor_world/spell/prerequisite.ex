@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_public_event_checklist_bits 200
   @type_public_event_objective_percent 162
   @type_other_in_group 106
   @type_public_event_running 199
@@ -351,6 +352,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_public_event_checklist_bits,
                    @type_public_event_objective_percent,
                    @type_other_in_group,
                    @type_public_event_running,
@@ -1487,6 +1489,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_public_event_objective_percent, comparison, objective_id, value}, unit) do
     percent = Map.get(Map.get(unit, :public_event_objective_percents) || %{}, objective_id, 0.0)
     compare_value(comparison, percent, value)
+  end
+
+  # 200 public event checklist bits: the checklist mask of objective `objectId` (an active event the
+  # unit is in) shares a bit with `value`; a `value` of 0 never does.
+  defp condition_met?({@type_public_event_checklist_bits, comparison, objective_id, value}, unit) do
+    mask = Map.get(Map.get(unit, :public_event_checklists) || %{}, objective_id, 0)
+    equal_only(comparison, Bitwise.band(mask, value) != 0)
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`

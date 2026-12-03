@@ -4951,7 +4951,9 @@
    "tests": []
   },
   "200": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
