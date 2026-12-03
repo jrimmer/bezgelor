@@ -11,8 +11,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
 
   Only gates the server reads from the quest log alone are applied: every condition is
   QuestState (6), QuestObjective (68), IsObjectiveActive (43), the objective progress
-  types (22, 23, 33-36), or another prerequisite (11) made of those
-  (`BezgelorWorld.Spell.Prerequisite`). A gate with any other condition (a level, a
+  types (22, 23, 33-36), a unit's checklist bit (94), or another prerequisite (11) made of those
+  (`BezgelorWorld.Spell.Prerequisite`). A gate with a checklist bit is read per unit, with the
+  unit's QuestChecklistIdx (`unit_shown?/4`): one checklist NPC hides once it is done while the
+  others of the same creature stay. A gate with any other condition (a level, a
   faction, a public event) is not applied and the unit stays in view, as before. Derived
   (docs/design/designed-values.md, Quests: "Quest-state copies of an NPC").
 
@@ -28,7 +30,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
 
   @accepted 1
   @achieved 2
-  @quest_types [6, 68, 43, 22, 23, 33, 34, 35, 36]
+  @quest_types [6, 68, 43, 22, 23, 33, 34, 35, 36, 94]
+  # A unit's checklist bit in a quest objective: read per unit, with its QuestChecklistIdx.
+  @per_unit 94
   @nested 11
   @max_depth 4
 
@@ -86,7 +90,63 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @spec hidden(map(), map(), struct()) :: MapSet.t()
   def hidden(_zone_creatures, gates, _log) when map_size(gates) == 0, do: MapSet.new()
 
-  def hidden(%{creatures: creatures}, gates, log) do
+  def hidden(%{creatures: creatures} = zone_creatures, gates, log) do
+    {per_unit, per_creature} = Map.split_with(gates, fn {_id, prerequisite} -> per_unit?(prerequisite) end)
+
+    per_creature_hidden(zone_creatures, per_creature, log)
+    |> MapSet.union(per_unit_hidden(creatures, per_unit, log))
+  end
+
+  # Gates that read a unit's own checklist bit (type 94): each unit is checked with its index.
+  defp per_unit_hidden(_creatures, gates, _log) when map_size(gates) == 0, do: MapSet.new()
+
+  defp per_unit_hidden(creatures, gates, log) do
+    for {unit_id, creature} <- creatures,
+        prerequisite = Map.get(gates, creature_id(creature)),
+        prerequisite != nil,
+        not unit_shown?(prerequisite, log, unit_id, creature),
+        into: MapSet.new(),
+        do: unit_id
+  end
+
+  @doc "Does a player with quest log `log` see unit `unit_id` (its creature state) under a gate read per unit?"
+  @spec unit_shown?(non_neg_integer(), struct(), term(), map()) :: boolean()
+  def unit_shown?(prerequisite, log, unit_id, creature) do
+    other = %{guid: unit_id, type: :creature, checklist_index: checklist_index(creature)}
+    Prerequisite.met?(prerequisite, %{type: :player, quests: log}, other)
+  end
+
+  # The unit's QuestChecklistIdx as ServerEntityCreate sends it (its spawn's, 0 when it has none); nil for
+  # 32 and up (the data's 255 is "none").
+  defp checklist_index(creature) do
+    case get_in(creature, [Access.key(:spawn_def, %{}), :quest_checklist_idx]) || 0 do
+      idx when is_integer(idx) and idx >= 0 and idx < 32 -> idx
+      _ -> nil
+    end
+  end
+
+  defp per_unit?(id), do: per_unit?(id, @max_depth)
+  defp per_unit?(_id, 0), do: false
+
+  defp per_unit?(id, depth) do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        Enum.any?(0..2, fn i ->
+          case Map.get(entry, :"prerequisiteTypeId#{i}", 0) do
+            @per_unit -> true
+            @nested -> per_unit?(Map.get(entry, :"objectId#{i}", 0), depth - 1)
+            _ -> false
+          end
+        end)
+
+      :error ->
+        false
+    end
+  end
+
+  defp per_creature_hidden(_zone_creatures, gates, _log) when map_size(gates) == 0, do: MapSet.new()
+
+  defp per_creature_hidden(%{creatures: creatures}, gates, log) do
     gated_out =
       for {id, prerequisite} <- gates, not shown?(prerequisite, log), into: MapSet.new(), do: id
 

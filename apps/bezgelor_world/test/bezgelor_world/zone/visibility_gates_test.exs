@@ -167,6 +167,20 @@ defmodule BezgelorWorld.Zone.VisibilityGatesTest do
   end
 
   # (5861 has no objectives: it is achieved as it is taken.)
+  test "a checklist gate (94) is read per unit: the Ship Engine 9768 hides once its own bit is set" do
+    # 16358: objective 2 of quest 3160 active AND this unit's bit not set (NotEqual).
+    assert VisibilityGates.gate(9768) == 16_358
+
+    # Row 5426 (Equal: quest 1823, objective 0, a checklist): only the unit whose bit is set.
+    log =
+      QuestLog.new([
+        %{id: 1823, state: QuestLog.state(:accepted), flags: 0, objectives: [1], reset: nil, checklist: %{0 => 0b100}}
+      ])
+
+    assert VisibilityGates.unit_shown?(5426, log, 1, %{spawn_def: %{quest_checklist_idx: 2}})
+    refute VisibilityGates.unit_shown?(5426, log, 2, %{spawn_def: %{quest_checklist_idx: 3}})
+  end
+
   defp log(quest_id, state) when state in [:achieved, :completed] do
     {:ok, info} = BezgelorWorld.Quest.Info.get(quest_id)
     goals = Enum.map(info.objectives, &BezgelorWorld.Quest.Info.max_progress/1)
