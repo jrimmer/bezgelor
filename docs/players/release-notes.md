@@ -5,6 +5,12 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-03: The ships of Illium and Thayd
+
+### 🔧 Fixes
+
+- The ships at Spaceport Alpha in Illium and Spaceport Horizon in Thayd now take you to Whitevale, Wilderrun, Malgrave, Grimvault, Blighthaven and the Defile, and the ships there bring you back. (Reported by players)
+
 ## 2026-12-01: 1.1.1: Dice rolls, the Arboretum lift, the Camp Icefury fence door, and class and quest fixes
 
 ### ✨ New Features
