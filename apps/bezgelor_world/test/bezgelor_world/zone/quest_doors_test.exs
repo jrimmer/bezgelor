@@ -169,7 +169,7 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
       assert location.world_id == world
       assert distance(location.position, unquote(Macro.escape(to))) < 0.5
     end
-    end
+  end
 
   # Retest r11 E1 (2026-12-03): the trap door credits "Enter the Hideout" (13895), after which no step of
   # 5387 uses it, so it was hidden from the player as a spent unit (bez-g3x) for its 5 minute respawn: a
