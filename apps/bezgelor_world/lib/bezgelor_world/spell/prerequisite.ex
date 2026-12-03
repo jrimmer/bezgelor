@@ -268,6 +268,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_path_mission_bit 220
   @type_phase_seen 24
   @type_phase_seen_too 25
+  @type_combat_state 149
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -354,6 +355,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_path_mission_bit,
                    @type_phase_seen,
                    @type_phase_seen_too,
+                   @type_combat_state,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -1178,6 +1180,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     visible = Map.get(unit, :phases_visible) || 1
     equal_only(comparison, bit in 0..31 and Bitwise.band(visible, Bitwise.bsl(1, bit)) != 0)
   end
+
+  # 149 ("State requirement not met"): 1 when the unit is in combat, else 0, Equal / NotEqual
+  # `value` (the same state that switches the player's sprint between its in-combat and normal
+  # spells).
+  defp condition_met?({@type_combat_state, comparison, _object_id, value}, unit),
+    do: equal_only(comparison, if(Map.get(unit, :in_combat?, false) == true, do: 1, else: 0) == value)
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

@@ -650,4 +650,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(557, %{phases_visible: 0b01})
     assert Prerequisite.met?(888, %{phases_visible: 0x81})
   end
+
+
+  # 149: rows 8638 (Equal 0: not in combat) and 9878 (Equal 1: in combat).
+  test "149: the unit's combat state" do
+    assert Prerequisite.met?(8638, %{in_combat?: false})
+    refute Prerequisite.met?(8638, %{in_combat?: true})
+    assert Prerequisite.met?(9878, %{in_combat?: true})
+    assert Prerequisite.met?(8638, %{})
+  end
 end
