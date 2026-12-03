@@ -2497,6 +2497,23 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   deliver a quest, on ClientZoneChange into the row's WorldZone; message-only
   calls are not sent (they would repeat at every zone entry). Where:
   `quest/communicator.ex`. Status: designed.
+- **Communicator calls with no WorldZone ring in their quest's zone**
+  (2026-12-03, the level 1-15 sweep of quests no player can take). A
+  server-started row (Flags & 1) with no `worldZoneId` that delivers a quest
+  waited on a script event the client tables do not hold, so it never rang,
+  and a quest only it offers could not be taken: a giver waits for the call
+  before it offers a Quest2 flag-0x400 quest ("Yeti Extermination" 4536, "The
+  Watcher's Way" 6619, "DRED Reckoning" 4952: 14 of levels 1-15), and "Research,
+  Interrupted" (5548, flag 0x400 too, the start of Director Kalea's five quests
+  in Auroria) has only the communicator-only Director Kalea 25088 for a giver. Such a row rings
+  on ClientZoneChange into the delivered quest's Quest2 `worldZoneId`, with the
+  row's own conditions (world, faction, level, quest states, prerequisite,
+  deliverability) checked as for any call; a quest with no zone, or a test
+  quest (title starting "["), gets none. Basis: the quest's own zone is where
+  its story is; when retail's script rang is not known (guess). Where:
+  `quest/communicator.ex` `call_zone/1`. Test: `test/quest/zoneless_calls_test.exs`
+  fails for any level 1-15 quest only a server call offers that rings nowhere.
+  Status: designed.
 - **Communicator: each server-started call rings once per stay in a zone
   instance** (a login, a world change, a new instance), not at every
   ClientZoneChange. The client answers a call it plays with

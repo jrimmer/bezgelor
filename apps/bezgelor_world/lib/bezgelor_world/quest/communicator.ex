@@ -16,8 +16,14 @@ defmodule BezgelorWorld.Quest.Communicator do
       otherwise, and with CheckConditions re-checks the row itself. Carbine's
       scripts sent them; here they are sent when the player enters the row's
       WorldZone (`server_calls/3`), e.g. "Reporting for Duty" (7057, Northern
-      Wilds, while the quest is unknown). Rows with no WorldZone (e.g. 2081,
-      2082) need script events we don't have and aren't sent.
+      Wilds, while the quest is unknown). A row with no WorldZone that
+      delivers a quest waited on a script event we don't have; it is sent when
+      the player enters the delivered quest's own WorldZone (Quest2
+      `worldZoneId`, `call_zone/1`), a designed reading. Without it a quest
+      only such a call Mentions is never offered: "Research, Interrupted"
+      (5548, Auroria) has no giver but the communicator-only Director Kalea
+      25088, and its giver offers a flag-0x400 quest such as "Yeti
+      Extermination" (4536) only once Mentioned (`Info.needs_mention?/1`).
 
   `meets?/2` is the client's condition check (0x14043d3d0), in its order:
   world, WorldZone, class, race, faction, level, quest conditions
@@ -108,14 +114,22 @@ defmodule BezgelorWorld.Quest.Communicator do
     log = Map.get(player, :log, QuestLog.new())
 
     checks = [
-      fn -> f(m, :worldId) == 0 or not Map.has_key?(player, :world_id) or f(m, :worldId) == player.world_id end,
-      fn -> f(m, :worldZoneId) == 0 or not Map.has_key?(player, :zones) or f(m, :worldZoneId) in player.zones end,
+      fn ->
+        f(m, :worldId) == 0 or not Map.has_key?(player, :world_id) or
+          f(m, :worldId) == player.world_id
+      end,
+      fn ->
+        f(m, :worldZoneId) == 0 or not Map.has_key?(player, :zones) or
+          f(m, :worldZoneId) in player.zones
+      end,
       fn -> f(m, :classId) == 0 or f(m, :classId) == Map.get(player, :class) end,
       fn -> f(m, :raceId) == 0 or f(m, :raceId) == Map.get(player, :race) end,
       fn -> f(m, :factionId) == 0 or f(m, :factionId) == Map.get(player, :faction) end,
       fn -> f(m, :maxLevel) == 0 or Map.get(player, :level, 1) <= f(m, :maxLevel) end,
       fn -> f(m, :minLevel) == 0 or Map.get(player, :level, 1) >= f(m, :minLevel) end,
-      fn -> Enum.all?(@quest_conditions, fn {q, st} -> quest_condition?(log, f(m, q), f(m, st)) end) end,
+      fn ->
+        Enum.all?(@quest_conditions, fn {q, st} -> quest_condition?(log, f(m, q), f(m, st)) end)
+      end,
       fn ->
         f(m, :prerequisiteId) == 0 or
           Map.get(player, :meets_prerequisite, fn _ -> false end).(f(m, :prerequisiteId))
@@ -183,14 +197,18 @@ defmodule BezgelorWorld.Quest.Communicator do
   waits on an objective never rings, and a quest with Quest2 flag 0x400 (`Info.needs_mention?/1`) is
   then never offered by its giver.
   """
-  @spec in_progress_deliveries(non_neg_integer(), QuestLog.t(), (QuestLog.t() -> map())) :: [non_neg_integer()]
+  @spec in_progress_deliveries(non_neg_integer(), QuestLog.t(), (QuestLog.t() -> map())) :: [
+          non_neg_integer()
+        ]
   def in_progress_deliveries(quest_id, log, player_for) do
     case Map.get(index().by_quest, quest_id, []) do
       [] ->
         []
 
       rows ->
-        players = for view <- QuestLog.progress_views(log, quest_id), do: view |> player_for.() |> Map.drop([:world_id, :zones])
+        players =
+          for view <- QuestLog.progress_views(log, quest_id),
+              do: view |> player_for.() |> Map.drop([:world_id, :zones])
 
         for m <- rows,
             delivered = f(m, :questIdDelivered),
@@ -202,6 +220,41 @@ defmodule BezgelorWorld.Quest.Communicator do
   end
 
   defp f(m, key), do: Map.get(m, key, 0)
+
+  @doc """
+  The WorldZone whose entry rings server-started row `m` (`server_calls/3`), or nil: its own
+  `worldZoneId`; for a row with none that delivers a quest, the quest's Quest2 `worldZoneId`
+  (designed, docs/design/designed-values.md, Quests: "Communicator calls with no WorldZone"). A
+  client-started row, a row of neither, a quest with no zone and a test or deleted quest (its title
+  starts with "[") have none.
+  """
+  @spec call_zone(map()) :: non_neg_integer() | nil
+  def call_zone(m) do
+    cond do
+      (f(m, :flags) &&& @server_triggered) == 0 -> nil
+      f(m, :worldZoneId) != 0 -> f(m, :worldZoneId)
+      f(m, :questIdDelivered) != 0 -> quest_zone(f(m, :questIdDelivered))
+      true -> nil
+    end
+  end
+
+  defp quest_zone(quest_id) do
+    with {:ok, quest} <- Store.get_quest(quest_id),
+         zone when is_integer(zone) and zone > 0 <- Map.get(quest, :worldZoneId),
+         false <- test_quest?(quest) do
+      zone
+    else
+      _ -> nil
+    end
+  end
+
+  defp test_quest?(quest) do
+    case BezgelorData.get_text(Map.get(quest, :localizedTextIdTitle) || 0) do
+      {:ok, "[" <> _} -> true
+      {:ok, title} when is_binary(title) -> false
+      _ -> true
+    end
+  end
 
   @doc "Drop the cached index (after reloading static data)."
   def reset, do: :persistent_term.erase({__MODULE__, :index})
@@ -217,12 +270,17 @@ defmodule BezgelorWorld.Quest.Communicator do
           delivers: Enum.group_by(delivering, &f(&1, :questIdDelivered)),
           # Rows that deliver a quest, by each quest they wait on.
           by_quest:
-            for(m <- delivering, {q, _} <- @quest_conditions, f(m, q) != 0, uniq: true, do: {f(m, q), m})
+            for(
+              m <- delivering,
+              {q, _} <- @quest_conditions,
+              f(m, q) != 0,
+              uniq: true,
+              do: {f(m, q), m}
+            )
             |> Enum.group_by(&elem(&1, 0), &elem(&1, 1)),
           server_by_zone:
-            rows
-            |> Enum.filter(&((f(&1, :flags) &&& @server_triggered) != 0 and f(&1, :worldZoneId) != 0))
-            |> Enum.group_by(&f(&1, :worldZoneId))
+            for(m <- rows, (zone = call_zone(m)) != nil, do: {zone, m})
+            |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
         }
 
         if rows != [], do: :persistent_term.put({__MODULE__, :index}, index)
