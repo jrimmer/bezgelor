@@ -1485,7 +1485,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:packet, who, %_{} = packet}, _e) do
     guids = units(state, key, who)
     for guid <- guids, do: send_packet(state, guid, packet)
-    holdout_ended(state, guids, packet)
+    state |> holdout_ended(guids, packet) |> hazards_kept(guids, packet)
   end
 
   # A client LuaEvent (LuaEvent.tbl) to players: `{:lua_event, who, event_id, args}`.
@@ -2252,6 +2252,33 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   end
 
   defp holdout_ended(state, _guids, _packet), do: state
+
+  # The hazards each player holds (prerequisite 111), by hazard id: a ServerHazardList adds or
+  # updates its entries (each keeps its third flag), a ServerHazardAction `removed` takes one
+  # off and `clear` empties the list.
+  defp hazards_kept(state, guids, %World.ServerHazardList{hazards: hazards}) do
+    entries = Map.new(hazards, fn h -> {h.id, Enum.at(Map.get(h, :flags, [0, 0, 1, 0, 0]), 2) != 0} end)
+    update_hazards(state, guids, &Map.merge(&1, entries))
+  end
+
+  defp hazards_kept(state, guids, %World.ServerHazardAction{id: id, action: action}) do
+    case action do
+      a when a in [:removed, 1] -> update_hazards(state, guids, &Map.delete(&1, id))
+      a when a in [:clear, 3] -> update_hazards(state, guids, fn _ -> %{} end)
+      _ -> state
+    end
+  end
+
+  defp hazards_kept(state, _guids, _packet), do: state
+
+  defp update_hazards(state, guids, fun) do
+    Enum.reduce(guids, state, fn guid, state ->
+      case state.player_info[guid] do
+        nil -> state
+        info -> put_in(state.player_info[guid], Map.put(info, :hazards, fun.(Map.get(info, :hazards, %{}))))
+      end
+    end)
+  end
 
   defp send_packet(state, guid, %module{} = packet) do
     with %{connection: conn} <- state.player_info[guid],
