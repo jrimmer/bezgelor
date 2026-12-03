@@ -36,6 +36,12 @@ defmodule BezgelorWorld.Quest.Abilities do
   SpellSuccess, cast by the player through the Proxy, that credits the
   objective, once per target. `tracked_spell/1` is that rule.
 
+  A third kind: an ActivateEntity objective whose `data` is a Spell4 that advances its own quest
+  with QuestAdvanceObjective rows (0x2A), cast by no item. That spell is the ability of every
+  unfinished step it advances, and its rows do the crediting, each behind its own prerequisite
+  ("Indigenous Mapping" 6963: Spell4 36553 "Release Mapjabbit", one row per place, InSubZone on
+  the caster). Read from the tables; the two quests of this shape are 6963 and 6966.
+
   Pure: `wanted/1` is the set of `{spell4_id, objective_id}` a quest log
   calls for; `packets/2` turns a change of that set into packets.
   """
@@ -65,14 +71,51 @@ defmodule BezgelorWorld.Quest.Abilities do
     for quest <- QuestLog.active(log),
         quest.state == accepted,
         {:ok, info} <- [Info.get(quest.id)],
-        {o, index} <- Enum.with_index(info.objectives),
-        spell = objective_spell(o),
-        spell != nil,
+        {spell, o, index} <- objective_spells(quest.id, info),
         Enum.at(quest.objectives, index, 0) < Info.max_progress(o),
         QuestLog.can_update?(quest, info, o, index),
         into: MapSet.new(),
         do: {tracked_spell(spell), o.id}
   end
+
+  # `{spell, objective, index}` for each objective of a quest that has a quest ability: its
+  # SpellSuccess or zone ability spell (`objective_spell/1`), or a self-advancing quest spell
+  # that advances it (`self_advancing/2`).
+  defp objective_spells(quest_id, info) do
+    indexed = Enum.with_index(info.objectives)
+
+    own =
+      for {o, index} <- indexed, spell = objective_spell(o), spell != nil, do: {spell, o, index}
+
+    advancing =
+      for {o, _} <- indexed,
+          {spell, indexes} <- self_advancing(quest_id, o),
+          {target, index} <- indexed,
+          index in indexes,
+          do: {spell, target, index}
+
+    Enum.uniq(own ++ advancing)
+  end
+
+  # ActivateEntity (5) objective whose `data` is a Spell4 that advances the objective's own quest
+  # with QuestAdvanceObjective (0x2A) effects, and that no item casts: the player's way to do
+  # those steps, though no table gives it ("Release a mapjabbit in ...", Indigenous Mapping
+  # 6963: Spell4 36553 "Release Mapjabbit", four QuestAdvanceObjective rows for steps 0 to 3,
+  # each behind an InSubZone prerequisite on the caster). `[{spell, [index]}]`.
+  @activate_entity 5
+  @quest_advance_objective 0x2A
+
+  defp self_advancing(quest_id, %{type: @activate_entity, data: spell}) when spell > 0 do
+    case Map.get(index().quest_advances, spell) do
+      %{^quest_id => indexes} ->
+        if MapSet.member?(index().item_spells, spell), do: [], else: [{spell, indexes}]
+
+      _ ->
+        []
+    end
+  end
+
+  defp self_advancing(_quest_id, _objective), do: []
 
   @doc """
   The spell the player casts for an objective whose SpellSuccess spell is `spell4_id`:
@@ -119,7 +162,23 @@ defmodule BezgelorWorld.Quest.Abilities do
               into: MapSet.new(),
               do: spell
 
-        index = %{parents: parents, item_spells: item_spells}
+        # spell => %{quest_id => [objective index]}: its QuestAdvanceObjective rows
+        # (dataBits00 the Quest2 id, dataBits01 the 0-based objective index).
+        quest_advances =
+          for e <- Store.list(:spell4_effects),
+              Map.get(e, :effectType) == @quest_advance_objective,
+              quest_id = Map.get(e, :dataBits00, 0) || 0,
+              quest_id > 0,
+              reduce: %{} do
+            acc ->
+              index = Map.get(e, :dataBits01, 0) || 0
+
+              Map.update(acc, e.spellId, %{quest_id => [index]}, fn by_quest ->
+                Map.update(by_quest, quest_id, [index], &Enum.uniq([index | &1]))
+              end)
+          end
+
+        index = %{parents: parents, item_spells: item_spells, quest_advances: quest_advances}
         :persistent_term.put({__MODULE__, :index}, index)
         index
 
