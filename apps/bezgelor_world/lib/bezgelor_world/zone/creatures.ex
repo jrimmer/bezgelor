@@ -1448,7 +1448,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   # -- spawning from static data ----------------------------------------------------
 
   defp spawn_from_definitions(cs, spawn_defs) do
-    Enum.reduce(spawn_defs, {0, cs}, fn spawn_def, {count, cs} ->
+    spawn_defs
+    # Units of an event the server doesn't run (Zone.SceneProps.unrun_event?/1) aren't spawned.
+    |> Enum.reject(&BezgelorWorld.Zone.SceneProps.unrun_event?(Map.get(&1, :creature_id)))
+    |> Enum.reduce({0, cs}, fn spawn_def, {count, cs} ->
       case spawn_creature_from_def(spawn_def, cs.world_id) do
         {:ok, creature_state} ->
           {count + 1, put(cs, creature_state)}
