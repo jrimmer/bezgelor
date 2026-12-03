@@ -1,7 +1,8 @@
 [
   {
     "date": "2026-12-03",
-    "title": "Casting on the move",
+    "title": "Casting on the move, the global cooldown, the way off Crimson Isle, challenges and the Megatech Warbot",
+    "version": "1.1.2",
     "fixed": [
       {
         "text": "Abilities the game calls Mobile, such as Discharge, Electrocute, Flak Cannon and Quantum Cascade, keep going while you move instead of stopping at your first step.",
@@ -10,84 +11,19 @@
       {
         "text": "Casts the game calls Stationary, such as Gather Focus, Meditate, mount summons and many quest actions, stop when you walk away during them, as their tooltips say. Started on the run, they still go off if you stop within a second.",
         "credit": "Community contribution"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-02",
-    "title": "The mount key",
-    "fixed": [
-      "The mount key binding now summons your mount. Before, the key only dismounted, and the mount had to be summoned by clicking its button."
-    ]
-  },
-  {
-    "date": "2026-12-02",
-    "title": "Holding an ability key",
-    "fixed": [
-      "Holding down an ability key now casts the ability again as soon as it is ready, and steps through multi-tap abilities such as Relentless Strikes, until you let go of the key."
-    ]
-  },
-  {
-    "date": "2026-12-02",
-    "title": "Loftite Crystals and Jumpshrooms",
-    "version": "1.1.2",
-    "fixed": [
-      {
-        "text": "Algoroc: jumping through a Loftite Crystal on the Loftite Cliffs now lets you jump much higher for ten seconds, so you can scale the cliffs for Troublesome Tremors.",
-        "credit": "Reported by players"
       },
-      {
-        "text": "Celestion: landing on a Jumpshroom now makes you lighter and faster for a few seconds, so you can bounce high into the air.",
-        "credit": "Reported by players"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-02",
-    "title": "Max Health buffs",
-    "fixed": [
-      {
-        "text": "Buffs that raise Max Health, such as tank stances and the Settler campfire buff, now let your health regenerate and heal to the full maximum on your character sheet, also after you change equipment or gain a level.",
-        "credit": "Community contribution"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-03",
-    "title": "Abilities that are off the global cooldown no longer delay the next ability",
-    "fixed": [
       {
         "text": "Abilities that are off the global cooldown no longer hold up your next ability by up to a second and a half. This covers every class's innate ability, such as Stance: Onslaught, and abilities such as Kick, Grapple, Crush and Urgency.",
         "credit": "Community contribution"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-03",
-    "title": "The way off Crimson Isle",
-    "fixed": [
+      },
       {
         "text": "Last Resistance: the Ship Controls on the Megatech Station dock can now be used, so you can leave Crimson Isle for Deradune. If you already destroyed the Megatech Warbot, they work once you next enter another area of the island.",
         "credit": "Reported by players"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-03",
-    "title": "Challenges start when you reach them",
-    "version": "1.1.2",
-    "fixed": [
+      },
       {
         "text": "Challenges such as Arachnicide and Egg Smasher on Crimson Isle and Pilfering Pearls in Levian Bay now start by themselves when you walk into their area, unless they are on cooldown.",
         "credit": "Reported by players"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-03",
-    "title": "The Megatech Warbot keeps its level",
-    "version": "1.1.2",
-    "fixed": [
+      },
       {
         "text": "Crimson Isle: the Megatech Warbot that returns during The Last Resistance is level 6 again, like the first one, instead of a random level as high as 50.",
         "credit": "Reported by players"
@@ -96,18 +32,27 @@
   },
   {
     "date": "2026-12-02",
-    "title": "Vendor buyback",
+    "title": "The mount key, held ability keys, Jumpshrooms, Max Health buffs, vendor buyback and character select in French",
+    "version": "1.1.2",
     "fixed": [
+      "The mount key binding now summons your mount. Before, the key only dismounted, and the mount had to be summoned by clicking its button.",
+      "Holding down an ability key now casts the ability again as soon as it is ready, and steps through multi-tap abilities such as Relentless Strikes, until you let go of the key.",
+      {
+        "text": "Algoroc: jumping through a Loftite Crystal on the Loftite Cliffs now lets you jump much higher for ten seconds, so you can scale the cliffs for Troublesome Tremors.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Celestion: landing on a Jumpshroom now makes you lighter and faster for a few seconds, so you can bounce high into the air.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Buffs that raise Max Health, such as tank stances and the Settler campfire buff, now let your health regenerate and heal to the full maximum on your character sheet, also after you change equipment or gain a level.",
+        "credit": "Community contribution"
+      },
       {
         "text": "Opening a vendor no longer disconnects you when you sold items more than 30 minutes earlier and went back to character select in between. Each character now starts with an empty buyback list when it enters the world from character select.",
         "credit": "Community contribution"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-02",
-    "title": "Character select in French",
-    "fixed": [
+      },
       {
         "text": "The game no longer crashes at character select when it runs in French and the server shows a login notice there.",
         "credit": "Community contribution"
