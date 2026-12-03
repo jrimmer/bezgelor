@@ -61,17 +61,13 @@
  },
  "entrances": [
   {
-   "position": [
-    632.22,
-    -997.55,
-    -219.49
-   ],
-   "yaw": 167.7,
+   "position": [627.92, -998.32, -199.57],
+   "yaw": -10.26,
    "world_location_id": 17870,
-   "basis": "WorldLocation2 17870 is the quest location \"Skullcano Island\" (Quest2 7598, 9738) at the south-east shore; the entrance is a hover boat (derived, InstancePortal 28 \"Travel to Skullcano\", creature 32444).; instance start (boat landing)",
+   "basis": "WorldLocation2 17870 is the quest location \"Skullcano Island\" (Quest2 7598, 9738) at the south-east shore; the entrance is a hover boat (derived, InstancePortal 28 \"Travel to Skullcano\", creature 32444).; instance start (boat landing): the arrival position and facing on entering the instance (derived)",
    "kind": "start",
    "world_id": 1263,
-   "provenance": "guess"
+   "provenance": "derived"
   },
   {
    "kind": "open_world_portal",
@@ -109,14 +105,10 @@
    "world_id": 1263,
    "creature_id": 32419,
    "instance_portal_id": 27,
-   "position": [
-    637.22,
-    -997.55,
-    -219.49
-   ],
+   "position": [626.77, -998.79, -193.44],
    "yaw": 167.7,
-   "basis": "Creature2 32419 \"Leave Skullcano - Exit Unit Boat\" (InstancePortal 27): the boat at the landing, 5 m from the start WL17870 (guess)",
-   "provenance": "guess"
+   "basis": "Creature2 32419 \"Leave Skullcano - Exit Unit Boat\" (InstancePortal 27): the boat at the landing (derived)",
+   "provenance": "derived"
   }
  ],
  "objectives": [
@@ -7186,14 +7178,14 @@
       {
        "name": "Fiery Bolt",
        "spell4_id": 36097,
-       "first_ms": 3000,
-       "every_ms": 4500,
+       "first_ms": 0,
+       "every_ms": 2000,
        "jitter_ms": 500,
        "target": "target",
        "phases": [
         1
        ],
-       "basis": "derived (spell: 0.333 s cast) / guess (cadence); Spell4 36097 \"e321 - Tugga - Fire Bolt - Skullcano\": his ranged filler in the caster phase",
+       "basis": "derived (spell: 0.333 s cast) / guess (cadence); Spell4 36097 \"e321 - Tugga - Fire Bolt - Skullcano\": his ranged filler in the caster phase; cadence: from the pull, then every 2 s (median of 29 uses)",
        "provenance": "guess"
       },
       {
@@ -8090,29 +8082,29 @@
       {
        "name": "Thunder Pound",
        "spell4_id": 36341,
-       "first_ms": 8000,
-       "every_ms": 17000,
+       "first_ms": 2000,
+       "every_ms": 18000,
        "jitter_ms": 1500,
        "target": "target",
        "phases": [
         1,
         2
        ],
-       "basis": "derived (spell: two 8 m circles in front, 1.5 s cast, phys 3 / 4, then Seismic Tremor 36437) / reference (dodge it, then jump) / guess (cadence); Spell4 36341 \"Primary Grow Shroom\"; the module reads a destroyed mushroom when it lands",
+       "basis": "derived (spell: two 8 m circles in front, 1.5 s cast, phys 3 / 4, then Seismic Tremor 36437) / reference (dodge it, then jump) / guess (cadence); Spell4 36341 \"Primary Grow Shroom\"; the module reads a destroyed mushroom when it lands; cadence: first 2 s, then every 18 s (median of 30 uses in 19 fights)",
        "provenance": "guess"
       },
       {
        "name": "Pulverize",
        "spell4_id": 36283,
-       "first_ms": 17000,
-       "every_ms": 30000,
+       "first_ms": 29000,
+       "every_ms": 37000,
        "jitter_ms": 2000,
        "target": "random_player",
        "phases": [
         1,
         2
        ],
-       "basis": "derived (spell: 15 m circle he leaps into, 1.5 s cast, then Seismic Tremor 36437) / reference (get out and jump) / guess (cadence); Spell4 36283 \"e322 - Thunderfoot - Pulverize - Base N\"; https://wildstaronline-archive.fandom.com/wiki/Skullcano",
+       "basis": "derived (spell: 15 m circle he leaps into, 1.5 s cast, then Seismic Tremor 36437) / reference (get out and jump) / guess (cadence); Spell4 36283 \"e322 - Thunderfoot - Pulverize - Base N\"; https://wildstaronline-archive.fandom.com/wiki/Skullcano; cadence: first 29 s, then every 37 s (median of 6 uses)",
        "provenance": "guess"
       },
       {
@@ -9335,7 +9327,7 @@
       {
        "name": "Hookshot",
        "spell4_id": 31283,
-       "first_ms": 12000,
+       "first_ms": 5000,
        "every_ms": 32000,
        "jitter_ms": 2000,
        "target": "random_player",
@@ -9343,7 +9335,7 @@
         1,
         2
        ],
-       "basis": "derived (spell: a 60 m line, pulls the target, stun 2 s via 63298) / reference (always followed by Shred) / guess (cadence); Spell4 31283 \"e323 - Bosun Octog - Harpoon - Skullcano - Base\"; the module casts Shred 41850 at the player it pulled",
+       "basis": "derived (spell: a 60 m line, pulls the target, stun 2 s via 63298) / reference (always followed by Shred) / guess (cadence); Spell4 31283 \"e323 - Bosun Octog - Harpoon - Skullcano - Base\"; the module casts Shred 41850 at the player it pulled; cadence: first 5 s (median of 13 uses; no fight saw a second)",
        "provenance": "guess"
       },
       {
@@ -9488,7 +9480,7 @@
        "name": "Ink Bomb",
        "spell4_id": 36613,
        "first_ms": 14000,
-       "every_ms": 16000,
+       "every_ms": 22000,
        "jitter_ms": 1500,
        "target": "random_player",
        "phases": [
@@ -9511,7 +9503,7 @@
         },
         "every_ms": 1500
        },
-       "basis": "derived (spell: a 2.5 m circle that leaves Noxious Ink 36614, 10 s; Blind 10 s on veteran) / reference (ink trails) / guess (cadence); Spell4 36613 / 36614 \"e323 - Bosun Octog - Ink Bomb\"",
+       "basis": "derived (spell: a 2.5 m circle that leaves Noxious Ink 36614, 10 s; Blind 10 s on veteran) / reference (ink trails) / guess (cadence); Spell4 36613 / 36614 \"e323 - Bosun Octog - Ink Bomb\"; cadence: every 22 s (median of 15 uses)",
        "provenance": "guess"
       }
      ]
@@ -9740,11 +9732,11 @@
       {
        "name": "Kneecap",
        "spell4_id": 80251,
-       "first_ms": 6000,
-       "every_ms": 22000,
+       "first_ms": 5000,
+       "every_ms": 18000,
        "jitter_ms": 1500,
        "target": "target",
-       "basis": "derived (spell: 1 s cast, 7 s snare) / reference / guess (cadence); Spell4 80251 \"Miniboss - Gruh - Kneecap\"",
+       "basis": "derived (spell: 1 s cast, 7 s snare) / reference / guess (cadence); Spell4 80251 \"Miniboss - Gruh - Kneecap\"; cadence: first 5 s, then every 18 s (8 uses)",
        "provenance": "guess"
       },
       {

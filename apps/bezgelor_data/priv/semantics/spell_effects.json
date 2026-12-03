@@ -4292,8 +4292,8 @@
     },
     "15": {
       "name": "UnitStateSet",
-      "meaning": "Named UnitStateSet by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "Puts the holder in the unit state dataBits00 while the aura lasts. State 22 is read as invulnerable: no damage lands (Into the Stew 63304, the pot's 18 s after a 2 s delay).",
+      "status": "hypothesis",
       "hypotheses": [],
       "evidence": [
         {
@@ -4313,7 +4313,9 @@
           "note": "752 rows in 673 spells; 645 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],

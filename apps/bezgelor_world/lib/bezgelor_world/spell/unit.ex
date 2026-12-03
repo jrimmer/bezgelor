@@ -206,6 +206,8 @@ defmodule BezgelorWorld.Spell.Unit do
         get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) == true,
       # Crowd-control states it is under (Vulnerability: DamageCalculator).
       cc_states: creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.cc_states(),
+      # UnitStateSet 22 (Spell.Caster refuses its damage).
+      invulnerable?: creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.invulnerable?(),
       # SpellEffectTypes it is immune to (SpellEffectImmunity auras: Spell.Caster).
       effect_immunities:
         creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.effect_immunities(),

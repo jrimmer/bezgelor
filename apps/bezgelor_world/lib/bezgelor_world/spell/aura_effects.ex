@@ -84,6 +84,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_summon_pet 0x62
   @effect_disguise_outfit 0x70
   @effect_change_plane 0x85
+  @effect_unit_state_set 0x0F
 
   @flag_until_removed 0x2
   # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
@@ -103,7 +104,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_scale,
     @effect_facility_modification,
     @effect_disguise_outfit,
-    @effect_change_plane
+    @effect_change_plane,
+    @effect_unit_state_set
   ]
 
   @instant [
@@ -355,6 +357,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # row with an end counts (`aggro_immune_row?/1`); an endless one is still listed for the client.
   defp run(@effect_aggro_immune, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{aggro_immune: aggro_immune_row?(effect)})
+
+  # UnitStateSet (15): while it lasts, its holder is in the unit state dataBits00 (22: no damage
+  # lands, Into the Stew's pot after its first 2 s).
+  defp run(@effect_unit_state_set, effect, effect_id, t, index, spell4, caster, acc),
+    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{unit_state: Map.get(effect, :dataBits00, 0)})
 
   defp run(@effect_stealth, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{stealth: true})

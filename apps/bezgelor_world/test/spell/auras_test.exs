@@ -210,4 +210,10 @@ defmodule BezgelorWorld.Spell.AurasTest do
       refute InterruptArmor.interrupt?(2) or InterruptArmor.interrupt?(21) or InterruptArmor.interrupt?(13)
     end
   end
+
+  test "a UnitStateSet aura of state 22 makes its holder invulnerable; another state does not" do
+    assert Auras.invulnerable?(%{1 => %{unit_state: 22}})
+    refute Auras.invulnerable?(%{1 => %{unit_state: 3}, 2 => %{cc_state: 0}})
+    refute Auras.invulnerable?(%{})
+  end
 end

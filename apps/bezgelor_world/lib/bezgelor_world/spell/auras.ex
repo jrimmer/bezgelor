@@ -373,6 +373,9 @@ defmodule BezgelorWorld.Spell.Auras do
   def cc_states(auras),
     do: for(%{cc_state: s} <- Map.values(auras), is_integer(s), uniq: true, do: s)
 
+  @doc "Is the unit in unit state 22 (invulnerable: a UnitStateSet aura)?"
+  def invulnerable?(auras), do: Enum.any?(Map.values(auras), &(Map.get(&1, :unit_state) == 22))
+
   @doc "Where a unit's threat goes (ThreatTransfer auras): `[{caster_guid, share}]`."
   def threat_transfers(auras),
     do: for(%{threat_transfer: share, caster_guid: to} <- Map.values(auras), share > 0, do: {to, share})

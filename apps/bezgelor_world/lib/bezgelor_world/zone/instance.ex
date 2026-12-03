@@ -5567,6 +5567,7 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.put(:aura_casters, BezgelorWorld.Spell.Auras.casters(Map.get(info, :auras, %{})))
     |> Map.put(:aura_caster_stacks, BezgelorWorld.Spell.Auras.caster_stacks(Map.get(info, :auras, %{})))
     |> Map.put(:cc_states, BezgelorWorld.Spell.Auras.cc_states(Map.get(info, :auras, %{})))
+    |> Map.put(:invulnerable?, BezgelorWorld.Spell.Auras.invulnerable?(Map.get(info, :auras, %{})))
     |> Map.put(
       :threat_transfers,
       BezgelorWorld.Spell.Auras.threat_transfers(Map.get(info, :auras, %{}))

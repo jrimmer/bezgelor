@@ -3827,6 +3827,7 @@ defmodule BezgelorWorld.Spell.Caster do
   defp can_damage?(victim, caster_unit) do
     Unit.attackable?(victim) and victim.alive? and victim.health > 0 and
       not Map.get(victim, :evading?, false) and
+      not Map.get(victim, :invulnerable?, false) and
       (BezgelorWorld.Zone.Duels.hostile?(victim, caster_unit) or
          BezgelorWorld.Pvp.Combat.hostile?(victim, caster_unit) or
          (not (Map.get(victim, :type) == :player and Map.get(caster_unit, :type) == :player) and

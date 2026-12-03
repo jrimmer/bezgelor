@@ -261,22 +261,21 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
     defp done(ids), do: for(id <- ids, do: {id, :succeeded})
 
     for {path_optional, path_challenge, label} <- [{337, 839, "Molten Chasm"}, {338, 838, "Molten Cavern"}] do
-      test "the thresholds follow the launch rule on the #{label} path: bronze bosses + optionals, silver + the 45-minute bonus, gold + the challenges" do
+      test "the thresholds on the #{label} path: bronze 3500, silver 5500, gold 8800" do
         optional = @optional ++ [unquote(path_optional)]
         challenges = @challenges ++ [unquote(path_challenge)]
-        assert Definitions.get(148).thresholds == [6300, 8800, 10_600]
+        assert Definitions.get(148).thresholds == [3500, 5500, 8800]
         assert PublicEvent.medal_points(event(done(@bosses))) == 1500
         assert PublicEvent.medal_points(event(done(@bosses ++ optional))) == 6300
         assert PublicEvent.medal_points(event(done(@bosses ++ optional ++ [3203]))) == 8800
         assert PublicEvent.medal_points(event(done(@bosses ++ optional ++ [3203] ++ challenges))) == 10_600
 
         assert PublicEvent.medal_tier(event(done(@bosses)), 0) == 0
-        assert PublicEvent.medal_tier(event(done(@bosses ++ optional)), 0) == 1
-        assert PublicEvent.medal_tier(event(done(@bosses ++ optional ++ [3203])), 0) == 2
-        assert PublicEvent.medal_tier(event(done(@bosses ++ optional ++ [3203] ++ Enum.drop(challenges, 1))), 0) == 2
-        assert PublicEvent.medal_tier(event(done(@bosses ++ optional ++ [3203] ++ challenges)), 0) == 3
-        # a late clear with every challenge is only bronze: the timer bonus is 2500 of the points
-        assert PublicEvent.medal_tier(event(done(@bosses ++ optional ++ challenges)), 0) == 1
+        assert PublicEvent.medal_tier(event(done(@bosses ++ [321, 440, 5345])), 0) == 1
+        assert PublicEvent.medal_tier(event(done(@bosses ++ optional)), 0) == 2
+        assert PublicEvent.medal_tier(event(done(@bosses ++ optional ++ [3203])), 0) == 3
+        # a late clear with every challenge stays silver: 8100 points without the timer bonus
+        assert PublicEvent.medal_tier(event(done(@bosses ++ optional ++ challenges)), 0) == 2
       end
     end
 
@@ -826,7 +825,7 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert eventually(fn -> status_of(zone, 328) == :succeeded end, 6_000), "objective 328 (escort)"
     end
 
-    test "the heat: a player more than 10 m from Kaskalak loses a share of their health a second after a few seconds; one at his side does not" do
+    test "the heat: a player more than 10 m from Kaskalak fills the Molten Heat meter and burns; one at his side does not" do
       zone = dungeon_zone()
       beside = join(zone, id: 7_701, position: {-42.0, -904.22, -458.0})
       far = join(zone, id: 7_702, position: {-42.0, -904.22, -415.0})
@@ -835,6 +834,7 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
 
       assert eventually(fn -> player_health(zone, far) < @sturdy end, 14_000), "the far player burns"
       assert player_health(zone, beside) == @sturdy
+      assert Enum.any?(actions(zone), &match?({_, {:packet, ^far, %BezgelorProtocol.Packets.World.ServerHazardList{}}}, &1))
     end
 
     test "the chasm is crossed when a player reaches its end: objective 329" do
