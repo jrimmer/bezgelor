@@ -1,5 +1,16 @@
 [
   {
+    "date": "2026-12-03",
+    "title": "The Megatech Warbot keeps its level",
+    "version": "1.1.2",
+    "fixed": [
+      {
+        "text": "Crimson Isle: the Megatech Warbot that returns during The Last Resistance is level 6 again, like the first one, instead of a random level as high as 50.",
+        "credit": "Reported by players"
+      }
+    ]
+  },
+  {
     "date": "2026-12-02",
     "title": "Vendor buyback",
     "fixed": [

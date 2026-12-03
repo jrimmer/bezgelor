@@ -10,6 +10,11 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 ### 🔧 Fixes
 
 - The game no longer crashes at character select when it runs in French and the server shows a login notice there. (Community contribution)
+## 2026-12-03: 1.1.2: The Megatech Warbot keeps its level
+
+### 🔧 Fixes
+
+- Crimson Isle: the Megatech Warbot that returns during The Last Resistance is level 6 again, like the first one, instead of a random level as high as 50. (Reported by players)
 
 ## 2026-12-01: 1.1.1: Dice rolls, the Arboretum lift, the Camp Icefury fence door, and class and quest fixes
 
