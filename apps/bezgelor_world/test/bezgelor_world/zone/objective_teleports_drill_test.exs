@@ -276,6 +276,8 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
     end
 
     :ok
+  end
+
   defp stop_case_zones do
     for {world_id, instance_id} <- Process.get(:drill_zones, []),
         do: InstanceSupervisor.stop_instance(world_id, instance_id)
