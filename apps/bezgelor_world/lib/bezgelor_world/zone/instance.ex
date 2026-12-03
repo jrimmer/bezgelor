@@ -5557,6 +5557,11 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp path_level(_info), do: nil
 
+  defp ability_tiers(%{spec: %{} = spec}),
+    do: fn base -> BezgelorWorld.Ability.Loadout.tier(spec, base) end
+
+  defp ability_tiers(_info), do: nil
+
   defp episode_id(%{id: id}), do: id
   defp episode_id(id) when is_integer(id), do: id
   defp episode_id(_), do: nil
@@ -5588,6 +5593,8 @@ defmodule BezgelorWorld.Zone.Instance do
         path_ended_holdouts: get_in(info, [Access.key(:path, %{}), Access.key(:ended_holdouts)]) || MapSet.new(),
         # The AMPs unlocked by item (prerequisite 231), the list ServerUnlockedAmps sends.
         unlocked_amps: get_in(info, [Access.key(:spec, %{}), Access.key(:unlocked_amps)]) || [],
+        # The ability tiers of the active set (prerequisite 233).
+        ability_tiers: ability_tiers(info),
         # The account (prerequisite 245: its dyes).
         account_id: Map.get(info.character, :account_id),
         # The active path's level (prerequisite 91).

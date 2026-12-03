@@ -616,4 +616,16 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(5932, at.(65))
     refute Prerequisite.met?(5932, %{path_missions: %{}})
   end
+
+
+  # 233: row 30062 (Equal: Spell4 70864, base ability 47768 at tier 1 or higher).
+  test "233: the player has the spell's ability at its tier or higher" do
+    player = fn tier -> %{type: :player, abilities: [47_768], ability_tiers: fn _ -> tier end} end
+
+    assert Prerequisite.met?(30062, player.(1))
+    assert Prerequisite.met?(30062, player.(4))
+    refute Prerequisite.met?(30062, player.(0))
+    refute Prerequisite.met?(30062, %{player.(1) | abilities: []})
+    refute Prerequisite.met?(30062, %{type: :creature})
+  end
 end

@@ -264,6 +264,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_datacube 218
   @type_other_distance 95
   @type_path_mission_count 110
+  @type_ability_tier 233
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -346,6 +347,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_datacube,
                    @type_other_distance,
                    @type_path_mission_count,
+                   @type_ability_tier,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -549,7 +551,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :achievement_bits,
         :vehicle,
         :sex,
-        :datacubes
+        :datacubes,
+        :ability_tiers
       ]
     }
   end
@@ -1130,6 +1133,28 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
     compare_value(comparison, count, value)
   end
+
+  # 233 ("Spell requirement not met"): the player knows the base ability of Spell4 `objectId` and its
+  # tier in the active set is at least that spell's tier (Equal), or is below it (NotEqual). A unit
+  # that is no player, or a spell it does not know, fails.
+  defp condition_met?({@type_ability_tier, comparison, spell4_id, _value}, %{type: :player, ability_tiers: tier_of} = unit)
+       when is_function(tier_of, 1) do
+    with {:ok, spell} <- Store.get(:spells, spell4_id),
+         base when is_integer(base) and base > 0 <- Map.get(spell, :base_spell_id),
+         true <- base in (Map.get(unit, :abilities) || []) do
+      below? = tier_of.(base) < (Map.get(spell, :tier_index) || 1)
+
+      case comparison do
+        @equal -> not below?
+        @not_equal -> below?
+        _ -> false
+      end
+    else
+      _ -> false
+    end
+  end
+
+  defp condition_met?({@type_ability_tier, _comparison, _spell4_id, _value}, _unit), do: false
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
