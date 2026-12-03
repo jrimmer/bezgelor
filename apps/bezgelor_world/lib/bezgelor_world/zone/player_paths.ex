@@ -119,6 +119,8 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   @spec entered(map(), non_neg_integer() | nil) :: {map(), outbound()}
   def entered(info, zone_id) do
     info = ensure_loaded(info)
+    # The holdouts that ended are forgotten with the path state (ServerPathInitialise).
+    info = put_in(info, [:path, :ended_holdouts], MapSet.new())
     path = info.path
     current = PathData.episode_for_zone(path.active, zone_id)
     {info, current_missions} = give_episode_missions(info, current)

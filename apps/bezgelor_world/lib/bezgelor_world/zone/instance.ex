@@ -5564,7 +5564,8 @@ defmodule BezgelorWorld.Zone.Instance do
         world_zone_id: info[:world_zone_id] || Map.get(info.character, :world_zone_id),
         # Path missions (PathMission prerequisite, 54): the player's missions and current episode.
         path_missions: get_in(info, [Access.key(:path, %{}), Access.key(:missions, %{})]) || %{},
-        path_episode: episode_id(get_in(info, [Access.key(:path, %{}), Access.key(:episode)]))
+        path_episode: episode_id(get_in(info, [Access.key(:path, %{}), Access.key(:episode)])),
+        path_ended_holdouts: get_in(info, [Access.key(:path, %{}), Access.key(:ended_holdouts)]) || MapSet.new()
       }
 
     entity

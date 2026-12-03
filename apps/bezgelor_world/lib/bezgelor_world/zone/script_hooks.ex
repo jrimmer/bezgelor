@@ -1483,8 +1483,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   end
 
   defp apply_action(state, key, {:packet, who, %_{} = packet}, _e) do
-    for guid <- units(state, key, who), do: send_packet(state, guid, packet)
-    state
+    guids = units(state, key, who)
+    for guid <- guids, do: send_packet(state, guid, packet)
+    holdout_ended(state, guids, packet)
   end
 
   # A client LuaEvent (LuaEvent.tbl) to players: `{:lua_event, who, event_id, args}`.
@@ -2234,6 +2235,23 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   end
 
   # -- packets ---------------------------------------------------------------------------
+
+  # A Soldier Holdout mission's prerequisite (54) holds once its holdout (the mission's
+  # PathSoldierEvent) has ended, whatever the result: the zone keeps the ended holdouts per player (`path.ended_holdouts`, cleared with the path state on entry).
+  defp holdout_ended(state, guids, %World.ServerPathSoldierHoldoutEnd{path_soldier_event_id: event}) do
+    Enum.reduce(guids, state, fn guid, state ->
+      case state.player_info[guid] do
+        %{path: %{} = path} = info ->
+          ended = MapSet.put(Map.get(path, :ended_holdouts, MapSet.new()), event)
+          put_in(state.player_info[guid], %{info | path: Map.put(path, :ended_holdouts, ended)})
+
+        _ ->
+          state
+      end
+    end)
+  end
+
+  defp holdout_ended(state, _guids, _packet), do: state
 
   defp send_packet(state, guid, %module{} = packet) do
     with %{connection: conn} <- state.player_info[guid],

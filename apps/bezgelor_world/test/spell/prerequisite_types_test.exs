@@ -371,4 +371,14 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(2382, %{explorer | path_episode: 13} |> Map.put(:path_missions, %{43 => open}))
     refute Prerequisite.met?(2382, Map.put(explorer, :path_missions, %{}))
   end
+
+
+  # 54 on a Soldier Holdout: row 2670 (Equal: PathMission 33, holdout PathSoldierEvent 12, episode 8).
+  test "54: a Soldier Holdout mission holds once its holdout has ended" do
+    mission = %{mission_id: 33, completed: false, objective_flags: 0, state_flags: 0}
+    soldier = %{path: 0, path_episode: 8, path_missions: %{33 => mission}}
+
+    refute Prerequisite.met?(2670, soldier)
+    assert Prerequisite.met?(2670, Map.put(soldier, :path_ended_holdouts, MapSet.new([12])))
+  end
 end

@@ -492,7 +492,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :checklist_index,
         :pet_flairs,
         :path_missions,
-        :path_episode
+        :path_episode,
+        :path_ended_holdouts
       ]
     }
   end
@@ -803,15 +804,16 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 54 ("You do not meet the player path mission requirement"): PathMission `value` in the player's
   # current episode. For most missions it is whether the mission is active (unlocked,
   # not completed: the flag its activation sets); for a Soldier (path 0), Assassinate, Demolition,
-  # Rescue and SWAT (4-7) read state flag bit 0 (started) instead, and a Holdout (0) reads a list
-  # of the path manager by the mission's objectId that is not established: left unhandled. A
-  # mission the player does not have, or of another episode, reads as false.
+  # Rescue and SWAT (4-7) read state flag bit 0 (started) instead, and a Holdout (0) whether its
+  # PathSoldierEvent (the mission's objectId) has ended since the path state was sent
+  # (ServerPathSoldierHoldoutEnd), whatever the result
+  # (`:path_ended_holdouts`). A mission the player does not have, or of another episode, is false.
   defp condition_met?({@type_path_mission, comparison, _object_id, mission_id}, %{path_missions: missions} = unit) do
     with %{} = row <- BezgelorData.Paths.mission(mission_id),
          true <- Map.get(row, :pathEpisodeId) == Map.get(unit, :path_episode),
          %{} = progress <- Map.get(missions, mission_id) do
       case {Map.get(unit, :path), Map.get(row, :pathMissionTypeEnum)} do
-        {0, 0} -> :unhandled
+        {0, 0} -> equal_only(comparison, MapSet.member?(Map.get(unit, :path_ended_holdouts) || MapSet.new(), row.objectId))
         {0, type} when type in 4..7 -> equal_only(comparison, BezgelorWorld.Path.Missions.started?(progress))
         _ -> equal_only(comparison, not progress.completed)
       end
