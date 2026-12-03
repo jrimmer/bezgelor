@@ -786,6 +786,13 @@ Within each area the most gameplay-relevant entries come first.
 
 ## Combat: creatures
 
+- **A creature's damage row with nothing to compute from hits like its auto-attack, times 1.5 (2026-12-02).**
+  12,488 damage rows of non-player spells have no stat, level or base part (the yetis' 3943: a x6 multiplier
+  of nothing), so they hit for 0. Such a row of a creature (no parameter at all, value 0) deals what the
+  creature's auto-attack's first damage row with parameters would, times 1.5, before variance, mitigation and
+  the realm's creature damage multiplier. A player's parameterless row still deals 0. Where:
+  `Spell.DamageCalculator.calculate/4`, `auto_attack_damage/2`. Status: designed.
+
 - **A humanoid creature swings an attack its model can animate (2026-12-02).** Humanoid NPC models get the
   shared "[AUTO-ATTACK](ct) Humanoid Shared 1H Sword" (5960) from the extraction, but many models have no
   animation for it: the Granok Mercenaries (model 7) and the Crash Survivors (models 8, 9) hit players with no
