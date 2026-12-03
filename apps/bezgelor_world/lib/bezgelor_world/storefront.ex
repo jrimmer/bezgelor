@@ -600,10 +600,31 @@ defmodule BezgelorWorld.Storefront do
         [%World.ServerAccountCurrencyGrant{type: params.currency_id, new_amount: result.balance}] ++
         loyalty_grant(result.loyalty_balance) ++
         rewards ++
-        [%World.ServerStorePurchaseOfferResult{success: true, reason: 0}]
+        [%World.ServerStorePurchaseOfferResult{success: true, reason: 0}] ++
+        claim_hint(result.items, ctx)
 
     {packets, []}
   end
+
+  # What is bought waits in the Account Inventory until the character takes it there
+  # (`Account.Items.take/2`): a quest that asks for a store item, such as Learning to Shop with
+  # the Smart Shopper title, completes only then, and the store window does not say so. One
+  # System line per purchase that put items in the buyer's own Account Inventory, to the
+  # buyer's connection only (it is in the reply); none for a gift, which goes to the
+  # recipient's pending items, and none at the character list, where chat is not shown.
+  # The window and button names are the client's own (`InterfaceMenu_AccountInventory`, the
+  # Store's button and the Interface menu entry; `AccountInventory_BindToCharacter`, the take
+  # button); English like the server's other System lines.
+  @claim_hint "Your purchase is waiting in your Account Inventory and must be claimed there: " <>
+                "click Account Inventory in the Store, select the item and click Bind to Character."
+
+  @doc false
+  def claim_hint_text, do: @claim_hint
+
+  defp claim_hint([_ | _], %{character_id: cid}) when is_integer(cid),
+    do: [World.Chat.ServerChat.system(@claim_hint)]
+
+  defp claim_hint(_items, _ctx), do: []
 
   # After a purchase that put items into the account inventory, the whole list follows the adds:
   # the client's Account Inventory then holds the same rows the server does even if it ignored
