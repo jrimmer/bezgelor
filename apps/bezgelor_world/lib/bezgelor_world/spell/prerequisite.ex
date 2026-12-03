@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_any_cc 77
   @type_on_taxi 85
   @type_world_type 240
   @type_challenge_checklist 176
@@ -341,6 +342,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_any_cc,
                    @type_on_taxi,
                    @type_world_type,
                    @type_challenge_checklist,
@@ -1395,6 +1397,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
     equal_only(comparison, riding?)
   end
+
+  # 77 any CC: one of the unit's 28 CC slots is held; object and value are not read.
+  defp condition_met?({@type_any_cc, comparison, _object_id, _value}, unit),
+    do: equal_only(comparison, Enum.any?(Map.get(unit, :cc_states) || [], &(&1 < 28)))
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

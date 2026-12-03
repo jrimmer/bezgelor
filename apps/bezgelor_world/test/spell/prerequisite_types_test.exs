@@ -798,4 +798,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(6234, %{taxi: %{creature_id: 19_653}})
     assert Prerequisite.met?(6234, %{taxi: %{creature_id: 1}})
   end
+
+
+
+  # 77: row 13874 (NotEqual: no CC slot held).
+  test "77: any CC slot held on the unit" do
+    assert Prerequisite.met?(13874, %{cc_states: []})
+    refute Prerequisite.met?(13874, %{cc_states: [4]})
+  end
 end
