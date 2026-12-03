@@ -5578,7 +5578,9 @@ defmodule BezgelorWorld.Zone.Instance do
         # Path missions (PathMission prerequisite, 54): the player's missions and current episode.
         path_missions: get_in(info, [Access.key(:path, %{}), Access.key(:missions, %{})]) || %{},
         path_episode: episode_id(get_in(info, [Access.key(:path, %{}), Access.key(:episode)])),
-        path_ended_holdouts: get_in(info, [Access.key(:path, %{}), Access.key(:ended_holdouts)]) || MapSet.new()
+        path_ended_holdouts: get_in(info, [Access.key(:path, %{}), Access.key(:ended_holdouts)]) || MapSet.new(),
+        # The AMPs unlocked by item (prerequisite 231), the list ServerUnlockedAmps sends.
+        unlocked_amps: get_in(info, [Access.key(:spec, %{}), Access.key(:unlocked_amps)]) || []
       }
 
     entity

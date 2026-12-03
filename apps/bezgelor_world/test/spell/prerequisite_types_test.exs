@@ -394,4 +394,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(788, far)
     refute Prerequisite.met?(791, %{position: {0.0, 0.0, 0.0}})
   end
+
+
+  # 231: row 26259 (NotEqual: AMP 442, an AMP unlocked by item; its unlock spell casts once).
+  test "231: the AMP is not yet among the player's unlocked AMPs; a unit that is no player fails" do
+    assert Prerequisite.met?(26259, %{type: :player, unlocked_amps: [400]})
+    refute Prerequisite.met?(26259, %{type: :player, unlocked_amps: [442]})
+    refute Prerequisite.met?(26259, %{type: :creature})
+  end
 end

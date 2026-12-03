@@ -243,6 +243,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_pet_flair 190
   @type_path_mission 54
   @type_creature_near 31
+  @type_amp_unlocked 231
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -304,6 +305,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_pet_flair,
                    @type_path_mission,
                    @type_creature_near,
+                   @type_amp_unlocked,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -496,7 +498,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :path_missions,
         :path_episode,
         :path_ended_holdouts,
-        :creature_near
+        :creature_near,
+        :unlocked_amps
       ]
     }
   end
@@ -837,6 +840,16 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :unhandled
     end
   end
+
+  # 231 ("Eldan augmentation requirement not met"): the AMP (EldanAugmentation) `objectId` is
+  # among the player's AMPs unlocked by item (Equal) or not (NotEqual). Only a player has the list
+  # (ServerUnlockedAmps; an AMP with an unlock item cannot be slotted without it), so any other
+  # unit fails. Its uses are the AMP unlock spells (NotEqual: unlock
+  # once).
+  defp condition_met?({@type_amp_unlocked, comparison, amp_id, _value}, %{type: :player} = unit),
+    do: equal_only(comparison, amp_id in (Map.get(unit, :unlocked_amps) || []))
+
+  defp condition_met?({@type_amp_unlocked, _comparison, _amp_id, _value}, _unit), do: false
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
