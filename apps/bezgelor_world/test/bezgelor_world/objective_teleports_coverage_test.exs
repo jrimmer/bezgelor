@@ -11,8 +11,11 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
     * a destination in `objective_teleports.json` (hand-written or generated);
     * a claim under `covered` in that file (an Eldan teleporter, a moving unit, an instance
       portal, the step's own unit), which this test checks against the server's own data;
-    * a known gap (`to: null`, listed here with the reason);
     * skipped on purpose (`skipped`: the arkship tutorials, a level-1 placeholder quest).
+
+  A gap (`to: null`) is a failure, as is a step with nothing at all: a teleporter step is a critical
+  part of its quest. `@missing` says, for each gap still open, what the data lacks and what would
+  settle it; it is the failure's explanation, not an allow-list.
 
   `tools/objective_teleports/generate.py` writes the file; a new step makes this test fail until
   the generator (or a hand entry) covers it.
@@ -44,61 +47,87 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
     :worldLocationsIdIndicator03
   ]
 
-  # Steps nothing in the data places a destination for. "The Sunken Temple" (6794): the direction
-  # points at the transporter (WorldLocation2 24445, Boon of Hydris) and the next objectives stay in
-  # the same zone at the same height; where it leads, or whether it is needed, is open. The others are
-  # above level 15, listed when the reading was brought to every level: no rule derives where they go.
-  @known_gaps [
-    11518,
-    # 6273 Deadman's Landing (50): the teleporter from High Stakes
-    9621,
-    # 6483 Deadman's Landing (50): the teleporter from High Stakes
-    10025,
-    # 6943 On Shaky Ground (48): the teleporter pads at the Cybernetic Glade
-    12646,
-    # 7438 Infiltrator's Demise (50): the teleporter into Exo-Lab 22
-    13526,
-    # 7440 Intruder's Demise (50): the teleporter into Exo-Lab 22
-    13533,
-    # 7856 Glimmers of Life (29): the teleporter to the Beryl Forest
-    14210,
-    # 7857 Measuring Life (29): the teleporter to the Beryl Forest
-    14381,
-    # 7768 The Megadroids (40): the cave portal into Primal Kinesis Lab 9
-    14382,
-    # 8003 Ikthian Expressway (45): the teleporter back to Nightwatch Enclave
-    14597,
-    # 8080 Ikthian Expressway (45): the teleporter back to Mimicry Junction
-    14599,
-    # 8173 Solid Gold Gangster (35): the transport ship to Lady Lugwrench
-    15134,
-    # 8173 Solid Gold Gangster (35): the transport ship back from Lady Lugwrench
-    15323,
-    # 8793 Expedition: The Starchaser (32): the transport ship to Space Station Venture
-    15771,
-    # 8794 Expedition: The Starchaser (32): the transport ship to Space Station Venture
-    15773,
-    # 9068 Occasionally, Power Uncorrupts (50): the Harmonious Portal to the Keeper's Sanctuary
-    16347,
-    # 9063 Psychic Rescue in Progress (50): the Psionic Portal Dynamo; the next marker is 3.8 units away
-    16355,
-    # 9063 Psychic Rescue in Progress (50): the Psionic Portal into the Mind of the Globellum
-    16364,
-    # 9122 Psychic Rescue in Progress (50): the Psionic Portal Dynamo; the next marker is 5.3 units away
-    16477,
-    # 9122 Psychic Rescue in Progress (50): the Psionic Portal into the Mind of the Globellum
-    16478,
-    # 9122 Psychic Rescue in Progress (50): the Psionic Portal out of the Mind of the Globellum
-    16579,
-    # 9063 Psychic Rescue in Progress (50): the Psionic Portal out of the Mind of the Globellum
-    16623,
-    # 9229 Scorched Wings (50): the teleporter in the Nursery Tower
-    18150,
-    # 9501 The Arkship Heist (50): the teleporter in the Enigma Chamber to the Gambler's Ruin
-    18219,
-    # 9502 The Arkship Heist (50): the teleporter in the Secret Ops Center to the Destiny
-    18220
-  ]
+  # The gaps still open (`to: null`) and what each lacks. Each one fails the test; this map only says
+  # why, so the failure reads as a work list (docs/design/designed-values.md, "Objective teleports: the
+  # steps still without a mover"). "No captured spawns" means the capture holds no unit in that world.
+  @missing %{
+    11518 =>
+      "6794 The Sunken Temple (9): the direction points at the transporter (WorldLocation2 24445, " <>
+        "Boon of Hydris) and the next objectives stay in the same zone at the same height; where it " <>
+        "leads, or whether it moves the player at all, is not in the data",
+    9621 =>
+      "6273 Deadman's Landing (50): an EnterZone step (1457, credited on arrival) with no unit to key a " <>
+        "move on: Halon Ring (world 1068) has no captured spawns, so the High Stakes teleporter " <>
+        "(WorldLocation2 21262) is missing, and no table names where it lands",
+    10025 =>
+      "6483 Deadman's Landing (50): as 9621 (the Exile quest; the same teleporter and EnterZone 1457)",
+    12646 =>
+      "6943 On Shaky Ground (48): a capture mechanic (the Teleport Pad Console 33652 and the Mutated " <>
+        "creatures' Spell4 36502), not a move of the player in the data; world 1629 has no captured " <>
+        "spawns, so none of its units exist",
+    13526 =>
+      "7438 Infiltrator's Demise (50): world 2997 has no captured spawns (the Exo-Lab 22 Teleport Pads " <>
+        "36209 and 36210 are missing) and nothing names the landing inside the lab (WorldZone 4396 " <>
+        "exits at the step's own marker outside, 28467); a way in with no exit pad would keep players in",
+    13533 => "7440 Intruder's Demise (50): as 13526 (the Exile quest; the same pads and lab)",
+    14210 =>
+      "7856 Glimmers of Life (29): the landing is in the data (QuestDirection 522: the forest end " <>
+        "WorldLocation2 32457 below the Camp Woodview pad 32430), but the way back up has nothing to key " <>
+        "on (Farside, world 1421, has no captured spawns, and the forest end is no step): a way in alone " <>
+        "would leave players at the bottom of the dome",
+    14381 =>
+      "7857 Measuring Life (29): as 14210, by Silvos Overlook (QuestDirection 523: forest end 32462 " <>
+        "below the pad 32435)",
+    14382 =>
+      "7768 The Megadroids (40): the cave portal and its way back are an Eldan pad pair on the branch " <>
+        "fix/megadroids-exit (eldan_teleporters.json, into the lab's entry hall at WorldLocation2 32466); " <>
+        "regenerating this table after it merges covers the step",
+    15134 =>
+      "8173 Solid Gold Gangster (35): the landing is in the client (Spell4 42795 'To the Alternator's " <>
+        "Ship', WorldLocation2 34086), but the way back (15323) has no unit, so a way in alone would " <>
+        "keep players aboard",
+    15323 =>
+      "8173 Solid Gold Gangster (35): ActivateEntity of 'Enter the Transport Ship' (Creature2 42433), " <>
+        "whose own spell teleports (Spell4 42796 to WorldLocation2 34085), but Murkmire has no captured " <>
+        "spawns: the unit needs a spawn in the Main Corridor (QuestDirection 491's entry, WorldLocation2 " <>
+        "34087)",
+    15771 =>
+      "8793 Expedition: The Starchaser (32): the entrance to an expedition (Space Station Venture, " <>
+        "WorldZone 2411, an instance with no data here); the transport ship at Sovereign's Landing " <>
+        "(WorldLocation2 41069) is not captured (world 1421 has no captured spawns)",
+    15773 => "8794 Expedition: The Starchaser (32): as 15771, from Touchdown Site Bravo (37726)",
+    16347 =>
+      "9068 Occasionally, Power Uncorrupts (50): the Harmonious Portal (Creature2 59643) has no capture " <>
+        "and no spell; no table names its landing on the Keeper's Sanctuary, 76 m up (WorldLocation2 " <>
+        "41564, the id after the step's marker, is unused; 41565 is the boss), nor the way down (the " <>
+        "next step, 18099 'Find a way down', has no mechanism in the data)",
+    16355 =>
+      "9063 Psychic Rescue in Progress (50): the Psionic Portal Dynamo (60192) opens the portal (Spell4 " <>
+        "56247 'Open Portal', Activate only); the portal at the dynamo is not captured, so the dynamo is " <>
+        "the only unit to key the way in on, and an entry names one objective (this or 16364)",
+    16364 =>
+      "9063 Psychic Rescue in Progress (50): the way into the Mind of the Globellum (EnterZone 2890) has " <>
+        "no zone-2890 landing named (the three Psionic Portals 52961 inside stand at WorldLocation2 " <>
+        "41631, 42113 and 42117, the last tagged zone 2889), and the way out cannot be written (16623)",
+    16477 => "9122 Psychic Rescue in Progress (50): as 16355 (the Exile dynamo, 60193)",
+    16478 => "9122 Psychic Rescue in Progress (50): as 16364",
+    16579 =>
+      "9122 Psychic Rescue in Progress (50): the way out is the Psionic Portal 52961, one creature for " <>
+        "both factions whose return spots differ (WorldLocation2 42126 for 9122, 41667 for 9063), and " <>
+        "ObjectiveTeleports keys an exit unit by its creature alone",
+    16623 => "9063 Psychic Rescue in Progress (50): as 16579 (returns to WorldLocation2 41667)",
+    18150 =>
+      "9229 Scorched Wings (50): no teleporter unit is captured in the Nursery Tower (WorldLocation2 " <>
+        "45553), and no table names its landing in Scorchwing's Landing, 77 m up (45554, the id after " <>
+        "the step's marker, is unused; 43606 is the boss), nor a way back",
+    18219 =>
+      "9501 The Arkship Heist (50): leads to the Exile arkship museum in world 3023, which has no " <>
+        "captured spawns (not the Infused Datacube 59720 the next step needs) and no named arrival or " <>
+        "way back; the Illium teleporter 62122 is not captured",
+    18220 =>
+      "9502 The Arkship Heist (50): as 18219, to the Dominion arkship museum (world 3023, zone 4300), " <>
+        "from the Secret Ops Center teleporter 62121"
+  }
 
   setup_all do
     path = Path.join(:code.priv_dir(:bezgelor_data), "data/objective_teleports.json")
@@ -285,9 +314,8 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
               acc
 
             step.objective in gaps ->
-              if step.objective in @known_gaps,
-                do: acc,
-                else: ["#{step.objective} (quest #{step.quest}) is an undocumented gap" | acc]
+              why = Map.get(@missing, step.objective, "an undocumented gap")
+              ["#{step.objective} (quest #{step.quest}) has no mover: #{why}" | acc]
 
             claim = claims[step.objective] ->
               case refute_claim(claim, step) do
@@ -305,7 +333,11 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
       end
 
     assert problems == [], Enum.join(Enum.reverse(problems), "\n")
-    assert Enum.sort(gaps) == Enum.sort(@known_gaps)
+  end
+
+  test "every open gap says what it lacks, and no closed one is still described", %{table: table} do
+    gaps = for e <- table["teleports"], e["to"] == nil, e["objective"] != nil, do: e["objective"]
+    assert Enum.sort(gaps) == Enum.sort(Map.keys(@missing))
   end
 
   test "each entry names its quest's objective, an existing unit and a destination that resolves",

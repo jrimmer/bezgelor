@@ -3848,14 +3848,49 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   * "The Sunken Temple" 6794 / 11518 ("Enter the Transporter in the Water Temple"): unknown. The direction points at
     the transporter (WorldLocation2 24445, Boon of Hydris) and the next objectives stay in the same zone at the same
     height, so nothing says where it leads, or whether it is needed at all. Written as `to: null`, which the server
-    skips; the coverage test lists it as a known gap. Status: open question.
+    skips; it fails the coverage test, as every gap does. Status: open question.
   Skipped on purpose: the two arkship tutorials (worlds 1537, 1634; not offered at character creation) and "Pillar
   Hop" 9527 (Grimvault, its conLevel 1 a placeholder). Since 2026-12-02 the reading and the coverage test span
   every level, and `next_enter_zone` needs the next objective's marker in another world or more than 20 units from
-  the step's first place: the 24 uncovered steps above level 15 (once pinned under `above_level_15`) are known gaps
+  the step's first place: the 24 uncovered steps above level 15 (once pinned under `above_level_15`) are gaps
   (`to: null`), among them "Psychic Rescue in Progress" 16355 and 16477, whose next marker lies 4-5 units from where
   the player already stands, in a zone that does not credit the EnterZone step. Where: `objective_teleports.json`,
   `objective_teleports_coverage_test.exs`. Status: as above.
+- **Objective teleports: five more doors, in and out** (2026-12-02). Doors into interiors whose activate spells are
+  Activate only, chosen by the shape of the five doors above: each entrance is an exit unit for anyone that lands on
+  the client's exit marker of the zone it leads into (WorldZone.worldLocation2IdExit), beside that zone's own exit
+  unit, and each exit lands on the marker of the quest step at the entrance (or, where no quest names the door, the
+  marker the client's own pairing names). The Slave Den in the Toiling Fields (Creature2 27568, "Breaker of Bonds"
+  6188) to WorldLocation2 21293 and back by 28160 to 20987, the marker of 9405 "Investigate the slave den"; the Whitevale Geyser into Flurry's
+  Pass (24927, an Explorer door: PathExplorerDoorEntrance 44 pairs it with the inside geyser 24928, PathExplorerDoor
+  26's inside zone 1266) to 20737 and back by 24928 to 18684, the entrance row's surface marker; the Spider Burrow into
+  Shadow Queen's Den (47690, 8842 and 8853) to 38399 and back by 47691 to 15889's marker 38412; the Thayd lever to
+  the Exile War Room, the Secret Ops Center (62142, "Teleport to Exile War Room", Spell4 71917) to 45985 and back by
+  62159 ("Teleport FROM Exile War Room", 71918) to 46290, the Pilgrim's Promenade entry of the directions into the
+  War Room; and the Dusty Vending Machine of "Painting a Picture" 5373 (22832, "Micro Entrance") into Viscera
+  Enclave, 20732, and back by the Enclave Exit 22833 to 7981's marker 16478. Each unit has one spawn, and none is
+  housing content. No quest gate. Not adopted: the Fist of Azrion and Widowmaker entry consoles (38466, 46791) do
+  not pair with the Department YYZ and 5150 exit consoles (38481, 46797): those lead to the departments' entry
+  consoles inside the ships (38482, 46796), and the ships' main decks (WorldZone 2081, 2309) have no captured spawns
+  at all, so an entrance would land players in an empty ship with no way out. Provenance derived (markers, units and
+  pairings are the client's and the capture's; no table names the trip). Where: `objective_teleports.json`
+  (hand-written entries), `ObjectiveTeleports.exit_unit/2`, `Zone.QuestDoorsTest`. Status: designed.
+- **Objective teleports: the Ikthian Expressway's teleporter home** (2026-12-02). "Use the Teleporter to return to
+  Nightwatch Enclave" (8003 / 14597) and "... to Mimicry Junction" (8080 / 14599), both credited by walking into
+  the teleporter's area (EnterArea 4798 at WorldLocation2 32270; the teleporter, Creature2 40279, has no activate
+  spell and no capture), land on the marker of the quest's last step, "Return to Nightwatch Enclave" (32273) or
+  "Return to Mimicry Junction" (32272), and arriving credits it: the generator's `next_enter_zone` reading, for a
+  next step that is an EnterArea rather than an EnterZone. Provenance derived. Where: `objective_teleports.json`
+  (hand-written entries). Status: designed.
+- **Objective teleports: the steps still without a mover** (2026-12-02). A gap (`to: null`) fails the coverage test
+  now; it is not listed as known. Each gap's lack is written beside it (`@missing` in
+  `objective_teleports_coverage_test.exs`): mostly worlds the capture holds no unit in (Halon Ring 1068, Farside
+  1421, 1629, 2997, the arkship museums 3023, Murkmire), so there is neither a unit to key a move on nor a way back,
+  and a way in without a way back is not written. Psychic Rescue in Progress (9063, 9122) needs `ObjectiveTeleports`
+  to key an exit unit per quest (one Psionic Portal, two return spots). "Solid Gold Gangster" 8173 needs a spawn of
+  'Enter the Transport Ship' (Creature2 42433, its own Spell4 42796 teleports) in Lady Lugwrench's Main Corridor
+  (WorldLocation2 34087); its way out is then covered by the unit and its way in can land on 34086 (Spell4 42795).
+  The Megadroids 7768 is on its own branch (an Eldan pad pair into Primal Kinesis Lab 9's entry hall). Status: open.
 - **Two more Eldan doors (2026-11-30, bez-8ta3).** `tools/teleporters/generate.py`: a door inside a lab also counts
   when another objective of the same quest names the teleporter ("Security Sync" 5992: the security level of
   Exo-Lab A37, pair `wl24937-wl24938`, from the wing's pad to Security Station's exit marker; status: derived, as

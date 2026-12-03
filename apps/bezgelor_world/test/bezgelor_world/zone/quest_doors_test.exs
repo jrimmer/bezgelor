@@ -124,6 +124,53 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
     end
   end
 
+  # Five more doors whose activate spells are Activate only, each with its way back: the units, their
+  # zones' exit markers and the client's own pairings (designed-values.md, "Objective teleports: five
+  # more doors"). {name, world, creature, where the player stands, where it lands (the WorldLocation2)}
+  @more_doors [
+    {"the Slave Den entrance in the Toiling Fields (Breaker of Bonds)", 22, 27_568,
+     {-1683.8, -919.9, -806.5}, {-1663.04, -943.42, -1021.0}},
+    {"the Slave Den exit back to the Toiling Fields", 22, 28_160, {-1661.2, -942.2, -1020.9},
+     {-1682.2, -920.47, -804.3}},
+    {"the Whitevale Geyser into Flurry's Pass", 51, 24_927, {3870.6, -982.1, 168.6},
+     {3628.58, -1057.25, 7.76}},
+    {"the Flurry's Pass Geyser back to the Blasted Fields", 51, 24_928, {3621.7, -1057.3, 14.2},
+     {3865.24, -984.8, 173.34}},
+    {"the Spider Burrow into Shadow Queen's Den (Invading Arachnids, Silk Prison)", 51, 47_690,
+     {2427.0, -937.5, -2213.3}, {2456.37, -977.4, -2195.91}},
+    {"the Burrow to Celestion back to the Verdant Vale", 51, 47_691, {2451.5, -977.9, -2193.9},
+     {2426.32, -936.94, -2211.11}},
+    {"the Thayd lever down to the Exile War Room", 51, 62_142, {3871.8, -892.3, -3067.0},
+     {3769.78, -1103.81, -1346.92}},
+    {"the Exile War Room lever back to Pilgrim's Promenade", 51, 62_159,
+     {3769.8, -1104.0, -1346.2}, {3871.8, -892.13, -3067.43}},
+    {"the Dusty Vending Machine into Viscera Enclave (Painting a Picture)", 51, 22_832,
+     {2703.2, -950.6, -999.0}, {2680.48, -1005.74, -941.57}},
+    {"the Enclave Exit back to the Abandoned Lodge", 51, 22_833, {2687.4, -1004.1, -940.6},
+     {2705.84, -950.43, -995.8}}
+  ]
+
+  for {name, world, creature, at, to} <- @more_doors do
+    test "#{name} moves a player with no quest", %{id: id} do
+      world = unquote(world)
+
+      zone =
+        start_zone(world_id: world, instance_id: 800_000 + System.unique_integer([:positive]))
+
+      at = unquote(Macro.escape(at))
+
+      guid =
+        enter(zone, connection(), id: id, position: at, character: [level: 50], health: 10_000)
+
+      collect_packets(200)
+      press(zone, guid, unit(zone, unquote(creature), at))
+
+      assert_receive {:teleport_to, location}, 8_000
+      assert location.world_id == world
+      assert distance(location.position, unquote(Macro.escape(to))) < 0.5
+    end
+  end
+
   test "a player with none of the quests can use a door and leave by its exit", %{id: id} do
     zone = start_zone(world_id: @world, instance_id: 800_000 + System.unique_integer([:positive]))
     at = {-1580.7, -906.8, -928.8}

@@ -192,6 +192,126 @@
    "derived": "WorldLocation2 29509, the map marker of 5387's 'Enter the Hideout' (13895) at the trap door (Creature2 37378 stands 2.5 m from it). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
   },
   {
+   "creature": 27568,
+   "quest": null,
+   "label": "Breaker of Bonds (6188): the 'Slave Den' entrance (Slave Den Entrance) in the Toiling Fields",
+   "to": {
+    "world_location": 21293
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 21293, the client's exit marker of WorldZone 1426 (Slave Den); the den's exit unit 'Slave Den' (Creature2 28160, 'Slave Den Exit - Q6188') stands 2.9 m from it, and 6188's 'Investigate the slave den' (9405) points inside the den at WorldLocation2 21292. The entrance's activate spell (Spell4 1817) is Activate only, so nothing in the client data moves the player. No quest gate."
+  },
+  {
+   "creature": 28160,
+   "quest": null,
+   "label": "The Slave Den, the way back: 'Slave Den' (Slave Den Exit)",
+   "to": {
+    "world_location": 20987
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 20987, the map marker of 6188's 'Investigate the slave den in the Toiling Fields' (9405), 3.8 m from the entrance (Creature2 27568). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 24927,
+   "quest": null,
+   "label": "Whitevale: the 'Geyser' into Flurry's Pass (the Explorer door's surface entrance 2, Blasted Fields)",
+   "to": {
+    "world_location": 20737
+   },
+   "provenance": "derived",
+   "derived": "PathExplorerDoorEntrance 44 pairs this surface unit with the micro unit 'Geyser' (Creature2 24928) of PathExplorerDoor 26, whose inside zone is WorldZone 1266 (Flurry's Pass). WorldLocation2 20737 is the client's exit marker of that zone, 10 m from 24928 (the door's own marker for that end, WorldLocation2 18472, is 7 m from it). The geyser's activate spell (Spell4 1817) is Activate only. No quest gate."
+  },
+  {
+   "creature": 24928,
+   "quest": null,
+   "label": "Flurry's Pass, the way back: the 'Geyser' (the Explorer door's surface exit)",
+   "to": {
+    "world_location": 18684
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 18684, the surface marker the client's PathExplorerDoorEntrance 44 names for this entrance (worldLocation2IdSurfaceRevealed), 8.6 m from the surface geyser (Creature2 24927). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 47690,
+   "quest": null,
+   "label": "Invading Arachnids (8842) and Silk Prison (8853): the 'Spider Burrow' into Shadow Queen's Den (The Verdant Vale)",
+   "to": {
+    "world_location": 38399
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 38399, the client's exit marker of WorldZone 2539 (Shadow Queen's Den), also the den's entry of QuestDirection 583 (8842's 15876 and 15893, 8853's 15889); the den's exit unit 'Burrow to Celestion' (Creature2 47691, 'Inside Micro Entrance') stands 6.1 m from it. The burrow's activate spell (Spell4 116) is Activate only. No quest gate."
+  },
+  {
+   "creature": 47691,
+   "quest": null,
+   "label": "Shadow Queen's Den, the way back: 'Burrow to Celestion'",
+   "to": {
+    "world_location": 38412
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 38412, the map marker of 8853's 'Free Trapped Exiles from Thrashing Cocoon in Shadow Queen's Den' (15889) at the burrow, 3.3 m from the entrance (Creature2 47690). Activate only (Spell4 116). No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 62142,
+   "quest": null,
+   "label": "Thayd: the 'Lever' to the Exile War Room (Secret Ops Center) on Pilgrim's Promenade",
+   "to": {
+    "world_location": 45985
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 45985, the client's exit marker of WorldZone 4368 (Secret Ops Center, under Thayd); the War Room's exit lever (Creature2 62159, 'Lever - Thayd - Exile War Room exit') stands 0.5 m from it. The lever's activate spell is 'Thayd - Teleport to Exile War Room - CSI' (Spell4 71917), which has an Activate effect only, so nothing in the client data moves the player. No quest gate."
+  },
+  {
+   "creature": 62159,
+   "quest": null,
+   "label": "The Exile War Room, the way back: the 'Lever' to Pilgrim's Promenade",
+   "to": {
+    "world_location": 46290
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 46290, 0.7 m from the entrance lever (Creature2 62142): the Pilgrim's Promenade entry of the QuestDirections that lead into the Secret Ops Center (2154 of The Arkship Heist 9502, and those of 9481, 9485, 9489, 9497, 9712, 9739, 10498). Its activate spell 'Thayd - Teleport FROM Exile War Room - CSI' (Spell4 71918) is Activate only. No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 22832,
+   "quest": null,
+   "label": "Painting a Picture (5373): the 'Dusty Vending Machine' (Micro Entrance) in the Abandoned Lodge into Viscera Enclave",
+   "to": {
+    "world_location": 20732
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 20732, the client's exit marker of WorldZone 1178 (Viscera Enclave), 95 m under the lodge; the enclave's exit unit 'Enclave Exit' (Creature2 22833, 'Micro Exit') stands 6.6 m from it, and 5373's 'Use the Black Hoods Control Terminal inside Viscera Enclave' (7918) points inside at WorldLocation2 16590. The vending machine's activate spell (Spell4 1817) is Activate only; 5373's 'Enter the Black Hoods enclave through the Abandoned Lodge' (7981) is credited by using it. No quest gate."
+  },
+  {
+   "creature": 22833,
+   "quest": null,
+   "label": "Viscera Enclave, the way back: the 'Enclave Exit' (Micro Exit)",
+   "to": {
+    "world_location": 16478
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 16478, the map marker of 5373's 'Enter the Black Hoods enclave through the Abandoned Lodge' (7981) in the lodge, 4.4 m from the vending machine (Creature2 22832). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
+  },
+  {
+   "objective": 14597,
+   "quest": 8003,
+   "label": "Ikthian Expressway: 'Use the Teleporter to return to Nightwatch Enclave' (Halon Ring)",
+   "to": {
+    "world_location": 32273
+   },
+   "provenance": "derived",
+   "derived": "the quest's next and last objective, 14598 'Return to Nightwatch Enclave' (EnterArea 4801), has its map marker at WorldLocation2 32273 (world 1068, zone 2058 Nightwatch Enclave): the step leads there, and arriving credits it (the generator's next_enter_zone reading, for a next step that is an EnterArea). The step is credited by walking into the teleporter's area (EnterArea 4798, marker WorldLocation2 32270); the teleporter (Creature2 40279, 'Q8003/ Q8080 Teleporter - Halon Ring') has no activate spell and no capture."
+  },
+  {
+   "objective": 14599,
+   "quest": 8080,
+   "label": "Ikthian Expressway: 'Use the Teleporter to return to Mimicry Junction' (Halon Ring)",
+   "to": {
+    "world_location": 32272
+   },
+   "provenance": "derived",
+   "derived": "the quest's next and last objective, 14600 'Return to Mimicry Junction' (EnterArea 4802), has its map marker at WorldLocation2 32272 (world 1068, zone 2059 Mimicry Junction): the step leads there, and arriving credits it (the generator's next_enter_zone reading, for a next step that is an EnterArea). The step is credited by walking into the teleporter's area (EnterArea 4798, marker WorldLocation2 32270, the same as the Exile quest 8003's); the teleporter (Creature2 40279) has no activate spell and no capture."
+  },
+  {
    "objective": 9621,
    "quest": 6273,
    "label": "Deadman's Landing: 'Take the teleporter from High Stakes to Deadman's Landing'",
@@ -309,28 +429,6 @@
    "objective": 14381,
    "quest": 7857,
    "label": "Measuring Life: 'Use the teleporter to travel to Beryl Forest'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
-  },
-  {
-   "objective": 14597,
-   "quest": 8003,
-   "label": "Ikthian Expressway: 'Use the Teleporter to return to Nightwatch Enclave'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
-  },
-  {
-   "objective": 14599,
-   "quest": 8080,
-   "label": "Ikthian Expressway: 'Use the Teleporter to return to Mimicry Junction'",
    "generated": true,
    "to": null,
    "provenance": "guess",
@@ -674,6 +772,16 @@
     36642,
     51805
    ]
+  },
+  {
+   "objective": 14597,
+   "quest": 8003,
+   "by": "objective_teleports"
+  },
+  {
+   "objective": 14599,
+   "quest": 8080,
+   "by": "objective_teleports"
   },
   {
    "objective": 15935,
