@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_plane 232
   @type_hazard 111
   @type_settler_infrastructure 148
   @type_zone_explored 41
@@ -346,6 +347,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_plane,
                    @type_hazard,
                    @type_settler_infrastructure,
                    @type_zone_explored,
@@ -575,6 +577,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :planes_visible,
         :hazards,
         :settler_infrastructures,
         :zone_map,
@@ -1436,6 +1439,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # is not read.
   defp condition_met?({@type_hazard, comparison, hazard_id, _value}, unit),
     do: equal_only(comparison, Map.get(Map.get(unit, :hazards) || %{}, hazard_id) == true)
+
+  # 232 plane: the unit sees a plane of mask `value` (planes visible & value != 0).
+  defp condition_met?({@type_plane, comparison, _object_id, value}, unit),
+    do: equal_only(comparison, Bitwise.band(Map.get(unit, :planes_visible) || 0, value) != 0)
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

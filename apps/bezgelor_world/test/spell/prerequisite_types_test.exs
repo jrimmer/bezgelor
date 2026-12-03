@@ -844,4 +844,14 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(6390, %{hazards: %{18 => false}})
     refute Prerequisite.met?(6390, %{})
   end
+
+
+
+  # 232: rows 28187 (Equal: plane mask 4) and 34027 (Equal: plane mask 1).
+  test "232: the planes the unit sees" do
+    assert Prerequisite.met?(28187, %{planes_visible: 4})
+    refute Prerequisite.met?(28187, %{planes_visible: 0x41})
+    assert Prerequisite.met?(34027, %{planes_visible: 0x41})
+    refute Prerequisite.met?(34027, %{})
+  end
 end
