@@ -6741,14 +6741,17 @@ defmodule BezgelorWorld.Zone.Instance do
   # give a quest they could take. A unit the client already shows as done for the player
   # is not hidden either: its checklist bit is set in their progress, which the client
   # reads for the unit's look and to stop offering it (`PlayerQuests.checklist_shown?/3`,
-  # the lit Signal Flare of "Lighting the Way").
+  # the lit Signal Flare of "Lighting the Way"). Nor is a door: a unit that still moves the
+  # player (`ObjectiveTeleports.exit_unit/2`) is the way back in after they left before the
+  # quest was done (the Deadrock trap door of 5387, whose "Enter the Hideout" it credits).
   defp unit_done?(state, guid, unit_id, creature_id) do
     with %{} = info <- Map.get(state.player_info, guid),
          key when key != nil <- unit_key(state, unit_id, creature_id) do
       PlayerQuests.unit_spent?(info, creature_id, key) and
         not PlayerPaths.uses_unit?(info, creature_id) and
         not gives_quest?(info, creature_id) and
-        not PlayerQuests.checklist_shown?(info, creature_id, checklist_bit(state, unit_id))
+        not PlayerQuests.checklist_shown?(info, creature_id, checklist_bit(state, unit_id)) and
+        ObjectiveTeleports.exit_unit(creature_id, Map.get(info, :quests)) == nil
     else
       _ -> false
     end

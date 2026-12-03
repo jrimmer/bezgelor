@@ -169,6 +169,33 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
       assert location.world_id == world
       assert distance(location.position, unquote(Macro.escape(to))) < 0.5
     end
+    end
+
+  # Retest r11 E1 (2026-12-03): the trap door credits "Enter the Hideout" (13895), after which no step of
+  # 5387 uses it, so it was hidden from the player as a spent unit (bez-g3x) for its 5 minute respawn: a
+  # player who climbed back out before killing McManus found no door. A door is used again; it stays.
+  test "the Deadrock trap door that credited its step stays in view to go back in", %{id: id} do
+    MemoryStore.save_quest(id, %{
+      id: 5387,
+      state: 1,
+      flags: 2,
+      objectives: [1, 1, 0, 0],
+      reset: nil
+    })
+
+    zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
+    at = {1383.5, -982.1, 119.5}
+    guid = enter(zone, connection(), id: id, position: at, character: [level: 23], health: 10_000)
+    collect_packets(200)
+
+    door = unit(zone, 37_378, at)
+    press(zone, guid, door)
+    assert_receive {:teleport_to, _}, 8_000
+
+    assert [%{objectives: [1, 1, 1, 0]}] =
+             id |> MemoryStore.load() |> Enum.filter(&(&1.id == 5387))
+
+    refute_receive {:connection_message, {:hide_creature, ^door}}, 500
   end
 
   test "a player with none of the quests can use a door and leave by its exit", %{id: id} do
