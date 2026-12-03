@@ -439,7 +439,8 @@ defmodule BezgelorWorld.Zone.Instance do
   A player's client says it stands on the unit `unit_id` (SetPlatform; 0: on none), the way it
   does on a lift (`BezgelorWorld.Zone.Lifts`). Non-blocking.
   """
-  @spec player_platform({non_neg_integer(), instance_id()}, non_neg_integer(), non_neg_integer()) :: :ok
+  @spec player_platform({non_neg_integer(), instance_id()}, non_neg_integer(), non_neg_integer()) ::
+          :ok
   def player_platform({zone_id, instance_id}, guid, unit_id) do
     GenServer.cast(via_tuple(zone_id, instance_id), {:player_platform, guid, unit_id})
   end
@@ -454,7 +455,11 @@ defmodule BezgelorWorld.Zone.Instance do
           Entity.position()
         ) :: {:ok, Entity.position()} | :error
   def platform_to_world({zone_id, instance_id}, unit_id, relative) do
-    GenServer.call(via_tuple(zone_id, instance_id), {:platform_to_world, unit_id, relative}, @call_timeout)
+    GenServer.call(
+      via_tuple(zone_id, instance_id),
+      {:platform_to_world, unit_id, relative},
+      @call_timeout
+    )
   catch
     :exit, _ -> :error
   end
@@ -3331,15 +3336,31 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # Quest objectives from casts (SpellSuccess, QuestAdvanceObjective).
+  # A unit hit counts once per player for a SpellSuccess objective with a TargetGroup, and
+  # is taken out of their view when it has nothing left for them, as a used unit is
+  # (`hide_spent_unit/3`): the Suspicious Bush the Decloaking Grenade searched ("Flush the
+  # Ambush" 6625; Spell4 34684's Damage is 200% of the target's maximum health, so in
+  # retail the bush is gone).
   defp apply_state_action(state, guid, {:spell_success, spell4_id, hit}) do
-    creature_ids =
+    units =
       for target <- hit,
           id = creature_id_of(Creatures.get(state.zone_creatures, target, now())),
           id != nil,
-          do: id
+          do: {target, id}
 
-    state
-    |> update_quests(guid, &PlayerQuests.spell_succeeded(&1, spell4_id, creature_ids))
+    targets =
+      for {target, id} <- units,
+          do: {id, unit_key(state, target, id), checklist_bit(state, target)}
+
+    info = Map.get(state.player_info, guid)
+    quest_spell? = is_map(info) and PlayerQuests.has_spell_objective?(info, spell4_id)
+
+    state =
+      update_quests(state, guid, &PlayerQuests.spell_succeeded(&1, spell4_id, targets))
+
+    # (Only a quest spell can have spent a unit: an ordinary ability hit hides nothing.)
+    if(quest_spell?, do: units, else: [])
+    |> Enum.reduce(state, fn {target, _id}, state -> hide_spent_unit(state, guid, target) end)
     |> spell_cast_hooks(guid, spell4_id, hit)
     |> ActivityHooks.cast(guid, spell4_id, &script_effect/2)
   end
@@ -4850,7 +4871,9 @@ defmodule BezgelorWorld.Zone.Instance do
                   Caster.cast(caster, SpecHooks.with_tier(request, info), unit, now())
                 end)
 
-              started = Enum.any?(cast_actions || [], &match?({:to_all, :server_spell_start, _}, &1))
+              started =
+                Enum.any?(cast_actions || [], &match?({:to_all, :server_spell_start, _}, &1))
+
               {state, started? or started}
 
             {:remove, spells}, {state, started?} ->

@@ -1064,9 +1064,49 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   TargetGroup of type FactionIdGroup (3) holds the target's faction or an
   ancestor of it ("Use Migisi's stinkbombs on Redmoon Marauders", 8221: group
   2591 = faction 390, the Marauders' faction 656 is its child), as for a kill.
+
+  A target given as `{creature_id, unit_key, checklist_bit}` (the zone, which knows the
+  unit) counts once per unit and objective, as an activation does (`activated/4`): the
+  Decloaking Grenade of "Flush the Ambush" (6625, objective 12521, Spell4 34684 on the
+  Suspicious Bushes of TargetGroup 3570) searched the same bush five times. The unit is
+  recorded in the quest (`quest.used_units`), so the zone can take it out of the player's
+  view once it has nothing left for them (`unit_spent?/3`). Objectives without a
+  TargetGroup still count the cast once.
   """
-  @spec spell_succeeded(map(), non_neg_integer(), [non_neg_integer()]) :: {map(), outbound()}
-  def spell_succeeded(info, spell4_id, target_creature_ids \\ []) do
+  @spec spell_succeeded(map(), non_neg_integer(), [
+          non_neg_integer() | {non_neg_integer(), term(), non_neg_integer() | nil}
+        ]) :: {map(), outbound()}
+  def spell_succeeded(info, spell4_id, targets \\ [])
+
+  def spell_succeeded(info, spell4_id, [{_, _, _} | _] = units) do
+    if has_spell_objective?(info, spell4_id) do
+      cast_only? = fn _q, o ->
+        o.type in @spell_success_types and o.data == spell4_id and o.target_group == 0
+      end
+
+      first =
+        run(info, :spell, spell4_id, QuestLog.objective_update_matching(log(info), cast_only?, 1))
+
+      Enum.reduce(units, first, fn {creature_id, unit_key, checklist_bit}, {info, out} ->
+        groups =
+          MapSet.new(
+            Relations.target_groups(creature_id) ++ Relations.faction_groups(creature_id)
+          )
+
+        on_unit? = fn _q, o ->
+          o.type in @spell_success_types and o.data == spell4_id and o.target_group != 0 and
+            o.target_group in groups
+        end
+
+        {info, more} = credit_unit(info, :spell, creature_id, on_unit?, unit_key, checklist_bit)
+        {info, out ++ more}
+      end)
+    else
+      {info, []}
+    end
+  end
+
+  def spell_succeeded(info, spell4_id, target_creature_ids) do
     groups =
       target_creature_ids
       |> Enum.flat_map(&(Relations.target_groups(&1) ++ Relations.faction_groups(&1)))
@@ -1082,7 +1122,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       else: {info, []}
   end
 
-  defp has_spell_objective?(info, spell4_id) do
+  @doc "Does an accepted quest of the player have a SpellSuccess objective for Spell4 `spell4_id`?"
+  @spec has_spell_objective?(map(), non_neg_integer()) :: boolean()
+  def has_spell_objective?(info, spell4_id) do
     Enum.any?(accepted_quests(log(info)), fn {_q, info_q} ->
       Enum.any?(info_q.objectives, &(&1.type in @spell_success_types and &1.data == spell4_id))
     end)
