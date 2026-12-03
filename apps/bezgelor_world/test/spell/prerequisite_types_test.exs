@@ -639,4 +639,15 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(30152, with_flags.(3209, 0b011))
     assert Prerequisite.met?(30152, %{path_missions: %{}})
   end
+
+
+  # 24 and 25: rows 539 (Equal: bit 0), 542 (Equal: bit 1) and 557 (NotEqual: bit 1) of the phases the
+  # player sees; 888 is type 25 (Equal: bit 7).
+  test "24 and 25: a bit of the phases the player sees" do
+    assert Prerequisite.met?(539, %{})
+    refute Prerequisite.met?(542, %{})
+    assert Prerequisite.met?(542, %{phases_visible: 0b11})
+    assert Prerequisite.met?(557, %{phases_visible: 0b01})
+    assert Prerequisite.met?(888, %{phases_visible: 0x81})
+  end
 end

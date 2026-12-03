@@ -266,6 +266,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_path_mission_count 110
   @type_ability_tier 233
   @type_path_mission_bit 220
+  @type_phase_seen 24
+  @type_phase_seen_too 25
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -350,6 +352,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_path_mission_count,
                    @type_ability_tier,
                    @type_path_mission_bit,
+                   @type_phase_seen,
+                   @type_phase_seen_too,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -554,7 +558,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :vehicle,
         :sex,
         :datacubes,
-        :ability_tiers
+        :ability_tiers,
+        :phases_visible
       ]
     }
   end
@@ -1165,6 +1170,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       %{} = progress when bit in 0..31 -> equal_only(comparison, BezgelorWorld.Path.Missions.bit?(progress, bit))
       _ -> comparison == @not_equal
     end
+  end
+
+  # 24 and 25 ("You cannot do that"): bit `value` of the phases the player sees (`:phases_visible`,
+  # ServerPhaseVisibilityWorldLocation; phase 1 alone when none was set) is set (Equal) or not.
+  defp condition_met?({type, comparison, _object_id, bit}, unit) when type in [@type_phase_seen, @type_phase_seen_too] do
+    visible = Map.get(unit, :phases_visible) || 1
+    equal_only(comparison, bit in 0..31 and Bitwise.band(visible, Bitwise.bsl(1, bit)) != 0)
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
