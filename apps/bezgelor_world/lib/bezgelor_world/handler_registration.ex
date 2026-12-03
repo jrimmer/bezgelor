@@ -92,6 +92,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_repair_items, RepairHandler},
     # Bind points and recall (from the client; not in NexusForever)
     {:client_cast_bind_point_spell, BindHandler},
+    # Inspecting another player (NexusForever ClientInspectPlayerRequestHandler)
+    {:client_inspect_player_request, BezgelorWorld.Handler.InspectHandler},
     {:client_stuck, StuckHandler},
     # GameCommand buttons: the recall menu (bind point, house), the housing
     # bar's Escape (from the client; NexusForever: model only)
