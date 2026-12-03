@@ -577,9 +577,7 @@ defmodule BezgelorWorld.Spell.Caster do
   """
   @spec release(t(), non_neg_integer(), map(), integer()) :: {t(), [action()]}
   def release(%__MODULE__{} = caster, spell4_base_id, _unit, now) do
-    case Enum.find(caster.thresholds, fn {_id, open} ->
-           Map.get(open, :kind) == :charge and charge_base(open) == spell4_base_id
-         end) do
+    case charge_of(caster, spell4_base_id) do
       {id, open} ->
         open = Map.put(open, :release_at, now + @release_grace)
 
@@ -589,6 +587,17 @@ defmodule BezgelorWorld.Spell.Caster do
       nil ->
         {caster, []}
     end
+  end
+
+  @doc "Whether a ChargeRelease spell pressed with that Spell4Base is charging."
+  @spec charging?(t(), non_neg_integer()) :: boolean()
+  def charging?(%__MODULE__{} = caster, spell4_base_id),
+    do: charge_of(caster, spell4_base_id) != nil
+
+  defp charge_of(caster, spell4_base_id) do
+    Enum.find(caster.thresholds, fn {_id, open} ->
+      Map.get(open, :kind) == :charge and charge_base(open) == spell4_base_id
+    end)
   end
 
   # The Spell4Base a charge was pressed with (the bar's): a Spell Surge

@@ -4547,6 +4547,20 @@ stated.
   entry with time left, cast the buff-only spell (77501, 77505; the Cold-Weather
   licence 80223 itself) limited to that time. The time runs out while offline (wall
   clock). Where: `zone/rental_mount_hooks.ex`. Status: designed.
+- **The mount key is a toggle.** A ClientCastSpell with ButtonPressed clear is a
+  press, not a release: the client sends 0x009A only from its cast function
+  (0x14039a040), and sets the bit there only when the cvar
+  spell.useButtonDownForAbilities is off or an action bar button is down
+  (+0x6364); its key releases go out as ClientCastSpellContinuous. The mount key
+  binding's cast arrives with the bit clear (a server log of 2026-12-02: slot
+  256, a new cast id, once per press). Such a press of a mount slot while
+  mounted, or within 1 s after a ClientVehicleDisembark, only dismounts: whether
+  the client also sends the disembark for the key, and in which order, is not
+  known, and either way the player ends on foot. A bit-clear press of a charging
+  ChargeRelease spell still releases it (a guard; no client path was found that
+  sends one). Where: `zone/instance.ex` `@mount_key_toggle_ms`,
+  `mount_key_dismounts?/1`, `handler/cast_spell_handler.ex` `kind/1`. Status:
+  designed (the bit: client code read; the 1 s window and the toggle: ours).
 ## Inventory and vendors
 
 - **Container sizes:** equipped **31**, inventory 16, bank 32; bag slots 17-20,

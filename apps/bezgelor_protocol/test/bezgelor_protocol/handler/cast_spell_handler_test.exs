@@ -31,6 +31,23 @@ defmodule BezgelorProtocol.Handler.CastSpellHandlerTest do
              CastSpellHandler.read(:client_cast_spell_continuous, payload)
   end
 
+  # The mount key's press as the client sent it (2026-12-02): Ability slot 256, a new
+  # cast id, ButtonPressed clear. It was dropped as a key release.
+  test "a ClientCastSpell with ButtonPressed clear is still a cast; a Continuous one is a release" do
+    payload =
+      PacketWriter.new()
+      |> PacketWriter.write_uint32(1508)
+      |> PacketWriter.write_uint16(256)
+      |> PacketWriter.write_uint32(0x2000_0001)
+      |> PacketWriter.write_bits(0, 1)
+      |> PacketWriter.to_binary()
+
+    assert {:ok, cast} = CastSpellHandler.read(:client_cast_spell, payload)
+    assert CastSpellHandler.kind(cast) == :press_or_release
+    assert CastSpellHandler.kind(%{cast | button_pressed: true}) == :press
+    assert CastSpellHandler.kind(%{cast | client_cast_id: 0}) == :release
+  end
+
   # The client's pack (0x140093950): a ground-targeted ability's press with the point placed.
   test "reads ClientMoveToCast (uint32 cast id, uint16 bag index, three float32: the ground point)" do
     payload =

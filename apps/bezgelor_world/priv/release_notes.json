@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-02",
+    "title": "The mount key",
+    "fixed": [
+      "The mount key binding now summons your mount. Before, the key only dismounted, and the mount had to be summoned by clicking its button."
+    ]
+  },
+  {
+    "date": "2026-12-02",
     "title": "Holding an ability key",
     "fixed": [
       "Holding down an ability key now casts the ability again as soon as it is ready, and steps through multi-tap abilities such as Relentless Strikes, until you let go of the key."

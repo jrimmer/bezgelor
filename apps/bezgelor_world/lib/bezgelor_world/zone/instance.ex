@@ -144,6 +144,9 @@ defmodule BezgelorWorld.Zone.Instance do
   # one before it goes on. Designed values.
   @held_first_ms 250
   @held_repeat_ms 100
+  # The mount key's press that comes this soon after the player left the mount
+  # (ClientVehicleDisembark) is the same toggle, not a new summon. Designed value.
+  @mount_key_toggle_ms 1_000
   @idle_ticks 4
 
   # ResurrectionType
@@ -1493,7 +1496,43 @@ defmodule BezgelorWorld.Zone.Instance do
     {:noreply, state}
   end
 
+  # A ClientCastSpell with ButtonPressed false: a press made while no action bar button
+  # is down (the client's cast function 0x14039a040 sets the bit when the cvar
+  # spell.useButtonDownForAbilities is off or a bar button is held, +0x6364). The
+  # client's mount key sends its cast this way (seen 2026-12-02: Ability slot 256, a new
+  # ClientSpellCastUniqueId, the bit clear, once per press). It is cast, except:
+  #
+  #   * a charging ChargeRelease spell of that Spell4Base takes it as its release (as
+  #     before; the client sends no ClientCastSpell to release, so this is a guard);
+  #   * the mount key's press while mounted, or within `@mount_key_toggle_ms` of the
+  #     player leaving the mount (ClientVehicleDisembark), only dismounts. The key is
+  #     a toggle; whether the client also sends the disembark is not known, so either
+  #     order of the two packets leaves the player on foot instead of mounting again.
+  #
+  # `released` comes only from ClientCastSpell, never with a held key's `hold`.
   @impl true
+  def handle_cast({:cast_spell, guid, %{released: true} = request}, state) do
+    base = request.spell4_base_id
+    {mount_slot?, request} = Map.pop(request, :mount_slot, false)
+
+    case state.player_info[guid] do
+      %{caster: %Caster{} = caster} = info ->
+        cond do
+          Caster.charging?(caster, base) ->
+            handle_cast({:release_spell, guid, base}, state)
+
+          mount_slot? and mount_key_dismounts?(info) ->
+            {:noreply, dismount_player(state, guid)}
+
+          true ->
+            handle_cast({:cast_spell, guid, Map.delete(request, :released)}, state)
+        end
+
+      _ ->
+        {:noreply, state}
+    end
+  end
+
   def handle_cast({:cast_spell, guid, request}, state) do
     now = System.monotonic_time(:millisecond)
     {hold?, request} = Map.pop(request, :hold, false)
@@ -1584,6 +1623,17 @@ defmodule BezgelorWorld.Zone.Instance do
     # The vehicle's exit (ClientVehicleDisembark) leaves a world vehicle as well as a mount.
     state =
       if get_in(state.player_info, [guid, :vehicle]), do: leave_vehicle(state, guid), else: state
+
+    # When the player left a mount: the mount key's press that may follow is no summon
+    # (`mount_key_dismounts?/1`).
+    state =
+      case state.player_info[guid] do
+        %{mount: %{}} = info ->
+          put_in(state.player_info[guid], Map.put(info, :left_mount_at, now()))
+
+        _ ->
+          state
+      end
 
     {:noreply, dismount_player(state, guid)}
   end
@@ -7234,6 +7284,15 @@ defmodule BezgelorWorld.Zone.Instance do
       _ -> state
     end
   end
+
+  # The mount key toggles: its press while mounted, or just after the player left the
+  # mount (ClientVehicleDisembark, `left_mount_at`), dismounts and summons nothing.
+  defp mount_key_dismounts?(%{mount: %{}}), do: true
+
+  defp mount_key_dismounts?(%{left_mount_at: at}) when is_integer(at),
+    do: now() - at < @mount_key_toggle_ms
+
+  defp mount_key_dismounts?(_info), do: false
 
   # NexusForever Player.Dismount: the pilot leaves, the mount goes, control
   # returns to the player, who stands where the mount was.
