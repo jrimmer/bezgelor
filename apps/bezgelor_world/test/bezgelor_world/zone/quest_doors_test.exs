@@ -1,0 +1,137 @@
+defmodule BezgelorWorld.Zone.QuestDoorsTest do
+  @moduledoc """
+  Player reports after 1.1.0 (four accounts, levels 14 to 23): five doors into quest interiors, four on the
+  Eastern continent (world 22) and one in Algoroc (world 51), did nothing. Their activate spells are Activate
+  only, so nothing in the client data moves the player. Each entrance and its way back is an exit unit of `objective_teleports.json` now, for anyone
+  (`BezgelorWorld.ObjectiveTeleports`): the entrance lands on the interior zone's exit marker, the exit on the
+  marker of the quest step at the entrance.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Zone.Instance
+
+  @world 22
+
+  setup do
+    id = 70_000 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    {:ok, id: id}
+  end
+
+  # ClientActivateUnitCast; a ClientSideInteraction prompt, if the spell has one, answered yes. A door
+  # without an activation time (Spell4 1817, instant) goes off at once, with no spell start to answer.
+  defp press(zone, guid, unit) do
+    Instance.activate_unit(zone, guid, unit, :cast, 1)
+
+    receive do
+      {:sent, :server_spell_start, <<cast_id::little-32, _::binary>>, _} ->
+        Instance.client_side_interaction(zone, guid, cast_id, 3)
+        Instance.client_side_interaction(zone, guid, cast_id, 1)
+    after
+      2_000 -> :instant
+    end
+  end
+
+  defp unit(zone, creature_id, near) do
+    assert [creature | _] = creatures_of(zone, creature_id, near, 30.0)
+    creature.entity.guid
+  end
+
+  defp distance({x1, y1, z1}, {x2, y2, z2}),
+    do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
+
+  # {name, quests in the log, creature, where the player stands, where it lands (the WorldLocation2)}
+  @doors [
+    {"the Wishing Well ladder into the Poxbrew Enclave (The New Plague)",
+     [{5616, 3, [1, 1]}, {5618, 1, [0, 0, 0, 0, 0]}], 24_936, {-2023.8, -882.4, -1697.1},
+     {-2126.42, -1014.72, -1817.2}},
+    {"the Poxbrew Enclave Exit back to the Wishing Well", [{5618, 1, [0, 0, 0, 0, 0]}], 34_097,
+     {-2126.4, -1014.7, -1818.0}, {-2025.87, -882.71, -1699.64}},
+    {"the mound into the Malignant Burrow (The Ground Beneath Your Feet)", [{6331, 1, [0, 0]}],
+     28_137, {-1576.8, -928.3, -1474.0}, {-1547.18, -1002.87, -1369.01}},
+    {"the Malignant Burrow exit back to the mound", [{6331, 1, [1, 0]}], 28_149,
+     {-1552.0, -999.0, -1376.0}, {-1569.52, -928.97, -1467.03}},
+    {"the Hycrest Basement Door into the Interrogation Center (The Truth Comes Out)",
+     [{3753, 1, [1, 0, 0]}], 25_338, {-2363.5, -864.2, -1981.9}, {-2505.56, -923.14, -1830.13}},
+    {"the Hycrest Basement Door back out to the barracks", [{3753, 1, [1, 1, 0]}], 25_339,
+     {-2504.0, -923.1, -1831.0}, {-2362.07, -864.19, -1982.66}},
+    {"the door into Clugg's Panic Room (Put Him Down)", [{6315, 1, [0]}], 28_154,
+     {-1580.7, -906.8, -928.8}, {-1612.22, -952.6, -929.18}},
+    {"the Panic Room exit back to Clugg's Manor", [{6315, 1, [0]}], 28_158,
+     {-1612.2, -952.6, -929.2}, {-1578.94, -906.73, -934.88}}
+  ]
+
+  for {name, quests, creature, at, to} <- @doors do
+    test "#{name} moves the player", %{id: id} do
+      for {quest, state, objectives} <- unquote(Macro.escape(quests)) do
+        MemoryStore.save_quest(id, %{
+          id: quest,
+          state: state,
+          flags: 2,
+          objectives: objectives,
+          reset: nil
+        })
+      end
+
+      zone =
+        start_zone(world_id: @world, instance_id: 800_000 + System.unique_integer([:positive]))
+
+      at = unquote(Macro.escape(at))
+
+      guid =
+        enter(zone, connection(), id: id, position: at, character: [level: 18], health: 10_000)
+
+      collect_packets(200)
+
+      press(zone, guid, unit(zone, unquote(creature), at))
+
+      assert_receive {:teleport_to, location}, 8_000
+      assert location.world_id == @world
+      assert distance(location.position, unquote(Macro.escape(to))) < 0.5
+    end
+  end
+
+  # Algoroc (world 51), "Underground" 5387: the trap door to Professor McManus's Hideout and its Escape Ladder.
+  for {name, creature, at, to} <- [
+        {"the Deadrock Prison trap door into the hideout", 37_378, {1383.5, -982.1, 119.5},
+         {1451.6, -1088.36, 56.18}},
+        {"the hideout's Escape Ladder back to the trap door", 37_578, {1452.5, -1088.4, 57.5},
+         {1382.81, -982.09, 117.75}}
+      ] do
+    test "#{name} moves the player", %{id: id} do
+      MemoryStore.save_quest(id, %{
+        id: 5387,
+        state: 1,
+        flags: 2,
+        objectives: [1, 1, 1, 0],
+        reset: nil
+      })
+
+      zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
+      at = unquote(Macro.escape(at))
+
+      guid =
+        enter(zone, connection(), id: id, position: at, character: [level: 23], health: 10_000)
+
+      collect_packets(200)
+      press(zone, guid, unit(zone, unquote(creature), at))
+
+      assert_receive {:teleport_to, location}, 8_000
+      assert location.world_id == 51
+      assert distance(location.position, unquote(Macro.escape(to))) < 0.5
+    end
+  end
+
+  test "a player with none of the quests can use a door and leave by its exit", %{id: id} do
+    zone = start_zone(world_id: @world, instance_id: 800_000 + System.unique_integer([:positive]))
+    at = {-1580.7, -906.8, -928.8}
+    guid = enter(zone, connection(), id: id, position: at, character: [level: 18], health: 10_000)
+    collect_packets(200)
+
+    press(zone, guid, unit(zone, 28_154, at))
+    assert_receive {:teleport_to, location}, 8_000
+    assert distance(location.position, {-1612.22, -952.6, -929.18}) < 0.5
+  end
+end

@@ -1,5 +1,5 @@
 {
- "_comment": "Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, 'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in the log; `used_unit` names the unit a player uses for a step a script credits, for the drill). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped`, `covered` (what moves the player at each covered step of levels 1-15) and `above_level_15`. objective_teleports_coverage_test.exs checks every teleporter step of levels 1-15 has a mover.",
+ "_comment": "Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, 'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in the log; `used_unit` names the unit a player uses for a step a script credits, for the drill). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.",
  "teleports": [
   {
    "objective": 9206,
@@ -92,6 +92,128 @@
    "basis": "the destination is the map marker of the kill step that follows (8198), where Mother Falkrin stands: a guess at the whirlwind's landing spot, no capture of it"
   },
   {
+   "creature": 24936,
+   "quest": null,
+   "label": "The Poxbrew Enclave: the Wishing Well ladder 'Poxbrew Enclave Entrance' (Auroria; 5616 'Use Access Code 5440 to enter the Poxbrew Enclave through the Wishing Well', and 5618, 5619 inside)",
+   "to": {
+    "world_location": 20403
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 20403, the client's exit marker of WorldZone 666 (Poxbrew Enclave, WorldZone.worldLocation2IdExit); the Enclave's exit unit 'Poxbrew Enclave Exit' (Creature2 34097) stands 3 m from it. The ladder's activate spells (Spell4 31005, 31591) are Activate only, so nothing moved the player and the ladder asked for the code again (player reports after 1.1.0: the door or ladder does nothing). No quest gate: the ladder's own prerequisites (8249, 3578: 5616 in the log or done) decide who can use it."
+  },
+  {
+   "creature": 34097,
+   "quest": null,
+   "label": "The Poxbrew Enclave, the way back: 'Poxbrew Enclave Exit' beside the Enclave's exit marker",
+   "to": {
+    "world_location": 9306
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 9306, the map marker of 5616's 'Use Access Code 5440 to enter the Poxbrew Enclave through the Wishing Well' (zone 1230), 4 m from the ladder (Creature2 24936). Its activate spell (Spell4 31722) is Activate only. No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 28137,
+   "quest": null,
+   "label": "The Ground Beneath Your Feet (6331): the mound 'Malignant Burrow' (Malignant Burrow Entrance) in the Noxious Glade",
+   "to": {
+    "world_location": 21421
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 21421, the client's exit marker of WorldZone 1398 (Malignant Burrow), 74 m below the mound; the burrow's exit unit (Creature2 28149) stands 12 m from it and 6331's next objective (9695) is at WorldLocation2 26340 inside. The mound's activate spell (Spell4 1817) is Activate only (player reports after 1.1.0: the door or ladder does nothing). No quest gate."
+  },
+  {
+   "creature": 28149,
+   "quest": null,
+   "label": "The Malignant Burrow, the way back: 'Malignant Burrow' (Malignant Burrow Exit)",
+   "to": {
+    "world_location": 21433
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 21433, the map marker of 6331's 'Find the source' (9879) on the mound (Creature2 28137 stands 10 m from it). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 25338,
+   "quest": null,
+   "label": "The Truth Comes Out (3753): 'Hycrest Basement Door' (outdoors) at the Hycrest Barracks",
+   "to": {
+    "world_location": 20465
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 20465, the client's exit marker of WorldZone 1363 (Hycrest Interrogation Center); the door's inside twin (Creature2 25339, 'HycrestCellarDoor_INDOORS') stands 1 m from it, and 3753's 'Enter the Interrogation Room' (4829) points at WorldLocation2 18851 inside, 34 m away. The door's activate spell (Spell4 1817) is Activate only (player reports after 1.1.0: the door or ladder does nothing). No quest gate."
+  },
+  {
+   "creature": 25339,
+   "quest": null,
+   "label": "The Hycrest Interrogation Center, the way back: 'Hycrest Basement Door' (indoors)",
+   "to": {
+    "world_location": 18850
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 18850, the entry of 3753's QuestDirection 434 for anywhere outside the Interrogation Center: the barracks door (Creature2 25338 stands 2 m from it). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 28154,
+   "quest": null,
+   "label": "Put Him Down (6315): 'Clugg's Panic Room' (Clugg's Room Entrance) in Clugg's Manor",
+   "to": {
+    "world_location": 21354
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 21354, the client's exit marker of WorldZone 1427 (Clugg's Panic Room); the room's exit unit (Creature2 28158) stands 4 m from it and 6315's direction points at WorldLocation2 21355 inside. The entrance's activate spell (Spell4 1817) is Activate only (player reports after 1.1.0: the door or ladder does nothing). No quest gate."
+  },
+  {
+   "creature": 28158,
+   "quest": null,
+   "label": "Clugg's Panic Room, the way back: 'Clugg's Manor Room' (Clugg's Room Exit)",
+   "to": {
+    "world_location": 21353
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 21353, the map marker of 6315's 'Kill Clugg' (9635) in Clugg's Manor (zone 2257), 9 m from the entrance (Creature2 28154). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 37378,
+   "quest": null,
+   "label": "Underground (5387): the 'Trap Door' to Professor McManus's Hideout in Deadrock Prison",
+   "to": {
+    "world_location": 29740
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 29740, the client's exit marker of WorldZone 2011 (Professor McManus's Hideout); the hideout's 'Escape Ladder' (Creature2 37578) stands 1 m from it, and 5387's kill step (13903) points at WorldLocation2 29549 inside, where McManus stands. The trap door's activate spell (Spell4 1817) is Activate only (player reports after 1.1.0: the door does nothing). No quest gate."
+  },
+  {
+   "creature": 37578,
+   "quest": null,
+   "label": "Professor McManus's Hideout, the way back: the 'Escape Ladder'",
+   "to": {
+    "world_location": 29509
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 29509, the map marker of 5387's 'Enter the Hideout' (13895) at the trap door (Creature2 37378 stands 2.5 m from it). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
+  },
+  {
+   "objective": 9621,
+   "quest": 6273,
+   "label": "Deadman's Landing: 'Take the teleporter from High Stakes to Deadman's Landing'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
+   "objective": 10025,
+   "quest": 6483,
+   "label": "Deadman's Landing: 'Take the Teleporter from High Stakes to Deadman's Landing'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
    "objective": 11518,
    "quest": 6794,
    "label": "The Sunken Temple [GROUP 2+]: 'Enter the Transporter in the Water Temple'",
@@ -117,6 +239,17 @@
    "derived": "Creature2 33443 'Exit Teleporter Panel - Ellevar - T2E3 - Q6878 - JBN' is an exit teleporter in zone 331 (the step's direction entry for that zone, WorldLocation2 26013, is 0.3 units from its spawn). The next objective 12845 'Leave the Recombination Chamber in the Bio-Mech AH47 Complex' leads, by its direction, from zone 331 into zone 407, where it points at WorldLocation2 25084 (zone 1702): the panel's teleporter leads into zone 407 and the player lands on that marker. A guess: no table names where the panel sends the player."
   },
   {
+   "objective": 12646,
+   "quest": 6943,
+   "label": "On Shaky Ground: 'Activate Teleporter Pads and Capture Mutated Creatures at the Cybernetic Glade.'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
    "objective": 13949,
    "quest": 6960,
    "label": "Revealing the Source: 'Use the teleporter to return to Darkwhisper Enclave'",
@@ -127,6 +260,237 @@
    "provenance": "derived",
    "rule": "next_enter_zone",
    "derived": "the quest's next objective 13950 'Return to Darkwhisper Enclave' (EnterZone 304) has the map marker WorldLocation2 26686 (world 51, zone 304); the step leads there, and arriving credits it."
+  },
+  {
+   "objective": 13526,
+   "quest": 7438,
+   "label": "Infiltrator's Demise: 'Use the teleporter to access Exo-Lab 22'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
+   "objective": 13533,
+   "quest": 7440,
+   "label": "Intruder's Demise: 'Use the teleporter to access Exo-Lab 22'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
+   "objective": 14382,
+   "quest": 7768,
+   "label": "The Megadroids: 'Enter Primal Kinesis Lab 9 from the cave portal under the Battlemound'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 32474 in zone 2162, WorldLocation2 30508 in zone 0."
+  },
+  {
+   "objective": 14210,
+   "quest": 7856,
+   "label": "Glimmers of Life: 'Use the teleporter to travel to Beryl Forest'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
+   "objective": 14381,
+   "quest": 7857,
+   "label": "Measuring Life: 'Use the teleporter to travel to Beryl Forest'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
+   "objective": 14597,
+   "quest": 8003,
+   "label": "Ikthian Expressway: 'Use the Teleporter to return to Nightwatch Enclave'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
+   "objective": 14599,
+   "quest": 8080,
+   "label": "Ikthian Expressway: 'Use the Teleporter to return to Mimicry Junction'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
+   "objective": 15134,
+   "quest": 8173,
+   "label": "Solid Gold Gangster: 'Take the transport ship in the Lugwrench Loading Bay to Lady Lugwrench in orbit.'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
+   "objective": 15323,
+   "quest": 8173,
+   "label": "Solid Gold Gangster: 'Enter the Transport Ship to leave Lady Lugwrench to return to the Lugwrench Botworks.'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 34088 in zone 2317, WorldLocation2 34089 in zone 2316, WorldLocation2 34087 in zone 2315."
+  },
+  {
+   "objective": 15771,
+   "quest": 8793,
+   "label": "Expedition: The Starchaser: 'Use the transport ship in Sovereign's Landing to reach Space Station Venture'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
+   "objective": 15773,
+   "quest": 8794,
+   "label": "Expedition: The Starchaser: 'Use the transport ship at Touchdown Site Bravo to reach Space Station Venture'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
+   "objective": 16355,
+   "quest": 9063,
+   "label": "Psychic Rescue in Progress : 'Activate the Q9063 - Psionic Portal Dynamo - DOM - Grimvault T3E2 - MLB7 in Perilous Annex'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker (the next objective 16364's marker, WorldLocation2 41667, is 3.8 units from the step's first place: no destination), and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
+   "objective": 16364,
+   "quest": 9063,
+   "label": "Psychic Rescue in Progress : 'Use the Q9063 - Psionic Portal - Grimvault T3E2 - MLB7 to enter the Mind of the Globellum'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
+   "objective": 16623,
+   "quest": 9063,
+   "label": "Psychic Rescue in Progress : 'Use the Q9063 - Psionic Portal - Grimvault T3E2 - MLB7 to leave the Mind of the Globellum'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 41631 in zone 2890, WorldLocation2 42113 in zone 2890, WorldLocation2 42117 in zone 2890, WorldLocation2 41667 in zone 2227."
+  },
+  {
+   "objective": 16347,
+   "quest": 9068,
+   "label": "Occasionally, Power Uncorrupts: 'Enter the Harmonious Portal to get to the Keeper's Sanctuary'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
+   "objective": 16477,
+   "quest": 9122,
+   "label": "Psychic Rescue in Progress : 'Activate the Q9122 - Psionic Portal Dynamo - EX - Grimvault T3E2 - MLB7 in Uncanny Advance'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker (the next objective 16478's marker, WorldLocation2 42126, is 5.3 units from the step's first place: no destination), and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
+   "objective": 16478,
+   "quest": 9122,
+   "label": "Psychic Rescue in Progress : 'Use the Q9063 - Psionic Portal - Grimvault T3E2 - MLB7 to enter the Mind of the Globellum'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+  },
+  {
+   "objective": 16579,
+   "quest": 9122,
+   "label": "Psychic Rescue in Progress : 'Use the Q9063 - Psionic Portal - Grimvault T3E2 - MLB7 to leave the Mind of the Globellum'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 41631 in zone 2890, WorldLocation2 42113 in zone 2890, WorldLocation2 42117 in zone 2890, WorldLocation2 41667 in zone 2227."
+  },
+  {
+   "objective": 18150,
+   "quest": 9229,
+   "label": "Scorched Wings [GROUP 20+]: 'Use the teleporter in the Nursery Tower'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 45553 in zone 0, WorldLocation2 43477 in zone 0."
+  },
+  {
+   "objective": 18219,
+   "quest": 9501,
+   "label": "The Arkship Heist: 'Enter the teleporter in the Enigma Chamber to travel to the Gambler's Ruin'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 46038 in zone 4367, WorldLocation2 46292 in zone 4366, WorldLocation2 46289 in zone 2191."
+  },
+  {
+   "objective": 18220,
+   "quest": 9502,
+   "label": "The Arkship Heist: 'Enter the teleporter in the Secret Ops Center to travel to the Destiny'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 46010 in zone 4368, WorldLocation2 46290 in zone 4235, WorldLocation2 46288 in zone 122."
   }
  ],
  "skipped": [
@@ -154,13 +518,29 @@
    ]
   },
   {
-   "objective": 8366,
-   "quest": 5594,
-   "by": "objective_teleports"
+   "objective": 7734,
+   "quest": 4851,
+   "by": "eldan",
+   "ids": [
+    "wl16051-wl20386:in"
+   ]
   },
   {
    "objective": 5201,
    "quest": 3963,
+   "by": "objective_teleports"
+  },
+  {
+   "objective": 8051,
+   "quest": 5398,
+   "by": "unit",
+   "creatures": [
+    59861
+   ]
+  },
+  {
+   "objective": 8366,
+   "quest": 5594,
    "by": "objective_teleports"
   },
   {
@@ -266,6 +646,14 @@
    ]
   },
   {
+   "objective": 12544,
+   "quest": 6836,
+   "by": "unit",
+   "creatures": [
+    32244
+   ]
+  },
+  {
    "objective": 12559,
    "quest": 6844,
    "by": "objective_teleports"
@@ -288,6 +676,38 @@
    ]
   },
   {
+   "objective": 15935,
+   "quest": 8869,
+   "by": "unit",
+   "creatures": [
+    71609
+   ]
+  },
+  {
+   "objective": 15938,
+   "quest": 8870,
+   "by": "unit",
+   "creatures": [
+    71610
+   ]
+  },
+  {
+   "objective": 15944,
+   "quest": 8872,
+   "by": "unit",
+   "creatures": [
+    71609
+   ]
+  },
+  {
+   "objective": 15941,
+   "quest": 8873,
+   "by": "unit",
+   "creatures": [
+    71610
+   ]
+  },
+  {
    "objective": 16199,
    "quest": 8989,
    "by": "portal",
@@ -302,6 +722,54 @@
    "by": "unit",
    "creatures": [
     51805
+   ]
+  },
+  {
+   "objective": 16410,
+   "quest": 9084,
+   "by": "unit",
+   "creatures": [
+    71609
+   ]
+  },
+  {
+   "objective": 16416,
+   "quest": 9085,
+   "by": "unit",
+   "creatures": [
+    71610
+   ]
+  },
+  {
+   "objective": 16419,
+   "quest": 9086,
+   "by": "unit",
+   "creatures": [
+    71609
+   ]
+  },
+  {
+   "objective": 16422,
+   "quest": 9088,
+   "by": "unit",
+   "creatures": [
+    71609
+   ]
+  },
+  {
+   "objective": 16425,
+   "quest": 9089,
+   "by": "unit",
+   "creatures": [
+    71610
+   ]
+  },
+  {
+   "objective": 16428,
+   "quest": 9090,
+   "by": "unit",
+   "creatures": [
+    71610
    ]
   },
   {
@@ -375,131 +843,50 @@
     71122,
     71103
    ]
+  },
+  {
+   "objective": 19328,
+   "quest": 10112,
+   "by": "unit",
+   "creatures": [
+    70993
+   ]
+  },
+  {
+   "objective": 19330,
+   "quest": 10113,
+   "by": "portal",
+   "creatures": [
+    70993
+   ],
+   "world": 3404
+  },
+  {
+   "objective": 21196,
+   "quest": 10491,
+   "by": "unit",
+   "creatures": [
+    67480,
+    67490,
+    67487,
+    47459,
+    67489,
+    70681,
+    51207,
+    67488
+   ]
+  },
+  {
+   "objective": 21198,
+   "quest": 10492,
+   "by": "unit",
+   "creatures": [
+    67491,
+    47505,
+    67501,
+    70783,
+    70678
+   ]
   }
- ],
- "above_level_15": {
-  "reason": "Out of the day-one scope (levels 1-15) of bez-8ta3; pinned so a fix or a new gap shows in the diff. Regenerate with tools/objective_teleports/generate.py.",
-  "objectives": [
-   {
-    "objective": 9621,
-    "quest": 6273,
-    "level": 50
-   },
-   {
-    "objective": 10025,
-    "quest": 6483,
-    "level": 50
-   },
-   {
-    "objective": 12646,
-    "quest": 6943,
-    "level": 48
-   },
-   {
-    "objective": 13526,
-    "quest": 7438,
-    "level": 50
-   },
-   {
-    "objective": 13533,
-    "quest": 7440,
-    "level": 50
-   },
-   {
-    "objective": 14382,
-    "quest": 7768,
-    "level": 40
-   },
-   {
-    "objective": 14210,
-    "quest": 7856,
-    "level": 29
-   },
-   {
-    "objective": 14381,
-    "quest": 7857,
-    "level": 29
-   },
-   {
-    "objective": 14597,
-    "quest": 8003,
-    "level": 45
-   },
-   {
-    "objective": 14599,
-    "quest": 8080,
-    "level": 45
-   },
-   {
-    "objective": 15134,
-    "quest": 8173,
-    "level": 35
-   },
-   {
-    "objective": 15323,
-    "quest": 8173,
-    "level": 35
-   },
-   {
-    "objective": 15771,
-    "quest": 8793,
-    "level": 32
-   },
-   {
-    "objective": 15773,
-    "quest": 8794,
-    "level": 32
-   },
-   {
-    "objective": 16355,
-    "quest": 9063,
-    "level": 50
-   },
-   {
-    "objective": 16364,
-    "quest": 9063,
-    "level": 50
-   },
-   {
-    "objective": 16623,
-    "quest": 9063,
-    "level": 50
-   },
-   {
-    "objective": 16347,
-    "quest": 9068,
-    "level": 50
-   },
-   {
-    "objective": 16477,
-    "quest": 9122,
-    "level": 50
-   },
-   {
-    "objective": 16478,
-    "quest": 9122,
-    "level": 50
-   },
-   {
-    "objective": 16579,
-    "quest": 9122,
-    "level": 50
-   },
-   {
-    "objective": 18150,
-    "quest": 9229,
-    "level": 50
-   },
-   {
-    "objective": 18219,
-    "quest": 9501,
-    "level": 50
-   },
-   {
-    "objective": 18220,
-    "quest": 9502,
-    "level": 50
-   }
-  ]
- }
+ ]
 }

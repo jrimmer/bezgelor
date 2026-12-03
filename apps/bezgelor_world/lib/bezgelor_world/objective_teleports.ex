@@ -11,7 +11,8 @@ defmodule BezgelorWorld.ObjectiveTeleports do
     * an **objective** (`"objective"`): the move happens when the objective completes for the
       player (its progress reaches its maximum), whatever completed it; or
     * an **exit unit** (`"creature"`): the move happens when the unit's activation succeeds, only
-      while the entry's `quest` is in the player's log.
+      while the entry's `quest` is in the player's log (with `quest` null, for anyone: a door and
+      the way back out of it).
 
   Its destination (`to`) is a WorldLocation2 (`world_location`) or an explicit world, zone,
   position and yaw. The destination's zone is information (`world_zone`), not part of the

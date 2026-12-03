@@ -75,10 +75,12 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
   test "the Portal to Celestion moves a player on The Path to Celestion into Greenbough Glen, and nobody else" do
     entry = ObjectiveTeleports.exit_unit(32269, log([{6844, [0]}]))
     assert entry.to.world_id == 51
+
     # The spot a test character stood at in Greenbough Glen (1558), the zone objective 12559 asks for; it
     # replaced the quest's receiver, Glenview's Bulwark (1569), 158 m away in another zone.
     assert entry.to.world_zone == 1558
     assert entry.to.position == {883.349, -908.834, -3116.26}
+
     # The facing that character stood in (-3.0928 rad). The data's yaw is in degrees, so a radian value
     # there (the first attempt) turned the player the wrong way (on a test server, 2026-11-30).
     {yaw, 0.0, 0.0} = entry.to.rotation
@@ -105,8 +107,9 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
 
     # The six hand-written entries with a destination (Enter the Station's two, Last Resistance, Camp
     # Icefury's ship controls, the Celestion portal, the whirlwind of 5515) and the two generated ones
-    # (13949, the panel 33443). The way back from Celestion (37049) is a known gap.
-    assert length(entries) == 8
+    # (13949, the panel 33443), and five doors with their ways back (ten units: four Eastern, Deadrock
+    # Prison's trap door). The way back from Celestion (37049) is a known gap.
+    assert length(entries) == 18
     refute Enum.any?(entries, &(&1.creature == 37049))
     refute Enum.any?(entries, &(&1.objective == 11_518))
     for e <- entries, do: assert(is_integer(e.to.world_id) and tuple_size(e.to.position) == 3)

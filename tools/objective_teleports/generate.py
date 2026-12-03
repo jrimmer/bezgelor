@@ -18,9 +18,11 @@ A step is covered when something in the server already moves the player there:
 For a step left uncovered, two rules derive a destination, in order:
 
   * `next_enter_zone` (derived): the step is credited where the player stands (an EnterArea or an
-    ActivateEntity) and the quest's next objective is an EnterZone with a map marker: the step leads there
-    ("Revealing the Source": "Use the teleporter to return to Darkwhisper Enclave", then "Return to
-    Darkwhisper Enclave" at WorldLocation2 26686). The entry is keyed by the objective.
+    ActivateEntity) and the quest's next objective is an EnterZone with a map marker in another world, or more
+    than 20 units from the step's first place: the step leads there ("Revealing the Source": "Use the teleporter
+    to return to Darkwhisper Enclave", then "Return to Darkwhisper Enclave" at WorldLocation2 26686). A marker a
+    few units from where the player already stands is no destination ("Psychic Rescue in Progress": 4-5 m, in a
+    zone that does not credit the EnterZone step). The entry is keyed by the objective.
   * `next_direction` (guess): the step activates a unit described as an exit teleporter: it leads into the zone
     the next objective's direction names after the unit's own zone, onto the marker that direction points at
     there ("Blinding Light": the Exit Teleporter Panel in the Recombination Chamber, then "Leave the
@@ -29,9 +31,8 @@ For a step left uncovered, two rules derive a destination, in order:
 
 Anything else is written as unknown (`"to": null` with the reason), which the server skips and the coverage
 test (`objective_teleports_coverage_test.exs`) lists as a known gap. Steps the server cannot reach or the test
-does not judge are under `skipped` (with a reason); the uncovered steps above level 15 are pinned under
-`above_level_15`, so a fix or a new gap there shows in the diff. `covered` says, for each covered step of levels
-1-15, what moves the player; the coverage test checks each claim against the server's own data.
+does not judge are under `skipped` (with a reason). Every level is read the same way. `covered` says, for each
+covered step, what moves the player; the coverage test checks each claim against the server's own data.
 
 Hand-written entries (no `generated` key) are kept as they are; generated ones are rewritten. Every
 generated destination is a designed value (docs/design/designed-values.md, "Objective teleports").
@@ -60,7 +61,8 @@ STEP = re.compile(r"\b(use|take|enter|go through|step onto|step on|ride|launch|a
 CREATURE_LINK = re.compile(r'\$m?\(creature=(\d+)\)')
 MARKUP = re.compile(r'<[^>]+>')
 NEAR = 30.0
-MAX_LEVEL = 15
+# `next_enter_zone` needs the next step's marker in another world or at least this far from the step's first place.
+NEXT_ZONE_MIN = 20.0
 # Spell4Effects types that move the caster's target (BezgelorWorld.Spell.Caster).
 MOVE_EFFECTS = {0x41, 0x42, 0x6E, 0x7B}
 ENTER_AREA, ACTIVATE_ENTITY, ENTER_ZONE = 22, 12, 17
@@ -72,8 +74,8 @@ COMMENT = ("Quest steps that move the player where nothing in the client data do
            "the log; `used_unit` names the unit a player uses for a step a script credits, for the drill). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw "
            "(degrees); `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the "
            "destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; "
-           "tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped`, `covered` (what moves the player at each covered step of levels 1-15) and `above_level_15`. "
-           "objective_teleports_coverage_test.exs checks every teleporter step of levels 1-15 has a mover.")
+           "tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). "
+           "objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.")
 
 SKIPPED = [
     {'world': 1537, 'reason': "The Exile arkship tutorial (Gambler's Ruin): every Arkship CharacterCreation row is "
@@ -235,10 +237,16 @@ def main():
         base = {'objective': o['ID'], 'quest': q['ID'], 'label': label, 'generated': True}
         objs = quest_objectives(q)
         after = objs[objs.index(o) + 1] if objs.index(o) + 1 < len(objs) else None
+        close = ''
         if o['type'] in (ENTER_AREA, ACTIVATE_ENTITY) and after and after['type'] == ENTER_ZONE:
             marks = [after['worldLocationsIdIndicator%02d' % i] for i in range(4)
                      if after['worldLocationsIdIndicator%02d' % i] in wl]
-            if marks:
+            here = places(o)[:1]
+            gap = [math.dist(p, pos(wl[marks[0]])) for w, p in here if marks and w == wl[marks[0]]['worldId']]
+            if marks and gap and gap[0] <= NEXT_ZONE_MIN:
+                close = (" (the next objective %d's marker, WorldLocation2 %d, is %.1f units from the step's first place: "
+                         'no destination)' % (after['ID'], marks[0], gap[0]))
+            elif marks:
                 m = wl[marks[0]]
                 return dict(base, to={'world_location': m['ID']}, provenance='derived', rule='next_enter_zone',
                             derived="the quest's next objective %d '%s' (EnterZone %d) has the map marker WorldLocation2 "
@@ -272,12 +280,12 @@ def main():
                                            m['worldZoneId'], nxt['worldZoneId']))
         return dict(base, to=None, provenance='guess', rule='unknown',
                     basis='no rule derives the destination (see unknown); to is null, so the server skips the step',
-                    unknown='no rule derives the destination: no EnterZone objective follows with a map marker, and the '
+                    unknown='no rule derives the destination: no EnterZone objective follows with a map marker%s, and the '
                             "step's unit is not an exit teleporter with a direction onward. Directions: %s."
-                            % ', '.join('WorldLocation2 %d in zone %d' % (e['worldLocation2Id'], e['worldZoneId'])
-                                        for e in direction_entries(o)))
+                            % (close, ', '.join('WorldLocation2 %d in zone %d' % (e['worldLocation2Id'], e['worldZoneId'])
+                                                for e in direction_entries(o))))
 
-    generated, above, report, coverage = [], [], [], []
+    generated, report, coverage = [], [], []
     for qid in sorted(quests):
         q = quests[qid]
         for o in quest_objectives(q):
@@ -286,36 +294,38 @@ def main():
             how = covered(qid, o)
             if how:
                 report.append((q['conLevel'], qid, o['ID'], 'covered: %s' % json.dumps(how)))
-                if q['conLevel'] <= MAX_LEVEL and not skipped(qid, o):
+                if not skipped(qid, o):
                     coverage.append(dict({'objective': o['ID'], 'quest': qid}, **how))
                 continue
             if skipped(qid, o):
                 report.append((q['conLevel'], qid, o['ID'], 'skipped'))
-            elif q['conLevel'] > MAX_LEVEL:
-                above.append({'objective': o['ID'], 'quest': qid, 'level': q['conLevel']})
             else:
                 e = derive(q, o)
                 generated.append(e)
                 report.append((q['conLevel'], qid, o['ID'], 'generated: %s' % e['rule']))
+
+    # A claim written by hand for a hand entry's step that the reading does not find (Camp Icefury's ship controls,
+    # 5201: "Activate the Ship Controls inside one of the Dominion ships") is kept, in its place.
+    found = {c['objective'] for c in coverage}
+    old = current.get('covered', [])
+    for i, c in enumerate(old):
+        if c.get('by') == 'objective_teleports' and c['objective'] in hand_objectives and c['objective'] not in found:
+            at = [j for j, n in enumerate(coverage) if i and n['objective'] == old[i - 1]['objective']]
+            coverage.insert(at[0] + 1 if at else min(i, len(coverage)), c)
 
     out = {
         '_comment': COMMENT,
         'teleports': hand + generated,
         'skipped': SKIPPED,
         'covered': coverage,
-        'above_level_15': {
-            'reason': 'Out of the day-one scope (levels 1-15) of bez-8ta3; pinned so a fix or a new gap shows in the '
-                      'diff. Regenerate with tools/objective_teleports/generate.py.',
-            'objectives': above,
-        },
     }
     with open(args.out, 'w') as f:
         json.dump(out, f, indent=1)
         f.write('\n')
     for r in sorted(report):
         print(*r)
-    print('wrote %d hand + %d generated (%d unknown) entries, %d pinned above level %d, to %s'
-          % (len(hand), len(generated), sum(1 for e in generated if e['to'] is None), len(above), MAX_LEVEL, args.out))
+    print('wrote %d hand + %d generated (%d unknown) entries, to %s'
+          % (len(hand), len(generated), sum(1 for e in generated if e['to'] is None), args.out))
 
 
 if __name__ == '__main__':

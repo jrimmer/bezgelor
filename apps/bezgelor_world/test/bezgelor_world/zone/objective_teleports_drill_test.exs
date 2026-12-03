@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   @moduledoc """
-  Every teleporter step of levels 1-15 that has a mover, played the way a client must play it (bez-8ta3):
+  Every teleporter step that has a mover, played the way a client must play it (bez-8ta3):
   the real zone (its captured and designed spawns, its scripts, the Eldan pads), the quest at that step,
   and only what the client would let a player do.
 
@@ -38,6 +38,30 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   @near 30.0
   @enter_area 22
   @activate_entity 12
+
+  # Covered steps above level 15 the drill could not play when `covered` was brought to every level
+  # (2026-12-02). Pinned with what the drill found, not fixed: each is a lead to look at in a client.
+  @known_failures %{
+    # The Eldan pad's step is not credited on arrival.
+    7734 => "quest 4851, eldan wl16051-wl20386:in: the step was not credited",
+    # The unit stands 7.5 m from the floor beside it, past its 5 m reach.
+    8051 => "quest 5398, unit 59861: out of reach of the floor beside it",
+    # The portals 71609 and 71610 are not shown to the client at these steps.
+    15935 => "quest 8869, unit 71609: the client was not shown the unit",
+    15938 => "quest 8870, unit 71610: the client was not shown the unit",
+    15941 => "quest 8873, unit 71610: the client was not shown the unit",
+    15944 => "quest 8872, unit 71609: the client was not shown the unit",
+    16410 => "quest 9084, unit 71609: the client was not shown the unit",
+    16416 => "quest 9085, unit 71610: the client was not shown the unit",
+    16419 => "quest 9086, unit 71609: the client was not shown the unit",
+    16422 => "quest 9088, unit 71609: the client was not shown the unit",
+    16425 => "quest 9089, unit 71610: the client was not shown the unit",
+    16428 => "quest 9090, unit 71610: the client was not shown the unit",
+    # No teleport came from any claimed unit; the first (67480) asked the connection to use a portal.
+    21196 => "quest 10491, units 67480 and seven more: no teleport came",
+    # No teleport came from any of the five claimed units (67491, 47505, 67501, 70783, 70678).
+    21198 => "quest 10492, units 67491 and four more: no teleport came"
+  }
 
   setup_all do
     path = Path.join(:code.priv_dir(:bezgelor_data), "data/objective_teleports.json")
@@ -92,12 +116,19 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
 
     failures =
       for {c, {:error, why}} <- results,
+          not Map.has_key?(@known_failures, c.objective),
           do: "#{c.objective} (quest #{c.quest}, #{c.kind}): #{why}"
+
+    passing_pins =
+      for {c, :ok} <- results, Map.has_key?(@known_failures, c.objective), do: c.objective
 
     IO.puts("drill: #{length(results)} steps, #{length(failures)} failed")
     write_plan(results)
     assert results != []
     assert failures == [], Enum.join(failures, "\n")
+
+    assert passing_pins == [],
+           "pinned as failing but passing now (remove from @known_failures): #{inspect(passing_pins)}"
   end
 
   defp drill(c) do

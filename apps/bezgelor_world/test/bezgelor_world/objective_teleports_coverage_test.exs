@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
   @moduledoc """
-  Every teleporter step of levels 1-15 has something that moves the player (bez-8ta3). Each
+  Every teleporter step, at every level, has something that moves the player (bez-8ta3). Each
   teleporter fix so far answered one player report; this test fails for the next gap first.
 
   A teleporter step is a quest objective whose text, with its creature links spelled out, says to
@@ -23,7 +23,7 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
   alias BezgelorWorld.{ObjectiveTeleports, Teleporters}
   alias BezgelorWorld.Quest.Info
 
-  @max_level 15
+  @max_level 50
   @near 30.0
   # The same reading as tools/objective_teleports/generate.py (keep the two in step).
   @step ~r/\b(use|take|enter|go through|step onto|step on|ride|launch|activate)\b[^.]{0,40}?\b(teleporters?|transporter|portal|teleport pad|transport ship)\b/i
@@ -46,8 +46,59 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
 
   # Steps nothing in the data places a destination for. "The Sunken Temple" (6794): the direction
   # points at the transporter (WorldLocation2 24445, Boon of Hydris) and the next objectives stay in
-  # the same zone at the same height; where it leads, or whether it is needed, is open.
-  @known_gaps [11518]
+  # the same zone at the same height; where it leads, or whether it is needed, is open. The others are
+  # above level 15, listed when the reading was brought to every level: no rule derives where they go.
+  @known_gaps [
+    11518,
+    # 6273 Deadman's Landing (50): the teleporter from High Stakes
+    9621,
+    # 6483 Deadman's Landing (50): the teleporter from High Stakes
+    10025,
+    # 6943 On Shaky Ground (48): the teleporter pads at the Cybernetic Glade
+    12646,
+    # 7438 Infiltrator's Demise (50): the teleporter into Exo-Lab 22
+    13526,
+    # 7440 Intruder's Demise (50): the teleporter into Exo-Lab 22
+    13533,
+    # 7856 Glimmers of Life (29): the teleporter to the Beryl Forest
+    14210,
+    # 7857 Measuring Life (29): the teleporter to the Beryl Forest
+    14381,
+    # 7768 The Megadroids (40): the cave portal into Primal Kinesis Lab 9
+    14382,
+    # 8003 Ikthian Expressway (45): the teleporter back to Nightwatch Enclave
+    14597,
+    # 8080 Ikthian Expressway (45): the teleporter back to Mimicry Junction
+    14599,
+    # 8173 Solid Gold Gangster (35): the transport ship to Lady Lugwrench
+    15134,
+    # 8173 Solid Gold Gangster (35): the transport ship back from Lady Lugwrench
+    15323,
+    # 8793 Expedition: The Starchaser (32): the transport ship to Space Station Venture
+    15771,
+    # 8794 Expedition: The Starchaser (32): the transport ship to Space Station Venture
+    15773,
+    # 9068 Occasionally, Power Uncorrupts (50): the Harmonious Portal to the Keeper's Sanctuary
+    16347,
+    # 9063 Psychic Rescue in Progress (50): the Psionic Portal Dynamo; the next marker is 3.8 units away
+    16355,
+    # 9063 Psychic Rescue in Progress (50): the Psionic Portal into the Mind of the Globellum
+    16364,
+    # 9122 Psychic Rescue in Progress (50): the Psionic Portal Dynamo; the next marker is 5.3 units away
+    16477,
+    # 9122 Psychic Rescue in Progress (50): the Psionic Portal into the Mind of the Globellum
+    16478,
+    # 9122 Psychic Rescue in Progress (50): the Psionic Portal out of the Mind of the Globellum
+    16579,
+    # 9063 Psychic Rescue in Progress (50): the Psionic Portal out of the Mind of the Globellum
+    16623,
+    # 9229 Scorched Wings (50): the teleporter in the Nursery Tower
+    18150,
+    # 9501 The Arkship Heist (50): the teleporter in the Enigma Chamber to the Gambler's Ruin
+    18219,
+    # 9502 The Arkship Heist (50): the teleporter in the Secret Ops Center to the Destiny
+    18220
+  ]
 
   setup_all do
     path = Path.join(:code.priv_dir(:bezgelor_data), "data/objective_teleports.json")
@@ -217,7 +268,7 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
 
   defp refute_claim(claim, _step), do: "unknown claim #{inspect(claim)}"
 
-  test "every teleporter step of levels 1-15 has something that moves the player", %{table: table} do
+  test "every teleporter step has something that moves the player", %{table: table} do
     destinations = for e <- table["teleports"], e["to"] != nil, do: e["objective"]
     # (An exit unit with no destination, the way back from Celestion, is no step's gap.)
     gaps = for e <- table["teleports"], e["to"] == nil, e["objective"] != nil, do: e["objective"]
@@ -264,7 +315,14 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
     units = Map.values(parsed.units)
 
     for e <- table["teleports"] do
-      assert {:ok, info} = Info.get(e["quest"]), "quest #{e["quest"]}"
+      # An exit unit with no quest (a door and its way back) serves anyone.
+      info =
+        if e["quest"] == nil and e["creature"] != nil and e["objective"] == nil do
+          nil
+        else
+          assert {:ok, info} = Info.get(e["quest"]), "quest #{e["quest"]}"
+          info
+        end
 
       if e["objective"],
         do:
