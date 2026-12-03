@@ -595,4 +595,15 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     known = BezgelorWorld.Lore.Datacubes.known_ids(%{{:volume, 1} => 0b10, {:datacube, 293} => 1})
     assert known == MapSet.new([54, 293])
   end
+
+
+  # 95: rows 5814 (<= 50 m) and 5887 (> 30 m) between the unit and the other unit of the check.
+  test "95: the distance to the other unit of the check" do
+    unit = %{position: {0.0, 0.0, 0.0}}
+
+    assert Prerequisite.met?(5814, unit, %{guid: 9, position: {30.0, 0.0, 40.0}})
+    refute Prerequisite.met?(5814, unit, %{guid: 9, position: {30.0, 0.0, 41.0}})
+    assert Prerequisite.met?(5887, unit, %{guid: 9, position: {31.0, 0.0, 0.0}})
+    refute Prerequisite.met?(5814, unit)
+  end
 end

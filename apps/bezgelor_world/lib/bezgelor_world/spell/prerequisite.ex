@@ -262,6 +262,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_unit_race 196
   @type_gender 10
   @type_datacube 218
+  @type_other_distance 95
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -342,6 +343,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_unit_race,
                    @type_gender,
                    @type_datacube,
+                   @type_other_distance,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -1097,6 +1099,20 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     do: equal_only(comparison, MapSet.member?(Map.get(unit, :datacubes) || MapSet.new(), datacube_id))
 
   defp condition_met?({@type_datacube, _comparison, _datacube_id, _value}, _unit), do: false
+
+  # 95 ("Distance requirements not met"): the squared distance (3D, whole) between the unit and the
+  # other unit of the check against `value` squared, any comparison. With no other unit: only
+  # NotEqual holds.
+  defp condition_met?({@type_other_distance, comparison, _object_id, value}, unit) do
+    case {Map.get(unit, :position), get_in(unit, [Access.key(:prerequisite_other_unit, %{}), :position])} do
+      {{x, y, z}, {ox, oy, oz}} ->
+        squared = trunc((ox - x) * (ox - x) + (oy - y) * (oy - y) + (oz - z) * (oz - z))
+        compare_value(comparison, squared, value * value)
+
+      _ ->
+        comparison == @not_equal
+    end
+  end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
