@@ -13,16 +13,46 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
   3963 without either (the GM `quest add`, a character that did 3487 before this existed), when
   3963 is accepted.
 
+  Crimson Isle (quest 5594, "Last Resistance", step 8366 "Launch the Transport Ship"): the Ship
+  Controls (Creature2 39962) carry `prerequisiteIdAnimState` 10053 = achievement 1730 ("That's One
+  Mega Tech!: You destroyed the giant Megatech Warbot in Crimson Isle", Achievement type 12, zone
+  622). 1730 is awarded when the Megatech Warbot (creature 31792, the kill of 5594's first step 8249)
+  dies.
+
+  Why the click depends on it (client, WildStar64.exe): the unit's activations are rebuilt by
+  0x140479560, which first calls 0x14046c4d0. That sets the unit's state word (+0x1900) from the
+  creature's AnimState prerequisite: 2 when the client's prerequisite check passes, 1 when it fails.
+  At 1 the function returns before it adds any activation; and for a unit with uiFlags 0x80 (the
+  consoles have 0xAF) 0x14046c6a0 stops it before the Spell activation (entry 50, the activate spell)
+  unless the state is 2 or the unit has a path activation. So a console whose prerequisite names an
+  achievement the character lacks shows no cursor and no prompt, and the client never sends
+  ClientActivateUnit. Production (2026-12-03): each of the 43 characters who used the Camp Icefury or
+  Levian Bay controls held that console's achievement (1296, 1523) before the first use; no character
+  holds 1730 and the Crimson Isle controls were never used.
+
+  A character whose quest log already shows the step that awards an achievement done keeps it too
+  (`for_quest_log/1`): the characters who killed the Warbot before 1730 existed, and those who took
+  3963 before 1296 did, get it at their next quest change or zone change.
+
   Designed (docs/design/designed-values.md, "Scripted achievements"): which events award which
-  achievement is derived from the achievement's text and the quest data; that the controls'
-  client check is what stopped the click is inferred, not proven in a client.
+  achievement is derived from the achievement's text and the quest data.
   """
+
+  alias BezgelorWorld.Quest.QuestLog
 
   # {event kind, id} => achievements awarded
   @awards %{
     {:kill, 12_526} => [1296],
     {:quest_complete, 3487} => [1296],
-    {:quest_accepted, 3963} => [1296]
+    {:quest_accepted, 3963} => [1296],
+    {:kill, 31_792} => [1730]
+  }
+
+  # {quest id, objective index} => achievements a character holding that quest step done has; index
+  # nil: holding the quest (Accepted or Achieved).
+  @held %{
+    {3963, nil} => [1296],
+    {5594, 0} => [1730]
   }
 
   @doc "The achievement ids awarded by the creature `creature_id` dying."
@@ -36,4 +66,29 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
   @doc "The achievement ids awarded by accepting quest `quest_id`."
   @spec for_quest_accepted(non_neg_integer()) :: [non_neg_integer()]
   def for_quest_accepted(quest_id), do: Map.get(@awards, {:quest_accepted, quest_id}, [])
+
+  @doc "The achievement ids a character with quest log `log` holds by the steps it shows done."
+  @spec for_quest_log(QuestLog.t()) :: [non_neg_integer()]
+  def for_quest_log(%QuestLog{} = log) do
+    held =
+      for {{quest_id, index}, ids} <- @held, held?(log, quest_id, index), id <- ids, do: id
+
+    Enum.uniq(held)
+  end
+
+  def for_quest_log(_log), do: []
+
+  @doc "Every achievement id a rule here awards."
+  @spec achievement_ids() :: [non_neg_integer()]
+  def achievement_ids,
+    do: Enum.uniq(List.flatten(Map.values(@awards) ++ Map.values(@held)))
+
+  defp held?(log, quest_id, nil),
+    do:
+      QuestLog.quest_state(log, quest_id) in [
+        QuestLog.state(:accepted),
+        QuestLog.state(:achieved)
+      ]
+
+  defp held?(log, quest_id, index), do: QuestLog.objective_complete?(log, quest_id, index)
 end

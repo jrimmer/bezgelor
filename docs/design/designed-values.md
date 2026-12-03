@@ -9823,6 +9823,17 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   the kill of quest 3487) dies, when 3487 is handed in, and when 3963 is accepted (a GM `quest add`, a character that
   did 3487 before). Status: derived for which events award it (achievement text, quest data); that this check is
   what stopped the click is inferred, not proven in a client (a GM test: `/c achievement grant 1296`).
+  2026-12-03, Crimson Isle (production reports 7, 9, 38, 40, 48, 50, 56, 154, 200, 473, 486, 488, 521, 693, 699): the
+  Ship Controls of "Last Resistance" (Creature2 39962, quest 5594 step 8366) carry `prerequisiteIdAnimState` 10053 =
+  achievement 1730 ("That's One Mega Tech!: You destroyed the giant Megatech Warbot in Crimson Isle", type 12).
+  `ScriptedAwards` awards it when the Megatech Warbot (creature 31792, the kill of 5594's step 8249) dies, and to a
+  character whose log shows 8249 done at its next quest or zone change (likewise 1296 to one holding 3963). The client
+  rule, from WildStar64.exe: 0x14046c4d0 sets the unit's state from the AnimState prerequisite (2 pass, 1 fail);
+  0x140479560 adds no activation at 1, and for uiFlags 0x80 none of the activate spell unless 2. Production evidence:
+  all 43 characters who used the Camp Icefury or Levian Bay controls (achievements 1296, 1523) held the achievement
+  before their first use; no character holds 1730 and the Crimson Isle controls were never used. Status: derived (the
+  awarding events from the achievement text and quest data); the gate is read from the client and matches production,
+  not yet seen in a client (GM test: `/c achievement grant 1730` beside the controls).
 
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the

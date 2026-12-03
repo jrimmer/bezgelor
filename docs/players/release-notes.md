@@ -20,6 +20,11 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 ### 🔧 Fixes
 
 - Challenges such as Arachnicide and Egg Smasher on Crimson Isle and Pilfering Pearls in Levian Bay now start by themselves when you walk into their area, unless they are on cooldown. (Reported by players)
+## 2026-12-03: The way off Crimson Isle
+
+### 🔧 Fixes
+
+- Last Resistance: the Ship Controls on the Megatech Station dock can now be used, so you can leave Crimson Isle for Deradune. If you already destroyed the Megatech Warbot, they work once you next enter another area of the island. (Reported by players)
 
 ## 2026-12-01: 1.1.1: Dice rolls, the Arboretum lift, the Camp Icefury fence door, and class and quest fixes
 

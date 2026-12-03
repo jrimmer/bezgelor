@@ -1,6 +1,16 @@
 [
   {
     "date": "2026-12-03",
+    "title": "The way off Crimson Isle",
+    "fixed": [
+      {
+        "text": "Last Resistance: the Ship Controls on the Megatech Station dock can now be used, so you can leave Crimson Isle for Deradune. If you already destroyed the Megatech Warbot, they work once you next enter another area of the island.",
+        "credit": "Reported by players"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-03",
     "title": "Challenges start when you reach them",
     "version": "1.1.2",
     "fixed": [

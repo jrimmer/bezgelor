@@ -903,7 +903,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     * server-started communicator calls for those zones
       (`BezgelorWorld.Quest.Communicator.server_calls/3`): ServerCommunicatorMessage;
     * a supplied quest item an Accepted quest is missing, if the bags have room
-      (`items_changed/2`), so a log loaded without one mends at the next zone change.
+      (`items_changed/2`), so a log loaded without one mends at the next zone change;
+    * the scripted achievements a quest step already done holds
+      (`Progress.ScriptedAwards.for_quest_log/1`), which the client reads to offer some units.
 
   `ctx` may carry `:unit` (Prerequisite.tbl checks).
   """
@@ -921,6 +923,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
     {info, supplied} = resupply(info)
     out = out ++ supplied
+    held_awards(info)
 
     emit(info, :zone_entered, %{
       world_id: world_id,
@@ -1576,7 +1579,19 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
     {info, credited} = credit_completed_quests(info)
     {info, shortcuts} = sync_quest_abilities(info)
+    held_awards(info)
     {info, out ++ credited ++ shortcuts}
+  end
+
+  # Achievements the retail scripts awarded for a quest step the log shows done
+  # (`Progress.ScriptedAwards.for_quest_log/1`). Granting one the character has does nothing, so
+  # every quest change and zone change asks again: a grant dropped while the tracker was not up is
+  # made at the next one.
+  defp held_awards(info) do
+    for id <- BezgelorWorld.Progress.ScriptedAwards.for_quest_log(log(info)),
+        do: publish(info, {:scripted_grant, id})
+
+    :ok
   end
 
   # CompleteQuest (24) objectives of an Accepted quest whose quest is already
