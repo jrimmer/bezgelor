@@ -287,7 +287,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # DelayDeath (121): while the aura lasts, a hit that would kill its holder leaves it at 1 health
   # and nothing kills it for dataBits02 ms; the aura's caster casts dataBits01 on it. dataBits03 is
   # the Prerequisite the holder must meet (the "once every N s" debuff the cast puts on it).
-  # dataBits00 (0, 1 or 2) does not change that: holders of a mode 2 one stay at 1 health too.
+  # dataBits00 2 is an "on death" effect, not a save (the client's tooltips: From the Grave "Upon
+  # death, heal all allies", Final Salvo "Taking damage that kills you will grant...", Cheat Death
+  # "Upon dying, enter an immobile spirit form... for 6 s", Self-Destruct "On death, deal..."): its
+  # spell goes off, the holder is held for dataBits02 ms, then it dies. 0 and 1 save it.
   defp run(@effect_delay_death, effect, effect_id, t, index, spell4, caster, acc),
     do:
       lasting(effect, effect_id, t, index, spell4, caster, acc, %{

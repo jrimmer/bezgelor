@@ -2707,6 +2707,27 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_info({:recheck_hidden, guid}, state), do: {:noreply, refresh_hidden(state, guid)}
 
+  # The end of a mode 2 DelayDeath's hold (`delay_death/4`): the player it held dies now.
+  def handle_info({:delayed_death, guid}, state) do
+    case {Map.get(state.player_info, guid), Map.get(state.entities, guid)} do
+      {%{death_due_by: attacker} = info, %Entity{health: health}} when is_integer(health) and health > 0 ->
+        state = put_in(state.player_info[guid], Map.put(info, :death_due, true))
+        state = damage_player(state, guid, health, attacker)
+
+        {:noreply,
+         update_in(state.player_info[guid], fn
+           nil -> nil
+           info -> Map.drop(info, [:death_due, :death_due_by, :death_held_until])
+         end)}
+
+      {%{} = info, _} ->
+        {:noreply, put_in(state.player_info[guid], Map.drop(info, [:death_due_by]))}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
+
   # A stun breakout's direction still held (Zone.PlayerAuras.stun_tick/4).
   def handle_info({:stun_tick, guid, gen}, state) do
     now = System.monotonic_time(:millisecond)
@@ -4931,7 +4952,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
           {outcome, health} ->
             {state, health} =
-              if outcome == :defeated, do: {state, health}, else: delay_death(state, guid, health)
+              if outcome == :defeated, do: {state, health}, else: delay_death(state, guid, health, attacker)
 
             state = dismount_player(state, guid, dismounted_by_damage: true)
             state = put_in(state.entities[guid], %{entity | health: health})
@@ -4977,55 +4998,79 @@ defmodule BezgelorWorld.Zone.Instance do
   # DelayDeath (Spell.AuraEffects): a hit that would kill a player holding one does not while its
   # hold lasts. On the fatal hit, the first held DelayDeath whose Prerequisite the player meets
   # casts its spell and the DelayDeath combat log goes out; the player stays at 1 health and nothing
-  # kills it for the hold time (every mode: units holding a mode 2 one stay at 1 health too).
+  # kills it for the hold time. Mode 2 is an "on death" effect (Spell.AuraEffects): after its hold
+  # the player dies ({:delayed_death, guid}), at once when the hold is 0. Before, every mode kept
+  # the player alive, so a permanent mode 2 AMP or rune (Self-Destruct, From the Grave, Final
+  # Salvo...) went off on every fatal hit and its holder never died.
 
-  defp delay_death(state, guid, 0) do
+  defp delay_death(state, guid, 0, attacker) do
     now = now()
 
     with %{} = info <- Map.get(state.player_info, guid),
          %Entity{} = entity <- Map.get(state.entities, guid) do
-      if Map.get(info, :death_held_until, 0) > now do
-        {state, 1}
-      else
-        unit = spell_unit(state, entity, info)
+      cond do
+        # The end of a mode 2 hold: nothing holds this death.
+        Map.get(info, :death_due, false) ->
+          {state, 0}
 
-        info
-        |> Map.get(:auras, %{})
-        |> BezgelorWorld.Spell.Auras.delay_deaths()
-        |> Enum.find(&BezgelorWorld.Spell.Prerequisite.met?(&1.delay_death.prerequisite, unit))
-        |> case do
-          nil ->
-            {state, 0}
+        Map.get(info, :death_held_until, 0) > now ->
+          {state, 1}
 
-          %{delay_death: d} = aura ->
-            # The aura's caster casts the spell on the saved player (a Medic's Mending Probes
-            # casts its heal on the ally), and the combat log names the saved player.
-            state =
-              if d.spell4_id > 0,
-                do:
-                  cast_for(
-                    state,
-                    aura.caster_guid,
-                    %{spell4_id: d.spell4_id, target_id: guid, user_initiated: false},
-                    now
-                  ),
-                else: state
-
-            send_packet_to_players(state, %BezgelorProtocol.Packets.World.ServerCombatLog{
-              entry:
-                {:delay_death,
-                 %{cast_data: %{caster_id: guid, target_id: 0, spell4_id: aura.spell4_id, combat_result: 8}}}
-            })
-
-            {put_in(state.player_info[guid][:death_held_until], now + d.hold_ms), 1}
-        end
+        true ->
+          save_or_hold(state, guid, info, entity, now, attacker)
       end
     else
       _ -> {state, 0}
     end
   end
 
-  defp delay_death(state, _guid, health), do: {state, health}
+  defp delay_death(state, _guid, health, _attacker), do: {state, health}
+
+  defp save_or_hold(state, guid, info, entity, now, attacker) do
+    unit = spell_unit(state, entity, info)
+
+    info
+    |> Map.get(:auras, %{})
+    |> BezgelorWorld.Spell.Auras.delay_deaths()
+    |> Enum.find(&BezgelorWorld.Spell.Prerequisite.met?(&1.delay_death.prerequisite, unit))
+    |> case do
+      nil ->
+        {state, 0}
+
+      %{delay_death: d} = aura ->
+        # The aura's caster casts the spell on the saved player (a Medic's Mending Probes
+        # casts its heal on the ally), and the combat log names the saved player.
+        state =
+          if d.spell4_id > 0,
+            do:
+              cast_for(
+                state,
+                aura.caster_guid,
+                %{spell4_id: d.spell4_id, target_id: guid, user_initiated: false},
+                now
+              ),
+            else: state
+
+        send_packet_to_players(state, %BezgelorProtocol.Packets.World.ServerCombatLog{
+          entry:
+            {:delay_death,
+             %{cast_data: %{caster_id: guid, target_id: 0, spell4_id: aura.spell4_id, combat_result: 8}}}
+        })
+
+        cond do
+          d.mode == 2 and d.hold_ms <= 0 ->
+            {state, 0}
+
+          d.mode == 2 ->
+            Process.send_after(self(), {:delayed_death, guid}, d.hold_ms)
+            info = state.player_info[guid] |> Map.put(:death_held_until, now + d.hold_ms) |> Map.put(:death_due_by, attacker)
+            {put_in(state.player_info[guid], info), 1}
+
+          true ->
+            {put_in(state.player_info[guid][:death_held_until], now + d.hold_ms), 1}
+        end
+    end
+  end
 
   defp creature_hit_player(state, attacker, guid) do
     case state.zone_creatures.creatures do
