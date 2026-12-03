@@ -271,13 +271,19 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   defp run(@effect_proc, effect, effect_id, t, index, spell4, caster, acc) do
+    trigger = Map.get(effect, :dataBits00, 0)
+
     proc = %{
-      trigger: Map.get(effect, :dataBits00, 0),
+      trigger: trigger,
       spell4_id: Map.get(effect, :dataBits01, 0),
       chance: float(Map.get(effect, :dataBits02, 0), 1.0),
       target: Map.get(effect, :dataBits03, 0),
       cooldown_ms: Map.get(effect, :dataBits04, 0),
-      charges: Map.get(effect, :dataBits05, 0),
+      # A vital-changed proc (trigger 87, Spell.Procs) watches a state for as long as its aura
+      # lasts (Augmented Blade's turn-off, Kinetic Fury's buffs), so it isn't used up; designed.
+      charges: if(trigger == 87, do: 0, else: Map.get(effect, :dataBits05, 0)),
+      # The condition the holder must meet for it to fire (a Prerequisite id, Spell.Procs).
+      condition: Map.get(effect, :dataBits06, 0),
       ready_at: nil
     }
 

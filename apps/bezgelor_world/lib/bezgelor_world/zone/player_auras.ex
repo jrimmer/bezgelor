@@ -123,14 +123,22 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
 
   @doc """
   Fire the player's procs for `trigger` (`Spell.Procs`): `{info, outbound,
-  changes, casts}`.
+  changes, casts}`. `unit` (the player as `Spell.Unit` sees them) checks the procs' own
+  conditions.
   """
-  @spec fire_procs(map(), non_neg_integer(), atom(), non_neg_integer() | nil, integer()) ::
+  @spec fire_procs(
+          map(),
+          non_neg_integer(),
+          atom(),
+          non_neg_integer() | nil,
+          integer(),
+          map() | nil
+        ) ::
           {map(), outbound(), map(), [{non_neg_integer(), map()}]}
-  def fire_procs(info, guid, trigger, other, now) do
+  def fire_procs(info, guid, trigger, other, now, unit \\ nil) do
     before = auras(info)
 
-    case BezgelorWorld.Spell.Procs.fire(before, trigger, guid, other, now) do
+    case BezgelorWorld.Spell.Procs.fire(before, trigger, guid, other, now, unit: unit) do
       {_auras, [], []} ->
         {info, [], %{}, []}
 

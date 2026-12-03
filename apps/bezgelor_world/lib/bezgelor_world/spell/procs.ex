@@ -28,7 +28,7 @@ defmodule BezgelorWorld.Spell.Procs do
   the damaged ally, Stealth's cancel on the Stalker).
   """
 
-  alias BezgelorWorld.Spell.Auras
+  alias BezgelorWorld.Spell.{Auras, Prerequisite}
 
   @death 0
   @dealt_damage 12
@@ -37,6 +37,11 @@ defmodule BezgelorWorld.Spell.Procs do
   @avoided 51
   @dealt_crit 145
   @dealt_multi_hit 251
+  # 87: the holder's vital (class resource) changed. Augmented Blade's turn-off (79753: casts
+  # 57357 "Spell Remove" while Kinetic Energy is under 250, its condition 37374) and the Warrior's
+  # Kinetic Fury (buffs at 500 and 750 Kinetic Energy, removed below) watch it; 22 rows of the
+  # level 1-50 kits use it. Designed reading from those rows (no source names the trigger).
+  @vital_changed 87
   @entered_stealth 217
   @left_stealth 218
 
@@ -52,6 +57,7 @@ defmodule BezgelorWorld.Spell.Procs do
       avoided: @avoided,
       dealt_crit: @dealt_crit,
       dealt_multi_hit: @dealt_multi_hit,
+      vital_changed: @vital_changed,
       entered_stealth: @entered_stealth,
       left_stealth: @left_stealth
     }
@@ -69,9 +75,12 @@ defmodule BezgelorWorld.Spell.Procs do
     random = Keyword.get(opts, :random, &:rand.uniform/0)
     id = Map.fetch!(triggers(), trigger)
 
+    unit = Keyword.get(opts, :unit)
+
     auras
     |> Auras.procs(id)
     |> Enum.filter(&Auras.proc_ready?(&1, now))
+    |> Enum.filter(&condition_met?(&1, unit))
     |> Enum.reduce({auras, [], []}, fn aura, {auras, events, casts} ->
       %{proc: proc} = aura
 
@@ -90,6 +99,17 @@ defmodule BezgelorWorld.Spell.Procs do
     end)
   end
 
-  defp proc_target(%{proc: %{target: @target_other}}, _holder, other) when is_integer(other), do: other
+  # A proc's own condition (Proc dataBits06, a Prerequisite the holder must meet): Augmented
+  # Blade's turn-off fires only while Kinetic Energy is under 250 (37374). Checked when the
+  # caller passes the holder (`opts[:unit]`, the zone does for players); without it, as before.
+  defp condition_met?(%{proc: %{condition: id}}, unit)
+       when is_integer(id) and id > 0 and is_map(unit),
+       do: Prerequisite.met?(id, unit)
+
+  defp condition_met?(_aura, _unit), do: true
+
+  defp proc_target(%{proc: %{target: @target_other}}, _holder, other) when is_integer(other),
+    do: other
+
   defp proc_target(_aura, holder, _other), do: holder
 end

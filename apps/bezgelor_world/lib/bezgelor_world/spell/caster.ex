@@ -219,6 +219,8 @@ defmodule BezgelorWorld.Spell.Caster do
   @effect_heal 0x0A
   @effect_transference 0x05
   @effect_proxy 0x1A
+  # SpellForceRemove (Spell.AuraEffects): a toggle's turn-off removes its own base (`toggle_off?/2`).
+  @effect_spell_force_remove 0x50
   # Resurrect (NexusForever HandleEffectResurrect): the dead player it hits is
   # offered a resurrection by the caster; dataBits00 is the health fraction as
   # a float (0.25 for the class resurrection spells 30330, 42838-42840).
@@ -1983,7 +1985,11 @@ defmodule BezgelorWorld.Spell.Caster do
   # Also: ability charges (NexusForever CheckCast: SpellNoCharges) and the
   # innate costs (affordable when the cast starts; spent when it executes).
   defp check_cast(caster, spell4, request, unit, now) do
-    requirements = Map.get(spell4, :caster_innate_requirements, [])
+    # The press that turns a toggle off doesn't need what turning it on does (`toggle_off?/2`).
+    requirements =
+      if toggle_off?(spell4, unit),
+        do: [],
+        else: Map.get(spell4, :caster_innate_requirements, [])
 
     with :ok <- check_caster_state(spell4, request, unit),
          false <- active?(Map.get(caster.cooldowns, spell4.id), now),
@@ -2079,6 +2085,35 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp caster_condition(unit, :dead?), do: Map.get(unit, :alive?, true) == false
   defp caster_condition(unit, field), do: Map.get(unit, field) == true
+
+  # A press of a toggle that is on: the caster holds an aura of its Spell4Base, and the spell
+  # proxies a SpellForceRemove of that base (Augmented Blade 46935 -> 57357 "Spell Remove",
+  # removing base 30896). Its casterInnateRequirement (250 Kinetic Energy) is what turning it on
+  # needs; turning it off at 100 Kinetic Energy was refused, and the blade stayed on (player
+  # report, 2026-12-02). Designed.
+  defp toggle_off?(spell4, unit) do
+    base = Map.get(spell4, :base_spell_id)
+
+    is_integer(base) and
+      Enum.any?(Map.get(unit, :auras) || [], fn id ->
+        match?({:ok, %{base_spell_id: ^base}}, Store.get(:spells, id))
+      end) and removes_own_base?(spell4.id, base)
+  end
+
+  defp removes_own_base?(spell4_id, base) do
+    spell4_id
+    |> Store.get_spell4_effects()
+    |> Enum.any?(fn effect ->
+      Map.get(effect, :effectType) == @effect_proxy and
+        Enum.any?([Map.get(effect, :dataBits00), Map.get(effect, :dataBits01)], fn proxied ->
+          is_integer(proxied) and proxied > 0 and
+            Enum.any?(Store.get_spell4_effects(proxied), fn row ->
+              Map.get(row, :effectType) == @effect_spell_force_remove and
+                Map.get(row, :dataBits00) == 3 and Map.get(row, :dataBits01) == base
+            end)
+        end)
+    end)
+  end
 
   # A player-started cast of an ability with charges uses one.
   defp use_charge(caster, spell4, request) do
