@@ -319,7 +319,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   defp check_repeatable(%{state: @completed} = quest, info, now) do
     cond do
-      Info.repeat_period(info) == 0 -> {:error, :already_completed}
+      not Info.take_again?(info) -> {:error, :already_completed}
       quest.reset != nil and DateTime.compare(now, quest.reset) == :lt -> {:error, :not_reset}
       true -> :ok
     end

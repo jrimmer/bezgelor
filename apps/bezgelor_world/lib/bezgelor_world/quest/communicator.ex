@@ -158,7 +158,7 @@ defmodule BezgelorWorld.Quest.Communicator do
         cond do
           s in [1, 2] and state in 5..10 -> QuestLog.objective_complete?(log, quest_id, state - 5)
           s in [1, 2] and state in 14..19 -> not QuestLog.objective_complete?(log, quest_id, state - 14)
-          state == 11 -> s in [0, 4] or (s == 3 and (Info.retakeable?(info) or Info.repeat_period(info) != 0))
+          state == 11 -> s in [0, 4] or (s == 3 and Info.take_again?(info))
           state == 12 -> s in [1, 2]
           state == 13 -> s in [2, 3]
           true -> s == state
