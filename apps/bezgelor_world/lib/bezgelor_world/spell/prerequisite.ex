@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_on_taxi 85
   @type_world_type 240
   @type_challenge_checklist 176
   @type_challenge_tier 70
@@ -340,6 +341,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_on_taxi,
                    @type_world_type,
                    @type_challenge_checklist,
                    @type_challenge_tier,
@@ -563,6 +565,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :taxi,
         :mount,
         :party_size,
         :equipped_items,
@@ -1379,6 +1382,18 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       end
 
     equal_only(comparison, type == world_type)
+  end
+
+  # 85 ("Taxi conditions not met"): the unit rides a taxi (`:taxi`, `%{creature_id}`) of Creature2
+  # `objectId` (0: any) (Equal), or not (NotEqual).
+  defp condition_met?({@type_on_taxi, comparison, creature_id, _value}, unit) do
+    riding? =
+      case Map.get(unit, :taxi) do
+        %{creature_id: taxi} -> creature_id == 0 or taxi == creature_id
+        _ -> false
+      end
+
+    equal_only(comparison, riding?)
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`

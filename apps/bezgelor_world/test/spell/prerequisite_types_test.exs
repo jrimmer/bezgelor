@@ -789,4 +789,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     {:ok, skullcano} = Store.get_world(1263)
     assert Prerequisite.met?(30463, %{world_id: 1263}) == (skullcano.type != 3)
   end
+
+
+  # 85: rows 5350 (Equal: on any taxi) and 6234 (NotEqual: on taxi 19653).
+  test "85: the unit rides a taxi" do
+    assert Prerequisite.met?(5350, %{taxi: %{creature_id: 1}})
+    refute Prerequisite.met?(5350, %{})
+    refute Prerequisite.met?(6234, %{taxi: %{creature_id: 19_653}})
+    assert Prerequisite.met?(6234, %{taxi: %{creature_id: 1}})
+  end
 end
