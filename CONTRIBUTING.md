@@ -40,6 +40,18 @@ The README's *Quick Start* and *Running the Server* sections explain how to run 
   checked with them by someone who has the client.
 * Tests that start a server listen on port `0` and read the port back; do not hard-code a port.
 
+### Public CI
+
+The `PR gate` checks compilation, the public ExUnit suites against PostgreSQL 16, and generated
+release notes, levelling pages, and roadmap freshness. To run the same ExUnit suites with PostgreSQL running:
+
+```bash
+REQUIRE_DATABASE=1 ./scripts/test_all.sh --db --no-oracle --no-client-data
+```
+
+Formatting and the Hex dependency audit are advisory during rollout. Public CI does not verify the client oracle
+or the tests and generators that need extracted client data.
+
 ## Pull requests
 
 One change per pull request, committed with your own name and an email address (a GitHub no-reply address is
