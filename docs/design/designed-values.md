@@ -2975,6 +2975,17 @@ and why.
   capture saw any of the creatures. The only way to put them in Galeras is to choose a place, which is a guess.
   Open question: where (if anywhere) does Deathwood Ranch stand in Galeras, or is the chain cut from the levelling
   path? The audit keeps naming them (`tools/levelling/quest_gear_audit_known.json`, bez-krfn). Status: open.
+- **The unit a teleporter step needs is placed whatever the quest's level** (2026-12-02, `TELEPORTER_UNITS` in
+  the generator): a teleporter step that moves nobody fails the coverage test of `objective_teleports.json`, and
+  where the step's own unit has a spell that teleports but no spawn, the unit is placed outside the band: on one of
+  its objective's QuestDirection locations, named in the table (creature, quest, objective, WorldLocation2) because
+  the direction's first entry is the way to the unit, not the unit. The generator checks that the location is one of
+  the objective's direction entries and that the unit's activate spell has a Teleport effect, and leaves a captured
+  unit alone. One entry: 'Enter the Transport Ship' (42433) of "Solid Gold Gangster" (8173, level 35, Murkmire,
+  nothing captured), at WorldLocation2 34087, the entry of 15323's direction for the Main Corridor of Lady Lugwrench
+  (zone 2315), 7.2 m from where the inbound ship lands (Spell4 42795, WorldLocation2 34086); its own Spell4 42796
+  takes the player back to the loading bay. The rest of the quest stays unplaced (it is above the band). Status:
+  designed (which entry), derived (the location and the spell).
 - **A creature is missing when it has no spawn in the quest's world.** The
   capture puts some on another continent (Frazzle and Frizz, the Trapped Aurin
   of "A Fiery Escape", are only in world 22). An objective with a marker in
@@ -4084,6 +4095,9 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
     skips; it fails the coverage test, as every gap does. Status: open question.
     skips; the coverage test fails on it (since 2026-12-02 a gap is a failure, not an allowed entry). Status: open
     question.
+  * "The Sunken Temple" 6794 / 11518 ("Enter the Transporter in the Water Temple"): was unknown (the direction points
+    at the transporter, WorldLocation2 24445, and the next objectives stay in the same zone at the same height).
+    Covered since 2026-12-02 by an Eldan pad pair (Teleporters, rule `twin_quest_pads`, below).
   Skipped on purpose: the two arkship tutorials (worlds 1537, 1634; not offered at character creation) and "Pillar
   Hop" 9527 (Grimvault, its conLevel 1 a placeholder). Since 2026-12-02 the reading and the coverage test span
   every level, and `next_enter_zone` needs the next objective's marker in another world or more than 20 units from
@@ -4120,13 +4134,102 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   (hand-written entries). Status: designed.
 - **Objective teleports: the steps still without a mover** (2026-12-02). A gap (`to: null`) fails the coverage test
   now; it is not listed as known. Each gap's lack is written beside it (`@missing` in
-  `objective_teleports_coverage_test.exs`): mostly worlds the capture holds no unit in (Halon Ring 1068, Farside
-  1421, 1629, 2997, the arkship museums 3023, Murkmire), so there is neither a unit to key a move on nor a way back,
-  and a way in without a way back is not written. Psychic Rescue in Progress (9063, 9122) needs `ObjectiveTeleports`
-  to key an exit unit per quest (one Psionic Portal, two return spots). "Solid Gold Gangster" 8173 needs a spawn of
-  'Enter the Transport Ship' (Creature2 42433, its own Spell4 42796 teleports) in Lady Lugwrench's Main Corridor
-  (WorldLocation2 34087); its way out is then covered by the unit and its way in can land on 34086 (Spell4 42795).
-  The Megadroids 7768 is on its own branch (an Eldan pad pair into Primal Kinesis Lab 9's entry hall). Status: open.
+  `objective_teleports_coverage_test.exs`), and a way in without a way back is not written. Closed on 2026-12-02:
+  Psychic Rescue in Progress (9063, 9122), "Solid Gold Gangster" 8173 and "The Sunken Temple" 6794 (below). The 14
+  still open, and what would close each (units to capture in a client):
+  * no captured units in the step's world, so neither a unit to key a move on nor a way back: Deadman's Landing
+    (6273 / 9621, 6483 / 10025; Halon Ring 1068: the High Stakes teleporter at WorldLocation2 21262 and where it
+    lands); On Shaky Ground (6943 / 12646; world 1629: the Teleport Pad Console 33652, and whether the step moves the
+    player at all); Infiltrator's and Intruder's Demise (7438 / 13526, 7440 / 13533; world 2997: the Exo-Lab 22
+    Teleport Pads 36209 and 36210 and the landing inside); Glimmers of Life and Measuring Life (7856 / 14210, 7857 /
+    14381; Farside 1421: the landings are known, the forest ends 32457 and 32462, but the pads back up and the
+    step's targets are not captured); Expedition: The Starchaser (8793 / 15771, 8794 / 15773: the transport ships at
+    Sovereign's Landing and Touchdown Site Bravo, and the expedition Space Station Venture, WorldZone 2411); The
+    Arkship Heist (9501 / 18219, 9502 / 18220; world 3023: the Illium and Secret Ops Center teleporters 62122 and
+    62121, the arrival and the way back);
+  * a captured world but no unit and no landing: Occasionally, Power Uncorrupts (9068 / 16347: the Harmonious Portal
+    59643, where it lands on the Keeper's Sanctuary 76 m up, and the "way down" of the next step); Scorched Wings
+    (9229 / 18150: the Nursery Tower teleporter, its landing in Scorchwing's Landing 77 m up, and the way back);
+  * on another branch: The Megadroids (7768 / 14382), an Eldan pad pair into Primal Kinesis Lab 9's entry hall;
+    regenerating this table after it merges covers the step.
+  Status: open.
+- **Objective teleports: one exit unit, an entry per quest; Psychic Rescue in Progress** (2026-12-02). An exit unit
+  has one entry per quest now (`ObjectiveTeleports` keys them by unit and quest): the entry of a quest in the
+  player's log wins, else the unit's entry for anyone (`quest` null); the generator refuses two entries for one unit
+  and quest, and claims a step's own unit only when the unit's entry serves the step's quest. "Psychic Rescue in
+  Progress" (Grimvault, Dominion 9063, Exile 9122) needed it: one Psionic Portal (Creature2 52961, Spell4 1817,
+  Activate only) leads out of the Mind of the Globellum for both, each back to its own side. **The way in** is keyed
+  on each faction's Psionic Portal Dynamo (60192 for 9063, 60193 for 9122; Spell4 56247 'Open Portal', a yes/no,
+  Activate only): the portal the dynamo opens stands at the next step's marker (41667, 42126; 3.9 and 5.3 m from the
+  dynamos) and is not captured, so the dynamo is the only unit there. One activation credits "Activate the dynamo"
+  (16355, 16477) and moves the player, only while that quest is in the log, to WorldLocation2 41631: the first marker
+  the way out's direction points at inside the Mind (zone 2890), where a captured exit portal stands. The Mind lies
+  320 m under the Hollow Trail, so the terrain map cannot show it; 41631 is a zone-2890 marker, and the server takes
+  the player into the zone from it (`BezgelorProtocol.WorldZone.interior_at/3`), which credits the EnterZone step
+  (16364, 16478). Not chosen: the zone's exit marker (WorldZone 2890 worldLocation2IdExit 42117), which is tagged zone
+  2889 (only the client's own zone report would credit the step there) and stands 29 m from the Absolute Terror (D5).
+  **The way out**: the portal (all three spawns inside) lands a player on 9063 on its last step's marker 41667 and a
+  player on 9122 on 42126, beside the faction's dynamo, and arriving credits the step (16623, 16579; EnterArea 7021);
+  anyone else (a player who dropped the quest inside) lands on 41667, the place both quests' last steps point to from
+  Blighthaven (their QuestDirection entry for zone 2227), so nobody is kept inside. Provenance derived (the units,
+  spells, markers and directions are the client's and the capture's; no table names either trip). Where:
+  `objective_teleports.json` (five hand-written entries), `ObjectiveTeleports.exit_unit/3`, `Zone.QuestPortalsTest`.
+  Status: designed; not yet tried in a client.
+- **Objective teleports: Solid Gold Gangster's transport ship to Lady Lugwrench and back** (2026-12-02). Both
+  landings are the client's own spells. "Take the transport ship in the Lugwrench Loading Bay to Lady Lugwrench in
+  orbit" (8173 / 15134) is credited by walking into the loading bay (EnterArea 5058 at WorldLocation2 34159) and now
+  moves the player to WorldLocation2 34086 in the ship's Main Corridor, where Spell4 42795 'To the Alternator's Ship'
+  lands (the activate spell of 'Enter the Transport Ship' 42432, which has no capture and no marker to stand on).
+  The way back, "Enter the Transport Ship to leave Lady Lugwrench" (15323), is the unit's own: 'Enter the Transport
+  Ship' 42433 has a designed spawn at WorldLocation2 34087 (below, Designed spawns), 7.2 m from that landing, and
+  its Spell4 42796 teleports to WorldLocation2 34085 at the loading bay, 5.9 m from 15134's marker. Open: nothing
+  else of the quest is captured or placed aboard (The Alternator 42437, the Propaganda Control Station 42439) or at
+  the bay (its giver and receiver; Murkmire has no captures), so the quest cannot yet be finished; the teleporter
+  steps no longer stop it. Provenance derived. Where: `objective_teleports.json` (a hand-written entry),
+  `designed_spawns.json`, `Zone.QuestPortalsTest`. Status: designed; not yet tried in a client.
+- **Objective teleports: Explorer doors, one rule from the client's own pairs** (2026-12-02, generator rule
+  `explorer_door`). The client's PathExplorerDoorEntrance table (53 rows) pairs a door's surface entrance
+  (creature2IdSurface) with the unit inside it (creature2IdMicro), and names the inside zone (its PathExplorerDoor's
+  worldZoneIdInsideMicro) and a surface marker (worldLocation2IdSurfaceRevealed). Their activate spells are
+  Activate only, so nothing moved the player. The rule writes each pair both ways or not at all: the surface unit
+  lands on the inside zone's exit marker (WorldZone worldLocation2IdExit) when it stands within **15 m** of the inside
+  unit, else on the marker of the inside zone (or a zone inside it) nearest the inside unit within 15 m; the inside
+  unit lands on the row's surface marker, which must stand within **10 m** of the surface unit (rows 38 and 54 name
+  the wrong marker, 360-712 m away). Each unit needs one spawn, both in one world, no move of its own, no
+  hand-written entry (the hand entry stays) and an activate spell. **Scored** as the earlier strategy audit scored
+  door rules (right within 20 m of the hand entry): on the one hand-made pair the table holds, the Whitevale Geyser
+  (24927 / 24928, row 44), both directions exact; the way-in half (land beside the other unit of the pair) on all ten
+  hand-made door pairs, both directions: 20 of 20 right, 16 exact, the furthest 19.4 m (the Malignant Burrow's
+  exit). **Written**: rows 42 (Fortune's Fool, Whitevale: the hull door 24827 into the crashed ship, WorldLocation2
+  18454, and back by 24834 to 18870) and 43 (Snow Sprout Farm, Whitevale: 24923 down into Flurry's Pass, 18471, and
+  back by 24926 to 18683). **Not written**: 20 rows have no unit pair and 7 lack a spawn of one unit (Halon Ring,
+  Farside, the test map 625, Ellevar's Strange Hole); rows 23, 38, 40 and 54 fail the surface-marker check; row 77
+  (Harehollow's rock and door switch, 31 m apart) has no surface marker near its rock and row 88 (the Old Loftite
+  Mine's rock and door control, 21 m apart) no inside marker near its inside unit: both open a door in place. 17 rows (Hidden Grotto, Nibben's Wine Cellar, the Abandoned Cache,
+  Cragshank Passage, the Lost Caverns, Feralplain Monitoring Station, the Groundswell Tunnels, Protostar Deep Storage,
+  the Necrohive, Grimhold's Hope, Mad Ernest Vern's Basement, Prosperity Caverns) pass every check but have a unit
+  with no activate spell: a client presses such a unit with ClientActivateUnit, which runs no exit unit, and the
+  drill's reading of the client offers no click on one; whether the client offers these doors at all is a client
+  question, so they are not written. **Who can use them**: the server sends the doors to every player
+  (`Zone.VisibilityGates` applies quest gates only, and the units have none) and puts no gate on their use (no
+  activation prerequisite on the units; Spell4 1817 has no caster requirement), so anyone can go through. What a
+  non-Explorer sees is the client's: the Geyser's and row 43's surface units carry `prerequisiteIdAnimState` 18454
+  (the Explorer path, Prerequisite type 52 value 3, or achievement 2861), the animation state the client shows an
+  Explorer (the door open or revealed); the inside units carry 1050 (type 39, not read by the server). Whether a
+  non-Explorer is offered the click on a door in its other state is not known; a client test with one Explorer and
+  one other path settles it. Provenance derived (the table's pairs and markers; no table names the trip). Where:
+  `tools/objective_teleports/generate.py` (`explorer_doors`), `objective_teleports.json` (generated entries),
+  `Zone.QuestPortalsTest`. Status: designed; not yet tried in a client.
+- **The Water Temple's transporter (2026-12-02, rule `twin_quest_pads`).** `tools/teleporters/generate.py`: a
+  teleporter unit with exactly two spawns in one world, each standing on a marker the directions of one quest point at
+  (within 5 units sideways and 8 in height), is a pad pair between those two places, and the player lands on the other
+  pad's marker. Over every captured teleporter unit only one has the shape: the Eldan Teleporter 31897 of "The Sunken
+  Temple" (6794, Ellevar), at WorldLocation2 24445, where "Enter the Transporter in the Water Temple" (11518) points,
+  and at 24444, where "Return to the main room of the Water Temple" (18471) points: 114 units apart at one height,
+  with the quest's force shields (31958) between the rooms and the Augmented Bohemoth to kill 30 units from the far
+  pad. Both steps are EnterArea 3826, credited on the pad. The pads are captured as objects (Platform units the zone
+  does not spawn), so nothing is drawn there by the server; the pad is its trigger at the unit's place, as for the
+  Exo-Lab doors. Status: guess (no table names the destination); not yet tried in a client.
 - **Two more Eldan doors (2026-11-30, bez-8ta3).** `tools/teleporters/generate.py`: a door inside a lab also counts
   when another objective of the same quest names the teleporter ("Security Sync" 5992: the security level of
   Exo-Lab A37, pair `wl24937-wl24938`, from the wing's pad to Security Station's exit marker; status: derived, as

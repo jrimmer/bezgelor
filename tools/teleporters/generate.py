@@ -24,6 +24,8 @@ client tables and the retail captures do hold is both ends of each door:
     teleporter pad (a creature or an object spawn), into a zone whose exit marker stands on a captured pad
     too: the marker is the door and the exit marker the pad inside ("Deciphering the Unknown", 6878, the
     Ellevar Teleporter into the Bio-Mech AH47 Complex; reports 650 and 651).
+  * Rule `twin_quest_pads` (guess): one teleporter unit captured twice in a world, each spawn on a marker the
+    directions of one quest point at: a pad pair between those places (the Water Temple of "The Sunken Temple").
 
 Where a player lands (the `arrival` of a record's `to` end) is not the pad end itself: a captured
 pad unit stands at the foot of the pad, about 4.7 units under the pad's top where the map marker
@@ -408,6 +410,71 @@ def main():
                         'reverse': base + ':out', 'quests': [], 'provenance': 'guess', 'basis': basis})
         records.append({'id': base + ':out', 'name': d + ': up', 'rule': 'twin_spawns', 'from': end(b), 'to': end(a),
                         'reverse': base + ':in', 'quests': [], 'provenance': 'guess', 'basis': basis})
+
+    # ---- rule 3b: one pad unit captured twice, each end where its quest points -------------------
+    # A teleporter unit with exactly two spawns in one world, each on a marker the directions of one quest point at
+    # (within ON_PAD * 2.5 sideways and PAD_RISE in height), is a pad pair between those two places. "The Sunken
+    # Temple" (6794): the Eldan Teleporter 31897 of the Water Temple stands at 24445, where "Enter the Transporter"
+    # (11518) points, and at 24444, where "Return to the main room" (18471) points, 114 units apart at one height,
+    # with the quest's force shields (31958) between the rooms. Over all the captured teleporter units only this one
+    # has the shape. The player lands on the other pad's marker. A guess: no table names the destination.
+    direction_marks = collections.defaultdict(set)   # WorldLocation2 -> quests whose directions point at it
+    for did, qs in direction_quests.items():
+        for e in entries(did):
+            if e['worldZoneId'] and e['worldLocation2Id'] in wl:
+                direction_marks[e['worldLocation2Id']] |= qs
+    # (The Water Temple's pads are captured as objects, Platform units the zone does not spawn: the pad is the
+    # server's trigger at the unit's place, as the Exo-Lab pads are.)
+    pad_spawns = collections.defaultdict(list)
+    for z in spawns:
+        for s in z['creature_spawns'] + (z.get('object_spawns') or []):
+            if s['creature_id'] in pad_like and s.get('position'):
+                pad_spawns[s['creature_id']].append((z['world_id'], s))
+    ends = [(r['from']['world_id'], r['from']['position']) for r in records]
+    for cid in sorted(pad_spawns):
+        ss = pad_spawns[cid]
+        if len(ss) != 2 or ss[0][0] != ss[1][0] or ss[0][0] not in open_worlds:
+            continue
+        world = ss[0][0]
+        a, b = ss[0][1], ss[1][1]
+        if math.dist(a['position'], b['position']) < MIN_SEPARATION or any(
+                w == world and math.dist(p, s['position']) < SNAP_RANGE for w, p in ends for s in (a, b)):
+            continue
+
+        def marks(s):
+            p = s['position']
+            return [wl[m] for m in direction_marks if wl[m]['worldId'] == world
+                    and math.hypot(wl[m]['position0'] - p[0], wl[m]['position2'] - p[2]) <= ON_PAD * 2.5
+                    and abs(wl[m]['position1'] - p[1]) <= PAD_RISE]
+
+        ma, mb = marks(a), marks(b)
+        shared = set().union(*(direction_marks[m['ID']] for m in ma)) & set().union(*(direction_marks[m['ID']] for m in mb)) \
+            if ma and mb else set()
+        if not shared:
+            continue
+        ma = min((m for m in ma if direction_marks[m['ID']] & shared), key=lambda m: math.dist(pos3(m), a['position']))
+        mb = min((m for m in mb if direction_marks[m['ID']] & shared), key=lambda m: math.dist(pos3(m), b['position']))
+
+        def end(s, m):
+            r = s.get('rotation') or [0.0, 0.0, 0.0]
+            return {'world_id': world, 'zone_id': m['worldZoneId'], 'position': [round(v, 3) for v in s['position']],
+                    'rotation': [round(r[0], 4), 0.0, 0.0]}
+        ea, eb = end(a, ma), end(b, mb)
+        standing[end_key(ea)] = ('marker', pos3(ma))
+        standing[end_key(eb)] = ('marker', pos3(mb))
+        basis = ('Creature2 %d "%s" has two captured spawns in world %d (NexusForever world database), %.0f units apart, '
+                 'one at WorldLocation2 %d and one at %d, both markers the directions of quest %s point at: a pad pair '
+                 'between those places. The pairing is a guess; no table names the destination.'
+                 % (cid, c2[cid]['description'], world, math.dist(a['position'], b['position']), ma['ID'], mb['ID'],
+                    ', '.join(str(q) for q in sorted(shared))))
+        base = 'cr%d-wl%d-wl%d' % (cid, ma['ID'], mb['ID'])
+        name = zone_name(ma['worldZoneId']) or c2[cid]['description']
+        records.append({'id': base + ':in', 'name': name + ': across', 'rule': 'twin_quest_pads', 'from': ea, 'to': eb,
+                        'reverse': base + ':out', 'quests': sorted(shared), 'from_marker': ma['ID'], 'to_marker': mb['ID'],
+                        'provenance': 'guess', 'basis': basis})
+        records.append({'id': base + ':out', 'name': name + ': back', 'rule': 'twin_quest_pads', 'from': eb, 'to': ea,
+                        'reverse': base + ':in', 'quests': sorted(shared), 'from_marker': mb['ID'], 'to_marker': ma['ID'],
+                        'provenance': 'guess', 'basis': basis})
 
     # ---- rule 4: a shaft named by its objective ----------------------------------------------
     # An objective naming a teleporter whose map marker stands straight above or below a marker of its own

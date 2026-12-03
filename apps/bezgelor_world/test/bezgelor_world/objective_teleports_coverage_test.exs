@@ -205,11 +205,20 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
     end)
   end
 
+  # The step's own unit moves the player: by its activate spell, or as an exit unit of
+  # objective_teleports.json for a player on the step's quest (the Psionic Portal Dynamo of 9063).
   defp refute_claim(%{"by" => "own_unit", "creatures" => [c]}, step) do
+    log = %{quests: %{step.quest => %{state: 1}}}
+
     cond do
-      step.row.type != 12 or step.row.data != c -> "the step does not activate Creature2 #{c}"
-      not moves?(c) -> "Creature2 #{c} does not move the player"
-      true -> nil
+      step.row.type != 12 or step.row.data != c ->
+        "the step does not activate Creature2 #{c}"
+
+      not moves?(c) and ObjectiveTeleports.exit_unit(c, log) == nil ->
+        "Creature2 #{c} does not move the player"
+
+      true ->
+        nil
     end
   end
 

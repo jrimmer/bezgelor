@@ -2044,6 +2044,98 @@
     "zone_id": 947
    },
    "to_marker": 33448
+  },
+  {
+   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. The pairing is a guess; no table names the destination. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -2387.875,
+     -861.603,
+     -2884.623
+    ],
+    "rotation": [
+     -0.2596,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 402
+   },
+   "from_marker": 24444,
+   "id": "cr31897-wl24444-wl24445:in",
+   "name": "Boon of Hydris: across",
+   "provenance": "guess",
+   "quests": [
+    6794
+   ],
+   "reverse": "cr31897-wl24444-wl24445:out",
+   "rule": "twin_quest_pads",
+   "to": {
+    "arrival": [
+     -2495.205,
+     -858.497,
+     -2923.265
+    ],
+    "position": [
+     -2495.157,
+     -860.289,
+     -2923.336
+    ],
+    "rotation": [
+     0.217,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 402
+   },
+   "to_marker": 24445
+  },
+  {
+   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. The pairing is a guess; no table names the destination. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -2495.157,
+     -860.289,
+     -2923.336
+    ],
+    "rotation": [
+     0.217,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 402
+   },
+   "from_marker": 24445,
+   "id": "cr31897-wl24444-wl24445:out",
+   "name": "Boon of Hydris: back",
+   "provenance": "guess",
+   "quests": [
+    6794
+   ],
+   "reverse": "cr31897-wl24444-wl24445:in",
+   "rule": "twin_quest_pads",
+   "to": {
+    "arrival": [
+     -2388.124,
+     -858.404,
+     -2884.608
+    ],
+    "position": [
+     -2387.875,
+     -861.603,
+     -2884.623
+    ],
+    "rotation": [
+     -0.2596,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 402
+   },
+   "to_marker": 24444
   }
  ]
 }

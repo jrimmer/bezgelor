@@ -1249,6 +1249,42 @@ def main():
 
     place_ground_receivers()
 
+    # The unit a quest's teleporter step uses, missing from the capture, whatever the quest's level or zone (the
+    # coverage test of objective_teleports.json fails while a teleporter step moves nobody): its own activate spell
+    # moves the player, and it stands on one of its objective's QuestDirection locations, named here because the
+    # direction's first entry is the way to the unit, not the unit (designed; creature -> (quest, objective,
+    # WorldLocation2)). "Solid Gold Gangster" (8173, level 35, Murkmire: nothing captured): 'Enter the Transport
+    # Ship' (42433, Spell4 42796 to WorldLocation2 34085 at the Lugwrench Loading Bay) is the way off Lady Lugwrench,
+    # and the step's entry for the Main Corridor (zone 2315) points at 34087, 7.2 m from where the transport ship's
+    # inbound teleport (Spell4 42795) lands, WorldLocation2 34086.
+    TELEPORTER_UNITS = {42433: (8173, 15323, 34087)}
+    TELEPORT_EFFECT = 0x41     # Spell4Effects Teleport: dataBits00 is the WorldLocation2
+    spell_effects = collections.defaultdict(list)
+    for x in load('Spell4Effects.json'):
+        spell_effects[x.get('spellId')].append(x)
+
+    def activate_spells(cid):
+        return [s for s in (creatures[cid].get('spell4IdActivate0%d' % i, 0) for i in range(4)) if s] if cid in creatures else []
+
+    def place_teleporter_units():
+        for cid, (qid, oid, loc_id) in sorted(TELEPORTER_UNITS.items()):
+            o, w = objectives.get(oid), wl.get(loc_id)
+            d = directions.get((o or {}).get('questDirectionId', 0)) or {}
+            entry = next((e for e in (direction_entries.get(d.get('questDirectionEntryId%02d' % i, 0)) for i in range(16))
+                          if e and e['worldLocation2Id'] == loc_id), None)
+            moves = [(s, x['dataBits00']) for s in activate_spells(cid) for x in spell_effects.get(s, [])
+                     if x.get('effectType') == TELEPORT_EFFECT]
+            if not (o and w and entry and cid in creatures and moves) or cid in any_spawned:
+                continue
+            spot = point_marker((w['position0'], w['position1'], w['position2']), 0.0, w['worldZoneId'])
+            spot['worldId'] = w['worldId']
+            place_on(w['worldId'], cid, [spot], 0, 1, qid, 'activate',
+                     'objective %d (teleporter step) has no marker: QuestDirection %d entry %d for zone %d, '
+                     'WorldLocation2 %d; the unit\'s own Spell4 %d teleports to WorldLocation2 %d'
+                     % (oid, d['ID'], entry['ID'], entry['worldZoneId'], loc_id, moves[0][0], moves[0][1]), 0)
+
+    place_teleporter_units()
+
     # Soldier holdouts whose beacon (the unit the player presses F on to start the
     # event) the captures lack: the beacon stands at the mission's location
     # (PathMission target data: WorldLocation2 of the holdout), quest_id 0.

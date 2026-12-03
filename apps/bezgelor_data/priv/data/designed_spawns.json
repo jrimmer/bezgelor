@@ -12489,6 +12489,31 @@
   },
   {
    "world_id": 51,
+   "creature_id": 42433,
+   "entity_type": 10,
+   "position": [
+    2353.236,
+    -1069.736,
+    3301.327
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2315,
+   "display_info": 28170,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8173,
+   "role": "activate",
+   "basis": "objective 15323 (teleporter step) has no marker: QuestDirection 491 entry 934 for zone 2315, WorldLocation2 34087; the unit's own Spell4 42796 teleports to WorldLocation2 34085",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 45255,
    "entity_type": 0,
    "position": [
