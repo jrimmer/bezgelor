@@ -142,6 +142,38 @@ defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
     end
   end
 
+  describe "A Narrow Escape (6641), objective 11557" do
+    test "the data is as described: the only required step names no unit of its world" do
+      {o, 0} = objective(6641, 11_557)
+      assert {o.type, o.data, o.target_group, Map.get(o, :locations, [])} == {5, 3834, 0, []}
+      # 3834 as a TargetGroup is the wildlife of an Exile quest (6957), nothing in Ellevar.
+      assert 32_661 in BezgelorData.Paths.target_group_creatures(3834)
+      {hijack, 1} = objective(6641, 11_538)
+      assert {hijack.type, hijack.data} == {12, 31_663}
+    end
+
+    test "using the Ikthian Transport Controls (31663) counts the escape; fighting or talking does not" do
+      {o, _} = objective(6641, 11_557)
+      assert matches?(o, :activate, 31_663)
+      refute matches?(o, :kill, 31_663)
+      refute matches?(o, :interact, 31_663)
+      assert ObjectiveRules.designed_use_units(11_557) == [31_663]
+    end
+
+    test "one use of the controls completes the escape and the hijack, and the quest is achieved" do
+      info = info(6641, [0, 0, 0])
+      {info, _out} = PlayerQuests.activated(info, 31_663)
+      # (The hidden optional "Gas Trigger - Invis", 13217, goes with them.)
+      assert [1, 1, _gas_trigger] = progress(info, 6641)
+      assert QuestLog.quest_state(info.quests, 6641) == QuestLog.state(:achieved)
+    end
+
+    test "the levelling bot plans the escape at the controls" do
+      {o, _} = objective(6641, 11_557)
+      assert {:activate, [31_663]} = BezgelorWorld.DayOne.Knowledge.plan(o)
+    end
+  end
+
   describe "Out For Lunch (6887), objective 12584" do
     test "the data is as described" do
       {o, 0} = objective(6887, 12_584)

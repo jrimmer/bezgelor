@@ -2755,6 +2755,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   vendor page of Vern Virius lists "Oxian Oil, Quest Item, 1c" and the quest under "Objective of
   quests"; the tables do not link the two. Where: `quest/objective_rules.ex` `purchase_matches?/3`,
   `vendor.ex` `item_at/1`. Status: designed.
+- **A Narrow Escape is escaped at the Ikthian Transport Controls** (2026-12-03, levelling bot; quest 6641). The
+  quest's only required step, "Escape the Diluvian Depths" (11557), has no marker and no direction, and its `data`
+  3834 names no unit of Ellevar (read as a TargetGroup it is the wildlife of an Exile quest, spawned only in
+  Alizar): it is the cave's way-out volume. Using the Ikthian Transport Controls 31663, the quest's escape disc
+  controller and its optional hijack step, counts. Basis: the quest's text sends the player to a transport disc
+  to escape. Without it the quest could not be completed and To the City of Illium (9877) never opened. Where:
+  `quest/objective_rules.ex` (`@designed_credit_units`). Status: designed.
 - **A unit the client ties to a quest step stands in for that step's own units** (2026-12-01, reports 185, 189,
   194, 201, 251, 253). A unit with an activate spell whose Creature2 `questAnimStateId`/`questAnimObjectiveIndex`
   names an ActivateEntity or VirtualCollect objective counts for it when none of the objective's own units has an

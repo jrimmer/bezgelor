@@ -461,6 +461,17 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     16_587 => [{[:interact, :activate], 34_955}]
   }
 
+  # "Escape the Diluvian Depths" (A Narrow Escape 6641, objective 11557, the quest's only required step): an
+  # ActivateEntity with no TargetGroup, no marker and no QuestDirection whose `data` 3834 is no creature and,
+  # as a TargetGroup, the wildlife of an Exile quest (6957), spawned only in Alizar (world 51): a trigger
+  # volume of the cave's way out, a server table the client does not have (as "Leave the Recombination
+  # Chamber", `volume_data?/1`), with nowhere to place it. The quest's text sends the player to a transport
+  # disc to escape; the Ikthian Transport Controls 31663 (its Creature2 row names it this quest's escape disc
+  # controller: activate spell 36682, `questAnimStateId` 6641, the optional "Hijack" step 11538) is that way
+  # out. Using it counts. Without this the quest could not be completed, and To the City of Illium (9877)
+  # and A Repugnant Position (7597) never opened (levelling bot, 2026-12-03).
+  @designed_credit_units Map.put(@designed_credit_units, 11_557, [{[:activate], 31_663}])
+
   defp designed_credit?(objective_id, {kind, creature_id}) do
     Enum.any?(Map.get(@designed_credit_units, objective_id, []), fn {kinds, id} ->
       id == creature_id and kind in kinds
@@ -468,6 +479,14 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   defp designed_credit?(_objective_id, _event), do: false
+
+  @doc "The creatures a designed credit unit (see `@designed_credit_units`) lets the player use for `objective_id`."
+  @spec designed_use_units(non_neg_integer()) :: [non_neg_integer()]
+  def designed_use_units(objective_id) do
+    for {kinds, id} <- Map.get(@designed_credit_units, objective_id, []),
+        :activate in kinds,
+        do: id
+  end
 
   @doc "The creatures a designed credit unit (see `@designed_credit_units`) lets the player kill for credit."
   @spec designed_kill_units() :: MapSet.t()

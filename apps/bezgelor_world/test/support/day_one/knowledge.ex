@@ -534,6 +534,14 @@ defmodule BezgelorWorld.DayOne.Knowledge do
       (vehicle = BezgelorWorld.Escorts.ride_vehicle(Map.get(o, :id))) != nil ->
         {:ride, vehicle}
 
+      # An ActivateEntity with no TargetGroup and no marker that the server credits on a designed unit
+      # (ObjectiveRules.designed_use_units/1): "Escape the Diluvian Depths" (11557, A Narrow Escape 6641),
+      # whose `data` read as a TargetGroup is Exile wildlife of another continent, is done by using the
+      # Ikthian Transport Controls.
+      type == 5 and tg == 0 and Map.get(o, :locations, []) == [] and
+          BezgelorWorld.Quest.ObjectiveRules.designed_use_units(Map.get(o, :id)) != [] ->
+        activate(BezgelorWorld.Quest.ObjectiveRules.designed_use_units(o.id), o)
+
       # Boarding a quest vehicle counts the objective its route belongs to (ObjectiveRules): "Hop on
       # Aexa's Tour Hot Rod" (18912), whose TargetGroup holds only the tour's sights.
       (vehicle = boarding_vehicle(o)) != nil ->
