@@ -5537,6 +5537,10 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.merge(BezgelorWorld.Zone.PublicEvents.unit_view(state, entity.guid))
   end
 
+  defp episode_id(%{id: id}), do: id
+  defp episode_id(id) when is_integer(id), do: id
+  defp episode_id(_), do: nil
+
   defp player_unit(entity, info) do
     own = info |> Map.get(:auras, %{}) |> Map.values()
     held = MapSet.new(own, & &1.spell4_id)
@@ -5557,7 +5561,10 @@ defmodule BezgelorWorld.Zone.Instance do
     extra =
       %{
         quests: Map.get(info, :quests) || QuestLog.new(),
-        world_zone_id: info[:world_zone_id] || Map.get(info.character, :world_zone_id)
+        world_zone_id: info[:world_zone_id] || Map.get(info.character, :world_zone_id),
+        # Path missions (PathMission prerequisite, 54): the player's missions and current episode.
+        path_missions: get_in(info, [Access.key(:path, %{}), Access.key(:missions, %{})]) || %{},
+        path_episode: episode_id(get_in(info, [Access.key(:path, %{}), Access.key(:episode)]))
       }
 
     entity

@@ -359,4 +359,16 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(37867, %{type: :player, pet_flairs: [105]})
     refute Prerequisite.met?(37867, %{type: :creature})
   end
+
+
+  # 54: row 2382 (Equal: PathMission 43, an Explorer Area mission of episode 12).
+  test "54: the path mission is active (unlocked, not completed) in the current episode" do
+    open = %{mission_id: 43, completed: false, objective_flags: 0, state_flags: 0}
+    explorer = %{path: 3, path_episode: 12}
+
+    assert Prerequisite.met?(2382, Map.put(explorer, :path_missions, %{43 => open}))
+    refute Prerequisite.met?(2382, Map.put(explorer, :path_missions, %{43 => %{open | completed: true}}))
+    refute Prerequisite.met?(2382, %{explorer | path_episode: 13} |> Map.put(:path_missions, %{43 => open}))
+    refute Prerequisite.met?(2382, Map.put(explorer, :path_missions, %{}))
+  end
 end
