@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_other_in_group 106
   @type_public_event_running 199
   @type_pvp_flagged 217
   @type_plane 232
@@ -349,6 +350,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_other_in_group,
                    @type_public_event_running,
                    @type_pvp_flagged,
                    @type_plane,
@@ -445,7 +447,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   def met?(id, unit, %{guid: guid} = other) do
     unit
     |> Map.put(:prerequisite_other, guid)
-    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level]))
+    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id]))
     |> then(&met?(id, &1))
   end
   def met?(id, unit, _other), do: met?(id, unit)
@@ -1460,6 +1462,21 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # Active, 1); `value` is not read.
   defp condition_met?({@type_public_event_running, comparison, event_id, _value}, unit),
     do: equal_only(comparison, Enum.member?(Map.get(unit, :public_events) || [], event_id))
+
+  # 106 other unit in the group: the other unit of the check (a spell's target) is a member of
+  # the unit's group; with no other unit, Equal fails and NotEqual holds. `value` is not read.
+  defp condition_met?({@type_other_in_group, comparison, _object_id, _value}, unit) do
+    member? =
+      case {Map.get(unit, :character_id), Map.get(unit, :prerequisite_other_unit)} do
+        {id, %{character_id: other}} when is_integer(id) and is_integer(other) ->
+          other in BezgelorWorld.Group.Manager.members(id)
+
+        _ ->
+          false
+      end
+
+    equal_only(comparison, member?)
+  end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

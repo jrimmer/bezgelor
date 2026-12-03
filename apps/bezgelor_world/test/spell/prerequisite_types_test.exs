@@ -872,4 +872,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(20129, %{public_events: MapSet.new([1])})
     refute Prerequisite.met?(20129, %{})
   end
+
+
+
+  # 106: row 5648 (Equal: the other unit is in the group).
+  test "106: the other unit in the unit's group" do
+    refute Prerequisite.met?(5648, %{character_id: 1})
+    refute Prerequisite.met?(5648, %{character_id: 1}, %{character_id: 2})
+  end
 end
