@@ -235,6 +235,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_positional 108
   @type_eldan_augmentation 227
   @type_death_state 12
+  @type_unit_faction 4
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -288,6 +289,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_spell_effect,
                    @type_eldan_augmentation,
                    @type_death_state,
+                   @type_unit_faction,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -790,6 +792,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   # SpellEffect102: the Spell4Effects row `objectId` is active on the unit, that is its Spell4 is an
   # aura of the unit.
+  # 4 Faction ("Faction requirement not met"): the unit's faction Equal / NotEqual `value`; no faction
+  # reads as 0.
+  defp condition_met?({@type_unit_faction, comparison, _object_id, value}, unit),
+    do: equal_only(comparison, (Map.get(unit, :faction) || 0) == value)
+
   # 12 death state: 1 when the unit is dead (a dead or a
   # ghost state), compared Equal / NotEqual with `value`.
   defp condition_met?({@type_death_state, comparison, _object_id, value}, unit),

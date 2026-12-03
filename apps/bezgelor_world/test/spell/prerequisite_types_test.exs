@@ -300,4 +300,11 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
       assert Prerequisite.met?(10742, %{})
     end
   end
+
+  # 4 Faction: rows 1716 (faction 219) and 1538 (faction 576), both Equal.
+  test "4 Faction: the unit's faction is the value" do
+    assert Prerequisite.met?(1716, %{faction: 219})
+    refute Prerequisite.met?(1716, %{faction: 166})
+    refute Prerequisite.met?(1538, %{})
+  end
 end
