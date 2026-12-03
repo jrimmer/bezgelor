@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_hazard 111
   @type_settler_infrastructure 148
   @type_zone_explored 41
   @type_world_event 18
@@ -345,6 +346,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_hazard,
                    @type_settler_infrastructure,
                    @type_zone_explored,
                    @type_world_event,
@@ -573,6 +575,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :hazards,
         :settler_infrastructures,
         :zone_map,
         :world_events,
@@ -1428,6 +1431,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     state = Map.get(Map.get(unit, :settler_infrastructures) || %{}, infrastructure_id, 0)
     equal_only(comparison, state == value)
   end
+
+  # 111 hazard: hazard `objectId` is in the unit's hazard list with its third flag set; `value`
+  # is not read.
+  defp condition_met?({@type_hazard, comparison, hazard_id, _value}, unit),
+    do: equal_only(comparison, Map.get(Map.get(unit, :hazards) || %{}, hazard_id) == true)
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

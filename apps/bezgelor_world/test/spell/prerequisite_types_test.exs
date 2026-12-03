@@ -835,4 +835,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(14731, %{settler_infrastructures: %{38 => 2}})
     refute Prerequisite.met?(14730, %{settler_infrastructures: %{38 => 1}})
   end
+
+
+
+  # 111: row 6390 (Equal: hazard 18 held).
+  test "111: a hazard in the unit's list" do
+    assert Prerequisite.met?(6390, %{hazards: %{18 => true}})
+    refute Prerequisite.met?(6390, %{hazards: %{18 => false}})
+    refute Prerequisite.met?(6390, %{})
+  end
 end
