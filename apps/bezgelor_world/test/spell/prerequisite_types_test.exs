@@ -676,4 +676,11 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(22677, %{health: 5000})
     refute Prerequisite.met?(22677, %{health: 4999})
   end
+
+
+  # 114: row 10936 (>: Vital 8 over Vital 7) - two vitals of the unit compared.
+  test "114: one of the unit's vitals against another" do
+    assert Prerequisite.met?(10936, %{vitals: %{8 => 5.0, 7 => 3.0}})
+    refute Prerequisite.met?(10936, %{vitals: %{8 => 3.0, 7 => 3.0}})
+  end
 end

@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_vital_vs_vital 114
   @type_health_amount 80
   @type_moving 87
   @type_quest_checklist 94
@@ -328,6 +329,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_vital_vs_vital,
                    @type_health_amount,
                    @type_moving,
                    @type_quest_checklist,
@@ -1200,6 +1202,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # `value`, any comparison.
   defp condition_met?({@type_health_amount, comparison, _object_id, value}, unit),
     do: compare_value(comparison, Map.get(unit, :health) || 0, value)
+
+  # 114 ("Vital requirement not met"): the unit's Vital `objectId` against its Vital `value`, any
+  # comparison (two of its own vitals compared).
+  defp condition_met?({@type_vital_vs_vital, comparison, vital, other_vital}, unit),
+    do: compare_value(comparison, Vital.value(unit, vital), Vital.value(unit, other_vital))
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
