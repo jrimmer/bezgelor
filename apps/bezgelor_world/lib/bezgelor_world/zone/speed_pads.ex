@@ -224,7 +224,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
           (map(), non_neg_integer() -> map()),
           (map(), non_neg_integer() -> map())
         ) :: map()
-  def moved(state, guid, from, to, cast, despawn \ fn state, _pad_guid -> state end) do
+  def moved(state, guid, from, to, cast, despawn \\ fn state, _pad_guid -> state end) do
     case state.player_info[guid] do
       # Carried here by a teleport (`arrived/2`): the straight line from where it was is not a path it took.
       %{speed_pad_arrived: true} = info ->
