@@ -48,8 +48,9 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:unlock_mount, player_guid, spell4_id}` - an UnlockMount effect: the
       mount spell joins the player's spells
     * `{:spec_grant, player_guid, grant}` - an UnlockActionBar (0x14),
-      GiveAbilityPointsToPlayer (0x4E) or UnlockInlaidAugment (0x7F) effect:
-      `grant` is `{:unlock_spec, n}`, `{:tier_points, n}` or `{:unlock_amp, id}`.
+      GiveAbilityPointsToPlayer (0x4E), UnlockInlaidAugment (0x7F) or
+      GiveAugmentPowerToPlayer (0x80) effect: `grant` is `{:unlock_spec, n}`,
+      `{:tier_points, n}`, `{:unlock_amp, id}` or `{:amp_power, n}`.
     * `{:appearance_effect, player_guid, kind, id}` - LearnDyeColor, UnlockPetFlair,
       UnlockVanityPet or SummonVanityPet (`:learn_dye | :unlock_pet_flair |
       :unlock_vanity_pet | :summon_vanity_pet`): `BezgelorWorld.Zone.AppearanceHooks`
@@ -242,10 +243,12 @@ defmodule BezgelorWorld.Spell.Caster do
   @effect_title_grant 0x42
   # Limited Action Set progress: UnlockActionBar (dataBits00 the action set; the
   # "Class - Action Set N Unlock" spells), GiveAbilityPointsToPlayer (dataBits00
-  # tier points), UnlockInlaidAugment (dataBits00 the AMP).
+  # tier points), UnlockInlaidAugment (dataBits00 the AMP), GiveAugmentPowerToPlayer
+  # (dataBits00 AMP power; the AMP Power Upgrade items' Spell4 67476).
   @effect_unlock_action_bar 0x14
   @effect_give_ability_points 0x4E
   @effect_unlock_inlaid_augment 0x7F
+  @effect_give_augment_power 0x80
   # Appearance effects (BezgelorWorld.Zone.AppearanceHooks): dyes, pet flair, vanity pets.
   @effect_learn_dye_color 0x6E
   @effect_unlock_pet_flair 0x7B
@@ -3095,7 +3098,8 @@ defmodule BezgelorWorld.Spell.Caster do
       type in [
         @effect_unlock_action_bar,
         @effect_give_ability_points,
-        @effect_unlock_inlaid_augment
+        @effect_unlock_inlaid_augment,
+        @effect_give_augment_power
       ] and
           Prerequisite.met?(Map.get(effect, :prerequisiteIdCasterApply, 0), caster_unit) ->
         value = Map.get(effect, :dataBits00, 0)
@@ -3105,6 +3109,7 @@ defmodule BezgelorWorld.Spell.Caster do
             @effect_unlock_action_bar -> {:unlock_spec, value}
             @effect_give_ability_points -> {:tier_points, value}
             @effect_unlock_inlaid_augment -> {:unlock_amp, value}
+            @effect_give_augment_power -> {:amp_power, value}
           end
 
         grants =

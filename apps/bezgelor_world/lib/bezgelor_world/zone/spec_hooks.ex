@@ -408,8 +408,9 @@ defmodule BezgelorWorld.Zone.SpecHooks do
 
   @doc """
   A spell effect gave the player something: `{:unlock_spec, index}` (an
-  UnlockActionBar effect), `{:unlock_amp, id}` (UnlockInlaidAugment) or
-  `{:tier_points, n}` (GiveAbilityPointsToPlayer).
+  UnlockActionBar effect), `{:unlock_amp, id}` (UnlockInlaidAugment),
+  `{:tier_points, n}` (GiveAbilityPointsToPlayer) or `{:amp_power, n}`
+  (GiveAugmentPowerToPlayer).
   """
   @spec grant(map(), non_neg_integer(), term()) :: map()
   def grant(state, guid, grant) do
@@ -456,6 +457,16 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     send_all(info, [AbilityPackets.ability_points_packet(new, level)])
     Logger.info("[Ability] #{name(info)} gained #{points} ability tier point(s)", character_id: info.character.id)
     telemetry(:tier_points, %{points: points}, state)
+    state
+  end
+
+  # The client adds the bonus to its total AMP power itself (ServerAmpPowerUpdate).
+  defp do_grant(state, guid, info, spec, _level, {:amp_power, power}) when power > 0 do
+    new = Loadout.grant_amp_power(spec, power)
+    state = put_spec(state, guid, info, new)
+    send_all(info, [%ServerAmpPowerUpdate{bonus_power: new.bonus_power}])
+    Logger.info("[Ability] #{name(info)} gained #{power} AMP power", character_id: info.character.id)
+    telemetry(:amp_power, %{power: power}, state)
     state
   end
 

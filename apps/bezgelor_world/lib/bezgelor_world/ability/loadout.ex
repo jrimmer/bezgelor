@@ -457,6 +457,11 @@ defmodule BezgelorWorld.Ability.Loadout do
   def grant_tier_points(state, points) when points > 0,
     do: %{state | bonus_tier_points: state.bonus_tier_points + points}
 
+  @doc "Add AMP power on top of the level's (a GiveAugmentPowerToPlayer effect)."
+  @spec grant_amp_power(ActionSets.state(), pos_integer()) :: ActionSets.state()
+  def grant_amp_power(state, power) when power > 0,
+    do: %{state | bonus_power: state.bonus_power + power}
+
   @doc """
   Reset a character's ability progression the way the portal does: `:amps`
   empties every set's AMPs, `:tiers` every set's tiers, `:sets` empties the
