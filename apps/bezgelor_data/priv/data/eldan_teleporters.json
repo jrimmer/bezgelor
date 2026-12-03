@@ -1713,6 +1713,98 @@
    "to_marker": 20384
   },
   {
+   "basis": "QuestObjective 12604 \"Enter the Recombination Complex\" (EnterZone 406) has its map marker WorldLocation2 25080 (zone 405 Calidor's Excavation) on the captured teleporter pad Creature2 32630 \"Ellevar Teleporter - Ellevar - T2E3 - Active Prop - JBN\"; WorldZone 406 exits at WorldLocation2 25081 (zone 1696 Bio-Mech Complex AH47 Level One), 176 units away, on the captured pad Creature2 32630: the step is taken through that door, and the exit marker is the pad inside. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -2911.335,
+     -748.029,
+     -2483.319
+    ],
+    "rotation": [
+     1.2548,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 405
+   },
+   "from_marker": 25080,
+   "id": "wl25080-wl25081:in",
+   "name": "Bio-Mech Complex AH47 Level One: in",
+   "provenance": "derived",
+   "quests": [
+    6878
+   ],
+   "reverse": "wl25080-wl25081:out",
+   "rule": "enter_zone_pads",
+   "to": {
+    "arrival": [
+     -2937.68,
+     -854.635,
+     -2620.262
+    ],
+    "position": [
+     -2937.68,
+     -854.635,
+     -2620.262
+    ],
+    "rotation": [
+     3.1393,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1696
+   },
+   "to_marker": 25081
+  },
+  {
+   "basis": "QuestObjective 12604 \"Enter the Recombination Complex\" (EnterZone 406) has its map marker WorldLocation2 25080 (zone 405 Calidor's Excavation) on the captured teleporter pad Creature2 32630 \"Ellevar Teleporter - Ellevar - T2E3 - Active Prop - JBN\"; WorldZone 406 exits at WorldLocation2 25081 (zone 1696 Bio-Mech Complex AH47 Level One), 176 units away, on the captured pad Creature2 32630: the step is taken through that door, and the exit marker is the pad inside. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -2937.68,
+     -854.635,
+     -2620.262
+    ],
+    "rotation": [
+     3.1393,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1696
+   },
+   "from_marker": 25081,
+   "id": "wl25080-wl25081:out",
+   "name": "Bio-Mech Complex AH47 Level One: out",
+   "provenance": "derived",
+   "quests": [
+    6878
+   ],
+   "reverse": "wl25080-wl25081:in",
+   "rule": "enter_zone_pads",
+   "to": {
+    "arrival": [
+     -2911.335,
+     -748.029,
+     -2483.319
+    ],
+    "position": [
+     -2911.335,
+     -748.029,
+     -2483.319
+    ],
+    "rotation": [
+     1.2548,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 405
+   },
+   "to_marker": 25080
+  },
+  {
    "basis": "The Star-Comm Station surface pad (captured pad unit Creature2 47103, under WorldLocation2 19317/19318, zone 1306) is the way into The Elder Vault (zone 1309) in the client's own directions: QuestDirection 151 (the completion of 5868) lists The Elder Vault (19370) and then Star-Comm Station at 19318, and QuestDirection 2-6, 120, 249, 282, 557, 601, 752, 2115, 2118 and 2141 (places in or through the vault) and 12 and 2247 (Greyshore, beyond it) end with 19317/19318 as the way from anywhere else.tools/teleporters/generate.py does not pair it because the vault is a child zone of Star-Comm Station. Hand-written (rule designed, kept by the generator). The far end is the hub pad (WorldZone 1309 exit, WorldLocation2 20473); a player arrives on its map marker, as through the Surfskitter Cave door.",
    "from": {
     "position": [

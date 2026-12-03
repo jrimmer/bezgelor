@@ -168,7 +168,8 @@ to it; a filter by name, world or quest. Read-only: the pairs are generated data
   Is a 4-unit sphere too small or too large? Does the arrival spot look right (on the pad, facing the marker's way)?
 * The Bio-Mech Complex of 6878 "Deciphering the Unknown" has no teleporter in the data. Its entrance marker (25080,
   zone 405) is 100 units above the complex's exit marker (25081, zone 1696); the "Strange Panel - Q6878" units at
-  (-2952 -757 -2488) and the lift are what a script drove. Open: how a player gets in.
+  (-2952 -757 -2488) and the lift are what a script drove. Open: how a player gets in. (2026-12-02: both markers
+  stand on "Ellevar Teleporter" pads captured as objects, Creature2 32630; the rule `enter_zone_pads` pairs them.)
 * Exo-Lab A37's inner hops (security level, information station) are named by Q5992/5993 and pad units, but
   Exo-Lab A37 has more floors than the data pairs; the ones paired are the ones backed by a captured pad unit.
 * Faction: the two Malgrave pairs are Exile and Dominion pads; both factions' pads fire for anyone.

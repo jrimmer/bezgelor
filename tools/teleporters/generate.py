@@ -20,6 +20,10 @@ client tables and the retail captures do hold is both ends of each door:
   * Rule `paired_spawns` (guess): two captured pad units whose Creature2 descriptions differ only in
     one word of a pair (Outside / Inside, Entrance / Exit, Top / Bottom, Upper / Lower), one spawn each
     in the same world: one is the other's pad. Consoles and panels (units you use) are left out.
+  * Rule `enter_zone_pads` (derived): an EnterZone objective whose map marker stands on a captured
+    teleporter pad (a creature or an object spawn), into a zone whose exit marker stands on a captured pad
+    too: the marker is the door and the exit marker the pad inside ("Deciphering the Unknown", 6878, the
+    Ellevar Teleporter into the Bio-Mech AH47 Complex; reports 650 and 651).
 
 Where a player lands (the `arrival` of a record's `to` end) is not the pad end itself: a captured
 pad unit stands at the foot of the pad, about 4.7 units under the pad's top where the map marker
@@ -69,7 +73,13 @@ NOT_A_PAD = re.compile(r'panel|console|control|terminal|switch|door', re.I)
 
 
 def load(name):
-    d = json.load(open(DATA + name))
+    # The tables extracted from the client (texts, quests, objectives) are not in a public checkout's priv/data:
+    # read them from BEZGELOR_DATA_DIR, as the server does (BezgelorData.DataDir).
+    path = DATA + name
+    env = os.environ.get('BEZGELOR_DATA_DIR')
+    if not os.path.exists(path) and env and os.path.exists(os.path.join(env, name)):
+        path = os.path.join(env, name)
+    d = json.load(open(path))
     ks = [k for k in d if k != '_comment']
     return d[ks[0]] if len(ks) == 1 else d
 
@@ -439,6 +449,71 @@ def main():
                                 'to': pad, 'reverse': base + ':in', 'quests': quests_served, 'from_marker': m['ID'],
                                 'to_marker': pw['ID'], 'provenance': 'guess', 'basis': basis})
                 ends.append((world, pp))
+
+    # ---- rule 5: an EnterZone step whose two ends stand on pads ---------------------------------
+    # An EnterZone objective whose map marker stands on a captured teleporter pad, into a zone whose exit
+    # marker (WorldZone.worldLocation2IdExit, of the zone or the nearest zone above it that has one) stands on a
+    # captured teleporter pad too: the step is taken through that door, and the exit marker is the pad inside.
+    # The pads may be captured as objects (`object_spawns`), which the rules above do not read. "Deciphering the
+    # Unknown" (6878) objective 12604 "Enter the Recombination Complex": its marker 25080 stands on an "Ellevar
+    # Teleporter" (Creature2 32630) at the excavation, and zone 406's exit marker 25081, 107 units below in the
+    # Bio-Mech AH47 Complex, on another (reports 650 and 651: the escort done, nothing carried the player in).
+    # The Arboretum's and Bio-Mech's other EnterZone doors this rule also finds are paired by rule 1 already.
+    object_pads = collections.defaultdict(list)
+    for z in spawns:
+        for s in z.get('creature_spawns', []) + z.get('object_spawns', []):
+            if s['creature_id'] in pad_like:
+                object_pads[z['world_id']].append((s['creature_id'], s['position']))
+
+    def on_any_pad(world, pos):
+        for cid, p in object_pads[world]:
+            if math.hypot(p[0] - pos[0], p[2] - pos[2]) <= ON_PAD * 2.5 and abs(p[1] - pos[1]) <= PAD_RISE:
+                return cid
+        return None
+
+    ends = [(r['from']['world_id'], r['from']['position']) for r in records]
+    for oid, o in sorted(objectives.items()):
+        if o['type'] != 17 or not o['data']:
+            continue
+        interior = next((z for z in ancestors(o['data']) if wz[z]['worldLocation2IdExit'] in wl), None)
+        if interior is None:
+            continue
+        e = wl[wz[interior]['worldLocation2IdExit']]
+        inside_pad = on_any_pad(e['worldId'], pos3(e))
+        if inside_pad is None or e['worldId'] not in open_worlds:
+            continue
+        for m in [wl[o['worldLocationsIdIndicator%02d' % i]] for i in range(4) if o['worldLocationsIdIndicator%02d' % i] in wl]:
+            outside_pad = on_any_pad(m['worldId'], pos3(m))
+            if outside_pad is None or m['worldId'] != e['worldId'] or math.dist(pos3(m), pos3(e)) < MIN_SEPARATION:
+                continue
+            if any(w == m['worldId'] and (math.dist(p, pos3(m)) < SNAP_RANGE or math.dist(p, pos3(e)) < SNAP_RANGE)
+                   for w, p in ends):
+                continue
+            world = m['worldId']
+            quests_served = sorted(q['ID'] for q in quests.values()
+                                   if oid in [v for k, v in q.items() if k.startswith('objective')])
+            door = {'world_id': world, 'zone_id': m['worldZoneId'], 'position': [round(v, 3) for v in pos3(m)],
+                    'rotation': [round(yaw([m['facing%d' % i] for i in range(4)]), 4), 0.0, 0.0]}
+            inner = {'world_id': world, 'zone_id': e['worldZoneId'], 'position': [round(v, 3) for v in pos3(e)],
+                     'rotation': [round(yaw([e['facing%d' % i] for i in range(4)]), 4), 0.0, 0.0]}
+            for end_, marker in ((door, pos3(m)), (inner, pos3(e))):
+                standing[end_key(end_)] = ('marker', marker)
+            lab = zone_name(interior) or ('zone %d' % interior)
+            basis = ('QuestObjective %d "%s" (EnterZone %d) has its map marker WorldLocation2 %d (zone %d %s) on the captured '
+                     'teleporter pad Creature2 %d "%s"; WorldZone %d exits at WorldLocation2 %d (zone %d %s), %.0f units away, '
+                     'on the captured pad Creature2 %d: the step is taken through that door, and the exit marker is the pad '
+                     'inside.'
+                     % (oid, re.sub(r'<[^>]+>', '', text(o['localizedTextIdFull'])), o['data'], m['ID'], m['worldZoneId'],
+                        zone_name(m['worldZoneId']) or '?', outside_pad, c2[outside_pad]['description'], interior, e['ID'],
+                        e['worldZoneId'], zone_name(e['worldZoneId']) or '?', math.dist(pos3(m), pos3(e)), inside_pad))
+            base = 'wl%d-wl%d' % (m['ID'], e['ID'])
+            records.append({'id': base + ':in', 'name': '%s: in' % lab, 'rule': 'enter_zone_pads', 'from': door, 'to': inner,
+                            'reverse': base + ':out', 'quests': quests_served, 'from_marker': m['ID'], 'to_marker': e['ID'],
+                            'provenance': 'derived', 'basis': basis})
+            records.append({'id': base + ':out', 'name': '%s: out' % lab, 'rule': 'enter_zone_pads', 'from': inner, 'to': door,
+                            'reverse': base + ':in', 'quests': quests_served, 'from_marker': e['ID'], 'to_marker': m['ID'],
+                            'provenance': 'derived', 'basis': basis})
+            ends += [(world, pos3(m)), (world, pos3(e))]
 
     # ---- where a player lands: on top of the destination pad ------------------------------
     # A captured pad unit stands at the foot of its pad; a marker on the pad stands on its top. The

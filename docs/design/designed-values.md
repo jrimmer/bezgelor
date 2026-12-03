@@ -3771,8 +3771,12 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
 - **The day-one harness walks through a door** when a pad lies on the way and the target is on the floor of its
   other end (50 units or more below the pad, within 60 of the other end's height, within 500 sideways), a pad at most
   once per journey. Where: `test/support/day_one/knowledge.ex` `door/4`. Status: designed (test tooling).
-- **No pad for the Bio-Mech Complex (quest 6878).** The data has no teleporter there: the complex is entered by
-  a "Strange Panel" and a lift the data does not describe. Status: open question.
+- **The Bio-Mech Complex door (quest 6878) is the pad pair of its EnterZone step.** "Enter the Recombination
+  Complex" (objective 12604, EnterZone 406) has its map marker 25080 on an "Ellevar Teleporter" pad (Creature2 32630,
+  captured as an object) at the excavation, and zone 406's exit marker 25081 stands on another, 107 units below: an
+  EnterZone step whose marker and whose zone's exit marker both stand on captured pads is taken through that door
+  (rule `enter_zone_pads`, reports 650 and 651). Both ends are the markers; the trigger and the re-arming are the
+  pads' (above). Where: `tools/teleporters/generate.py`. Status: designed.
 - **Objective teleports: quest steps that move the player where nothing in the client data does** (2026-11-29,
   production reports 7, 9, 16 and 17; bez-8ta3). A "Use the Teleporter" step whose pad has no partner in
   `eldan_teleporters.json`, Ship Controls that launch a ship, a portal whose activate spell is Activate only: the

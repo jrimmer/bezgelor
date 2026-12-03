@@ -172,6 +172,37 @@ defmodule BezgelorWorld.TeleportersTest do
       assert {%{id: "wl19318-wl20473:in"}, _} = Teleporters.step(pads, marker.position, state)
     end
 
+    # Reports 650 and 651 ("Deciphering the Unknown", 6878): with the escort done and the five panels used, the step
+    # "Enter the Recombination Complex" (EnterZone 406) waited at the "Ellevar Teleporter" pad at the excavation
+    # (Creature2 32630, under the step's marker 25080) and nothing carried the player in. The zone's exit marker
+    # 25081 stands on the pad inside the Bio-Mech AH47 Complex, 107 units below.
+    test "the Ellevar Teleporter at Calidor's excavation carries a player into the Recombination Complex" do
+      pads = Teleporters.for_world(22)
+      door = Teleporters.get("wl25080-wl25081:in")
+      assert door, "no pad from WorldLocation2 25080 to 25081"
+      assert door.rule == "enter_zone_pads" and door.provenance == "derived"
+      assert 6878 in door.quests
+      assert door.to.world_zone == 1696
+
+      assert 406 in zone_chain(door.to.world_zone),
+             "the arrival is not in zone 406 (the step's EnterZone)"
+
+      {:ok, marker} = BezgelorProtocol.Teleport.world_location(25_080)
+      {:ok, inside} = BezgelorProtocol.Teleport.world_location(25_081)
+      assert close?(door.to.position, inside.position, 0.01)
+
+      # where Gar Gar stood when filing report 651, beside the pad, then onto the pad's marker
+      {nil, state} = Teleporters.step(pads, {-2914.7, -748.0, -2485.6}, nil)
+      assert {%{id: "wl25080-wl25081:in"}, _} = Teleporters.step(pads, marker.position, state)
+
+      # and the pad inside leads back out, once the player has walked off the arrival spot
+      back = Teleporters.get(door.reverse)
+      assert back.to_marker == 25_080
+      {nil, state} = Teleporters.step(pads, door.to.position, nil)
+      {nil, state} = Teleporters.step(pads, offset(door.to.position, 10.0), state)
+      assert {%{id: "wl25080-wl25081:out"}, _} = Teleporters.step(pads, door.to.position, state)
+    end
+
     test "a quest names its doors" do
       assert [%{name: "Exo-Lab 79 - Entrance: in"} | _] =
                Teleporters.for_quest(5693) |> Enum.filter(&(&1.name =~ "in"))
@@ -199,7 +230,9 @@ defmodule BezgelorWorld.TeleportersTest do
       pads = Teleporters.for_world(22)
       {nil, state} = Teleporters.step(pads, {-5340.0, -1002.4, -1760.0}, nil)
 
-      assert {%{id: "wl18762-wl20521:in@marker"} = fired, _} = Teleporters.step(pads, @lab_78_marker, state)
+      assert {%{id: "wl18762-wl20521:in@marker"} = fired, _} =
+               Teleporters.step(pads, @lab_78_marker, state)
+
       assert close?(destination_position(fired), {-5379.3, -1083.9, -1874.5}, 1.0)
 
       refute Enum.any?(all(), &String.contains?(&1.id, "@marker"))
@@ -294,6 +327,19 @@ defmodule BezgelorWorld.TeleportersTest do
 
   defp destination_position(%{to: %{position: p}}), do: p
   defp offset({x, y, z}, d), do: {x + d, y, z}
+
+  defp zone_chain(zone_id, depth \\ 0)
+  defp zone_chain(_zone_id, 16), do: []
+
+  defp zone_chain(zone_id, depth) do
+    case BezgelorData.Store.get(:zones, zone_id) do
+      {:ok, %{parent_zone_id: p}} when is_integer(p) and p > 0 ->
+        [zone_id | zone_chain(p, depth + 1)]
+
+      _ ->
+        [zone_id]
+    end
+  end
 
   defp close?({x1, y1, z1}, {x2, y2, z2}, d),
     do: :math.sqrt(:math.pow(x1 - x2, 2) + :math.pow(y1 - y2, 2) + :math.pow(z1 - z2, 2)) <= d
