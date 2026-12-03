@@ -38,8 +38,12 @@ defmodule BezgelorWorld.Travel.InteriorZoneMarkerTest do
 
     previous = Application.get_env(:bezgelor_data, :terrain_dir)
     Application.put_env(:bezgelor_data, :terrain_dir, dir)
+    # The markers' map zones are worked out once per world; this map is not the real one.
+    :persistent_term.erase({WorldZone, :zoned_markers, @world})
 
     on_exit(fn ->
+      :persistent_term.erase({WorldZone, :zoned_markers, @world})
+
       if previous,
         do: Application.put_env(:bezgelor_data, :terrain_dir, previous),
         else: Application.delete_env(:bezgelor_data, :terrain_dir)
@@ -71,6 +75,16 @@ defmodule BezgelorWorld.Travel.InteriorZoneMarkerTest do
     state = WorldZone.reported(state(@marker), @map_zone, @chamber)
 
     assert state.session_data.zone_id == @chamber
+  end
+
+  # "Making Contact" after 1.1.1: the camp's pad lands the player on the chamber's exit marker 26540. Coming
+  # from Camp Viridian (1710, the chamber's parent, a zone the map gave), the server kept 1710: the interior
+  # it found lies inside the session's zone. It is the chamber now, without waiting for the client's report.
+  test "landing on the chamber's marker from the camp puts the player in the chamber" do
+    from_camp = put_in(state(@marker).session_data[:zone_id], 1710)
+    landed = WorldZone.moved(from_camp, @marker)
+
+    assert landed.session_data.zone_id == @chamber
   end
 
   test "a report of the chamber is ignored away from its markers" do

@@ -26,6 +26,10 @@ client tables and the retail captures do hold is both ends of each door:
     Ellevar Teleporter into the Bio-Mech AH47 Complex; reports 650 and 651).
   * Rule `twin_quest_pads` (guess): one teleporter unit captured twice in a world, each spawn on a marker the
     directions of one quest point at: a pad pair between those places (the Water Temple of "The Sunken Temple").
+  * Rule `pad_controller` (derived): an EnterZone objective whose map marker stands on a captured
+    "Q<quest> - Teleport Pad Controller" unit leads into the objective's zone: the marker is the pad outside,
+    the zone's exit marker (WorldZone.worldLocation2IdExit) the pad inside ("Making Contact", 6969, into the
+    Augmentation Chamber below Camp Viridian, and the Celestion quests after it).
 
 Where a player lands (the `arrival` of a record's `to` end) is not the pad end itself: a captured
 pad unit stands at the foot of the pad, about 4.7 units under the pad's top where the map marker
@@ -79,6 +83,9 @@ LAB_ZONE = re.compile(r'exo-?lab|exo-?site|\blab\b', re.I)
 NAME_PAIRS = [('outside', 'inside'), ('entrance', 'exit'), ('top', 'bottom'), ('upper', 'lower')]
 # Units you use (a panel, a console, a control) are not pads you step on.
 NOT_A_PAD = re.compile(r'panel|console|control|terminal|switch|door', re.I)
+# A quest's invisible unit at a pad (rule 5): "Q6969 - Teleport Pad Controller - Celestion T2E2 (Quest Flavor)".
+PAD_CONTROLLER = re.compile(r'^Q\d+ - Teleport Pad Controller\b', re.I)
+ENTER_ZONE = 17
 
 
 def load(name):
@@ -286,6 +293,43 @@ def main():
             'interior': interior, 'quests': set().union(*(direction_quests.get(d, set()) for d in dids)),
             'directions': set(dids), 'door_pad': on_pad(door_wl['worldId'], pos3(door_wl))}
 
+    # ---- rule 5: a quest's pad controller ------------------------------------------------------
+    # An EnterZone objective whose map marker stands on a captured "Teleport Pad Controller" unit (a quest's
+    # invisible unit at the pad, Creature2 described "Q<quest> - Teleport Pad Controller") is a door into the
+    # objective's zone: the marker is the pad outside, the zone's exit marker (WorldZone.worldLocation2IdExit)
+    # the pad inside. "Making Contact" (6969) objective 12714 "Enter the Augmentation Chamber": its marker
+    # 25326 stands on Creature2 33001 in Camp Viridian, WorldZone 376 exits at 26540, 340 units below. The
+    # chamber is a child of the camp's zone and the objective names no teleporter, so rule 1 leaves it out.
+    # Both ends are the markers (the controller is not a pad unit to snap to).
+    pad_controller = {cid for cid, c in c2.items() if PAD_CONTROLLER.search(c['description'] or '')}
+    controllers = collections.defaultdict(list)
+    for cid in pad_controller:
+        for world, s in by_creature.get(cid, []):
+            controllers[world].append((cid, s['position']))
+    paired_doors = {door_id for (_, door_id) in pairs}
+    for oid, o in sorted(objectives.items()):
+        if o['type'] != ENTER_ZONE or o['data'] not in wz or wz[o['data']]['worldLocation2IdExit'] not in wl:
+            continue
+        exit_wl = wl[wz[o['data']]['worldLocation2IdExit']]
+        for i in range(4):
+            door_wl = wl.get(o['worldLocationsIdIndicator%02d' % i])
+            if door_wl is None or door_wl['ID'] in paired_doors or door_wl['worldId'] != exit_wl['worldId']:
+                continue
+            if door_wl['worldId'] not in open_worlds or math.dist(pos3(door_wl), pos3(exit_wl)) < MIN_SEPARATION:
+                continue
+            dp = pos3(door_wl)
+            unit = next((cid for cid, p in controllers[door_wl['worldId']]
+                         if math.hypot(p[0] - dp[0], p[2] - dp[2]) <= ON_PAD and abs(p[1] - dp[1]) <= PAD_RISE), None)
+            if unit is None:
+                continue
+            quests_served = {q['ID'] for q in quests.values()
+                             if oid in [v for k, v in q.items() if k.startswith('objective')]}
+            pairs[(exit_wl['ID'], door_wl['ID'])] = {
+                'rule': 'pad_controller', 'world': door_wl['worldId'], 'door_wl': door_wl, 'exit_wl': exit_wl,
+                'interior': o['data'], 'quests': quests_served, 'directions': set(), 'objective': oid,
+                'controller': unit}
+            paired_doors.add(door_wl['ID'])
+
     records = []
     # How a player stands on each end: ('marker', p) an end that is a map marker, ('on_pad', p) a captured pad
     # unit with its marker on top of the pad; any other end is a captured pad unit without a marker on it.
@@ -298,8 +342,11 @@ def main():
         door_wl, exit_wl = p['door_wl'], p['exit_wl']
         door_pos = [door_wl['position%d' % i] for i in range(3)]
         inner_pos = [exit_wl['position%d' % i] for i in range(3)]
-        pad, door_snapped = snap(p['world'], door_pos)
-        inner, inner_snapped = snap(p['world'], inner_pos)
+        if p['rule'] == 'pad_controller':
+            (pad, door_snapped), (inner, inner_snapped) = (door_pos, False), (inner_pos, False)
+        else:
+            pad, door_snapped = snap(p['world'], door_pos)
+            inner, inner_snapped = snap(p['world'], inner_pos)
         twin = next((r for r in records if r['from']['world_id'] == p['world'] and r['rule'] == p['rule']
                      and math.dist(r['from']['position'], pad) < 8 and math.dist(r['to']['position'], inner) < 8), None)
         if twin is not None:     # the same door named by a second marker: one pair, serving both quests
@@ -316,6 +363,13 @@ def main():
                  'WorldLocation2 %d (the pad inside); %s.'
                  % (', '.join(str(d) for d in sorted(p['directions'])), door_id, door_wl['worldZoneId'],
                     zone_name(door_wl['worldZoneId']) or '?', lab, p['interior'], exit_id, snapped))
+        if p['rule'] == 'pad_controller':
+            basis = ('QuestObjective %d "%s" (EnterZone %d %s) has its map marker WorldLocation2 %d (zone %d %s) on the captured '
+                     'unit Creature2 %d "%s": the pad outside; WorldZone %d exits at WorldLocation2 %d (the pad inside); both '
+                     'ends are the map markers. No table names the trip; the pad and the exit marker are the client\'s own.'
+                     % (p['objective'], re.sub(r'<[^>]+>', '', text(objectives[p['objective']]['localizedTextIdFull'])).strip(),
+                        p['interior'], lab, door_id, door_wl['worldZoneId'], zone_name(door_wl['worldZoneId']) or '?',
+                        p['controller'], c2[p['controller']]['description'], p['interior'], exit_id))
         if p.get('door_pad'):
             basis += (' The door marker stands on the captured pad unit Creature2 %d "%s", which makes it a door though no '
                       'objective of these directions names a teleporter.' % (p['door_pad'], c2[p['door_pad']]['description']))

@@ -2950,6 +2950,22 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Imprisoned Survivors stand 1.5 m from captured units (Skeech Scratcher 11910, Xenobite 15728, Xenobite Egg 12836)
   at their height, not on the 12 m ring round marker 8858, whose units players found inside the cave walls. Where:
   `tools/designed_spawns/generate.py` `TOP_UP_SPOTS`. Status: guess until checked in the client.
+- **Making Contact attackers** (2026-12-03, quest 6969, objective 12713, the attackers in the chamber). Nothing
+  spawned the step's N22 Extractor (Creature2 33184, the only unit of the objective's TargetGroup 3979; in no capture
+  and no spawn file), so the Exile story stopped at level 10. Evidence: 12713 is ActivateEntity of the Avatar (data
+  33183), count 1, reward pane TargetGroup 3979, QuestDirection 169 = WorldLocation2 25908 (radius 15, between the
+  chamber pad and the Avatar); the objective text links WorldLocation2 26629 (radius 35, the chamber). Archived
+  Jabbithole data has the extractor only in the Augmentation Chamber, a hostile level 10 minion players killed, an
+  objective of this quest. Nothing in the client tables, NexusForever or the archives gives the count, the positions
+  or the trigger. Our choices (`Scripts.MakingContact`): **count** 3 (guess); **positions** 6 m from the centre of
+  WorldLocation2 25908 at the floor height of the Avatar and the chamber pad (y -1303.3) (guess, anchored on derived
+  data); **trigger** a player in the chamber (within 35 m of WorldLocation2 26629) who has met the Avatar (index 3)
+  and not done 12713 (index 4) while no extractor is alive there, checked on that objective update, on any zone
+  entry and every 3 s (guess; retail's trigger is unknown); they attack the nearest player; **credit** the first
+  kill completes the step (the existing rule that a kill of the objective's TargetGroup counts for ActivateEntity;
+  retail's count of 1 fits a scripted credit and may have waited for the whole wave); **reset** the live extractors
+  leave when no live player is in the chamber, and a new wave comes for the next player at the step there (a relog,
+  a death, a trip out, a character already stuck). Status: guess until checked in a client.
 
 ## Designed spawns (#102)
 
@@ -3076,7 +3092,10 @@ and why.
   one creature per marker in turn, the objective's count of them (at most
   **12**), or one per creature when it names several; talk targets only one of
   each. Several on one marker stand on a ring of radius **half the marker's
-  radius, between 3 and 12 units**. An objective without a marker places its
+  radius, between 3 and 12 units**. A talk objective without a marker places its
+  creature at the **first location of its QuestDirection** in the world (the
+  client's arrow for the objective: "Meet with the Augmentation Avatar inside the
+  Augmentation Chamber", 6969, 2026-12-02). Any other objective without a marker places its
   creatures **around the quest giver** (ring of 20 units; labelled guess), only
   if the markered objectives of the quest haven't placed them already. Basis:
   the markers are where the quest log draws the objective; nothing says
@@ -4299,6 +4318,16 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   height) is a shaft between the two ("Precision Strike" 4829 / 8083, "Go through the teleporter to exit Exo-Lab
   14": from the Annihilator Control Room's marker 20384 up to the objective's marker 37190, 153 units above).
   Status: guess.
+- **The Camp Viridian pads (2026-12-02, player reports on "Making Contact" 6969 after 1.1.0 and 1.1.1).** Standing on
+  the green pad at Camp Viridian did nothing, and the Exile story stopped at level 10. New rule `pad_controller` in
+  `tools/teleporters/generate.py`: an EnterZone objective whose map marker stands on a captured unit described
+  "Q<quest> - Teleport Pad Controller" leads into the objective's zone; the marker is the pad outside and the zone's
+  WorldZone exit marker the pad inside, and a player arrives on the marker at either end. "Making Contact" 12714:
+  marker 25326 on Creature2 33001, into the Augmentation Chamber (WorldZone 376), exit marker 26540, 340 units below;
+  the chamber's own pad leads back. The same rule pairs the next two quests' pads, "Follow the Data" 6970 (Nanite
+  Repository, 378) and "A Taste of Augmentation" 6971 (Essential Reactor Entrance, 1780). The first rule leaves
+  them out because the chamber is a child of the camp's zone and the objectives name no teleporter. Status: derived
+  (the pad and the exit marker are the client's own; no table names the trip).
 
 - **Lifts: the Arboretum's pit lift (2026-12-01, production reports 142, 143, 148, 231, 233, 328, 330, 331).** The
   pit under Exo-Lab 71 (world 990, floor y -1156, the lab floor y -1119) had no way out: a player who jumped in could

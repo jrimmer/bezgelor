@@ -6614,31 +6614,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 17219,
-   "entity_type": 0,
-   "position": [
-    3962.071,
-    -1044.11,
-    -4499.47
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 23619,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 10,
-   "respawn_time_ms": 0,
-   "quest_id": 4785,
-   "role": "talk",
-   "basis": "objective 7596 has no marker: around the quest giver 14392: guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 51,
    "creature_id": 17774,
    "entity_type": 0,
    "position": [
@@ -11661,31 +11636,6 @@
    "role": "talk",
    "basis": "objective 12712 marker WorldLocation2 25322 (talk of 1)",
    "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 33183,
-   "entity_type": 0,
-   "position": [
-    2665.272,
-    -931.555,
-    -2507.95
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 24954,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 10,
-   "respawn_time_ms": 0,
-   "quest_id": 6969,
-   "role": "talk",
-   "basis": "objective 12715 has no marker: around the quest giver 32878: guess",
-   "provenance": "guess"
   },
   {
    "world_id": 51,
@@ -45786,6 +45736,106 @@
    "role": "giver",
    "basis": "quest 10132 giver at the first objective marker (WorldLocation2 39638)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17219,
+   "entity_type": 0,
+   "position": [
+    4080.008,
+    -1059.381,
+    -4584.089
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4714,
+   "display_info": 23619,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 4785,
+   "role": "talk",
+   "basis": "objective 7596 has no marker: QuestDirection 2372 entry 3808, WorldLocation2 45790 (talk of 1)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 33183,
+   "entity_type": 0,
+   "position": [
+    2810.37,
+    -1303.281,
+    -1478.673
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 376,
+   "display_info": 24954,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6969,
+   "role": "talk",
+   "basis": "objective 12715 has no marker: QuestDirection 168 entry 267, WorldLocation2 25498 (talk of 1)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 33078,
+   "entity_type": 0,
+   "position": [
+    2701.123,
+    -1489.087,
+    -1240.171
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1755,
+   "display_info": 24983,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6970,
+   "role": "talk",
+   "basis": "objective 12771 has no marker: QuestDirection 172 entry 279, WorldLocation2 25445 (talk of 1)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 33948,
+   "entity_type": 10,
+   "position": [
+    2665.272,
+    -931.555,
+    -2507.95
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 24340,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 60000,
+   "quest_id": 6970,
+   "role": "activate",
+   "basis": "objective 12794 has no marker: around the quest giver 32878: guess",
+   "provenance": "guess"
   }
  ],
  "unplaced": [

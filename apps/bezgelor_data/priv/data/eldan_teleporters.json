@@ -2136,6 +2136,282 @@
     "zone_id": 402
    },
    "to_marker": 24444
+  },
+  {
+   "basis": "QuestObjective 12714 \"Enter the Augmentation Chamber inside Camp Viridian\" (EnterZone 376 Augmentation Chamber) has its map marker WorldLocation2 25326 (zone 1710 Camp Viridian) on the captured unit Creature2 33001 \"Q6969 - Teleport Pad Controller - Celestion T2E2 (Quest Flavor)\": the pad outside; WorldZone 376 exits at WorldLocation2 26540 (the pad inside); both ends are the map markers. No table names the trip; the pad and the exit marker are the client's own. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2666.927,
+     -947.276,
+     -1740.782
+    ],
+    "rotation": [
+     2.0071,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 1710
+   },
+   "from_marker": 25326,
+   "id": "wl25326-wl26540:in",
+   "name": "Augmentation Chamber: in",
+   "provenance": "derived",
+   "quests": [
+    6969
+   ],
+   "reverse": "wl25326-wl26540:out",
+   "rule": "pad_controller",
+   "to": {
+    "arrival": [
+     2810.014,
+     -1302.979,
+     -1433.131
+    ],
+    "position": [
+     2810.014,
+     -1302.979,
+     -1433.131
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 376
+   },
+   "to_marker": 26540
+  },
+  {
+   "basis": "QuestObjective 12714 \"Enter the Augmentation Chamber inside Camp Viridian\" (EnterZone 376 Augmentation Chamber) has its map marker WorldLocation2 25326 (zone 1710 Camp Viridian) on the captured unit Creature2 33001 \"Q6969 - Teleport Pad Controller - Celestion T2E2 (Quest Flavor)\": the pad outside; WorldZone 376 exits at WorldLocation2 26540 (the pad inside); both ends are the map markers. No table names the trip; the pad and the exit marker are the client's own. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2810.014,
+     -1302.979,
+     -1433.131
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 376
+   },
+   "from_marker": 26540,
+   "id": "wl25326-wl26540:out",
+   "name": "Augmentation Chamber: out",
+   "provenance": "derived",
+   "quests": [
+    6969
+   ],
+   "reverse": "wl25326-wl26540:in",
+   "rule": "pad_controller",
+   "to": {
+    "arrival": [
+     2666.927,
+     -947.276,
+     -1740.782
+    ],
+    "position": [
+     2666.927,
+     -947.276,
+     -1740.782
+    ],
+    "rotation": [
+     2.0071,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 1710
+   },
+   "to_marker": 25326
+  },
+  {
+   "basis": "QuestObjective 12769 \"Enter the Nanite Repository at the Repository Access Column in the ruins of Exo-Site N22\" (EnterZone 378 Nanite Repository) has its map marker WorldLocation2 25383 (zone 1777 Repository Access Column) on the captured unit Creature2 33077 \"Q6970 - Teleport Pad Controller - Celestion T2E2 (Quest Flavor)\": the pad outside; WorldZone 378 exits at WorldLocation2 26552 (the pad inside); both ends are the map markers. No table names the trip; the pad and the exit marker are the client's own. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2857.858,
+     -983.732,
+     -1835.554
+    ],
+    "rotation": [
+     -2.3562,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 1777
+   },
+   "from_marker": 25383,
+   "id": "wl25383-wl26552:in",
+   "name": "Nanite Repository: in",
+   "provenance": "derived",
+   "quests": [
+    6970
+   ],
+   "reverse": "wl25383-wl26552:out",
+   "rule": "pad_controller",
+   "to": {
+    "arrival": [
+     2700.325,
+     -1497.467,
+     -1466.342
+    ],
+    "position": [
+     2700.325,
+     -1497.467,
+     -1466.342
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 378
+   },
+   "to_marker": 26552
+  },
+  {
+   "basis": "QuestObjective 12769 \"Enter the Nanite Repository at the Repository Access Column in the ruins of Exo-Site N22\" (EnterZone 378 Nanite Repository) has its map marker WorldLocation2 25383 (zone 1777 Repository Access Column) on the captured unit Creature2 33077 \"Q6970 - Teleport Pad Controller - Celestion T2E2 (Quest Flavor)\": the pad outside; WorldZone 378 exits at WorldLocation2 26552 (the pad inside); both ends are the map markers. No table names the trip; the pad and the exit marker are the client's own. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2700.325,
+     -1497.467,
+     -1466.342
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 378
+   },
+   "from_marker": 26552,
+   "id": "wl25383-wl26552:out",
+   "name": "Nanite Repository: out",
+   "provenance": "derived",
+   "quests": [
+    6970
+   ],
+   "reverse": "wl25383-wl26552:in",
+   "rule": "pad_controller",
+   "to": {
+    "arrival": [
+     2857.858,
+     -983.732,
+     -1835.554
+    ],
+    "position": [
+     2857.858,
+     -983.732,
+     -1835.554
+    ],
+    "rotation": [
+     -2.3562,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 1777
+   },
+   "to_marker": 25383
+  },
+  {
+   "basis": "QuestObjective 12982 \"\" (EnterZone 1780 Essential Reactor Entrance) has its map marker WorldLocation2 25453 (zone 1776 Essential Access Column) on the captured unit Creature2 33145 \"Q6971 - Teleport Pad Controller - Celestion T2E2 (Quest Flavor)\": the pad outside; WorldZone 1780 exits at WorldLocation2 26555 (the pad inside); both ends are the map markers. No table names the trip; the pad and the exit marker are the client's own. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     3050.872,
+     -983.732,
+     -1639.908
+    ],
+    "rotation": [
+     0.7854,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 1776
+   },
+   "from_marker": 25453,
+   "id": "wl25453-wl26555:in",
+   "name": "Essential Reactor Entrance: in",
+   "provenance": "derived",
+   "quests": [
+    6971
+   ],
+   "reverse": "wl25453-wl26555:out",
+   "rule": "pad_controller",
+   "to": {
+    "arrival": [
+     2545.061,
+     -1204.387,
+     -1705.32
+    ],
+    "position": [
+     2545.061,
+     -1204.387,
+     -1705.32
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 1780
+   },
+   "to_marker": 26555
+  },
+  {
+   "basis": "QuestObjective 12982 \"\" (EnterZone 1780 Essential Reactor Entrance) has its map marker WorldLocation2 25453 (zone 1776 Essential Access Column) on the captured unit Creature2 33145 \"Q6971 - Teleport Pad Controller - Celestion T2E2 (Quest Flavor)\": the pad outside; WorldZone 1780 exits at WorldLocation2 26555 (the pad inside); both ends are the map markers. No table names the trip; the pad and the exit marker are the client's own. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2545.061,
+     -1204.387,
+     -1705.32
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 1780
+   },
+   "from_marker": 26555,
+   "id": "wl25453-wl26555:out",
+   "name": "Essential Reactor Entrance: out",
+   "provenance": "derived",
+   "quests": [
+    6971
+   ],
+   "reverse": "wl25453-wl26555:in",
+   "rule": "pad_controller",
+   "to": {
+    "arrival": [
+     3050.872,
+     -983.732,
+     -1639.908
+    ],
+    "position": [
+     3050.872,
+     -983.732,
+     -1639.908
+    ],
+    "rotation": [
+     0.7854,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 1776
+   },
+   "to_marker": 25453
   }
  ]
 }

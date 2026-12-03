@@ -99,9 +99,13 @@ defmodule BezgelorProtocol.WorldZone do
         state
 
       # The client has already reported a zone inside the interior (the Arboretum's 2571 is inside 1477), or
-      # the interior the server found lies inside the one it reported.
+      # the interior the server found lies inside an interior it is already in. A zone the map gave (the
+      # interior's parent above it: Camp Viridian, 1710, over its Augmentation Chamber, 376) is not kept:
+      # the player has gone down into the interior ("Making Contact" 6969, whose "Enter the Augmentation
+      # Chamber" waited for the client's report).
       interior != nil and is_integer(current) and current > 0 and
-          (interior in ancestors(current) or current in ancestors(interior)) ->
+          (interior in ancestors(current) or
+             (session[:zone_interior] == true and current in ancestors(interior))) ->
         state
 
       interior != nil ->
