@@ -1,6 +1,52 @@
 {
-  "_comment": "The creatures that are hoverboard speed pads and holorings, and the boost spell each casts on a rider who crosses it. A designed value (docs/design/designed-values.md, 'Speed pads'): the pad creatures carry no activate spell and the client has no touch message, so the server detects the crossing. Each record's basis is the shared tag in the pad's and the spell's names or descriptions. The direction arrows (Creature2 72051) are not pads and are not listed.",
+  "_comment": "The creatures that are hoverboard speed pads and holorings, and the boost spell each casts on a rider who crosses it; and the touch pickups (on_foot: any player, mounted or not), the Speed Boost critters and the Explorer trail markers. A designed value (docs/design/designed-values.md, 'Speed pads'): the pad creatures carry no activate spell and the client has no touch message, so the server detects the crossing. Each record's basis is the shared tag in the pad's and the spell's names or descriptions. moving: the trigger follows the creature on its patrol; despawn: the creature leaves after it fires and comes back after its spawn's respawn time; path: the player path it fires for. The direction arrows (Creature2 72051) are not pads and are not listed.",
   "speed_pads": [
+    {
+      "creature_id": 62476,
+      "spell4_id": 72259,
+      "kind": "speed_critter",
+      "on_foot": true,
+      "moving": true,
+      "despawn": true,
+      "provenance": "derived",
+      "basis": "Creature2 62476 'Speed Boost - Grimvault - T3PE/T4PE - JBN/MLB8/MLB9' (name text 585222; 84 spawns in Northern Wilds, Levian Bay and Blighthaven, all on patrol paths at 6.5) and the spells named next to it: 585221 Speed Boost (Spell4Base 48693, Spell4 72259 'Speed Boost - Proxy - Grimvault T3/T4/Levian Bay - JBN/MLB8/MLB9/MLB10': UnitPropertyModifier MoveSpeedMultiplier 100 x2.0 for 5000 ms on its primary target), 585223 Speed Boost Aura (48694, Spell4 72260: castMethod Aura, never ending, a Proxy of 72259 on one unit per execution, dataBits04 1) and 585224 Speed Boost Despawn (48695, Spell4 72261: DespawnUnit on the caster). The aura's target prerequisite 37876 is not in this client's Prerequisite table. The despawn after a boost is designed: the critter's own despawn spell, and the 300 s respawn time of every spawn."
+    },
+    {
+      "creature_id": 47945,
+      "spell4_id": 46279,
+      "kind": "trailblazing",
+      "on_foot": true,
+      "path": "explorer",
+      "provenance": "derived",
+      "basis": "Creature2 47945 and Spell4 46279: the same internal name, 'PathExplorer Trailblazing - x5 Stackable Runspeed Travel Buff' (1,161 spawns; MoveSpeedMultiplier 100 and MountSpeedMultiplier 191 modifiers for 10000 ms on the caster). For an Explorer: the Explorer path's trail, by its name (the spell carries no path requirement of its own)."
+    },
+    {
+      "creature_id": 49872,
+      "spell4_id": 47899,
+      "kind": "trailblazing",
+      "on_foot": true,
+      "path": "explorer",
+      "provenance": "derived",
+      "basis": "Creature2 49872 and Spell4 47899: the same internal name, 'PathExplorer Trailblazing - Skyblazing - x1 Non-Scaling Jump Buff' (250 spawns; speed, JumpHeight 129, GravityMultiplier 130 and mount speed for 10000 ms, Generic Safe Fall 47955). For an Explorer, as the Trailblazing markers."
+    },
+    {
+      "creature_id": 60274,
+      "spell4_id": 70728,
+      "kind": "trailblazing",
+      "on_foot": true,
+      "path": "explorer",
+      "provenance": "derived",
+      "basis": "Creature2 60274 and Spell4 70728: the same internal name, 'PathExplorer Trailblazing - Cloudblazing - x5 Stackable Jump Buff' (27 spawns). For an Explorer, as the Trailblazing markers."
+    },
+    {
+      "creature_id": 54101,
+      "spell4_id": 59855,
+      "kind": "trailblazing",
+      "on_foot": true,
+      "path": "explorer",
+      "provenance": "derived",
+      "basis": "Creature2 54101 and Spell4 59855: the same internal name, 'PathExplorer Trailblazing - M3119 M3120 - Special Node Embark - Grimvault T3E2 - MLB7' (1 spawn). For an Explorer, as the Trailblazing markers."
+    },
     {
       "creature_id": 73461,
       "spell4_id": 85424,

@@ -572,6 +572,7 @@ defmodule BezgelorProtocol.Opcode.Table do
     {:server_auction_won, 0x0564, "ServerAuctionWon"},
     {:server_auction_cancel_result, 0x0565, "ServerAuctionCancelResult"},
     {:server_mail_item_deprecation, 0x0566, "ServerMailItemDeprecation"},
+    {:server_item_flags, 0x0567, "ServerItemFlags"},
     {:server_item_swap, 0x0568, "ServerItemSwap"},
     {:server_item_move, 0x0569, "ServerItemMove"},
     {:server_item_error, 0x056A, "ServerItemError"},

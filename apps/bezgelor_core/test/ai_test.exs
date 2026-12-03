@@ -88,6 +88,23 @@ defmodule BezgelorCore.AITest do
       assert ai.threat_table[12345] == 100
     end
 
+    test "keeps the threat of the hit that pulled it" do
+      # Creatures.damage/5 adds the hit's threat, then enters combat: a 300 opener stays 300
+      # (it was replaced by 100), a 40 one is raised to the opening 100.
+      ai = make_ai() |> AI.add_threat(12345, 300) |> AI.enter_combat(12345)
+      assert ai.threat_table[12345] == 300
+
+      ai = make_ai() |> AI.add_threat(12345, 40) |> AI.enter_combat(12345)
+      assert ai.threat_table[12345] == 100
+    end
+
+    test "entering combat again leaves the threat already earned" do
+      ai = make_ai() |> AI.enter_combat(1) |> AI.add_threat(1, 5_000) |> AI.add_threat(2, 900)
+      ai = AI.enter_combat(ai, 2)
+
+      assert ai.threat_table == %{1 => 5_100, 2 => 900}
+    end
+
     test "does nothing when dead" do
       ai = make_ai(%{state: :dead})
       ai = AI.enter_combat(ai, 12345)
@@ -278,9 +295,16 @@ defmodule BezgelorCore.AITest do
       assert :none == AI.tick(ai, %{attack_speed: 2000})
     end
   end
+
   describe "current_position/2" do
     test "halfway through a wander leg the creature is halfway along it" do
-      ai = AI.start_wander(AI.new({0.0, 0.0, 0.0}), [{0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}], 4_000, 1_000)
+      ai =
+        AI.start_wander(
+          AI.new({0.0, 0.0, 0.0}),
+          [{0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}],
+          4_000,
+          1_000
+        )
 
       {x, _y, _z} = AI.current_position(ai, 3_000)
       assert_in_delta x, 5.0, 0.01
@@ -291,7 +315,11 @@ defmodule BezgelorCore.AITest do
       ai = AI.new({1.0, 2.0, 3.0})
       assert AI.current_position(ai, 0) == nil
 
-      done = ai |> AI.start_wander([{0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}], 4_000, 0) |> AI.complete_wander()
+      done =
+        ai
+        |> AI.start_wander([{0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}], 4_000, 0)
+        |> AI.complete_wander()
+
       assert AI.current_position(done, 1_000) == nil
     end
   end

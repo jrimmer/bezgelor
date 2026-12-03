@@ -1323,7 +1323,9 @@ defmodule BezgelorWorld.Zone.Instance do
     state = %{
       state
       | speed_pads: SpeedPads.index(zone_creatures),
-        portal_pads: PortalPads.index(zone_creatures)
+        portal_pads: PortalPads.index(zone_creatures),
+        # Staged fights: the creatures placed squaring off spar while idle (Zone.Sparring).
+        zone_creatures: BezgelorWorld.Zone.Sparring.mark(state.zone_creatures)
     }
 
     # The lifts players ride (Zone.Lifts).
@@ -1437,7 +1439,15 @@ defmodule BezgelorWorld.Zone.Instance do
 
     {:noreply,
      update_caster(state, guid, fn caster, unit, info ->
-       traced_cast(caster, SpecHooks.with_tier(request, info), unit, now)
+       # A held key's press (ClientCastSpellContinuous, `held: true` from the handler): the
+       # caster presses it again while the key stays down (Spell.Caster.hold_key/3).
+       {held?, request} = Map.pop(SpecHooks.with_tier(request, info), :held, false)
+
+       {caster, held_actions} =
+         if held?, do: Caster.hold_key(caster, request, now), else: {caster, []}
+
+       {caster, actions} = traced_cast(caster, request, unit, now)
+       {caster, held_actions ++ actions}
      end)}
   end
 
@@ -1665,9 +1675,13 @@ defmodule BezgelorWorld.Zone.Instance do
               |> CommandHooks.moved(guid, position)
               |> TeleporterHooks.moved(guid, position, &teleporter_cast(&1, guid, &2))
               |> PortalPads.moved(guid, position)
-              |> SpeedPads.moved(guid, entity.position, position, fn state, spell4_id ->
-                speed_pad_cast(state, guid, spell4_id)
-              end)
+              |> SpeedPads.moved(
+                guid,
+                entity.position,
+                position,
+                &speed_pad_cast(&1, guid, &2),
+                &apply_state_action(&1, guid, {:despawn_unit, &2, 0})
+              )
               |> inert_units_moved(guid, entity.position, position),
             else: state
 
@@ -2629,6 +2643,18 @@ defmodule BezgelorWorld.Zone.Instance do
      end)}
   end
 
+  # A held ability key's timer (Spell.Caster `{:schedule_held, ms, base}`): pressed again while
+  # the key is down. A player who left, logged out or died meanwhile presses nothing
+  # (update_caster/3 skips them).
+  def handle_info({:spell_held, guid, base}, state) do
+    now = System.monotonic_time(:millisecond)
+
+    {:noreply,
+     update_caster(state, guid, fn caster, unit ->
+       Caster.held_tick(caster, base, unit, now)
+     end)}
+  end
+
   # A threshold spell's window may have expired.
   @impl true
   def handle_info({:spell_threshold, guid, spell4_id}, state) do
@@ -3530,7 +3556,11 @@ defmodule BezgelorWorld.Zone.Instance do
         guid
       )
 
-      %{state | entities: Map.put(state.entities, guid, entity), player_info: Map.put(state.player_info, guid, info)}
+      %{
+        state
+        | entities: Map.put(state.entities, guid, entity),
+          player_info: Map.put(state.player_info, guid, info)
+      }
     else
       _ -> state
     end
@@ -4067,6 +4097,29 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # Fire a player's procs for `trigger` (Spell.Procs) and run their casts.
+  defp with_proc_other(unit, state, other, now) when is_integer(other) do
+    position =
+      case Map.get(state.entities, other) do
+        %Entity{position: position} ->
+          position
+
+        _ ->
+          case Creatures.get(state.zone_creatures, other, now) do
+            %{entity: %{position: position}} -> position
+            _ -> nil
+          end
+      end
+
+    if position,
+      do:
+        unit
+        |> Map.put(:prerequisite_other, other)
+        |> Map.put(:prerequisite_other_position, position),
+      else: unit
+  end
+
+  defp with_proc_other(unit, _state, _other, _now), do: unit
+
   defp fire_player_procs(state, guid, trigger, other) do
     case Map.get(state.player_info, guid) do
       nil ->
@@ -4074,7 +4127,21 @@ defmodule BezgelorWorld.Zone.Instance do
 
       info ->
         now = now()
-        {info, outbound, changes, casts} = PlayerAuras.fire_procs(info, guid, trigger, other, now)
+
+        # The player as spells see them: the procs' own conditions (Spell.Procs) read it, with
+        # the other unit of the event where it stands (a positional condition, Spell.Prerequisite).
+        unit =
+          case Map.get(state.entities, guid) do
+            %Entity{} = entity ->
+              state |> spell_unit(entity, info) |> with_proc_other(state, other, now)
+
+            _ ->
+              nil
+          end
+
+        {info, outbound, changes, casts} =
+          PlayerAuras.fire_procs(info, guid, trigger, other, now, unit)
+
         state = put_in(state.player_info[guid], info)
         deliver(state, guid, outbound)
         state = if changes == %{}, do: state, else: player_aura_changes(state, guid, changes)
@@ -4903,13 +4970,27 @@ defmodule BezgelorWorld.Zone.Instance do
     case Map.get(state.player_info, guid) do
       %{vitals: _} = info ->
         class = Map.get(info.character, :class)
+        before = info.vitals
         {info, outbound} = PlayerResources.modify_vital(info, guid, vital, delta, class)
         deliver(state, guid, outbound)
         # A gain restarts the out-of-combat decay clock (Vital.decay/5).
         info = if delta > 0, do: Map.put(info, :resource_gained_at, now()), else: info
-        put_in(state.player_info[guid], info)
+        state = put_in(state.player_info[guid], info)
+        vitals_changed(state, guid, before)
 
       nil ->
+        state
+    end
+  end
+
+  # A player's vitals changed (spent, gained, decayed): their vital-changed procs (Spell.Procs
+  # trigger 87: Augmented Blade turns off under 250 Kinetic Energy, Kinetic Fury's buffs).
+  defp vitals_changed(state, guid, before) do
+    case Map.get(state.player_info, guid) do
+      %{vitals: after_vitals} when after_vitals != before ->
+        fire_player_procs(state, guid, :vital_changed, nil)
+
+      _ ->
         state
     end
   end
@@ -4977,6 +5058,7 @@ defmodule BezgelorWorld.Zone.Instance do
           max(Map.get(info, :left_combat_at) || 0, Map.get(info, :resource_gained_at) || 0)
 
         calm_since = if calm_since == 0, do: Map.get(info, :entered_at, now), else: calm_since
+        before = Map.get(info, :vitals)
 
         {info, outbound} =
           PlayerResources.regen(
@@ -4988,7 +5070,9 @@ defmodule BezgelorWorld.Zone.Instance do
           )
 
         deliver(state, guid, outbound)
-        put_in(state.player_info[guid], info)
+        state = put_in(state.player_info[guid], info)
+        # Kinetic Energy draining out of combat, Focus refilling: the vital-changed procs.
+        vitals_changed(state, guid, before)
       end
     end)
   end
@@ -5135,6 +5219,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp perform_spell_action(_state, guid, _info, {:schedule_queued, delay_ms, channel}),
     do: Process.send_after(self(), {:spell_queued, guid, channel}, max(delay_ms, 0))
+
+  defp perform_spell_action(_state, guid, _info, {:schedule_held, delay_ms, base}),
+    do: Process.send_after(self(), {:spell_held, guid, base}, max(delay_ms, 0))
 
   defp perform_spell_action(_state, guid, _info, {:schedule_threshold, delay_ms, spell4_id}),
     do: Process.send_after(self(), {:spell_threshold, guid, spell4_id}, max(delay_ms, 0))
@@ -6258,7 +6345,9 @@ defmodule BezgelorWorld.Zone.Instance do
   # vanish without a trace (the Pilfering Pearls clams, 2026-11-30).
   defp log_unknown_unit(state, guid, unit_id, mode) do
     if Creatures.get(state.zone_creatures, unit_id, now()) == nil do
-      Logger.info("[Activate] #{guid} pressed unit #{unit_id} (#{mode}), which is not in zone #{inspect(state.zone_id)}: ignored")
+      Logger.info(
+        "[Activate] #{guid} pressed unit #{unit_id} (#{mode}), which is not in zone #{inspect(state.zone_id)}: ignored"
+      )
     end
 
     :ok

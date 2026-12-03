@@ -57,7 +57,9 @@ defmodule BezgelorWorld.Zone.CreaturesTest do
       {_far, cs} = spawned(3, {1050.0, 1000.0, 1000.0}, cs)
 
       guids = fn cs, dead? ->
-        cs |> Creatures.in_range({1000.0, 1000.0, 1000.0}, 10.0, dead?, now()) |> Enum.map(& &1.entity.guid)
+        cs
+        |> Creatures.in_range({1000.0, 1000.0, 1000.0}, 10.0, dead?, now())
+        |> Enum.map(& &1.entity.guid)
       end
 
       assert Enum.sort(guids.(cs, false)) == Enum.sort([a, b])
@@ -78,10 +80,16 @@ defmodule BezgelorWorld.Zone.CreaturesTest do
 
       cs =
         Creatures.update(cs, guid, fn c ->
-          %{c | ai: AI.start_wander(c.ai, [start, finish], 20_000, t - 10_000), entity: %{c.entity | position: finish}}
+          %{
+            c
+            | ai: AI.start_wander(c.ai, [start, finish], 20_000, t - 10_000),
+              entity: %{c.entity | position: finish}
+          }
         end)
 
-      in_range = &Enum.map(Creatures.in_range(cs, &1, 3.0, false, now()), fn c -> c.entity.guid end)
+      in_range =
+        &Enum.map(Creatures.in_range(cs, &1, 3.0, false, now()), fn c -> c.entity.guid end)
+
       assert guid in in_range.({7020.0, 0.0, 7000.0})
       refute guid in in_range.(finish)
 
@@ -116,6 +124,20 @@ defmodule BezgelorWorld.Zone.CreaturesTest do
 
       assert Enum.sort(info.participants) == [1, 2, 3]
       assert AI.highest_threat_target(Creatures.get(cs, guid, now()).ai) == 3
+    end
+
+    test "the hit that pulls it counts in full" do
+      # Before, entering combat replaced the pull's threat with 100: a 140 opener counted as
+      # 100. (Template 2 has 150 health: both hits leave it alive, a dead creature has no
+      # threat table.)
+      {guid, cs} = spawned(2, {8400.0, 8000.0, 8000.0})
+      assert Creatures.get(cs, guid, now()).entity.max_health > 145
+      {{:ok, :damaged, _}, cs} = Creatures.damage(cs, guid, 1, 140, now())
+      {{:ok, :damaged, _}, cs} = Creatures.damage(cs, guid, 2, 5, now())
+
+      ai = Creatures.get(cs, guid, now()).ai
+      assert ai.threat_table == %{1 => 140, 2 => 5}
+      assert AI.highest_threat_target(ai) == 1
     end
 
     test "a killing blow: death state, dead AI, no more damage, then respawn" do

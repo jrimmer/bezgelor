@@ -16,6 +16,7 @@ defmodule BezgelorProtocol.ClientOracle.CreatureCombatPacketsTest do
     ServerEntityStandState,
     ServerEntityStatUpdateInteger,
     ServerEntityTargetUnit,
+    ServerEntityThreatListUpdate,
     ServerPlayerHealthUpdate,
     ServerUnitEnteredCombat
   }
@@ -26,7 +27,10 @@ defmodule BezgelorProtocol.ClientOracle.CreatureCombatPacketsTest do
   defp check(opcode, module, packet) do
     payload = ClientOracle.encode(module, packet)
     assert :ok = ClientOracle.accepts?(opcode, payload)
-    assert {:error, _} = ClientOracle.accepts?(opcode, binary_part(payload, 0, byte_size(payload) - 1))
+
+    assert {:error, _} =
+             ClientOracle.accepts?(opcode, binary_part(payload, 0, byte_size(payload) - 1))
+
     payload
   end
 
@@ -55,11 +59,15 @@ defmodule BezgelorProtocol.ClientOracle.CreatureCombatPacketsTest do
     end
 
     for sheathed <- [0, 1] do
-      check(:server_entity_stat_update_integer, ServerEntityStatUpdateInteger, %ServerEntityStatUpdateInteger{
-        unit_id: @mob,
-        stat: ServerEntityStatUpdateInteger.stat_sheathed(),
-        value: sheathed
-      })
+      check(
+        :server_entity_stat_update_integer,
+        ServerEntityStatUpdateInteger,
+        %ServerEntityStatUpdateInteger{
+          unit_id: @mob,
+          stat: ServerEntityStatUpdateInteger.stat_sheathed(),
+          value: sheathed
+        }
+      )
     end
   end
 
@@ -72,6 +80,24 @@ defmodule BezgelorProtocol.ClientOracle.CreatureCombatPacketsTest do
       })
 
     assert payload == <<@mob::little-32, @player::little-32, 1234::little-32>>
+  end
+
+  test "ServerEntityThreatListUpdate: a full list and an empty one" do
+    full = for i <- 1..5, do: {@player + i, 10_000 - i}
+
+    for entries <- [full, []] do
+      payload =
+        check(
+          :server_entity_threat_list_update,
+          ServerEntityThreatListUpdate,
+          %ServerEntityThreatListUpdate{
+            unit_id: @mob,
+            entries: entries
+          }
+        )
+
+      assert byte_size(payload) == 44
+    end
   end
 
   test "ServerEntityAggroSwitch" do
