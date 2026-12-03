@@ -21,6 +21,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     * **Aggro**: an idle creature whose faction is hostile to a live player
       within #{15.0} units (plus both hit radii) attacks it. Neutral creatures
       only fight back, unless a script makes them `aggressive` (`aggro_target/3`).
+      A stealthed player is not seen, and one with an AggroImmune aura (a holoring
+      boost, a cinematic) is left alone. Unlike stealth, AggroImmune does not end a
+      fight already under way, and its holder can still start one by attacking:
+      where a spell is meant to shed a fight it carries ThreatModification as well
+      ("Clear Aggro" 75992, 75768).
     * **Sight**: a creature only fights a player whose client is shown it and
       that it has a line of sight to (`BezgelorWorld.Sight`): it doesn't aggro on
       a player beyond the view range, kept from the creature (a visibility gate)

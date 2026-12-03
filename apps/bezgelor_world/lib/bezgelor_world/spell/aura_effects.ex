@@ -30,6 +30,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       in "Immune to Force Move", 2 SpellCounter in "Immune to Spell Counter (Interrupt)").
       `Spell.Caster` leaves an immune unit out of such rows from other casters.
     * Stealth (83): `stealth: true`.
+    * AggroImmune (77): `aggro_immune: true` while it has an end (`aggro_immune_row?/1`):
+      creatures don't start a fight with a player who holds it
+      (`BezgelorWorld.Zone.CreatureCombat.aggro_target/3`).
     * Visual lasting effects listed for the client: DisguiseOutfit (112),
       Scale (18), FacilityModification (71), ChangePlane (133), Disguise (31) and
       FullScreenEffect (95) (client looks: the server keeps no display change).
@@ -83,6 +86,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_change_plane 0x85
 
   @flag_until_removed 0x2
+  # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
+  @endless_duration 0xFFFF_FFFF
 
   @lasting [
     @effect_cc_state_set,
@@ -143,6 +148,21 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @doc "Does the effect last (a duration, or until removed)?"
   def lasting?(effect),
     do: (Map.get(effect, :durationTime) || 0) > 0 or Bitwise.band(Map.get(effect, :flags) || 0, @flag_until_removed) != 0
+
+  @doc """
+  Does an AggroImmune (77) row, once bounded by its spell's duration, keep creatures off its
+  holder? Only with an end: 51 of the 67 rows last 1 to 60 s (and 62737 has its spell's
+  10 s). The other 16 last until removed, and their removers are other spells (the
+  SpellForceRemove of 31284 and 75769, a quest's own end) or a vehicle the server has no
+  model of (Hycrest's "Piloting Security Bot" 49814, which the adventure's script applies
+  and nothing takes off): live, they would leave a player ignored by every creature until a
+  zone change. Designed (docs/design/designed-values.md, "AggroImmune").
+  """
+  @spec aggro_immune_row?(map()) :: boolean()
+  def aggro_immune_row?(effect) do
+    duration = Map.get(effect, :durationTime) || 0
+    duration > 0 and duration < @endless_duration
+  end
 
   @doc "A periodic row: a tickTime and a duration (or until removed)."
   def periodic?(effect), do: (Map.get(effect, :tickTime) || 0) > 0 and lasting?(effect)
@@ -330,10 +350,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   defp run(@effect_spell_effect_immunity, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{effect_immunity: Map.get(effect, :dataBits00, 0)})
 
-  # AggroImmune (77): while it lasts, creatures do not start a fight with its holder (Holoring
-  # speed boosts, the quests' "No Aggro").
+  # AggroImmune (77): while it lasts, creatures do not start a fight with its holder (the
+  # holoring speed boosts and course teleports, cinematic and quest "No Aggro" auras). Only a
+  # row with an end counts (`aggro_immune_row?/1`); an endless one is still listed for the client.
   defp run(@effect_aggro_immune, effect, effect_id, t, index, spell4, caster, acc),
-    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{aggro_immune: true})
+    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{aggro_immune: aggro_immune_row?(effect)})
 
   defp run(@effect_stealth, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{stealth: true})

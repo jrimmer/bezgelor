@@ -265,6 +265,33 @@ defmodule BezgelorWorld.Zone.CreatureCombatTest do
     CreatureViewers.remove(guid, conn)
   end
 
+  # "[IMMUNE] Immune to CC, Damage (6 seconds)" (54035: AggroImmune for 6 s on the caster, no
+  # persistence prerequisite) cast on the player: a hostile creature spawned 12 units away leaves
+  # it alone while it lasts and attacks once it has ended. (The holoring boost 82414 lasts only
+  # while its caster persistence prerequisite 38579 holds, which an unmounted player fails.)
+  test "a hostile creature waits for an AggroImmune aura to end", %{zone: zone, world_id: w} do
+    conn = connection()
+    enter(zone, conn)
+    :ok = Instance.cast_spell(zone, @player, %{spell4_id: 54_035, user_initiated: false})
+    assert eventually(fn -> immune?(zone) end, 2_000)
+
+    guid = snowstalker(w, {1012.0, 10.0, 1000.0})
+    CreatureViewers.add(guid, conn)
+    refute_receive {:sent, :server_unit_entered_combat, <<^guid::little-32, 1::8>>, _}, 3_000
+    refute AI.in_combat?(CreatureManager.get_creature(guid).ai)
+    assert immune?(zone)
+
+    # 6 s after the cast the aura is gone and the creature attacks.
+    assert eventually(fn -> AI.in_combat?(CreatureManager.get_creature(guid).ai) end, 8_000)
+    refute immune?(zone)
+    CreatureViewers.remove(guid, conn)
+  end
+
+  defp immune?({world_id, instance}) do
+    state = GenServer.call(Instance.via_tuple(world_id, instance), :get_state)
+    BezgelorWorld.Zone.PlayerAuras.aggro_immune?(state.player_info[@player])
+  end
+
   test "a creature beyond aggro range leaves the player alone", %{zone: zone, world_id: w} do
     conn = connection()
     guid = snowstalker(w, {1040.0, 10.0, 1000.0})
@@ -628,6 +655,18 @@ defmodule BezgelorWorld.Zone.CreatureCombatTest do
       for id <- [44_886, 19_596], do: refute(CreatureCombat.scene_creature?(put_in(creature(171).entity.creature_id, id)))
       # The XAS Researcher (23681) shares the Striker's gate.
       assert CreatureCombat.scene_creature?(put_in(creature(171).entity.creature_id, 23_681))
+    end
+
+    # AggroImmune (Spell4Effects 77): the holder is left out of the players a creature picks a
+    # fight with, as a stealthed one is; the next nearest is chosen.
+    test "a player with an AggroImmune aura is not picked" do
+      players = %{
+        10 => Map.put(player_at({2.0, 0.0, 0.0}), :aggro_immune?, true),
+        11 => player_at({6.0, 0.0, 0.0})
+      }
+
+      assert CreatureCombat.aggro_target(creature(171), players, {0.0, 0.0, 0.0}) == 11
+      assert CreatureCombat.aggro_target(creature(171), Map.take(players, [10]), {0.0, 0.0, 0.0}) == nil
     end
 
     test "friendly creatures don't aggro" do

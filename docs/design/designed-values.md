@@ -685,6 +685,22 @@ Within each area the most gameplay-relevant entries come first.
   stealth only with the data's AMP proc (59389), not by default. Where:
   `zone/creature_combat.ex`, `zone/instance.ex` `aura_action/3`
   (`:cast_started`). Status: designed (break rule), from the tables (damage).
+- **AggroImmune (Spell4Effects type 77):** while a player holds the aura, an
+  idle creature does not start a fight with it. Unlike stealth, a fight under
+  way goes on (the player stays on the threat lists it is on), and the holder
+  can still start one by attacking. Only a row with an end counts (1 to 60 s,
+  or its spell's duration); the 16 until-removed rows are listed for the
+  client and do nothing. Basis: the 67 spells' own labels ("No Aggro",
+  "Aggro Immune - Cinematic", the holoring boosts); the two that mean to end
+  a fight carry ThreatModification (46) beside it (75768, "Clear Aggro"
+  75992), which the server already runs; the until-removed rows end by other
+  spells (SpellForceRemove 31284, 75769) or with a vehicle the server does
+  not model (Hycrest's "Piloting Security Bot" 49814, applied by the
+  adventure's script and never removed), so live they would leave a player
+  ignored until a zone change. Players only: rows aimed at creatures do
+  nothing. Where: `spell/aura_effects.ex` `aggro_immune_row?/1`,
+  `zone/creature_combat.ex` `aggro_target/3`. Status: designed (fights under
+  way, endless rows), from the tables (meaning, labels only).
 - **Spell Surge:** the surged spell is cast while the caster is under a spell
   of spell group 615 (Spell Surge's buff); its own innate cost is the 25 Spell
   Power. Surged and normal versions keep separate cooldowns (their own

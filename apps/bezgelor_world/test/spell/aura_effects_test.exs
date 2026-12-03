@@ -207,6 +207,25 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     refute Enum.any?(landed, &match?(%{proc: %{trigger: 16}}, &1))
   end
 
+  # AggroImmune (77): the holoring speed boost (82414, 8.8 s, targetFlags 1) keeps creatures
+  # off its holder while it lasts; an until-removed row (the Globellum bubble 58718, targetFlags
+  # 1) is listed for the client but does nothing, as nothing the server runs would end it.
+  test "AggroImmune: a timed row makes its holder aggro immune, an endless one does not" do
+    alias BezgelorWorld.Spell.{AuraEffects, Auras}
+
+    boost = for {_, a} <- auras(run(%{spell4_id: 82_414}, player(1))), a.type == 77, do: a
+    assert [%{aggro_immune: true, duration: 8_800}] = boost
+    assert Auras.aggro_immune?(%{1 => hd(boost)})
+
+    endless = for {_, a} <- auras(run(%{spell4_id: 58_718}, player(1))), a.type == 77, do: a
+    assert [%{aggro_immune: false, duration: 0}] = endless
+    refute Auras.aggro_immune?(%{1 => hd(endless)})
+
+    assert AuraEffects.aggro_immune_row?(%{durationTime: 10_000})
+    refute AuraEffects.aggro_immune_row?(%{durationTime: 0, flags: 2})
+    refute AuraEffects.aggro_immune_row?(%{durationTime: 0xFFFF_FFFF, flags: 2})
+  end
+
   test "a stealthed caster's cast reports itself (stealth may break)" do
     {_c, actions} = Caster.cast(Caster.new(), %{spell4_id: 38791}, player(5, stealthed?: true), 0)
     assert Enum.any?(actions, &match?({:cast_started, 0x2000_0001, 38791, true}, &1))
