@@ -27,8 +27,8 @@ defmodule BezgelorWorld.Rewards.Rotations do
   ServerRewardRotationLockedUpdate (flags 1, and 0x80000001 for the essence), and the locked
   list (`Rewards.RotationClaims`) until the rotation turns over.
 
-  Designed: the base of dungeons (type 1) and battlegrounds (type 5), which retail paid in no
-  capture we have, is the expeditions'; every player gets the Signature part.
+  Designed: the base of dungeons (type 1) and battlegrounds (type 5), which no retail data we have
+  shows paid, is the expeditions'; every player gets the Signature part.
   """
 
   alias BezgelorProtocol.Packets.World.{
