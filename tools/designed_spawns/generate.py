@@ -47,7 +47,10 @@ which of those it used.
 No two units stand in one place: a position within 1 m of any spawn the world
 already has (a captured live spawn or a designed unit, of whatever creature) is
 refused, and the placement moves to the next ring slot of the same marker
-(`place_on`), so a rule does not lose its unit to a taken spot. Only the 40 m
+(`place_on`), so a rule does not lose its unit to a taken spot. A unit set off its
+marker onto the ring stands on the terrain there when the marker itself stands on the
+terrain (`grounded`): the ring keeps the marker's height, which on a slope floated the unit
+out of the client's 5 m reach or buried it (A Healing Hand 6575). Only the 40 m
 same-creature spacing keeps unrelated units apart. The result,
 `apps/bezgelor_data/priv/data/designed_spawns.json`, is checked in so that the
 placements can be read, argued with and edited; docs/design/designed-values.md
@@ -55,7 +58,11 @@ placements can be read, argued with and edited; docs/design/designed-values.md
 
 Usage (from the repository root; needs the client tables for display ids):
 
-    python3 tools/designed_spawns/generate.py [--client-db $XDG_DATA_HOME/bezgelor/client-data/DB] [--check]
+    python3 tools/designed_spawns/generate.py [--client-db $XDG_DATA_HOME/bezgelor/client-data/DB]
+        [--terrain $BEZGELOR_TERRAIN_DIR] [--check]
+
+The terrain (`tools/terrain/extract_terrain.py`) puts ring units on the ground; without a
+world's terrain file they keep their marker's height.
 
 `--check` writes nothing and exits 1 when the checked-in file differs from what the tool would write.
 """
@@ -71,6 +78,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, 'apps/bezgelor_data/priv/data/')
 sys.path.insert(0, os.path.join(ROOT, 'tools/tbl_extractor'))
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'terrain'))
 
 # The quests that matter for levelling a new character (the day-one test): the
 # worlds of every faction's start and first levelling zones, up to this level,
@@ -125,6 +133,7 @@ HIDE_OFFSET = 2.0                # a kill target that hides in another unit stan
 PLACE_ATTEMPTS = 24              # ring places tried before a unit is dropped for want of a free spot
 STACK_RADIUS = 5.0               # two receivers of one quest this close are one hand-in, one too many
 GOLDEN_ANGLE = math.pi * (3 - math.sqrt(5))   # a retry turns this far round the ring from the place before
+ON_GROUND = 1.0                  # a marker this close to the terrain stands on it; its ring units do too
 
 # Creatures of the Combat Training Room (an instanced map, #103): placed by its
 # instance definition, not in the open world.
@@ -211,6 +220,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--client-db', default=os.path.join(DATA_HOME, 'client-data', 'DB'))
     ap.add_argument('--out', default=DATA + 'designed_spawns.json')
+    ap.add_argument('--terrain', default=os.environ.get('BEZGELOR_TERRAIN_DIR') or os.path.join(DATA_HOME, 'terrain'))
     ap.add_argument('--check', action='store_true', help='exit 1 when --out differs from what the tool would write')
     args = ap.parse_args()
 
@@ -533,6 +543,40 @@ def main():
         r = max(RING_MIN, min(RING_MAX, radius * 0.5))
         return [center[0] + r * math.cos(a), center[1], center[2] + r * math.sin(a)]
 
+    world_rows = {w['ID']: w for w in load('World.json')}
+    terrains = {}
+
+    def ground_height(world, x, z):
+        """The terrain height under (x, z) in `world` (tools/terrain), or None without its file."""
+        if world not in terrains:
+            from check_spawns import Terrain
+            name = ((world_rows.get(world) or {}).get('assetPath') or '').replace('\\', '/').split('/')[-1]
+            path = os.path.join(args.terrain, name + '.bzt')
+            terrains[world] = Terrain(path).height if name and os.path.exists(path) else None
+        height = terrains[world]
+        return height(x, z) if height else None
+
+    def grounded(world, m, pos):
+        """`pos` on the terrain when it is a ring place off the marker `m` and the marker stands on
+        the terrain (within ON_GROUND): the ring keeps the marker's height, and on a slope that
+        floats the unit or buries it. A Healing Hand (6575): the Injured Radiant Guard 12 m east of
+        marker 23637 stood 5.3 m above the terrain, beyond the client's 5 m reach (a client test,
+        2026-12-02: 'can't click'), and the one 12 m west 1.8 m under it. A marker off the
+        terrain (a building, a bridge, a cave) leaves its ring at its own height: the terrain is
+        not that floor; so does terrain that rises or falls more than the ring's own distance
+        from the marker (a cliff, or a height map with no floor there: 2,330 m up beside
+        marker 39350 of quest 8132)."""
+        center = (m['position0'], m['position1'], m['position2'])
+        off = math.hypot(pos[0] - center[0], pos[2] - center[2])
+        if off < 0.01:
+            return pos
+        at_marker = ground_height(world, center[0], center[2])
+        here = ground_height(world, pos[0], pos[2])
+        if at_marker is None or here is None or abs(center[1] - at_marker) > ON_GROUND \
+                or abs(here - center[1]) > off:
+            return pos
+        return [pos[0], here, pos[2]]
+
     def marker_slot(markers, slot, count, attempt):
         """(position, marker) for the unit at `slot` of `count` across `markers`, after
         `attempt` earlier positions for that unit were refused.
@@ -573,6 +617,7 @@ def main():
         """
         for attempt in range(PLACE_ATTEMPTS):
             pos, m = marker_slot(markers, slot, count, attempt)
+            pos = grounded(m.get('worldId', world), m, pos)
             text = label(m) if callable(label) else label
             if place(m.get('worldId', world), cid, pos, m.get('worldZoneId', 0), quest_id, role, text, respawn, repeat):
                 return True

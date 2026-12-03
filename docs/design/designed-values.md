@@ -3082,7 +3082,15 @@ and why.
   on a ring 3 to 12 units from its centre (half the marker's radius, clamped to
   that range), so where the marker's radius is under 6 the ring can sit a few
   units outside it; the client radius is a generous hint, and the earlier
-  placements did the same.
+  placements did the same. A ring unit stands on the terrain under it when the
+  marker stands on the terrain (within 1 m) and the terrain there lies within
+  the ring's distance of the marker's height (2026-12-02, `grounded`): the ring
+  kept the marker's height, and on a slope that floated a unit out of the
+  client's 5 m reach (A Healing Hand 6575: the Injured Radiant Guard 5.3 m up,
+  clickable but unusable in a client test) or buried it. A marker off the
+  terrain (a building, a bridge, a cave) keeps its ring at its own height.
+  Basis: derived (the client's terrain). Status: designed. Guarded by
+  `designed_spawns_ground_test.exs`.
 - **A giver must stand in the zone its quest's accept prerequisite names**
   (2026-10-17, `:prerequisites` at accept for Levian Bay 10088-10090): some
   quests exist as per-zone copies that exclude each other (Crimson Isle's 10084
