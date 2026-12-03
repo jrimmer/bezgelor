@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_item_proficiency 8
   @type_item_equipped 13
   @type_level_vs_other 131
   @type_vital_vs_vital 114
@@ -331,6 +332,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_item_proficiency,
                    @type_item_equipped,
                    @type_level_vs_other,
                    @type_vital_vs_vital,
@@ -1242,6 +1244,20 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       nil -> :unhandled
       ids -> equal_only(comparison, item_id in ids)
     end
+  end
+
+  # 8 ("Item proficiency requirement not met"): the player's item proficiencies (its class's
+  # startingItemProficiencies) include ItemProficiency `value`'s bitMask; a value with no mask holds. Equal, or NotEqual for its negation.
+  defp condition_met?({@type_item_proficiency, comparison, _object_id, proficiency}, unit) do
+    mask =
+      case Store.get_class(Map.get(unit, :class)) do
+        {:ok, class} -> Map.get(class, :startingItemProficiencies) || 0
+        _ -> 0
+      end
+
+    # ItemProficiency 1-22 have bitMask 1 << (id - 1); 23 has none, and a value with no mask holds.
+    held? = proficiency not in 1..22 or Bitwise.band(mask, Bitwise.bsl(1, proficiency - 1)) != 0
+    equal_only(comparison, held?)
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`

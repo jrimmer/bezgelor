@@ -700,4 +700,16 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(6489, %{equipped_items: [1]})
     refute Prerequisite.met?(6489, %{})
   end
+
+
+  # 8: rows 23 (ItemProficiency 1) and 28 (ItemProficiency 6), from the class's starting mask.
+  test "8: the player's class has the item proficiency" do
+    {:ok, warrior} = Store.get_class(1)
+    mask = warrior.startingItemProficiencies
+    held = fn p -> Bitwise.band(mask, Bitwise.bsl(1, p - 1)) != 0 end
+
+    assert Prerequisite.met?(23, %{class: 1}) == held.(1)
+    assert Prerequisite.met?(28, %{class: 1}) == held.(6)
+    refute Prerequisite.met?(23, %{class: nil})
+  end
 end
