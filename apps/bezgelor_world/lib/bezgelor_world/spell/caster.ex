@@ -3727,6 +3727,19 @@ defmodule BezgelorWorld.Spell.Caster do
   defp delays_proxies?(%{type: :player}), do: true
   defp delays_proxies?(unit), do: Map.get(unit, :delay_proxies, false)
 
+  # A damage, transference or proxy row's prerequisite on its target (prerequisiteIdTargetApply),
+  # checked with the caster as the other unit (`Prerequisite.met?/3`: a positional row asks where
+  # the caster stands). Only a prerequisite whose every condition has a rule is checked; one with
+  # a condition this server can't evaluate leaves the row applied, as before. Designed
+  # (2026-12-02): these rows didn't check it at all, so both rows of a pair landed (Stalker
+  # Stagger's "in front" 5734 and "not in front" 5735, a bonus under 30% health with the plain hit).
+  defp target_apply?(effect, t, caster_unit) do
+    id = Map.get(effect, :prerequisiteIdTargetApply, 0)
+
+    id in [0, nil] or not Prerequisite.handled?(id) or
+      Prerequisite.met?(id, t.unit, caster_unit)
+  end
+
   # A Proxy row of a creature's self-named cast that passes the creature on as the target
   # (apply_effect/9 for the Proxy effect).
   defp self_proxy?(effect, t, caster_unit) do

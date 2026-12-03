@@ -304,6 +304,24 @@ Within each area the most gameplay-relevant entries come first.
   client's; which part of a hit counts, and leaving creatures out, are ours.
   Where: `Spell.Caster` `lifesteal_heal/2`, `Spell.DamageCalculator.lifesteal/1`.
   Status: designed.
+- **A damage, transference or proxy row's target prerequisite is checked when every condition of it has a
+  rule (2026-12-02).** These rows never read `prerequisiteIdTargetApply` (2,631 damage rows carry one, 461 in
+  class spells), so both rows of a pair landed: the Stalker's Stagger hit "in front" (5734) and "not in front"
+  (5735), a bonus under 30% health came with the plain hit. The prerequisite is now evaluated on the target
+  with the caster as the other unit (`Prerequisite.met?/3`); one with a condition this server has no rule for
+  leaves the row applied, as before. Lasting effects already checked it; they now pass the caster too. Where:
+  `Spell.Caster.target_apply?/3`, `Spell.Prerequisite.handled?/1`, `Spell.AuraEffects.apply/7`. Status:
+  designed.
+
+- **Positional prerequisites (type 108) are cones round the unit, measured from straight behind it
+  (2026-12-02).** PositionalRequirement row `objectId` (DB/PositionalRequirement.tbl, 52 rows: `angleCenter`,
+  `angleRange`, `flags`): the other unit stands within `angleCenter` +- `angleRange` / 2 degrees of the
+  bearing straight behind the unit (row 1, 0 +- 45, is the "90 Degrees Rearward Cone"; row 53, 180 +- 70, the
+  front the Stagger rows test). With no other unit, or no row (the table not extracted yet), Equal fails and
+  NotEqual holds: the plain branch, as before, never a guessed cone that could invert a pair. `flags` is not
+  read. A proc's condition gets the other unit of
+  its event. Where: `Spell.Prerequisite` (type 108), `BezgelorData.Store.positional_requirement/1`,
+  `tools/tbl_extractor/extract_game_data.py`. Status: designed (the client's function is not read).
 
 ## Spells: auras and effects
 
