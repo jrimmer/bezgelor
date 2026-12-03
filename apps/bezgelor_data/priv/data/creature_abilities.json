@@ -1,0 +1,7 @@
+{
+  "schema": "bezgelor.creature_abilities.v1",
+  "provenance": "guess",
+  "basis": "Hand-written ability lists for creatures that are not scripted. The client tables do not say which spells a creature casts; an entry here is a designed choice and says why in its own basis.",
+  "how_to_read": "Keys are Creature2 ids. Each entry lists the Spell4 ids the creature casts in a fight besides its auto-attack (BezgelorData.CreatureAbilities, BezgelorWorld.Zone.CreatureAbilityRotation). An entry replaces the archived retail list (ground_truth/jabbithole_creatures.json) for that creature; an empty list turns its abilities off. Example: \"12345\": {\"name\": \"...\", \"abilities\": [67890], \"provenance\": \"guess\", \"basis\": \"why\"}.",
+  "creatures": {}
+}

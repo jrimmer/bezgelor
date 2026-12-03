@@ -158,8 +158,14 @@ defmodule BezgelorCore.AI do
   def targetable?(%__MODULE__{state: :dead}), do: false
   def targetable?(_), do: true
 
+  # Threat the unit that starts a fight has at least (an aggro with no blow struck yet).
+  @opening_threat 100
+
   @doc """
-  Enter combat with a target.
+  Enter combat with a target. The target has at least #{@opening_threat} threat;
+  threat it already has (the hit that pulled the creature, added just before)
+  is kept. Before, the pull's threat was replaced by #{@opening_threat}, so a
+  300 damage opener counted as 100.
   """
   @spec enter_combat(t(), non_neg_integer()) :: t()
   def enter_combat(%__MODULE__{state: :dead} = ai, _target_guid), do: ai
@@ -173,7 +179,8 @@ defmodule BezgelorCore.AI do
       | state: :combat,
         target_guid: target_guid,
         combat_start_time: now,
-        threat_table: Map.put(ai.threat_table, target_guid, 100),
+        threat_table:
+          Map.update(ai.threat_table, target_guid, @opening_threat, &max(&1, @opening_threat)),
         combat_participants: MapSet.put(ai.combat_participants, target_guid)
     }
   end
@@ -415,7 +422,10 @@ defmodule BezgelorCore.AI do
   Check if wandering movement is complete.
   """
   @spec wander_complete?(t(), integer()) :: boolean()
-  def wander_complete?(%__MODULE__{state: :wandering, movement_start_time: start, movement_duration: duration}, now) do
+  def wander_complete?(
+        %__MODULE__{state: :wandering, movement_start_time: start, movement_duration: duration},
+        now
+      ) do
     now - start >= duration
   end
 
@@ -684,7 +694,9 @@ defmodule BezgelorCore.AI do
 
       {i, d, n} ->
         waypoint = Enum.at(ai.patrol_waypoints, i)
-        {next_i, next_d} = get_next_patrol_state(%{ai | patrol_current_index: i, patrol_direction: d})
+
+        {next_i, next_d} =
+          get_next_patrol_state(%{ai | patrol_current_index: i, patrol_direction: d})
 
         stop? =
           Map.get(waypoint, :pause_ms, 0) > 0 or next_i == i or n + 1 >= max_run

@@ -1,0 +1,396 @@
+defmodule BezgelorWorld.Zone.Sparring do
+  @moduledoc """
+  Staged fights: creatures the world builders placed squaring off trade blows while no player is
+  involved. The Northern Wilds Landing Site's Crash Survivors (Creature2 11172 / 11173, Friendly
+  To All 219) and the Yeti Snowstalkers made for them (51126 "Northern Wilds - Bruiser [NW-CBC] -
+  Survivor", faction 1208) stand in 28 pairs 1.4 to 5.8 m apart, each facing the other within a
+  few degrees, and stood still on this server (player report, 2026-12-02).
+
+  The client data has the scene but not its script: the yetis' faction is Beloved (10) towards
+  the survivors (Faction2Relationship 2363), so neither side may hurt the other, and Creature2
+  has no field for a staged fight. Designed (docs/design/designed-values.md, Combat: creatures):
+
+    * **Who.** Two spawned creatures that fight (an auto-attack and a difficulty; not an object,
+      a critter, a unit drawn as an object (Creature2 uiFlags 0xAF), a scene prop, a corpse, a
+      quest-scene creature or a scripted unit), standing (no patrol path), within #{6.0} m of
+      each other, each facing the other within #{35} degrees (the spawn's yaw: a unit faces
+      atan2(dx, dz) = yaw + 180 degrees, as the Landing Site pairs show), where players may fight
+      one (`Faction.units_hostile?/2` for an Exile or a Dominion player: the yetis) and not the
+      other (the survivors, at peace with everyone), or the two factions are hostile to each
+      other (`Faction.client_disposition/3`). Each fighter spars with its nearest such partner
+      (`pairs/1`). A unit whose description names it a captive, a prisoner, a scan target, a
+      quest NPC or livestock is not a fighter; two monsters of friendly factions side by side
+      and a cult's ritual circle don't qualify. Across every zone this pairs 180 fighters: the
+      Landing Site's 28 yetis and survivors, Whitevale's prison riot, Galeras' "Endless Combat"
+      troopers, Everstar Grove's Bloodbloom Vale defense, the Grimvault Tract 1.2 battle, ...
+    * **What.** While both are idle, alive and at hand, each swings its auto-attack (one its model
+      can animate) at the other every 3 to 5 s: ServerSpellStart, then ServerSpellGo naming the
+      partner (TargetInfo flags 0x6, so the client plays the hit reaction, `Spell.Caster`'s
+      target_infos) with no effect, and ServerSpellFinish at the next idle tick, to the players
+      within 40 m who see both (every pair in view at the Landing Site filled the client's sound
+      channels and cut the music off). No damage, threat, combat state or aggro: only the
+      animation, with weapons out once per bout (`CreatureCombat.combat_stance/2`).
+    * **Ending.** A fighter in combat (a player engaged it), dead or despawned stops the sparring
+      for both until it is idle and alive again; its partner puts its weapons away.
+
+  `config :bezgelor_world, :sparring, false` turns it off (off in the test config, so zone tests
+  that watch spell packets see only their own).
+  """
+
+  alias BezgelorCore.AI
+  alias BezgelorData.Store
+  alias BezgelorProtocol.Packets.World.{ServerSpellFinish, ServerSpellGo, ServerSpellStart}
+  alias BezgelorProtocol.PacketWriter
+  alias BezgelorWorld.{CreatureViewers, Faction}
+  alias BezgelorWorld.Spell.Unit
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, SceneProps}
+
+  @object_archetype 29
+  @critter_archetype 3
+  # Creature2 uiFlags of an object's display (Zone.SceneProps): props, consoles, datacubes.
+  @object_ui_flags 0xAF
+  @max_distance 6.0
+  @max_facing 35 * :math.pi() / 180
+  # A partner that has moved this much farther than the pairing distance is not at hand.
+  @drift 2.0
+  @player_factions [166, 167]
+  @interval 3_000..5_000
+  @first_swing 0..3_000
+  @retry_ms 1_000
+  # A swing goes to the players this close (m): every pair in view swinging at every player
+  # in view filled the client's sound channels at the Landing Site (56 fighters), and the
+  # music and ambience cut out (player report, 2026-12-02).
+  @hear_range 40.0
+  # A swing after this long without one (a fight with a player, a death, a partner away) is
+  # the start of a new bout: the weapons come out again (`CreatureCombat.combat_stance/2`).
+  @new_bout_ms 6_000
+  # ServerSpellGo TargetInfo: primary target (0x2) and a target of the spell (0x4); a hit.
+  @target_flags 0x6
+  @combat_result_hit 2
+
+  @type fighter :: %{
+          guid: term(),
+          position: {float(), float(), float()},
+          yaw: float(),
+          fightable?: boolean()
+        }
+
+  @doc "Is the feature on? `config :bezgelor_world, :sparring, false` turns it off."
+  @spec enabled?() :: boolean()
+  def enabled?, do: Application.get_env(:bezgelor_world, :sparring, true)
+
+  @doc "The zone's creatures with each staged fighter marked with its partner (`:spar_partner`)."
+  @spec mark(Creatures.t()) :: Creatures.t()
+  def mark(%Creatures{} = cs) do
+    if enabled?() do
+      cs
+      |> Creatures.list()
+      |> Enum.flat_map(&List.wrap(fighter(&1)))
+      |> pairs()
+      |> Enum.reduce(cs, fn {guid, partner}, cs ->
+        Creatures.update(cs, guid, &Map.put(&1, :spar_partner, partner))
+      end)
+    else
+      cs
+    end
+  end
+
+  @doc """
+  The staged fight partners among `fighters` (`%{guid, position, yaw, fightable?}`, as spawned):
+  `%{guid => partner_guid}`, each fighter's nearest partner (see the moduledoc's "Who").
+  """
+  @spec pairs([fighter()]) :: %{term() => term()}
+  def pairs(fighters) do
+    grid = Enum.group_by(fighters, &cell(&1.position))
+
+    for a <- fighters, b = nearest(a, grid), b != nil, into: %{}, do: {a.guid, b.guid}
+  end
+
+  @doc "Do `a` and `b` (fighters) square off (see the moduledoc's \"Who\")?"
+  @spec pair?(fighter(), fighter()) :: boolean()
+  def pair?(a, b) do
+    a.guid != b.guid and opponents?(a, b) and
+      distance(a.position, b.position) <= @max_distance and facing?(a, b) and facing?(b, a)
+  end
+
+  # Players may fight one and not the other (the Landing Site's yetis and survivors), or the two
+  # factions are hostile to each other (the client's level 0-2, Faction.client_level/3).
+  defp opponents?(a, b) do
+    a.fightable? != b.fightable? or
+      (is_integer(Map.get(a, :faction)) and is_integer(Map.get(b, :faction)) and
+         a.faction != b.faction and
+         (Faction.client_disposition(a.faction, b.faction) == :hostile or
+            Faction.client_disposition(b.faction, a.faction) == :hostile))
+  end
+
+  @doc """
+  A spawn record (`creature_spawns.json`, as the store holds it) as a fighter with `guid`
+  (default the spawn's id), or nil: the "Who" rule on the spawn's own data, for surveys and tests
+  (a zone marks its live creatures with `mark/1`, the same rule on their state).
+  """
+  @spec spawn_fighter(map(), term()) :: fighter() | nil
+  def spawn_fighter(spawn, guid \\ nil) do
+    creature_id = spawn[:creature_id]
+
+    with {:ok, row} <- Store.get_creature_full(creature_id),
+         true <- (spawn[:entity_type] || 0) == 0 and spawn[:patrol_path_id] in [nil, 0],
+         true <- fighting_row?(row),
+         marks = SceneProps.mark(%{}, creature_id),
+         false <- Map.get(marks, :scene_prop, false) or Map.get(marks, :corpse, false),
+         [_ | _] <- CreatureCombat.auto_attacks(creature_id),
+         [x, y, z] <- spawn[:position],
+         [yaw | _] <- spawn[:rotation] do
+      unit = %{
+        type: :creature,
+        entity_type: 0,
+        creature_id: creature_id,
+        faction: spawn[:faction1] || row[:factionId]
+      }
+
+      %{
+        guid: guid || spawn[:id],
+        position: {x / 1, y / 1, z / 1},
+        yaw: yaw / 1,
+        faction: unit.faction,
+        fightable?: fightable?(unit)
+      }
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
+  May a player (of either faction, with no reputation) fight `unit` (`Faction.units_hostile?/2`)?
+  The yetis yes; the Friendly To All survivors, guards and quest givers no.
+  """
+  @spec fightable?(map()) :: boolean()
+  def fightable?(unit),
+    do: Enum.any?(@player_factions, &Faction.units_hostile?(%{type: :player, faction: &1}, unit))
+
+  # The Creature2 row of a unit that fights: not an object or a critter, not drawn as an object,
+  # with a difficulty, shown to everyone (no quest-state visibility), and not one the designers'
+  # description names as a captive, a prisoner, a scan target, a quest NPC or livestock (the
+  # survey of every zone paired captors with "Captured Dagun", "Kidnapped ..." and "Draken
+  # Prisoner Shocked", a farmer with his "Domesticated Roan", a shaman with a "Soupy Lopp").
+  @not_a_fighter ~r/captur|prisoner|kidnap|captive|slave|hostage|chained|roast|shocked|soup|\bscan\b|quest npc|quest giver|domesticat|deactivat|cowering/i
+
+  defp fighting_row?(row) do
+    (row[:creature2ArcheTypeId] || 0) not in [@object_archetype, @critter_archetype] and
+      Bitwise.band(row[:uiFlags] || 0, @object_ui_flags) != @object_ui_flags and
+      (row[:creature2DifficultyId] || 0) != 0 and (row[:prerequisiteIdVisibility] || 0) == 0 and
+      not Regex.match?(@not_a_fighter, row[:description] || "")
+  end
+
+  defp nearest(a, grid) do
+    {cx, cz} = cell(a.position)
+
+    candidates =
+      for dx <- -1..1, dz <- -1..1, b <- Map.get(grid, {cx + dx, cz + dz}, []), pair?(a, b), do: b
+
+    if candidates == [],
+      do: nil,
+      else: Enum.min_by(candidates, &distance(a.position, &1.position))
+  end
+
+  defp cell({x, _y, z}), do: {floor(x / 10), floor(z / 10)}
+
+  # A unit faces atan2(dx, dz) = yaw + pi.
+  defp facing?(%{position: {ax, _, az}, yaw: yaw}, %{position: {bx, _, bz}}) do
+    angle_between(:math.atan2(bx - ax, bz - az), yaw + :math.pi()) <= @max_facing
+  end
+
+  defp angle_between(x, y) do
+    d = :math.fmod(x - y, 2 * :math.pi())
+    d = if d < 0, do: d + 2 * :math.pi(), else: d
+    min(d, 2 * :math.pi() - d)
+  end
+
+  # A creature as a fighter: one that fights and stands, at its spawn.
+  defp fighter(c) do
+    spawn_def = Map.get(c, :spawn_def) || %{}
+
+    if standing_fighter?(c, spawn_def) do
+      {yaw, _, _} = c.entity.rotation
+      unit = Unit.from_creature(c)
+
+      %{
+        guid: c.entity.guid,
+        position: Map.get(c, :spawn_position) || c.entity.position,
+        yaw: yaw / 1,
+        faction: unit.faction,
+        fightable?: fightable?(unit)
+      }
+    end
+  end
+
+  defp standing_fighter?(c, spawn_def) do
+    (spawn_def[:entity_type] || 0) == 0 and spawn_def[:patrol_path_id] in [nil, 0] and
+      not Map.get(spawn_def, :scene_prop, false) and not Map.get(spawn_def, :corpse, false) and
+      not Map.has_key?(c, :script_flags) and not AI.dead?(c.ai) and
+      CreatureCombat.combatant?(c) and not CreatureCombat.scene_creature?(c) and
+      CreatureCombat.auto_attacks(c.entity.creature_id) != [] and
+      fighting_creature?(c.entity.creature_id)
+  end
+
+  defp fighting_creature?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, row} -> fighting_row?(row)
+      _ -> false
+    end
+  end
+
+  @doc """
+  Is creature `c` a staged fighter standing idle (`mark/1`)? Its idle tick spars instead of
+  wandering (`Zone.Creatures`).
+  """
+  @spec staged?(map()) :: boolean()
+  def staged?(%{spar_partner: partner, ai: %{state: :idle}}) when is_integer(partner), do: true
+  def staged?(_c), do: false
+
+  @doc """
+  An idle tick of creature `c` (`Zone.Creatures`): a staged fighter whose swing is due swings at
+  its partner, or stops when the partner isn't there to spar with. Others are left alone.
+  `players` are the zone's players as `Zone.CreatureCombat` sees them (`position`,
+  `connection`): a swing goes to those within #{40.0} m who see both fighters.
+  """
+  @spec tick(Creatures.t(), map(), integer(), map()) :: Creatures.t()
+  def tick(cs, c, now, players \\ %{})
+
+  def tick(cs, %{spar_partner: partner} = c, now, players) when is_integer(partner) do
+    c = finish_swing(c)
+
+    cond do
+      not Map.has_key?(c, :spar_next_at) ->
+        put(cs, Map.put(c, :spar_next_at, now + Enum.random(@first_swing)))
+
+      Map.get(c, :spar_next_at) > now ->
+        put(cs, c)
+
+      sparring?(cs, c, partner, now) ->
+        put(cs, swing(c, Map.fetch!(cs.creatures, partner), now, players))
+
+      true ->
+        put(cs, c |> stop() |> Map.put(:spar_next_at, now + @retry_ms))
+    end
+  end
+
+  def tick(cs, _c, _now, _players), do: cs
+
+  defp put(cs, c), do: Creatures.update(cs, c.entity.guid, fn _ -> c end)
+
+  defp sparring?(cs, c, partner_guid, now) do
+    with %{} = partner <- Map.get(cs.creatures, partner_guid),
+         true <- ready?(c) and ready?(partner) do
+      distance(
+        CreatureCombat.current_position(c, now),
+        CreatureCombat.current_position(partner, now)
+      ) <=
+        @max_distance + @drift
+    else
+      _ -> false
+    end
+  end
+
+  defp ready?(c),
+    do: c.ai.state == :idle and not AI.dead?(c.ai) and not Map.get(c, :despawned, false)
+
+  defp swing(c, partner, now, players) do
+    guid = c.entity.guid
+    cast_id = rem(System.unique_integer([:positive, :monotonic]) - 1, 0xFFFFFFFF) + 1
+    # The attack its model can animate (CreatureCombat swaps a humanoid's for one it can play).
+    [spell4_id | _] =
+      CreatureCombat.auto_attacks(c.entity.creature_id, Map.get(c.entity, :display_info))
+
+    position = CreatureCombat.current_position(c, now)
+    {yaw, _, _} = c.entity.rotation
+    initial = %{unit_id: guid, position: position, yaw: yaw / 1}
+    pids = hearers(c, partner, position, players)
+
+    # Weapons out once per bout, not every swing (each one could replay the draw).
+    if now - Map.get(c, :spar_swung_at, now - @new_bout_ms - 1) > @new_bout_ms or
+         not Map.get(c, :spar_stance, false),
+       do: CreatureCombat.combat_stance(c, true)
+
+    send_to(pids, %ServerSpellStart{
+      server_unique_id: cast_id,
+      spell4_id: spell4_id,
+      root_spell4_id: 0,
+      parent_spell4_id: 0,
+      caster_id: guid,
+      primary_target_id: partner.entity.guid,
+      field_position: position,
+      yaw: yaw / 1,
+      initial_positions: [initial],
+      telegraph_positions: [],
+      user_initiated_spell_cast: false,
+      use_creature_overrides: false
+    })
+
+    send_to(pids, %ServerSpellGo{
+      server_unique_id: cast_id,
+      primary_destination: position,
+      target_infos: [
+        %{
+          unit_id: partner.entity.guid,
+          target_flags: @target_flags,
+          instance_count: 1,
+          combat_result: @combat_result_hit,
+          effects: []
+        }
+      ],
+      initial_positions: [initial],
+      telegraph_positions: []
+    })
+
+    c
+    |> Map.put(:spar_cast, {cast_id, pids})
+    |> Map.put(:spar_stance, true)
+    |> Map.put(:spar_swung_at, now)
+    |> Map.put(:spar_next_at, now + Enum.random(@interval))
+  end
+
+  # The last swing's ServerSpellFinish, a tick after its Go (the swing's animation has played),
+  # to the players who were sent the swing.
+  defp finish_swing(%{spar_cast: {cast_id, pids}} = c) do
+    send_to(pids, %ServerSpellFinish{server_unique_id: cast_id})
+    Map.delete(c, :spar_cast)
+  end
+
+  defp finish_swing(c), do: c
+
+  defp stop(%{spar_stance: true} = c) do
+    CreatureCombat.combat_stance(c, false)
+    Map.delete(c, :spar_stance)
+  end
+
+  defp stop(c), do: c
+
+  # The players a swing goes to: within @hear_range of the fighter, and shown both units (only
+  # players who were sent a unit know it, BezgelorWorld.CreatureViewers).
+  defp hearers(c, partner, position, players) do
+    near =
+      for {_guid, %{position: p, connection: pid}} <- players,
+          pid != nil,
+          distance(p, position) <= @hear_range,
+          into: MapSet.new(),
+          do: pid
+
+    partner_viewers = MapSet.new(CreatureViewers.viewers(partner.entity.guid))
+
+    Enum.filter(
+      CreatureViewers.viewers(c.entity.guid),
+      &(MapSet.member?(partner_viewers, &1) and MapSet.member?(near, &1))
+    )
+  end
+
+  defp send_to([], _packet), do: :ok
+
+  defp send_to(pids, %module{} = packet) do
+    {:ok, writer} = module.write(packet, PacketWriter.new())
+    data = PacketWriter.to_binary(writer)
+    Enum.each(pids, &BezgelorProtocol.Connection.send_packet(&1, module.opcode(), data))
+  end
+
+  defp distance({x1, y1, z1}, {x2, y2, z2}),
+    do: :math.sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2) + (z1 - z2) * (z1 - z2))
+end

@@ -84,7 +84,16 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @entity_type_player 20
   @entity_type_ghost 23
 
-  @stat_parameters [@brutality, @finesse, @tech, @moxie, @insight, @grit, @assault_power, @support_power]
+  @stat_parameters [
+    @brutality,
+    @finesse,
+    @tech,
+    @moxie,
+    @insight,
+    @grit,
+    @assault_power,
+    @support_power
+  ]
 
   # Property
   @strength 0
@@ -168,10 +177,20 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     if success?(max(deflect - strikethrough, 0.0), random) do
       :deflect
     else
-      base = base_damage(attacker, victim, effect) |> creature_scaled(attacker, victim)
+      base =
+        attacker
+        |> base_with_fallback(victim, effect)
+        |> creature_scaled(attacker, victim)
+        # A DistributedDamage row's share for this unit (`opts[:share]`, Spell.Caster).
+        |> then(&round(&1 * Keyword.get(opts, :share, 1.0)))
+
       damage = trunc(base * (random.(95, 103) / 100))
       # Strikethrough beyond the victim's deflect pierces armor.
-      pierce = min(rating_percent(attacker, @rating_armor_pierce) + max(strikethrough - deflect, 0.0), 1.0)
+      pierce =
+        min(
+          rating_percent(attacker, @rating_armor_pierce) + max(strikethrough - deflect, 0.0),
+          1.0
+        )
 
       damage = round(damage * (1 - mitigation(victim, damage_type) * (1 - pierce)))
       vulnerable? = vulnerable?(victim)
@@ -282,7 +301,9 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     amount = trunc(base * (random.(95, 103) / 100))
 
     {amount, result} =
-      if Keyword.get(opts, :crit, true), do: crit(caster, %{}, amount, random), else: {amount, @hit}
+      if Keyword.get(opts, :crit, true),
+        do: crit(caster, %{}, amount, random),
+        else: {amount, @hit}
 
     amount = healing_scaled(caster, target, effect, amount)
 
@@ -308,7 +329,10 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   defp healing_scaled(caster, target, effect, amount) do
     if field(effect, :effectType) == @heal do
-      factor = max(property(caster, @healing_outgoing), 0.0) * max(property(target, @healing_incoming), 0.0)
+      factor =
+        max(property(caster, @healing_outgoing), 0.0) *
+          max(property(target, @healing_incoming), 0.0)
+
       if factor == 1.0, do: amount, else: trunc(amount * factor)
     else
       amount
@@ -330,7 +354,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   @doc "Base damage before variance and mitigation: `base_value/3`, truncated, never below 0."
   @spec base_damage(unit(), unit(), map()) :: non_neg_integer()
-  def base_damage(attacker, victim, effect), do: max(trunc(base_value(attacker, victim, effect)), 0)
+  def base_damage(attacker, victim, effect),
+    do: max(trunc(base_value(attacker, victim, effect)), 0)
 
   @doc """
   An effect's base value as the client computes it (WildStar64.exe
@@ -387,7 +412,9 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     typed = (type_base + unit_part) * type_multiplier
 
     {stat_part, typed} =
-      if npc?(attacker), do: npc_normalise(attacker, effect, stat_part, typed), else: {stat_part, typed}
+      if npc?(attacker),
+        do: npc_normalise(attacker, effect, stat_part, typed),
+        else: {stat_part, typed}
 
     floor = if type in [@damage, @transference, @damage_shields], do: 0.0, else: 1.0
     index = field(effect, :damageType) + 140
@@ -460,8 +487,11 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   defp formula(id) do
     case Store.get_game_formula(id) do
-      {:ok, f} -> f
-      :error -> %{dataint0: 0, datafloat0: 0.0, datafloat01: 0.0, datafloat02: 0.0, datafloat03: 0.0}
+      {:ok, f} ->
+        f
+
+      :error ->
+        %{dataint0: 0, datafloat0: 0.0, datafloat01: 0.0, datafloat02: 0.0, datafloat03: 0.0}
     end
   end
 
@@ -551,12 +581,18 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       end
 
     rating = property(victim, @armor) + if(resist, do: property(victim, resist), else: 0.0)
-    base = property(victim, @damage_mitigation_pct_offset) + if(offset, do: property(victim, offset), else: 0.0)
+
+    base =
+      property(victim, @damage_mitigation_pct_offset) +
+        if(offset, do: property(victim, offset), else: 0.0)
+
     rating_value(1234, level(victim), rating, base)
   end
 
   defp crit(attacker, victim, damage, random) do
-    rate = rating_percent(attacker, @rating_crit_chance_increase) - rating_percent(victim, @rating_crit_chance_decrease)
+    rate =
+      rating_percent(attacker, @rating_crit_chance_increase) -
+        rating_percent(victim, @rating_crit_chance_decrease)
 
     if rate > 0 and success?(rate, random) do
       # A crit never deals less than the hit (severity at least 100%);
@@ -596,6 +632,14 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     @rating_glance_amount => {1271, @base_glance_amount}
   }
 
+  @doc """
+  A unit's lifesteal: the share (a fraction) of the damage it deals that heals it
+  (RatingLifesteal 25 over BaseLifesteal 137, GameFormula 1233: the value the
+  client's character sheet shows, `Unit:GetLifesteal`).
+  """
+  @spec lifesteal(map()) :: float()
+  def lifesteal(unit), do: rating_percent(unit, @rating_lifesteal)
+
   @doc "A unit's chance or amount (a fraction) for a rating property (`@rating_formulas`)."
   @spec rating_percent(map(), non_neg_integer()) :: float()
   def rating_percent(unit, rating) do
@@ -631,7 +675,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
         true ->
           e = rating - (soft_cap - offset) / k
-          denominator = e + ((f.datafloat03 || 0.0) / 1)
+          denominator = e + (f.datafloat03 || 0.0) / 1
           scale = if denominator > 0, do: :math.cos(e / denominator * :math.pi() / 2), else: 1.0
           soft_cap + k * e * scale
       end
@@ -643,6 +687,45 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   defp success?(pct, random), do: random.(1, 10_000) <= pct * 10_000
 
   defp next(low, high), do: low + :rand.uniform(high - low) - 1
+
+  # A creature's damage row with nothing to compute from (no parameter at all, so its value is 0
+  # whatever the creature's stats: 12,488 rows of non-player spells; a yeti's skill hit for 0)
+  # hits as hard as the creature's own auto-attack, times 1.5. Designed (2026-12-02): the values
+  # retail's server used for these rows are not in the client.
+  @parameterless_factor 1.5
+
+  defp base_with_fallback(attacker, victim, effect) do
+    case base_damage(attacker, victim, effect) do
+      0 ->
+        if npc?(attacker) and parameters(effect) == [],
+          do: auto_attack_damage(attacker, victim),
+          else: 0
+
+      base ->
+        base
+    end
+  end
+
+  @doc """
+  What a creature's auto-attack would hit `victim` for before variance and mitigation (its first
+  damage row that has parameters), times 1.5: the damage of a creature's parameterless damage
+  row (`calculate/4`). 0 for a unit that isn't a creature or has no such attack.
+  """
+  @spec auto_attack_damage(unit(), unit()) :: non_neg_integer()
+  def auto_attack_damage(attacker, victim) do
+    with id when is_integer(id) <- Map.get(attacker, :creature_id),
+         [spell4_id | _] <-
+           BezgelorWorld.Zone.CreatureCombat.auto_attacks(id, Map.get(attacker, :display_info)),
+         %{} = row <-
+           Enum.find(
+             Store.get_spell4_effects(spell4_id),
+             &(field(&1, :effectType) == @damage and parameters(&1) != [])
+           ) do
+      round(base_damage(attacker, victim, row) * @parameterless_factor)
+    else
+      _ -> 0
+    end
+  end
 
   defp parameters(effect) do
     for i <- 0..3,

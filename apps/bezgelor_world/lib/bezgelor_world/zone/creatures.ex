@@ -21,7 +21,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   alias BezgelorProtocol.CreatureMovement
   alias BezgelorWorld.{CreatureViewers, WorldManager}
   alias BezgelorWorld.Spell.{AuraPackets, Auras, InterruptArmor}
-  alias BezgelorWorld.Zone.{CorpseFall, CreatureActivity, CreatureCombat, SpawnOverlap}
+  alias BezgelorWorld.Zone.{CorpseFall, CreatureActivity, CreatureCombat, SpawnOverlap, Sparring}
 
   @type creature_state :: %{
           entity: Entity.t(),
@@ -560,7 +560,10 @@ defmodule BezgelorWorld.Zone.Creatures do
               incarnation: System.unique_integer([:positive, :monotonic]),
               casting_until: nil,
               fixate: nil,
-              threat_sent: nil
+              threat_sent: nil,
+              # Its abilities' timers start again (Zone.CreatureAbilityRotation).
+              ability_ready: nil,
+              ability_last_at: nil
             }
           )
         )
@@ -1298,10 +1301,14 @@ defmodule BezgelorWorld.Zone.Creatures do
       target != nil ->
         put(cs, enter_combat_state(creature_state, target, now))
 
+      # A staged fighter stays put and spars with its partner (Zone.Sparring).
+      Sparring.staged?(creature_state) ->
+        Sparring.tick(cs, creature_state, now, players)
+
       needs_ai_processing?(creature_state, now) ->
         case process_creature_ai(creature_state, now) do
           {:no_change, _} -> cs
-          {:updated, new_creature_state} -> put(cs, new_creature_state)
+          {:updated, new_creature_state} -> put_moved(cs, new_creature_state)
         end
 
       true ->
@@ -1312,9 +1319,18 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp move_tick(cs, creature_state, now) do
     case process_creature_ai(creature_state, now) do
       {:no_change, _} -> cs
-      {:updated, new_creature_state} -> put(cs, new_creature_state)
+      {:updated, new_creature_state} -> put_moved(cs, new_creature_state)
     end
   end
+
+  # An object whose one-way path has run its course (an avalanche at the bottom of its slope, a
+  # dust devil) leaves, and comes back to run it again after its spawn's respawn time: at the
+  # end of its path an environmental hazard sat playing forever, its sound drowning the zone's
+  # music and ambience (player report, 2026-12-02). Designed.
+  defp put_moved(cs, %{path_finished: true} = c),
+    do: cs |> put(Map.delete(c, :path_finished)) |> despawn_unit(c.entity.guid)
+
+  defp put_moved(cs, c), do: put(cs, c)
 
   # Idle creatures that move (or may start to)
   defp needs_ai_processing?(%{ai: ai}, now) do
@@ -1372,14 +1388,21 @@ defmodule BezgelorWorld.Zone.Creatures do
         {:updated, %{creature_state | ai: new_ai, entity: %{entity | position: position}}}
 
       {:spline_patrol_complete, new_ai, position} ->
-        {:updated, %{creature_state | ai: new_ai, entity: %{entity | position: position}}}
+        c = %{creature_state | ai: new_ai, entity: %{entity | position: position}}
+
+        # A one-way path's end: an object (no attack) has done its run (`put_moved/2`).
+        {:updated,
+         if(CreatureCombat.combatant?(c), do: c, else: Map.put(c, :path_finished, true))}
     end
   end
 
   # -- spawning from static data ----------------------------------------------------
 
   defp spawn_from_definitions(cs, spawn_defs) do
-    Enum.reduce(spawn_defs, {0, cs}, fn spawn_def, {count, cs} ->
+    spawn_defs
+    # Units of an event the server doesn't run (Zone.SceneProps.unrun_event?/1) aren't spawned.
+    |> Enum.reject(&BezgelorWorld.Zone.SceneProps.unrun_event?(Map.get(&1, :creature_id)))
+    |> Enum.reduce({0, cs}, fn spawn_def, {count, cs} ->
       case spawn_creature_from_def(spawn_def, cs.world_id) do
         {:ok, creature_state} ->
           {count + 1, put(cs, creature_state)}

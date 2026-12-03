@@ -84,6 +84,26 @@ defmodule BezgelorWorld.InventoryTest do
                ])
     end
 
+    test "a bind-on-equip item binds when put on, once (the client stops asking)" do
+      alias BezgelorProtocol.Packets.World.ServerItemFlags
+      # Item2 1138: a chest piece (type 15, as the tester's) with bind_flags 0x10 (bind on equip).
+      model = tester([stored(9, 1138, :bag, 3)])
+
+      assert {:ok, model} = move(model, {1, 3}, {0, 0})
+      assert %ServerItemFlags{guid: 9, flags: 0x01} in model.packets
+      assert Enum.any?(Inventory.changes(model), &match?({:attrs, %{id: 9}, %{bound: true}}, &1))
+
+      # Off and on again: already bound, nothing more to tell.
+      assert {:ok, model} = move(model, {0, 0}, {1, 5})
+      assert {:ok, model} = move(model, {1, 5}, {0, 0})
+      assert Enum.count(model.packets, &match?(%ServerItemFlags{}, &1)) == 1
+
+      # Bind on pickup gear (the tester's, bind_flags 0x08) is not bound by equipping.
+      model = tester([stored(10, @other_chest, :bag, 3)])
+      assert {:ok, model} = move(model, {1, 3}, {0, 0})
+      refute Enum.any?(model.packets, &match?(%ServerItemFlags{}, &1))
+    end
+
     test "moving within the inventory doesn't touch equipment" do
       model = tester([stored(9, @other_chest, :bag, 3)])
       assert {:ok, model} = move(model, {1, 3}, {1, 7})
@@ -155,7 +175,13 @@ defmodule BezgelorWorld.InventoryTest do
       model = tester([stored(20, @bag4, :bag, 0), stored(9, @other_chest, :bag, 2)])
       assert {:error, %{error_code: :item_not_valid_for_slot}} = move(model, {1, 2}, {1, 19})
       assert {:ok, model} = move(model, {1, 0}, {0, 17})
-      assert model.packets == [%ServerItemMove{guid: 20, location: 0, bag_index: 17}]
+
+      # Bags bind on equip (Item2 bind_flags 0x10): the client is told it is soulbound.
+      assert model.packets == [
+               %ServerItemMove{guid: 20, location: 0, bag_index: 17},
+               %BezgelorProtocol.Packets.World.ServerItemFlags{guid: 20, flags: 0x01}
+             ]
+
       assert model.bags[1].slots == 20
       assert {:max_stack, _, 4} = List.keyfind(Inventory.changes(model), :max_stack, 0)
       assert {:ok, _} = move(model, {1, 2}, {1, 19})
@@ -187,7 +213,11 @@ defmodule BezgelorWorld.InventoryTest do
       model = tester([stored(20, @bag4, :equipped, 17), stored(22, @bag6, :bag, 3)])
       assert {:ok, model} = move(model, {1, 3}, {0, 17})
       assert model.bags[1].slots == 22
-      assert [%ServerItemSwap{to: %{guid: 22, location: 0, bag_index: 17}}] = model.packets
+
+      assert [
+               %ServerItemSwap{to: %{guid: 22, location: 0, bag_index: 17}},
+               %BezgelorProtocol.Packets.World.ServerItemFlags{guid: 22, flags: 0x01}
+             ] = model.packets
 
       # and back again, dragging the equipped bag onto the inventory bag
       model = %{model | packets: []}
