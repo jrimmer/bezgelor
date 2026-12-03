@@ -667,4 +667,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(6144, %{})
     assert Prerequisite.met?(11119, %{})
   end
+
+
+  # 80: rows 7958 (> 1) and 22677 (>= 5000): the unit's health.
+  test "80: the unit's health amount" do
+    assert Prerequisite.met?(7958, %{health: 2})
+    refute Prerequisite.met?(7958, %{health: 1})
+    assert Prerequisite.met?(22677, %{health: 5000})
+    refute Prerequisite.met?(22677, %{health: 4999})
+  end
 end

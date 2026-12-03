@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_health_amount 80
   @type_moving 87
   @type_quest_checklist 94
   @type_pet_flair 190
@@ -327,6 +328,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_health_amount,
                    @type_moving,
                    @type_quest_checklist,
                    @type_pet_flair,
@@ -1193,6 +1195,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 87 ("Moving requirement not met"): the unit is moving (Equal) or not (NotEqual), from `:moving?`.
   defp condition_met?({@type_moving, comparison, _object_id, _value}, unit),
     do: equal_only(comparison, Map.get(unit, :moving?, false) == true)
+
+  # 80 ("You do not meet the health requirements"): the unit's health (not a percentage) against
+  # `value`, any comparison.
+  defp condition_met?({@type_health_amount, comparison, _object_id, value}, unit),
+    do: compare_value(comparison, Map.get(unit, :health) || 0, value)
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
