@@ -57,11 +57,13 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     assert ObjectiveTeleports.completed(nil, nil) == []
   end
 
-  test "Lost in the Fog's teleporter (9255) comes out at the surface pad of Star-Comm Station" do
+  test "Lost in the Fog's teleporter (9255) comes out at the Surfskitter Cave pad, the way to Greyshore" do
     assert [entry] = ObjectiveTeleports.completed(log([{5865, [0, 0]}]), log([{5865, [1, 0]}]))
     assert entry.to.world_id == 1387
-    assert entry.to.world_zone == 1306
-    assert_in_delta elem(entry.to.position, 1), -1027.1, 0.1
+    assert entry.to.world_zone == 1311
+    assert_in_delta elem(entry.to.position, 0), -2229.48, 0.1
+    assert_in_delta elem(entry.to.position, 1), -978.95, 0.1
+    assert_in_delta elem(entry.to.position, 2), -5188.83, 0.1
   end
 
   test "launching the transport ship (8366) of Last Resistance takes the player to Deradune" do

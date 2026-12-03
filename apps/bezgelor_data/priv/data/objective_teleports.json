@@ -21,12 +21,12 @@
   {
    "objective": 9255,
    "quest": 5865,
-   "label": "Lost in the Fog: 'Use the Eldan Teleporter to access the cave to the surface' (pad 26007 at marker 20585)",
+   "label": "Lost in the Fog: 'Use the Eldan Teleporter to access the cave to the surface' (pad 26007 at marker 20585, to the Surfskitter Cave pad)",
    "to": {
-    "world_location": 19317
+    "world_location": 19336
    },
    "provenance": "derived",
-   "derived": "QuestDirection 12 (the objective's direction): inside the vault it points at the pad (20585), outside at WorldLocation2 19317, the surface pad at Star-Comm Station; that surface end is the arrival. bez-6d35."
+   "derived": "the objective's own words ('the cave to the surface'): Surfskitter Cave (WorldZone 1311, child of Greyshore 1307, where the next step 8995 is). Its outer pad is the same unit, Creature2 26007 'Eldan Teleporter - Surface', with WorldLocation2 19336 on top, the arrival of the hub door wl19336-wl20473:out. QuestDirection 12's last entry (408, 19317) is the way into the vault from anywhere else, not this pad's far end; landing there sent players back in through the Star-Comm pad (production reports 531, bez-6d35)."
   },
   {
    "objective": 8366,
