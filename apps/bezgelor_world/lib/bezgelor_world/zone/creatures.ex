@@ -1417,8 +1417,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         )
 
         # The client animates the path; the entity's position is where it ends.
-        end_position = List.last(new_ai.movement_path) || entity.position
-        {:updated, %{creature_state | ai: new_ai, entity: %{entity | position: end_position}}}
+        {:updated, %{creature_state | ai: new_ai, entity: path_end(entity, new_ai.movement_path)}}
 
       {:wander_complete, new_ai} ->
         {:updated, %{creature_state | ai: new_ai}}
@@ -1429,8 +1428,7 @@ defmodule BezgelorWorld.Zone.Creatures do
           CreatureMovement.path_commands(new_ai.movement_path, new_ai.patrol_speed)
         )
 
-        end_position = List.last(new_ai.movement_path) || entity.position
-        {:updated, %{creature_state | ai: new_ai, entity: %{entity | position: end_position}}}
+        {:updated, %{creature_state | ai: new_ai, entity: path_end(entity, new_ai.movement_path)}}
 
       {:patrol_segment_complete, new_ai} ->
         {:updated, %{creature_state | ai: new_ai}}
@@ -1456,6 +1454,18 @@ defmodule BezgelorWorld.Zone.Creatures do
         {:updated,
          if(CreatureCombat.combatant?(c), do: c, else: Map.put(c, :path_finished, true))}
     end
+  end
+
+  # Where a creature ends a wander or patrol path, facing as its clients draw it there (along its
+  # last leg, `CreatureMovement.path_end_rotation/3`): the facing positional prerequisites read
+  # (Impale's and Stagger's behind cone, `Spell.Prerequisite` type 108). With the spawn facing kept,
+  # a creature that had walked off was "behind" where its back was not.
+  defp path_end(entity, path) do
+    %{
+      entity
+      | position: List.last(path) || entity.position,
+        rotation: CreatureMovement.path_end_rotation(path, entity.position, entity.rotation)
+    }
   end
 
   # -- spawning from static data ----------------------------------------------------

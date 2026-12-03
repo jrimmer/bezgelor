@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Spell.PrerequisitePositionalTest do
   """
   use ExUnit.Case, async: true
 
+  alias BezgelorProtocol.CreatureMovement
   alias BezgelorWorld.Spell.Prerequisite
 
   # 5734 / 5735: PositionalRequirement 53 (angleCenter 180, angleRange 140), Equal / NotEqual.
@@ -37,6 +38,48 @@ defmodule BezgelorWorld.Spell.PrerequisitePositionalTest do
     test "with no other unit, Equal fails and NotEqual holds" do
       refute Prerequisite.met?(@inside, @target)
       assert Prerequisite.met?(@outside, @target)
+    end
+
+    # Zone.Creatures: a creature that wandered faces along its last leg, as its clients draw it,
+    # not the way it was spawned facing (Impale's behind cone read the spawn facing).
+    test "a creature that walked a path is measured from the facing it ended with" do
+      from = {0.0, 0.0, 0.0}
+      # Walked along +X: the client's yaw atan2(-dx, -dz) is -pi/2.
+      path = [{5.0, 0.0, 0.0}, {10.0, 0.0, 0.0}]
+      rotation = CreatureMovement.path_end_rotation(path, from, {0.0, 0.0, 0.0})
+      assert_in_delta elem(rotation, 0), -:math.pi() / 2, 1.0e-9
+
+      walked = %{@target | position: {10.0, 0.0, 0.0}, rotation: rotation}
+      # Behind it (where it came from) and in front of it (where it was going).
+      assert Prerequisite.met?(@inside, walked, caster_at({5.0, 0.0, 0.0}))
+      refute Prerequisite.met?(@inside, walked, caster_at({15.0, 0.0, 0.0}))
+      assert Prerequisite.met?(@outside, walked, caster_at({15.0, 0.0, 0.0}))
+
+      # The spawn facing (yaw 0) put the same two casters at its side, behind neither.
+      spawned = %{walked | rotation: {0.0, 0.0, 0.0}}
+      refute Prerequisite.met?(@inside, spawned, caster_at({5.0, 0.0, 0.0}))
+    end
+
+    test "a path with no leg keeps the facing" do
+      assert CreatureMovement.path_end_rotation([], {1.0, 0.0, 1.0}, {0.5, 0.1, 0.2}) ==
+               {0.5, 0.1, 0.2}
+
+      assert CreatureMovement.path_end_rotation(
+               [{1.0, 3.0, 1.0}],
+               {1.0, 0.0, 1.0},
+               {0.5, 0.1, 0.2}
+             ) ==
+               {0.5, 0.1, 0.2}
+
+      # One point: the leg is from where it stood; pitch and roll are kept.
+      assert {yaw, 0.1, 0.2} =
+               CreatureMovement.path_end_rotation(
+                 [{1.0, 0.0, -4.0}],
+                 {1.0, 0.0, 1.0},
+                 {0.5, 0.1, 0.2}
+               )
+
+      assert_in_delta yaw, 0.0, 1.0e-9
     end
   end
 
