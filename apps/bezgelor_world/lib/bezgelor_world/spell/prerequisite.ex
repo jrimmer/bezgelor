@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_item_quality 136
   @type_active_csi 170
   @type_public_event_checklist_bits 200
   @type_public_event_objective_percent 162
@@ -353,6 +354,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_item_quality,
                    @type_active_csi,
                    @type_public_event_checklist_bits,
                    @type_public_event_objective_percent,
@@ -1507,6 +1509,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     csi = Map.get(unit, :active_csi) || get_in(unit, [Access.key(:prerequisite_other_unit, %{}), Access.key(:active_csi)])
     equal_only(comparison, is_integer(csi) and (value == 0 or csi == value))
   end
+
+  # 136 item quality: the item's quality (ItemQuality) compared with `objectId`.
+  defp condition_met?({@type_item_quality, comparison, quality, _value}, %{item: item}),
+    do: compare_value(comparison, Map.get(item, :quality_id) || 0, quality)
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

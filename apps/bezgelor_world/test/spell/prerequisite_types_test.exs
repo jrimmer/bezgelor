@@ -904,4 +904,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
   test "170: an interaction open" do
     refute Prerequisite.met?(26050, %{active_csi: 1029})
   end
+
+
+
+  # 136: row 9765 (Equal: quality 3, with item category 2).
+  test "136: the item's quality" do
+    item = %{family_id: 0, category_id: 2, power_level: 15, quality_id: 3}
+    assert Prerequisite.met?(9765, %{item: item})
+    refute Prerequisite.met?(9765, %{item: %{item | quality_id: 1}})
+  end
 end
