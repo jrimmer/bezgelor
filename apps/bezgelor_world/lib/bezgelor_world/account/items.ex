@@ -25,7 +25,10 @@ defmodule BezgelorWorld.Account.Items do
        that nothing evaluates yet; see docs/research/2026-10-11-appearance.md);
        a failed check is Prereq;
     4. an entitlement that would pass its maximum is MaxEntitlementCount; a
-       full bag is GenericFail (nothing changes);
+       full bag is refused with ServerGenericError ItemInventoryFull (the code
+       the client shows as "inventory is full"; the AccountOperationResult enum
+       has no bag-full value, so its GenericFail reads as a generic problem);
+       nothing changes;
     5. the row is deleted (so a double click grants once), the grants are
        applied, and the client gets the removal, the bag, entitlement and
        currency updates, then ServerAccountOperationResult(TakeItem, Ok) (the
@@ -48,6 +51,7 @@ defmodule BezgelorWorld.Account.Items do
     ServerAccountItemRemove,
     ServerAccountItems,
     ServerAccountOperationResult,
+    ServerGenericError,
     ServerPendingAccountItemAdd,
     ServerPendingAccountItemRemove,
     ServerPendingAccountItemsAdd
@@ -157,6 +161,13 @@ defmodule BezgelorWorld.Account.Items do
       {[%ServerAccountItemRemove{id: row.id}] ++ grants.packets ++ [result(@op_take_item, @ok)],
        if(grants.items_changed?, do: [:items_changed, {:redeemed, entry.item2Id}], else: [])}
     else
+      {:error, :item_inventory_full} ->
+        Logger.warning("[AccountItem] take #{user_inventory_id} refused: bags full",
+          character_id: ctx[:character_id]
+        )
+
+        {[%ServerGenericError{error: ServerGenericError.item_inventory_full()}], []}
+
       {:error, code} ->
         Logger.warning("[AccountItem] take #{user_inventory_id} refused: #{inspect(code)}",
           character_id: ctx[:character_id]
@@ -298,6 +309,7 @@ defmodule BezgelorWorld.Account.Items do
 
     case Inventory.create(model, item_id, 1, :account_item) do
       {:ok, model} -> {:ok, model}
+      {:error, :item_inventory_full} -> {:error, :item_inventory_full}
       {:error, _} -> {:error, :generic_fail}
     end
   end

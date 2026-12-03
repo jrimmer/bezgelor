@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Account.AccountLayerTest do
     ServerAccountOperationResult,
     ServerEntitlement,
     ServerGenericUnlockAccount,
+    ServerGenericError,
     ServerGenericUnlockResult,
     ServerPendingAccountItemAdd,
     ServerPendingAccountItemRemove,
@@ -235,7 +236,7 @@ defmodule BezgelorWorld.Account.AccountLayerTest do
       assert List.last(packets) == %ServerAccountOperationResult{operation: 3, result: 0}
     end
 
-    test "a full bag keeps the item and says GenericFail", %{ctx: ctx, account: account} do
+    test "a full bag keeps the item and sends the client's inventory-full error", %{ctx: ctx, account: account} do
       model = Inventory.load(ctx.character_id)
 
       model =
@@ -249,8 +250,10 @@ defmodule BezgelorWorld.Account.AccountLayerTest do
       {:ok, _} = Inventory.commit(model)
       {:ok, row} = AccountItems.add(account.id, 27)
 
-      assert {[%ServerAccountOperationResult{operation: 3, result: 1}], []} = Items.take(ctx, row.id)
-      assert length(AccountItems.list(account.id)) == 1
+      # GenericError ItemInventoryFull (0x1B), not the generic AccountOperationResult
+      assert {[%ServerGenericError{error: 0x1B}], []} = Items.take(ctx, row.id)
+      assert [%{id: id}] = AccountItems.list(account.id)
+      assert id == row.id
     end
   end
 
