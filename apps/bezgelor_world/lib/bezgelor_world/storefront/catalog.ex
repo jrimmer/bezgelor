@@ -221,6 +221,9 @@ defmodule BezgelorWorld.Storefront.Catalog do
   # -- building ------------------------------------------------------------------------
 
   @retail_file "store_catalog.json"
+  # The currencies of retail's prices (AccountCurrencyType).
+  @protobucks 11
+  @omnibit_currency 6
 
   @doc false
   # The retail catalog (`priv/data/store_catalog.json`), unless `config :bezgelor_world,
@@ -314,9 +317,6 @@ defmodule BezgelorWorld.Storefront.Catalog do
 
     %{categories: categories, offers: offers, by_category: by_category}
   end
-
-  @protobucks 11
-  @omnibit_currency 6
 
   defp price_or_nil(prices, currency) do
     case Map.get(prices, currency) do
