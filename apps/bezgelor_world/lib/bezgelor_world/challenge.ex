@@ -295,6 +295,9 @@ defmodule BezgelorWorld.Challenge do
   @doc "Is a challenge active?"
   def active?(%__MODULE__{active: a}, id), do: Map.has_key?(a, id)
 
+  @doc "Is a challenge unlocked (recorded as unlocked, or running), as its `unlocked` entry is sent?"
+  def unlocked?(%__MODULE__{} = s, id), do: record(s, id).unlocked or active?(s, id)
+
   @doc "The active challenge of a type, if any."
   def active_of_type(%__MODULE__{active: a}, type),
     do: Enum.find_value(a, fn {id, r} -> if r.type == type, do: id end)

@@ -244,6 +244,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_path_mission 54
   @type_creature_near 31
   @type_amp_unlocked 231
+  @type_challenge_active 69
+  @type_challenge_unlocked 74
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -306,6 +308,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_path_mission,
                    @type_creature_near,
                    @type_amp_unlocked,
+                   @type_challenge_active,
+                   @type_challenge_unlocked,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -499,7 +503,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :path_episode,
         :path_ended_holdouts,
         :creature_near,
-        :unlocked_amps
+        :unlocked_amps,
+        :challenges
       ]
     }
   end
@@ -850,6 +855,23 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     do: equal_only(comparison, amp_id in (Map.get(unit, :unlocked_amps) || []))
 
   defp condition_met?({@type_amp_unlocked, _comparison, _amp_id, _value}, _unit), do: false
+
+  # 69 ("Challenge requirement not met"): Challenge `objectId` is active for the player (Equal) or
+  # not (NotEqual). 74 ("The specified challenge is locked"): it is unlocked (Equal) or not. Both
+  # read the state the player's challenge list sends (`:challenges`); without it they fail.
+  defp condition_met?({type, comparison, challenge_id, _value}, %{challenges: %BezgelorWorld.Challenge{} = s})
+       when type in [@type_challenge_active, @type_challenge_unlocked] do
+    held? =
+      if type == @type_challenge_active,
+        do: BezgelorWorld.Challenge.active?(s, challenge_id),
+        else: BezgelorWorld.Challenge.unlocked?(s, challenge_id)
+
+    equal_only(comparison, held?)
+  end
+
+  defp condition_met?({type, _comparison, _challenge_id, _value}, _unit)
+       when type in [@type_challenge_active, @type_challenge_unlocked],
+       do: false
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

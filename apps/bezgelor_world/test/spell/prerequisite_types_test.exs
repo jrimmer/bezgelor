@@ -402,4 +402,24 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(26259, %{type: :player, unlocked_amps: [442]})
     refute Prerequisite.met?(26259, %{type: :creature})
   end
+
+
+  # 69: row 2297 (Equal: challenge 22 active).
+  test "69: the challenge is active for the player" do
+    running = %BezgelorWorld.Challenge{active: %{22 => %{type: 0}}}
+
+    assert Prerequisite.met?(2297, %{challenges: running})
+    refute Prerequisite.met?(2297, %{challenges: %BezgelorWorld.Challenge{}})
+    refute Prerequisite.met?(2297, %{})
+  end
+
+
+  # 74: row 4973 (NotEqual: challenge 39 unlocked).
+  test "74: the challenge is not yet unlocked for the player" do
+    unlocked = %BezgelorWorld.Challenge{records: %{39 => %{unlocked: true}}}
+
+    assert Prerequisite.met?(4973, %{challenges: %BezgelorWorld.Challenge{}})
+    refute Prerequisite.met?(4973, %{challenges: unlocked})
+    refute Prerequisite.met?(4973, %{challenges: %BezgelorWorld.Challenge{active: %{39 => %{type: 0}}}})
+  end
 end
