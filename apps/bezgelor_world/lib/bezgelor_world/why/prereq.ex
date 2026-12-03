@@ -185,10 +185,11 @@ defmodule BezgelorWorld.Why.Prereq do
     ]
   end
 
-  defp describe({7, cmp, _id, _v}, _unit, _depth),
+  # Type 7 compares the achievement's completion (1 or 0) with `value` (Spell.Prerequisite).
+  defp describe({7, cmp, _id, v}, _unit, _depth),
     do: [
       known(
-        if(cmp == @not_equal,
+        if((cmp == @not_equal and v == 1) or (cmp != @not_equal and v == 0),
           do: "you must not have a certain achievement",
           else: "needs a certain achievement"
         )

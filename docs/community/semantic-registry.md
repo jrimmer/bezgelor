@@ -13,6 +13,8 @@ Statuses: **established** (the client's code or several independent sources agre
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7754 of 10031 (77%) | 4 |
 | Prerequisites | 273 | 30 | 13 | 180 | 50 | 35894 of 49184 (73%) | 0 |
 | Spell effects | 151 | 15 | 36 | 17 | 83 | 118578 of 131010 (91%) | 2 |
+| Prerequisites | 273 | 31 | 12 | 180 | 50 | 35894 of 49184 (73%) | 0 |
+| Spell effects | 151 | 15 | 35 | 17 | 84 | 118577 of 131010 (91%) | 2 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1248 of 3703 (34%) | 156 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 0 |
 
@@ -130,7 +132,7 @@ Registry: [`apps/bezgelor_data/priv/semantics/prerequisites.json`](../../apps/be
 
 | | established | probable | hypothesis | unknown | total |
 |---|---:|---:|---:|---:|---:|
-| prerequisiteTypeId values | 30 | 13 | 180 | 50 | 273 |
+| prerequisiteTypeId values | 31 | 12 | 180 | 50 | 273 |
 | fields and flag values | 15 | 0 | 1 | 0 | 16 |
 
 Coverage (data conditions our implementation handles generically, from the generalisation test):
@@ -149,7 +151,7 @@ Handled means our code has a generic route that could complete the condition; wh
 | 4 | Faction | hypothesis | 299 | 0% |  |
 | 5 | Reputation | hypothesis | 308 | 0% |  |
 | 6 | QuestState | established | 8790 | 100% | `BezgelorWorld.Spell.Prerequisite`, `BezgelorWorld.Zone.PlayerQuests` |
-| 7 | AchievementState | probable | 1096 | 100% | `BezgelorWorld.Spell.Prerequisite`, `BezgelorWorld.Progress.Engine` |
+| 7 | AchievementState | established | 1096 | 100% | `BezgelorWorld.Spell.Prerequisite`, `BezgelorWorld.Progress.Engine` |
 | 8 | ItemProficiency | hypothesis | 26 | 0% |  |
 | 9 | EpisodeState | hypothesis | 34 | 0% |  |
 | 10 | Gender | hypothesis | 43 | 0% |  |

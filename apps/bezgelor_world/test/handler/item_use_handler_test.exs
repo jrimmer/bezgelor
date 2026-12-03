@@ -33,11 +33,23 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
   @cast_result_cooldown 0x0F
 
   setup do
-    {:ok, account} = Accounts.create_account("itemuse#{System.unique_integer([:positive])}@test.com", "password123")
+    {:ok, account} =
+      Accounts.create_account(
+        "itemuse#{System.unique_integer([:positive])}@test.com",
+        "password123"
+      )
 
     realm =
       List.first(Realms.list_realms()) ||
-        elem(Realms.create_realm(%{name: "ItemRealm", address: "127.0.0.1", port: 24000, type: :pve}), 1)
+        elem(
+          Realms.create_realm(%{
+            name: "ItemRealm",
+            address: "127.0.0.1",
+            port: 24000,
+            type: :pve
+          }),
+          1
+        )
 
     {:ok, character} =
       Characters.create_character(account.id, %{
@@ -89,10 +101,21 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
       position: {0.0, 0.0, 0.0}
     }
 
-    :ok = Instance.enter({world_id, 1}, entity, Map.put(character, :appearance, nil), fake_connection())
+    :ok =
+      Instance.enter(
+        {world_id, 1},
+        entity,
+        Map.put(character, :appearance, nil),
+        fake_connection()
+      )
 
     state = %{
-      session_data: %{character_id: character.id, world_id: world_id, instance_id: 1, entity_guid: guid}
+      session_data: %{
+        character_id: character.id,
+        world_id: world_id,
+        instance_id: 1,
+        entity_guid: guid
+      }
     }
 
     {:ok, character: character, items: items, state: state, zone: {world_id, 1}, guid: guid}
@@ -152,7 +175,13 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
     payload = use_packet(7, 3, 99)
     assert byte_size(payload) == 31
 
-    assert {:ok, %ClientItemUse{casting_id: 7, location: %{location: 1, bag_index: 3}, target_unit_id: 99, position: {1.0, 2.0, 3.0}}, _} =
+    assert {:ok,
+            %ClientItemUse{
+              casting_id: 7,
+              location: %{location: 1, bag_index: 3},
+              target_unit_id: 99,
+              position: {1.0, 2.0, 3.0}
+            }, _} =
              ClientItemUse.read(BezgelorProtocol.PacketReader.new(payload))
   end
 
@@ -176,7 +205,8 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
     assert %{quantity: 4} = Inventory.get_item(character.id, items.food.id)
   end
 
-  test "a quest clicky (no charges, no stack) casts and costs nothing; on cooldown it is refused", ctx do
+  test "a quest clicky (no charges, no stack) casts and costs nothing; on cooldown it is refused",
+       ctx do
     %{items: items, state: state, character: character} = ctx
 
     assert [] = use_item(state, 201, 1)
@@ -239,7 +269,18 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
 
   test "the client is sent an unstored charge count as the item's MaxCharges, never 0" do
     assert BezgelorProtocol.Packets.World.NetworkItem.default_charges(@explosive) == 3
-    assert %{charges: 3} = BezgelorProtocol.Packets.World.NetworkItem.from_db(%{id: 1, item_id: @explosive, container_type: :bag, slot: 0, quantity: 1, charges: nil, durability: 100})
+
+    assert %{charges: 3} =
+             BezgelorProtocol.Packets.World.NetworkItem.from_db(%{
+               id: 1,
+               item_id: @explosive,
+               container_type: :bag,
+               slot: 0,
+               quantity: 1,
+               charges: nil,
+               durability: 100
+             })
+
     # MaxCharges 0xFFFFFFFF is no charges
     assert BezgelorProtocol.Packets.World.NetworkItem.default_charges(1) == 0
   end
@@ -272,6 +313,41 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
     refute_receive {:sent, :server_spell_start, _}, 200
   end
 
+  # Item2 49972 "Blighthaven Ability Tier Point Unlock" (special 8745, spell 67478 GiveAbilityPoints 1),
+  # sold by the renown vendors: its gate 36153 is "achievement 5697 == 0" (Achievement type 79, the
+  # item's use, which the server does not record). Read as the client reads it the gate passes for a
+  # character without 5697, and again for every further copy, so the server keeps refusing it.
+  test "a once-per-character unlock item whose use the server cannot record stays refused and is kept",
+       ctx do
+    %{state: state, character: character} = ctx
+
+    assert {:ok,
+            %{prerequisiteTypeId0: 7, prerequisiteComparisonId0: 1, objectId0: 5697, value0: 0}} =
+             BezgelorData.Store.get_prerequisite(36153)
+
+    assert BezgelorWorld.Spell.Prerequisite.met?(
+             36153,
+             BezgelorWorld.Spell.Unit.player_facts(character)
+           )
+
+    {:ok, unlock} =
+      %InventoryItem{}
+      |> InventoryItem.changeset(%{
+        character_id: character.id,
+        item_id: 49_972,
+        container_type: :bag,
+        bag_index: 0,
+        slot: 6,
+        quantity: 1,
+        max_stack: 1
+      })
+      |> Repo.insert()
+
+    assert [:server_generic_error, :server_spell_cast_result] = use_item(state, 402, 6)
+    assert %{quantity: 1} = Inventory.get_item(character.id, unlock.id)
+    refute_receive {:sent, :server_spell_start, _}, 200
+  end
+
   # A quest item (Item2 5729) whose spell 5645 lands Activate (0x07) on the unit it is aimed at: the unit
   # counts as activated for the player, like any other activate spell's success.
   test "an item whose spell lands Activate on a quest unit gives the activation credit", ctx do
@@ -299,19 +375,37 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
 
     Instance.leave(zone, guid)
 
-    entity = %Entity{guid: guid, type: :player, name: ctx.character.name, level: 1, position: {0.0, 0.0, 0.0}}
-    :ok = Instance.enter(zone, entity, Map.put(ctx.character, :appearance, nil), fake_connection())
+    entity = %Entity{
+      guid: guid,
+      type: :player,
+      name: ctx.character.name,
+      level: 1,
+      position: {0.0, 0.0, 0.0}
+    }
+
+    :ok =
+      Instance.enter(zone, entity, Map.put(ctx.character, :appearance, nil), fake_connection())
 
     {:ok, _} =
       %InventoryItem{}
-      |> InventoryItem.changeset(%{character_id: ctx.character.id, item_id: 5729, container_type: :bag, bag_index: 0, slot: 6, quantity: 1, max_stack: 1})
+      |> InventoryItem.changeset(%{
+        character_id: ctx.character.id,
+        item_id: 5729,
+        container_type: :bag,
+        bag_index: 0,
+        slot: 6,
+        quantity: 1,
+        max_stack: 1
+      })
       |> Repo.insert()
 
     ItemUseHandler.handle(use_packet(801, 6, mine), state)
     assert_receive {:sent, :server_spell_go, _}, 4_000
     assert_receive {:sent, :server_quest_objective_update, data}, 2_000
 
-    {:ok, 5593, reader} = BezgelorProtocol.PacketReader.read_bits(BezgelorProtocol.PacketReader.new(data), 15)
+    {:ok, 5593, reader} =
+      BezgelorProtocol.PacketReader.read_bits(BezgelorProtocol.PacketReader.new(data), 15)
+
     {:ok, 0, reader} = BezgelorProtocol.PacketReader.read_uint32(reader)
     assert {:ok, 1, _} = BezgelorProtocol.PacketReader.read_uint32(reader)
   end
@@ -320,7 +414,8 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
     assert [:server_spell_cast_result] = use_item(ctx.state, 501, 20)
   end
 
-  test "a zone that is gone answers with a refused cast instead of crashing the connection", ctx do
+  test "a zone that is gone answers with a refused cast instead of crashing the connection",
+       ctx do
     state = %{ctx.state | session_data: %{ctx.state.session_data | world_id: 999_999_999}}
     assert [:server_spell_cast_result] = use_item(state, 701, 1)
   end

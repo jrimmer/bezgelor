@@ -60,8 +60,11 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
                :ok <- check_usable(model, item) do
             cast(model, item, special, use, session)
           else
-            {:error, reason} when reason in [:no_special, :nothing_left] -> {:error, cast_result(use, 0, :spell_unknown)}
-            {:error, reason} -> {:ignore, reason}
+            {:error, reason} when reason in [:no_special, :nothing_left] ->
+              {:error, cast_result(use, 0, :spell_unknown)}
+
+            {:error, reason} ->
+              {:ignore, reason}
           end
         end)
 
@@ -74,10 +77,15 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
     case Inventory.get_item(model, use.location.location, use.location.bag_index) do
       %{item_id: item_id} = item ->
         case BezgelorData.Store.get_item_special(item_id) do
-          %{spell4IdOnActivate: spell} = special when spell > 0 -> {:ok, item, special}
+          %{spell4IdOnActivate: spell} = special when spell > 0 ->
+            {:ok, item, special}
+
           # An item that starts a quest (Item2 quest2IdActivation) casts nothing: the client opens the
           # quest dialog itself and answers with ClientQuestAccept (an item location).
-          _ -> if BezgelorData.Store.item_quest_activation(item_id) > 0, do: {:error, :quest_item}, else: {:error, :no_special}
+          _ ->
+            if BezgelorData.Store.item_quest_activation(item_id) > 0,
+              do: {:error, :quest_item},
+              else: {:error, :no_special}
         end
 
       _ ->
@@ -113,13 +121,22 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
     zone = {session[:world_id], session[:instance_id] || 1}
     prerequisite = special.prerequisiteIdGeneric00
 
-    case ZoneInstance.use_item(zone, session[:entity_guid], request, prerequisite, %{}) do
+    result =
+      if unrecorded_use_gate?(prerequisite),
+        do: :prerequisite,
+        else: ZoneInstance.use_item(zone, session[:entity_guid], request, prerequisite, %{})
+
+    case result do
       # Used up when the cast executes (BezgelorWorld.ItemUse).
       :started ->
         {:ok, model}
 
       :prerequisite ->
-        {:error, [%ServerGenericError{error: @unlock_item_failed}, cast_result(use, special.spell4IdOnActivate, :spell_unknown)]}
+        {:error,
+         [
+           %ServerGenericError{error: @unlock_item_failed},
+           cast_result(use, special.spell4IdOnActivate, :spell_unknown)
+         ]}
 
       # A cast of this item is going on: the same answer as a spell still on cooldown.
       :in_flight ->
@@ -131,6 +148,43 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
 
       :not_found ->
         {:error, cast_result(use, special.spell4IdOnActivate, :spell_unknown)}
+    end
+  end
+
+  # A once-per-character item the server cannot hold to once. The AMP Power Upgrade and Ability
+  # Tier Point Unlock items (28 ItemSpecial gates, sold by the renown and prestige vendors) are
+  # gated "achievement N == 0", where N (Achievement type 79, objectId the item) records the use.
+  # Read as the client reads it (Spell.Prerequisite, 0x14049f770) the gate passes until N is
+  # earned, but the server awards no type-79 achievement, so every copy would pass and each
+  # Ability Tier Point Unlock would add a point. Such an item stays refused, as it was before
+  # type 7 read `value`, until the server records the use: a gate with an "== 0" condition on an
+  # achievement whose type `BezgelorData.AchievementTypes` does not implement. (The two
+  # "!= 1" item gates, on type 80, read the same before and after and are left alone.)
+  defp unrecorded_use_gate?(id, depth \\ 0)
+  defp unrecorded_use_gate?(id, depth) when id in [0, nil] or depth > 4, do: false
+
+  defp unrecorded_use_gate?(id, depth) do
+    case BezgelorData.Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        Enum.any?(0..2, fn i ->
+          case {Map.get(entry, :"prerequisiteTypeId#{i}", 0),
+                Map.get(entry, :"prerequisiteComparisonId#{i}", 0),
+                Map.get(entry, :"objectId#{i}", 0), Map.get(entry, :"value#{i}", 0)} do
+            {7, 1, achievement_id, 0} -> not awardable?(achievement_id)
+            {11, _comparison, other, _value} -> unrecorded_use_gate?(other, depth + 1)
+            _ -> false
+          end
+        end)
+
+      :error ->
+        false
+    end
+  end
+
+  defp awardable?(achievement_id) do
+    case BezgelorData.Store.get_achievement(achievement_id) do
+      {:ok, %{achievementTypeId: type}} -> BezgelorData.AchievementTypes.implemented?(type)
+      _ -> false
     end
   end
 

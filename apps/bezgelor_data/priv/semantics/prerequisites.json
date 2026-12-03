@@ -10367,8 +10367,8 @@
     {
      "address": "0x14049f770",
      "kind": "client-decompile",
-     "note": "looks up achievement objectId in the player's achievement tree",
-     "source": "WildStar64.exe 1.7.8.16042 FUN_14049f770"
+     "note": "looks up achievement objectId in the player's achievement tree; done = 1 when its completion pointer is set, else 0; comparison 1 returns done == value, 2 done != value, anything else false",
+     "source": "WildStar64.exe 1.7.8.16042 FUN_14049f770 (completion bit compared with value)"
     },
     {
      "kind": "client-table",
@@ -10387,27 +10387,19 @@
     },
     {
      "kind": "data-correlation",
-     "note": "1096 conditions; comparisons {1: 991, 2: 105}",
+     "note": "1096 conditions; (Equal, 1) 593, (Equal, 0) 397, (NotEqual, 1) 105, (Equal, 3) 1 (achievement 367, not in Achievement.tbl: never true)",
      "source": "Prerequisite.tbl"
     }
    ],
-   "hypotheses": [
-    {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 7"
-     ],
-     "statement": "The condition tests what the failure text names ('Achievement requirement not met'); which field (objectId or value) it compares, and how, is not known"
-    }
-   ],
-   "meaning": "Achievement `objectId` is (not) completed.",
+   "hypotheses": [],
+   "meaning": "The completion of achievement `objectId` (1 completed, 0 not) compared with `value`: Equal ==, NotEqual !=; any other comparison is false.",
    "name": "AchievementState",
    "next_experiment": "Add type 7 to the differential (model the achievement tree lookup).",
    "special_cases": [],
-   "status": "probable",
+   "status": "established",
    "tests": [
-    "apps/bezgelor_world/test/progress/engine_test.exs"
+    "apps/bezgelor_world/test/progress/engine_test.exs",
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
    ]
   },
   "70": {
