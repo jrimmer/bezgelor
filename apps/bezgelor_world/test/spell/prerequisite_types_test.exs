@@ -534,4 +534,16 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(5785, player)
     assert Prerequisite.met?(5759, player)
   end
+
+
+  # 119: rows 6727 (Equal: objective 5) and 8258 (NotEqual: objective 335), the creature's bit in the
+  # objective's checklist mask.
+  test "119: the creature's checklist bit in a public event objective" do
+    player = %{type: :player, public_event_checklists: %{5 => 0b11, 335 => 0b11}}
+
+    assert Prerequisite.met?(6727, player, %{guid: 9, type: :creature, checklist_index: 1})
+    refute Prerequisite.met?(6727, player, %{guid: 9, type: :creature, checklist_index: 2})
+    refute Prerequisite.met?(6727, player)
+    assert Prerequisite.met?(8258, player, %{guid: 9, type: :creature, checklist_index: 4})
+  end
 end

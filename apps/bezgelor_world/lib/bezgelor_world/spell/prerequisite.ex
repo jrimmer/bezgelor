@@ -256,6 +256,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_path_level 91
   @type_item_count 51
   @type_path_checklist 107
+  @type_event_checklist 119
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -330,6 +331,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_path_level,
                    @type_item_count,
                    @type_path_checklist,
+                   @type_event_checklist,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -528,7 +530,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :account_id,
         :public_event_objective_counts,
         :path_level,
-        :item_counts
+        :item_counts,
+        :public_event_checklists
       ]
     }
   end
@@ -999,6 +1002,28 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       case {subject, Map.get(missions, mission_id)} do
         {%{type: type, checklist_index: bit}, %{} = progress} when type != :player and is_integer(bit) ->
           BezgelorWorld.Path.Missions.bit?(progress, bit)
+
+        _ ->
+          false
+      end
+
+    equal_only(comparison, checked?)
+  end
+
+  # 119 ("Public event objective object requirement not met"): the checklist bit of a non-player
+  # unit (its QuestChecklistIdx) in PublicEventObjective `objectId`'s checklist mask, while its event
+  # is active. The unit checked is the unit, or, when it is a player, the other unit of the check;
+  # with no non-player unit Equal fails and NotEqual holds.
+  defp condition_met?({@type_event_checklist, comparison, objective_id, _value}, unit) do
+    subject =
+      if Map.get(unit, :type) == :player,
+        do: Map.get(unit, :prerequisite_other_unit),
+        else: unit
+
+    checked? =
+      case {subject, Map.get(Map.get(unit, :public_event_checklists) || %{}, objective_id)} do
+        {%{type: type, checklist_index: bit}, mask} when type != :player and is_integer(bit) and bit in 0..31 and is_integer(mask) ->
+          Bitwise.band(mask, Bitwise.bsl(1, bit)) != 0
 
         _ ->
           false

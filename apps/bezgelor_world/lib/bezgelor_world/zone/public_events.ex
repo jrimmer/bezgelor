@@ -993,6 +993,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
           public_events: MapSet.t(),
           public_event_objectives: map(),
           public_event_objective_counts: %{non_neg_integer() => non_neg_integer()},
+          public_event_checklists: %{non_neg_integer() => non_neg_integer()},
           public_event_teams: %{non_neg_integer() => non_neg_integer()}
         }
   def unit_view(state, guid) do
@@ -1005,6 +1006,17 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       # The counts of the objectives of the active events (prerequisite 123).
       public_event_objective_counts:
         for({_id, e} <- mine, PublicEvent.active?(e), {oid, o} <- e.objectives, into: %{}, do: {oid, o.count}),
+      # The checklist masks of the checklist objectives of the active events, as they are sent
+      # (prerequisite 119).
+      public_event_checklists:
+        for(
+          {_id, e} <- mine,
+          PublicEvent.active?(e),
+          {oid, %{def: %{type: type}} = o} <- e.objectives,
+          type in [:activate_target_group_checklist, :talk_to_checklist],
+          into: %{},
+          do: {oid, PublicEvent.checklist_mask(o.count)}
+        ),
       public_event_teams:
         for({id, e} <- mine, PublicEvent.active?(e), team = PublicEvent.team_of(e, guid), into: %{}, do: {id, team})
     }
