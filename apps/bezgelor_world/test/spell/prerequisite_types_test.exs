@@ -606,4 +606,14 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(5887, unit, %{guid: 9, position: {31.0, 0.0, 0.0}})
     refute Prerequisite.met?(5814, unit)
   end
+
+
+  # 110: row 5932 (>= 66: PathMission 218, a Scan, counts its raw progress).
+  test "110: a path mission's objective count" do
+    at = fn flags -> %{path_missions: %{218 => %{mission_id: 218, completed: false, objective_flags: flags, state_flags: 1}}} end
+
+    assert Prerequisite.met?(5932, at.(70))
+    refute Prerequisite.met?(5932, at.(65))
+    refute Prerequisite.met?(5932, %{path_missions: %{}})
+  end
 end

@@ -182,6 +182,21 @@ defmodule BezgelorWorld.Path.Missions do
   def started?(progress), do: band(progress.state_flags, @started) != 0
 
   @doc """
+  The mission's objective count (prerequisite 110): the number of set bits of its objective flags
+  for a checklist type (3, 13, 14, 17, 20, 23, 25, 26, 27, and Demolition / Rescue whose target has
+  activate mode 1 or 2), the flags themselves for any other.
+  """
+  @spec objective_count(progress(), map()) :: non_neg_integer()
+  def objective_count(progress, %{pathMissionTypeEnum: type} = row) do
+    checklist? =
+      type in [3, 13, 14, 17, 20, 23, 25, 26, 27] or
+        (type in [@demolition, @rescue_mission] and
+           match?(%{soldierActivateModeEnum: mode} when mode in [1, 2], PathData.target(row)))
+
+    if checklist?, do: popcount(progress.objective_flags), else: progress.objective_flags
+  end
+
+  @doc """
   The mission's PathMissionState (1 NoMission, 2 Unlocked, 3 Started, 4 Complete), as
   prerequisite 155 compares it: Complete once completed; else Scan / ScanChecklist (2, 14) are
   Started with state flag bit 0 and NoMission without; Soldier Assassinate, Demolition, Rescue and

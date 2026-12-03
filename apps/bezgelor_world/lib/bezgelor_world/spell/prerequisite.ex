@@ -263,6 +263,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_gender 10
   @type_datacube 218
   @type_other_distance 95
+  @type_path_mission_count 110
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -344,6 +345,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_gender,
                    @type_datacube,
                    @type_other_distance,
+                   @type_path_mission_count,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -1112,6 +1114,21 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       _ ->
         comparison == @not_equal
     end
+  end
+
+  # 110 ("Player path mission count not correct"): PathMission `objectId`'s objective count
+  # (`Path.Missions.objective_count/2`; 0 for a mission the player does not have) against `value`,
+  # any comparison.
+  defp condition_met?({@type_path_mission_count, comparison, mission_id, value}, %{path_missions: missions}) do
+    count =
+      with %{} = progress <- Map.get(missions, mission_id),
+           %{} = row <- BezgelorData.Paths.mission(mission_id) do
+        BezgelorWorld.Path.Missions.objective_count(progress, row)
+      else
+        _ -> 0
+      end
+
+    compare_value(comparison, count, value)
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
