@@ -252,4 +252,52 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     for type <- [27, 69, 160, 293], do: refute(type in Prerequisite.handled_types())
     for type <- [14, 22, 23, 26, 33, 34, 35, 36, 37, 40, 68, 102], do: assert(type in Prerequisite.handled_types())
   end
+
+  # The dungeon types: rows 21 (dead), 22 (alive), 345 (creature 5991), 960 (not a player),
+  # 1050 (a player), 4016 (CC slot 2), 12848 (not jumping), 7288 / 7289 (effect 51212 from the
+  # other unit), 10742 / 14893 (normal / veteran world), 17703 / 17704 (casting), 43715 (prime >= 5).
+  describe "dungeon types" do
+    test "12 death, 38 creature, 39 player" do
+      assert Prerequisite.met?(21, %{alive?: false})
+      refute Prerequisite.met?(21, %{alive?: true})
+      assert Prerequisite.met?(22, %{alive?: true})
+      assert Prerequisite.met?(345, %{creature_id: 5991})
+      refute Prerequisite.met?(345, %{creature_id: 1})
+      assert Prerequisite.met?(1050, %{type: :player})
+      assert Prerequisite.met?(960, %{type: :creature})
+      refute Prerequisite.met?(960, %{type: :player})
+    end
+
+    test "56 CC slot, 86 jumping, 191 casting" do
+      assert Prerequisite.met?(4016, %{cc_states: [2]})
+      refute Prerequisite.met?(4016, %{cc_states: [9]})
+      assert Prerequisite.met?(12848, %{})
+      refute Prerequisite.met?(12848, %{jumping?: true})
+      assert Prerequisite.met?(17704, %{casting?: true})
+      assert Prerequisite.met?(17703, %{})
+    end
+
+    test "103: the effect only counts when the other unit put it there" do
+      {:ok, %{spellId: spell}} = Store.get(:spell4_effects, 51212)
+      unit = %{aura_casters: [{spell, 7}]}
+      assert Prerequisite.met?(7289, unit, %{guid: 7})
+      refute Prerequisite.met?(7289, unit, %{guid: 8})
+      assert Prerequisite.met?(7288, unit, %{guid: 8})
+      refute Prerequisite.met?(7289, unit)
+    end
+
+    test "143 difficulty and 290 prime level are the world's" do
+      assert Prerequisite.met?(10742, %{world_difficulty: 0})
+      refute Prerequisite.met?(14893, %{world_difficulty: 0})
+      assert Prerequisite.met?(14893, %{world_difficulty: 1})
+      assert Prerequisite.met?(43715, %{prime_level: 5})
+      refute Prerequisite.met?(43715, %{prime_level: 4})
+
+      Prerequisite.put_world(%{difficulty: 1, prime_level: 6})
+      assert Prerequisite.met?(14893, %{})
+      assert Prerequisite.met?(43715, %{})
+      Prerequisite.put_world(nil)
+      assert Prerequisite.met?(10742, %{})
+    end
+  end
 end

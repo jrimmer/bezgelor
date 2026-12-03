@@ -234,6 +234,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_spell_stack_by_other 60
   @type_positional 108
   @type_eldan_augmentation 227
+  @type_death_state 12
+  @type_creature 38
+  @type_is_player 39
+  @type_cc_state 56
+  @type_jumping 86
+  @type_spell_effect_by_other 103
+  @type_difficulty 143
+  @type_casting 191
+  @type_prime_level 290
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -277,7 +286,16 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_random_percent,
                    @type_quest_objective,
                    @type_spell_effect,
-                   @type_eldan_augmentation
+                   @type_eldan_augmentation,
+                   @type_death_state,
+                   @type_creature,
+                   @type_is_player,
+                   @type_cc_state,
+                   @type_jumping,
+                   @type_spell_effect_by_other,
+                   @type_difficulty,
+                   @type_casting,
+                   @type_prime_level
                  ] ++ @type_quest_objective_progress)
 
   # PrerequisiteComparison as the client's evaluator reads it (WildStar64.exe
@@ -448,10 +466,33 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :max_health,
         :items,
         :character_id,
-        :random_roll
+        :random_roll,
+        :alive?,
+        :type,
+        :cc_states,
+        :jumping?,
+        :casting?,
+        :world_difficulty,
+        :prime_level
       ]
     }
   end
+
+  @doc """
+  Records the world's difficulty (0 normal, 1 veteran) and prime level for the conditions of
+  types 143 and 290, in the zone process (they belong to the world, not to a
+  unit). A unit's own `:world_difficulty` / `:prime_level` win (tests).
+  """
+  # ponytail: process dictionary, one zone per process; pass the zone state if casts leave it.
+  @spec put_world(map() | nil) :: :ok
+  def put_world(instance) do
+    instance = instance || %{}
+    Process.put(:prerequisite_world_difficulty, instance[:difficulty] || 0)
+    Process.put(:prerequisite_prime_level, instance[:prime_level] || 0)
+    :ok
+  end
+
+  defp world_fact(unit, key, pkey), do: Map.get(unit, key) || Process.get(pkey, 0)
 
   @doc "The prerequisite types this module has a rule for."
   @spec handled_types() :: [pos_integer()]
@@ -749,6 +790,54 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   # SpellEffect102: the Spell4Effects row `objectId` is active on the unit, that is its Spell4 is an
   # aura of the unit.
+  # 12 death state: 1 when the unit is dead (a dead or a
+  # ghost state), compared Equal / NotEqual with `value`.
+  defp condition_met?({@type_death_state, comparison, _object_id, value}, unit),
+    do: equal_only(comparison, if(Map.get(unit, :alive?, true), do: 0, else: 1) == value)
+
+  # 38 creature: the unit's Creature2 id (0 for a player) Equal / NotEqual `value`.
+  defp condition_met?({@type_creature, comparison, _object_id, value}, unit),
+    do: equal_only(comparison, (Map.get(unit, :creature_id) || 0) == value)
+
+  # 39 player: the unit is a player (its unit type 20); `value` is not read.
+  defp condition_met?({@type_is_player, comparison, _object_id, _value}, unit),
+    do: equal_only(comparison, Map.get(unit, :type) == :player)
+
+  # 56 CC state: the unit's CC slot `value` (CCState 0-27) is held; past 27 nothing is.
+  defp condition_met?({@type_cc_state, comparison, _object_id, value}, unit),
+    do: equal_only(comparison, value < 28 and value in (Map.get(unit, :cc_states) || []))
+
+  # 86 jumping: the unit's movement flag 0x40 (in the air from a jump).
+  defp condition_met?({@type_jumping, comparison, _object_id, _value}, unit),
+    do: equal_only(comparison, Map.get(unit, :jumping?, false) == true)
+
+  # 103: the unit has the Spell4Effects `objectId` from the other unit of the check (the effect
+  # must come from that caster). With no other unit: Equal fails.
+  defp condition_met?({@type_spell_effect_by_other, comparison, effect_id, _value}, unit) do
+    other = Map.get(unit, :prerequisite_other)
+
+    from_other? =
+      other != nil and
+        case Store.get(:spell4_effects, effect_id) do
+          {:ok, %{spellId: spell4_id}} -> {spell4_id, other} in (Map.get(unit, :aura_casters) || [])
+          _ -> false
+        end
+
+    equal_only(comparison, from_other?)
+  end
+
+  # 143 difficulty: the world's difficulty (0 normal, 1 veteran) Equal / NotEqual `value`.
+  defp condition_met?({@type_difficulty, comparison, _object_id, value}, unit),
+    do: equal_only(comparison, world_fact(unit, :world_difficulty, :prerequisite_world_difficulty) == value)
+
+  # 290 prime level: the world's prime level against `value`, any comparison.
+  defp condition_met?({@type_prime_level, comparison, _object_id, value}, unit),
+    do: compare_value(comparison, world_fact(unit, :prime_level, :prerequisite_prime_level), value)
+
+  # 191 spell: the unit is casting a spell now (Ink Bomb while Ink Shield is cast).
+  defp condition_met?({@type_casting, comparison, _object_id, _value}, unit),
+    do: equal_only(comparison, Map.get(unit, :casting?, false) == true)
+
   defp condition_met?({@type_spell_effect, comparison, effect_id, _value}, unit) do
     active? =
       case Store.get(:spell4_effects, effect_id) do
@@ -917,6 +1006,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp compare_membership(@equal, object_id, set), do: object_id in set
   defp compare_membership(@not_equal, object_id, set), do: object_id not in set
   defp compare_membership(_comparison, _object_id, _set), do: :unhandled
+
+  defp equal_only(@equal, held?), do: held?
+  defp equal_only(@not_equal, held?), do: not held?
+  defp equal_only(_comparison, _held?), do: false
 
   defp compare_value(@equal, actual, value), do: actual == value
   defp compare_value(@not_equal, actual, value), do: actual != value

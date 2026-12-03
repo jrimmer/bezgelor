@@ -1367,6 +1367,9 @@ defmodule BezgelorWorld.Zone.Instance do
     }
 
     Logger.metadata(zone_id: zone_id, instance_id: instance_id)
+    # The world's difficulty and prime level, which belong to the whole world
+    # (Prerequisite types 143 and 290 read them, whatever the unit).
+    BezgelorWorld.Spell.Prerequisite.put_world(zone_data[:instance])
     Logger.info("Zone instance started: #{zone_data[:name] || zone_id} (instance #{instance_id})")
     BezgelorWorld.Zone.EventHooks.zone_started(state)
 
