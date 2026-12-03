@@ -25,6 +25,24 @@ defmodule BezgelorDb.AccountLayerTest do
       assert %{delta: 10, balance: 10, reason: "gm", actor: "tester"} = grant
     end
 
+    test "add_first adds only for an account that never had the currency", %{account: account} do
+      assert {:ok, 1} = AccountCurrencies.add_first(account.id, 6, 1, "first")
+      assert {:error, :not_first} = AccountCurrencies.add_first(account.id, 6, 1, "first")
+      assert AccountCurrencies.balance(account.id, 6) == 1
+
+      # Spent to zero, it is still not the first.
+      {:ok, 0} = AccountCurrencies.subtract(account.id, 6, 1, "spend")
+      assert {:error, :not_first} = AccountCurrencies.add_first(account.id, 6, 1, "first")
+      assert AccountCurrencies.balance(account.id, 6) == 0
+      assert length(AccountCurrencies.transactions(account.id)) == 2
+    end
+
+    test "add_first refuses an account that had the currency another way", %{account: account} do
+      {:ok, 1} = AccountCurrencies.add(account.id, 6, 1, "quest")
+      assert {:error, :not_first} = AccountCurrencies.add_first(account.id, 6, 1, "first")
+      assert AccountCurrencies.balance(account.id, 6) == 1
+    end
+
     test "a spend can't take the balance below zero", %{account: account} do
       {:ok, 5} = AccountCurrencies.add(account.id, 9, 5, "gm")
       assert {:error, :insufficient_funds} = AccountCurrencies.subtract(account.id, 9, 6, "spend")

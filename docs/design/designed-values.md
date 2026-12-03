@@ -7253,6 +7253,14 @@ rules**; everything below is ours.
   Where: `Storefront.Pricing.beginner_basics/0`, `Storefront.Catalog` (`@beginner_basics`).
   Status: derived (the 1 Omnibit price and the category name, from the quest text and rewards);
   designed (category id 80, the premium price of 1).
+- **Learning to Shop gives the account its first OmniBit when it never had one.** A character
+  that starts on the planet skips the arkship, so never gets A Claim to Stake's OmniBit, yet is
+  offered Learning to Shop at level 3 and cannot buy the title (production 2026-12-03: 134 of
+  the 245 accounts holding 10510 had never had an OmniBit). When a character has 10510 accepted
+  (on accept, and at world entry for those already holding it) and its account has no OmniBit
+  transaction ever, the account gets 1 OmniBit (reason `learning_to_shop`); never twice, never to
+  an account that earned one. Where: `Storefront.LearningToShop`,
+  `BezgelorDb.AccountCurrencies.add_first/5`. Status: designed (owner decision pending).
 - **Featured Items (category 76, the client's home page): one cheapest active offer of each
   of ten kinds** (mount, pet, dye bag, costume kit, toy, title, mount flair, boost, costume
   piece, dye, in that page order; the lowest premium price, then the lowest id), plus on the

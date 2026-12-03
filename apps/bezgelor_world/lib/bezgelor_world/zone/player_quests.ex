@@ -1278,12 +1278,27 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         for id <- BezgelorWorld.Progress.ScriptedAwards.for_quest_accepted(quest_id),
             do: publish(info, {:scripted_grant, id})
 
+        # Learning to Shop: the account's first OmniBit, if it never had one (designed).
+        out = out ++ learning_to_shop(info, quest_id)
+
         # CompleteQuest objectives are credited by `credit_completed_quests/1`
         # once the accept is in the log, as for every other change.
         {info, out}
 
       :error ->
         {info, []}
+    end
+  end
+
+  # BezgelorWorld.Storefront.LearningToShop: accepting 10510 gives the account its first OmniBit.
+  defp learning_to_shop(info, quest_id) do
+    if quest_id == BezgelorWorld.Storefront.LearningToShop.quest_id() do
+      info.character
+      |> Map.get(:account_id)
+      |> BezgelorWorld.Storefront.LearningToShop.grant(character_id(info))
+      |> Enum.map(&player/1)
+    else
+      []
     end
   end
 
