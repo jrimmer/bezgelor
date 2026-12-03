@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_moving 87
   @type_quest_checklist 94
   @type_pet_flair 190
   @type_path_mission 54
@@ -326,6 +327,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_moving,
                    @type_quest_checklist,
                    @type_pet_flair,
                    @type_path_mission,
@@ -535,6 +537,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :moving?,
         :alive?,
         :type,
         :cc_states,
@@ -1186,6 +1189,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # spells).
   defp condition_met?({@type_combat_state, comparison, _object_id, value}, unit),
     do: equal_only(comparison, if(Map.get(unit, :in_combat?, false) == true, do: 1, else: 0) == value)
+
+  # 87 ("Moving requirement not met"): the unit is moving (Equal) or not (NotEqual), from `:moving?`.
+  defp condition_met?({@type_moving, comparison, _object_id, _value}, unit),
+    do: equal_only(comparison, Map.get(unit, :moving?, false) == true)
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

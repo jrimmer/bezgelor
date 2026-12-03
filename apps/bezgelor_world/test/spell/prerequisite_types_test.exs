@@ -659,4 +659,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(9878, %{in_combat?: true})
     assert Prerequisite.met?(8638, %{})
   end
+
+
+  # 87: rows 6144 (Equal: moving) and 11119 (NotEqual: still).
+  test "87: the unit is moving" do
+    assert Prerequisite.met?(6144, %{moving?: true})
+    refute Prerequisite.met?(6144, %{})
+    assert Prerequisite.met?(11119, %{})
+  end
 end
