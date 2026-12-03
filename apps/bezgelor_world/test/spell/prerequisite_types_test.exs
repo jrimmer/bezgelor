@@ -567,4 +567,21 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(8144, bike)
     refute Prerequisite.met?(8144, %{vehicle: %{creature_id: 12_221, seat: 0}})
   end
+
+
+  # 196: rows 10374 (Equal: UnitRace 121) and 19197 (NotEqual: UnitRace 97); a unit without a
+  # creature has race 0.
+  test "196: the unit's creature race" do
+    refute Prerequisite.met?(10374, %{})
+    assert Prerequisite.met?(19197, %{type: :player})
+  end
+
+
+  # 10: rows 1917 (Equal: sex 1) and 1918 (Equal: sex 0).
+  test "10: the player's sex" do
+    assert Prerequisite.met?(1917, %{sex: 1})
+    refute Prerequisite.met?(1917, %{sex: 0})
+    assert Prerequisite.met?(1918, %{sex: 0})
+    refute Prerequisite.met?(1918, %{})
+  end
 end

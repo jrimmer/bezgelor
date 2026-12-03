@@ -259,6 +259,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_event_checklist 119
   @type_achievement_bit 201
   @type_vehicle 83
+  @type_unit_race 196
+  @type_gender 10
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -336,6 +338,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_event_checklist,
                    @type_achievement_bit,
                    @type_vehicle,
+                   @type_unit_race,
+                   @type_gender,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -537,7 +541,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :item_counts,
         :public_event_checklists,
         :achievement_bits,
-        :vehicle
+        :vehicle,
+        :sex
       ]
     }
   end
@@ -1063,6 +1068,25 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
     equal_only(comparison, riding?)
   end
+
+  # 196 ("Racial requirement not met"): the unit's UnitRace (its Creature2 `unitRaceId`; 0 for a
+  # unit without one) Equal / NotEqual `value`.
+  defp condition_met?({@type_unit_race, comparison, _object_id, value}, unit) do
+    race =
+      with id when is_integer(id) <- Map.get(unit, :creature_id),
+           {:ok, row} <- Store.get_creature_full(id) do
+        Map.get(row, :unitRaceId) || 0
+      else
+        _ -> 0
+      end
+
+    equal_only(comparison, race == value)
+  end
+
+  # 10 ("Gender requirement not met"): the player's sex (`:sex`; 3 when there is none) Equal /
+  # NotEqual `value`.
+  defp condition_met?({@type_gender, comparison, _object_id, value}, unit),
+    do: equal_only(comparison, (Map.get(unit, :sex) || 3) == value)
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
