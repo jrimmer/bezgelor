@@ -248,6 +248,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_challenge_unlocked 74
   @type_dye_known 245
   @type_costume_item 275
+  @type_path_mission_done 67
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -314,6 +315,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_challenge_unlocked,
                    @type_dye_known,
                    @type_costume_item,
+                   @type_path_mission_done,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -903,6 +905,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
        do: equal_only(comparison, BezgelorDb.Costumes.unlocked?(account, item_id))
 
   defp condition_met?({@type_costume_item, _comparison, _item_id, _value}, _unit), do: false
+
+  # 67 ("You do not meet the path mission requirement"): PathMission `value` is completed (Equal) or
+  # not (NotEqual), in any episode; a mission the player does not have is not completed.
+  defp condition_met?({@type_path_mission_done, comparison, _object_id, mission_id}, %{path_missions: missions}) do
+    done? = match?(%{completed: true}, Map.get(missions, mission_id))
+    equal_only(comparison, done?)
+  end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

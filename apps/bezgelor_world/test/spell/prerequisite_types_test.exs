@@ -438,4 +438,14 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(39781, %{type: :creature})
     refute Prerequisite.met?(39781, %{type: :player, items: []})
   end
+
+
+  # 67: row 5728 (Equal: PathMission 42 completed).
+  test "67: the path mission is completed, in any episode" do
+    mission = %{mission_id: 42, completed: false, objective_flags: 0, state_flags: 0}
+
+    assert Prerequisite.met?(5728, %{path_missions: %{42 => %{mission | completed: true}}})
+    refute Prerequisite.met?(5728, %{path_missions: %{42 => mission}})
+    refute Prerequisite.met?(5728, %{path_missions: %{}})
+  end
 end
