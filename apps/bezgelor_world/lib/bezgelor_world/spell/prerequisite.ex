@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_challenge_tier 70
   @type_mounted 84
   @type_party_size 20
   @type_shield_percent 215
@@ -337,6 +338,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_challenge_tier,
                    @type_mounted,
                    @type_party_size,
                    @type_shield_percent,
@@ -1328,6 +1330,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
     equal_only(comparison, riding?)
   end
+
+  # 70 ("Challenge tier requirement not met"): the current tier of Challenge `objectId` (`:challenges`)
+  # is above `value` (Equal), or not (NotEqual); without the player's challenges Equal fails.
+  defp condition_met?({@type_challenge_tier, comparison, challenge_id, tier}, %{challenges: %BezgelorWorld.Challenge{} = s}),
+    do: equal_only(comparison, BezgelorWorld.Challenge.current_tier(s, challenge_id) > tier)
+
+  defp condition_met?({@type_challenge_tier, comparison, _challenge_id, _tier}, _unit),
+    do: equal_only(comparison, false)
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

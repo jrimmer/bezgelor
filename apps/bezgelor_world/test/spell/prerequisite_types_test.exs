@@ -761,4 +761,15 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(5355, %{})
     refute Prerequisite.met?(5355, mounted)
   end
+
+
+  # 70: rows 4799 (Equal: challenge 9 above tier 1) and 5544 (NotEqual: challenge 79 above tier 2).
+  test "70: the challenge's current tier above the value" do
+    at = fn id, tier -> %{challenges: %BezgelorWorld.Challenge{active: %{id => %{type: 0, tier: tier}}}} end
+
+    assert Prerequisite.met?(4799, at.(9, 2))
+    refute Prerequisite.met?(4799, at.(9, 1))
+    assert Prerequisite.met?(5544, at.(79, 2))
+    refute Prerequisite.met?(5544, at.(79, 3))
+  end
 end

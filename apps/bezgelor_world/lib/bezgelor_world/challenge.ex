@@ -295,6 +295,9 @@ defmodule BezgelorWorld.Challenge do
   @doc "Is a challenge active?"
   def active?(%__MODULE__{active: a}, id), do: Map.has_key?(a, id)
 
+  @doc "The tier of a challenge's run (0 when it is not running), as its `current_tier` entry is sent."
+  def current_tier(%__MODULE__{active: a}, id), do: (Map.get(a, id) || %{}) |> Map.get(:tier, 0)
+
   @doc "Is a challenge on cooldown (not running, its cooldown not over), as its `on_cooldown` entry is sent?"
   def on_cooldown?(%__MODULE__{} = s, id, now) do
     r = record(s, id)
