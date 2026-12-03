@@ -796,6 +796,16 @@ Within each area the most gameplay-relevant entries come first.
   creature, not sent at its captured height (2026-12-03: so sent, a Dead Crash Victim floated about 1 m up).
   A corpse a quest asks players to kill stays a creature (`Faction.kill_target?/1`). Where:
   `Zone.SceneProps.mark/2`, `row_corpse?/1`, `Zone.CreatureCombat.aggro_target/3`. Status: designed.
+- **A humanoid creature swings an attack its model can animate (2026-12-02).** Humanoid NPC models get the
+  shared "[AUTO-ATTACK](ct) Humanoid Shared 1H Sword" (5960) from the extraction, but many models have no
+  animation for it: the Granok Mercenaries (model 7) and the Crash Survivors (models 8, 9) hit players with no
+  swing on screen (player report). When the sequence the attack plays (`Store.spell_sequence/2`, for the
+  display's model and weapon) has no Hit event in the model (`Store.model_event_ms/3`), the creature takes the
+  first shared humanoid attack that has one, in the order 1H Sword 5960, 2H 32867, Pistol 27545, Rifle 2764,
+  Unarmed 5649, Claws 2605 (both models above: the 2H attack, Hit at 633 / 634 ms). A family's own attack,
+  a model with none of them and an unknown display are left as they were. Sparring and the parameterless-row
+  damage use the same attack. Where: `Zone.CreatureCombat.auto_attacks/2` (`playable_attack/2`). Status:
+  designed.
 
 - **A creature's threat list is sent to the players who target it** (ServerEntityThreatListUpdate
   0x0909: five unit ids and five values, highest threat first, equal values by unit id). It goes

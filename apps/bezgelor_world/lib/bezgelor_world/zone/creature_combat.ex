@@ -1142,7 +1142,13 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     # 0: an object, which never fights. An Engineer bot has its own attack
     # (Zone.Pets.bot_attack/1).
-    auto_attack = Map.get(c, :pet_attack) || (model_info && Store.get_creature_auto_attack(model_info))
+    auto_attack =
+      Map.get(c, :pet_attack) ||
+        (model_info &&
+           model_info
+           |> Store.get_creature_auto_attack()
+           |> playable_attack(Map.get(c.entity, :display_info)))
+
     spell4_id = if is_integer(auto_attack) and auto_attack > 0, do: auto_attack
 
     {range, interval} =
@@ -1175,13 +1181,62 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   (`Store.get_creature_auto_attack/1`) and that attack's "#2", if there is one; [] for
   an object or a creature with no model.
   """
-  @spec auto_attacks(non_neg_integer()) :: [non_neg_integer()]
-  def auto_attacks(creature_id) do
+  @spec auto_attacks(non_neg_integer(), non_neg_integer() | nil) :: [non_neg_integer()]
+  def auto_attacks(creature_id, display_info \\ nil) do
     case model_info_id(creature_id) do
-      nil -> []
-      model_info -> model_info |> Store.get_creature_auto_attack() |> attacks()
+      nil ->
+        []
+
+      model_info ->
+        model_info
+        |> Store.get_creature_auto_attack()
+        |> playable_attack(display_info)
+        |> attacks()
     end
   end
+
+  # The shared humanoid attacks (tools/tbl_extractor SHARED_WEAPON_AUTO_ATTACKS: 1H Sword, 2H,
+  # Pistol, Rifle, Unarmed, Claws).
+  @shared_humanoid_attacks [5960, 32867, 27545, 2764, 5649, 2605]
+  @unarmed_attack 5649
+  # The shared attack of a display's weapon (its ModelSequenceByWeapon index, as
+  # Spell.HitTiming reads the classes' weapons: 2 greatsword, 5 pistols, 6 claws, 10 heavy gun).
+  @weapon_attacks %{2 => 32867, 5 => 27545, 6 => 2605, 10 => 2764}
+  @hit_event 2
+
+  # A shared humanoid attack the creature's model has no animation for (no Hit in the sequence
+  # the spell plays, for the model and weapon of its display: the 1H Sword attack on the Crash
+  # Survivors and the Granok Mercenaries, whose swings never showed although their hits landed,
+  # player report 2026-12-02) is swapped for one the model can play: its weapon's attack first,
+  # the unarmed one for a display that holds none (a 2H swing on empty hands showed a sword that
+  # wasn't there, report of the same day), then the rest in order. A model with none, an unknown
+  # display or a family's own attack is left as it is. Designed.
+  defp playable_attack(spell4_id, display_info)
+       when spell4_id in @shared_humanoid_attacks and is_integer(display_info) do
+    case Store.display_model(display_info) do
+      {model, weapon} ->
+        if animated?(model, spell4_id, weapon) and preferred(weapon) in [nil, spell4_id],
+          do: spell4_id,
+          else:
+            Enum.find(
+              Enum.uniq(List.wrap(preferred(weapon)) ++ @shared_humanoid_attacks),
+              spell4_id,
+              &animated?(model, &1, weapon)
+            )
+
+      nil ->
+        spell4_id
+    end
+  end
+
+  defp playable_attack(spell4_id, _display_info), do: spell4_id
+
+  # The attack a display's weapon asks for: the unarmed one when it holds none.
+  defp preferred(0), do: @unarmed_attack
+  defp preferred(weapon), do: Map.get(@weapon_attacks, weapon)
+
+  defp animated?(model, spell4_id, weapon),
+    do: Store.model_event_ms(model, Store.spell_sequence(spell4_id, weapon), @hit_event) > 0
 
   defp attacks(spell4_id) when is_integer(spell4_id) and spell4_id > 0,
     do: [spell4_id | List.wrap(second_attack(spell4_id))]
