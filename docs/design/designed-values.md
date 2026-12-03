@@ -2907,6 +2907,35 @@ after changing a rule below. Every entry's `label` says which rule gave its
 position; the tool's `unplaced` list names the creatures it could not place
 and why.
 
+- **The band reaches level 50: Wilderrun, Murkmire, Malgrave and Grimvault are levelling zones** (2026-12-02, player
+  reports 618, 622 and 630, Wilderrun level 32-36): `MAX_LEVEL` is 50 (it was 30), and Wilderrun, Murkmire, Malgrave,
+  Grimvault, Farside, Arcterra and Star-Comm Basin joined `LEVELLING_ZONES`. Every rule above applies to the new band
+  unchanged, so most units come from the client's own markers, receiver locations and directions: 838 entries for 206
+  quests and 29 path missions (Murkmire 344, Grimvault 318, Malgrave 85, Wilderrun 58; worlds 1061, 51 and 22), 834
+  derived and 4 guesses. Among them: the Turned Dirtpile (28133) and Artemis Zin (27988) of "Lost Lady Zin" (6270), the
+  Pixpox Antibodies (47464) of "Makeshift Medic" (8841), and Varonia Cazalon's hologram (28198) of "Trial of Courage"
+  (6339), a guess 10 m from the trial (its talk objectives have no marker). The band as first measured made 1,052
+  entries, 265 of them guesses, and a review of the guesses found them wrong-world: the Farside and Arcterra quests are
+  given at the capitals' spaceports, their places are in worlds the server has no spawns or travel for (1421, 3335,
+  2979), and a receiver guessed beside the giver ("Report to Walker's Landing" 8730) then gave the next quest of the
+  chain there, so whole storylines, Flamewalkers and Custodians included, stood in Illium and Thayd. Three rules now
+  apply above the band as 1.1 placed it (`guess_beside_giver`, `BAND_1_1_LEVEL`): above level 20, no unit is guessed
+  beside a giver when its quest has a place of its own in another world (a receiver location, an objective's markers;
+  it stands there, or is listed unplaced with the world named); above level 30, an objective with no marker takes its
+  QuestDirection's location before any guess, a kill target is never guessed round its giver (a hostile ringed round
+  the giver attacks the players who come to it, as Captain Thokov did), and a guess is made only in a world the quest's
+  own places or zone are in. A giver the accept-prerequisite rule would put in a world with no spawns is listed
+  unplaced. At or below level 30 the 1.1 placements are unchanged but for one: the second receiver of "Return to
+  Illium" (8768, 44961), guessed beside its giver in Whitevale under a label that said the quest has no receiver
+  location; it has one in Illium, where its receiver stands. The `unplaced` list grows from 47 to 1,416, 955 of them
+  Farside, Arcterra and Star-Comm Basin units. Known limits (terrain review, `tools/terrain` heights and zones against
+  the captures): about 130 entries stand inside interior areas 50 to 4,087 m below the terrain (Integral Functions Lab,
+  Bio-Mech Facility Alpha, the Primal chambers, Fist of Azrion, Widowmaker), where the markers put them, with no
+  captured unit near and no teleporter on the server into them yet; a few markers stand well above the terrain with no
+  captured floor (Zogg's Slip, 8180 and 8181, 38-148 m; 8168, 54 m; the receiver of 7413 at Scourwind Peak, 273 m, with
+  one captured unit at its height); Murkmire has no captured creatures at all, so its quest units stand alone; "Buzzkill"
+  (8435), a kill objective with neither marker nor direction, is listed unplaced. Status: designed (the rules), derived
+  (positions from the client's markers), guess (four entries), none yet seen in a client.
 - **The band reaches level 30, and Whitevale is a levelling zone** (2026-11-03, milestone 2, levels 16-30): the
   quest-level cap is 30 (it was 20), and Whitevale joined the levelling zones (Galeras and Auroria were in
   already). Up to level 20 a quest is placed wherever its giver stands, as before (`UNGATED_LEVEL`); above 20

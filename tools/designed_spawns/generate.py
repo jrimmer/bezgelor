@@ -33,7 +33,11 @@ where the quest says they are, from the client's own tables:
   * path mission targets (Assassinate, Demolition, Rescue, SWAT, Explorer
     ActivateChecklist): the mission's own location rows (PathMission
     worldLocation2Id00-03);
-  * with neither: the quest giver's own spawn (labelled so).
+  * with neither: the quest giver's own spawn (labelled so). Above level 30 an objective
+    with no marker first takes its QuestDirection's location, and no unit is guessed beside a
+    giver when its quest has a place of its own in another world, when the giver stands outside
+    the worlds of the quest's own places and zone, or when it is a kill target
+    (`guess_beside_giver`).
 
 An activation objective needs its `count` in distinct live units (a used unit
 counts once until it respawns). When fewer live units exist, the tool tops the
@@ -87,11 +91,19 @@ sys.path.insert(0, os.path.join(ROOT, 'tools', 'terrain'))
 # (870) and the Eastern continent (22).
 FACTION_ENUM_OF_WORLD = {426: (0, 2), 990: (0, 2), 51: (0, 2), 1387: (1, 2), 870: (1, 2), 22: (1, 2)}
 WORLDS = list(FACTION_ENUM_OF_WORLD)
-MAX_LEVEL = 30
+# Levels 1-50: the whole levelling path (raised from 30 in 1.1.2).
+MAX_LEVEL = 50
 # Up to this level (the band of the first milestone) a quest is placed wherever its giver stands, as it always was;
-# above it (the second milestone, 16-30) only a quest of a levelling zone is: a Farside quest
-# (level 30, world 1421) must not get a guessed unit in Auroria beside a giver captured there.
+# above it only a quest of a levelling zone is, and a unit whose quest has a place of its own in another world is never
+# guessed beside a giver here (`guess_beside_giver`): a Farside quest (world 1421) must not get a guessed unit beside a
+# giver captured in Auroria or at a capital's spaceport.
 UNGATED_LEVEL = 20
+# The top of the band as 1.1 placed it. Above it (levels 31-50, placed since 1.1.2) an objective target with no marker
+# and no capture stands where the objective's QuestDirection (the client's direction arrow) leads, a kill target is never
+# guessed round its quest giver, and no unit is guessed beside a giver outside the world of the quest's own zone
+# (`guess_beside_giver`). At or below it the 1.1 placements are kept as they were played: the same rules would move 33
+# guessed units of levels 6-30, Captain Thokov's hand placement among them.
+BAND_1_1_LEVEL = 30
 # Zones whose other-faction quests are placed in a world too: Whitevale's Dominion half stands in the Exile world 51.
 WORLD_ZONE_FACTIONS = {51: {'Whitevale': (1,)}}
 _zone_family = lambda zid: None   # set in main() once the zone tables are read
@@ -119,8 +131,11 @@ PLACED_REPEATABLES = {
 def repeats(q):
     """Is the quest repeatable (Quest2 questRepeatPeriodEnum) and not one of PLACED_REPEATABLES?"""
     return q.get('questRepeatPeriodEnum', 0) != 0 and q['ID'] not in PLACED_REPEATABLES
-# The zones a character levels through (WorldZone names); chain quests of other zones are not placed.
-LEVELLING_ZONES = {'Northern Wilds', 'Algoroc', 'Celestion', 'Everstar Grove', 'Crimson Isle', 'Levian Bay', 'Deradune', 'Ellevar', 'Galeras', 'Auroria', 'Whitevale'}
+# The zones a character levels through (WorldZone names); chain quests of other zones are not placed. Farside, Arcterra
+# and Star-Comm Basin are listed so their quests are considered, but their worlds (1421, 3335, 2979) have no spawns: their
+# units are listed unplaced, with that reason.
+LEVELLING_ZONES = {'Northern Wilds', 'Algoroc', 'Celestion', 'Everstar Grove', 'Crimson Isle', 'Levian Bay', 'Deradune', 'Ellevar', 'Galeras', 'Auroria', 'Whitevale',
+                   'Wilderrun', 'Farside', 'Murkmire', 'Malgrave', 'Grimvault', 'Arcterra', 'Star-Comm Basin'}
 # The capital cities hold the same faction's low-level quests (the coverage sweep covers them).
 CAPITAL_ZONES = {'Thayd', 'Illium'}
 
@@ -687,7 +702,8 @@ def main():
                         w = locs[0]
                         place_on(world, cid, [w], 0, 1, qid, 'receiver',
                                  'quest %d receiver location (WorldLocation2 %d)' % (qid, w['ID']), 0)
-                    elif cid not in any_spawned:  # (else handed in on another continent, where it stands)
+                    elif cid not in any_spawned and guess_beside_giver(q, world, 'receiver', receiver_locations_anywhere(q)):
+                        # (else handed in on another continent, where it stands)
                         place_on(world, cid, [point_marker((giver_pos[0] + 4.0, giver_pos[1], giver_pos[2] + 4.0))], 0, 1, qid, 'receiver',
                                  "beside the quest giver %d (no receiver location in Quest2): guess" % giver_cid, 0)
 
@@ -716,6 +732,15 @@ def main():
                         continue
                     if not mk:
                         ids = [i for i in ids if not placed[(world, i)]]
+                    if not mk and q['conLevel'] > UNGATED_LEVEL and markers(o):
+                        # The objective's markers are in another world: its units stand there (`place_missing_creatures`),
+                        # or are listed unplaced when that world has no spawns (Farside, Arcterra); never round a giver here.
+                        continue
+                    if not mk and q['conLevel'] > BAND_1_1_LEVEL:
+                        # No marker: the client's own direction arrow for the objective, before a guess.
+                        mk = direction_markers(o, {world})
+                    if not mk and not guess_beside_giver(q, world, role, []):
+                        continue
                     count = max(o.get('count', 1), 1) if role != 'talk' else 1
                     n = max(min(count, MAX_SPAWNS_PER_OBJECTIVE), len(ids)) if role != 'talk' else len(ids)
                     respawn = 0 if role == 'talk' else RESPAWN_MS
@@ -817,6 +842,48 @@ def main():
     spawn_worlds -= instance_worlds
     unplaced = []
 
+    def receiver_locations_anywhere(q):
+        locs = [wl.get(q.get('WorldLocation2IdReceiver', 0))]
+        locs += [wl.get(q.get('worldLocation2IdAltReceiver0%d' % i, 0)) for i in range(3)]
+        return [w for w in locs if w]
+
+    def zone_root(zid):
+        seen = 0
+        while zid in zone_rows and zone_rows[zid].get('parent_zone_id') in zone_rows and seen < 12:
+            zid = zone_rows[zid]['parent_zone_id']
+            seen += 1
+        return zid if zid in zone_rows else None
+
+    # The worlds each top-level WorldZone has captured spawns in (Wilderrun: 22; Grimvault and Malgrave: 1061;
+    # Farside and Arcterra: none).
+    root_worlds = collections.defaultdict(set)
+    for _cid, _areas in spawn_areas.items():
+        for _w, _area in _areas:
+            if zone_root(_area):
+                root_worlds[zone_root(_area)].add(_w)
+
+    def guess_beside_giver(q, world, role, elsewhere):
+        """May a unit of quest `q` with no place of its own in `world` be guessed beside or round its giver there?
+
+        Up to UNGATED_LEVEL, as in 1.1: yes. Above it the guess is refused when the quest has a place of its own in
+        another world (`elsewhere`: a receiver location; an objective's markers are handled by the caller). Above
+        BAND_1_1_LEVEL it is also refused when the giver's world is not one the quest's own places (its receiver
+        locations and objective markers) lie in or its zone has captured spawns in (a capital's spaceport
+        giver of a Farside, Arcterra or Grimvault quest: "Report to Walker's Landing" 8730, given at Spaceport Horizon
+        in Thayd, is handed in on Farside, and a receiver guessed beside the giver then gave the next Farside quest
+        there, and so on through the chain), and for a kill target (a hostile ringed round the giver attacks the players
+        who come to it: Captain Thokov of 3770 needed `KILL_APART`). Such a unit is listed unplaced instead."""
+        if q['conLevel'] <= UNGATED_LEVEL:
+            return True
+        if elsewhere:
+            return False
+        if q['conLevel'] <= BAND_1_1_LEVEL:
+            return True
+        if role == 'kill':
+            return False
+        own = {w['worldId'] for w in receiver_locations_anywhere(q)} | {m['worldId'] for o in quest_objectives(q) for m in markers(o)}
+        return world in own | root_worlds.get(zone_root(q.get('worldZoneId') or 0), set())
+
     def receiver_locations(q):
         locs = [wl.get(q.get('WorldLocation2IdReceiver', 0))]
         locs += [wl.get(q.get('worldLocation2IdAltReceiver0%d' % i, 0)) for i in range(3)]
@@ -896,8 +963,12 @@ def main():
                     place_on(w['worldId'], receiver_for(qid, qrec), [w], 0, 1, qid, 'receiver',
                              'quest %d receiver location (WorldLocation2 %d)' % (qid, w['ID']), 0)
                 else:
+                    elsewhere = receiver_locations_anywhere(q)
                     for cid in qrec:
-                        mark_unplaced(cid, 'receiver', qid, 'no receiver location in Quest2, and no other source row')
+                        mark_unplaced(cid, 'receiver', qid,
+                                      'receiver location WorldLocation2 %d is in world %d, which the server does not spawn'
+                                      % (elsewhere[0]['ID'], elsewhere[0]['worldId']) if elsewhere
+                                      else 'no receiver location in Quest2, and no other source row')
 
             # Givers: the chain location, the same-creature receiver location, else the first marker.
             qgiv = [c for c in givers.get(qid, []) if c in creatures and c not in TRAINING_ROOM]
@@ -936,6 +1007,8 @@ def main():
                 if not ids:
                     continue
                 mk = target_markers(o, role, ids, spawn_worlds)
+                if not mk and q['conLevel'] > BAND_1_1_LEVEL and not markers(o):
+                    mk = direction_markers(o, spawn_worlds)
                 if not mk and role == 'kill':
                     mk = freed_from_markers(q, o)
                 if not mk:
@@ -1022,6 +1095,11 @@ def main():
                         mark_unplaced(cid, 'giver', qid, 'no place inside zone %d the accept prerequisite names' % zone)
                         continue
                     m, where = sources[0]
+                    if m['worldId'] not in spawn_worlds:
+                        # (Farside's Ravenous Ravine, 6154 and 6458: no spawns are made in that world)
+                        mark_unplaced(cid, 'giver', qid, 'the place inside zone %d the accept prerequisite names is in world %d, '
+                                      'which the server does not spawn' % (zone, m['worldId']))
+                        continue
                     place_on(m['worldId'], cid, [m], 0, 1, qid, 'giver',
                              'quest %d giver inside WorldZone %d (accept prerequisite %d): %s' % (qid, zone, q['prerequisiteId'], where), 0)
         return len(out) - before

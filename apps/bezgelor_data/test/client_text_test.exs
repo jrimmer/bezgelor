@@ -41,10 +41,11 @@ defmodule BezgelorData.ClientTextTest do
   # Our own labels that a client string happens to spell the same way. Each is a name we chose
   # for a role, a mission type or a rung of the fidelity scale, not text copied from the client:
   # the Soldier mission types (Assassinate, Demolition, Rescue, SWAT), the holdout event types
-  # (Defend, Holdout), the designed spawn roles (talk) and the scale's word for a level
+  # (Defend, Holdout), the designed spawn roles (talk, and path for the unplaced path-mission units the level 31-50
+  # band lists) and the scale's word for a level
   # (Unbuilt, Working, Complete, Checked; see tools/community/fidelity_map.py). They stay in the
   # files because they are the rule's vocabulary.
-  @allowlist ~w(Assassinate SWAT Holdout Demolition Rescue Defend talk Unbuilt Working Complete Checked)
+  @allowlist ~w(Assassinate SWAT Holdout Demolition Rescue Defend talk path Unbuilt Working Complete Checked)
 
   # The fewest characters a copied client string could have: shorter words are common English
   # and cannot be told apart from our own.
