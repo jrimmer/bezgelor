@@ -139,6 +139,17 @@ defmodule BezgelorWorld.Account.Unlocks do
         do: ramp_id
   end
 
+  @doc """
+  Has the account unlocked a dye entry for this ramp, learnable or not (prerequisite 245 reads
+  the unlock itself)?
+  """
+  @spec dye_ramp_known?(integer(), non_neg_integer()) :: boolean()
+  def dye_ramp_known?(account_id, ramp_id) do
+    Enum.any?(list(account_id), fn id ->
+      match?({:ok, %{genericUnlockTypeEnum: @dye, unlockObject: ^ramp_id}}, Store.get_generic_unlock_entry(id))
+    end)
+  end
+
   @doc "May the account use this dye ramp? (Ramp 0 is 'no dye'.)"
   @spec dye_unlocked?(integer(), integer()) :: boolean()
   def dye_unlocked?(_account_id, 0), do: true

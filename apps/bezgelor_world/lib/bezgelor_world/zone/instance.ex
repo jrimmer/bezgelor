@@ -5582,7 +5582,9 @@ defmodule BezgelorWorld.Zone.Instance do
         path_episode: episode_id(get_in(info, [Access.key(:path, %{}), Access.key(:episode)])),
         path_ended_holdouts: get_in(info, [Access.key(:path, %{}), Access.key(:ended_holdouts)]) || MapSet.new(),
         # The AMPs unlocked by item (prerequisite 231), the list ServerUnlockedAmps sends.
-        unlocked_amps: get_in(info, [Access.key(:spec, %{}), Access.key(:unlocked_amps)]) || []
+        unlocked_amps: get_in(info, [Access.key(:spec, %{}), Access.key(:unlocked_amps)]) || [],
+        # The account (prerequisite 245: its dyes).
+        account_id: Map.get(info.character, :account_id)
       }
 
     entity

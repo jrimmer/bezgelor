@@ -422,4 +422,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(4973, %{challenges: unlocked})
     refute Prerequisite.met?(4973, %{challenges: %BezgelorWorld.Challenge{active: %{39 => %{type: 0}}}})
   end
+
+
+  # 245: row 31656 (NotEqual: DyeColorRamp 2, a Learn Dye spell's gate). The account's dyes are read
+  # from the database; without an account, or for a unit that is no player, it fails.
+  test "245: a dye the account knows; no account or no player fails" do
+    refute Prerequisite.met?(31656, %{type: :creature})
+    refute Prerequisite.met?(31656, %{type: :player})
+  end
 end

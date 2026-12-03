@@ -246,6 +246,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_amp_unlocked 231
   @type_challenge_active 69
   @type_challenge_unlocked 74
+  @type_dye_known 245
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -310,6 +311,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_amp_unlocked,
                    @type_challenge_active,
                    @type_challenge_unlocked,
+                   @type_dye_known,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -504,7 +506,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :path_ended_holdouts,
         :creature_near,
         :unlocked_amps,
-        :challenges
+        :challenges,
+        :account_id
       ]
     }
   end
@@ -872,6 +875,23 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({type, _comparison, _challenge_id, _value}, _unit)
        when type in [@type_challenge_active, @type_challenge_unlocked],
        do: false
+
+  # 245: the DyeColorRamp `objectId` is known by the player's account (a dye unlock for it) and its
+  # own prerequisite (`prerequisiteId`) holds (Equal); NotEqual: not. Only a player has dyes; any
+  # other unit fails. Its uses are the Learn Dye spells (NotEqual: learn once) and account items.
+  defp condition_met?({@type_dye_known, comparison, ramp_id, _value}, %{type: :player, account_id: account} = unit)
+       when is_integer(account) do
+    known? =
+      BezgelorWorld.Account.Unlocks.dye_ramp_known?(account, ramp_id) and
+        case Store.get_dye_color_ramp(ramp_id) do
+          {:ok, ramp} -> met?(Map.get(ramp, :prerequisiteId, 0), unit)
+          _ -> false
+        end
+
+    equal_only(comparison, known?)
+  end
+
+  defp condition_met?({@type_dye_known, _comparison, _ramp_id, _value}, _unit), do: false
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
