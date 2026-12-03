@@ -338,4 +338,17 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(1480, %{world_id: wl.worldId + 1, position: at})
     refute Prerequisite.met?(1364, %{world_id: wl.worldId, position: at})
   end
+
+
+  # 94: row 5426 (Equal: quest 1823, objective 0, a checklist), the bit of the unit that is no player.
+  test "94: the checklist bit of the creature in the quest's objective" do
+    log = log([{1823, @accepted, [1]}])
+    log = put_in(log.quests[1823][:checklist], %{0 => 0b100})
+    creature = %{type: :creature, checklist_index: 2}
+
+    assert Prerequisite.met?(5426, Map.merge(creature, %{quests: log}))
+    refute Prerequisite.met?(5426, %{type: :creature, checklist_index: 3, quests: log})
+    assert Prerequisite.met?(5426, %{type: :player, quests: log}, Map.put(creature, :guid, 9))
+    refute Prerequisite.met?(5426, %{type: :player, quests: log})
+  end
 end

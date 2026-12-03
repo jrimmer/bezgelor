@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_quest_checklist 94
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -296,6 +297,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_quest_checklist,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -339,7 +341,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   def met?(id, unit, %{guid: guid} = other) do
     unit
     |> Map.put(:prerequisite_other, guid)
-    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation]))
+    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index]))
     |> then(&met?(id, &1))
   end
   def met?(id, unit, _other), do: met?(id, unit)
@@ -482,7 +484,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :casting?,
         :world_difficulty,
         :prime_level,
-        :reputation
+        :reputation,
+        :checklist_index
       ]
     }
   end
@@ -754,6 +757,28 @@ defmodule BezgelorWorld.Spell.Prerequisite do
           _ -> false
         end
     end
+  end
+
+  # 94 ("Quest objective requirements not met"): the checklist bit of a non-player unit in
+  # objective `value` of quest `objectId` of the player's log. The unit checked is the unit, or,
+  # when the unit is a player, the other unit of the check; with no non-player unit, Equal fails
+  # and NotEqual holds. The non-player unit's bit is its QuestChecklistIdx (`:checklist_index`).
+  defp condition_met?({@type_quest_checklist, comparison, quest_id, index}, %{quests: log} = unit) do
+    subject =
+      if Map.get(unit, :type) == :player,
+        do: Map.get(unit, :prerequisite_other_unit),
+        else: unit
+
+    checked? =
+      case subject do
+        %{type: type} when type != :player ->
+          BezgelorWorld.Quest.QuestLog.unit_checked?(log, quest_id, index, Map.get(subject, :checklist_index))
+
+        _ ->
+          false
+      end
+
+    equal_only(comparison, checked?)
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
