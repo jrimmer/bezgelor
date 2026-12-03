@@ -351,4 +351,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(5426, %{type: :player, quests: log}, Map.put(creature, :guid, 9))
     refute Prerequisite.met?(5426, %{type: :player, quests: log})
   end
+
+
+  # 190: row 37867 (NotEqual: PetFlair 105, a flair a spell grants only once).
+  test "190: the player has the pet flair or not; a unit that is no player fails" do
+    assert Prerequisite.met?(37867, %{type: :player, pet_flairs: [1, 2]})
+    refute Prerequisite.met?(37867, %{type: :player, pet_flairs: [105]})
+    refute Prerequisite.met?(37867, %{type: :creature})
+  end
 end

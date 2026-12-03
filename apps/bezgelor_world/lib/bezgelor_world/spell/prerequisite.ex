@@ -240,6 +240,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_item_in_inventory 246
   @type_location_distance 16
   @type_quest_checklist 94
+  @type_pet_flair 190
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -298,6 +299,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_item_in_inventory,
                    @type_location_distance,
                    @type_quest_checklist,
+                   @type_pet_flair,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -485,7 +487,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :world_difficulty,
         :prime_level,
         :reputation,
-        :checklist_index
+        :checklist_index,
+        :pet_flairs
       ]
     }
   end
@@ -781,6 +784,18 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     equal_only(comparison, checked?)
   end
 
+  # 190 ("Pet flair requirement not met"): the player has PetFlair `objectId` (Equal) or not
+  # (NotEqual). A flair of two unlock bits (unlockBitIndex01 set) counts
+  # once both are unlocked; a flair is unlocked whole here. A unit that is no player fails.
+  defp condition_met?({@type_pet_flair, comparison, flair_id, _value}, %{type: :player} = unit) do
+    case pet_flair_ids(unit) do
+      nil -> :unhandled
+      ids -> equal_only(comparison, flair_id in ids)
+    end
+  end
+
+  defp condition_met?({@type_pet_flair, _comparison, _flair_id, _value}, _unit), do: false
+
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
   # location's world must be the unit's).
@@ -1034,6 +1049,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   defp item_ids(_unit), do: nil
+
+  # The PetFlair ids the player has unlocked: `:pet_flairs`, else the character's saved ones.
+  defp pet_flair_ids(%{pet_flairs: ids}), do: ids
+  defp pet_flair_ids(%{character_id: id}) when is_integer(id), do: BezgelorDb.PetCustomisations.flairs(id)
+  defp pet_flair_ids(_unit), do: nil
 
   # A unit without :aura_stacks: each aura it lists counts 1.
   defp stacks_from_auras(unit) do
