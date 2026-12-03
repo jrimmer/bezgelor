@@ -238,6 +238,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_unit_faction 4
   @type_reputation 5
   @type_item_in_inventory 246
+  @type_location_distance 16
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -294,6 +295,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_unit_faction,
                    @type_reputation,
                    @type_item_in_inventory,
+                   @type_location_distance,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -751,6 +753,21 @@ defmodule BezgelorWorld.Spell.Prerequisite do
           @not_equal -> not has?
           _ -> false
         end
+    end
+  end
+
+  # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
+  # against `value`, any comparison; false when the location is unknown or in another world (the
+  # location's world must be the unit's).
+  defp condition_met?({@type_location_distance, comparison, location_id, value}, unit) do
+    with {:ok, wl} <- Store.get_world_location(location_id),
+         world when is_integer(world) <- Map.get(unit, :world_id),
+         true <- Map.get(wl, :worldId) == world,
+         {x, y, z} <- Map.get(unit, :position) do
+      d = :math.sqrt(:math.pow(x - wl.position0, 2) + :math.pow(y - wl.position1, 2) + :math.pow(z - wl.position2, 2))
+      compare_value(comparison, d, value)
+    else
+      _ -> false
     end
   end
 

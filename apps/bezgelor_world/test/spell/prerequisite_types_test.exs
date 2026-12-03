@@ -322,4 +322,20 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(38070, %{items: [1]})
     refute Prerequisite.met?(38070, %{items: [73686]})
   end
+
+
+  # 16: row 1480 (within 5 m of WorldLocation2 5837, <=) and row 1364 (a location the table lacks:
+  # never met).
+  test "16: the distance to a world location, in its world only" do
+    {:ok, wl} = Store.get_world_location(5837)
+    at = {wl.position0, wl.position1, wl.position2}
+    near = {wl.position0 + 3.0, wl.position1, wl.position2}
+    far = {wl.position0 + 30.0, wl.position1, wl.position2}
+
+    assert Prerequisite.met?(1480, %{world_id: wl.worldId, position: at})
+    assert Prerequisite.met?(1480, %{world_id: wl.worldId, position: near})
+    refute Prerequisite.met?(1480, %{world_id: wl.worldId, position: far})
+    refute Prerequisite.met?(1480, %{world_id: wl.worldId + 1, position: at})
+    refute Prerequisite.met?(1364, %{world_id: wl.worldId, position: at})
+  end
 end
