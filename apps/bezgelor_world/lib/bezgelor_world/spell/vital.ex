@@ -236,6 +236,28 @@ defmodule BezgelorWorld.Spell.Vital do
     end
   end
 
+  @doc """
+  A unit's `vital` as a percentage of its maximum (prerequisite 71): Health (1) and ShieldCapacity
+  (3) from the unit's own values, a resource from its value and its maximum property. nil when the
+  unit has no maximum for it.
+  """
+  @spec percent(map(), non_neg_integer()) :: float() | nil
+  def percent(unit, 1), do: ratio(Map.get(unit, :health), Map.get(unit, :max_health))
+  def percent(unit, 3), do: ratio(Map.get(unit, :shield), Map.get(unit, :max_shield))
+
+  def percent(unit, vital) do
+    case resource(vital, Map.get(unit, :class)) do
+      {:ok, _v, _stat, max_property} ->
+        ratio(value(unit, vital), Map.get(Map.get(unit, :properties) || %{}, max_property))
+
+      :error ->
+        nil
+    end
+  end
+
+  defp ratio(value, max) when is_number(value) and is_number(max) and max > 0, do: value * 100.0 / max
+  defp ratio(_value, _max), do: nil
+
   @doc "A unit's value of `vital` (0 if it has none)."
   @spec value(map(), non_neg_integer()) :: float()
   def value(unit, vital) do

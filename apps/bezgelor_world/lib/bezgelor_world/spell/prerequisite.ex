@@ -251,6 +251,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_path_mission_done 67
   @type_path_mission_state 155
   @type_public_event_count 123
+  @type_vital_percent 71
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -320,6 +321,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_path_mission_done,
                    @type_path_mission_state,
                    @type_public_event_count,
+                   @type_vital_percent,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -939,6 +941,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_public_event_count, comparison, objective_id, value}, unit) do
     count = Map.get(Map.get(unit, :public_event_objective_counts) || %{}, objective_id, 0)
     compare_value(comparison, count, value)
+  end
+
+  # 71: the unit's Vital `objectId` as a percentage of its maximum against `value`, any comparison
+  # (as a float); a unit with no maximum for it fails.
+  defp condition_met?({@type_vital_percent, comparison, vital, value}, unit) do
+    case Vital.percent(unit, vital) do
+      nil -> false
+      percent -> compare_value(comparison, percent, value)
+    end
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`

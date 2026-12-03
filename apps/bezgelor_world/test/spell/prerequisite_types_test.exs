@@ -482,4 +482,14 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(12836, %{public_event_objective_counts: %{952 => 3}})
     refute Prerequisite.met?(12836, %{})
   end
+
+
+  # 71: rows 3209 (Equal: Health at 0%) and 7370 (<: Health under 67%).
+  test "71: a vital as a percentage of its maximum" do
+    assert Prerequisite.met?(3209, %{health: 0, max_health: 100})
+    refute Prerequisite.met?(3209, %{health: 1, max_health: 100})
+    assert Prerequisite.met?(7370, %{health: 60, max_health: 100})
+    refute Prerequisite.met?(7370, %{health: 70, max_health: 100})
+    refute Prerequisite.met?(7370, %{health: 0, max_health: 0})
+  end
 end
