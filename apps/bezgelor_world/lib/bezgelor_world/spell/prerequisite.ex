@@ -254,6 +254,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_vital_percent 71
   @type_challenge_cooldown 125
   @type_path_level 91
+  @type_item_count 51
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -326,6 +327,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_vital_percent,
                    @type_challenge_cooldown,
                    @type_path_level,
+                   @type_item_count,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -523,7 +525,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :challenges,
         :account_id,
         :public_event_objective_counts,
-        :path_level
+        :path_level,
+        :item_counts
       ]
     }
   end
@@ -971,6 +974,16 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   defp condition_met?({@type_path_level, _comparison, _object_id, _value}, _unit), do: false
 
+  # 51 ("You do not have the correct number of items"): how many of item `objectId` the unit
+  # carries (equipped items and bags; the supply satchel is not counted here) against `value`, any
+  # comparison.
+  defp condition_met?({@type_item_count, comparison, item_id, value}, unit) do
+    case item_count(unit, item_id) do
+      nil -> :unhandled
+      n -> compare_value(comparison, n, value)
+    end
+  end
+
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
   # location's world must be the unit's).
@@ -1224,6 +1237,23 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   defp item_ids(_unit), do: nil
+
+  # How many of item `item_id` the unit carries (each stack its quantity, at least 1):
+  # `:item_counts`, else the character's equipped items and bags.
+  defp item_count(%{item_counts: counts}, item_id), do: Map.get(counts, item_id, 0)
+
+  defp item_count(%{character_id: id}, item_id) when is_integer(id) do
+    model = BezgelorWorld.Inventory.load(id)
+
+    for {location, bag} <- model.bags,
+        location in [0, 1],
+        {_index, item} <- bag.items,
+        item.item_id == item_id,
+        reduce: 0,
+        do: (n -> n + max(Map.get(item, :quantity) || 1, 1))
+  end
+
+  defp item_count(_unit, _item_id), do: nil
 
   # The PetFlair ids the player has unlocked: `:pet_flairs`, else the character's saved ones.
   defp pet_flair_ids(%{pet_flairs: ids}), do: ids

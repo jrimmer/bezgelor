@@ -513,4 +513,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(38742, %{path_level: 30})
     refute Prerequisite.met?(38742, %{})
   end
+
+
+  # 51: rows 3040 (Equal: 2 of item 6747) and 3055 (>=: 3 of item 6767 or more).
+  test "51: how many of an item the unit carries" do
+    assert Prerequisite.met?(3040, %{item_counts: %{6747 => 2}})
+    refute Prerequisite.met?(3040, %{item_counts: %{6747 => 3}})
+    assert Prerequisite.met?(3055, %{item_counts: %{6767 => 5}})
+    refute Prerequisite.met?(3055, %{item_counts: %{}})
+  end
 end
