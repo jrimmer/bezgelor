@@ -1856,6 +1856,194 @@
     "zone_id": 2599
    },
    "to_marker": 20473
+  },
+  {
+   "basis": "QuestDirection 400, 401, 402, 2071, 2072, 2073 lists a door (WorldLocation2 30508, zone 2174 Overgrown Passage) after the entries of Primal Kinesis Lab 9; WorldZone 2162 exits at WorldLocation2 32466 (the pad inside); both ends are the map markers (no captured pad unit within 30). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2362.557,
+     -765.61,
+     -5163.511
+    ],
+    "rotation": [
+     2.4435,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 2174
+   },
+   "from_marker": 30508,
+   "id": "wl30508-wl32466:in",
+   "name": "Primal Kinesis Lab 9: in",
+   "provenance": "derived",
+   "quests": [
+    7768
+   ],
+   "reverse": "wl30508-wl32466:out",
+   "rule": "quest_direction",
+   "to": {
+    "arrival": [
+     3395.302,
+     -1006.973,
+     -5094.187
+    ],
+    "position": [
+     3395.302,
+     -1006.973,
+     -5094.187
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 2162
+   },
+   "to_marker": 32466
+  },
+  {
+   "basis": "QuestDirection 400, 401, 402, 2071, 2072, 2073 lists a door (WorldLocation2 30508, zone 2174 Overgrown Passage) after the entries of Primal Kinesis Lab 9; WorldZone 2162 exits at WorldLocation2 32466 (the pad inside); both ends are the map markers (no captured pad unit within 30). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     3395.302,
+     -1006.973,
+     -5094.187
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 2162
+   },
+   "from_marker": 32466,
+   "id": "wl30508-wl32466:out",
+   "name": "Primal Kinesis Lab 9: out",
+   "provenance": "derived",
+   "quests": [
+    7768
+   ],
+   "reverse": "wl30508-wl32466:in",
+   "rule": "quest_direction",
+   "to": {
+    "arrival": [
+     2362.557,
+     -765.61,
+     -5163.511
+    ],
+    "position": [
+     2362.557,
+     -765.61,
+     -5163.511
+    ],
+    "rotation": [
+     2.4435,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 2174
+   },
+   "to_marker": 30508
+  },
+  {
+   "basis": "QuestDirection 480, 483 lists a door (WorldLocation2 33448, zone 947 Murkmire) after the entries of Integral Functions Lab; WorldZone 2324 exits at WorldLocation2 33449 (the pad inside); both ends are the map markers (no captured pad unit within 30). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -43.806,
+     -860.411,
+     1834.787
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 947
+   },
+   "from_marker": 33448,
+   "id": "wl33448-wl33449:in",
+   "name": "Integral Functions Lab: in",
+   "provenance": "derived",
+   "quests": [
+    8217,
+    8218,
+    8219
+   ],
+   "reverse": "wl33448-wl33449:out",
+   "rule": "quest_direction",
+   "to": {
+    "arrival": [
+     -128.125,
+     -1175.538,
+     1940.041
+    ],
+    "position": [
+     -128.125,
+     -1175.538,
+     1940.041
+    ],
+    "rotation": [
+     1.1345,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 2324
+   },
+   "to_marker": 33449
+  },
+  {
+   "basis": "QuestDirection 480, 483 lists a door (WorldLocation2 33448, zone 947 Murkmire) after the entries of Integral Functions Lab; WorldZone 2324 exits at WorldLocation2 33449 (the pad inside); both ends are the map markers (no captured pad unit within 30). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -128.125,
+     -1175.538,
+     1940.041
+    ],
+    "rotation": [
+     1.1345,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 2324
+   },
+   "from_marker": 33449,
+   "id": "wl33448-wl33449:out",
+   "name": "Integral Functions Lab: out",
+   "provenance": "derived",
+   "quests": [
+    8217,
+    8218,
+    8219
+   ],
+   "reverse": "wl33448-wl33449:in",
+   "rule": "quest_direction",
+   "to": {
+    "arrival": [
+     -43.806,
+     -860.411,
+     1834.787
+    ],
+    "position": [
+     -43.806,
+     -860.411,
+     1834.787
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 947
+   },
+   "to_marker": 33448
   }
  ]
 }

@@ -48,14 +48,14 @@ out) with `from`, `to` (world, zone, position, rotation), `reverse`, `quests`, `
 
 | Rule | Evidence | Pairs | Provenance |
 |---|---|---|---|
-| `quest_direction` | A direction of a teleporter quest (or of an Exo-Lab zone) lists a door after the entries of the zone it leads into; that zone's exit marker is the pad inside; each end moves to the captured pad unit within 30 units. A door marker standing on a captured teleporter pad unit is a door whatever the quest names (report 48, below) | 13: Exo-Lab 78, Exo-Lab 79, Exo-Lab A37 (outer door, main augmentation area, information station), Exo-Lab 83 (Galeras), Exo-Lab 71 The Arboretum, the Elder Vault, Engineering Sublevel Theta and Security Hub Sigma (Levian Bay), Sim Core N-12 (Whitevale), the Decontamination and Recontamination Rooms (Grimvault) | derived |
+| `quest_direction` | A direction of a teleporter quest (or of a lab zone: Exo-Lab, Exo-Site, or a name with the word Lab) lists a door after the entries of the zone it leads into; that zone's exit marker is the pad inside; each end moves to the captured pad unit within 30 units. A door marker standing on a captured teleporter pad unit is a door whatever the quest names (report 48, below) | 15: Exo-Lab 78, Exo-Lab 79, Exo-Lab A37 (outer door, main augmentation area, information station), Exo-Lab 83 (Galeras), Exo-Lab 71 The Arboretum, the Elder Vault, Engineering Sublevel Theta and Security Hub Sigma (Levian Bay), Sim Core N-12 (Whitevale), the Decontamination and Recontamination Rooms (Grimvault), Primal Kinesis Lab 9 (Wilderrun), the Integral Functions Lab | derived |
 | `paired_spawns` | Two captured pad units whose descriptions differ in one word (Outside / Inside ...), one spawn each | 3: the two Malgrave Eldan Teleporters (Exile, Dominion), "Teleporter - Outside / Inside" of Ellevar Q6911 | guess |
 | `twin_spawns` | One pad unit captured twice, one above the other | 0 (the Arboretum pair is found by the first rule) | guess |
 
 Quests served (the `quests` of the records): 5693, 5694, 5695 (Exo-Lab 79; 5714's "Enter Exo-Lab 79" is the same door, its
 direction names no lab zone), 5758, 5766 (Exo-Lab 78), 5905, 5907, 5908, 5992, 5993 (A37), 4851 (Exo-Lab 83), 5859, 5959
 (Elder Vault), 5859, 5860 (Security Hub Sigma), 5960 (Engineering Sublevel Theta), 6438, 7499, 8804 (The Arboretum),
-9745 (Sim Core N-12), 8997, 8998, 9006, 9007 (Grimvault).
+9745 (Sim Core N-12), 8997, 8998, 9006, 9007 (Grimvault), 7768 (Primal Kinesis Lab 9), 8217, 8218, 8219 (Integral Functions Lab).
 
 The records of the first rule also carry `from_marker` / `to_marker`, the WorldLocation2 ids of the door and of the pad
 inside. `Teleporters.beyond/1` uses them for one thing: an EnterArea objective that `Quest.Info` places by its

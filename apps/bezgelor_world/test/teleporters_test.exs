@@ -257,6 +257,42 @@ defmodule BezgelorWorld.TeleportersTest do
       assert {%{id: "wl25080-wl25081:out"}, _} = Teleporters.step(pads, door.to.position, state)
     end
 
+    # Report 678: "The Megadroids" (7768) says "Enter Primal Kinesis Lab 9 from the cave portal under the Battlemound",
+    # and nothing carried the player down. Its directions end with the cave marker (WorldLocation2 30508, Overgrown
+    # Passage) after the lab's entry hall (WorldZone 2162, exit marker 32466), as the Exo-Lab doors do; the lab is not
+    # named "Exo-Lab", so the generator left it out. The quest is handed in outside, so the door goes both ways.
+    test "the cave portal of The Megadroids leads into Primal Kinesis Lab 9 and back out" do
+      door = Teleporters.get("wl30508-wl32466:in")
+      back = Teleporters.get("wl30508-wl32466:out")
+      assert door.rule == "quest_direction" and door.provenance == "derived"
+      assert 7768 in door.quests and 7768 in back.quests
+      assert door.world_id == 22 and door.to.world_id == 22
+      assert door.to.world_zone == 2162 and back.to.world_zone == 2174
+
+      {:ok, cave} = BezgelorProtocol.Teleport.world_location(30508)
+      {:ok, hall} = BezgelorProtocol.Teleport.world_location(32466)
+      assert close?(door.position, cave.position, 0.01)
+      assert close?(door.to.position, hall.position, 0.01)
+      assert close?(back.to.position, cave.position, 0.01)
+
+      pads = Teleporters.for_world(22)
+      {cx, cy, cz} = cave.position
+      {hx, hy, hz} = hall.position
+
+      # walking into the portal carries the player in
+      {nil, state} = Teleporters.step(pads, {cx + 10.0, cy, cz}, nil)
+      assert {%{id: "wl30508-wl32466:in"}, _} = Teleporters.step(pads, cave.position, state)
+
+      # arriving in the hall does not bounce; walking off and back on carries the player out to the cave
+      {nil, state} = Teleporters.step(pads, door.to.position, nil)
+      {nil, state} = Teleporters.step(pads, {hx, hy, hz + 10.0}, state)
+
+      assert {%{id: "wl30508-wl32466:out"} = out, _} =
+               Teleporters.step(pads, hall.position, state)
+
+      assert close?(out.to.position, cave.position, 0.01)
+    end
+
     test "a quest names its doors" do
       assert [%{name: "Exo-Lab 79 - Entrance: in"} | _] =
                Teleporters.for_quest(5693) |> Enum.filter(&(&1.name =~ "in"))

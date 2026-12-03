@@ -10,7 +10,7 @@ client tables and the retail captures do hold is both ends of each door:
     for an interior zone is followed by an entry for an unrelated zone, the second entry's
     WorldLocation2 is the door on the outside and the interior zone's exit marker
     (WorldZone.worldLocation2IdExit) is the pad inside. Only directions of teleporter quests
-    (an objective text naming a teleporter) or of Exo-Lab / Exo-Site zones count, so a cave you walk
+    (an objective text naming a teleporter) or of Exo-Lab / Exo-Site / Lab zones count, so a cave you walk
     into is not a door. The outside end is moved to the retail capture's invisible unit "Generic
     Invisible Creature - Simple" (Creature2 21956) when one stands within 30 units: the capture put it
     at each Exo-Lab door. A door marker that stands on a captured teleporter pad unit is a door whatever
@@ -69,7 +69,10 @@ MARKER_GAP = 6.0           # a unit further than this sideways from its marker i
                            # on the marker (BezgelorWorld.Teleporters puts a second trigger there for the same gap)
 
 TELEPORTER_TEXT = re.compile(r'teleporter|teleport pad|teleport platform', re.I)
-LAB_ZONE = re.compile(r'exo-?lab|exo-?site', re.I)
+# An Eldan lab: "Exo-Lab 79", "Exo-Site", and the labs named without the prefix ("Primal Kinesis Lab 9" of "The
+# Megadroids", 7768; "Integral Functions Lab" of 8217-8219): the same door in their directions, a door marker
+# beside a pad inside, 240 to 320 units apart in height, and a marker id one apart from the other end.
+LAB_ZONE = re.compile(r'exo-?lab|exo-?site|\blab\b', re.I)
 # Pad pairs by name: (a, b) swapped for each other in an otherwise equal description.
 NAME_PAIRS = [('outside', 'inside'), ('entrance', 'exit'), ('top', 'bottom'), ('upper', 'lower')]
 # Units you use (a panel, a console, a control) are not pads you step on.
@@ -131,7 +134,7 @@ def main():
         return a in ancestors(b) or b in ancestors(a)
 
     def lab_root(z):
-        """The name of the topmost Exo-Lab / Exo-Site zone above z (z included), or None."""
+        """The name of the topmost Exo-Lab / Exo-Site / Lab zone above z (z included), or None."""
         names = [zone_name(a) for a in ancestors(z) if LAB_ZONE.search(zone_name(a))]
         return names[-1] if names else None
 

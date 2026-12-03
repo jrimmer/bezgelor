@@ -3912,7 +3912,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
 - **The pairs: three rules, each record says its own provenance** (`docs/design/provenance.md`).
   (1) `quest_direction`, derived: the client's QuestDirection lists a door (WorldLocation2) after the
   entries of the zone it leads into, and that zone's WorldZone exit marker is the pad inside; used for the
-  directions of teleporter quests and of Exo-Lab zones. (2) `paired_spawns`, guess: two captured pad units whose
+  directions of teleporter quests and of lab zones (Exo-Lab, Exo-Site, or a name with the word Lab, such as
+  Primal Kinesis Lab 9 of "The Megadroids"). (2) `paired_spawns`, guess: two captured pad units whose
   descriptions differ in one word (Outside / Inside, Entrance / Exit, Top / Bottom, Upper / Lower), one spawn each.
   (3) `twin_spawns`, guess: one pad unit captured twice, one above the other. Consoles, panels and
   doors are never pads. Where: `tools/teleporters/generate.py`. Status: derived / guess.
