@@ -172,6 +172,9 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   def regen(info, guid, in_combat?, ms, out_of_combat_ms \\ 0) do
     properties = effective_properties(info)
     class = player_class(info)
+    # Endurance's base rate counts per 100 ms; aura modifiers apply on top.
+    regen_properties =
+      effective_properties(Map.update(info, :properties, %{}, &Vital.regen_base/1))
 
     {info, kinetic} = kinetic_drain(info, now())
 
@@ -182,7 +185,7 @@ defmodule BezgelorWorld.Zone.PlayerResources do
 
     info.vitals
     |> Vital.regen(
-      properties,
+      regen_properties,
       in_combat?,
       ms,
       BezgelorWorld.Zone.Mobility.regen_blocked(info),

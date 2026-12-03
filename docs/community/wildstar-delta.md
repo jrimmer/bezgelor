@@ -138,6 +138,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Combat and classes](#combat-and-classes) | 0 | 0 | 0 | - | 42 / 197 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 161 | 199 | 291 | 44.7% | 28 / 167 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 161 | 199 | 291 | 44.7% | 28 / 168 |
+| [Combat and classes](#combat-and-classes) | 0 | 0 | 0 | - | 42 / 198 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 161 | 199 | 291 | 44.7% | 28 / 166 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 8 | 984 | 150 | 13.1% | 29 / 129 |
 | [Open world and spawns](#open-world-and-spawns) | 8 | 992 | 150 | 13.0% | 29 / 130 |
@@ -159,6 +161,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 307 / 639 |
 | **All** | 983 | 11,923 | 9,004 | 41.1% | 520 / 1,822 |
 | **All** | 983 | 12,756 | 9,007 | 39.6% | 521 / 1,822 |
+| **All** | 983 | 11,923 | 9,004 | 41.1% | 520 / 1,822 |
 
 ## Combat and classes
 
@@ -166,7 +169,7 @@ How fights, spells, abilities and classes behave. The client gives us the spell,
 
 ### Combat and classes: chosen in code
 
-197 entries in the [designed-values register](../design/designed-values.md): 42 guess or to tune, 115 designed with a stated basis, 17 deviations from NexusForever, 23 taken from the client.
+198 entries in the [designed-values register](../design/designed-values.md): 42 guess or to tune, 115 designed with a stated basis, 17 deviations from NexusForever, 24 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -176,7 +179,7 @@ How fights, spells, abilities and classes behave. The client gives us the spell,
 | Combat: player | 32 | 2 | 16 | 8 | 6 |
 | Death, corpses, respawn | 14 | 5 | 5 | 3 | 1 |
 | Death: the dialog, Holo-Crypts and two rule sets (#100, #346) | 15 | 8 | 4 | 2 | 1 |
-| Movement: sprint and dash | 11 | 1 | 10 | 0 | 0 |
+| Movement: sprint and dash | 12 | 1 | 10 | 0 | 1 |
 | Spells: auras and effects | 62 | 11 | 42 | 2 | 7 |
 
 The guesses and the values still to tune:
@@ -214,7 +217,7 @@ The guesses and the values still to tune:
 | Death: the dialog, Holo-Crypts and two rule sets (#100, #346) | Open-world Holo-Crypts: the Holo-Crypt units of the retail spawn capture (Creature2 rows named "Holo-Crypt"; two in Auroria), else the Transmat Terminals the... | reference (units), guess (terminals) |
 | Death: the dialog, Holo-Crypts and two rule sets (#100, #346) | Instance Holo-Crypts: the start; a Holo-Crypt an objective names once it succeeded (Stormtalon's Lair 4867 "Enable the Invoker's Holocrypt"); the place of ev... | derived (named), guess (boss places) |
 | Death: the dialog, Holo-Crypts and two rule sets (#100, #346) | Tutorial Holo-Crypts: in a tutorial instance (the New Player Experience) the arrival of each stage the player's faction uses (the instance data's tutorial.lo... | guess |
-| Movement: sprint and dash | Regeneration rates read as a share of the maximum per second | NF-default (rates), designed (reading), to tune against retail memory (a dash every 5-10 s?) |
+| Movement: sprint and dash | Dash's regeneration rate read as a share of the maximum per second | NF-default (rate), designed (reading), to tune against retail memory (a dash every 5-10 s?) |
 | Spells: auras and effects | A Stationary cast pressed while moving goes off | designed, to tune |
 | Spells: auras and effects | ServerSpellFinish for a single cast after its effects ran their course, its auras are gone and its threshold window closed | derived (when), guess (cap, margin, re-check, waiting for proxied casts) |
 | Spells: auras and effects | A player's own ability press is answered with ServerSpellConfirmCast, not ServerSpellStart | derived, to tune in the client (#396) |
