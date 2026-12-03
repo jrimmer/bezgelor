@@ -172,7 +172,10 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
       bag_index: item.slot,
       stack_count: item.quantity,
       charges: item.charges || default_charges(item.item_id),
-      durability: item.durability
+      durability: item.durability,
+      # ItemFlags (NexusForever Item.Flags): Soulbound for a bound item, so the client doesn't
+      # ask again to bind an item it already bound (bind on equip, BezgelorWorld.Inventory).
+      dynamic_flags: if(Map.get(item, :bound) == true, do: 0x01, else: 0)
     }
     |> Map.merge(circuit_fields(Map.get(item, :circuit)))
     |> Map.merge(rune_fields(item))
@@ -228,16 +231,27 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
          true <- BezgelorData.Runes.max_for(row) > 0 do
       {slots, installed} =
         case Map.get(item, :runes) do
-          %{"slots" => slots, "installed" => installed} -> {slots, installed}
-          _ -> slots = BezgelorData.Runes.default_slots(row, Map.get(item, :id, 0)); {slots, List.duplicate(0, length(slots))}
+          %{"slots" => slots, "installed" => installed} ->
+            {slots, installed}
+
+          _ ->
+            slots = BezgelorData.Runes.default_slots(row, Map.get(item, :id, 0))
+            {slots, List.duplicate(0, length(slots))}
         end
 
       types =
-        slots |> Enum.take(8) |> Enum.with_index() |> Enum.reduce(0, fn {t, i}, acc -> Bitwise.bor(acc, Bitwise.bsl(Bitwise.band(t, 7), 7 + 3 * i)) end)
+        slots
+        |> Enum.take(8)
+        |> Enum.with_index()
+        |> Enum.reduce(0, fn {t, i}, acc ->
+          Bitwise.bor(acc, Bitwise.bsl(Bitwise.band(t, 7), 7 + 3 * i))
+        end)
 
       # The client works out an item's slot count itself (its base count plus bits 3-5 of this
       # field, `Runes.base_slots/1`), so the slots the player bought go in bits 3-5.
-      added = slots |> length() |> Kernel.-(BezgelorData.Runes.base_slots(row)) |> max(0) |> min(7)
+      added =
+        slots |> length() |> Kernel.-(BezgelorData.Runes.base_slots(row)) |> max(0) |> min(7)
+
       glyph_data = Bitwise.bor(types, Bitwise.bsl(added, 3))
 
       %{random_glyph_data: glyph_data, glyphs: Enum.take(installed, 8)}
@@ -270,7 +284,11 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
 
   def circuit_fields(%{"props" => props} = data) do
     props_bits =
-      props |> Enum.with_index() |> Enum.reduce(0, fn {p, i}, acc -> Bitwise.bor(acc, Bitwise.bsl(Bitwise.band(p, 0xFF), 8 * i)) end)
+      props
+      |> Enum.with_index()
+      |> Enum.reduce(0, fn {p, i}, acc ->
+        Bitwise.bor(acc, Bitwise.bsl(Bitwise.band(p, 0xFF), 8 * i))
+      end)
 
     max = max(Map.get(data, "apsp_max", 1), 1)
     apsp_byte = round(Map.get(data, "apsp", 0) / max * 255)
@@ -285,7 +303,8 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
       end)
 
     %{
-      random_circuit_data: Bitwise.bor(props_bits, Bitwise.bsl(Bitwise.band(apsp_byte, 0xFF), 48)),
+      random_circuit_data:
+        Bitwise.bor(props_bits, Bitwise.bsl(Bitwise.band(apsp_byte, 0xFF), 48)),
       microchips: mults,
       core_item_id: Map.get(data, "core", 0)
     }

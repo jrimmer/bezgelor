@@ -30,6 +30,12 @@
   "instances"
  ],
  "records": {
+  "creature_abilities.json": {
+   "area": "Combat and classes: Creature abilities",
+   "sections": [
+    "creatures"
+   ]
+  },
   "housing_residence_plugs.json": {
    "area": "Housing",
    "sections": [

@@ -149,6 +149,30 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
       assert SpeedPads.cooldown(85_483) == 1_000
     end
 
+    test "the touch pickups: the Speed Boost critter and the Explorer trail markers" do
+      # The burning figures: Speed Boost 72259, MoveSpeedMultiplier x2.0 for 5 s, on anyone who
+      # touches one; the critter walks its patrol and leaves after a boost.
+      assert %{spell4_id: 72_259, on_foot: true, moving: true, despawn: true} =
+               SpeedPads.record(62_476)
+
+      assert [%{property: 100, percentage: p}] = modifiers(72_259)
+      assert_in_delta p, 2.0, 0.001
+      assert SpeedPads.cooldown(72_259) == 5_000
+      # Display hitRadius 1.0 x modelScale 2.0.
+      assert SpeedPads.radius(62_476) == 2.0
+
+      for {creature, spell} <- [
+            {47_945, 46_279},
+            {49_872, 47_899},
+            {60_274, 70_728},
+            {54_101, 59_855}
+          ] do
+        assert %{spell4_id: ^spell, on_foot: true, path: "explorer"} = SpeedPads.record(creature)
+        refute Map.get(SpeedPads.record(creature), :despawn, false)
+        assert Enum.any?(modifiers(spell), &(&1.property == 100))
+      end
+    end
+
     test "the feature switch turns the pads off" do
       Application.put_env(:bezgelor_world, :speed_pads, false)
       on_exit(fn -> Application.delete_env(:bezgelor_world, :speed_pads) end)

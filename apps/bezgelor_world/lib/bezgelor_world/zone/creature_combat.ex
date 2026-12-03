@@ -32,6 +32,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     * **Attack**: its model's auto-attack spell (`Store.get_creature_auto_attack/1`)
       through the same spell pipeline as players, at the spell's global
       cooldown (1.5 s for the standard creature attacks).
+    * **Abilities**: an unscripted creature with known abilities
+      (`BezgelorData.CreatureAbilities`) casts one in place of a swing when
+      one is due (`BezgelorWorld.Zone.CreatureAbilityRotation`), standing still
+      for its cast bar. Scripted creatures keep their scripts' rotations.
     * **Leash and evade**: farther than #{40.0} units from where combat started
       (NexusForever `LeashPosition`), or with no one left on its threat list,
       it drops all threat, runs back there and heals to full, then resumes its
@@ -55,7 +59,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   alias BezgelorProtocol.{Connection, CreatureMovement, PacketWriter}
   alias BezgelorWorld.{CreatureViewers, Faction, Sight}
   alias BezgelorWorld.Spell.{Tether, Unit}
-  alias BezgelorWorld.Zone.CorpseFall
+  alias BezgelorWorld.Zone.{CorpseFall, CreatureAbilityRotation}
 
   alias BezgelorProtocol.Packets.World.{
     ServerEntityAggroSwitch,
@@ -118,7 +122,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     |> Map.put(:leash_position, position)
     |> Map.put(:progress_mark, position)
     |> Map.put(:announced_target, nil)
-    |> Map.put(:profile, profile(creature_state))
+    |> Map.put(:profile, with_abilities(profile(creature_state), creature_state))
   end
 
   @doc """
@@ -165,7 +169,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     else
       unit = Unit.from_creature(creature_state)
 
-      if Unit.attackable?(unit) and unit.alive? do
+      # A corpse (Zone.SceneProps) never starts a fight.
+      if Unit.attackable?(unit) and unit.alive? and not Map.get(unit, :corpse?, false) do
         candidates
         |> Enum.sort()
         |> Enum.find_value(fn {d, guid, player} ->
@@ -174,7 +179,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           if d <= range + unit.hit_radius + player.hit_radius and
                (Faction.disposition(unit.faction, player.faction) == :hostile or
                   (Map.get(flags, :aggressive, false) and
-                     Faction.client_disposition(player.faction, unit.faction, Map.get(player, :reputation) || %{}) != :friendly)) and
+                     Faction.client_disposition(
+                       player.faction,
+                       unit.faction,
+                       Map.get(player, :reputation) || %{}
+                     ) != :friendly)) and
                Sight.clear?(Map.get(player, :world_id), position, player.position),
              do: guid
         end)
@@ -198,7 +207,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   def scene_creature?(creature_state) do
     with false <- Map.has_key?(creature_state, :script_flags),
          id when is_integer(id) <- get_in(creature_state, [:entity, Access.key(:creature_id)]),
-         {:ok, %{prerequisiteIdVisibility: visibility}} when is_integer(visibility) <- Store.get_creature_full(id) do
+         {:ok, %{prerequisiteIdVisibility: visibility}} when is_integer(visibility) <-
+           Store.get_creature_full(id) do
       visibility != 0
     else
       _ -> false
@@ -262,7 +272,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   defp taunter(c, live, now) do
     Map.get(c, :auras, %{})
     |> Map.values()
-    |> Enum.filter(&(&1[:cc_state] == @cc_taunt and not BezgelorWorld.Spell.Auras.expired?(&1, now)))
+    |> Enum.filter(
+      &(&1[:cc_state] == @cc_taunt and not BezgelorWorld.Spell.Auras.expired?(&1, now))
+    )
     |> Enum.max_by(&(&1[:applied_at] || 0), fn -> nil end)
     |> case do
       %{caster_guid: guid} -> if MapSet.member?(live, guid), do: guid
@@ -384,7 +396,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   """
   @spec touch(map(), non_neg_integer() | nil, integer()) :: map()
   def touch(c, nil, _now), do: c
-  def touch(c, guid, now), do: Map.update(c, :threat_seen, %{guid => now}, &Map.put(&1, guid, now))
+
+  def touch(c, guid, now),
+    do: Map.update(c, :threat_seen, %{guid => now}, &Map.put(&1, guid, now))
 
   # Progress toward the target: once the creature stands `@progress_step` or more from where it
   # last made progress (`:progress_mark`, set on entering combat), and got there moving toward its
@@ -431,7 +445,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     c =
       if timeless?(c) or not held_for_good?(c, now),
-        do: threat |> Map.keys() |> Enum.reduce(put_in(c.ai.threat_table, threat), &touch(&2, &1, now)),
+        do:
+          threat
+          |> Map.keys()
+          |> Enum.reduce(put_in(c.ai.threat_table, threat), &touch(&2, &1, now)),
         else: fresh_threat(c, threat, [], now)
 
     if c.ai.threat_table == %{},
@@ -442,7 +459,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # Under an incapacitating crowd control with no expiry.
   defp held_for_good?(c, now) do
     Enum.any?(Map.get(c, :auras, %{}), fn {_, a} ->
-      a[:cc_state] in @cc_incapacitate and a[:expires_at] == nil and not BezgelorWorld.Spell.Auras.expired?(a, now)
+      a[:cc_state] in @cc_incapacitate and a[:expires_at] == nil and
+        not BezgelorWorld.Spell.Auras.expired?(a, now)
     end)
   end
 
@@ -467,7 +485,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     seen = Map.new(threat, fn {guid, _} -> {guid, Map.get(seen, guid, now)} end)
 
     threat =
-      Map.filter(threat, fn {guid, _} -> guid in keep or now - Map.fetch!(seen, guid) <= @threat_timeout_ms end)
+      Map.filter(threat, fn {guid, _} ->
+        guid in keep or now - Map.fetch!(seen, guid) <= @threat_timeout_ms
+      end)
 
     c
     |> put_in([Access.key(:ai), Access.key(:threat_table)], threat)
@@ -484,14 +504,23 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     flags = Map.get(c, :script_flags, %{})
     # An AI turret (EntityType 13) is fixed where it stands (designed).
-    flags = if get_in(c, [Access.key(:spawn_def, %{}), :entity_type]) == 13, do: Map.put(flags, :stationary, true), else: flags
+    flags =
+      if get_in(c, [Access.key(:spawn_def, %{}), :entity_type]) == 13,
+        do: Map.put(flags, :stationary, true),
+        else: flags
 
     threat = Map.filter(c.ai.threat_table, fn {guid, _} -> MapSet.member?(live, guid) end)
     # A creature that never moves gives up a target beyond what it can cast at.
-    threat = if Map.get(flags, :stationary, false), do: in_cast_range(threat, players, position, c, flags), else: threat
+    threat =
+      if Map.get(flags, :stationary, false),
+        do: in_cast_range(threat, players, position, c, flags),
+        else: threat
+
     # And every creature but a scripted one gives up a player it has exchanged nothing with, and
     # made no progress toward, for the threat timeout.
-    keep = if timeless?(c), do: Map.keys(threat), else: [taunter(c, live, now), fixated(c, live, now)]
+    keep =
+      if timeless?(c), do: Map.keys(threat), else: [taunter(c, live, now), fixated(c, live, now)]
+
     c = c |> progress(position, players, now) |> fresh_threat(threat, keep, now)
     threat = c.ai.threat_table
     leash = Map.get(c, :leash_position) || position
@@ -504,7 +533,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         {start_evade(c, position, now), [cancel_casts(c)]}
 
       true ->
-        target_guid = taunter(c, live, now) || fixated(c, live, now) || AI.highest_threat_target(c.ai)
+        target_guid =
+          taunter(c, live, now) || fixated(c, live, now) || AI.highest_threat_target(c.ai)
+
         target = Map.fetch!(players, target_guid)
         c = c |> retarget(target_guid, target) |> release_facing(target_guid, now)
         profile = profile(c)
@@ -513,7 +544,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         cc = cc_states(c, now)
 
         {c, velocity} = track_target(c, target_guid, target.position, now)
-        in_reach? = distance(position, target.position) <= reach and level?(profile, position, target.position)
+
+        in_reach? =
+          distance(position, target.position) <= reach and
+            level?(profile, position, target.position)
 
         cond do
           # A script's cast in progress (a boss ability): stand, face the
@@ -525,7 +559,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           not in_reach? ->
             if under?(cc, @cc_root) or Map.get(flags, :stationary, false),
               do: {stop(c, position, target_guid), []},
-              else: {chase(c, position, target, velocity, reach - @reach_margin, profile, now), []}
+              else:
+                {chase(c, position, target, velocity, reach - @reach_margin, profile, now), []}
 
           # In reach, but the terrain is between them (BezgelorWorld.Sight): no swing; it
           # closes in, round the ridge's edge as the straight line allows.
@@ -543,15 +578,76 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           # stop; 2026-10-11 client test).
           # (Only while it moves away: one closing in would drag the creature
           # backwards along its own path; seen with the encounter simulator.)
-          not attack_ready?(c, now) and moving_away?(velocity, position, target.position) and not under?(cc, @cc_root) and
+          not attack_ready?(c, now) and moving_away?(velocity, position, target.position) and
+            not under?(cc, @cc_root) and
               not Map.get(flags, :stationary, false) ->
             {keep_pace(c, position, velocity, profile, now), []}
 
           true ->
             c = stop(c, position, target_guid)
-            attack(c, target_guid, profile, now)
+            edge = distance(position, target.position) - profile.hit_radius - target.hit_radius
+
+            case use_ability(c, target_guid, target, edge, profile, now) do
+              {c, []} -> attack(c, target_guid, profile, now)
+              cast -> cast
+            end
         end
     end
+  end
+
+  # An unscripted creature's ability (Zone.CreatureAbilityRotation) in place of the
+  # swing that is due, if one has come up and reaches the target. Its first ones come
+  # up a few seconds after it first reaches its target; an evade or a respawn starts
+  # them again (`start_evade/3`, `Zone.Creatures.respawn/2`), so a fight's timers are
+  # kept when another player joins it.
+  defp use_ability(c, target_guid, target, edge, profile, now) do
+    abilities = Map.get(profile, :abilities, [])
+
+    if abilities != [] and unscripted?(c) and attack_ready?(c, now) do
+      ready = Map.get(c, :ability_ready) || CreatureAbilityRotation.start(abilities, now)
+      c = Map.put(c, :ability_ready, ready)
+
+      case CreatureAbilityRotation.pick(abilities, ready, Map.get(c, :ability_last_at), edge, now) do
+        nil ->
+          {c, []}
+
+        ability ->
+          # Cast standing still, facing the target, as NPCs cast (`casting?/2`);
+          # the next swing waits for the cast bar.
+          c =
+            c
+            |> Map.put(:ability_ready, CreatureAbilityRotation.used(ready, ability, now))
+            |> Map.put(:ability_last_at, now)
+            |> Map.put(:next_attack_at, now + max(profile.interval, ability.stand_ms))
+            |> then(
+              &if(ability.stand_ms > 0,
+                do: Map.put(&1, :casting_until, now + ability.stand_ms),
+                else: &1
+              )
+            )
+            |> touch(target_guid, now)
+
+          # The target's position: telegraphs that land on the target are placed there.
+          request = %{
+            spell4_id: ability.spell4_id,
+            target_id: target_guid,
+            target_position: target.position,
+            user_initiated: false
+          }
+
+          {c, [{guid(c), request}]}
+      end
+    else
+      {c, []}
+    end
+  end
+
+  # A creature no script, GM or pet owner has taken charge of: scripts set flags and
+  # auto-attacks (`Script.Encounter`), a GM overrides the attack (`/c creature attack`;
+  # nil when cleared), a pet has its own.
+  defp unscripted?(c) do
+    not (Map.has_key?(c, :script_flags) or Map.has_key?(c, :auto_attack) or
+           Map.get(c, :attack_override) != nil or Map.has_key?(c, :pet_attack))
   end
 
   # Disengage beyond max cast range (designed, docs/design/designed-values.md): a
@@ -564,13 +660,15 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   defp in_cast_range(threat, players, position, c, flags) do
     case Map.get(flags, :cast_range) do
       cast_range when is_number(cast_range) and cast_range > 0 ->
-        reach = max(cast_range, Map.get(flags, :aggro_range) || @aggro_range) + profile(c).hit_radius
+        reach =
+          max(cast_range, Map.get(flags, :aggro_range) || @aggro_range) + profile(c).hit_radius
 
         # (Line of sight: BezgelorWorld.Sight.)
         Map.filter(threat, fn {guid, _} ->
           case Map.get(players, guid) do
             %{position: at, hit_radius: radius} = p ->
-              distance(position, at) <= reach + radius and Sight.clear?(Map.get(p, :world_id), position, at)
+              distance(position, at) <= reach + radius and
+                Sight.clear?(Map.get(p, :world_id), position, at)
 
             _ ->
               false
@@ -614,7 +712,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           distance(position, target.position) > reach ->
             if under?(cc, @cc_root),
               do: {c, []},
-              else: {chase(c, position, target, velocity, reach - @reach_margin, profile, now), []}
+              else:
+                {chase(c, position, target, velocity, reach - @reach_margin, profile, now), []}
 
           under?(cc, @cc_no_attack) or profile.spell4_id == nil ->
             {stop(c, position, target.guid), []}
@@ -626,7 +725,16 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
       distance(position, owner_position) > @pet_follow_distance and not under?(cc, @cc_root) ->
         {c, velocity} = track_target(c, :owner, owner_position, now)
-        {chase(c, position, %{position: owner_position}, velocity, @pet_follow_stop, profile, now), []}
+
+        {chase(
+           c,
+           position,
+           %{position: owner_position},
+           velocity,
+           @pet_follow_stop,
+           profile,
+           now
+         ), []}
 
       true ->
         {c, []}
@@ -736,7 +844,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   # Does it fight (an attack spell, or a script giving it attacks or abilities)?
   defp attacks?(c),
-    do: profile(c).spell4_id != nil or is_list(Map.get(c, :auto_attack)) or Map.has_key?(c, :script_flags)
+    do:
+      profile(c).spell4_id != nil or is_list(Map.get(c, :auto_attack)) or
+        Map.has_key?(c, :script_flags)
 
   # The target's velocity (units/s), measured between position *changes*: a
   # player's position arrives about every 250 ms, as do creature ticks, so
@@ -766,7 +876,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   defp moving?({vx, _vy, vz}), do: vx * vx + vz * vz > @moving_speed * @moving_speed
 
-  defp moving_away?({vx, _, vz} = v, {fx, _, fz}, {tx, _, tz}), do: moving?(v) and vx * (tx - fx) + vz * (tz - fz) > 0
+  defp moving_away?({vx, _, vz} = v, {fx, _, fz}, {tx, _, tz}),
+    do: moving?(v) and vx * (tx - fx) + vz * (tz - fz) > 0
 
   defp lead({x, y, z}, {vx, vy, vz}, s), do: {x + vx * s, y + vy * s, z + vz * s}
 
@@ -776,7 +887,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         c
 
       _move ->
-        send_commands(c, CreatureMovement.stop_commands(position) ++ turn_commands(c, target_guid))
+        send_commands(
+          c,
+          CreatureMovement.stop_commands(position) ++ turn_commands(c, target_guid)
+        )
+
         c |> Map.put(:move, nil) |> then(&%{&1 | entity: %{&1.entity | position: position}})
     end
   end
@@ -926,7 +1041,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   def combat_stance(c, in_combat) do
     send_to_viewers(c, %ServerEntityStandState{
       unit_id: guid(c),
-      stand_state: if(in_combat, do: ServerEntityStandState.stand(), else: ServerEntityStandState.state0())
+      stand_state:
+        if(in_combat, do: ServerEntityStandState.stand(), else: ServerEntityStandState.state0())
     })
 
     send_to_viewers(c, %ServerEntityStatUpdateInteger{
@@ -945,14 +1061,19 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     combat_stance(c, false)
 
     ai = %{AI.start_evade(c.ai) | threat_table: %{}, combat_participants: MapSet.new()}
+
     c =
       %{c | ai: ai}
       |> Map.put(:announced_target, nil)
       |> Map.put(:next_attack_at, nil)
+      # "All cooldowns on NPC's should now be properly being cleared on evasion" (PN-09/29/2015).
+      |> Map.delete(:ability_ready)
+      |> Map.delete(:ability_last_at)
       |> Map.put(:casting_until, nil)
       |> Map.delete(:facing_held)
       |> Map.delete(:threat_seen)
       |> Map.delete(:progress_mark)
+
     home = Map.get(c, :leash_position) || c.spawn_position
 
     if distance(position, home) < 0.5,
@@ -1076,7 +1197,13 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     # 0: an object, which never fights. An Engineer bot has its own attack
     # (Zone.Pets.bot_attack/1).
-    auto_attack = Map.get(c, :pet_attack) || (model_info && Store.get_creature_auto_attack(model_info))
+    auto_attack =
+      Map.get(c, :pet_attack) ||
+        (model_info &&
+           model_info
+           |> Store.get_creature_auto_attack()
+           |> playable_attack(Map.get(c.entity, :display_info)))
+
     spell4_id = if is_integer(auto_attack) and auto_attack > 0, do: auto_attack
 
     {range, interval} =
@@ -1104,18 +1231,77 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     }
   end
 
+  # Its abilities (Zone.CreatureAbilityRotation), looked up once, when it first fights
+  # (`entered_combat/2` caches the profile); [] for an object or a pet.
+  defp with_abilities(profile, c) do
+    Map.put_new_lazy(profile, :abilities, fn ->
+      if profile.object? or Map.has_key?(c, :pet_attack),
+        do: [],
+        else: CreatureAbilityRotation.for_creature(c.entity.creature_id, profile.attacks)
+    end)
+  end
+
   @doc """
   The spells a Creature2 swings with when it isn't a pet: its model's auto-attack
   (`Store.get_creature_auto_attack/1`) and that attack's "#2", if there is one; [] for
   an object or a creature with no model.
   """
-  @spec auto_attacks(non_neg_integer()) :: [non_neg_integer()]
-  def auto_attacks(creature_id) do
+  @spec auto_attacks(non_neg_integer(), non_neg_integer() | nil) :: [non_neg_integer()]
+  def auto_attacks(creature_id, display_info \\ nil) do
     case model_info_id(creature_id) do
-      nil -> []
-      model_info -> model_info |> Store.get_creature_auto_attack() |> attacks()
+      nil ->
+        []
+
+      model_info ->
+        model_info
+        |> Store.get_creature_auto_attack()
+        |> playable_attack(display_info)
+        |> attacks()
     end
   end
+
+  # The shared humanoid attacks (tools/tbl_extractor SHARED_WEAPON_AUTO_ATTACKS: 1H Sword, 2H,
+  # Pistol, Rifle, Unarmed, Claws).
+  @shared_humanoid_attacks [5960, 32867, 27545, 2764, 5649, 2605]
+  @unarmed_attack 5649
+  # The shared attack of a display's weapon (its ModelSequenceByWeapon index, as
+  # Spell.HitTiming reads the classes' weapons: 2 greatsword, 5 pistols, 6 claws, 10 heavy gun).
+  @weapon_attacks %{2 => 32867, 5 => 27545, 6 => 2605, 10 => 2764}
+  @hit_event 2
+
+  # A shared humanoid attack the creature's model has no animation for (no Hit in the sequence
+  # the spell plays, for the model and weapon of its display: the 1H Sword attack on the Crash
+  # Survivors and the Granok Mercenaries, whose swings never showed although their hits landed,
+  # player report 2026-12-02) is swapped for one the model can play: its weapon's attack first,
+  # the unarmed one for a display that holds none (a 2H swing on empty hands showed a sword that
+  # wasn't there, report of the same day), then the rest in order. A model with none, an unknown
+  # display or a family's own attack is left as it is. Designed.
+  defp playable_attack(spell4_id, display_info)
+       when spell4_id in @shared_humanoid_attacks and is_integer(display_info) do
+    case Store.display_model(display_info) do
+      {model, weapon} ->
+        if animated?(model, spell4_id, weapon) and preferred(weapon) in [nil, spell4_id],
+          do: spell4_id,
+          else:
+            Enum.find(
+              Enum.uniq(List.wrap(preferred(weapon)) ++ @shared_humanoid_attacks),
+              spell4_id,
+              &animated?(model, &1, weapon)
+            )
+
+      nil ->
+        spell4_id
+    end
+  end
+
+  defp playable_attack(spell4_id, _display_info), do: spell4_id
+
+  # The attack a display's weapon asks for: the unarmed one when it holds none.
+  defp preferred(0), do: @unarmed_attack
+  defp preferred(weapon), do: Map.get(@weapon_attacks, weapon)
+
+  defp animated?(model, spell4_id, weapon),
+    do: Store.model_event_ms(model, Store.spell_sequence(spell4_id, weapon), @hit_event) > 0
 
   defp attacks(spell4_id) when is_integer(spell4_id) and spell4_id > 0,
     do: [spell4_id | List.wrap(second_attack(spell4_id))]
@@ -1124,7 +1310,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   # "... Auto-Attack #2 ..." for an "... Auto-Attack #1 ..." spell, if it exists.
   defp second_attack(spell4_id) do
-    with {:ok, %{description: description}} when is_binary(description) <- Store.get(:spells, spell4_id),
+    with {:ok, %{description: description}} when is_binary(description) <-
+           Store.get(:spells, spell4_id),
          true <- String.contains?(description, "#1") do
       wanted = String.replace(description, "#1", "#2")
 
@@ -1166,10 +1353,15 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   defp send_to_viewers(c, %module{} = packet) do
     data = encode(packet)
-    Enum.each(CreatureViewers.viewers(guid(c)), &Connection.send_packet(&1, module.opcode(), data))
+
+    Enum.each(
+      CreatureViewers.viewers(guid(c)),
+      &Connection.send_packet(&1, module.opcode(), data)
+    )
   end
 
   defp send_to(nil, _packet), do: :ok
+
   defp send_to(connection, %module{} = packet),
     do: Connection.send_packet(connection, module.opcode(), encode(packet))
 
@@ -1216,7 +1408,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   # Is a swing's attacker level with its target? Only attacks of #{8.0} m or less are swings; a
   # ranged attack is held to its 3-D reach alone.
-  defp level?(%{range: range}, {_, y1, _}, {_, y2, _}) when range <= @melee_range, do: abs(y1 - y2) <= @swing_band
+  defp level?(%{range: range}, {_, y1, _}, {_, y2, _}) when range <= @melee_range,
+    do: abs(y1 - y2) <= @swing_band
+
   defp level?(_profile, _from, _to), do: true
 
   # The point `d` from `from` along the ground toward `to`, at `from`'s height: where a flyer
@@ -1235,7 +1429,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     if length < 0.001,
       do: from,
-      else: {fx + (tx - fx) / length * d, fy + (ty - fy) / length * d, fz + (tz - fz) / length * d}
+      else:
+        {fx + (tx - fx) / length * d, fy + (ty - fy) / length * d, fz + (tz - fz) / length * d}
   end
 
   defp lerp({x1, y1, z1}, {x2, y2, z2}, t),

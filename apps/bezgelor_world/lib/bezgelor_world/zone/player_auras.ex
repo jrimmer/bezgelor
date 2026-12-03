@@ -75,7 +75,9 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   """
   @spec check_persistence(map(), non_neg_integer(), map()) :: {map(), outbound(), map()}
   def check_persistence(info, guid, unit) do
-    failing = fn a -> Enum.any?(Map.get(a, :persistence, []), &(not Prerequisite.met?(&1, unit))) end
+    failing = fn a ->
+      Enum.any?(Map.get(a, :persistence, []), &(not Prerequisite.met?(&1, unit)))
+    end
 
     if Enum.any?(Map.values(auras(info)), &(Map.get(&1, :persistence, []) != [])),
       do: remove(info, guid, failing, :persistence),
@@ -121,14 +123,22 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
 
   @doc """
   Fire the player's procs for `trigger` (`Spell.Procs`): `{info, outbound,
-  changes, casts}`.
+  changes, casts}`. `unit` (the player as `Spell.Unit` sees them) checks the procs' own
+  conditions.
   """
-  @spec fire_procs(map(), non_neg_integer(), atom(), non_neg_integer() | nil, integer()) ::
+  @spec fire_procs(
+          map(),
+          non_neg_integer(),
+          atom(),
+          non_neg_integer() | nil,
+          integer(),
+          map() | nil
+        ) ::
           {map(), outbound(), map(), [{non_neg_integer(), map()}]}
-  def fire_procs(info, guid, trigger, other, now) do
+  def fire_procs(info, guid, trigger, other, now, unit \\ nil) do
     before = auras(info)
 
-    case BezgelorWorld.Spell.Procs.fire(before, trigger, guid, other, now) do
+    case BezgelorWorld.Spell.Procs.fire(before, trigger, guid, other, now, unit: unit) do
       {_auras, [], []} ->
         {info, [], %{}, []}
 
@@ -142,9 +152,15 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
 
   defp finish(info, guid, before, after_auras, events) do
     info = Map.put(info, :auras, after_auras)
-    packets = for {opcode, bin} <- AuraPackets.for_events(guid, events, after_auras), do: {:to_all, opcode, bin}
+
+    packets =
+      for {opcode, bin} <- AuraPackets.for_events(guid, events, after_auras),
+          do: {:to_all, opcode, bin}
+
     # A Tether: the player's own client holds it to the anchor (Spell.Tether).
-    packets = packets ++ for({:added, %{tether: %{anchor_id: anchor}}} <- events, do: tether_unit(anchor))
+    packets =
+      packets ++ for({:added, %{tether: %{anchor_id: anchor}}} <- events, do: tether_unit(anchor))
+
     changes = changes(before, after_auras, events)
 
     armor =
@@ -199,7 +215,10 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     |> put_if(armor_before != armor_after, :interrupt_armor, armor_after)
     # (A re-cast shield replaces the old aura but keeps its new pool.)
     |> put_if(
-      Enum.any?(events, &match?({:removed, %{absorb: true}, reason} when reason != :replaced, &1)),
+      Enum.any?(
+        events,
+        &match?({:removed, %{absorb: true}, reason} when reason != :replaced, &1)
+      ),
       :absorb_gone,
       true
     )
