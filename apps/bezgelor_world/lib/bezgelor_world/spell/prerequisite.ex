@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_path_episode 53
   @type_in_location 141
   @type_item_proficiency 8
   @type_item_equipped 13
@@ -333,6 +334,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_path_episode,
                    @type_in_location,
                    @type_item_proficiency,
                    @type_item_equipped,
@@ -1275,6 +1277,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       _ -> false
     end
   end
+
+  # 53 ("You do not meet the player path episode requirement"): the player's current path episode
+  # is `value` (Equal) or not (NotEqual).
+  defp condition_met?({@type_path_episode, comparison, _object_id, episode}, unit),
+    do: equal_only(comparison, Map.get(unit, :path_episode) == episode)
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

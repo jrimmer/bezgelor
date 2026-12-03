@@ -724,4 +724,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(8121, %{world_id: wl.worldId, position: outside})
     refute Prerequisite.met?(8121, %{world_id: wl.worldId + 1, position: inside})
   end
+
+
+  # 53: row 16352 (Equal: path episode 121).
+  test "53: the player's current path episode" do
+    assert Prerequisite.met?(16352, %{path_episode: 121})
+    refute Prerequisite.met?(16352, %{path_episode: 120})
+    refute Prerequisite.met?(16352, %{})
+  end
 end
