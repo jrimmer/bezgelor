@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_active_csi 170
   @type_public_event_checklist_bits 200
   @type_public_event_objective_percent 162
   @type_other_in_group 106
@@ -352,6 +353,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_active_csi,
                    @type_public_event_checklist_bits,
                    @type_public_event_objective_percent,
                    @type_other_in_group,
@@ -451,7 +453,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   def met?(id, unit, %{guid: guid} = other) do
     unit
     |> Map.put(:prerequisite_other, guid)
-    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id]))
+    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi]))
     |> then(&met?(id, &1))
   end
   def met?(id, unit, _other), do: met?(id, unit)
@@ -587,6 +589,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :active_csi,
         :public_event_objective_percents,
         :pvp_flags,
         :planes_visible,
@@ -1496,6 +1499,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_public_event_checklist_bits, comparison, objective_id, value}, unit) do
     mask = Map.get(Map.get(unit, :public_event_checklists) || %{}, objective_id, 0)
     equal_only(comparison, Bitwise.band(mask, value) != 0)
+  end
+
+  # 170 open interaction: the player has ClientSideInteraction `value` open (0: any one). The
+  # player is the unit, or the other unit of a creature's check.
+  defp condition_met?({@type_active_csi, comparison, _object_id, value}, unit) do
+    csi = Map.get(unit, :active_csi) || get_in(unit, [Access.key(:prerequisite_other_unit, %{}), Access.key(:active_csi)])
+    equal_only(comparison, is_integer(csi) and (value == 0 or csi == value))
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`

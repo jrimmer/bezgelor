@@ -897,4 +897,11 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(37105, %{public_event_checklists: %{2676 => 2}})
     refute Prerequisite.met?(32968, %{public_event_checklists: %{3019 => 0xFFFF}})
   end
+
+
+
+  # 170: row 26050 (NotEqual: ClientSideInteraction 1029 open, AND base faction 167).
+  test "170: an interaction open" do
+    refute Prerequisite.met?(26050, %{active_csi: 1029})
+  end
 end
