@@ -30,6 +30,11 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 ### 🔧 Fixes
 
 - Abilities that are off the global cooldown no longer hold up your next ability by up to a second and a half. This covers every class's innate ability, such as Stance: Onslaught, and abilities such as Kick, Grapple, Crush and Urgency. (Community contribution)
+## 2026-12-02: Holding an ability key
+
+### 🔧 Fixes
+
+- Holding down an ability key now casts the ability again as soon as it is ready, and steps through multi-tap abilities such as Relentless Strikes, until you let go of the key.
 
 ## 2026-12-01: 1.1.1: Dice rolls, the Arboretum lift, the Camp Icefury fence door, and class and quest fixes
 

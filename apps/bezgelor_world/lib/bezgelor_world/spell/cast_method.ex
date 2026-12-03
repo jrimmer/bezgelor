@@ -77,8 +77,8 @@ defmodule BezgelorWorld.Spell.CastMethod do
 
   @doc """
   Do further presses of the spell while it is cast belong to the spell itself?
-  RapidTap (the next tap), ChargeRelease (the held key, resent with continuous
-  casting) and PressHold. A press of any other spell while it is still cast is
+  RapidTap (the next tap), ChargeRelease (a second press of its key, or the
+  zone's repeat of the held key) and PressHold. A press of any other spell while it is still cast is
   refused (`BezgelorWorld.Spell.Caster`, SpellAlreadyCasting).
   """
   @spec repress_belongs_to_cast?(map()) :: boolean()

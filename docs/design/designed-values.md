@@ -128,6 +128,34 @@ Within each area the most gameplay-relevant entries come first.
   NF starts a second cast. Where: `spell/caster.ex` `check_not_casting/5`,
   `spell/cast_method.ex` `repress_belongs_to_cast?/1`. Status: designed
   (client check read; window unread).
+- **A held class ability key is pressed again by the server: first after
+  250 ms, then every 100 ms**, until the key's release, the player turning
+  a casting option off (below), riding (a mount, a
+  taxi, a vehicle seat), dying, or leaving the zone. With several keys held
+  the last one pressed repeats, and when it comes up the one before it goes
+  on. Each repeat is handled as a press (ignored while the spell is still
+  cast, queued behind the global cooldown, the next tap of a RapidTap spell),
+  aimed at the player's current target; a refused repeat sends no
+  ServerSpellCastResult, and the release drops a repeat still queued. A repeat
+  waits while a press of the player's own is queued or another ability's cast
+  bar runs, so a click (the mount's button) is not cut short. Mount and recall
+  slots are not repeated. Basis: the client sends ClientCastSpellContinuous
+  once when the key goes down and once when it comes up, and nothing in
+  between: its press function (0x1403bd3d0) returns early for a key already
+  in its held list, and a server log of 2026-12-02 agrees (250 packets in
+  strict press and release alternation, one key down for 0.9 s with no packet
+  until its release). The client sends the release only while casting flag
+  0x2 (cvar spell.holdToContinueCasting) is on, so no hold starts without it,
+  and turning flag 0x8 (spell.useButtonDownForAbilities) off clears its held
+  keys without releases (0x1403f7580), so either going off ends every hold
+  (NexusForever's CastingOptionFlags names 0x2 and 0x8 the other way round;
+  the setters 0x1403f7480 and 0x1403f7580 write the cvars). The build 6658 patch notes (May 2014) say held
+  skills queue on the server and are recast when available. The first delay
+  is longer than a tap (median 64 ms in that log), so a tap casts once; both
+  delays are ours. First proposed in #461 (one held key, readiness polled
+  every 100 ms). Where: `zone/instance.ex` `hold_cast/3`, `@held_first_ms`,
+  `@held_repeat_ms`, `spell/caster.ex` `drop_held_resends/2`,
+  `held_repeat_waits?/3`. Status: designed.
 - **Proxied casts are not blocked by the global cooldown**; only the cast the
   player started is. NF blocks them. Where: `spell/caster.ex`
   `check_global_cooldown/4`. Status: NF deviation.

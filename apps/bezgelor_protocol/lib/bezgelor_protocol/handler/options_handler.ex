@@ -11,13 +11,18 @@ defmodule BezgelorProtocol.Handler.OptionsHandler do
 
   ## OptionType Values
 
-  - Casting: NewValue is a bitmask of CastingOptionFlags
+  - Casting: NewValue is a bitmask of CastingOptionFlags; with flag 0x2
+    (spell.holdToContinueCasting) or 0x8 (spell.useButtonDownForAbilities) off the
+    client sends no release for a held key, so the zone lets go of the player's held
+    ability keys (`BezgelorWorld.Zone.Instance.end_held_casts/2`)
   - SharedChallenge: NewValue indicates whether to allow shared challenges
   - Other types have their own interpretations
   """
 
   @behaviour BezgelorProtocol.Handler
+  @compile {:no_warn_undefined, [BezgelorWorld.Zone.Instance]}
 
+  alias BezgelorProtocol.Handler.CastSpellHandler
   alias BezgelorProtocol.PacketReader
 
   require Logger
@@ -37,8 +42,10 @@ defmodule BezgelorProtocol.Handler.OptionsHandler do
       options = Map.put(options, option_type, new_value)
       state = put_in(state.session_data[:options], options)
 
+      if option_type == 0 and not CastSpellHandler.keeps_held_keys?(state.session_data),
+        do: end_held_casts(state.session_data)
+
       # TODO: Persist options to database
-      # TODO: Apply option effects (e.g., casting options)
 
       {:ok, state}
     else
@@ -46,6 +53,15 @@ defmodule BezgelorProtocol.Handler.OptionsHandler do
         Logger.warning("[Options] Failed to parse: #{inspect(reason)}")
         {:ok, state}
     end
+  end
+
+  # A casting option the held keys need went off: with 0x8 off the client forgets its held
+  # keys without sending their releases (0x1403f7580), with 0x2 off it sends no releases
+  # (0x1405c9900). The zone lets them go.
+  defp end_held_casts(session) do
+    with world_id when not is_nil(world_id) <- session[:world_id],
+         guid when not is_nil(guid) <- session[:entity_guid],
+         do: BezgelorWorld.Zone.Instance.end_held_casts({world_id, session[:instance_id] || 1}, guid)
   end
 
   @doc false

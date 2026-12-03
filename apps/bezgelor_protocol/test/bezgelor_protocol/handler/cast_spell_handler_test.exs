@@ -54,4 +54,21 @@ defmodule BezgelorProtocol.Handler.CastSpellHandlerTest do
             }} =
              CastSpellHandler.read(:client_move_to_cast, payload)
   end
+
+  # ClientOptions type 0 / ClientCombatOptions: the client writes flag 0x2 to the cvar
+  # spell.holdToContinueCasting and 0x8 to spell.useButtonDownForAbilities (0x1403f7480,
+  # 0x1403f7580).
+  test "a held key is repeated only with the hold option on (on until the client says)" do
+    assert CastSpellHandler.hold_to_continue_casting?(%{})
+    assert CastSpellHandler.hold_to_continue_casting?(%{options: %{0 => 0x2}})
+    assert CastSpellHandler.hold_to_continue_casting?(%{options: %{0 => 0xF}})
+    refute CastSpellHandler.hold_to_continue_casting?(%{options: %{0 => 0}})
+    refute CastSpellHandler.hold_to_continue_casting?(%{options: %{0 => 0x8}})
+
+    # Held keys are kept only with both on: without 0x8 the client drops them unreleased.
+    assert CastSpellHandler.keeps_held_keys?(%{})
+    assert CastSpellHandler.keeps_held_keys?(%{options: %{0 => 0xA}})
+    refute CastSpellHandler.keeps_held_keys?(%{options: %{0 => 0x2}})
+    refute CastSpellHandler.keeps_held_keys?(%{options: %{0 => 0x8}})
+  end
 end

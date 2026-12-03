@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-02",
+    "title": "Holding an ability key",
+    "fixed": [
+      "Holding down an ability key now casts the ability again as soon as it is ready, and steps through multi-tap abilities such as Relentless Strikes, until you let go of the key."
+    ]
+  },
+  {
+    "date": "2026-12-02",
     "title": "Loftite Crystals and Jumpshrooms",
     "version": "1.1.2",
     "fixed": [
