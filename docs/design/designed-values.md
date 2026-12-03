@@ -1208,6 +1208,16 @@ Within each area the most gameplay-relevant entries come first.
   `spell/unit.ex` `attackable?/1`; `zone/creature_combat.ex` `fight/3`.
   Status: designed.
 
+- **Opening threat: at least 100, and the pull's own threat is kept.** The
+  unit a creature enters combat with has at least 100 threat (an aggro with no
+  blow yet); threat it already has, such as the hit that pulled the creature,
+  is kept. Before, entering combat replaced the pull's threat with 100, so a
+  300 damage opener counted as 100 and a second player's 250 hit took the
+  creature; entering combat again (a script's attack) also reset the target's
+  earned threat to 100. Basis: the 100 is the existing seed, its value is ours.
+  Where: `BezgelorCore.AI` `@opening_threat`, `enter_combat/2`. Status:
+  designed.
+
 ## Death, corpses, respawn
 
 - **Respawn by rank when the spawn has the importer's 300 s placeholder**
