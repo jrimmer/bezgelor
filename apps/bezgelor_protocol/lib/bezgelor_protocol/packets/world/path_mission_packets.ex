@@ -399,10 +399,11 @@ defmodule BezgelorProtocol.Packets.World.PathMissionPackets do
   defmessage(
     W.ServerPathSettlerInfrastructureUpdated,
     :server_path_settler_infrastructure_updated,
-    [path_mission_id: 32, state: 2, percent_complete: :float],
+    [infrastructure_id: 32, state: 2, percent_complete: :float],
     doc: """
-    ServerPathSettlerInfrastructureUpdated (0x0674): a project's state
-    (SettlerInfrastructureState Inactive 0, Building 1, Built 2) and percent done.
+    ServerPathSettlerInfrastructureUpdated (0x0674): a settler project's state, by
+    PathSettlerInfrastructure id (SettlerInfrastructureState Inactive 0, Building 1, Built 2)
+    and its percent done. The player keeps each project's state; prerequisite 148 tests it.
     """
   )
 
