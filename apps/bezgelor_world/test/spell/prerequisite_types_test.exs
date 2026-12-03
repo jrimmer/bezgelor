@@ -546,4 +546,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(6727, player)
     assert Prerequisite.met?(8258, player, %{guid: 9, type: :creature, checklist_index: 4})
   end
+
+
+  # 201: rows 18919 (Equal: bit 0 of achievement 2924) and 18966 (NotEqual: bit 1 of 2696).
+  test "201: a bit of an achievement's checklist progress" do
+    assert Prerequisite.met?(18919, %{achievement_bits: %{2924 => 0b1}})
+    refute Prerequisite.met?(18919, %{achievement_bits: %{2924 => 0b10}})
+    assert Prerequisite.met?(18966, %{achievement_bits: %{2696 => 0b1}})
+    refute Prerequisite.met?(18966, %{achievement_bits: %{2696 => 0b10}})
+  end
 end

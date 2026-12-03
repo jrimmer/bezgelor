@@ -257,6 +257,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_item_count 51
   @type_path_checklist 107
   @type_event_checklist 119
+  @type_achievement_bit 201
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -332,6 +333,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_item_count,
                    @type_path_checklist,
                    @type_event_checklist,
+                   @type_achievement_bit,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -531,7 +533,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :public_event_objective_counts,
         :path_level,
         :item_counts,
-        :public_event_checklists
+        :public_event_checklists,
+        :achievement_bits
       ]
     }
   end
@@ -1031,6 +1034,16 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
     equal_only(comparison, checked?)
   end
+
+  # 201 ("Achievement object requirement not met"): bit `value` (0-63) of Achievement `objectId`'s
+  # progress (its checklist: data0 the low 32 bits, data1 the high ones) is set (Equal) or not.
+  defp condition_met?({@type_achievement_bit, comparison, achievement_id, bit}, unit) when bit in 0..63 do
+    bits = Map.get(Map.get(unit, :achievement_bits) || %{}, achievement_id, 0)
+    equal_only(comparison, Bitwise.band(bits, Bitwise.bsl(1, bit)) != 0)
+  end
+
+  defp condition_met?({@type_achievement_bit, comparison, _achievement_id, _bit}, _unit),
+    do: equal_only(comparison, false)
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
