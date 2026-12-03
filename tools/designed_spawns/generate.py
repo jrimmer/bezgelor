@@ -39,7 +39,8 @@ An activation objective needs its `count` in distinct live units (a used unit
 counts once until it respawns). When fewer live units exist, the tool tops the
 objective up on those same markers, group members with no spawn yet first, up
 to `count`; a kill objective too where the capture saw no creature on its
-markers. A creature none of those source rows names is written to `unplaced` with the
+markers. An activation whose standing group members all lack an activation spell gets the
+members that have one (Rowsdower at Stake 7000). A creature none of those source rows names is written to `unplaced` with the
 reason, never guessed. Every entry carries a `basis` (and a `provenance`) saying
 which of those it used.
 
@@ -364,6 +365,15 @@ def main():
         c = creatures.get(cid)
         return bool(c) and any(c.get('spell4IdActivate0%d' % i, 0) for i in range(4))
 
+    def usable(role, ids):
+        """The members an activation can be done on: those with an activation spell, when any member has one.
+        A TargetGroup can mix the unit the player uses with look-alikes that cannot be used (Rowsdower at Stake
+        7000: TargetGroup 4015's captured Rowsdowers 32882, 33411 and 45892 have no spell4IdActivate; 33385,
+        the quest's own, has 35900 and stood nowhere)."""
+        if role == 'activate' and any(has_activate(i) for i in ids):
+            return [i for i in ids if has_activate(i)]
+        return ids
+
     def ids_of(c, prefix):
         return [c[k] for k in sorted(c) if k.startswith(prefix) and isinstance(c[k], int) and c[k] > 0]
 
@@ -639,7 +649,11 @@ def main():
                     if not role or not ids:
                         continue
                     ids = [i for i in dict.fromkeys(ids) if i in creatures and i not in TRAINING_ROOM]
-                    if not ids or any(i in spawned_ids[world] for i in ids):
+                    if (ids and any(i in spawned_ids[world] for i in ids)
+                            and not any(i in spawned_ids[world] for i in usable(role, ids))):
+                        # The members standing here cannot be activated; the ones that can stand nowhere here.
+                        ids = usable(role, ids)
+                    elif not ids or any(i in spawned_ids[world] for i in ids):
                         continue
                     mk = target_markers(o, role, ids, {world})
                     # Without a marker here the creatures are only invented when they
@@ -862,7 +876,10 @@ def main():
                 if not role or not ids:
                     continue
                 ids = [i for i in dict.fromkeys(ids) if i in creatures and i not in TRAINING_ROOM]
-                if not ids or not none_spawned(ids):
+                if ids and not none_spawned(ids) and none_spawned(usable(role, ids)):
+                    # Only look-alikes that cannot be activated stand (`usable`): place the members that can.
+                    ids = usable(role, ids)
+                elif not ids or not none_spawned(ids):
                     continue
                 ids = [i for i in ids if i not in designed_ids]
                 if not ids:

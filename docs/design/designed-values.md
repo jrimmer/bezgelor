@@ -3055,6 +3055,21 @@ and why.
   45293 (6438) and 16490 (5349) are underground in the same way (an Elderoot refuge, the XAS research caves).
   Where: `tools/designed_spawns/generate.py` (`place_far_receivers`), `test/quest/receiver_location_test.exs`.
   Status: derived (the client's own locations), not yet seen in a client.
+- **An activation whose standing group members cannot be used gets the members that can** (2026-12-02, production
+  reports 260, 507, 509 and 661, "Rowsdower at Stake" 7000): an activation objective's TargetGroup can mix the unit
+  the player uses with look-alikes that have no activation spell (Creature2 `spell4IdActivate00-03`). Objective 12751
+  (TargetGroup 4015) has three captured Rowsdowers (32882, a neutral critter the client fights; 33411 and 45892, a
+  Scientist mission's) and the quest's own 33385 (Spell4 35900, "Petting Rowsdower"), which stood nowhere, so the
+  objective counted as covered and nobody ever completed it. When every member that stands lacks an activation spell
+  and a member with one stands nowhere, the members with one are placed on the objective's markers by the usual
+  rules (`usable`); nothing else changes (a version that filtered every objective's targets moved 17 existing
+  spawns, among them the Skeech units of 5959 and 5960, and was not used). Six spawns: 33385 on markers 25415, 25416
+  and 50240 (7000); Injured Radiant Guards 30616 and 30617 for "A Healing Hand" (6575), whose objective's `data` is
+  the guards' activation spell 34519, a number that is also a captured creature's (a Vigilant Treasure Digger), so
+  four guards had stood for a count of six; Shatterforce Data Cassette 44723 at 23230 for "Intel Never Dies" (5378, a
+  collect whose kill targets drop the item too, so this one is a convenience). Where:
+  `tools/designed_spawns/generate.py` (`usable`), `test/quest/designed_spawns_test.exs`. Status: derived (the
+  client's activation spells and markers), not yet seen in a client.
 - **A kill target with no marker stands at the holder the quest has the player open** (2026-11-30, production report
   167, "Maintaining One's Honor" 3166): the player frees Firewalker Jarrok (9799) from Mercenary Prison Cage 9885
   (a type 12 objective whose `data` is the cage) and then slays him; he has no capture and his objective has no map

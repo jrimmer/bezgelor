@@ -293,6 +293,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     # which the generator leaves out unless it is in PLACED_REPEATABLES. Everything stands on objective
     # 17713's one marker (WorldLocation2 43838, world 51, radius 32).
     designed = Enum.filter(DesignedSpawns.for_world(51), &(&1.quest_id == 9257))
+
     assert Enum.map(designed, & &1.creature_id) |> Enum.frequencies() ==
              %{56_678 => 2, 56_679 => 2, 56_680 => 1, 56_681 => 1}
 
@@ -323,6 +324,65 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   test "Straining to be Heard (8873, Illium level 28) is placed in world 22 though Illium is not a levelling zone" do
     designed = Enum.filter(DesignedSpawns.for_world(22), &(&1.quest_id == 8873))
     assert Enum.any?(designed, &(&1.creature_id == 61_415))
+  end
+
+  test "an activation whose standing group members cannot be activated gets the member that can (7000: Rowsdower 33385)" do
+    # Objective 12751 (type 23, TargetGroup 4015 = 32882, 33411, 45892, 33385): the three captured Rowsdowers
+    # have no activation spell, and 33385, the quest's own with Spell4 35900, stood nowhere (reports 260, 507,
+    # 509, 661: "unable to click on the sheep").
+    {:ok, rowsdower} = Store.get_creature_full(33_385)
+    assert (Map.get(rowsdower, :spell4IdActivate00) || 0) > 0
+
+    for id <- [32_882, 33_411, 45_892] do
+      {:ok, look_alike} = Store.get_creature_full(id)
+      assert (Map.get(look_alike, :spell4IdActivate00) || 0) == 0
+    end
+
+    markers =
+      for id <- [25_415, 25_416, 50_240] do
+        {:ok, wl} = Store.get_world_location(id)
+        {[wl.position0, wl.position1, wl.position2], wl.radius}
+      end
+
+    designed =
+      Enum.filter(
+        DesignedSpawns.for_world(51),
+        &(&1.creature_id == 33_385 and &1.quest_id == 7000)
+      )
+
+    assert length(designed) >= 3
+
+    # Activating one is what the objective counts (an ActivateTargetGroup matches a member of its group).
+    assert BezgelorWorld.Quest.ObjectiveRules.matches?(
+             %{type: 23, data: 4015, target_group: 4015},
+             {:activate, 33_385},
+             Relations.target_groups(33_385)
+           )
+
+    for s <- designed do
+      assert Enum.any?(markers, fn {at, radius} -> distance(s.position, at) <= radius + 12.0 end),
+             "Rowsdower at #{inspect(s.position)} is on none of objective 12751's markers"
+    end
+  end
+
+  test "A Healing Hand (6575) has its six Injured Radiant Guards: a creature that shares the activation spell's id is not one" do
+    # Objective 10358's `data` is the guards' activation spell 34519; creature 34519 (a Vigilant Treasure Digger,
+    # captured, no activation spell) was counted as a unit to heal, so four guards stood for a count of six.
+    guards = [30_616, 30_617, 30_619, 30_621]
+
+    designed =
+      Enum.filter(
+        DesignedSpawns.for_world(22),
+        &(&1.creature_id in guards and &1.quest_id == 6575)
+      )
+
+    assert length(designed) == 6
+  end
+
+  test "objectives whose standing members can be activated are unchanged by the usable-member rule (5959, 5960)" do
+    # The counts on 1.1.1, before the rule: a broader version of it moved the Skeech units of these two quests.
+    count = fn quest -> Enum.count(DesignedSpawns.for_world(1387), &(&1.quest_id == quest)) end
+    assert {count.(5959), count.(5960)} == {7, 7}
   end
 
   test "the Deathwood Ranch chain (4626-4652) is not placed: its locations are in the developer test map, world 825" do

@@ -10,6 +10,10 @@ Of the **21,908** pieces of generated data on this page, **983** (4.5%) come str
 
 Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
 
+<!-- provenance-counts: reference=983 derived=11929 guess=9004 -->
+
+Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
+
 Of the **21,916** pieces of generated data on this page, **983** (4.5%) come straight from retail sources, **11,929** (54.4%) are worked out from retail data by a rule of ours, and **9,004** (41.1%) are our best guess.
 
 | How sure we are | What it means | Records | Share |
@@ -835,6 +839,36 @@ Creatures we placed for quest objectives the client names but does not locate. 9
 | `spawns[582]` | Axis Venin | objective 7334 has no marker: around the quest giver 20093: guess |
 | `spawns[583]` | Bunker Entrance | objective 7704 has no marker: around the quest giver 20093: guess |
 | `spawns[625]` | Captain Tolben | beside the quest giver 22455 (no receiver location in Quest2): guess |
+| `spawns[181]` | Lifter | objective 13428 has no marker: around the quest giver 30484: guess |
+| `spawns[209]` | Cortex Breachscale | objective 10444 has no marker: around the quest giver 30567: guess |
+| `spawns[210]` | Data Center: Eldan Tech | objective 12554 has no marker: around the quest giver 30567: guess |
+| `spawns[211]` | Data Center: Ikthian Tech | objective 12555 has no marker: around the quest giver 30567: guess |
+| `spawns[213]` | Ikthian Transport Controls | objective 11538 has no marker: around the quest giver 30567: guess |
+| `spawns[223]` | Cortex Prime Whitewater | objective 10438 has no marker: around the quest giver 31943: guess |
+| `spawns[224]` | Corrigan Doon | beside the quest giver 31943 (no receiver location in Quest2): guess |
+| `spawns[232]` | Recombinated Canimid | objective 12614 has no marker: around the quest giver 32509: guess |
+| `spawns[263]` | Captain Tolben | beside the quest giver 45254 (no receiver location in Quest2): guess |
+| `spawns[272–279]` (8) | Astrovoid Prisoner, Rioting Prisoner | objective 15863 has no marker: around the quest giver 47366: guess |
+| `spawns[282]` | Chancellor Juro Takigurian | beside the quest giver 48664 (no receiver location in Quest2): guess |
+| `spawns[283]` | Stormseeker Tech-Tome Display | objective 16485 has no marker: around the quest giver 53366: guess |
+| `spawns[284]` | Artemis Zin | beside the quest giver 53366 (no receiver location in Quest2): guess |
+| `spawns[285]` | Leg Bone of Shala-Boog Display | objective 16488 has no marker: around the quest giver 53681: guess |
+| `spawns[286]` | Warhammer of Ugreth Foe-Breaker Display | objective 16499 has no marker: around the quest giver 53840: guess |
+| `spawns[300, 894]` (2) | Freight Supervisor Lola | beside the quest giver 68637 (no receiver location in Quest2): guess |
+| `spawns[335]` | Captain Thokov | objective 4869 has no marker in this world: Captain Thokov at the Deadstar attack site north of Tremor Ridge (a Deceased Deadstar lies there), 40 m from the quest giver: guess |
+| `spawns[336]` | Skull's Eye Escape Pod Terminal | objective 4871 has no marker: around the quest giver 16622: guess |
+| `spawns[356]` | Boss Xagg | objective 6189 has no marker: around the quest giver 16597: guess |
+| `spawns[357]` | Dust Stalker's Bridge Controls | objective 7637 has no marker: around the quest giver 16597: guess |
+| `spawns[358]` | Dust Stalker's Access Panel | objective 7638 has no marker: around the quest giver 16597: guess |
+| `spawns[439]` | Botsmith Redfield | objective 7596 has no marker: around the quest giver 14392: guess |
+| `spawns[473]` | Primal Air Draft | objective 6913 has no marker: around the quest giver 18489: guess |
+| `spawns[491–492]` (2) | Potential Recruit | top-up to count 3 for objective 6989, which has no marker or direction: beside the captured spawn of 18876: guess |
+| `spawns[547]` | Bar Patron | objective 7465 has no marker: around the quest giver 21658: guess |
+| `spawns[548]` | Bar Patron | objective 8848 has no marker: around the quest giver 21658: guess |
+| `spawns[573–575]` (3) | Snowshadow Saboteur | objective 7781 has no marker: around the quest giver 19935: guess |
+| `spawns[583]` | Axis Venin | objective 7334 has no marker: around the quest giver 20093: guess |
+| `spawns[584]` | Bunker Entrance | objective 7704 has no marker: around the quest giver 20093: guess |
+| `spawns[626]` | Captain Tolben | beside the quest giver 22455 (no receiver location in Quest2): guess |
 | `spawns[804–805]` (2) | Axiom | objective 12547 has no marker: around the quest giver 32230: guess |
 | `spawns[821]` | Augmentation Avatar | objective 12715 has no marker: around the quest giver 32878: guess |
 | `spawns[822]` | Safety Avatar | objective 12771 has no marker: around the quest giver 32878: guess |
@@ -850,6 +884,17 @@ Creatures we placed for quest objectives the client names but does not locate. 9
 | `spawns[902]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Skeech Scratcher 11910 at (4919.9, -709.1, -5670.8), not on the ring players found inside the cave walls: guess |
 | `spawns[903]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Xenobite Egg 12836 at (4931.8, -709.2, -5676.1), not on the ring players found inside the cave walls: guess |
 | `spawns[917]` | Researcher Zum | quest 5684 receiver on the ground (WorldLocation2 24644, 3 m east): the receiver location stands 75 m above the terrain, where the client shows no floor: guess |
+| `spawns[853]` | Captain Milo | beside the quest giver 23532 (no receiver location in Quest2): guess |
+| `spawns[861]` | Ringo Hax | beside the quest giver 26054 (no receiver location in Quest2): guess |
+| `spawns[866]` | Odd Squirg | beside the quest giver 46520 (no receiver location in Quest2): guess |
+| `spawns[873–875]` (3) | Dominion Tracker, Dominion Tracking Lizard | objective 16453 has no marker: around the quest giver 47363: guess |
+| `spawns[881]` | Artemis Zin | beside the quest giver 53812 (no receiver location in Quest2): guess |
+| `spawns[882]` | Megadroid Positronic Chip Display | objective 16493 has no marker: around the quest giver 53812: guess |
+| `spawns[892]` | Wrathbone | objective 18782 has no marker: around the quest giver 68467: guess |
+| `spawns[904]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Xenobite 15728 at (4899.3, -709.5, -5682.6), not on the ring players found inside the cave walls: guess |
+| `spawns[905]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Skeech Scratcher 11910 at (4919.9, -709.1, -5670.8), not on the ring players found inside the cave walls: guess |
+| `spawns[906]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Xenobite Egg 12836 at (4931.8, -709.2, -5676.1), not on the ring players found inside the cave walls: guess |
+| `spawns[920]` | Researcher Zum | quest 5684 receiver on the ground (WorldLocation2 24644, 3 m east): the receiver location stands 75 m above the terrain, where the client shows no floor: guess |
 
 #### Designed lifts
 
