@@ -117,8 +117,9 @@ defmodule BezgelorWorld.Spell.Caster do
   the release (`release/4`) or the window's end casts the stage's spell.
 
   Costs: Spell4 innate costs (`Vital.costs/1`) are checked when the cast starts
-  and spent when it executes (each pulse of a channel, each phase of a
-  multiphase cast that runs an effect); an EMM cost spends extra and picks the
+  and spent when it executes (each pulse of a channel; the phases of a
+  multiphase cast that its SpellPhase rows mark, or its first phase that runs an
+  effect when none is marked, `CastMethod.cost_phases/1`); an EMM cost spends extra and picks the
   effects (Mind Burst). A ChargeRelease stage's Spell4Thresholds row also
   carries vital costs (`Vital.threshold_costs/1`), checked when the press
   opens the window and spent as each stage is reached. Ability charges
@@ -1696,9 +1697,11 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # What an execution costs: a single execution pays the spell's innate costs;
   # each channel pulse pays them again ("per tick", the client's channel cost
-  # tooltip); a multiphase phase pays them when it runs an effect (Runic
-  # Healing's four heals, 16 Focus each). Returns the vital changes and the
-  # EMM extra spent (nil without an EMM cost).
+  # tooltip); a multiphase cast pays them in the phases its SpellPhase rows mark
+  # (`CastMethod.cost_phases/1`: Runic Healing's four heals, 16 Focus each), or
+  # once, in its first phase that runs an effect, when no phase is marked
+  # (Bolt Caster's three bolts, 25 Volatility a cast). Returns the vital changes
+  # and the EMM extra spent (nil without an EMM cost).
   defp pay(cast, step, unit) do
     costs = Map.get(cast, :costs, [])
 
@@ -1706,8 +1709,7 @@ defmodule BezgelorWorld.Spell.Caster do
       costs == [] ->
         {:ok, [], nil}
 
-      Map.get(cast, :kind, :single) == :multiphase and
-          not phase_has_effects?(cast.spell4, step.phase) ->
+      Map.get(cast, :kind, :single) == :multiphase and not pays_in_phase?(cast, step.phase) ->
         {:ok, [], nil}
 
       true ->
@@ -1729,6 +1731,22 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   @fluff 0x11
+
+  defp pays_in_phase?(cast, phase) do
+    case CastMethod.cost_phases(cast.spell4) do
+      :first ->
+        first =
+          cast
+          |> Map.get(:steps, [])
+          |> Enum.map(& &1.phase)
+          |> Enum.find(&phase_has_effects?(cast.spell4, &1))
+
+        phase == first
+
+      phases ->
+        phase in phases
+    end
+  end
 
   defp phase_has_effects?(spell4, phase) do
     spell4.id

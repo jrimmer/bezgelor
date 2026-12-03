@@ -198,4 +198,33 @@ defmodule BezgelorWorld.Spell.CastMethod do
       flags -> Bitwise.band(flags, Bitwise.bsl(1, phase)) != 0
     end
   end
+
+  # SpellPhase.phaseFlags bit that marks a phase which pays the spell's innate costs.
+  @phase_pays_costs 0x80
+
+  @doc """
+  The phases of multiphase `spell4` that pay its innate costs (SpellPhase orderIndex), or
+  `:first` when none is marked, for the first phase that runs an effect.
+
+  Read from the tables (inferred: the bit is not traced in the client). Of the 91 live
+  multiphase spells with an innate cost, 73 mark phases with phaseFlags 0x80 and 18 mark
+  none, and the marks agree with what the abilities cost:
+
+    * Runic Healing (Spellslinger, 16 Focus) marks all four phases: 16 per heal, 64 in all;
+    * Wild Barrage when surged (Spellslinger, 25 Spell Power, eleven phases) marks only
+      the first: one 25 for the whole barrage (production report 642: the surged barrage
+      drained the whole bar and stopped);
+    * Bolt Caster (Engineer, 25 Volatility, three bolts) marks none: one 25 a cast
+      (report 771: 25 per bolt);
+    * Impale and Neutralize (Stalker) mark their second phase only.
+  """
+  @spec cost_phases(map()) :: [non_neg_integer()] | :first
+  def cost_phases(spell4) do
+    marked =
+      for row <- Store.get_spell_phases(spell4.id),
+          Bitwise.band(Map.get(row, :phaseFlags, 0) || 0, @phase_pays_costs) != 0,
+          do: Map.get(row, :orderIndex, 0) || 0
+
+    if marked == [], do: :first, else: marked
+  end
 end

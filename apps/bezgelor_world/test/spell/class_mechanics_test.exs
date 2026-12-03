@@ -589,6 +589,44 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert five_amount > hd(amounts)
     end
 
+    # Bolt Caster (Engineer), 34836: three phases, one bolt each, 25 Volatility; no phase is
+    # marked as paying (SpellPhase.phaseFlags 0x80), so the cast pays once (report 771).
+    @bolt_caster 20763
+    # Runic Healing (Spellslinger), 38507: four phases, each marked 0x80, each a heal, 16 Focus.
+    @runic_healing 23012
+
+    test "Bolt Caster pays 25 Volatility once for its three bolts" do
+      target = creature(1, ahead(5.0))
+      unit = player(2, %{6 => 100.0})
+      request = %{spell4_base_id: @bolt_caster, target_id: target.guid}
+
+      {_c, unit, timed} = run(Caster.new(), request, unit, 0, world([target]))
+
+      assert Enum.reject(go_phases(timed), &(&1 == -1)) == [0, 1, 2]
+      assert vital_changes(timed) == [{6, -25}]
+      assert unit.vitals[6] == 75.0
+    end
+
+    test "Runic Healing pays 16 Focus in each of its four marked phases" do
+      unit = player(7, %{15 => 1000.0})
+      request = %{spell4_base_id: @runic_healing}
+
+      {_c, _unit, timed} = run(Caster.new(), request, unit, 0, world([]))
+
+      assert Enum.reject(go_phases(timed), &(&1 == -1)) == [0, 1, 2, 3]
+      assert vital_changes(timed) == List.duplicate({15, -16}, 4)
+    end
+
+    test "the phases that pay are the marked ones; none marked means the first" do
+      alias BezgelorWorld.Spell.CastMethod
+      # Wild Barrage when surged (34773): eleven phases, only the first marked (report 642).
+      assert CastMethod.cost_phases(%{id: 34_773}) == [0]
+      assert CastMethod.cost_phases(%{id: 38_507}) == [0, 1, 2, 3]
+      # Impale (Stalker, 38779): its second phase only.
+      assert CastMethod.cost_phases(%{id: 38_779}) == [1]
+      assert CastMethod.cost_phases(%{id: 34_836}) == :first
+    end
+
     test "costs a resource the caster lacks: CasterVitalCost for its slot" do
       {_c, actions} = Caster.cast(Caster.new(), %{spell4_base_id: @mind_burst, client_cast_id: 2}, player(3, %{}), 0)
       assert [{:to_caster, :server_spell_cast_result, bin}] = actions
