@@ -141,6 +141,7 @@ defmodule BezgelorWorld.Spell.Unit do
       achievements: facts.achievements,
       achievement_bits: Map.get(facts, :achievement_bits, %{}),
       datacubes: Map.get(facts, :datacubes, MapSet.new()),
+      zone_map: Map.get(facts, :zone_map, %{}),
       titles: facts.titles,
       tradeskills: Map.get(character, :tradeskills) || facts.tradeskills,
       world_id: Map.get(character, :world_id),

@@ -79,11 +79,23 @@ defmodule BezgelorWorld.Lore.ZoneMap do
   @doc "Percent of a zone map's hexes revealed (NexusForever `GetExploredPercent`: floor)."
   @spec percent(t(), non_neg_integer()) :: non_neg_integer()
   def percent(state, map_zone_id) do
+    {seen, total} = hex_counts(state, map_zone_id)
+    if total == 0, do: 0, else: div(seen * 100, total)
+  end
+
+  @doc "Exact percent of a zone map's hexes revealed (a float; 0.0 for a map without hexes)."
+  @spec explored(t(), non_neg_integer()) :: float()
+  def explored(state, map_zone_id) do
+    {seen, total} = hex_counts(state, map_zone_id)
+    if total == 0, do: 0.0, else: seen * 100 / total
+  end
+
+  defp hex_counts(state, map_zone_id) do
     groups = Lore.hex_groups(map_zone_id)
     total = groups |> Map.values() |> Enum.map(&length/1) |> Enum.sum()
     known = Map.get(state, map_zone_id, MapSet.new())
     seen = for({id, hexes} <- groups, MapSet.member?(known, id), do: length(hexes)) |> Enum.sum()
-    if total == 0, do: 0, else: div(seen * 100, total)
+    {seen, total}
   end
 
   @doc "Is every hex group of the zone map revealed (NexusForever `IsComplete`)?"
