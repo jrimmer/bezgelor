@@ -141,7 +141,9 @@ defmodule BezgelorWorld.FieldKit.NewsTest do
   test "the shipped entries are on the page, newest first, with their parts", %{state: state} do
     notes = News.data(state.session_data).notes
     shipped = BezgelorWorld.BugReport.ReleaseNotes.entries()
-    assert Enum.map(notes, & &1.date) == shipped |> Enum.map(& &1.date) |> Enum.take(8)
+    # The newest entries, as many as fit the reply's byte budget (at most 8, never none).
+    assert length(notes) in 1..8
+    assert Enum.map(notes, & &1.date) == shipped |> Enum.map(& &1.date) |> Enum.take(length(notes))
 
     first = hd(notes)
     assert first.server == hd(shipped).server
