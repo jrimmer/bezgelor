@@ -169,7 +169,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     else
       unit = Unit.from_creature(creature_state)
 
-      if Unit.attackable?(unit) and unit.alive? do
+      # A corpse (Zone.SceneProps) never starts a fight.
+      if Unit.attackable?(unit) and unit.alive? and not Map.get(unit, :corpse?, false) do
         candidates
         |> Enum.sort()
         |> Enum.find_value(fn {d, guid, player} ->

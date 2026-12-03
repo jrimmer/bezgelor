@@ -786,6 +786,16 @@ Within each area the most gameplay-relevant entries come first.
 
 ## Combat: creatures
 
+- **Corpses never fight (2026-12-02).** Dead bodies spawned as creatures aggroed and fought back (a "Fallen
+  Soldier" attacked a player; the Landing Site's Dead Crash Victims hit back and dropped loot). The client
+  tables have no "drawn dead" field the server can read; the designers' names have: a corpse word (corpse,
+  dead, deceased, remains, carcass, cadaver, body, slain) in the description's name part or in the name
+  players see, or "fallen" with a flavor, corpse, prop or quest object label. About 200 spawned creatures.
+  One with something to use (an activate spell or text, a quest, a path mission) keeps it and never starts a
+  fight (`corpse`); one with nothing to use is a scene prop (never attackable). A corpse a quest asks players
+  to kill stays a creature (`Faction.kill_target?/1`). Where: `Zone.SceneProps.mark/2`, `row_corpse?/1`,
+  `Zone.CreatureCombat.aggro_target/3`. Status: designed.
+
 - **A creature's threat list is sent to the players who target it** (ServerEntityThreatListUpdate
   0x0909: five unit ids and five values, highest threat first, equal values by unit id). It goes
   on the creature's combat tick (250 ms) when the list or the creature's target differs from the
