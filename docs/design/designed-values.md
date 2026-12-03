@@ -1048,9 +1048,15 @@ Within each area the most gameplay-relevant entries come first.
   test reports 55 and 56). Those take the shared "(ct)" attack of the weapon
   their spell names (Unarmed 5649, 1H 5960, 2H 32867, Pistols 27545, Rifle
   2764, Claws 2605), else 2605; a boss's own attack is never a family's.
-  Where: `tools/tbl_extractor/extract_game_data.py` (`HUMANOID_AUTO_ATTACK`,
-  `SHARED_WEAPON_AUTO_ATTACKS`); checked by
-  `test/combat/creature_attack_damage_test.exs`. Status: designed.
+  The invisible model (`Art\NPC\InvisibleMan\InvisibleMan.m3`, 25 models, the
+  units that place a spell or a facility) is an object, not a humanoid: no
+  auto-attack, so a plain spawn never aggroes or swings (Crimson Isle's
+  invisible rock fall unit, Creature2 24552, swung a sword at level 3 players,
+  report 682); a scripted one fights as its script says. Where:
+  `tools/tbl_extractor/extract_game_data.py` (`HUMANOID_AUTO_ATTACK`,
+  `SHARED_WEAPON_AUTO_ATTACKS`, `INVISIBLE_MODEL_ASSETS`); checked by
+  `test/combat/creature_attack_damage_test.exs` and
+  `test/bezgelor_world/zone/invisible_units_test.exs`. Status: designed.
 - **Crowd control on creatures:** Stun, Sleep, Polymorph, Fear, Hold,
   Knockdown, Disable and Subdue stop all action; Root stops movement; Disarm
   and Silence stop attacks. Where: `zone/creature_combat.ex`
