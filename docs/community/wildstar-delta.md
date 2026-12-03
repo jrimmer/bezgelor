@@ -114,6 +114,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 100 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 307 / 638 |
 | **All** | 983 | 11,921 | 9,004 | 41.1% | 520 / 1,822 |
+| **All** | 983 | 11,923 | 9,004 | 41.1% | 520 / 1,822 |
 
 ## Combat and classes
 

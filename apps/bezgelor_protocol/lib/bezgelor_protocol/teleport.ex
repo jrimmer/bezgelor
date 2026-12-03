@@ -64,7 +64,7 @@ defmodule BezgelorProtocol.Teleport do
 
   alias BezgelorData.Store
   alias BezgelorDb.Characters
-  alias BezgelorProtocol.{CreatureMovement, CreatureView, MapEntry, PacketWriter}
+  alias BezgelorProtocol.{CreatureMovement, CreatureView, HeldCalls, MapEntry, PacketWriter}
   alias BezgelorProtocol.Handler.MovementHandler
 
   alias BezgelorProtocol.Packets.World.{
@@ -375,8 +375,12 @@ defmodule BezgelorProtocol.Teleport do
 
     # The location's zone first: applying the position then moves the player into the
     # zone the map puts it in, where the server works zones out (WorldZone).
+    # The calls of the zone the move takes the player into (rung while the position is applied,
+    # below) wait until the client reports that zone: it drops a call for a zone it has not reached
+    # (`BezgelorProtocol.HeldCalls`).
     state =
       state
+      |> Map.update!(:session_data, &HeldCalls.start/1)
       |> put_in([Access.key(:session_data), :zone_id], zone_id)
       |> MovementHandler.apply_movement(position, rotation)
       |> put_in([Access.key(:session_data), :relocating], hold_until)

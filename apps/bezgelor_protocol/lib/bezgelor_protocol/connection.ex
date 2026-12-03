@@ -44,7 +44,7 @@ defmodule BezgelorProtocol.Connection do
   use GenServer
   require Logger
 
-  alias BezgelorProtocol.{Framing, Opcode, PacketStats, PacketWriter}
+  alias BezgelorProtocol.{Framing, HeldCalls, Opcode, PacketStats, PacketWriter}
   alias BezgelorCrypto.PacketCrypt
   alias BezgelorDb.Characters
 
@@ -438,6 +438,20 @@ defmodule BezgelorProtocol.Connection do
     {:stop, :normal, disconnect_reason(state, :linked_exit)}
   end
 
+  # The communicator calls held after an in-world teleport go once the hold has run out
+  # (BezgelorProtocol.HeldCalls); a later teleport may have extended it.
+  def handle_info(:release_held_calls, state) do
+    case HeldCalls.timer(state.session_data) do
+      {:later, ms} ->
+        Process.send_after(self(), :release_held_calls, ms)
+        {:noreply, state}
+
+      {calls, session} ->
+        state = %{state | session_data: session}
+        {:noreply, Enum.reduce(calls, state, fn {op, payload}, acc -> deliver(acc, op, payload) end)}
+    end
+  end
+
   # Never let an unexpected message crash the player's connection.
   def handle_info(msg, state) do
     Logger.warning(
@@ -460,7 +474,16 @@ defmodule BezgelorProtocol.Connection do
     if stale_creature_command?(opcode, payload, state) do
       {:noreply, state}
     else
-      {:noreply, deliver(state, opcode, payload)}
+      # A communicator call just after an in-world teleport waits for the client to reach the zone
+      # (BezgelorProtocol.HeldCalls).
+      case HeldCalls.hold(state.session_data, opcode, payload) do
+        {:hold, session, first?} ->
+          if first?, do: Process.send_after(self(), :release_held_calls, HeldCalls.hold_ms())
+          {:noreply, %{state | session_data: session}}
+
+        :send ->
+          {:noreply, deliver(state, opcode, payload)}
+      end
     end
   end
 

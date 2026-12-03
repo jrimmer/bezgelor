@@ -2387,6 +2387,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   every sub-zone change. Basis: the dev log; retail's scripted trigger is not
   known (guess for "once"). Where: `zone/player_quests.ex` (`zone_entered/4`,
   `:rung_calls`). Status: guess; tune if retail rang calls again.
+- **Communicator: after an in-world teleport, calls wait until the client reports the zone the server has
+  it in, for at most 5 s** (2026-12-02, reports 297, 403, 517, 518). The server places the player at the
+  destination and rings the new zone's calls before the client has moved. The client re-checks a call's
+  WorldZone when the call arrives and drops it, and the call does not ring again in that stay. "Automated
+  Repairs" (5860, call 2596, Security Hub Sigma) was lost this way for 29 of 34 characters on 1.1.0 and
+  1.1.1. Held calls go out when ClientZoneChange names the session's zone, or when the 5 s run out (a move
+  that does not change the client's zone gets no report). Basis: the production log (the call 3 ms before the
+  move, the client's report of 1310 about 200 ms after it); the 5 s is ours. Where:
+  `bezgelor_protocol/held_calls.ex`, `teleport.ex` `relocate/2`, `connection.ex`,
+  `handler/zone_change_handler.ex`. Status: designed.
 - **Communicator: ClientCommunicatorAction packets that arrive before
   ClientEnteredWorld are kept (at most 32 per entry, the last per quest wins)
   and applied to the quest log at the world entry**, in arrival order, and
