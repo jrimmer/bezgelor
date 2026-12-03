@@ -295,6 +295,15 @@ defmodule BezgelorWorld.Challenge do
   @doc "Is a challenge active?"
   def active?(%__MODULE__{active: a}, id), do: Map.has_key?(a, id)
 
+  @doc "A challenge's objective completion as its entry sends it (0 when it is not running)."
+  def objective_completion_of(%__MODULE__{active: a}, id) do
+    case {Map.get(a, id), info(id)} do
+      {nil, _} -> 0
+      {_run, nil} -> 0
+      {run, info} -> objective_completion(info, run)
+    end
+  end
+
   @doc "The tier of a challenge's run (0 when it is not running), as its `current_tier` entry is sent."
   def current_tier(%__MODULE__{active: a}, id), do: (Map.get(a, id) || %{}) |> Map.get(:tier, 0)
 

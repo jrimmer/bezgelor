@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_challenge_checklist 176
   @type_challenge_tier 70
   @type_mounted 84
   @type_party_size 20
@@ -338,6 +339,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_challenge_checklist,
                    @type_challenge_tier,
                    @type_mounted,
                    @type_party_size,
@@ -1338,6 +1340,30 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   defp condition_met?({@type_challenge_tier, comparison, _challenge_id, _tier}, _unit),
     do: equal_only(comparison, false)
+
+  # 176 ("Challenge object requirement not met"): while Challenge `objectId` runs, the bit of a
+  # non-player unit (its QuestChecklistIdx) in the challenge's objective completion as it is sent.
+  # The unit checked is the unit, or, when it is a player, the other unit of the check; with no
+  # non-player unit Equal fails and NotEqual holds.
+  defp condition_met?({@type_challenge_checklist, comparison, challenge_id, _value}, unit) do
+    subject =
+      if Map.get(unit, :type) == :player,
+        do: Map.get(unit, :prerequisite_other_unit),
+        else: unit
+
+    checked? =
+      case {subject, Map.get(unit, :challenges)} do
+        {%{type: type, checklist_index: bit}, %BezgelorWorld.Challenge{} = s}
+        when type != :player and bit in 0..31 ->
+          BezgelorWorld.Challenge.active?(s, challenge_id) and
+            Bitwise.band(BezgelorWorld.Challenge.objective_completion_of(s, challenge_id), Bitwise.bsl(1, bit)) != 0
+
+        _ ->
+          false
+      end
+
+    equal_only(comparison, checked?)
+  end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

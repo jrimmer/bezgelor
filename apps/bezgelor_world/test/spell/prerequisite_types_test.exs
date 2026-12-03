@@ -772,4 +772,14 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(5544, at.(79, 2))
     refute Prerequisite.met?(5544, at.(79, 3))
   end
+
+
+  # 176: rows 16351 (Equal) and 16354 (NotEqual): challenge 546, the creature's bit.
+  test "176: a creature's bit in a running challenge's completion" do
+    player = %{type: :player, challenges: %BezgelorWorld.Challenge{}}
+
+    refute Prerequisite.met?(16351, player, %{guid: 9, type: :creature, checklist_index: 1})
+    assert Prerequisite.met?(16354, player, %{guid: 9, type: :creature, checklist_index: 1})
+    refute Prerequisite.met?(16351, player)
+  end
 end
