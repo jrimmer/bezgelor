@@ -15,8 +15,13 @@ defmodule BezgelorWorld.Vendor do
   The selected vendor and the buyback list live with the connection (the
   process dictionary of the connection process, where handlers run), like
   NexusForever's `Player.SelectedVendorInfo`. NexusForever keeps buyback per
-  character for the server's lifetime; here it lasts for the connection.
-  Items expire after 30 minutes, checked whenever the list is used.
+  character for the server's lifetime; here it lasts while one character is in
+  the world: a character select starts it empty (`reset_session/0`), as the
+  client starts its own list empty on every entry from character select (the
+  pre-game ServerChangeWorld builds a new client session), so the two lists
+  agree and one character never sees or buys back another's sales. A teleport
+  keeps it, on both sides. Items expire after 30 minutes, checked whenever the
+  list is used.
   """
 
   alias BezgelorData.Store
@@ -198,6 +203,16 @@ defmodule BezgelorWorld.Vendor do
 
   @doc false
   def restore_session(session), do: put_session(session)
+
+  @doc """
+  Forget the selected vendor and the buyback list: a character was selected and enters the
+  world (`BezgelorProtocol.Handler.CharacterSelectHandler`), with a client whose list is empty.
+  """
+  @spec reset_session() :: :ok
+  def reset_session do
+    Process.delete(@session_key)
+    :ok
+  end
 
   @doc """
   Drop expired buyback items; returns the ServerBuybackItemRemoved packets

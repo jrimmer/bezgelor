@@ -1,6 +1,16 @@
 [
   {
     "date": "2026-12-02",
+    "title": "Vendor buyback",
+    "fixed": [
+      {
+        "text": "Opening a vendor no longer disconnects you when you sold items more than 30 minutes earlier and went back to character select in between. Each character now starts with an empty buyback list when it enters the world from character select.",
+        "credit": "Community contribution"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-02",
     "title": "Character select in French",
     "fixed": [
       {
