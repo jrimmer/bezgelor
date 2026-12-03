@@ -5,6 +5,14 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-03: Warrior fixes: Tremor charges and Augmented Blade
+
+### 🔧 Fixes
+
+- Tremor can be used again once it is raised to the tier that gives it two charges. Before, it showed no charges and could not be pressed. (Reported by players)
+- Augmented Blade: each stack of Kinetic Rage adds its melee damage and drains its share of Kinetic Energy, stacks leave one at a time once it is off, and it switches itself off when Kinetic Energy runs low. (Reported by players)
+- Buffs that raise melee, ranged or spell damage now change the damage dealt. (Reported by players)
+
 ## 2026-12-01: 1.1.1: Dice rolls, the Arboretum lift, the Camp Icefury fence door, and class and quest fixes
 
 ### ✨ New Features

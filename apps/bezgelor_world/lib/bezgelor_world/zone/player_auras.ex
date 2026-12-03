@@ -123,12 +123,12 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   Fire the player's procs for `trigger` (`Spell.Procs`): `{info, outbound,
   changes, casts}`.
   """
-  @spec fire_procs(map(), non_neg_integer(), atom(), non_neg_integer() | nil, integer()) ::
+  @spec fire_procs(map(), non_neg_integer(), atom(), non_neg_integer() | nil, integer(), keyword()) ::
           {map(), outbound(), map(), [{non_neg_integer(), map()}]}
-  def fire_procs(info, guid, trigger, other, now) do
+  def fire_procs(info, guid, trigger, other, now, opts \\ []) do
     before = auras(info)
 
-    case BezgelorWorld.Spell.Procs.fire(before, trigger, guid, other, now) do
+    case BezgelorWorld.Spell.Procs.fire(before, trigger, guid, other, now, opts) do
       {_auras, [], []} ->
         {info, [], %{}, []}
 

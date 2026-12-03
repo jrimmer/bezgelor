@@ -10,7 +10,7 @@ Statuses: **established** (the client's code or several independent sources agre
 
 | subsystem | values | established | probable | hypothesis | unknown | handled generically | special cases |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Quest objective types | 40 | 8 | 18 | 10 | 4 | 7754 of 10031 (77%) | 3 |
+| Quest objective types | 40 | 8 | 18 | 10 | 4 | 7754 of 10031 (77%) | 4 |
 | Prerequisites | 273 | 30 | 13 | 180 | 50 | 35894 of 49184 (73%) | 0 |
 | Spell effects | 151 | 15 | 35 | 17 | 84 | 118577 of 131010 (91%) | 2 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1248 of 3703 (34%) | 156 |
@@ -31,7 +31,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **7754 of 10031** (77%);
 * rows of established or probable values: **7672 of 9648** (80%);
-* special cases: **3** registered; the lint finds 3 per-id code paths in the implementation (0 unlisted).
+* special cases: **3** registered; the lint finds 4 per-id code paths in the implementation (1 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -111,8 +111,9 @@ Handled means our code has a generic route that could complete the row; whether 
 | where | kind | ids | issue |
 |---|---|---|---|
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:87` | id list attribute `@scripted_dummies` | 70_966, 70_967, 70_968, 70_975, 71_382, 71_386 | #220 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:759` | id list attribute `@sole_step_stand_ins` | 4855 | bez-8fzv |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:766` | id list attribute `@follow_up_stand_ins` | 13_062 | bez-83i0 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:431` | id list attribute `@designed_credit_units` | 11_553, 31_830 | **unlisted** |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:917` | id list attribute `@sole_step_stand_ins` | 4855 | bez-8fzv |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:924` | id list attribute `@follow_up_stand_ins` | 13_062 | bez-83i0 |
 
 ### Open questions: values the data uses whose meaning is unknown
 
@@ -196,7 +197,7 @@ Handled means our code has a generic route that could complete the condition; wh
 | 55 | Unknown55 | unknown | 4 | 0% |  |
 | 56 | Unknown56 | unknown | 124 | 0% |  |
 | 59 | SpellStack | established | 909 | 100% | `BezgelorWorld.Spell.Prerequisite` |
-| 60 | Spell60 | hypothesis | 126 | 0% |  |
+| 60 | Spell60 | hypothesis | 126 | 0% | `BezgelorWorld.Spell.Prerequisite` |
 | 61 | PathMissionCount | hypothesis | 25 | 0% |  |
 | 62 | ScanCreature | hypothesis | 4 | 0% |  |
 | 63 | Unknown63 | unknown | 4 | 0% |  |
@@ -679,7 +680,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 
 | where | kind | ids | issue |
 |---|---|---|---|
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:26` | id list attribute `@links` | 26468, 42148, 25951, 78061 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:32` | id list attribute `@links` | 26468, 42148, 25951, 78061 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:61` | id list attribute `@riding_spells` | 52539, 80530 | #238 |
 
 ### Client differential

@@ -222,6 +222,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_item_level 137
   @type_health 40
   @type_spell_stack 59
+  @type_spell_stack_60 60
   @type_eldan_augmentation 227
 
   # Every type with a rule below (the semantic registry's consumers list,
@@ -259,6 +260,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_faction,
                    @type_base_faction,
                    @type_spell_stack,
+                   @type_spell_stack_60,
                    @type_item_on_character,
                    @type_in_sub_zone,
                    @type_random_percent,
@@ -483,7 +485,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # Power Charge 42569, stacks < 2 to add one, Equal 2 to spend them).
   # :aura_stacks is the count; without it a listed aura counts 1 (an
   # unstacked aura and a unit the zone hasn't given the map to).
-  defp condition_met?({@type_spell_stack, comparison, spell4_id, value}, unit) do
+  #
+  # Spell60 is read the same way: its 126 conditions have the same shape (objectId an aura
+  # Spell4 in 124, counts as values, "Hit Count" and "Counter" spells), and what sets it apart
+  # from 59 in the client is not known. Augmented Blade's stack removal (82838) lasts while
+  # Kinetic Rage 79757 "> 0" (prerequisite 38758).
+  defp condition_met?({type, comparison, spell4_id, value}, unit) when type in [@type_spell_stack, @type_spell_stack_60] do
     stacks = Map.get(unit, :aura_stacks) || stacks_from_auras(unit)
     compare_value(comparison, Map.get(stacks, spell4_id, 0), value)
   end

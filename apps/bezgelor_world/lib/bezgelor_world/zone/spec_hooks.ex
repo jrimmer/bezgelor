@@ -44,6 +44,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   }
 
   alias BezgelorWorld.Ability.{Loadout, Persistence, Result, Wallet}
+  alias BezgelorWorld.Zone.PlayerResources
 
   require Logger
 
@@ -192,6 +193,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
             if(changes.amps_added == [], do: [], else: [AbilityPackets.amp_list_packet(new, index)])
 
         send_all(info, packets)
+        send_charges(state, guid)
 
         Logger.info(
           "[Ability] #{name(info)} saved action set #{index}: #{map_size(Loadout.set(new, index).slots)} abilities, " <>
@@ -225,6 +227,8 @@ defmodule BezgelorWorld.Zone.SpecHooks do
           %ServerSpecChanged{action_set_index: to, spec_error: Result.spec_error(:ok)},
           AbilityPackets.ability_points_packet(new, ctx.level)
         ])
+
+        send_charges(state, guid)
 
         Logger.info("[Ability] #{name(info)} switched action set #{from} -> #{to}", character_id: info.character.id)
         stream(:ability_spec_switch, info, state, %{spec: to, from: from})
@@ -311,6 +315,8 @@ defmodule BezgelorWorld.Zone.SpecHooks do
       state = put_spec(state, guid, info, new)
       send_money(info, wallet_packets)
       send_all(info, [AbilityPackets.amp_list_packet(new, new.active)])
+      # An ability the AMPs just granted may be one with charges.
+      send_charges(state, guid)
 
       Logger.info(
         "[Ability] #{name(info)} committed AMPs: +#{length(changes.added)} -#{length(changes.removed)} for #{changes.price} credits",
@@ -467,6 +473,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
       state = put_spec(state, guid, info, new)
       info = state.player_info[guid]
       send_all(info, refresh_packets(info.character, new, level))
+      send_charges(state, guid)
       Logger.info("[Ability] admin change #{inspect(action)} on #{name(info)}", character_id: info.character.id)
       telemetry(:admin, %{}, state)
       reconcile(state, guid, info, spec, new, %{level: level}, level)
@@ -689,6 +696,17 @@ defmodule BezgelorWorld.Zone.SpecHooks do
       {opcode, data} = AbilityPackets.encode(packet)
       Connection.send_packet(info.connection, opcode, data)
     end)
+  end
+
+  # The charges of the abilities that have them at the tier now held (PlayerResources.charge_packets/1):
+  # after a tier change or a switch of action set the client shows none until it is told.
+  defp send_charges(state, guid) do
+    with %{connection: connection} = info <- state.player_info[guid] do
+      for {:to_player, opcode, data} <- PlayerResources.charge_packets(info),
+          do: Connection.send_packet(connection, opcode, data)
+    end
+
+    :ok
   end
 
   defp refuse(state, info, what, reason) do

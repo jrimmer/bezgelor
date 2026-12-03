@@ -1,5 +1,23 @@
 [
   {
+    "date": "2026-12-03",
+    "title": "Warrior fixes: Tremor charges and Augmented Blade",
+    "fixed": [
+      {
+        "text": "Tremor can be used again once it is raised to the tier that gives it two charges. Before, it showed no charges and could not be pressed.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Augmented Blade: each stack of Kinetic Rage adds its melee damage and drains its share of Kinetic Energy, stacks leave one at a time once it is off, and it switches itself off when Kinetic Energy runs low.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Buffs that raise melee, ranged or spell damage now change the damage dealt.",
+        "credit": "Reported by players"
+      }
+    ]
+  },
+  {
     "date": "2026-12-01",
     "title": "Dice rolls, the Arboretum lift, the Camp Icefury fence door, and class and quest fixes",
     "version": "1.1.1",
