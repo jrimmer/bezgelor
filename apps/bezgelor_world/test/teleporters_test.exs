@@ -12,7 +12,9 @@ defmodule BezgelorWorld.TeleportersTest do
   # Exo-Lab 79 ("Terminite Mound containing Exo-Lab 79"): the door in the hillside and the pad inside.
   @lab_79_door {-5040.0, -1006.0, -2044.0}
   @lab_79_pad {-5026.0, -1197.0, -1998.0}
-  @lab_79_door_top {-5040.0, -1001.0, -2044.0}
+  # The door's map marker (WorldLocation2 18545), where the way out lands: the invisible unit (the trigger) stands
+  # 17 units from it, too far to be under the pad the marker is on.
+  @lab_79_door_marker {-5038.3, -1003.1, -2026.6}
 
   describe "the data" do
     test "every teleporter has a reverse that leads back to where it starts, or says why it has none" do
@@ -127,21 +129,73 @@ defmodule BezgelorWorld.TeleportersTest do
 
     test "every teleporter lands on top of its destination pad: never below the pad, and on it" do
       for t <- all() do
-        {px, py, pz} = t.to_pad
+        # The pad is the reverse's trigger, or the trigger on its map marker where the unit stands off the marker
+        # (a unit that far from the marker is not under the marker's pad).
+        back_triggers =
+          for p <- Teleporters.for_world(t.to.world_id),
+              t.reverse != nil and p.id in [t.reverse, t.reverse <> "@marker"],
+              do: p
+
+        {px, py, pz} =
+          case Enum.find(back_triggers, &String.ends_with?(&1.id, "@marker")) do
+            nil -> t.to_pad
+            marker -> marker.position
+          end
+
         {x, y, z} = t.to.position
-        assert y >= py, "#{t.id} lands #{py - y} below its pad"
+        # (a marker's height is a float32 in the client table, the arrival rounded to 3 decimals)
+        assert y >= py - 0.001, "#{t.id} lands #{py - y} below its pad"
         assert y - py <= 5.0, "#{t.id} lands #{y - py} above its pad"
 
         assert :math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz)) <= 2.0,
                "#{t.id} lands off its pad"
 
-        # on the pad, the arrival is inside its trigger: arriving there disarms it (no bounce)
+        # on the pad, the arrival is inside one of its triggers: arriving there disarms it (no bounce)
         if t.reverse do
-          back = Teleporters.get(t.reverse)
-
-          assert [_] = Teleporters.inside([back], t.to.position),
+          assert [_] = Teleporters.inside(back_triggers, t.to.position),
                  "#{t.id} lands outside the pad's trigger"
         end
+      end
+    end
+
+    # Reports 347 and 537 ("Meet Me Inside", 6033): the door of Exo-Lab A37 put the player inside the wall at the end
+    # of the hall, and the player fell through the world. The pad inside is the lab's exit marker (WorldLocation2
+    # 20523, radius 7); the invisible unit the data landed above stands 29 units further west, in the wall.
+    test "the door of Exo-Lab A37 lands on the pad inside, not in the wall at the end of the hall" do
+      # the door the quest's direction (QuestDirection 858) names, at Leviathan's Rest
+      door = Teleporters.get("wl19426-wl20523:in")
+      assert door.from_marker == 19426 and door.to_marker == 20523
+      assert door.to.world_zone == 2878
+
+      {:ok, pad} = BezgelorProtocol.Teleport.world_location(20523)
+      assert close?(door.to.position, pad.position, 0.01)
+
+      # where the data landed before: 4.66 above the unit, 29 units away
+      refute close?(door.to.position, {-5314.331, -1143.275, 410.944}, 20.0)
+
+      # the arrival is on the marker's trigger of the way out, so the player is not sent straight back
+      pads = Teleporters.for_world(22)
+      assert [%{id: "wl19426-wl20523:out@marker"}] = Teleporters.inside(pads, door.to.position)
+      {nil, state} = Teleporters.step(pads, door.to.position, nil)
+      assert {nil, _} = Teleporters.step(pads, offset(door.to.position, 0.5), state)
+
+      # Caretaker's room, where the quest is handed in (WorldLocation2 20152), is in front of the pad, not behind it
+      {:ok, receiver} = BezgelorProtocol.Teleport.world_location(20152)
+      {rx, _, _} = receiver.position
+      {ax, _, _} = door.to.position
+      {wx, _, _} = {-5314.331, -1143.275, 410.944}
+      assert abs(rx - ax) < abs(rx - wx)
+    end
+
+    # The rule behind it: every end with a map marker lands on that marker (sideways), whatever unit the trigger is.
+    test "every teleporter whose far end has a map marker lands on that marker" do
+      for t <- all(), is_integer(Map.get(t, :to_marker)) and t.to_marker > 0 do
+        {:ok, marker} = BezgelorProtocol.Teleport.world_location(t.to_marker)
+        {mx, _, mz} = marker.position
+        {x, _, z} = t.to.position
+
+        assert :math.sqrt((x - mx) * (x - mx) + (z - mz) * (z - mz)) <= 0.05,
+               "#{t.id} lands away from its marker #{t.to_marker}"
       end
     end
 
@@ -304,9 +358,9 @@ defmodule BezgelorWorld.TeleportersTest do
       assert {%{id: "wl18545-wl20522:out", to: to, to_pad: door}, _} =
                Teleporters.step(pads, offset(pad_in.position, 1.0), state)
 
-      # to the door's pad, on its top (the captured unit is at its foot)
+      # to the door: its trigger is the captured unit, the arrival the door's map marker
       assert close?(door, @lab_79_door, 2.0)
-      assert close?(to.position, @lab_79_door_top, 2.0)
+      assert close?(to.position, @lab_79_door_marker, 1.0)
     end
 
     test "above or below a pad is not on it (the labs lie under the hillside)", %{

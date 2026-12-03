@@ -24,6 +24,8 @@ defmodule BezgelorWorld.E2E.ExoLabSessionTest do
   # "Go to the Terminite Mound containing Exo-Lab 79" (WorldLocation2 18741) and the pad in the mound's tunnel.
   @mound {-5059.0, -965.0, -1929.0}
   @door {-5040.0, -1006.0, -2044.0}
+  # Where the way out lands: the door's map marker (WorldLocation2 18545), 17 units from the trigger unit.
+  @door_marker {-5038.3, -1003.1, -2026.6}
   @pad_inside {-5026.0, -1197.0, -1998.0}
   @hillscourge 486
   @lab_entrance 1293
@@ -220,7 +222,7 @@ defmodule BezgelorWorld.E2E.ExoLabSessionTest do
 
     outside =
       eventually(fn ->
-        with p when p != nil <- safe_position(ctx), true <- distance(p, @door) < 6.0, do: p
+        with p when p != nil <- safe_position(ctx), true <- distance(p, @door_marker) < 6.0, do: p
       end)
 
     assert outside, "the player is not at the door of Exo-Lab 79: #{inspect(safe_position(ctx))}"

@@ -466,7 +466,7 @@
    "to_marker": 20521
   },
   {
-   "basis": "QuestDirection 541 lists a door (WorldLocation2 18762, zone 4323 ?) after the entries of Exo-Lab 78; WorldZone 1275 exits at WorldLocation2 20521 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 14 units from the marker. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 10 pads).",
+   "basis": "QuestDirection 541 lists a door (WorldLocation2 18762, zone 4323 ?) after the entries of Exo-Lab 78; WorldZone 1275 exits at WorldLocation2 20521 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 14 units from the marker. A player arrives on the map marker, not on the captured unit: the unit stands more than 6 units sideways from the marker, too far to be the foot of the pad the marker is on.",
    "from": {
     "position": [
      -5379.339,
@@ -493,9 +493,9 @@
    "rule": "quest_direction",
    "to": {
     "arrival": [
-     -5365.201,
-     -1000.116,
-     -1801.239
+     -5357.505,
+     -1002.365,
+     -1789.432
     ],
     "position": [
      -5365.201,
@@ -561,7 +561,7 @@
    "to_marker": 20522
   },
   {
-   "basis": "QuestDirection 64, 65, 66, 67, 68 lists a door (WorldLocation2 18545, zone 4322 ?) after the entries of Exo-Lab 79 - Entrance; WorldZone 1293 exits at WorldLocation2 20522 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 17 units from the marker. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 10 pads).",
+   "basis": "QuestDirection 64, 65, 66, 67, 68 lists a door (WorldLocation2 18545, zone 4322 ?) after the entries of Exo-Lab 79 - Entrance; WorldZone 1293 exits at WorldLocation2 20522 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 17 units from the marker. A player arrives on the map marker, not on the captured unit: the unit stands more than 6 units sideways from the marker, too far to be the foot of the pad the marker is on.",
    "from": {
     "position": [
      -5026.132,
@@ -589,9 +589,9 @@
    "rule": "quest_direction",
    "to": {
     "arrival": [
-     -5039.979,
-     -1000.89,
-     -2043.508
+     -5038.328,
+     -1003.134,
+     -2026.562
     ],
     "position": [
      -5039.979,
@@ -609,7 +609,7 @@
    "to_marker": 18545
   },
   {
-   "basis": "QuestDirection 30, 139, 146, 147, 148, 363, 680, 688, 858, 871, 2400 lists a door (WorldLocation2 19426, zone 1880 Leviathan's Rest) after the entries of Exo-Lab A37; WorldZone 1322 exits at WorldLocation2 20523 (the pad inside); the inside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 29 units from the marker. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 10 pads).",
+   "basis": "QuestDirection 30, 139, 146, 147, 148, 363, 680, 688, 858, 871, 2400 lists a door (WorldLocation2 19426, zone 1880 Leviathan's Rest) after the entries of Exo-Lab A37; WorldZone 1322 exits at WorldLocation2 20523 (the pad inside); the inside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 29 units from the marker. A player arrives on the map marker, not on the captured unit: the unit stands more than 6 units sideways from the marker, too far to be the foot of the pad the marker is on.",
    "from": {
     "position": [
      -4902.872,
@@ -639,9 +639,9 @@
    "rule": "quest_direction",
    "to": {
     "arrival": [
-     -5314.331,
-     -1143.275,
-     410.944
+     -5285.039,
+     -1146.234,
+     410.376
     ],
     "position": [
      -5314.331,
@@ -851,7 +851,7 @@
    "to_marker": 24936
   },
   {
-   "basis": "QuestDirection 146, 680 lists a door (WorldLocation2 24935, zone 1771 Exo-Lab A37) after the entries of Exo-Lab A37 - Information Station; WorldZone 1354 exits at WorldLocation2 24936 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 21 units from the marker. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 10 pads).",
+   "basis": "QuestDirection 146, 680 lists a door (WorldLocation2 24935, zone 1771 Exo-Lab A37) after the entries of Exo-Lab A37 - Information Station; WorldZone 1354 exits at WorldLocation2 24936 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 21 units from the marker. A player arrives on the map marker, not on the captured unit: the unit stands more than 6 units sideways from the marker, too far to be the foot of the pad the marker is on.",
    "from": {
     "position": [
      -5229.138,
@@ -877,9 +877,9 @@
    "rule": "quest_direction",
    "to": {
     "arrival": [
-     -5037.99,
-     -1141.542,
-     543.844
+     -5038.007,
+     -1141.473,
+     523.878
     ],
     "position": [
      -5037.99,
@@ -1575,7 +1575,7 @@
    "to_marker": 24938
   },
   {
-   "basis": "QuestDirection 688 lists a door (WorldLocation2 24937, zone 1770 Exo-Lab A37) after the entries of Exo-Lab A37 - Security Station; WorldZone 1353 exits at WorldLocation2 24938 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 26 units from the marker. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 10 pads).",
+   "basis": "QuestDirection 688 lists a door (WorldLocation2 24937, zone 1770 Exo-Lab A37) after the entries of Exo-Lab A37 - Security Station; WorldZone 1353 exits at WorldLocation2 24938 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 26 units from the marker. A player arrives on the map marker, not on the captured unit: the unit stands more than 6 units sideways from the marker, too far to be the foot of the pad the marker is on.",
    "from": {
     "position": [
      -4975.57,
@@ -1601,9 +1601,9 @@
    "rule": "quest_direction",
    "to": {
     "arrival": [
-     -5040.264,
-     -1143.275,
-     271.644
+     -5038.294,
+     -1141.473,
+     296.786
     ],
     "position": [
      -5040.264,

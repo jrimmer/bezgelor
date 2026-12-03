@@ -28,9 +28,11 @@ client tables and the retail captures do hold is both ends of each door:
 Where a player lands (the `arrival` of a record's `to` end) is not the pad end itself: a captured
 pad unit stands at the foot of the pad, about 4.7 units under the pad's top where the map marker
 is (report 45: landing on the unit put the player under the Elder Vault's pad). An end whose marker
-stands on its pad (within ON_PAD sideways) lands on the marker; any other captured pad unit lands
-the median height of a marker above its pad unit higher (the client drops a player onto what is
-below); an end that is a marker lands on it.
+stands on its pad (within ON_PAD sideways) lands on the marker, and so does an end whose unit stands
+more than MARKER_GAP sideways from its marker (the unit is not under that pad: Exo-Lab A37's inner
+unit is 29 units from the marker, in the wall at the end of the hall, reports 347 and 537); any other
+captured pad unit lands the median height of a marker above its pad unit higher (the client drops a
+player onto what is below); an end that is a marker lands on it.
 
 Each pair gives two records, one per direction. Records with `rule` designed are hand-written and kept on
 regeneration; one may lead one way only (`reverse` null, `one_way` says why). `apps/bezgelor_data/priv/data/eldan_teleporters.json`
@@ -63,6 +65,8 @@ TWIN_HORIZONTAL = 60.0     # a shaft: the twin pads of one unit are this close s
 TWIN_VERTICAL = 40.0       # ... and at least this far apart in height
 ON_PAD = 2.0               # a marker this close sideways to its pad unit stands on the pad
 PAD_RISE = 8.0             # ... and at most this much above or below it (a pad's marker is about 4.7 up)
+MARKER_GAP = 6.0           # a unit further than this sideways from its marker is not under the marker's pad: land
+                           # on the marker (BezgelorWorld.Teleporters puts a second trigger there for the same gap)
 
 TELEPORTER_TEXT = re.compile(r'teleporter|teleport pad|teleport platform', re.I)
 LAB_ZONE = re.compile(r'exo-?lab|exo-?site', re.I)
@@ -319,6 +323,8 @@ def main():
                 standing[end_key(e)] = ('marker', marker)
             elif math.hypot(e['position'][0] - marker[0], e['position'][2] - marker[2]) <= ON_PAD:
                 standing[end_key(e)] = ('on_pad', marker)
+            elif math.hypot(e['position'][0] - marker[0], e['position'][2] - marker[2]) > MARKER_GAP:
+                standing[end_key(e)] = ('off_pad', marker)
         base = 'wl%d-wl%d' % (door_id, exit_id)
         quests_served = sorted(p['quests'])
         records.append({'id': base + ':in', 'name': '%s: in' % lab, 'rule': p['rule'], 'from': outside, 'to': inside,
@@ -524,9 +530,12 @@ def main():
     for r in records:
         to = dict(r['to'])
         kind, marker = standing.get(end_key(to), ('unit', None))
-        if kind in ('marker', 'on_pad'):
+        if kind in ('marker', 'on_pad', 'off_pad'):
             to['arrival'] = [round(v, 3) for v in marker]
-            how = 'on the map marker of the pad' if kind == 'on_pad' else 'on its map marker'
+            how = {'on_pad': 'on the map marker of the pad',
+                   'off_pad': ('on the map marker, not on the captured unit: the unit stands more than %.0f units sideways '
+                               'from the marker, too far to be the foot of the pad the marker is on' % MARKER_GAP),
+                   'marker': 'on its map marker'}[kind]
         else:
             x, y, z = to['position']
             to['arrival'] = [x, round(y + pad_height, 3), z]

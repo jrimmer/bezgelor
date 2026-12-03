@@ -19,6 +19,9 @@ defmodule BezgelorWorld.Teleporters do
   `to` end's `arrival`: the map marker on the pad, or the captured pad unit raised by the
   height of a pad), not at its trigger (`to_pad`, the reverse's `position`): a captured
   pad unit stands at the foot of the pad, and landing on it put the player under the pad.
+  Where the unit stands more than `@marker_gap` sideways from the end's marker, the player
+  lands on the marker, on the second trigger `marker_triggers/0` puts there: landing above
+  Exo-Lab A37's inner unit, 29 m from its marker, put players inside a wall.
 
   A player who arrives inside the trigger of the pad it left by (the pairs end at each
   other's pad) must not be sent back at once: a teleporter fires on entering its sphere

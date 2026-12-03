@@ -3877,12 +3877,18 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   (within 2 units sideways: 10 ends, the Exo-Lab A37 hall, the Elder Vault's three pads, the Arboretum, Sim Core
   N-12 and Grimvault's two contamination rooms), the marker is 3.9 to 4.7
   units above the unit, and landing on the unit put the player under the Elder Vault's pad (test report 45). So a
-  player lands on that marker; at any other captured pad unit (10 ends: the doors of Exo-Lab 78 and 79 and of A37's
-  Information Station, A37's inner pad, the six Malgrave and Ellevar pads) 4.66 units above it, the median height of a marker above its unit (the client drops
-  the player onto what is below); at an end that is a marker, on it. The trigger stays at the unit (the band of 8
-  units holds a player on the pad's top). Retail's arrival spot is unknown. Where: the `to` end's `arrival`,
-  `tools/teleporters/generate.py` (`ON_PAD`, the median), `Teleporters` `location/1`. Status: derived (marker) /
-  designed (the median height).
+  player lands on that marker. Where the unit stands more than 6 units sideways from the end's marker (5 ends: the
+  doors of Exo-Lab 78 and 79, of A37's Information Station and Security Station, and A37's inner pad, 14 to 29 units
+  off), the unit is not under the marker's pad, and the player lands on the marker too: landing above A37's inner
+  unit, 29 units from its marker, put players inside the wall at the end of the hall, and they fell through the
+  world (production reports 347 and 537, "Meet Me Inside"). The marker carries the reverse's second trigger
+  (`Teleporters.marker_triggers/0`, the same 6-unit gap), so the arrival is disarmed there as on any pad. At any
+  other captured pad unit (the six Malgrave and Ellevar pads, which have no marker) the player lands 4.66 units above
+  it, the median height of a marker above its unit (the client drops the player onto what is below); at an end that
+  is a marker, on it. The trigger stays at the unit (the band of 8 units holds a player on the pad's top). Retail's
+  arrival spot is unknown. Where: the `to` end's `arrival`, `tools/teleporters/generate.py` (`ON_PAD`,
+  `MARKER_GAP`, the median), `Teleporters` `location/1`. Status: derived (marker) / designed (the median height, the
+  6-unit gap).
 - **The pad's effects: Spell4 29073 on stepping on, 29569 on landing, the teleport 500 ms after the first.** 29073
   "Exo-Lab - Teleport Out - Fluff Spell" and 29569 "Exo-Lab - Teleport In - Fluff Spell" are the Eldan Teleporter's
   visuals (Spell4Visual groups 4185 and 4358: `Art\FX\Model\Props\Teleporter_Eldan\Teleporter_Eldan_SkinFX_GRN`,
