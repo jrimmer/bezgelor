@@ -561,7 +561,9 @@ defmodule BezgelorWorld.DayOne.Knowledge do
       # (ObjectiveRules.matches?/3).
       type in @kill_group_types ->
         {:kill,
-         Enum.uniq(group_members(data) ++ BezgelorWorld.Quest.Relations.faction_group_creatures(data))}
+         Enum.uniq(
+           group_members(data) ++ BezgelorWorld.Quest.Relations.faction_group_creatures(data)
+         )}
 
       # data can be a deleted or "[TEMPLATE]" creature; the objective's TargetGroup then names the targets (ObjectiveRules)
       type == 15 ->
@@ -585,7 +587,10 @@ defmodule BezgelorWorld.DayOne.Knowledge do
 
       # ActivateEntity without data or group: a map marker ("Investigate ..."); or with a trigger volume
       # for data, placed by its QuestDirection ("Leave the Recombination Chamber", ObjectiveRules.volume_data?/1).
-      type == 5 and tg == 0 and (data == 0 or Map.get(o, :volume_area, false)) ->
+      # ... or whose `data` is a unit the client offers nothing on (ObjectiveRules.marker_step?/1).
+      type == 5 and tg == 0 and
+          (data == 0 or Map.get(o, :volume_area, false) or
+             BezgelorWorld.Quest.ObjectiveRules.marker_step?(o)) ->
         location_plan(o)
 
       # ActivateEntity also counts its TargetGroup (as the client's marker matcher).

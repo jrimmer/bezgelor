@@ -56,11 +56,12 @@ defmodule BezgelorWorld.Zone.PassThrough do
 
   @doc """
   Did the movement from `from` to `to` enter the column of radius `radius` about the spawn
-  point `unit` (`#{@height}` m above and below it)? A step longer than `#{@max_step}` m
+  point `unit` (`height` above and below it, `#{@height}` m by default; an approach unit's is
+  `BezgelorWorld.Quest.ObjectiveRules.approach_height/1`)? A step longer than `#{@max_step}` m
   counts only where it ends.
   """
-  @spec crossed?(tuple(), tuple(), tuple(), float()) :: boolean()
-  def crossed?(from, to, unit, radius) do
+  @spec crossed?(tuple(), tuple(), tuple(), float(), float()) :: boolean()
+  def crossed?(from, to, unit, radius, height \\ @height) do
     from = if distance(from, to) > @max_step, do: to, else: from
     {fx, fy, fz} = from
     {tx, ty, tz} = to
@@ -74,7 +75,7 @@ defmodule BezgelorWorld.Zone.PassThrough do
         # Height along the segment is linear: the span's lowest and highest points.
         y0 = fy + t0 * (ty - fy)
         y1 = fy + t1 * (ty - fy)
-        min(y0, y1) <= uy + @height and max(y0, y1) >= uy - @height
+        min(y0, y1) <= uy + height and max(y0, y1) >= uy - height
     end
   end
 

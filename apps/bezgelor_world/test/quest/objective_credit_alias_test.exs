@@ -12,9 +12,9 @@ defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
       Augmentation Engine Main Control 51747 (spell 1817, "Enabling Power"), tied to the quest
       (`questAnimStateId` 6913, every objective) and offered while objective 1 or 2 is active
       (`prerequisiteIdAnimState` 23786, type 43).
-    * "Vigilance" (6604), 11553: "Break up the fighting", TargetGroup 7574 = Cadet Catian 31007;
-      players turn to Defender Velio 31830, the other brawler (the same Creature2 template, 2.7 m away,
-      and the TalkTo of the step after it). Designed.
+    * "Vigilance" (6604), 11553: "Break up the fighting", TargetGroup 7574 = Cadet Catian 31007, whom
+      a live client can neither use, talk to nor fight: the step is done by coming up to him
+      (`ObjectiveRules.approach_radius/1`, the zone's side in `VigilanceBrawlTest`). Designed.
     * "Out For Lunch" (6887), 12584: "Rescue ... from Webwood Cocoons", ActivateEntity with `data` the
       cocoon 32512, which nothing can use: a kill of it counts.
 
@@ -114,28 +114,38 @@ defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
       assert {o.type, o.data, o.target_group} == {5, 0, 7574}
     end
 
-    test "talking to Defender Velio (31830) breaks up the fight; attacking him does not, and he stays at peace" do
+    # 1.1.1 credited a talk to Defender Velio for the step; a live client never sends one while the step
+    # is active (players' reports on 1.1.1), so only the bots finished it. Velio is the guard who calls
+    # for help, not a brawler: the other brawler is Cadet Eborian 52474.
+    test "Defender Velio (31830) counts only for his own TalkTo, 10515" do
       {o, _} = objective(6604, 11_553)
-      assert matches?(o, :interact, 31_830)
-      assert matches?(o, :activate, 31_830)
+      refute matches?(o, :interact, 31_830)
+      refute matches?(o, :activate, 31_830)
       refute matches?(o, :kill, 31_830)
       refute Faction.kill_target?(31_830)
-      # Cadet Catian still counts as before.
-      assert matches?(o, :interact, 31_007)
-    end
 
-    test "Velio counts for no other objective of the quest but his own TalkTo" do
       {:ok, info} = Info.get(6604)
-
-      counted =
-        for o <- info.objectives, matches?(o, :interact, 31_830), do: o.id
-
-      assert Enum.sort(counted) == [10_515, 11_553]
+      counted = for o <- info.objectives, matches?(o, :interact, 31_830), do: o.id
+      assert counted == [10_515]
     end
 
-    test "talking to Velio completes the step in the quest log, then the next talk asks him" do
+    test "Cadet Catian (31007) is the step's unit, done by coming up to him: the client cannot fight him" do
+      {o, _} = objective(6604, 11_553)
+      assert matches?(o, :activate, 31_007)
+      # Dominion NPC (170) as the Dominion player (166) sees it: Beloved, so no attack is offered.
+      assert Faction.client_disposition(166, 170) == :friendly
+      assert ObjectiveRules.approach_unit?(31_007)
+      assert ObjectiveRules.approach_radius(31_007) == 5.0
+      # Nobody else is reached that way: Velio, Eborian, the quest's other units.
+      for creature_id <- [31_830, 52_474, 30_240, 30_612],
+          do: assert(ObjectiveRules.approach_radius(creature_id) == nil, "#{creature_id}")
+    end
+
+    test "talking to Velio while the brawl goes on does nothing; after it, he answers the question" do
       info = info(6604, [1, 1, 1, 1, 0, 0])
       {info, _out} = PlayerQuests.interacted(info, 31_830)
+      assert [1, 1, 1, 1, 0, 0] = progress(info, 6604)
+      {info, _out} = PlayerQuests.activated(info, 31_007)
       assert [1, 1, 1, 1, 1, 0] = progress(info, 6604)
       {info, _out} = PlayerQuests.interacted(info, 31_830)
       assert [1, 1, 1, 1, 1, 1] = progress(info, 6604)
