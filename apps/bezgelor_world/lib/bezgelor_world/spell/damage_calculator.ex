@@ -173,7 +173,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       :deflect
     else
       # A DistributedDamage row's share for this unit (`opts[:share]`, Spell.Caster).
-      base = round(base_damage(attacker, victim, effect) * Keyword.get(opts, :share, 1.0))
+      base = round(base_with_fallback(attacker, victim, effect) * Keyword.get(opts, :share, 1.0))
       damage = trunc(base * (random.(95, 103) / 100))
       # Strikethrough beyond the victim's deflect pierces armor.
       pierce = min(rating_percent(attacker, @rating_armor_pierce) + max(strikethrough - deflect, 0.0), 1.0)
@@ -676,6 +676,45 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   defp success?(pct, random), do: random.(1, 10_000) <= pct * 10_000
 
   defp next(low, high), do: low + :rand.uniform(high - low) - 1
+
+  # A creature's damage row with nothing to compute from (no parameter at all, so its value is 0
+  # whatever the creature's stats: 12,488 rows of non-player spells; a yeti's skill hit for 0)
+  # hits as hard as the creature's own auto-attack, times 1.5. Designed (2026-12-02): the values
+  # retail's server used for these rows are not in the client.
+  @parameterless_factor 1.5
+
+  defp base_with_fallback(attacker, victim, effect) do
+    case base_damage(attacker, victim, effect) do
+      0 ->
+        if npc?(attacker) and parameters(effect) == [],
+          do: auto_attack_damage(attacker, victim),
+          else: 0
+
+      base ->
+        base
+    end
+  end
+
+  @doc """
+  What a creature's auto-attack would hit `victim` for before variance and mitigation (its first
+  damage row that has parameters), times 1.5: the damage of a creature's parameterless damage
+  row (`calculate/4`). 0 for a unit that isn't a creature or has no such attack.
+  """
+  @spec auto_attack_damage(unit(), unit()) :: non_neg_integer()
+  def auto_attack_damage(attacker, victim) do
+    with id when is_integer(id) <- Map.get(attacker, :creature_id),
+         [spell4_id | _] <-
+           BezgelorWorld.Zone.CreatureCombat.auto_attacks(id, Map.get(attacker, :display_info)),
+         %{} = row <-
+           Enum.find(
+             Store.get_spell4_effects(spell4_id),
+             &(field(&1, :effectType) == @damage and parameters(&1) != [])
+           ) do
+      round(base_damage(attacker, victim, row) * @parameterless_factor)
+    else
+      _ -> 0
+    end
+  end
 
   defp parameters(effect) do
     for i <- 0..3,
