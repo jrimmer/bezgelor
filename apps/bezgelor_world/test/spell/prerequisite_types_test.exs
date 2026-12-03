@@ -712,4 +712,16 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(28, %{class: 1}) == held.(6)
     refute Prerequisite.met?(23, %{class: nil})
   end
+
+
+  # 141: row 8121 (Equal: inside WorldLocation2 17938's radius).
+  test "141: the unit is within a world location's radius" do
+    {:ok, wl} = Store.get_world_location(17_938)
+    inside = {wl.position0, wl.position1, wl.position2}
+    outside = {wl.position0 + wl.radius + 5.0, wl.position1, wl.position2}
+
+    assert Prerequisite.met?(8121, %{world_id: wl.worldId, position: inside})
+    refute Prerequisite.met?(8121, %{world_id: wl.worldId, position: outside})
+    refute Prerequisite.met?(8121, %{world_id: wl.worldId + 1, position: inside})
+  end
 end

@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_in_location 141
   @type_item_proficiency 8
   @type_item_equipped 13
   @type_level_vs_other 131
@@ -332,6 +333,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_in_location,
                    @type_item_proficiency,
                    @type_item_equipped,
                    @type_level_vs_other,
@@ -1258,6 +1260,20 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     # ItemProficiency 1-22 have bitMask 1 << (id - 1); 23 has none, and a value with no mask holds.
     held? = proficiency not in 1..22 or Bitwise.band(mask, Bitwise.bsl(1, proficiency - 1)) != 0
     equal_only(comparison, held?)
+  end
+
+  # 141 ("You are out of bounds"): the unit is within WorldLocation2 `objectId`'s radius (3D, in the
+  # location's world) (Equal) or not (NotEqual); an unknown location, or another world, fails.
+  defp condition_met?({@type_in_location, comparison, location_id, _value}, unit) do
+    with {:ok, wl} <- Store.get_world_location(location_id),
+         world when is_integer(world) <- Map.get(unit, :world_id),
+         true <- Map.get(wl, :worldId) == world,
+         {x, y, z} <- Map.get(unit, :position) do
+      d = :math.sqrt(:math.pow(x - wl.position0, 2) + :math.pow(y - wl.position1, 2) + :math.pow(z - wl.position2, 2))
+      equal_only(comparison, d < (wl.radius || 0.0))
+    else
+      _ -> false
+    end
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
