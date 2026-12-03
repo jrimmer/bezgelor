@@ -3493,6 +3493,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:spec_grant, _, _}), do: true
   defp state_action?({:title_grant, _, _}), do: true
   defp state_action?({:change_phase, _, _, _}), do: true
+  defp state_action?({:change_plane, _, _, _}), do: true
   defp state_action?({:resurrect_request, _, _, _, _}), do: true
   defp state_action?({:appearance_effect, _, _, _}), do: true
   defp state_action?({:heal, _, _}), do: true
@@ -3618,6 +3619,9 @@ defmodule BezgelorWorld.Zone.Instance do
   # TitleGrant: the player's tracker adds the title (and tells the client).
   defp apply_state_action(state, _guid, {:change_phase, target, phases_in, visible}),
     do: set_phases(state, target, phases_in, visible)
+
+  defp apply_state_action(state, _guid, {:change_plane, target, planes_in, visible}),
+    do: set_planes(state, target, planes_in, visible)
 
   defp apply_state_action(state, _guid, {:title_grant, target, title_id}) do
     publish_progress(state, target, {:title_grant, title_id})
@@ -5628,6 +5632,8 @@ defmodule BezgelorWorld.Zone.Instance do
         ability_tiers: ability_tiers(info),
         # The phases the player sees (prerequisite 24).
         phases_visible: elem(Map.get(info, :phases, {1, 1}), 1),
+        # The planes the player sees (prerequisite 232).
+        planes_visible: elem(Map.get(info, :planes, {0, 0}), 1),
         # The world events the player knows running (prerequisite 18).
         world_events: Map.get(info, :world_events, MapSet.new()),
         # The settler projects' states the player knows (prerequisite 148), by infrastructure id.
@@ -5760,6 +5766,19 @@ defmodule BezgelorWorld.Zone.Instance do
     update = if active?, do: &MapSet.put(&1, id), else: &MapSet.delete(&1, id)
     state = update_player_info(state, guid, &Map.update(&1, :world_events, update.(MapSet.new()), update))
     packet = %BezgelorProtocol.Packets.World.ServerWorldEventState{event_id: id, removed: not active?}
+
+    with %{connection: c} <- state.player_info[guid],
+         {:ok, w} <- packet.__struct__.write(packet, BezgelorProtocol.PacketWriter.new()) do
+      Connection.send_packet(c, packet.__struct__.opcode(), BezgelorProtocol.PacketWriter.to_binary(w))
+    end
+
+    state
+  end
+
+  # A player's plane masks (`planes_in`, `planes_visible`, 8 bits each), kept in its info and sent.
+  defp set_planes(state, guid, planes_in, visible) do
+    state = update_player_info(state, guid, &Map.put(&1, :planes, {planes_in, visible}))
+    packet = %BezgelorProtocol.Packets.World.ServerPlaneVisibility{planes_in: planes_in, planes_visible: visible}
 
     with %{connection: c} <- state.player_info[guid],
          {:ok, w} <- packet.__struct__.write(packet, BezgelorProtocol.PacketWriter.new()) do

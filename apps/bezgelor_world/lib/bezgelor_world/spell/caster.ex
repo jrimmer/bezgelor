@@ -58,6 +58,8 @@ defmodule BezgelorWorld.Spell.Caster do
       :unlock_vanity_pet | :summon_vanity_pet`): `BezgelorWorld.Zone.AppearanceHooks`
     * `{:change_phase, player_guid, phases_in, phases_visible}` - a ChangePhase effect (0x22): the
       player's phase masks (ServerPhaseVisibilityWorldLocation)
+    * `{:change_plane, player_guid, planes_in, planes_visible}` - a ChangePlane effect (0x85):
+      the player's plane masks (ServerPlaneVisibility)
     * `{:title_grant, player_guid, title_id}` - a TitleGrant effect (0x42,
       dataBits00 the CharacterTitle): the title joins the player's titles
     * `{:schedule_recharge, delay_ms, spell4_id}` - call `recharge/3` after the delay
@@ -250,6 +252,7 @@ defmodule BezgelorWorld.Spell.Caster do
   @effect_give_schematic 0x26
   @effect_title_grant 0x42
   @effect_change_phase 0x22
+  @effect_change_plane 0x85
   # Limited Action Set progress: UnlockActionBar (dataBits00 the action set; the
   # "Class - Action Set N Unlock" spells), GiveAbilityPointsToPlayer (dataBits00
   # tier points), UnlockInlaidAugment (dataBits00 the AMP), GiveAugmentPowerToPlayer
@@ -363,6 +366,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:despawn_unit, non_neg_integer(), non_neg_integer()}
           | {:title_grant, non_neg_integer(), non_neg_integer()}
           | {:change_phase, non_neg_integer(), non_neg_integer(), non_neg_integer()}
+          | {:change_plane, non_neg_integer(), non_neg_integer(), non_neg_integer()}
           | {:appearance_effect, non_neg_integer(), atom(), non_neg_integer()}
           | {:schedule_recharge, non_neg_integer(), non_neg_integer()}
           | {:heal, non_neg_integer(), non_neg_integer()}
@@ -3222,6 +3226,20 @@ defmodule BezgelorWorld.Spell.Caster do
           for t <- targets,
               Bitwise.band(t.flags, flags) != 0 and Map.get(t.unit, :type) == :player,
               do: {:change_phase, t.unit.guid, phases_in, visible}
+
+        {targets, actions ++ changes, proxies}
+
+      # ChangePlane (133): each player hit moves to the planes dataBits00 (in) and sees
+      # dataBits01, two 8-bit masks.
+      type == @effect_change_plane and
+          Prerequisite.met?(Map.get(effect, :prerequisiteIdCasterApply, 0), caster_unit) ->
+        planes_in = Bitwise.band(Map.get(effect, :dataBits00, 0), 0xFF)
+        visible = Bitwise.band(Map.get(effect, :dataBits01, 0), 0xFF)
+
+        changes =
+          for t <- targets,
+              Bitwise.band(t.flags, flags) != 0 and Map.get(t.unit, :type) == :player,
+              do: {:change_plane, t.unit.guid, planes_in, visible}
 
         {targets, actions ++ changes, proxies}
 
