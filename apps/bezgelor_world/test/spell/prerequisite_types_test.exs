@@ -782,4 +782,11 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(16354, player, %{guid: 9, type: :creature, checklist_index: 1})
     refute Prerequisite.met?(16351, player)
   end
+
+
+  # 240: row 30463 (NotEqual: world type 3); Skullcano (world 1263) is type 11.
+  test "240: the type of the unit's world" do
+    {:ok, skullcano} = Store.get_world(1263)
+    assert Prerequisite.met?(30463, %{world_id: 1263}) == (skullcano.type != 3)
+  end
 end

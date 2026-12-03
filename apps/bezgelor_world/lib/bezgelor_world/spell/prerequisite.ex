@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_world_type 240
   @type_challenge_checklist 176
   @type_challenge_tier 70
   @type_mounted 84
@@ -339,6 +340,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_world_type,
                    @type_challenge_checklist,
                    @type_challenge_tier,
                    @type_mounted,
@@ -1363,6 +1365,20 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       end
 
     equal_only(comparison, checked?)
+  end
+
+  # 240: the type of the world the unit is in (World.type) is `objectId` (Equal) or not (NotEqual); a
+  # unit with no known world reads type 0.
+  defp condition_met?({@type_world_type, comparison, world_type, _value}, unit) do
+    type =
+      with id when is_integer(id) <- Map.get(unit, :world_id),
+           {:ok, world} <- Store.get_world(id) do
+        Map.get(world, :type) || 0
+      else
+        _ -> 0
+      end
+
+    equal_only(comparison, type == world_type)
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
