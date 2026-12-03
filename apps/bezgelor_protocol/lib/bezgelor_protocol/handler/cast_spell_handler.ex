@@ -91,8 +91,11 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
       {:ok, %{button_pressed: false} = cast} ->
         release(cast, state)
 
+      # ClientCastSpellContinuous is the client's "hold to continue casting": a press as the
+      # key goes down, the release as it comes up, nothing in between. The zone casts the
+      # ability again while the key is held (`held`, BezgelorWorld.Spell.Caster.hold_key/3).
       {:ok, cast} ->
-        dispatch(cast, state)
+        dispatch(Map.put(cast, :held, opcode == :client_cast_spell_continuous), state)
 
       {:error, reason} ->
         Logger.warning("[Cast] Failed to parse #{Opcode.name(opcode)}: #{inspect(reason)}")
@@ -103,7 +106,9 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
   defp release(cast, state) do
     session = state.session_data
 
-    with base when is_integer(base) <- Enum.at(session[:abilities] || [], cast.bag_index),
+    # Every slot the press could have come from (ability_at/2), so the key's release always
+    # reaches the spell its press named.
+    with base when is_integer(base) <- ability_at(session, cast.bag_index),
          world_id when not is_nil(world_id) <- session[:world_id],
          guid when not is_nil(guid) <- session[:entity_guid] do
       ZoneInstance.release_spell({world_id, session[:instance_id] || 1}, guid, base)
@@ -143,6 +148,12 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
           %{ground_position: position} -> Map.put(request, :ground_position, position)
           _ -> request
         end
+
+      # A held key repeats a class ability only: a held mount or recall key casts once.
+      request =
+        if Map.get(cast, :held, false) and cast.bag_index < AbilityPackets.mount_slot_base(),
+          do: Map.put(request, :held, true),
+          else: request
 
       ZoneInstance.cast_spell({world_id, session[:instance_id] || 1}, guid, request)
     else

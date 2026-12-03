@@ -358,6 +358,112 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert c.thresholds == %{}
     end
 
+    # Quick Draw (Spellslinger, level 1): Spell4Base 27638, its Pistol Shots 43498 and 43499.
+    @quick_draw 27638
+
+    test "another ability can't be cast while it charges; once released it can" do
+      unit = player(7, %{})
+      {c, _} = Caster.cast(Caster.new(), %{spell4_base_id: @charged_shot}, unit, 0)
+
+      # Quick Draw pressed while Charged Shot charges (player report, 2026-12-01): refused,
+      # for the client's object of the press, and the charge goes on.
+      press = %{spell4_base_id: @quick_draw, client_cast_id: 5, confirm_cast: true}
+      {c, actions} = Caster.cast(c, press, unit, 1_500)
+      assert [{:to_caster, :server_spell_cast_result, _}] = actions
+      refute Enum.any?(Map.values(c.pending), &(&1.spell4.base_spell_id == @quick_draw))
+      assert %{kind: :charge} = c.thresholds[34718]
+
+      # A held key's resend of it (continuous casting, no client object): nothing.
+      assert {^c, []} = Caster.cast(c, %{spell4_base_id: @quick_draw}, unit, 1_600)
+
+      # Let go: the charge fires, and Quick Draw casts again.
+      {c, _} = Caster.release(c, @charged_shot, unit, 2_000)
+      {c, _} = Caster.threshold_expired(c, 34718, unit, 2_200)
+      assert c.thresholds == %{}
+      {_c, actions} = Caster.cast(c, press, unit, 2_300)
+      assert {:to_caster, :server_spell_confirm_cast, _} = List.keyfind(actions, :to_caster, 0)
+    end
+  end
+
+  describe "a held key (continuous casting)" do
+    # Quick Draw (Spellslinger, level 1): Spell4Base 27638, its Pistol Shots 43498 and 43499.
+    @held_quick_draw 27638
+
+    test "a resend near the end of the cast is queued to go off when it can; an earlier one is ignored" do
+      unit = player(7, %{})
+      held = %{spell4_base_id: @held_quick_draw}
+
+      {c, actions} = Caster.cast(Caster.new(), held, unit, 0)
+      [first] = for {:schedule, _, id} <- actions, do: id
+      until = BezgelorWorld.Spell.CastMethod.duration(c.pending[first].spell4)
+      assert until > 500
+
+      # Early in the cast (more than the client's 500 ms queue window left): ignored.
+      assert {^c, []} = Caster.cast(c, held, unit, until - 600)
+
+      # In the last 500 ms: queued, to go off when the cast's window ends (or its global
+      # cooldown, if that ends later), so a held key repeats the ability without a gap.
+      now = until - 200
+      {c, actions} = Caster.cast(c, held, unit, now)
+      assert [{:schedule_queued, delay, channel}] = actions
+      gcd_end = Caster.global_cooldown_until(c, channel) || until
+      assert delay == max(until, gcd_end) - now
+      assert c.queued[channel] == held
+
+      # Another resend before it goes off keeps the one queued press, with no second timer.
+      assert {c, []} = Caster.cast(c, held, unit, now + 100)
+      assert map_size(c.queued) == 1
+    end
+
+    # The client sends a held key's press and its release and nothing in between (dev log,
+    # 2026-12-01): the server presses it again while it is held.
+    test "a held key is pressed again while held, until its release" do
+      unit = player(7, %{})
+      held = %{spell4_base_id: @held_quick_draw}
+
+      # The press holds the key (its own cast is the caller's); a resent press keeps one timer.
+      {c, [{:schedule_held, 200, @held_quick_draw}]} = Caster.hold_key(Caster.new(), held, 0)
+      {c, []} = Caster.hold_key(c, held, 50)
+
+      # The timer presses it again (here a cast starts) and runs on.
+      {c, actions} = Caster.held_tick(c, @held_quick_draw, unit, 200)
+      assert [_] = for({:schedule, _, id} <- actions, do: id)
+      assert List.last(actions) == {:schedule_held, 200, @held_quick_draw}
+
+      # Mid-cast the press is held back without a word, and the timer runs on.
+      {c, actions} = Caster.held_tick(c, @held_quick_draw, unit, 300)
+      refute Enum.any?(actions, &match?({_, :server_spell_cast_result, _}, &1))
+      assert List.last(actions) == {:schedule_held, 200, @held_quick_draw}
+
+      # The release: the next timer presses nothing and stops.
+      {c, _} = Caster.release(c, @held_quick_draw, unit, 400)
+      assert c.held == %{}
+      assert {_, []} = Caster.held_tick(c, @held_quick_draw, unit, 500)
+    end
+
+    test "a held key's refused press says nothing (Charged Shot on its cooldown)" do
+      unit = player(7, %{})
+      {c, _} = Caster.cast(Caster.new(), %{spell4_base_id: @charged_shot}, unit, 0)
+      {c, _} = Caster.release(c, @charged_shot, unit, 1_500)
+      {c, _} = Caster.threshold_expired(c, 34718, unit, 1_700)
+      assert c.cooldowns[34718] > 2_000
+
+      # A press of it is refused with its CastResult; the held key's press says nothing.
+      {_c, actions} = Caster.cast(c, %{spell4_base_id: @charged_shot}, unit, 2_000)
+      assert Enum.any?(actions, &match?({_, :server_spell_cast_result, _}, &1))
+
+      {c, _} = Caster.hold_key(c, %{spell4_base_id: @charged_shot}, 2_000)
+      assert {_c, [{:schedule_held, 200, @charged_shot}]} =
+               Caster.held_tick(c, @charged_shot, unit, 2_200)
+    end
+
+    test "a key held two minutes without its release is let go" do
+      unit = player(7, %{})
+      {c, _} = Caster.hold_key(Caster.new(), %{spell4_base_id: @held_quick_draw}, 0)
+      {c, []} = Caster.held_tick(c, @held_quick_draw, unit, 120_001)
+      assert c.held == %{}
+    end
+
     test "a surged press spends its first stage's Spell Power and releases its stage" do
       # Spell Surge's buff (47439) and 100 Spell Power (vital 19, Resource4).
       unit = player(7, %{9 => 100.0}) |> Map.put(:auras, [47439])

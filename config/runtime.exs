@@ -85,6 +85,23 @@ case String.trim(System.get_env("CHAT_LOG_RETENTION_DAYS", "")) do
     end
 end
 
+# CREATURE_DAMAGE_MULTIPLIER: how much harder creatures hit players (1.0 = unchanged, 2 = double;
+# BezgelorWorld.Spell.DamageCalculator.creature_scaled/3). Unset keeps config/config.exs's value.
+# Tests always use the data's own damage (config/test.exs), whatever the shell has set.
+case config_env() != :test && String.trim(System.get_env("CREATURE_DAMAGE_MULTIPLIER", "")) do
+  value when value in [false, ""] ->
+    :ok
+
+  value ->
+    case Float.parse(value) do
+      {x, ""} when x >= 0 ->
+        config :bezgelor_world, creature_damage_multiplier: x
+
+      _ ->
+        raise "CREATURE_DAMAGE_MULTIPLIER is not a number: #{inspect(value)}"
+    end
+end
+
 # The joke "Play to Win" store section for the testing server: STOREFRONT_JOKES=1 shows it. It
 # never shows on production (INSTANCE_NAME=production, or a release without one), whatever this
 # says (BezgelorWorld.Storefront.Jokes).
