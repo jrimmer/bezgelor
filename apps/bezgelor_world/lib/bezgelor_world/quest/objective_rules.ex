@@ -1286,6 +1286,32 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   def follow_up_stand_in?(_objective), do: false
 
   @doc """
+  A hidden, required, sequential ActivateEntity step with `data` and no TargetGroup: the second step of
+  Capture the Mercenary (5607, objective 8295, `data` 30705), after the fight with the mercenary (8294,
+  TargetGroup 3254 = creature 9794). It completes together with the step before it
+  (`BezgelorWorld.Quest.QuestLog`), as a `follow_up` stand-in does (`follow_up_stand_in?/1`).
+
+  Why: 30705 is the Spell4 the mercenary's activation prompt names (its description carries the quest's
+  own tag; its one effect, type 81, is read as a signal to the server's script, RavelSignal, a hypothesis
+  in docs/community/semantic-registry.md), so retail's script completed the step when the mercenary was
+  taken. No player holds or casts that spell. The rules here
+  read the number as a Creature2 too (an unrelated effect unit of the same id), which the designed spawns
+  placed at the step's marker: the client shows it as a creature to fight, and a kill of the unit an
+  ActivateEntity names does not count (`matches?/3`). Production, build 1.1.1: 13 characters held the
+  quest with 8294 done and 8295 not, none ever finished it (report 778). The shape is the rule, not a list:
+  of every quest's objectives, only 8295 has it (a test checks). Our design, not retail evidence
+  (docs/design/designed-values.md, Quests).
+  """
+  @spec hidden_follow_up?(map()) :: boolean()
+  def hidden_follow_up?(%{type: @activate_entity, data: data} = objective)
+      when is_integer(data) and data > 0 do
+    flag?(objective, 0x02) and flag?(objective, 0x08) and not flag?(objective, 0x20) and
+      Map.get(objective, :target_group, 0) in [0, nil]
+  end
+
+  def hidden_follow_up?(_objective), do: false
+
+  @doc """
   A designed stand-in of class `store`: an objective with nothing to use whose text sends the player to the
   In-Game Store for an item it names in quotes (`Purchase "Title: Smart Shopper" ... from the Beginner
   Basics section of the In-Game Store and redeem it to your character inventory`, Learning to Shop 10510,

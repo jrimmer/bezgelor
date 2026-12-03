@@ -877,7 +877,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
   # `BezgelorWorld.Quest.ObjectiveRules.paired_event?/1`). So does the designed
   # stand-in of audit class `follow_up` ("The cure worked!" after "Use I.V. units
   # to cure prisoners", The New Plague 5618; `ObjectiveRules.follow_up_stand_in?/1`,
-  # our design, not retail evidence; bez-83i0), once its sequential wait is over.
+  # our design, not retail evidence; bez-83i0), once its sequential wait is over,
+  # and the hidden step of Capture the Mercenary 5607 after the fight
+  # (`ObjectiveRules.hidden_follow_up?/1`, also our design).
   defp complete_paired_events(quest, info, events) do
     info.objectives
     |> Enum.with_index()
@@ -887,7 +889,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
       follows? =
         ObjectiveRules.paired_event?(o) or
-          (ObjectiveRules.follow_up_stand_in?(o) and can_update?(quest, info, o, i))
+          ((ObjectiveRules.follow_up_stand_in?(o) or ObjectiveRules.hidden_follow_up?(o)) and
+             can_update?(quest, info, o, i))
 
       if previous_done? and follows? and not complete?(o, Enum.at(quest.objectives, i)) do
         max = Info.max_progress(o)

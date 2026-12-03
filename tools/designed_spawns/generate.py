@@ -317,6 +317,12 @@ def main():
             return 'activate', linked_vehicles(o) or tour_groups()[tg]
         if t == 5 and tg != 0:
             return 'activate', list(dict.fromkeys(named(data, tg) + members(tg)))
+        if t == 5 and (o.get('flags', 0) & 0x2A) == 0x0A:
+            # A hidden, required, sequential step completes with the step before it
+            # (Quest.ObjectiveRules.hidden_follow_up?/1): nothing is used for it. Its `data` is the
+            # Spell4 of the scripted event (8295 of Capture the Mercenary 5607: Spell4 30705); a
+            # Creature2 of the same number is an unrelated effect unit, not a target.
+            return None, []
         if t in ACTIVATE and named(data, tg):
             return 'activate', named(data, tg)
         if t in ACTIVATE_GROUP:

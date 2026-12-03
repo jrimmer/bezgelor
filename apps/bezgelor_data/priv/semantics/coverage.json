@@ -6208,8 +6208,8 @@
       "routes": {
         "equip": 12,
         "escort": 9,
-        "event": 548,
-        "follows_previous": 1,
+        "event": 547,
+        "follows_previous": 2,
         "location": 323,
         "redeem": 1,
         "reputation": 3,

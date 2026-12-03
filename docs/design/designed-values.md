@@ -1959,6 +1959,18 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `undriven?/1`; `quest/quest_log.ex` `complete_paired_events/3`; `account/items.ex` `take/2`, `zone/player_quests.ex`
   `redeemed/2`. Audit: docs/design/quest-objective-coverage.md. Status: designed stand-in; client check: each quest
   completes in game and the next one is offered.
+- **A hidden, required, sequential ActivateEntity objective with `data` and no TargetGroup completes with the step
+  before it** (2026-12-03). One row of the whole table has this shape: the second step of Capture the Mercenary
+  (5607, objective 8295, `data` 30705), after the fight with the mercenary (8294, TargetGroup 3254 = creature 9794).
+  30705 is the Spell4 the mercenary's activation prompt names, tagged with the quest's id, whose one effect (type
+  81, RavelSignal, a hypothesis) signals the server's script: retail's script completed the step, and no player
+  holds or casts that spell. A Creature2 30705 exists too, an unrelated effect unit, which the designed spawns
+  placed at the step's marker; players fought it, and a kill of the unit an ActivateEntity names does not count.
+  The generator now places nothing for such a step (`tools/designed_spawns/generate.py` `targets`). On build
+  1.1.1, 13 characters held the quest with the fight done and none ever finished it. Basis: the spell and the
+  prompt; the script itself is not in the client data. Where: `quest/objective_rules.ex` `hidden_follow_up?/1`;
+  `quest/quest_log.ex` `complete_paired_events/3`. Status: designed stand-in; client check: the quest completes
+  when the mercenary is defeated, and quest 3163 is offered.
 - **An ActivateEntity objective whose text says "Equip the $(item=N)" is done when Item2 N is equipped** (bez-33ji,
   2026-10-24). The test (`ObjectiveRules.equip_item/1`): type 5, `data` 0, no TargetGroup, full or short text
   starting `Equip the $(item=N)`. 14 rows of the table: the second step of the twelve Tradeskill Hub missions

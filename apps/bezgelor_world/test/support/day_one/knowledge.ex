@@ -585,6 +585,11 @@ defmodule BezgelorWorld.DayOne.Knowledge do
       BezgelorWorld.Quest.ObjectiveRules.follow_up_stand_in?(o) ->
         {:follows_previous, 0}
 
+      # So does the hidden step after the fight of Capture the Mercenary (5607, objective 8295): its `data` is the
+      # Spell4 of retail's script, nothing a player uses (ObjectiveRules.hidden_follow_up?/1).
+      BezgelorWorld.Quest.ObjectiveRules.hidden_follow_up?(o) ->
+        {:follows_previous, 0}
+
       # ActivateEntity without data or group: a map marker ("Investigate ..."); or with a trigger volume
       # for data, placed by its QuestDirection ("Leave the Recombination Chamber", ObjectiveRules.volume_data?/1).
       # ... or whose `data` is a unit the client offers nothing on (ObjectiveRules.marker_step?/1).
