@@ -255,6 +255,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_challenge_cooldown 125
   @type_path_level 91
   @type_item_count 51
+  @type_path_checklist 107
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -328,6 +329,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_challenge_cooldown,
                    @type_path_level,
                    @type_item_count,
+                   @type_path_checklist,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -982,6 +984,27 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       nil -> :unhandled
       n -> compare_value(comparison, n, value)
     end
+  end
+
+  # 107 ("Quest object requirement not met"): the checklist bit of a non-player unit in PathMission
+  # `objectId`'s objective flags (the player's mission). The unit checked is the unit, or, when it
+  # is a player, the other unit of the check; with no non-player unit Equal fails and NotEqual holds.
+  defp condition_met?({@type_path_checklist, comparison, mission_id, _value}, %{path_missions: missions} = unit) do
+    subject =
+      if Map.get(unit, :type) == :player,
+        do: Map.get(unit, :prerequisite_other_unit),
+        else: unit
+
+    checked? =
+      case {subject, Map.get(missions, mission_id)} do
+        {%{type: type, checklist_index: bit}, %{} = progress} when type != :player and is_integer(bit) ->
+          BezgelorWorld.Path.Missions.bit?(progress, bit)
+
+        _ ->
+          false
+      end
+
+    equal_only(comparison, checked?)
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`

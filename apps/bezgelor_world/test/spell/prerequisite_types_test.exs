@@ -522,4 +522,16 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(3055, %{item_counts: %{6767 => 5}})
     refute Prerequisite.met?(3055, %{item_counts: %{}})
   end
+
+
+  # 107: row 5785 (Equal: PathMission 654, the creature's bit in its objective flags).
+  test "107: the creature's checklist bit in the player's path mission" do
+    mission = %{mission_id: 654, completed: false, objective_flags: 0b100, state_flags: 1}
+    player = %{type: :player, path_missions: %{654 => mission}}
+
+    assert Prerequisite.met?(5785, player, %{guid: 9, type: :creature, checklist_index: 2})
+    refute Prerequisite.met?(5785, player, %{guid: 9, type: :creature, checklist_index: 1})
+    refute Prerequisite.met?(5785, player)
+    assert Prerequisite.met?(5759, player)
+  end
 end
