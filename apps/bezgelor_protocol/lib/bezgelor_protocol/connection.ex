@@ -334,22 +334,28 @@ defmodule BezgelorProtocol.Connection do
 
   # Teleport requested by the player's zone instance (a spell's Teleport or
   # RapidTransport effect): NexusForever Player.TeleportTo, see BezgelorProtocol.Teleport.
-  def handle_info({:teleport_to, location}, state) do
-    {_result, packets, state} =
-      case BezgelorProtocol.Teleport.teleport_to(state, location) do
-        {:ok, packets, state} -> {:ok, packets, state}
-        {:error, reason, packets, state} ->
-          Logger.info("Teleport refused: #{inspect(reason)}")
-          {:error, packets, state}
-      end
+  #
+  # A quest step's move waits until the client is in after the teleport before it
+  # (BezgelorProtocol.Teleport.wait_ms/1): it comes back here as the same message. One that
+  # waited for a character the connection no longer plays is dropped.
+  def handle_info({:teleport_to, %{source: :objective} = location}, state) do
+    character_id = state.session_data[:character_id]
+    wait = BezgelorProtocol.Teleport.wait_ms(state.session_data)
 
-    state =
-      Enum.reduce(packets, state, fn {opcode, payload}, acc ->
-        do_send_encrypted_world_packet(acc, opcode, payload)
-      end)
+    cond do
+      Map.get(location, :for_character, character_id) != character_id ->
+        {:noreply, state}
 
-    {:noreply, state}
+      wait > 0 ->
+        Process.send_after(self(), {:teleport_to, Map.put(location, :for_character, character_id)}, wait)
+        {:noreply, state}
+
+      true ->
+        teleport(location, state)
+    end
   end
+
+  def handle_info({:teleport_to, location}, state), do: teleport(location, state)
 
   # The player stepped into an instance portal the client offers no click for
   # (BezgelorWorld.Zone.PortalPads): used as a ClientEntityInteract on it would be.
@@ -564,6 +570,24 @@ defmodule BezgelorProtocol.Connection do
         Logger.warning("[#{server_name(conn_type)}] Failed to send packet: #{inspect(reason)}")
         state
     end
+  end
+
+  # A teleport the zone asked for: Teleport.teleport_to/2 and its packets.
+  defp teleport(location, state) do
+    {_result, packets, state} =
+      case BezgelorProtocol.Teleport.teleport_to(state, location) do
+        {:ok, packets, state} -> {:ok, packets, state}
+        {:error, reason, packets, state} ->
+          Logger.info("Teleport refused: #{inspect(reason)}")
+          {:error, packets, state}
+      end
+
+    state =
+      Enum.reduce(packets, state, fn {opcode, payload}, acc ->
+        do_send_encrypted_world_packet(acc, opcode, payload)
+      end)
+
+    {:noreply, state}
   end
 
   # Send an encrypted packet wrapped in ServerRealmEncrypted (world server).

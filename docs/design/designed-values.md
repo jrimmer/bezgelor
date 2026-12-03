@@ -3817,6 +3817,14 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   `apps/bezgelor_data/priv/data/objective_teleports.json`, `BezgelorWorld.ObjectiveTeleports`,
   `Zone.Instance` (`objective_teleports/4`, `exit_unit_activated/3`); logs `[Teleport]`. Status: derived
   (destinations from client data), designed (that these steps move the player, and when).
+- **Objective teleports: the move waits for the client** (2026-12-03, retest r11 F9 and the test server's log): a
+  teleport that lands inside a walk-in step's area completes the step on arrival; the step's move followed 30 ms
+  later, while the client was still behind the first teleport's loading screen, and its position came back from the
+  first arrival. A quest step's move now waits until 2000 ms after an in-world teleport and until the client has
+  acknowledged the control given back (at most the 5000 ms hold), and while a world change is loading. 2000 ms is
+  designed: the client's ServerLoadingScreen handler (0x14043e580) appears to start a 1000 ms task (not confirmed),
+  and no client message says the in-world loading screen is gone. Where: `BezgelorProtocol.Teleport.wait_ms/1`,
+  `relocate_settle_ms/0` (`config :bezgelor_world, :relocate_settle_ms`). Status: designed, not yet seen in a client.
 - **Objective teleports: the whirlwind of Secrets of the Falkrin (5515)** (2026-11-30, production report 199): "Use the
   whirlwind to get to Mother Falkrin's nest" (8197) is credited at the tower marker (the whirlwind unit 25652 stands
   there and has no activate spell), and carries the player to the next step's marker, the nest (WorldLocation2
