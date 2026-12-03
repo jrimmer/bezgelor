@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_public_event_objective_percent 162
   @type_other_in_group 106
   @type_public_event_running 199
   @type_pvp_flagged 217
@@ -350,6 +351,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_public_event_objective_percent,
                    @type_other_in_group,
                    @type_public_event_running,
                    @type_pvp_flagged,
@@ -583,6 +585,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :public_event_objective_percents,
         :pvp_flags,
         :planes_visible,
         :hazards,
@@ -1476,6 +1479,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       end
 
     equal_only(comparison, member?)
+  end
+
+  # 162 public event objective percent: how far objective `objectId` of an active event the unit
+  # is in has gone (count over required, 0-100) compared with `value`; an objective the unit
+  # doesn't know reads 0.
+  defp condition_met?({@type_public_event_objective_percent, comparison, objective_id, value}, unit) do
+    percent = Map.get(Map.get(unit, :public_event_objective_percents) || %{}, objective_id, 0.0)
+    compare_value(comparison, percent, value)
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`

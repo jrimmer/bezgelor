@@ -880,4 +880,14 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(5648, %{character_id: 1})
     refute Prerequisite.met?(5648, %{character_id: 1}, %{character_id: 2})
   end
+
+
+
+  # 162: row 19215 (GreaterOrEqual: objective 1644 at 30 %, OR not in event 398).
+  test "162: a public event objective's percent" do
+    in_event = MapSet.new([398])
+    assert Prerequisite.met?(19215, %{public_events: in_event, public_event_objective_percents: %{1644 => 30.0}})
+    refute Prerequisite.met?(19215, %{public_events: in_event, public_event_objective_percents: %{1644 => 29.9}})
+    refute Prerequisite.met?(19215, %{public_events: in_event})
+  end
 end
