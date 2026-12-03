@@ -163,6 +163,8 @@ defmodule BezgelorWorld.Storefront.Catalog do
   still a category the client knows, which is what the groups' `categories` need.
   """
   @spec wire_parent_id(map()) :: non_neg_integer()
+  # A retail category carries the parent retail sent (its top level under 26, Featured too).
+  def wire_parent_id(%{wire_parent_id: parent}), do: parent
   def wire_parent_id(%{id: @featured_category}), do: 0
   def wire_parent_id(%{parent_id: 0}), do: root_category_id()
   def wire_parent_id(%{parent_id: parent}), do: parent
@@ -218,9 +220,133 @@ defmodule BezgelorWorld.Storefront.Catalog do
 
   # -- building ------------------------------------------------------------------------
 
+  @retail_file "store_catalog.json"
+
   @doc false
+  # The retail catalog (`priv/data/store_catalog.json`), unless `config :bezgelor_world,
+  # :storefront_catalog, :designed` asks for the designed one (or the file is missing).
   @spec build() :: t()
   def build do
+    with :retail <- Application.get_env(:bezgelor_world, :storefront_catalog, :retail),
+         %{"groups" => [_ | _]} = data <- retail_data() do
+      build_retail(data)
+    else
+      _ -> build_designed()
+    end
+  end
+
+  defp retail_data do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @retail_file)
+
+    with {:ok, body} <- File.read(path),
+         {:ok, data} <- Jason.decode(body),
+         do: data,
+         else: (_ -> nil)
+  end
+
+  @doc """
+  The catalog as retail sold it at the end: its categories (ids, parents, order, visibility), and
+  one offer per retail offer with its group (`:group`: id, name, description, flags, preview, the
+  categories it is listed in with its position) and its prices by currency (`:prices`, after any
+  discount; `:discounts`, the retail discount of each). `premium_price` and `alternative_price`
+  are the Protobucks and Omnibit prices (nil when it is not sold in that currency).
+  """
+  @spec build_retail(map()) :: t()
+  def build_retail(%{"categories" => categories, "groups" => groups}) do
+    categories =
+      for c <- categories do
+        %{
+          id: c["id"],
+          parent_id: c["parent"],
+          wire_parent_id: c["parent"],
+          name: c["name"],
+          description: c["description"] || "",
+          index: c["index"],
+          visible: c["visible"] != false
+        }
+      end
+
+    offers =
+      for g <- groups, o <- g["offers"], into: %{} do
+        group = %{
+          id: g["id"],
+          name: g["name"],
+          description: g["description"] || "",
+          display_flags: g["display_flags"] || 0,
+          display_info_id: g["display_info"] || 0,
+          categories: for([id, index] <- g["categories"], do: {id, index})
+        }
+
+        prices = Map.new(o["prices"], &{&1["currency"], &1["price"]})
+        items = for [account_item, amount] <- o["items"], do: %{account_item_id: account_item, amount: amount}
+        first = List.first(items) || %{account_item_id: 0}
+
+        offer = %{
+          id: o["id"],
+          account_item_id: first.account_item_id,
+          name: o["name"],
+          description: o["description"] || "",
+          variant_description: if(length(g["offers"]) > 1, do: o["description"] || "", else: ""),
+          kind: retail_kind(items),
+          category_id: group.categories |> List.first({0, 0}) |> elem(0),
+          quality: nil,
+          premium_price: price_or_nil(prices, @protobucks),
+          alternative_price: price_or_nil(prices, @omnibit_currency),
+          list_premium_price: o["list_premium"],
+          prices: prices,
+          discounts:
+            for(p <- o["prices"], (p["discount_type"] || 0) != 0, into: %{}, do: {p["currency"], {p["discount_type"], p["discount"]}}),
+          display_info_id: group.display_info_id,
+          display_flags: o["display_flags"] || 0,
+          items: items,
+          group: group
+        }
+
+        {offer.id, offer}
+      end
+
+    by_category =
+      offers
+      |> Map.values()
+      |> Enum.flat_map(fn o -> for {cat, index} <- o.group.categories, do: {cat, {index, o.id}} end)
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+      |> Map.new(fn {cat, list} -> {cat, list |> Enum.sort() |> Enum.map(&elem(&1, 1)) |> Enum.uniq()} end)
+
+    %{categories: categories, offers: offers, by_category: by_category}
+  end
+
+  @protobucks 11
+  @omnibit_currency 6
+
+  defp price_or_nil(prices, currency) do
+    case Map.get(prices, currency) do
+      price when is_number(price) and price >= 0 -> round(price)
+      _ -> nil
+    end
+  end
+
+  # What an offer sells, for the rules that ask (gifts: an entitlement or currency is not giftable).
+  defp retail_kind([%{account_item_id: id}]) do
+    case Store.get(:account_items, id) do
+      {:ok, %{entitlementId: e}} when e not in [0, nil] -> :entitlement
+      {:ok, %{accountCurrencyEnum: c}} when c not in [0, nil] -> :currency
+      {:ok, %{item2Id: item_id}} when item_id not in [0, nil] -> item_kind(item_id)
+      _ -> :misc
+    end
+  end
+
+  defp retail_kind(_items), do: :bundle
+
+  defp item_kind(item_id) do
+    case Store.get(:items, item_id) do
+      {:ok, item} -> @type_kinds |> Map.get(item.type_id, {:misc, 70}) |> elem(0)
+      _ -> :misc
+    end
+  end
+
+  @doc false
+  @spec build_designed() :: t()
+  def build_designed do
     reward_only = reward_only()
     display = display_infos()
 

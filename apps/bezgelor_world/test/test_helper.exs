@@ -16,6 +16,9 @@ Application.put_env(:bezgelor_world, :path_store, BezgelorWorld.Path.MemoryStore
 Application.put_env(:bezgelor_world, :duel_store, BezgelorWorld.Duel.MemoryStore)
 Application.put_env(:bezgelor_world, :progress_store, BezgelorWorld.Progress.MemoryStore)
 Application.put_env(:bezgelor_world, :ability_store, :memory)
+# The store's tests are written against the designed catalog (fixed ids, prices and kinds);
+# the retail catalog has its own test (storefront/retail_catalog_test.exs).
+Application.put_env(:bezgelor_world, :storefront_catalog, :designed)
 
 # The combat soak test (50 players, 500 creatures for minutes) runs on demand:
 # `mix test test/combat/soak_test.exs --include soak` (SOAK_SECONDS sets its length).
