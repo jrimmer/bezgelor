@@ -80,7 +80,7 @@ defmodule BezgelorWorld.Scripts.LandingSiteDropPods do
     do: for(n <- BezgelorData.Store.get_spline_nodes(id), do: {n.position0 / 1, n.position1 / 1, n.position2 / 1})
 
   @impl true
-  def on_load(_ctx), do: {[{:timer, :cycle, 1}, {:timer, :sweep, @sweep_ms}], %{}}
+  def on_load(_ctx), do: {[{:timer, :cycle, 2_000}, {:timer, :sweep, @sweep_ms}], %{}}
 
   @impl true
   # ponytail: a 2 s poll; a hook on area-loaded spawns would remove them as they come.
