@@ -1305,12 +1305,6 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   end
 
   @doc """
-  A creature's `{faction1, faction2}`: the spawn's factions, else the entity's,
-  else 219 (neutral). The client uses Faction1, falling back to Faction2 when
-  Faction1 doesn't resolve.
-  """
-  @spec creature_factions(map()) :: {non_neg_integer(), non_neg_integer()}
-  @doc """
   A spell the unit carries as it appears (SpellInitData), cast by the unit on itself: `cast_id`
   (also its effects' unique id), the Spell4 and its lasting effects (`effect_ids`). Written as
   retail writes a Speed Boost critter's aura: caster and target the unit, not user initiated, one
@@ -1372,6 +1366,12 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     writer |> PacketWriter.write_bits(0, 8) |> PacketWriter.write_bits(0, 8)
   end
 
+  @doc """
+  A creature's `{faction1, faction2}`: the spawn's factions, else the entity's,
+  else 219 (neutral). The client uses Faction1, falling back to Faction2 when
+  Faction1 doesn't resolve.
+  """
+  @spec creature_factions(map()) :: {non_neg_integer(), non_neg_integer()}
   def creature_factions(%{entity: entity} = creature_state) do
     spawn_def = Map.get(creature_state, :spawn_def) || %{}
 
