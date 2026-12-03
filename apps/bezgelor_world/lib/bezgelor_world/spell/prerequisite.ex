@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_mounted 84
   @type_party_size 20
   @type_shield_percent 215
   @type_path_episode 53
@@ -336,6 +337,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_mounted,
                    @type_party_size,
                    @type_shield_percent,
                    @type_path_episode,
@@ -555,6 +557,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :mount,
         :party_size,
         :equipped_items,
         :moving?,
@@ -1308,6 +1311,22 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       end
 
     compare_value(comparison, size, value)
+  end
+
+  # 84 ("Mount conditions not met"): the unit rides a mount (`:mount`, `%{creature_id, seat}`) of
+  # Creature2 `objectId` (0: any) in seat `value` (-1, 0xFFFFFFFF in the data: any); Equal, or
+  # NotEqual for its negation. A unit on no mount: Equal fails, NotEqual holds.
+  defp condition_met?({@type_mounted, comparison, creature_id, seat}, unit) do
+    riding? =
+      case Map.get(unit, :mount) do
+        %{creature_id: mount, seat: s} ->
+          (creature_id == 0 or mount == creature_id) and (seat in [-1, 0xFFFFFFFF] or s == seat)
+
+        _ ->
+          false
+      end
+
+    equal_only(comparison, riding?)
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`

@@ -750,4 +750,15 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(18719, %{party_size: 0})
     refute Prerequisite.met?(18719, %{})
   end
+
+
+  # 84: rows 5352 (Equal: on any mount) and 5355 (NotEqual).
+  test "84: the unit rides a mount" do
+    mounted = %{mount: %{creature_id: 25_000, seat: 0}}
+
+    assert Prerequisite.met?(5352, mounted)
+    refute Prerequisite.met?(5352, %{})
+    assert Prerequisite.met?(5355, %{})
+    refute Prerequisite.met?(5355, mounted)
+  end
 end

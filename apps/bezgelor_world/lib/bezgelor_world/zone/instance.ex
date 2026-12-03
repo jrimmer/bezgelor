@@ -5600,6 +5600,8 @@ defmodule BezgelorWorld.Zone.Instance do
         path_ended_holdouts: get_in(info, [Access.key(:path, %{}), Access.key(:ended_holdouts)]) || MapSet.new(),
         # The AMPs unlocked by item (prerequisite 231), the list ServerUnlockedAmps sends.
         unlocked_amps: get_in(info, [Access.key(:spec, %{}), Access.key(:unlocked_amps)]) || [],
+        # The mount ridden (prerequisite 84): its creature, the rider in seat 0.
+        mount: (m = info[:mount]) && %{creature_id: m.creature_id, seat: 0},
         # The ability tiers of the active set (prerequisite 233).
         ability_tiers: ability_tiers(info),
         # The phases the player sees (prerequisite 24).
