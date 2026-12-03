@@ -2736,6 +2736,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   client table link (derived). **Our choice:** Defender Velio 31830 breaks up the fight of 11553 by talk or use,
   and a kill of the Webwood Cocoon 32512 counts for 12584. No client data says so. Where:
   `quest/objective_rules.ex`, `faction.ex`. Status: designed.
+- **The Amenities of Lightreach counts the real amenities** (2026-12-02, reports 219, 423, 616; quest 9165). The
+  `data` of "Find the Lightreach Mailbox / Taxi Kiosk / the Transmat Terminal" (16585-16587: 7029, 7030, 7031)
+  names no unit of Lightreach Mission, so the steps could not be done. Using the unit each marker stands on counts:
+  the Lightreach Mailbox 47108, the Lightreach Taxi Kiosk 33199, and binding at the Transmat Terminal 34955. The
+  designed spawns no longer place creatures 7029 and 7031 there (`NOT_UNIT_DATA`). Basis: the markers stand on
+  those units; no client data links them. Where: `quest/objective_rules.ex` `@designed_credit_units`,
+  `tools/designed_spawns/generate.py`. Status: designed.
 - **Friendly To All units a quest asks you to free or use are not kill targets** (2026-12-01, reports 84, 168). A
   Faction2 219 creature with an activate spell that an ActivateEntity (5) objective names is left out of the quest
   kill targets, whatever other objective names it, and is never turned as a quest foe. Its activation still

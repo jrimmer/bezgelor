@@ -154,6 +154,14 @@ KILL_GROUP = (8, 16)
 ACTIVATE = (5, 9, 12)
 ACTIVATE_GROUP = (14, 23)
 
+# ActivateEntity objectives whose `data` is not a unit, though the number is also a Creature2 id: nothing is placed
+# for them. "The Amenities of Lightreach" (9165): "Find the Lightreach Mailbox / Taxi Kiosk / the Transmat Terminal"
+# (16585-16587) have `data` 7029, 7030, 7031, which name a dungeon power crystal, a governor of Auroria and a stub
+# fire elemental, while each marker stands on the real unit (Mailbox 47108, Taxi Kiosk 33199, Transmat Terminal
+# 34955, all in the world data). Placing the creatures put a stray power crystal and fire elemental in Lightreach
+# Mission (reports 219, 423). The server counts the real units (`ObjectiveRules`, designed credit units).
+NOT_UNIT_DATA = {16585, 16586, 16587}
+
 
 def display_entries(client_db):
     """Creature2DisplayGroupEntry rows by display group.
@@ -286,6 +294,8 @@ def main():
     def targets(o):
         """(role, creature ids) an objective needs, like the day-one bot's plan."""
         t, data, tg = o['type'], o['data'], o.get('targetGroupIdRewardPane', 0)
+        if o['ID'] in NOT_UNIT_DATA:
+            return None, []
         if t in KILL:
             return 'kill', [data]
         if t in KILL_GROUP:

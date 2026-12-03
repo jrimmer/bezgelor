@@ -448,7 +448,17 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     # its own TargetGroup) holds 23 rows; for 12 the player can fight the unit, and for three of those the
     # step is something else (the scrab scans 14208 and 14209, the Repair Bot's targeting laser 7091), so the
     # kill is not a general rule.
-    12_584 => [{[:kill], 32_512}]
+    12_584 => [{[:kill], 32_512}],
+    # "The Amenities of Lightreach" (9165): "Find the Lightreach Mailbox", "Find the Lightreach Taxi Kiosk", "Find
+    # the Transmat Terminal". Each is an ActivateEntity with no TargetGroup whose `data` (7029, 7030, 7031) is no unit
+    # of Lightreach Mission: as creatures a dungeon power crystal, a governor of Auroria and a stub fire elemental,
+    # as TargetGroups a Genetic Archives core, two housing gliders and Algoroc soldiers. Each marker (WorldLocation2
+    # 43060, 43061, 43065) stands on the real unit, captured in the world data. Using it counts: the mailbox
+    # (ClientEntityInteract Mail), the kiosk (a taxi interaction) and the terminal (a bind,
+    # `Handler.BindHandler`, credited as an activation). Reports 219, 423, 616.
+    16_585 => [{[:interact, :activate], 47_108}],
+    16_586 => [{[:interact, :activate], 33_199}],
+    16_587 => [{[:interact, :activate], 34_955}]
   }
 
   defp designed_credit?(objective_id, {kind, creature_id}) do

@@ -168,6 +168,51 @@ defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
     end
   end
 
+  describe "The Amenities of Lightreach (9165), objectives 16585-16587" do
+    # objective => {data, the unit its marker stands on}
+    @amenities %{16_585 => {7029, 47_108}, 16_586 => {7030, 33_199}, 16_587 => {7031, 34_955}}
+
+    test "the data is as described: data names no unit of Lightreach, no TargetGroup" do
+      for {objective_id, {data, _unit}} <- @amenities do
+        {o, _} = objective(9165, objective_id)
+        assert {o.type, o.data, o.target_group} == {5, data, 0}
+      end
+    end
+
+    test "using the mailbox, the taxi kiosk or the terminal counts for its own step only" do
+      for {objective_id, {data, unit}} <- @amenities do
+        {o, _} = objective(9165, objective_id)
+        assert matches?(o, :interact, unit), "#{objective_id} by interact"
+        assert matches?(o, :activate, unit), "#{objective_id} by activate"
+        refute matches?(o, :kill, unit)
+        # (The creature `data` names still counts by the general rule; it is no longer placed.)
+        assert data in [7029, 7030, 7031]
+
+        for {other, {_, other_unit}} <- @amenities, other != objective_id do
+          refute matches?(o, :interact, other_unit), "#{other_unit} for #{objective_id}"
+        end
+      end
+    end
+
+    test "the three uses complete their steps in the quest log; the mount vendor and guard steps wait" do
+      info = info(9165, [0, 0, 0, 0, 0])
+      {info, _out} = PlayerQuests.interacted(info, 47_108)
+      {info, _out} = PlayerQuests.interacted(info, 33_199)
+      {info, _out} = PlayerQuests.activated(info, 34_955)
+      assert [1, 1, 1, 0, 0] = progress(info, 9165)
+    end
+
+    test "no creature is placed for the steps' data in Lightreach Mission" do
+      placed =
+        for s <- BezgelorWorld.DesignedSpawns.for_world(22),
+            s.creature_id in [7029, 7030, 7031],
+            do: s
+
+      # 7030, Governor Aluviel, keeps his own spawn as the receiver of 5621 in Auroria.
+      assert Enum.map(placed, &{&1.creature_id, &1.quest_id}) == [{7030, 5621}]
+    end
+  end
+
   describe "nothing else starts counting" do
     test "the client-tied stand-ins reach 23 objectives through 27 units, all ActivateEntity or VirtualCollect" do
       stand_ins = ObjectiveRules.anim_stand_ins()
