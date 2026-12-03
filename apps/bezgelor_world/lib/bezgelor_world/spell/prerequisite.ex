@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_shield_percent 215
   @type_path_episode 53
   @type_in_location 141
   @type_item_proficiency 8
@@ -334,6 +335,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_shield_percent,
                    @type_path_episode,
                    @type_in_location,
                    @type_item_proficiency,
@@ -1282,6 +1284,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # is `value` (Equal) or not (NotEqual).
   defp condition_met?({@type_path_episode, comparison, _object_id, episode}, unit),
     do: equal_only(comparison, Map.get(unit, :path_episode) == episode)
+
+  # 215 ("Shield requirement not met"): the unit's shield as a percentage of its maximum against
+  # `value`, any comparison (as a float); a unit with no maximum shield fails.
+  defp condition_met?({@type_shield_percent, comparison, _object_id, value}, unit) do
+    case Vital.percent(unit, 3) do
+      nil -> false
+      percent -> compare_value(comparison, percent, value)
+    end
+  end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

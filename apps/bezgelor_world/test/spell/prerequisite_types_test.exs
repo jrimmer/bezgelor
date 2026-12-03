@@ -732,4 +732,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(16352, %{path_episode: 120})
     refute Prerequisite.met?(16352, %{})
   end
+
+
+  # 215: rows 23408 (> 75%) and 23047 (<= 50%): the unit's shield percentage.
+  test "215: the unit's shield as a percentage" do
+    assert Prerequisite.met?(23408, %{shield: 80, max_shield: 100})
+    refute Prerequisite.met?(23408, %{shield: 75, max_shield: 100})
+    assert Prerequisite.met?(23047, %{shield: 50, max_shield: 100})
+    refute Prerequisite.met?(23047, %{shield: 0, max_shield: 0})
+  end
 end
