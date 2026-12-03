@@ -3116,7 +3116,9 @@
    "tests": []
   },
   "155": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",

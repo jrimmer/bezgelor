@@ -182,6 +182,31 @@ defmodule BezgelorWorld.Path.Missions do
   def started?(progress), do: band(progress.state_flags, @started) != 0
 
   @doc """
+  The mission's PathMissionState (1 NoMission, 2 Unlocked, 3 Started, 4 Complete), as
+  prerequisite 155 compares it: Complete once completed; else Scan / ScanChecklist (2, 14) are
+  Started with state flag bit 0 and NoMission without; Soldier Assassinate, Demolition, Rescue and
+  SWAT (4-7) Started with bit 0 and Unlocked without; type 13 Started with bit 30; a Holdout (0)
+  Started once its holdout has ended (`ended_holdouts`); an Explorer PowerMap (18) Started once
+  started (designed: bit 0); every other type Started.
+  """
+  @spec display_state(progress(), map(), MapSet.t()) :: 1..4
+  def display_state(progress, row, ended_holdouts \\ MapSet.new())
+  def display_state(%{completed: true}, _row, _ended), do: 4
+
+  def display_state(progress, %{pathMissionTypeEnum: type} = row, ended) do
+    bit0 = band(progress.state_flags, 1) != 0
+
+    cond do
+      type in [@scan, @scan_checklist] -> if bit0, do: 3, else: 1
+      type in [@assassinate, @demolition, @rescue_mission, @swat] -> if bit0, do: 3, else: 2
+      type == 13 -> if band(progress.state_flags, 0x40000000) != 0, do: 3, else: 2
+      type == 0 -> if MapSet.member?(ended, Map.get(row, :objectId)), do: 3, else: 2
+      type == 18 -> if bit0, do: 3, else: 2
+      true -> 3
+    end
+  end
+
+  @doc """
   The Spell4 a started mission puts on the path tracker (ServerQuestSpellShortcut,
   reason 0): a SWAT mission's tool ("EMP-athizer" for M3181), or nil. The
   mission-to-spell link is derived (`BezgelorData.Paths.soldier_mission/1`);

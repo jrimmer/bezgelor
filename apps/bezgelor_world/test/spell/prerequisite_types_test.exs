@@ -448,4 +448,29 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(5728, %{path_missions: %{42 => mission}})
     refute Prerequisite.met?(5728, %{path_missions: %{}})
   end
+
+
+  # 155: row 9430 (Equal: PathMission 36, an Explorer Vista, in state 4 Complete).
+  test "155: the path mission's state against the value" do
+    mission = %{mission_id: 36, completed: false, objective_flags: 0, state_flags: 0}
+
+    assert Prerequisite.met?(9430, %{path_missions: %{36 => %{mission | completed: true}}})
+    refute Prerequisite.met?(9430, %{path_missions: %{36 => mission}})
+    refute Prerequisite.met?(9430, %{path_missions: %{}})
+  end
+
+  test "155: the mission states by type" do
+    alias BezgelorWorld.Path.Missions
+    open = %{mission_id: 1, completed: false, objective_flags: 0, state_flags: 0}
+    started = %{open | state_flags: 1}
+
+    assert Missions.display_state(%{open | completed: true}, %{pathMissionTypeEnum: 15}) == 4
+    assert Missions.display_state(open, %{pathMissionTypeEnum: 2}) == 1
+    assert Missions.display_state(started, %{pathMissionTypeEnum: 2}) == 3
+    assert Missions.display_state(open, %{pathMissionTypeEnum: 5}) == 2
+    assert Missions.display_state(started, %{pathMissionTypeEnum: 5}) == 3
+    assert Missions.display_state(open, %{pathMissionTypeEnum: 0, objectId: 12}) == 2
+    assert Missions.display_state(open, %{pathMissionTypeEnum: 0, objectId: 12}, MapSet.new([12])) == 3
+    assert Missions.display_state(open, %{pathMissionTypeEnum: 15}) == 3
+  end
 end

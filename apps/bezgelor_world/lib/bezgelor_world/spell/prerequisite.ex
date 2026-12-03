@@ -249,6 +249,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_dye_known 245
   @type_costume_item 275
   @type_path_mission_done 67
+  @type_path_mission_state 155
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -316,6 +317,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_dye_known,
                    @type_costume_item,
                    @type_path_mission_done,
+                   @type_path_mission_state,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -911,6 +913,21 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_path_mission_done, comparison, _object_id, mission_id}, %{path_missions: missions}) do
     done? = match?(%{completed: true}, Map.get(missions, mission_id))
     equal_only(comparison, done?)
+  end
+
+  # 155 ("Path mission requirement not met"): the PathMissionState of PathMission `objectId`
+  # (`Path.Missions.display_state/3`; 0 for a mission the player does not have) against `value`, any
+  # comparison.
+  defp condition_met?({@type_path_mission_state, comparison, mission_id, value}, %{path_missions: missions} = unit) do
+    state =
+      with %{} = progress <- Map.get(missions, mission_id),
+           %{} = row <- BezgelorData.Paths.mission(mission_id) do
+        BezgelorWorld.Path.Missions.display_state(progress, row, Map.get(unit, :path_ended_holdouts) || MapSet.new())
+      else
+        _ -> 0
+      end
+
+    compare_value(comparison, state, value)
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
