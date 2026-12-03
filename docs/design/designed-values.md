@@ -4348,8 +4348,12 @@ vendor and bind prompts itself; the server supplies the data and the rules.
   result for its cast id, since a failed one would show the client's cast-failure text. Where:
   `handler/services_handler.ex`. Status: designed.
 - **Binding at a terminal counts as using it for quests** (2026-12-01, report 255): the client sends only the bind
-  message, so a successful bind gives activation credit; a refused bind gives none. Where:
-  `handler/services_handler.ex`, `zone/instance.ex` `credit_activation/3`. Status: designed.
+  message, so a successful bind gives activation credit; a refused bind gives none. A player bound at that
+  terminal already (before taking the quest, or while the step still waited on the steps before it) gets the
+  credit as soon as the step can progress (any change of the quest log, and entering a zone), for single-count
+  steps only (2026-12-03, report 701; Touring Woodhaven 9087, Bloodfire Village Amenities 9875). Where:
+  `handler/services_handler.ex`, `zone/instance.ex` `bound/4`, `zone/player_quests.ex`
+  `credit_bound_terminal/1` and `entered/1`. Status: designed.
 - **Admin actions on an online character run inside its connection process**
   (`{:run, from, ref, fun}`), serialised with the player's own item messages and
   with the packets sent at once; an offline character's stored data is edited.

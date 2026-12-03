@@ -1285,6 +1285,72 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   @doc """
+  The player bound their recall point at the terminal of bind point `bind_point_id`: it is the
+  character's bind point from now on (`credit_bound_terminal/1` reads it), so a quest step that
+  asks for that terminal and is still waiting on the steps before it counts once they are done.
+  """
+  @spec bound(map(), non_neg_integer()) :: {map(), outbound()}
+  def bound(info, bind_point_id) do
+    character = Map.put(info.character, :bind_point_id, bind_point_id)
+    info = Map.put(info, :character, character)
+    run(info, :bound, bind_point_id, {:ok, log(info), []})
+  end
+
+  @doc """
+  The player entered the zone: what every change of the log would credit is credited now, so a
+  log saved short of it (a step whose terminal the player is bound to already,
+  `credit_bound_terminal/1`) is mended at the next login or zone change.
+  """
+  @spec entered(map()) :: {map(), outbound()}
+  def entered(info), do: run(info, :entered, 0, {:ok, log(info), []})
+
+  # A step that asks the player to use a Transmat Terminal ("Select the Woodhaven Transmat Terminal",
+  # Touring Woodhaven 9087's objective 16461; "Select the Bloodfire Village Transmat Terminal", 18910
+  # of 9875) is done by binding there (BindHandler, which credits the bind as the terminal's
+  # activation). A player bound there already, before the quest was taken or before the step's
+  # sequential wait was over (the bind came while the steps before it were open, and that credit was
+  # refused), has nothing left to do at the terminal: the step counts as soon as it can progress.
+  # The terminal is the one placed for the character's bind point (`BindPoint.get/1`), matched as
+  # its activation would be (`ObjectiveRules.matches?/3`). Only single-count steps: a bind point is
+  # one terminal, so it is never more than one unit's use. Every change of the log re-offers it, with
+  # `credit_completed_quests/1` (designed; docs/design/designed-values.md, Services).
+  defp credit_bound_terminal(info) do
+    with %{} = character <- Map.get(info, :character),
+         id when is_integer(id) and id > 0 <- Map.get(character, :bind_point_id),
+         %{creature_id: creature_id} <- BezgelorWorld.BindPoint.get(id) do
+      groups = MapSet.new(Relations.target_groups(creature_id))
+      log = log(info)
+
+      match? = fn _quest_id, o ->
+        Info.max_progress(o) == 1 and ObjectiveRules.matches?(o, {:activate, creature_id}, groups)
+      end
+
+      case QuestLog.objective_update_matching(log, match?, 1) do
+        {:ok, ^log, []} ->
+          {info, []}
+
+        {:ok, new_log, events} ->
+          Logger.info(
+            "[Quest] Character #{Map.get(character, :id)} credited for the terminal of bind point #{id}, " <>
+              "where it is bound already"
+          )
+
+          info = Map.put(info, :quests, new_log)
+
+          Enum.reduce(events, {info, []}, fn event, {info, out} ->
+            {info, more} = perform(info, event)
+            {info, out ++ more}
+          end)
+
+        {:error, _reason} ->
+          {info, []}
+      end
+    else
+      _ -> {info, []}
+    end
+  end
+
+  @doc """
   Rewards from another system (public events, challenges): `{:xp, amount,
   reason}`, `{:currency, type, amount}`, `{:item, item_id, count}`, carried
   out as quest rewards are.
@@ -1520,6 +1586,13 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # that is or became updateable is credited, and QuestLog's own checks keep the
   # others back.
   defp credit_completed_quests(info) do
+    # With them, the terminal steps of a player bound there already (credit_bound_terminal/1).
+    {info, bound} = credit_bound_terminal(info)
+    {info, completed} = credit_completed_quest_objectives(info)
+    {info, bound ++ completed}
+  end
+
+  defp credit_completed_quest_objectives(info) do
     log = log(info)
 
     match? = fn _quest_id, o ->

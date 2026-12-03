@@ -870,6 +870,22 @@ defmodule BezgelorWorld.Zone.Instance do
     do: GenServer.cast(via_tuple(zone_id, instance_id), {:credit_activation, guid, unit_id})
 
   @doc """
+  The player bound their recall point to bind point `bind_point_id` at the terminal `unit_id`
+  (ClientCastBindPointSpell, `BezgelorWorld.Handler.BindHandler`): the bind is credited as the
+  terminal's activation (`credit_activation/3`), and the zone's copy of the character takes the
+  new bind point, so a step that asks for this terminal and is still waiting on the steps before
+  it counts once they are done (`PlayerQuests.bound/2`).
+  """
+  @spec bound(
+          {non_neg_integer(), instance_id()},
+          non_neg_integer(),
+          non_neg_integer(),
+          non_neg_integer()
+        ) :: :ok
+  def bound({zone_id, instance_id}, guid, unit_id, bind_point_id),
+    do: GenServer.cast(via_tuple(zone_id, instance_id), {:bound, guid, unit_id, bind_point_id})
+
+  @doc """
   ClientSpellClientSideInteraction: the player answered the client-side
   interaction of cast `cast_id` (the CSIResponse: 3 started, then 1 success,
   0 failure or 2 cancelled before the start; `ClientSideInteractions.answer/1`).
@@ -2081,6 +2097,11 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast({:credit_activation, guid, unit_id}, state),
     do: {:noreply, use_unit(state, guid, unit_id)}
 
+  def handle_cast({:bound, guid, unit_id, bind_point_id}, state) do
+    state = use_unit(state, guid, unit_id)
+    {:noreply, update_quests(state, guid, &PlayerQuests.bound(&1, bind_point_id))}
+  end
+
   def handle_cast({:client_side_interaction, guid, cast_id, response}, state) do
     answer = ClientSideInteractions.answer(response)
     # Read the cast's unit before the update runs it (an instant cast leaves
@@ -2361,12 +2382,15 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # The path episodes of the player's zone (the map entry's ServerPathInitialise
     # cleared the client's).
+    # With them, what every change of the quest log credits, credited now: a log saved short
+    # of it (a terminal step of a player bound there already, PlayerQuests.credit_bound_terminal)
+    # mends.
     state =
-      update_quests(
-        state,
-        entity.guid,
-        &PlayerPaths.entered(&1, Map.get(character, :world_zone_id))
-      )
+      update_quests(state, entity.guid, fn info ->
+        {info, paths} = PlayerPaths.entered(info, Map.get(character, :world_zone_id))
+        {info, quests} = PlayerQuests.entered(info)
+        {info, paths ++ quests}
+      end)
 
     state = PathHooks.entered(state, entity.guid, &script_effect/2)
 
