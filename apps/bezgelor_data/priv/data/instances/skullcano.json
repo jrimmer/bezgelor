@@ -2963,13 +2963,9 @@
    "creature_id": 32943,
    "name": "Mordechai Door",
    "opens_on_objective": 323,
-   "position": [
-    -767.34,
-    -692.7,
-    -457.93
-   ],
-   "yaw": 0,
-   "basis": "Creature2 32943 \"e324 - Mordechai Redmoon - Door\": closed until Bosun Octog is down (guess: the door stands at the arena entrance, 20 m east of WL18093)",
+   "position": [-834.74, -697.6, -463.94],
+   "yaw": 93.8,
+   "basis": "The only door the map places near Mordechai is an Eldan iris door (scale 2.25, facing 93.8); the door unit itself is invisible, so it stands in that door (guess). Creature2 32943 \"e324 - Mordechai Redmoon - Door\": closed until Bosun Octog is down",
    "provenance": "guess"
   }
  ],

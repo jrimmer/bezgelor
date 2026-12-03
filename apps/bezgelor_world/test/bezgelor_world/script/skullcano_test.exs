@@ -784,7 +784,7 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert status_of(zone, 322) == :active, "Thunderfoot's objective opens the sequence"
       assert length(creatures_of(zone, 24_695, {106.22, -921.66, -550.41}, 5.0)) == 1
       assert length(creatures_of(zone, 24_694, {76.74, -920.73, -533.77}, 5.0)) == 1
-      assert length(creatures_of(zone, 32_943, {-767.34, -692.7, -457.93}, 5.0)) == 1
+      assert length(creatures_of(zone, 32_943, {-834.74, -697.6, -463.94}, 5.0)) == 1
       assert creatures_of(zone, 24_488, {133.21, -897.33, -797.83}, 100.0) == []
     end
 
