@@ -30,7 +30,7 @@ For a step left uncovered, two rules derive a destination, in order:
     by the unit, while the quest is in the log.
 
 Anything else is written as unknown (`"to": null` with the reason), which the server skips and the coverage
-test (`objective_teleports_coverage_test.exs`) lists as a known gap. Steps the server cannot reach or the test
+test (`objective_teleports_coverage_test.exs`) fails on, with the reason, until something moves the player. Steps the server cannot reach or the test
 does not judge are under `skipped` (with a reason). Every level is read the same way. `covered` says, for each
 covered step, what moves the player; the coverage test checks each claim against the server's own data.
 
@@ -66,6 +66,9 @@ NEXT_ZONE_MIN = 20.0
 # Spell4Effects types that move the caster's target (BezgelorWorld.Spell.Caster).
 MOVE_EFFECTS = {0x41, 0x42, 0x6E, 0x7B}
 ENTER_AREA, ACTIVATE_ENTITY, ENTER_ZONE = 22, 12, 17
+# InstancePortal types the server takes as exits (BezgelorWorld.Instances @portal_exits); Prerequisite QuestState.
+PORTAL_EXITS = {2, 3}
+QUEST_STATE = 6
 EXIT_TELEPORTER = re.compile(r'exit teleporter', re.I)
 
 COMMENT = ("Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, "
@@ -116,6 +119,8 @@ def main():
     effects = collections.defaultdict(set)
     for r in load('Spell4Effects.json'):
         effects[r.get('spellId')].add(r.get('effectType'))
+    portal_types = {r['ID']: r['instancePortalTypeEnum'] for r in load('InstancePortal.json')}
+    prerequisites = {r['ID']: r for r in load('prerequisites.json')}
     eldan = load('eldan_teleporters.json')
     arkship = json.load(open(DATA + 'instances/exile-arkship.json')).get('tutorial', {})
     table = DATA + 'objective_teleports.json'
@@ -134,8 +139,35 @@ def main():
 
     def moves(cid):
         c = creatures.get(cid) or {}
-        return bool(c.get('instancePortalId')) or any(
+        return portal_moves(c) or any(
             effects.get(c.get('spell4IdActivate%02d' % i, 0), set()) & MOVE_EFFECTS for i in range(4))
+
+    def portal_moves(c):
+        """An instance portal moves a player only where the server knows where it leads
+        (BezgelorWorld.Instances.portal/1): an exit (InstancePortal type 2 or 3, or an `exit_portal`
+        entrance), or a portal an instance's data lists. Any other portal row answers "instance not
+        found" (the Truthbound Exo-Lab's 59861, the spaceport's transport terminals)."""
+        p = c.get('instancePortalId') or 0
+        if not p:
+            return False
+        return portal_types.get(p) in PORTAL_EXITS or c.get('ID') in portal_known
+
+    def shown_at(cid, quest_id):
+        """Is the unit shown to a player on the step, on quest `quest_id` and no other? A visibility
+        prerequisite made only of QuestState conditions (BezgelorWorld.Zone.VisibilityGates applies it) is
+        evaluated with that quest accepted and every other quest not taken; any other gate keeps the unit in
+        view, as the server does. Alpha Sanctum's Mysterious Portals (71609, 71610) show only on "Alpha Sanctum
+        Expedition" (10096, 10097), not on the five Drusera quests whose marker they stand by."""
+        p = (creatures.get(cid) or {}).get('prerequisiteIdVisibility') or 0
+        row = prerequisites.get(p)
+        if not row:
+            return True
+        conds = [(row['prerequisiteTypeId%d' % i], row['prerequisiteComparisonId%d' % i], row['objectId%d' % i],
+                  row['value%d' % i]) for i in range(3) if row['prerequisiteTypeId%d' % i]]
+        if not conds or any(t != QUEST_STATE or cmp not in (1, 2) for t, cmp, _, _ in conds):
+            return True
+        met = [((1 if q == quest_id else 0) == v) == (cmp == 1) for _, cmp, q, v in conds]
+        return any(met) if row['flags'] & 1 else all(met)
 
     units = collections.defaultdict(list)          # world -> [(creature, position)]
     for z in json.load(open(DATA + 'creature_spawns.json'))['zone_spawns']:
@@ -147,13 +179,15 @@ def main():
 
     # Instance portals and the world they lead into (the `entrances` of instances/*.json, as
     # BezgelorData.Instances.portals/0 reads them); the worlds a zone has map markers in.
-    portal_world = {}
+    portal_world, portal_known = {}, set()
     for f in glob.glob(DATA + 'instances/*.json'):
         doc = json.load(open(f))
         for i in doc.get('instances', [doc]):
             for e in i.get('entrances') or []:
                 if isinstance(e.get('creature_id'), int) and e.get('kind') == 'open_world_portal':
                     portal_world[e['creature_id']] = i.get('world_id')
+                if isinstance(e.get('creature_id'), int) and e.get('kind') in ('open_world_portal', 'exit_portal'):
+                    portal_known.add(e['creature_id'])
     zone_worlds = collections.defaultdict(set)
     for r in wl.values():
         z, seen = r['worldZoneId'], set()
@@ -208,7 +242,7 @@ def main():
         for w, _ in ps:
             for cid, up in units.get(w, []):
                 k = rank(up, w)
-                if k and moves(cid) and leads(cid, o) and (cid not in movers or k < movers[cid]):
+                if k and moves(cid) and leads(cid, o) and shown_at(cid, quest_id) and (cid not in movers or k < movers[cid]):
                     movers[cid] = k
         if movers:
             return {'by': 'unit', 'creatures': sorted(movers, key=lambda c: (movers[c], c))}
@@ -218,7 +252,7 @@ def main():
         if o['type'] == ENTER_ZONE:
             for w in {w for w, _ in ps}:
                 for cid, _ in units.get(w, []):
-                    if portal_world.get(cid) in zone_worlds.get(o['data'], set()):
+                    if portal_world.get(cid) in zone_worlds.get(o['data'], set()) and shown_at(cid, quest_id):
                         return {'by': 'portal', 'creatures': [cid], 'world': portal_world[cid]}
         return None
 
@@ -281,9 +315,49 @@ def main():
         return dict(base, to=None, provenance='guess', rule='unknown',
                     basis='no rule derives the destination (see unknown); to is null, so the server skips the step',
                     unknown='no rule derives the destination: no EnterZone objective follows with a map marker%s, and the '
-                            "step's unit is not an exit teleporter with a direction onward. Directions: %s."
+                            "step's unit is not an exit teleporter with a direction onward. Directions: %s.%s"
                             % (close, ', '.join('WorldLocation2 %d in zone %d' % (e['worldLocation2Id'], e['worldZoneId'])
-                                                for e in direction_entries(o))))
+                                                for e in direction_entries(o)), idle_movers(q['ID'], o)))
+
+    def idle_movers(quest_id, o):
+        """What stands by the step that would move a player but does not move this one: a portal whose destination
+        the server does not know, or a unit hidden from a player on this quest. Said in the gap's reason."""
+        ps, seen, out = places(o), set(), []
+        for w, _ in ps:
+            for cid, up in units.get(w, []):
+                c = creatures.get(cid) or {}
+                if cid in seen or not any(pw == w and math.dist(p, up) <= NEAR for pw, p in ps):
+                    continue
+                seen.add(cid)
+                why = []
+                if c.get('instancePortalId') and not portal_moves(c):
+                    why.append('an instance portal (InstancePortal %d) the server knows no destination for'
+                               % c['instancePortalId'])
+                if (moves(cid) or c.get('instancePortalId')) and not shown_at(cid, quest_id):
+                    why.append('shown only under prerequisite %d, not to a player on this quest'
+                               % c['prerequisiteIdVisibility'])
+                if why:
+                    out.append('Creature2 %d (%s) is %s' % (cid, c.get('description') or '', ' and '.join(why)))
+        # The client's own unit for this quest: a portal or mover whose visibility gate names the quest, with no
+        # spawn in any world ("Opening Doors" 8869: the Mysterious Portal 50377 into Drusera Instance 1).
+        spawned = {cid for ps_ in units.values() for cid, _ in ps_}
+        for cid in sorted(gated_for.get(quest_id, ())):
+            if cid not in spawned:
+                c = creatures[cid]
+                out.append('Creature2 %d (%s), shown on this quest (prerequisite %d), has no spawn%s'
+                           % (cid, c.get('description') or '', c['prerequisiteIdVisibility'],
+                              '' if portal_moves(c) or not c.get('instancePortalId') else
+                              ' and no destination the server knows (InstancePortal %d)' % c['instancePortalId']))
+        return (' Not movers for this step: %s.' % '; '.join(out)) if out else ''
+
+    # Moving units and instance portals by the quests their visibility gate names (QuestState conditions).
+    gated_for = collections.defaultdict(set)
+    for cid, c in creatures.items():
+        row = prerequisites.get(c.get('prerequisiteIdVisibility') or 0)
+        if row and (c.get('instancePortalId') or moves(cid)):
+            for i in range(3):
+                if row['prerequisiteTypeId%d' % i] == QUEST_STATE and row['prerequisiteComparisonId%d' % i] == 1:
+                    gated_for[row['objectId%d' % i]].add(cid)
 
     generated, report, coverage = [], [], []
     for qid in sorted(quests):

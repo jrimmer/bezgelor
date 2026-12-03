@@ -13,18 +13,17 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
       portal, the step's own unit), which this test checks against the server's own data;
     * skipped on purpose (`skipped`: the arkship tutorials, a level-1 placeholder quest).
 
-  A gap (`to: null`) is a failure, as is a step with nothing at all: a teleporter step is a critical
-  part of its quest. `@missing` says, for each gap still open, what the data lacks and what would
-  settle it; it is the failure's explanation, not an allow-list.
-
-  `tools/objective_teleports/generate.py` writes the file; a new step makes this test fail until
-  the generator (or a hand entry) covers it.
+  A step written as `to: null` (no rule derives where it leads) is a gap, and a gap fails this test
+  with the reason the file gives: a teleporter step that moves nobody is a broken quest, so it stays a
+  failure until something moves the player. `tools/objective_teleports/generate.py` writes the file; a
+  new step makes this test fail until the generator (or a hand entry) covers it.
   """
   use ExUnit.Case, async: true
 
   alias BezgelorData.Store
-  alias BezgelorWorld.{ObjectiveTeleports, Teleporters}
-  alias BezgelorWorld.Quest.Info
+  alias BezgelorWorld.{Instances, ObjectiveTeleports, Teleporters}
+  alias BezgelorWorld.Quest.{Info, QuestLog}
+  alias BezgelorWorld.Zone.VisibilityGates
 
   @max_level 50
   @near 30.0
@@ -46,88 +45,6 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
     :worldLocationsIdIndicator02,
     :worldLocationsIdIndicator03
   ]
-
-  # The gaps still open (`to: null`) and what each lacks. Each one fails the test; this map only says
-  # why, so the failure reads as a work list (docs/design/designed-values.md, "Objective teleports: the
-  # steps still without a mover"). "No captured spawns" means the capture holds no unit in that world.
-  @missing %{
-    11518 =>
-      "6794 The Sunken Temple (9): the direction points at the transporter (WorldLocation2 24445, " <>
-        "Boon of Hydris) and the next objectives stay in the same zone at the same height; where it " <>
-        "leads, or whether it moves the player at all, is not in the data",
-    9621 =>
-      "6273 Deadman's Landing (50): an EnterZone step (1457, credited on arrival) with no unit to key a " <>
-        "move on: Halon Ring (world 1068) has no captured spawns, so the High Stakes teleporter " <>
-        "(WorldLocation2 21262) is missing, and no table names where it lands",
-    10025 =>
-      "6483 Deadman's Landing (50): as 9621 (the Exile quest; the same teleporter and EnterZone 1457)",
-    12646 =>
-      "6943 On Shaky Ground (48): a capture mechanic (the Teleport Pad Console 33652 and the Mutated " <>
-        "creatures' Spell4 36502), not a move of the player in the data; world 1629 has no captured " <>
-        "spawns, so none of its units exist",
-    13526 =>
-      "7438 Infiltrator's Demise (50): world 2997 has no captured spawns (the Exo-Lab 22 Teleport Pads " <>
-        "36209 and 36210 are missing) and nothing names the landing inside the lab (WorldZone 4396 " <>
-        "exits at the step's own marker outside, 28467); a way in with no exit pad would keep players in",
-    13533 => "7440 Intruder's Demise (50): as 13526 (the Exile quest; the same pads and lab)",
-    14210 =>
-      "7856 Glimmers of Life (29): the landing is in the data (QuestDirection 522: the forest end " <>
-        "WorldLocation2 32457 below the Camp Woodview pad 32430), but the way back up has nothing to key " <>
-        "on (Farside, world 1421, has no captured spawns, and the forest end is no step): a way in alone " <>
-        "would leave players at the bottom of the dome",
-    14381 =>
-      "7857 Measuring Life (29): as 14210, by Silvos Overlook (QuestDirection 523: forest end 32462 " <>
-        "below the pad 32435)",
-    14382 =>
-      "7768 The Megadroids (40): the cave portal and its way back are an Eldan pad pair on the branch " <>
-        "fix/megadroids-exit (eldan_teleporters.json, into the lab's entry hall at WorldLocation2 32466); " <>
-        "regenerating this table after it merges covers the step",
-    15134 =>
-      "8173 Solid Gold Gangster (35): the landing is in the client (Spell4 42795 'To the Alternator's " <>
-        "Ship', WorldLocation2 34086), but the way back (15323) has no unit, so a way in alone would " <>
-        "keep players aboard",
-    15323 =>
-      "8173 Solid Gold Gangster (35): ActivateEntity of 'Enter the Transport Ship' (Creature2 42433), " <>
-        "whose own spell teleports (Spell4 42796 to WorldLocation2 34085), but Murkmire has no captured " <>
-        "spawns: the unit needs a spawn in the Main Corridor (QuestDirection 491's entry, WorldLocation2 " <>
-        "34087)",
-    15771 =>
-      "8793 Expedition: The Starchaser (32): the entrance to an expedition (Space Station Venture, " <>
-        "WorldZone 2411, an instance with no data here); the transport ship at Sovereign's Landing " <>
-        "(WorldLocation2 41069) is not captured (world 1421 has no captured spawns)",
-    15773 => "8794 Expedition: The Starchaser (32): as 15771, from Touchdown Site Bravo (37726)",
-    16347 =>
-      "9068 Occasionally, Power Uncorrupts (50): the Harmonious Portal (Creature2 59643) has no capture " <>
-        "and no spell; no table names its landing on the Keeper's Sanctuary, 76 m up (WorldLocation2 " <>
-        "41564, the id after the step's marker, is unused; 41565 is the boss), nor the way down (the " <>
-        "next step, 18099 'Find a way down', has no mechanism in the data)",
-    16355 =>
-      "9063 Psychic Rescue in Progress (50): the Psionic Portal Dynamo (60192) opens the portal (Spell4 " <>
-        "56247 'Open Portal', Activate only); the portal at the dynamo is not captured, so the dynamo is " <>
-        "the only unit to key the way in on, and an entry names one objective (this or 16364)",
-    16364 =>
-      "9063 Psychic Rescue in Progress (50): the way into the Mind of the Globellum (EnterZone 2890) has " <>
-        "no zone-2890 landing named (the three Psionic Portals 52961 inside stand at WorldLocation2 " <>
-        "41631, 42113 and 42117, the last tagged zone 2889), and the way out cannot be written (16623)",
-    16477 => "9122 Psychic Rescue in Progress (50): as 16355 (the Exile dynamo, 60193)",
-    16478 => "9122 Psychic Rescue in Progress (50): as 16364",
-    16579 =>
-      "9122 Psychic Rescue in Progress (50): the way out is the Psionic Portal 52961, one creature for " <>
-        "both factions whose return spots differ (WorldLocation2 42126 for 9122, 41667 for 9063), and " <>
-        "ObjectiveTeleports keys an exit unit by its creature alone",
-    16623 => "9063 Psychic Rescue in Progress (50): as 16579 (returns to WorldLocation2 41667)",
-    18150 =>
-      "9229 Scorched Wings (50): no teleporter unit is captured in the Nursery Tower (WorldLocation2 " <>
-        "45553), and no table names its landing in Scorchwing's Landing, 77 m up (45554, the id after " <>
-        "the step's marker, is unused; 43606 is the boss), nor a way back",
-    18219 =>
-      "9501 The Arkship Heist (50): leads to the Exile arkship museum in world 3023, which has no " <>
-        "captured spawns (not the Infused Datacube 59720 the next step needs) and no named arrival or " <>
-        "way back; the Illium teleporter 62122 is not captured",
-    18220 =>
-      "9502 The Arkship Heist (50): as 18219, to the Dominion arkship museum (world 3023, zone 4300), " <>
-        "from the Secret Ops Center teleporter 62121"
-  }
 
   setup_all do
     path = Path.join(:code.priv_dir(:bezgelor_data), "data/objective_teleports.json")
@@ -177,10 +94,14 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
     end)
   end
 
+  # An instance portal moves a player only where the server knows where it leads (`Instances.portal/1`):
+  # any other portal row answers "instance not found" (the Truthbound Exo-Lab's 59861, the spaceport's
+  # transport terminals).
   defp moves?(creature_id) do
     case Store.get_creature_full(creature_id) do
       {:ok, c} ->
-        (Map.get(c, :instancePortalId) || 0) > 0 or
+        ((Map.get(c, :instancePortalId) || 0) > 0 and
+           match?({:ok, _}, Instances.portal(creature_id))) or
           Enum.any?(0..3, fn i ->
             spell = Map.get(c, String.to_atom("spell4IdActivate0#{i}")) || 0
 
@@ -226,6 +147,27 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
   defp dist({ax, ay, az}, {bx, by, bz}),
     do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
 
+  # Does a player on the step (its quest accepted, the objectives before it done, no other quest) see the
+  # unit? A visibility gate the server applies (`Zone.VisibilityGates`) decides; Alpha Sanctum's portals
+  # (71609, 71610) show only on "Alpha Sanctum Expedition", not on the Drusera quests by whose marker they stand.
+  defp shown_at?(creature_id, step) do
+    case VisibilityGates.gate(creature_id) do
+      nil ->
+        true
+
+      gate ->
+        {:ok, info} = Info.get(step.quest)
+        index = Enum.find_index(info.objectives, &(&1.id == step.objective)) || 0
+
+        progress =
+          for {o, i} <- Enum.with_index(info.objectives),
+              do: if(i < index, do: max(Info.max_progress(o), 1), else: 0)
+
+        log = QuestLog.new([%{id: step.quest, state: 1, flags: 2, objectives: progress}])
+        VisibilityGates.shown?(gate, log)
+    end
+  end
+
   # Why a coverage claim does not hold, or nil when it does. A claim lists its candidates (several pads or
   # portals can stand by a step: the Combat Training Room's four, lit for different quests); each must be
   # a real mover by the step, and the drill (Zone.ObjectiveTeleportsDrillTest) finds the one that works.
@@ -250,6 +192,9 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
       cond do
         not moves?(c) ->
           "Creature2 #{c} does not move the player"
+
+        not shown_at?(c, step) ->
+          "Creature2 #{c} is not shown to a player on this step (visibility prerequisite #{VisibilityGates.gate(c)})"
 
         not near?(spawns_of(c, worlds), places) ->
           "no spawn of Creature2 #{c} within #{@near} of the step"
@@ -281,6 +226,9 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
       spawns_of(c, worlds) == [] ->
         "Creature2 #{c} does not stand in the step's world"
 
+      not shown_at?(c, step) ->
+        "Creature2 #{c} is not shown to a player on this step (visibility prerequisite #{VisibilityGates.gate(c)})"
+
       true ->
         nil
     end
@@ -301,6 +249,7 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
     destinations = for e <- table["teleports"], e["to"] != nil, do: e["objective"]
     # (An exit unit with no destination, the way back from Celestion, is no step's gap.)
     gaps = for e <- table["teleports"], e["to"] == nil, e["objective"] != nil, do: e["objective"]
+    unknown = Map.new(table["teleports"], &{&1["objective"], &1["unknown"]})
     claims = Map.new(table["covered"], &{&1["objective"], &1})
 
     found = steps()
@@ -314,8 +263,11 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
               acc
 
             step.objective in gaps ->
-              why = Map.get(@missing, step.objective, "an undocumented gap")
-              ["#{step.objective} (quest #{step.quest}) has no mover: #{why}" | acc]
+              [
+                "#{step.objective} (quest #{step.quest}, level #{step.level}) '#{step.text}' moves nobody " <>
+                  "(to: null): #{unknown[step.objective]}"
+                | acc
+              ]
 
             claim = claims[step.objective] ->
               case refute_claim(claim, step) do
@@ -333,11 +285,6 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
       end
 
     assert problems == [], Enum.join(Enum.reverse(problems), "\n")
-  end
-
-  test "every open gap says what it lacks, and no closed one is still described", %{table: table} do
-    gaps = for e <- table["teleports"], e["to"] == nil, e["objective"] != nil, do: e["objective"]
-    assert Enum.sort(gaps) == Enum.sort(Map.keys(@missing))
   end
 
   test "each entry names its quest's objective, an existing unit and a destination that resolves",

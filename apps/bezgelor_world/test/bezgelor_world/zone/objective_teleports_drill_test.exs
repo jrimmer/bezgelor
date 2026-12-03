@@ -39,30 +39,6 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   @enter_area 22
   @activate_entity 12
 
-  # Covered steps above level 15 the drill could not play when `covered` was brought to every level
-  # (2026-12-02). Pinned with what the drill found, not fixed: each is a lead to look at in a client.
-  @known_failures %{
-    # The Eldan pad's step is not credited on arrival.
-    7734 => "quest 4851, eldan wl16051-wl20386:in: the step was not credited",
-    # The unit stands 7.5 m from the floor beside it, past its 5 m reach.
-    8051 => "quest 5398, unit 59861: out of reach of the floor beside it",
-    # The portals 71609 and 71610 are not shown to the client at these steps.
-    15935 => "quest 8869, unit 71609: the client was not shown the unit",
-    15938 => "quest 8870, unit 71610: the client was not shown the unit",
-    15941 => "quest 8873, unit 71610: the client was not shown the unit",
-    15944 => "quest 8872, unit 71609: the client was not shown the unit",
-    16410 => "quest 9084, unit 71609: the client was not shown the unit",
-    16416 => "quest 9085, unit 71610: the client was not shown the unit",
-    16419 => "quest 9086, unit 71609: the client was not shown the unit",
-    16422 => "quest 9088, unit 71609: the client was not shown the unit",
-    16425 => "quest 9089, unit 71610: the client was not shown the unit",
-    16428 => "quest 9090, unit 71610: the client was not shown the unit",
-    # No teleport came from any claimed unit; the first (67480) asked the connection to use a portal.
-    21196 => "quest 10491, units 67480 and seven more: no teleport came",
-    # No teleport came from any of the five claimed units (67491, 47505, 67501, 70783, 70678).
-    21198 => "quest 10492, units 67491 and four more: no teleport came"
-  }
-
   setup_all do
     path = Path.join(:code.priv_dir(:bezgelor_data), "data/objective_teleports.json")
     {:ok, table: path |> File.read!() |> Jason.decode!()}
@@ -116,19 +92,12 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
 
     failures =
       for {c, {:error, why}} <- results,
-          not Map.has_key?(@known_failures, c.objective),
           do: "#{c.objective} (quest #{c.quest}, #{c.kind}): #{why}"
-
-    passing_pins =
-      for {c, :ok} <- results, Map.has_key?(@known_failures, c.objective), do: c.objective
 
     IO.puts("drill: #{length(results)} steps, #{length(failures)} failed")
     write_plan(results)
     assert results != []
     assert failures == [], Enum.join(failures, "\n")
-
-    assert passing_pins == [],
-           "pinned as failing but passing now (remove from @known_failures): #{inspect(passing_pins)}"
   end
 
   defp drill(c) do
@@ -424,7 +393,8 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
     case expect_move(id, c, index, t.to, credit?: false) do
       :ok ->
         # Arrival: the player stands where it landed (the client's position after the teleport).
-        arrive(t.to, guid, id)
+        {zone, guid} = arrive(t.to, guid, id)
+        walk_in(zone, guid, t.to, o)
         credited(id, c, index)
 
       error ->
@@ -445,7 +415,44 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
       do: Instance.zone_entered(zone, guid, zone_id)
 
     _ = Instance.info(zone)
+    {zone, guid}
+  end
+
+  # A landing on the door of the EnterZone step's zone leaves the player just outside it, and a player
+  # walks in from there. The door is the zone's own exit location (WorldZone `exitLocationId`): Exo-Lab 83
+  # (1118) exits at WorldLocation2 20386, the pad below the dig, a marker of the zone around it (1017), 57 m
+  # from the lab's first marker on the same floor. The client walks to the zone's nearest marker on that
+  # floor and is in the zone there: it reports it (ClientZoneChange to a subzone of the map's zone is taken),
+  # and the server finds it by the marker alone (`BezgelorProtocol.WorldZone.interior_at/3`, within 40 m and
+  # 15 m of height of the zone's nearest marker). Any other landing is judged where it is.
+  @interior_height 15.0
+
+  defp walk_in(zone, guid, %{world_id: world, position: p}, %{type: 17, data: zone_id})
+       when is_integer(zone_id) do
+    with {:ok, %{exit_location_id: door_id}} when is_integer(door_id) and door_id > 0 <-
+           Store.get(:zones, zone_id),
+         {^world, door} <- location(door_id),
+         true <- dist(door, p) <= 1.0,
+         {_, marker} <- nearest_marker_of(world, zone_id, p) do
+      Instance.player_moved(zone, guid, marker, nil)
+      Instance.zone_entered(zone, guid, zone_id)
+      _ = Instance.info(zone)
+    end
+
     :ok
+  end
+
+  defp walk_in(_zone, _guid, _to, _o), do: :ok
+
+  # The nearest WorldLocation2 of the zone (or of a zone inside it) in `world`, on the floor of `p`.
+  defp nearest_marker_of(world, zone_id, {_, py, _} = p) do
+    for l <- Store.get_world_locations_for_world(world),
+        l.worldZoneId == zone_id or zone_id in BezgelorProtocol.WorldZone.ancestors(l.worldZoneId),
+        at = {l.position0 / 1, l.position1 / 1, l.position2 / 1},
+        abs(elem(at, 1) - py) <= @interior_height do
+      {dist(at, p), at}
+    end
+    |> Enum.min_by(&elem(&1, 0), fn -> nil end)
   end
 
   defp zone_at(world, p) do

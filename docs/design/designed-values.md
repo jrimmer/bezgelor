@@ -4031,8 +4031,18 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   entries. A step is covered by an Eldan teleporter whose pad is within 30 units of the step's places (map markers
   and direction markers, not the direction's "anywhere else" entry), by a moving unit (a Teleport-type activate
   spell or an instance portal; for an EnterZone step a portal counts only into the zone's world) within 30 units,
-  by its own unit, or by a hand entry. Uncovered steps get a generated entry (levels 1-15 at first; every level
-  since 2026-12-02):
+  by its own unit, or by a hand entry. Since 2026-12-02 a moving unit must also move the player on that step: an
+  instance portal counts only when the server knows where it leads (an exit, or a portal an instance's data lists;
+  `Instances.portal/1`), and a unit counts only when a player on the step's quest, and no other, is shown it (a
+  visibility prerequisite of QuestState conditions, as `Zone.VisibilityGates` applies it). Alpha Sanctum's Mysterious
+  Portals (71609, 71610, shown only on "Alpha Sanctum Expedition" and leading nowhere the server knows) stood as the
+  mover of the ten Drusera steps (quests 8869-8873, 9084-9090), the Truthbound Exo-Lab's portal 59861 (no
+  destination) of "The Ascendant Champion" 8051, and the spaceport transport terminals (no destinations) of "Just
+  the Beginning" 21196 and 21198; those thirteen steps are gaps now, and each gap's `unknown` names what stands there
+  and why it moves nobody, including a portal the client shows on the quest that has no spawn (the Drusera
+  instances' Mysterious Portals 50377/50402, 50431/50439, 50853/50854, 56258/56259, 56260/56261). Status: derived
+  (from the client's prerequisites and the server's portal data). Uncovered steps get a generated entry (levels
+  1-15 at first; every level since 2026-12-02):
   * "Revealing the Source" 6960 / 13949 ("Use the teleporter to return to Darkwhisper Enclave") to WorldLocation2
     26686, the map marker of the next objective, "Return to Darkwhisper Enclave" (rule `next_enter_zone`). Status:
     derived.
@@ -4043,11 +4053,14 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
     the transporter (WorldLocation2 24445, Boon of Hydris) and the next objectives stay in the same zone at the same
     height, so nothing says where it leads, or whether it is needed at all. Written as `to: null`, which the server
     skips; it fails the coverage test, as every gap does. Status: open question.
+    skips; the coverage test fails on it (since 2026-12-02 a gap is a failure, not an allowed entry). Status: open
+    question.
   Skipped on purpose: the two arkship tutorials (worlds 1537, 1634; not offered at character creation) and "Pillar
   Hop" 9527 (Grimvault, its conLevel 1 a placeholder). Since 2026-12-02 the reading and the coverage test span
   every level, and `next_enter_zone` needs the next objective's marker in another world or more than 20 units from
   the step's first place: the 24 uncovered steps above level 15 (once pinned under `above_level_15`) are gaps
   (`to: null`), among them "Psychic Rescue in Progress" 16355 and 16477, whose next marker lies 4-5 units from where
+  (`to: null`), each a failure of the coverage test until something moves the player, among them "Psychic Rescue in Progress" 16355 and 16477, whose next marker lies 4-5 units from where
   the player already stands, in a zone that does not credit the EnterZone step. Where: `objective_teleports.json`,
   `objective_teleports_coverage_test.exs`. Status: as above.
 - **Objective teleports: five more doors, in and out** (2026-12-02). Doors into interiors whose activate spells are
