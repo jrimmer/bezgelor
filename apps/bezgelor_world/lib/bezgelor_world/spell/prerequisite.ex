@@ -818,8 +818,6 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     )
   end
 
-  # SpellEffect102: the Spell4Effects row `objectId` is active on the unit, that is its Spell4 is an
-  # aura of the unit.
   # 4 Faction ("Faction requirement not met"): the unit's faction Equal / NotEqual `value`; no faction
   # reads as 0.
   defp condition_met?({@type_unit_faction, comparison, _object_id, value}, unit),
@@ -878,6 +876,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_casting, comparison, _object_id, _value}, unit),
     do: equal_only(comparison, Map.get(unit, :casting?, false) == true)
 
+  # SpellEffect102: the Spell4Effects row `objectId` is active on the unit, that is its Spell4 is an
+  # aura of the unit.
   defp condition_met?({@type_spell_effect, comparison, effect_id, _value}, unit) do
     active? =
       case Store.get(:spell4_effects, effect_id) do
