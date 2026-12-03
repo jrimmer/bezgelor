@@ -1,6 +1,17 @@
 [
   {
     "date": "2026-12-03",
+    "title": "Challenges start when you reach them",
+    "version": "1.1.2",
+    "fixed": [
+      {
+        "text": "Challenges such as Arachnicide and Egg Smasher on Crimson Isle and Pilfering Pearls in Levian Bay now start by themselves when you walk into their area, unless they are on cooldown.",
+        "credit": "Reported by players"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-03",
     "title": "The Megatech Warbot keeps its level",
     "version": "1.1.2",
     "fixed": [
