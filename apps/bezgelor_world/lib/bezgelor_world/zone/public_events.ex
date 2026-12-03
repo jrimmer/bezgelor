@@ -992,6 +992,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   @spec unit_view(map(), non_neg_integer()) :: %{
           public_events: MapSet.t(),
           public_event_objectives: map(),
+          public_event_objective_counts: %{non_neg_integer() => non_neg_integer()},
           public_event_teams: %{non_neg_integer() => non_neg_integer()}
         }
   def unit_view(state, guid) do
@@ -1001,6 +1002,9 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       public_events: MapSet.new(mine, &elem(&1, 0)),
       public_event_objectives:
         for({_id, e} <- mine, {oid, o} <- e.objectives, into: %{}, do: {oid, status_code(o.status)}),
+      # The counts of the objectives of the active events (prerequisite 123).
+      public_event_objective_counts:
+        for({_id, e} <- mine, PublicEvent.active?(e), {oid, o} <- e.objectives, into: %{}, do: {oid, o.count}),
       public_event_teams:
         for({id, e} <- mine, PublicEvent.active?(e), team = PublicEvent.team_of(e, guid), into: %{}, do: {id, team})
     }

@@ -473,4 +473,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Missions.display_state(open, %{pathMissionTypeEnum: 0, objectId: 12}, MapSet.new([12])) == 3
     assert Missions.display_state(open, %{pathMissionTypeEnum: 15}) == 3
   end
+
+
+  # 123: rows 7952 (Equal: objective 231 at 1) and 12836 (>= : objective 952 at 1 or more).
+  test "123: the count of a public event objective of an active event" do
+    assert Prerequisite.met?(7952, %{public_event_objective_counts: %{231 => 1}})
+    refute Prerequisite.met?(7952, %{public_event_objective_counts: %{231 => 2}})
+    assert Prerequisite.met?(12836, %{public_event_objective_counts: %{952 => 3}})
+    refute Prerequisite.met?(12836, %{})
+  end
 end

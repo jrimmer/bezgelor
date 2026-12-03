@@ -250,6 +250,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_costume_item 275
   @type_path_mission_done 67
   @type_path_mission_state 155
+  @type_public_event_count 123
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -318,6 +319,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_costume_item,
                    @type_path_mission_done,
                    @type_path_mission_state,
+                   @type_public_event_count,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -513,7 +515,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :creature_near,
         :unlocked_amps,
         :challenges,
-        :account_id
+        :account_id,
+        :public_event_objective_counts
       ]
     }
   end
@@ -928,6 +931,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       end
 
     compare_value(comparison, state, value)
+  end
+
+  # 123 ("Public event objective requirement not met"): the count of PublicEventObjective
+  # `objectId` against `value`, any comparison, while its event is active; an objective of no
+  # active event the player is in counts 0.
+  defp condition_met?({@type_public_event_count, comparison, objective_id, value}, unit) do
+    count = Map.get(Map.get(unit, :public_event_objective_counts) || %{}, objective_id, 0)
+    compare_value(comparison, count, value)
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
