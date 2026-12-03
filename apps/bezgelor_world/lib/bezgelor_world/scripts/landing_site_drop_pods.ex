@@ -14,9 +14,10 @@ defmodule BezgelorWorld.Scripts.LandingSiteDropPods do
       (3360-3363), then the camp's (2818);
     * 25.7 s: the pod goes and the doors go to 4; 28 s the mercenary goes; 30 s the decal.
 
-  The four spots start 0, 9.4, 10.9 and 12.2 s into the cycle. The permanent pod by the camp
-  (13747 at 4125.5, -687.1, -5246.3) stays. The world's fixed copies of these units (four
-  mercenaries patrolling 2818, pods and decals left standing) are removed when the cycle starts.
+  The four spots start 0, 9.4, 10.9 and 12.2 s into the cycle. The world's own pod by the camp
+  (13747 at 4125.5, -687.1, -5246.3) stays. Its fixed copies of the landing's units (four
+  mercenaries patrolling 2818, pods and decals left standing on the spots) are loaded with their
+  area, whenever a player comes; a sweep every 2 s removes those the script did not spawn.
   """
   use BezgelorWorld.Script, map: [426]
 
@@ -30,7 +31,7 @@ defmodule BezgelorWorld.Scripts.LandingSiteDropPods do
   @camp_spline 2818
   @run_speed 10.0
 
-  @permanent_pod {{4125.5, -687.1, -5246.3}, 150.7}
+  @sweep_ms 2_000
 
   # Each spot: pod {position, yaw (degrees)}, decal position, the mercenary's position in the pod,
   # its step down out of the pod, its spline, and the cycle offset.
@@ -79,14 +80,11 @@ defmodule BezgelorWorld.Scripts.LandingSiteDropPods do
     do: for(n <- BezgelorData.Store.get_spline_nodes(id), do: {n.position0 / 1, n.position1 / 1, n.position2 / 1})
 
   @impl true
-  def on_load(_ctx), do: {[{:timer, :start, 2_000}], %{}}
+  def on_load(_ctx), do: {[{:timer, :cycle, 1}, {:timer, :sweep, @sweep_ms}], %{}}
 
   @impl true
-  def on_timer(:start, _data, _ctx) do
-    fixed = for id <- [@mercenary, @pod, @decal], do: {:despawn, {:creature_id, id}}
-    {{x, y, z}, yaw} = @permanent_pod
-    fixed ++ [{:spawn, @pod, {x, y, z}, %{yaw: rad(yaw)}}, {:timer, :cycle, 1}]
-  end
+  # ponytail: a 2 s poll; a hook on area-loaded spawns would remove them as they come.
+  def on_timer(:sweep, _data, ctx), do: [{:timer, :sweep, @sweep_ms} | for(guid <- fixed_copies(ctx), do: {:despawn, guid})]
 
   def on_timer(:cycle, _data, _ctx) do
     [{:timer, :cycle, @cycle_ms} | for({spot, i} <- Enum.with_index(@spots), do: {:timer, {:land, i}, max(spot.offset_ms, 1)})]
@@ -128,6 +126,20 @@ defmodule BezgelorWorld.Scripts.LandingSiteDropPods do
   def on_timer({:mercenary_gone, i}, _data, _ctx), do: [{:despawn, {:spawned, tag(:mercenary, i)}}]
   def on_timer({:decal_gone, i}, _data, _ctx), do: [{:despawn, {:spawned, tag(:decal, i)}}]
   def on_timer(_name, _data, _ctx), do: :ok
+
+  @doc false
+  # The world's fixed mercenaries and decals, and its pods standing on a landing spot, that this
+  # script did not spawn.
+  def fixed_copies(ctx) do
+    mine = ctx.spawned |> Map.values() |> List.flatten() |> MapSet.new()
+    spots = for %{pod: {pos, _}} <- @spots, do: pos
+
+    for id <- [@mercenary, @decal, @pod],
+        c <- Context.creatures(ctx, id),
+        not MapSet.member?(mine, c.guid),
+        id != @pod or Enum.any?(spots, &(Context.distance(&1, c.position) <= 3.0)),
+        do: c.guid
+  end
 
   # The spot's pod doors: the door unit nearest its pod (within 5 m).
   defp doors(ctx, %{pod: {pos, _}}, stand_state) do
