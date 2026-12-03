@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_riding 90
   @type_item_quality 136
   @type_active_csi 170
   @type_public_event_checklist_bits 200
@@ -354,6 +355,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_riding,
                    @type_item_quality,
                    @type_active_csi,
                    @type_public_event_checklist_bits,
@@ -1513,6 +1515,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 136 item quality: the item's quality (ItemQuality) compared with `objectId`.
   defp condition_met?({@type_item_quality, comparison, quality, _value}, %{item: item}),
     do: compare_value(comparison, Map.get(item, :quality_id) || 0, quality)
+
+  # 90 riding: the unit rides a mount or a vehicle; `objectId` and `value` are not read.
+  defp condition_met?({@type_riding, comparison, _object_id, _value}, unit),
+    do: equal_only(comparison, Map.get(unit, :mount) != nil or Map.get(unit, :vehicle) != nil)
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

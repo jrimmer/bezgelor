@@ -913,4 +913,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(9765, %{item: item})
     refute Prerequisite.met?(9765, %{item: %{item | quality_id: 1}})
   end
+
+
+
+  # 90: row 11611 (Equal: riding).
+  test "90: the unit rides something" do
+    assert Prerequisite.met?(11611, %{mount: %{creature_id: 1, seat: 0}})
+    refute Prerequisite.met?(11611, %{})
+  end
 end
