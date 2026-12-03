@@ -683,4 +683,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(10936, %{vitals: %{8 => 5.0, 7 => 3.0}})
     refute Prerequisite.met?(10936, %{vitals: %{8 => 3.0, 7 => 3.0}})
   end
+
+
+  # 131: rows 7743 (>) and 9781 (Equal): the unit's level against the other unit's.
+  test "131: the unit's level against the other unit's" do
+    assert Prerequisite.met?(7743, %{level: 20}, %{guid: 9, level: 10})
+    refute Prerequisite.met?(7743, %{level: 10}, %{guid: 9, level: 10})
+    assert Prerequisite.met?(9781, %{level: 10}, %{guid: 9, level: 10})
+    refute Prerequisite.met?(9781, %{level: 10})
+  end
 end

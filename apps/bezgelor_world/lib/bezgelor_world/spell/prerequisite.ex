@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_level_vs_other 131
   @type_vital_vs_vital 114
   @type_health_amount 80
   @type_moving 87
@@ -329,6 +330,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_level_vs_other,
                    @type_vital_vs_vital,
                    @type_health_amount,
                    @type_moving,
@@ -405,7 +407,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   def met?(id, unit, %{guid: guid} = other) do
     unit
     |> Map.put(:prerequisite_other, guid)
-    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index]))
+    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level]))
     |> then(&met?(id, &1))
   end
   def met?(id, unit, _other), do: met?(id, unit)
@@ -1207,6 +1209,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # comparison (two of its own vitals compared).
   defp condition_met?({@type_vital_vs_vital, comparison, vital, other_vital}, unit),
     do: compare_value(comparison, Vital.value(unit, vital), Vital.value(unit, other_vital))
+
+  # 131 ("Level requirement not met"): the unit's level against the other unit's level, any
+  # comparison; with no other unit only NotEqual holds.
+  defp condition_met?({@type_level_vs_other, comparison, _object_id, _value}, unit) do
+    case {Map.get(unit, :level), get_in(unit, [Access.key(:prerequisite_other_unit, %{}), :level])} do
+      {mine, theirs} when is_integer(mine) and is_integer(theirs) -> compare_value(comparison, mine, theirs)
+      _ -> comparison == @not_equal
+    end
+  end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
