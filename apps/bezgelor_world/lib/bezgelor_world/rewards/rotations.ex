@@ -16,12 +16,40 @@ defmodule BezgelorWorld.Rewards.Rotations do
   (types 1, dungeons, and 5) or a day (types 2, 4 and 6; the day starts at the 10:00 UTC
   quest reset, `Rewards.RotationEssence`).
 
-  Not done: paying the bonus when the content is completed and locking it for the rotation
-  (`ServerRewardRotationLockedAdd`); the locked list stays empty.
+  Finishing the content (its PublicEvent, `rewardRotationContentId`) pays the bonus once per
+  rotation (`claim/4`), as retail did: the rotation's essence, `base × 7` of it, where the base
+  is the content type's essence per point of the rotation's bonus (RewardRotationModifier
+  `value`) times that value. Retail paid the base, half of it as the Signature bonus and five and
+  a half times it as the essence bonus, each shown on the notice (ServerAccountCurrencyGrant):
+  a world boss at ×5 paid 1250 + 625 + 6875 = 8750, at ×15 26250; an expedition at ×5 3500.
+  The rotation's item (RewardRotationItem: its count of an account currency) is paid with it.
+  Then the group finder shows the bonus done: ServerRewardRotationLockedAdd and
+  ServerRewardRotationLockedUpdate (flags 1, and 0x80000001 for the essence), and the locked
+  list (`Rewards.RotationClaims`) until the rotation turns over.
+
+  Designed: the base of dungeons (type 1) and battlegrounds (type 5), which retail paid in no
+  capture we have, is the expeditions'; every player gets the Signature part.
   """
 
-  alias BezgelorProtocol.Packets.World.{ServerRewardRotationLockedList, ServerRewardRotations}
-  alias BezgelorWorld.Rewards.RotationEssence
+  alias BezgelorProtocol.Packets.World.{
+    ServerAccountCurrencyGrant,
+    ServerRewardRotationLockedAdd,
+    ServerRewardRotationLockedList,
+    ServerRewardRotationLockedUpdate,
+    ServerRewardRotations
+  }
+
+  alias BezgelorWorld.Account.Currencies
+  alias BezgelorWorld.Rewards.{RotationClaims, RotationEssence}
+
+  require Logger
+
+  # Essence per point of the rotation's bonus, by content type (world bosses 250, expeditions 100).
+  @base_per_point %{1 => 100, 2 => 100, 3 => 100, 4 => 250, 5 => 100, 6 => 100}
+  @signature_share 0.5
+  @essence_bonus_share 5.5
+  @claimed 1
+  @essence_claimed 0x80000001
 
   @data_file "reward_rotations.json"
   @hour 3600
@@ -30,17 +58,133 @@ defmodule BezgelorWorld.Rewards.Rotations do
 
   @doc "The packets answering a rotation request (every content type, whatever was asked)."
   @spec packets(map(), integer()) :: [struct()]
-  def packets(_ctx, _content_type), do: packets_at(DateTime.utc_now())
+  def packets(ctx, _content_type), do: packets_at(DateTime.utc_now(), Map.get(ctx, :character_id))
 
   @doc false
-  @spec packets_at(DateTime.t()) :: [struct()]
-  def packets_at(%DateTime{} = now) do
+  @spec packets_at(DateTime.t(), integer() | nil) :: [struct()]
+  def packets_at(%DateTime{} = now, character_id \\ nil) do
     rotations =
       for {type, list} <- Enum.sort(all()), list != [] do
         %ServerRewardRotations{rotations: offer(type, list, now)}
       end
 
-    rotations ++ [%ServerRewardRotationLockedList{rewards: []}]
+    rotations ++ [%ServerRewardRotationLockedList{rewards: RotationClaims.locked(character_id)}]
+  end
+
+  @doc """
+  The bonus of finishing PublicEvent `event_id` for a character of `account_id`: paid and
+  recorded once per rotation, `{:ok, packets}` for the player, or `:none` (no rotation content,
+  nothing on offer, already received).
+  """
+  @spec claim(integer(), integer(), integer(), DateTime.t()) :: {:ok, [struct()]} | :none
+  def claim(character_id, account_id, event_id, now \\ DateTime.utc_now()) do
+    with content when is_integer(content) and content > 0 <- event_content(event_id),
+         false <- RotationClaims.claimed?(character_id, content),
+         {type, ends, [_ | _] = rows} <- current(content, now) do
+      {paid, packets} = pay(account_id, type, rows)
+
+      locked =
+        for r <- rows, r.reward_type in [2, 3] or (r.reward_type == 1 and paid.item?) do
+          %{content_type: type, content_id: content, reward_id: r.reward_id, reward_type: r.reward_type}
+        end
+
+      updates =
+        for l <- locked do
+          %ServerRewardRotationLockedUpdate{reward: Map.put(l, :flags, @claimed)}
+        end ++
+          for l <- locked, l.reward_type == 2 do
+            %ServerRewardRotationLockedUpdate{reward: Map.put(l, :flags, @essence_claimed)}
+          end
+
+      RotationClaims.put(character_id, content, DateTime.to_unix(ends, :millisecond), Enum.map(locked, &Map.put(&1, :flags, @claimed)))
+
+      Logger.info("[Rotation] Character #{character_id} received content #{content}'s bonus: #{inspect(paid)}",
+        character_id: character_id
+      )
+
+      {:ok, Enum.map(locked, &%ServerRewardRotationLockedAdd{reward: &1}) ++ packets ++ updates}
+    else
+      _ -> :none
+    end
+  end
+
+  # The essence (base × 7, base = the type's essence per point × the bonus) and the item.
+  defp pay(account_id, type, rows) do
+    value = Enum.find_value(rows, 1.0, &(&1.reward_type == 3 and modifier_value(&1.reward_id)))
+    base = round(Map.get(@base_per_point, type, 100) * value)
+    signature = round(base * @signature_share)
+    bonus = round(base * @essence_bonus_share)
+
+    essence =
+      with %{reward_id: id} <- Enum.find(rows, &(&1.reward_type == 2)),
+           {:ok, %{accountCurrencyTypeId: currency}} <- BezgelorData.Store.get_reward_rotation_essence(id),
+           {:ok, _balance, packets} <-
+             Currencies.grant(account_id, currency, base + signature + bonus, "reward rotation", details: %{rotation_essence: id}) do
+        Enum.map(packets, fn
+          %ServerAccountCurrencyGrant{} = p -> %{p | signature_bonus: signature, essence_bonus: bonus}
+          p -> p
+        end)
+      else
+        _ -> []
+      end
+
+    item =
+      with %{reward_id: id} <- Enum.find(rows, &(&1.reward_type == 1)),
+           %{"rewardItemTypeEnum" => 3, "rewardItemObject" => currency, "count" => count} when count > 0 <-
+             client_row("RewardRotationItem", id),
+           {:ok, _balance, packets} <- Currencies.grant(account_id, currency, count, "reward rotation", details: %{rotation_item: id}) do
+        packets
+      else
+        _ -> []
+      end
+
+    {%{essence: base + signature + bonus, item?: item != []}, essence ++ item}
+  end
+
+  defp modifier_value(id) do
+    case client_row("RewardRotationModifier", id) do
+      %{"value" => v} when is_number(v) and v > 0 -> v
+      _ -> nil
+    end
+  end
+
+  # A row of a small client table the store doesn't load (RewardRotationModifier, RewardRotationItem).
+  defp client_row(table, id) do
+    rows =
+      case :persistent_term.get({__MODULE__, table}, nil) do
+        nil ->
+          rows =
+            with path when is_binary(path) <- BezgelorData.DataDir.resolve(table <> ".json"),
+                 {:ok, body} <- File.read(path),
+                 {:ok, json} <- Jason.decode(body) do
+              json |> Map.get(String.downcase(table), []) |> Map.new(&{&1["ID"], &1})
+            else
+              _ -> %{}
+            end
+
+          :persistent_term.put({__MODULE__, table}, rows)
+          rows
+
+        rows ->
+          rows
+      end
+
+    Map.get(rows, id)
+  end
+
+  defp event_content(event_id) do
+    case BezgelorData.Store.get_public_event(event_id) do
+      {:ok, row} -> Map.get(row, :rewardRotationContentId)
+      _ -> nil
+    end
+  end
+
+  # The rows on offer now for RewardRotationContent `content`: `{type, ends, rows}`.
+  defp current(content, now) do
+    Enum.find_value(all(), fn {type, list} ->
+      rows = list |> then(&offer(type, &1, now)) |> Enum.filter(&(&1.content_id == content))
+      if rows != [], do: {type, elem(period(type, now), 1), rows}
+    end)
   end
 
   @doc "The rows of content type `type`'s rotation on `now`."

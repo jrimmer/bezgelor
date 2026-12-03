@@ -775,6 +775,12 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
     state = effect.(state, {:reward, guid, actions})
 
+    # The group finder's bonus of the reward rotation, once per rotation (Rewards.Rotations).
+    with %{character: %{account_id: account_id}} when is_integer(account_id) <- state.player_info[guid],
+         {:ok, packets} <- BezgelorWorld.Rewards.Rotations.claim(character_id, account_id, id) do
+      Enum.each(packets, &send_to(state, guid, &1))
+    end
+
     # A success is "completing the event" for the quest objective that names
     # it (QuestObjectiveType 25 CompleteEvent, data = the PublicEvent id).
     {effect.(state, {:quest_objective, guid, @complete_event_objective, id, 1}), ts}
