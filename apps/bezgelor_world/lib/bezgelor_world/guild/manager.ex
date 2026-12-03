@@ -261,8 +261,7 @@ defmodule BezgelorWorld.Guild.Manager do
     cid = character.id
 
     if state.conns[cid] == connection do
-      # A world change on the same connection: the client's guild list starts loading again.
-      {:noreply, run(state, cid, &Core.init(&1, cid, &2))}
+      {:noreply, state}
     else
       facts = %{
         name: character.name,

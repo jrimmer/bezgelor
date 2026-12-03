@@ -107,6 +107,15 @@ defmodule BezgelorWorld.Guild.ManagerTest do
     assert Manager.nameplate_info(a.id) == {"Tank Commanders", 1}
   end
 
+  test "a character with no guild gets an empty init at login and none on a re-entry", %{a: a} do
+    assert :server_guild_init in opcodes(a)
+
+    # A teleport's re-entry on the same connection: the client kept its list.
+    Manager.login(a.character, a.pid)
+    Manager.sync()
+    refute :server_guild_init in opcodes(a)
+  end
+
   test "a founder without the fee gets a result and no guild", %{a: a} do
     register(a, "Poor Guild", %{fee: 10_000_000})
     assert Manager.guild_ids(a.id) == []

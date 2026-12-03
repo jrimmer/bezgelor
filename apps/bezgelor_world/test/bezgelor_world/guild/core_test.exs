@@ -848,9 +848,9 @@ defmodule BezgelorWorld.Guild.CoreTest do
       assert :member_online in results(broadcast(e))
     end
 
-    test "someone with no guild gets nothing" do
+    test "someone with no guild gets an empty init and nobody is told" do
       {_, e} = Core.login(setup_state(), 4, now())
-      assert e == []
+      assert e == [{:send, 4, %P.Init{nameplate_index: 0, guilds: [], selves: [], withdraw: []}}]
     end
 
     test "logout shows the member offline" do
