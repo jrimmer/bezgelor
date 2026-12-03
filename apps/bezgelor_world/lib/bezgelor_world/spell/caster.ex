@@ -1280,7 +1280,8 @@ defmodule BezgelorWorld.Spell.Caster do
           phase: step.phase,
           emm: emm,
           root_spell4_id: root_spell4_id(cast, spell4),
-          go_shift: Map.get(cast, :go_shift, 0)
+          go_shift: Map.get(cast, :go_shift, 0),
+          aura_duration_ms: Map.get(cast, :aura_duration_ms)
         }
 
         {targets, effect_actions, proxies} = execute_effects(spell4, unit, targets, world, params)
@@ -2218,6 +2219,9 @@ defmodule BezgelorWorld.Spell.Caster do
       # The unit the cast comes from when that is not the caster (`%{guid, position}`): the trap
       # that set it off (Zone.Traps). A Tether it lands is anchored there (Spell.Tether).
       origin_unit: Map.get(request, :origin_unit),
+      # The most its lasting effects may last, in ms (nil: their durationTime): a buff put
+      # back with the time it had left (BezgelorWorld.Zone.RentalMountHooks).
+      aura_duration_ms: Map.get(request, :aura_duration_ms),
       # A default attack paced by its builder (`paces_builder?/2`): the channel the builders
       # it proxies hold.
       paces_channel: if(paces_builder?(spell4, request), do: @gcd_own)
@@ -2822,8 +2826,20 @@ defmodule BezgelorWorld.Spell.Caster do
     # A multiphase execution runs its phase's effects; an EMM spend picks
     # among the effects by how much it spent.
     |> Enum.filter(&(CastMethod.in_phase?(&1, phase) and Vital.emm_applies?(&1, emm)))
+    |> Enum.map(&cap_duration(&1, Map.get(params, :aura_duration_ms)))
     |> Enum.reduce({targets, [], []}, &run_effect(&1, spell4, caster_unit, &2, world, params))
   end
+
+  # A cast asked to last at most `ms` (`:aura_duration_ms`): its timed effects are cut to
+  # that, so the aura and the ServerSpellGo TimeRemaining agree.
+  defp cap_duration(effect, ms) when is_integer(ms) and ms > 0 do
+    case Map.get(effect, :durationTime) do
+      duration when is_integer(duration) and duration > ms -> Map.put(effect, :durationTime, ms)
+      _ -> effect
+    end
+  end
+
+  defp cap_duration(effect, _ms), do: effect
 
   # Damage, DistanceDependentDamage and Transference: what a damage immunity (SpellEffectImmunity
   # dataBits00 8, "Immune to Damage") is shown for.

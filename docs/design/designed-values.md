@@ -4062,6 +4062,14 @@ stated.
   Where: `server_entity_create.ex` `mount/1`. Status: NF-default.
 - **No riding skill or level requirement, no mount cooldowns, no passengers**;
   `!mount unlock` stands in for item use. Status: designed gap.
+- **A Provisionary licence's buff survives logout and world changes, for the time it
+  had left.** Summoning a rental mount needs the licence's buff (Prerequisite 36100,
+  "has Spell4Group 576"; the licence's text says it lasts two hours), and player auras
+  are not otherwise saved. We keep the licence spell and the buff's end time on the
+  character (`characters.rental_mount_spell`, `rental_mount_until`) and, on each zone
+  entry with time left, cast the buff-only spell (77501, 77505; the Cold-Weather
+  licence 80223 itself) limited to that time. The time runs out while offline (wall
+  clock). Where: `zone/rental_mount_hooks.ex`. Status: designed.
 ## Inventory and vendors
 
 - **Container sizes:** equipped **31**, inventory 16, bank 32; bag slots 17-20,

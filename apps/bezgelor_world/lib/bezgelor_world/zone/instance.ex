@@ -2356,6 +2356,8 @@ defmodule BezgelorWorld.Zone.Instance do
     state = BezgelorWorld.Zone.HousingHooks.entered(state, entity.guid, connection)
     # Entitlement buffs (the 2-Step Verification reward) and the XP bonus they give.
     state = BezgelorWorld.Zone.EntitlementHooks.entered(state, entity.guid)
+    # A Provisionary mount licence's buff with time left goes back on (Zone.RentalMountHooks).
+    state = BezgelorWorld.Zone.RentalMountHooks.entered(state, entity.guid)
 
     # The path episodes of the player's zone (the map entry's ServerPathInitialise
     # cleared the client's).
@@ -2885,6 +2887,19 @@ defmodule BezgelorWorld.Zone.Instance do
   # Spells leaving and joining a player's action sets (SpecHooks).
   def handle_info({:spec_auras, guid, remove, cast}, state),
     do: {:noreply, apply_spec_auras(state, guid, remove, cast)}
+
+  # A mount licence's buff put back after a logout or a world change, for the time it had
+  # left (Zone.RentalMountHooks).
+  def handle_info({:rental_licence, guid, spell4_id, remaining_ms}, state) do
+    now = now()
+    request = %{spell4_id: spell4_id, user_initiated: false, aura_duration_ms: remaining_ms}
+
+    if Map.has_key?(state.player_info, guid) do
+      {:noreply, update_caster(state, guid, &Caster.cast(&1, request, &2, now))}
+    else
+      {:noreply, state}
+    end
+  end
 
   # Creature AI: combat every tick, idle movement and aggro every @idle_ticks.
   def handle_info({:creature_tick, n}, state),
@@ -3602,9 +3617,11 @@ defmodule BezgelorWorld.Zone.Instance do
   # A lasting effect on a player: kept in its info until it expires; crowd
   # control is shown to everyone (ServerEntityCCStateSet).
   defp apply_state_action(state, _guid, {:apply_aura, target_guid, aura})
-       when is_map_key(state.player_info, target_guid),
-       do:
-         change_player_auras(state, target_guid, &PlayerAuras.apply(&1, target_guid, aura, now()))
+       when is_map_key(state.player_info, target_guid) do
+    # A mount licence's buff is kept on the character (Zone.RentalMountHooks).
+    BezgelorWorld.Zone.RentalMountHooks.aura_applied(state.player_info[target_guid], aura)
+    change_player_auras(state, target_guid, &PlayerAuras.apply(&1, target_guid, aura, now()))
+  end
 
   defp apply_state_action(state, _guid, {:apply_aura, target_guid, aura}) do
     state = %{
