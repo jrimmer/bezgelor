@@ -128,21 +128,36 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   @doc "A creature died: every credited player's challenges (kills; Combat auto-starts)."
   def killed(state, credited, %Entity{creature_id: cid}, effect) when is_integer(cid) do
-    groups = Enum.uniq(Relations.target_groups(cid) ++ Challenge.creature_groups(cid))
+    # A kill also belongs to the FactionIdGroups (TargetGroup type 3) of the creature's faction and the
+    # factions above it, as kill objectives and achievements read them: 32 Combat challenges target one
+    # ("Firestorm Fighter" 449: group 3619 = faction 170 "Dominion NPC"), and none had ever counted a kill
+    # (production reports 538 and 608: 151 records, 0 completions). Looked up only when a credited player
+    # is here: creatures that kill each other (scripted fights) credit nobody.
+    here =
+      credited |> List.wrap() |> Enum.uniq() |> Enum.filter(&Map.has_key?(players(state), &1))
 
-    credited
-    |> List.wrap()
-    |> Enum.uniq()
-    |> Enum.filter(&Map.has_key?(players(state), &1))
-    |> Enum.reduce(state, fn guid, state ->
+    case here do
+      [] -> state
+      guids -> credit_kill(state, guids, cid, effect)
+    end
+  end
+
+  def killed(state, _credited, _creature, _effect), do: state
+
+  defp credit_kill(state, guids, cid, effect) do
+    groups =
+      Enum.uniq(
+        Relations.target_groups(cid) ++
+          Relations.faction_groups(cid) ++ Challenge.creature_groups(cid)
+      )
+
+    Enum.reduce(guids, state, fn guid, state ->
       update(state, guid, effect, fn p, now ->
         {s, out} = Challenge.event(p.challenges, {:kill, cid, groups}, now, ctx(state, guid, p))
         {%{p | challenges: s}, out}
       end)
     end)
   end
-
-  def killed(state, _credited, _creature, _effect), do: state
 
   @doc "A player activated (used) a creature: ChecklistActivate, General, and Item/Collect challenge objects."
   def activated(state, guid, creature_id, effect) when is_integer(creature_id) do
