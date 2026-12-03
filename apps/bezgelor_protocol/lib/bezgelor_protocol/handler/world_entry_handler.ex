@@ -221,7 +221,11 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
 
     # The zone the map puts the player in (a teleport to coordinates knows none): it
     # enters it now that it is in the zone instance (BezgelorProtocol.WorldZone).
-    state = BezgelorProtocol.WorldZone.moved(state, spawn.position)
+    # A world without a zone map (an instance): the zone it arrives in (BezgelorProtocol.WorldZone.arrived/2).
+    state =
+      state
+      |> BezgelorProtocol.WorldZone.moved(spawn.position)
+      |> BezgelorProtocol.WorldZone.arrived(zone_id)
 
     # 5. Creatures near the player; registers this connection's visible set so
     # later movement updates and creature movement stay in sync (CreatureView).

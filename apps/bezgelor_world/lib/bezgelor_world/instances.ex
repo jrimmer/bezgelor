@@ -216,8 +216,13 @@ defmodule BezgelorWorld.Instances do
           end
 
         case start do
-          %{position: position, yaw: yaw} -> %{location | position: position} |> Map.put(:rotation, {yaw, 0.0, 0.0})
-          nil -> %{location | position: fallback_entrance(instance.world_id)}
+          %{position: position, yaw: yaw} = start ->
+            %{location | position: position}
+            |> Map.put(:rotation, {yaw, 0.0, 0.0})
+            |> put_start_zone(start)
+
+          nil ->
+            %{location | position: fallback_entrance(instance.world_id)}
         end
       else
         location
@@ -225,6 +230,22 @@ defmodule BezgelorWorld.Instances do
 
     Map.merge(location, %{instance_id: instance.instance_id, instance: Rules.settings(instance)})
   end
+
+  # The zone of the start's WorldLocation2 (worldZoneId): the zone the player arrives in, which the
+  # instances' worlds have no zone map to work out (Fragment Zero's start 48725 is in zone 4619, inside
+  # the expedition's 4618). Kept when the location names a zone of its own.
+  defp put_start_zone(location, %{world_location_id: wl_id})
+       when is_integer(wl_id) and wl_id > 0 do
+    with zone when zone in [nil, 0] <- location[:zone_id],
+         {:ok, %{worldZoneId: zone_id}} when is_integer(zone_id) and zone_id > 0 <-
+           BezgelorData.get_world_location(wl_id) do
+      Map.put(location, :zone_id, zone_id)
+    else
+      _ -> location
+    end
+  end
+
+  defp put_start_zone(location, _start), do: location
 
   # No start in the instance data: the world's first WorldLocation2 (guess).
   defp fallback_entrance(world_id) do
