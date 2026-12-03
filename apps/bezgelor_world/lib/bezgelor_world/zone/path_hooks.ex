@@ -751,9 +751,10 @@ defmodule BezgelorWorld.Zone.PathHooks do
       percent = done / count
 
       packet = %W.ServerPathSettlerInfrastructureUpdated{
-        path_mission_id: row.id,
+        infrastructure_id: row.objectId,
         state: if(done >= count, do: 2, else: 1),
-        percent_complete: percent
+        # A percent, 0-100.
+        percent_complete: percent * 100
       }
 
       for {_g, %{path: %{active: 1}} = i} <- state.player_info, do: send_to(i, packet)
