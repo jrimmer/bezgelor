@@ -156,6 +156,7 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
       try do
         run(c, objective, index, id)
       after
+        stop_zones()
         MemoryStore.reset(id)
       end
     else
@@ -266,7 +267,29 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   defp zone_for(world) do
     zone = start_zone(world_id: world, instance_id: 800_000 + System.unique_integer([:positive]))
     _ = Instance.info(zone)
+    Process.put(:drill_zones, [zone | Process.get(:drill_zones, [])])
     zone
+  end
+
+  # Each step's zones (the one it is played in, the one the player arrives in) end with the step:
+  # a zone is a live process with its creatures and timers, and left to ScriptCase's on_exit at the
+  # end of the whole test they pile up (52 by the last of 32 steps), until a call into the zone
+  # registry no longer answers in 10 s on a loaded machine.
+  defp stop_zones do
+    for {world, instance} = zone <- Process.delete(:drill_zones) || [],
+        pid = BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, zone),
+        is_pid(pid) do
+      ref = Process.monitor(pid)
+      BezgelorWorld.Zone.InstanceSupervisor.stop_instance(world, instance)
+
+      receive do
+        {:DOWN, ^ref, :process, ^pid, _} -> :ok
+      after
+        5_000 -> flunk("zone #{world}/#{instance} did not stop")
+      end
+    end
+
+    :ok
   end
 
   # The player enters with a connection; what the client is shown is what the connection's view sync
