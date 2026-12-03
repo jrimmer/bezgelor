@@ -3435,23 +3435,12 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # A Proxy row's target prerequisite (dataBits07). One with a condition type `Spell.Prerequisite`
-  # has no rule for is not checked, so an unknown condition never stops a proxy.
-  defp proxy_target_holds?(id, _target, _caster) when id in [0, nil], do: true
-
-  defp proxy_target_holds?(id, target, caster) do
-    handled = Prerequisite.handled_types()
-
-    case BezgelorData.Store.get_prerequisite(id) do
-      {:ok, entry} ->
-        if Enum.all?(0..2, &(Map.get(entry, :"prerequisiteTypeId#{&1}", 0) in [0 | handled])),
-          do: Prerequisite.met?(id, target, caster),
-          else: true
-
-      _ ->
-        true
-    end
-  end
+  # A Proxy row's target prerequisite (dataBits07), checked with the caster as the other unit.
+  # One with a condition `Spell.Prerequisite` has no rule for (`handled?/1`) is not checked, so an
+  # unknown condition never stops a proxy that started before. A periodic Proxy row runs through
+  # `Spell.AuraEffects` and is not checked here.
+  defp proxy_target_holds?(id, target, caster),
+    do: id in [0, nil] or not Prerequisite.handled?(id) or Prerequisite.met?(id, target, caster)
 
   # A proxy makes the caster cast another spell (NexusForever has the *target*
   # cast it; the tables disagree: spells proxied from telegraph targets put
