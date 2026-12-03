@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_item_equipped 13
   @type_level_vs_other 131
   @type_vital_vs_vital 114
   @type_health_amount 80
@@ -330,6 +331,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_item_equipped,
                    @type_level_vs_other,
                    @type_vital_vs_vital,
                    @type_health_amount,
@@ -543,6 +545,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :equipped_items,
         :moving?,
         :alive?,
         :type,
@@ -1216,6 +1219,28 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     case {Map.get(unit, :level), get_in(unit, [Access.key(:prerequisite_other_unit, %{}), :level])} do
       {mine, theirs} when is_integer(mine) and is_integer(theirs) -> compare_value(comparison, mine, theirs)
       _ -> comparison == @not_equal
+    end
+  end
+
+  # 13 ("Item equipment requirement not met"): item `value` is equipped (Equal) or not (NotEqual):
+  # `:equipped_items`, else the character's equipped items.
+  defp condition_met?({@type_item_equipped, comparison, _object_id, item_id}, unit) do
+    equipped =
+      case unit do
+        %{equipped_items: ids} ->
+          ids
+
+        %{character_id: id} when is_integer(id) ->
+          model = BezgelorWorld.Inventory.load(id)
+          for {0, bag} <- model.bags, {_index, item} <- bag.items, do: item.item_id
+
+        _ ->
+          nil
+      end
+
+    case equipped do
+      nil -> :unhandled
+      ids -> equal_only(comparison, item_id in ids)
     end
   end
 

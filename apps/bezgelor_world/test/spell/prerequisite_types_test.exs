@@ -692,4 +692,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(9781, %{level: 10}, %{guid: 9, level: 10})
     refute Prerequisite.met?(9781, %{level: 10})
   end
+
+
+  # 13: row 6489 (Equal: item 12877 equipped).
+  test "13: an item the unit has equipped" do
+    assert Prerequisite.met?(6489, %{equipped_items: [12_877]})
+    refute Prerequisite.met?(6489, %{equipped_items: [1]})
+    refute Prerequisite.met?(6489, %{})
+  end
 end
