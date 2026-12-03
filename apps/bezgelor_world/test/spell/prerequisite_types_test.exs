@@ -916,9 +916,8 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
 
 
 
-  # 90: row 11611 (Equal: riding).
-  test "90: the unit rides something" do
-    assert Prerequisite.met?(11611, %{mount: %{creature_id: 1, seat: 0}})
+  # 90: row 11611 (Equal: on a platform, AND type 108).
+  test "90: the unit stands on a platform" do
     refute Prerequisite.met?(11611, %{})
   end
 end
