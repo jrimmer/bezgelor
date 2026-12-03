@@ -258,6 +258,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_path_checklist 107
   @type_event_checklist 119
   @type_achievement_bit 201
+  @type_vehicle 83
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -334,6 +335,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_path_checklist,
                    @type_event_checklist,
                    @type_achievement_bit,
+                   @type_vehicle,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -534,7 +536,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :path_level,
         :item_counts,
         :public_event_checklists,
-        :achievement_bits
+        :achievement_bits,
+        :vehicle
       ]
     }
   end
@@ -1044,6 +1047,22 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   defp condition_met?({@type_achievement_bit, comparison, _achievement_id, _bit}, _unit),
     do: equal_only(comparison, false)
+
+  # 83 ("Vehicle conditions not met"): the unit rides a vehicle (`:vehicle`, `%{creature_id, seat}`)
+  # of Creature2 `objectId` (0: any) in seat `value` (-1, 0xFFFFFFFF in the data: any); Equal, or
+  # NotEqual for its negation. A unit in no vehicle: Equal fails, NotEqual holds.
+  defp condition_met?({@type_vehicle, comparison, creature_id, seat}, unit) do
+    riding? =
+      case Map.get(unit, :vehicle) do
+        %{creature_id: vehicle, seat: s} ->
+          (creature_id == 0 or vehicle == creature_id) and (seat in [-1, 0xFFFFFFFF] or s == seat)
+
+        _ ->
+          false
+      end
+
+    equal_only(comparison, riding?)
+  end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

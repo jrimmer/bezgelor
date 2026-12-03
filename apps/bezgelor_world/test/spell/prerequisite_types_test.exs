@@ -555,4 +555,16 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(18966, %{achievement_bits: %{2696 => 0b1}})
     refute Prerequisite.met?(18966, %{achievement_bits: %{2696 => 0b10}})
   end
+
+
+  # 83: rows 5351 (Equal: any vehicle, any seat), 5354 (NotEqual) and 8144 (Equal: Darkspur Hoverbike 24295).
+  test "83: the unit rides a vehicle, of a creature, in a seat" do
+    bike = %{vehicle: %{creature_id: 24_295, seat: 0}}
+
+    assert Prerequisite.met?(5351, bike)
+    refute Prerequisite.met?(5351, %{})
+    assert Prerequisite.met?(5354, %{})
+    assert Prerequisite.met?(8144, bike)
+    refute Prerequisite.met?(8144, %{vehicle: %{creature_id: 12_221, seat: 0}})
+  end
 end
