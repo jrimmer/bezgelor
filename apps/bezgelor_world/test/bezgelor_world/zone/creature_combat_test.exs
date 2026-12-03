@@ -484,7 +484,8 @@ defmodule BezgelorWorld.Zone.CreatureCombatTest do
     # Knocked down: no attack for the duration, though it's in combat with us.
     refute_receive {:sent, :server_spell_start, <<_::little-32, 33251::little-32, _::binary>>, _}, 2_000
     assert <<^guid::little-32, _::binary>> = await(:server_entity_cc_state_remove, 3_000)
-    await(:server_spell_buff_remove)
+    # The knockdown's time ran out: the buff goes with ServerSpellBuffRemoveSingle.
+    await(:server_spell_buff_remove_single)
     CreatureViewers.remove(guid, conn)
   end
 
