@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_zone_explored 41
   @type_world_event 18
   @type_any_cc 77
   @type_on_taxi 85
@@ -343,6 +344,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_zone_explored,
                    @type_world_event,
                    @type_any_cc,
                    @type_on_taxi,
@@ -569,6 +571,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :zone_map,
         :world_events,
         :taxi,
         :mount,
@@ -1408,6 +1411,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 18 world event: event `value` runs for the unit (the set ServerWorldEventState keeps).
   defp condition_met?({@type_world_event, comparison, _object_id, value}, unit),
     do: equal_only(comparison, MapSet.member?(Map.get(unit, :world_events) || MapSet.new(), value))
+
+  # 41 zone exploration: the percent of zone map `objectId` the unit has revealed (exact, not
+  # rounded) compared with `value`.
+  defp condition_met?({@type_zone_explored, comparison, map_zone_id, value}, unit) do
+    explored = BezgelorWorld.Lore.ZoneMap.explored(Map.get(unit, :zone_map) || %{}, map_zone_id)
+    compare_value(comparison, explored, value)
+  end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

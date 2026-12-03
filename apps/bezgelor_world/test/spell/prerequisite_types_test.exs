@@ -816,4 +816,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(6085, %{world_events: MapSet.new([37])})
     refute Prerequisite.met?(6085, %{world_events: MapSet.new([65])})
   end
+
+
+
+  # 41: row 7964 (Greater: zone map 1 explored past 25 %).
+  test "41: a zone map's explored percent" do
+    groups = BezgelorData.Lore.hex_groups(1)
+    refute Prerequisite.met?(7964, %{zone_map: %{}})
+    assert Prerequisite.met?(7964, %{zone_map: %{1 => MapSet.new(Map.keys(groups))}}) == (groups != %{})
+  end
 end
