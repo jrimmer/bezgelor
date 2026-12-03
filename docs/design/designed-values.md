@@ -10094,6 +10094,27 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
 - **Only mounted players are boosted.** The pads are a mount course; an unmounted player crossing one gets
   nothing (the boost's MountSpeedMultiplier would not move it anyway). Where: `SpeedPads.moved/5`. Status:
   designed.
+
+- **The Explorer trail markers buff an Explorer who runs through them (2026-12-02).** 47945 Trailblazing (1,161
+  spawns), 49872 Skyblazing (250), 60274 Cloudblazing (27) and the Grimvault special node 54101 have no activate
+  spell; each casts the Spell4 of its own internal name (47945 -> 46279, MoveSpeedMultiplier and
+  MountSpeedMultiplier for 10 s; Skyblazing 47899 adds jump height, gravity and a safe fall). They fire for a
+  player whose active path is Explorer (`path` "explorer"): the markers' internal names carry the Explorer
+  path's tag, though the spells carry no path requirement of their own.
+  Where: `speed_pads.json`, `SpeedPads.moved/6`. Status: derived (pairs), designed (Explorer only, touch).
+
+- **The Speed Boost critters boost the player who touches them, then leave for their respawn time (2026-12-02).**
+  Creature2 62476 (the small burning figures running about the Northern Wilds Landing Site, Levian Bay and
+  Blighthaven: 84 spawns on patrol paths) ran about doing nothing: retail gave each its aura (Spell4 72260,
+  castMethod Aura, never ending), a Proxy of the boost (72259: MoveSpeedMultiplier x2.0 for 5000 ms) on one unit
+  per execution, and nothing in the client tables links the creature to that aura (its
+  target prerequisite 37876 is missing from this client's table too). The critter's record (`on_foot`, `moving`,
+  `despawn`) fires for any player, mounted or not, whose movement passes within its radius (display hitRadius
+  1.0 x modelScale 2.0) of where the critter is now, casts 72259 on that player and despawns the critter, as its
+  own despawn spell (72261, DespawnUnit on the caster) does; it comes back after its spawn's respawn time
+  (300 s). Where: `speed_pads.json`, `SpeedPads.moved/6`, `Zone.Instance` (`apply_state_action/3`). Status:
+  derived (critter, spells, boost), designed (touch, one player per critter, the despawn).
+
 - **Feature switch:** `config :bezgelor_world, :speed_pads, false` turns every pad off. Status: designed.
 - **A server outside dev and test refuses to start with `gm_commands_for_all` on.** Everyone being an
   administrator is a development convenience; a public server with it on is a mistake, so the boot stops with an
