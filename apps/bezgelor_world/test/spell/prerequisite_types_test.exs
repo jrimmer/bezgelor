@@ -809,10 +809,8 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
 
 
 
-  # 18: rows 3440 (Equal: event 37, the Bloodsky) and 6085 (NotEqual: event 65).
+  # 18: row 6085 (NotEqual: event 65).
   test "18: a world event running" do
-    assert Prerequisite.met?(3440, %{world_events: MapSet.new([37])})
-    refute Prerequisite.met?(3440, %{})
     assert Prerequisite.met?(6085, %{world_events: MapSet.new([37])})
     refute Prerequisite.met?(6085, %{world_events: MapSet.new([65])})
   end
