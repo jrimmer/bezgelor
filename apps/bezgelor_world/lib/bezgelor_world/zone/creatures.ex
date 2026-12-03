@@ -1330,7 +1330,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       needs_ai_processing?(creature_state, now) ->
         case process_creature_ai(creature_state, now) do
           {:no_change, _} -> cs
-          {:updated, new_creature_state} -> put(cs, new_creature_state)
+          {:updated, new_creature_state} -> put_moved(cs, new_creature_state)
         end
 
       true ->
@@ -1381,9 +1381,18 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp move_tick(cs, creature_state, now) do
     case process_creature_ai(creature_state, now) do
       {:no_change, _} -> cs
-      {:updated, new_creature_state} -> put(cs, new_creature_state)
+      {:updated, new_creature_state} -> put_moved(cs, new_creature_state)
     end
   end
+
+  # An object whose one-way path has run its course (an avalanche at the bottom of its slope, a
+  # dust devil) leaves, and comes back to run it again after its spawn's respawn time: at the
+  # end of its path an environmental hazard sat playing forever, its sound drowning the zone's
+  # music and ambience (player report, 2026-12-02). Designed.
+  defp put_moved(cs, %{path_finished: true} = c),
+    do: cs |> put(Map.delete(c, :path_finished)) |> despawn_unit(c.entity.guid)
+
+  defp put_moved(cs, c), do: put(cs, c)
 
   # Idle creatures that move (or may start to)
   defp needs_ai_processing?(%{ai: ai}, now) do
@@ -1441,7 +1450,11 @@ defmodule BezgelorWorld.Zone.Creatures do
         {:updated, %{creature_state | ai: new_ai, entity: %{entity | position: position}}}
 
       {:spline_patrol_complete, new_ai, position} ->
-        {:updated, %{creature_state | ai: new_ai, entity: %{entity | position: position}}}
+        c = %{creature_state | ai: new_ai, entity: %{entity | position: position}}
+
+        # A one-way path's end: an object (no attack) has done its run (`put_moved/2`).
+        {:updated,
+         if(CreatureCombat.combatant?(c), do: c, else: Map.put(c, :path_finished, true))}
     end
   end
 
