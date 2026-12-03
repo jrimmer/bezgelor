@@ -21,6 +21,10 @@ defmodule BezgelorWorld.Travel.RapidTransportTest do
   # TaxiNode 5: AutoUnlockLevel 3.
   @level_3_node 5
   @rapid_transport 82922
+  # The fare to node 9 (contentTier 1) from another world: 1 x 2,500 (GameFormula 1310
+  # datafloat01) + 1 x 40 x 132.75 (1310 datafloat0 x 952 datafloat0) copper.
+  @fare_to_node 7_810
+  @purse 100_000
 
   setup do
 
@@ -45,6 +49,8 @@ defmodule BezgelorWorld.Travel.RapidTransportTest do
         location_y: -952.0,
         location_z: 350.0
       })
+
+    {:ok, _} = BezgelorDb.Inventory.modify_currency(character.id, :gold, @purse)
 
     on_exit(fn ->
       for world <- [@world_a, @node_world], do: InstanceSupervisor.stop_instance(world, 1)
@@ -112,7 +118,11 @@ defmodule BezgelorWorld.Travel.RapidTransportTest do
 
     sent(:server_spell_cooldown_start)
     sent(:server_spell_go)
+    # The fare is paid as it goes (report 762: it was free), the client told the new total.
+    sent(:server_combat_reward)
     assert_receive {:teleport_to, location}, 1_000
+    assert %{1 => left} = BezgelorDb.Inventory.money(state.session_data.character_id)
+    assert left == @purse - @fare_to_node
     assert %{world_id: @node_world, position: {x, _, _}} = location
     assert_in_delta x, 4330.6, 0.1
 
@@ -152,7 +162,31 @@ defmodule BezgelorWorld.Travel.RapidTransportTest do
     go = Enum.find_index(actions, &match?({:to_all, :server_spell_go, _}, &1))
     tp = Enum.find_index(actions, &match?({:teleport, _, _}, &1))
     assert go < tp
+    # The fare goes just before the teleport.
+    assert {:rapid_transport_fare, 0x2000_0001, @node} = Enum.at(actions, tp - 1)
     assert {:teleport, 0x2000_0001, %{world_id: @node_world, rotation: {yaw, _, _}}} = Enum.at(actions, tp)
     assert_in_delta yaw, 0.0, 1.0e-6
+  end
+
+  test "a player who cannot pay the fare is refused and does not travel", %{state: state} do
+    {:ok, _} =
+      BezgelorDb.Inventory.modify_currency(state.session_data.character_id, :gold, -@purse)
+
+    assert {:reply_world_encrypted, :server_generic_error, <<0x14, _::binary>>, ^state} =
+             RapidTransportHandler.handle(rapid_transport(@node), state)
+
+    refute_receive {:"$gen_cast", {:send_packet, :server_spell_start, _}}, 200
+  end
+
+  test "the fare follows the client's formula" do
+    alias BezgelorWorld.RapidTransport
+    # Another world: the tier's 2,500 on top of the base.
+    assert RapidTransport.price(@node, @world_a, {160.0, -952.0, 350.0}) == {:ok, @fare_to_node}
+    # The same world: the distance to the node on top of the base (5,310), here about 10 m.
+    assert {:ok, fare} = RapidTransport.price(@node, @node_world, {4330.6, 2074.5, -5207.1})
+    assert fare in 5_319..5_320
+    # Node 1 (contentTier 0) in world 625, about a metre away: the distance alone.
+    assert {:ok, 1} = RapidTransport.price(1, @world_a, {160.0, -952.0, 350.0})
+    assert RapidTransport.price(0x3FFF, @world_a, {0.0, 0.0, 0.0}) == :error
   end
 end

@@ -41,6 +41,8 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:quest_advance_step, target_guid, quest_id, objective_index, amount}` - a
       QuestAdvanceObjective effect (0x2A) hit a unit: that player's quest objective at
       that index of the quest advances
+    * `{:rapid_transport_fare, player_guid, taxi_node}` - a RapidTransport effect: the zone
+      charges the fare (`BezgelorWorld.RapidTransport`) before the teleport that follows it
     * `{:summon_mount, player_guid, effect}` - a SummonMount effect: the zone
       summons the player's mount (`BezgelorWorld.Zone.Mounts`), after ServerSpellGo
     * `{:give_schematic, player_guid, schematic_id}` - a GiveSchematic effect:
@@ -367,6 +369,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:summon_trap, non_neg_integer(), map()}
           | {:summon_creature, non_neg_integer(), map()}
           | {:item_used, map()}
+          | {:rapid_transport_fare, non_neg_integer(), non_neg_integer() | nil}
 
   @typedoc """
   How execution sees the world: `units_near.(position, radius)` returns candidate
@@ -1337,7 +1340,7 @@ defmodule BezgelorWorld.Spell.Caster do
         # so does a summoned mount (added to the map at its next update).
         {teleports, effect_actions} =
           Enum.split_with(effect_actions, fn
-            {tag, _, _} when tag in [:teleport, :summon_mount] -> true
+            {tag, _, _} when tag in [:teleport, :summon_mount, :rapid_transport_fare] -> true
             {:recall, _} -> true
             {:house_recall, _} -> true
             {:housing_escape, _} -> true
@@ -3307,6 +3310,13 @@ defmodule BezgelorWorld.Spell.Caster do
   # The target at `index` as the effects so far left it.
   defp current_target({targets, _actions, _proxies}, index), do: Enum.at(targets, index)
 
+  # A Rapid Transport is paid for when it goes (`{:rapid_transport_fare, guid, taxi_node}`, the
+  # zone charges `BezgelorWorld.RapidTransport.price/3`), just before its teleport.
+  defp fare(@effect_rapid_transport, guid, params),
+    do: [{:rapid_transport_fare, guid, params[:taxi_node]}]
+
+  defp fare(_type, _guid, _params), do: []
+
   # Teleport (dataBits00 = WorldLocation2, facing unchanged) and RapidTransport
   # (the cast's TaxiNode -> its WorldLocation2, facing as the entry) on a player
   # target: NexusForever SpellEffectHandler.HandleEffectTeleport /
@@ -3363,7 +3373,8 @@ defmodule BezgelorWorld.Spell.Caster do
       {:player, {:ok, location}} ->
         info = %{entry: effect, effect_unique_id: effect_id}
         targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
-        {targets, actions ++ [{:teleport, t.unit.guid, location}], proxies}
+        travel = fare(type, t.unit.guid, params) ++ [{:teleport, t.unit.guid, location}]
+        {targets, actions ++ travel, proxies}
 
       _ ->
         acc

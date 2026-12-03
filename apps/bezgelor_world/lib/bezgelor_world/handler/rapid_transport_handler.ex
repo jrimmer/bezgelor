@@ -10,16 +10,20 @@ defmodule BezgelorWorld.Handler.RapidTransportHandler do
   spell's RapidTransport effect (`BezgelorWorld.Spell.Caster`) teleports the
   player to the node's WorldLocation2.
 
-  As in NexusForever, the price and the client's "unlocked" state aren't
-  checked. Invalid requests (NexusForever: InvalidPacketValueException) are
-  logged and dropped.
+  The fare (`BezgelorWorld.RapidTransport.price/3`, the client's own formula) must be in the
+  player's purse when they ask, or the answer is GenericError VendorNotEnoughCash; it is paid
+  when the spell's RapidTransport effect goes (the zone, `{:rapid_transport_fare, ...}`).
+  NexusForever charged nothing (production report 762: "Quick travel doesn't actually consume
+  any currency"). The client's "unlocked" state isn't checked, as in NexusForever. Invalid
+  requests (NexusForever: InvalidPacketValueException) are logged and dropped.
   """
   @behaviour BezgelorProtocol.Handler
 
   alias BezgelorData.Store
   alias BezgelorDb.Characters
-  alias BezgelorProtocol.PacketReader
-  alias BezgelorProtocol.Packets.World.ClientRapidTransport
+  alias BezgelorProtocol.{PacketReader, PacketWriter}
+  alias BezgelorProtocol.Packets.World.{ClientRapidTransport, ServerGenericError}
+  alias BezgelorWorld.RapidTransport
   alias BezgelorWorld.Zone.Instance
 
   require Logger
@@ -34,18 +38,38 @@ defmodule BezgelorWorld.Handler.RapidTransportHandler do
          {:ok, _location} <- Store.get_world_location(node.worldLocation2Id),
          {:ok, %{dataint0: spell4_id}} <- Store.get_game_formula(@game_formula_rapid_transport),
          world_id when not is_nil(world_id) <- state.session_data[:world_id],
-         guid when not is_nil(guid) <- state.session_data[:entity_guid] do
-      Instance.cast_spell({world_id, state.session_data[:instance_id] || 1}, guid, %{
-        spell4_id: spell4_id,
-        taxi_node: packet.taxi_node
-      })
+         guid when not is_nil(guid) <- state.session_data[:entity_guid],
+         zone = {world_id, state.session_data[:instance_id] || 1},
+         :ok <- check_fare(zone, guid, packet.taxi_node, state) do
+      Instance.cast_spell(zone, guid, %{spell4_id: spell4_id, taxi_node: packet.taxi_node})
 
       {:ok, state}
     else
+      {:refuse, price, have} ->
+        Logger.info("[RapidTransport] refused: the fare is #{price} copper, the purse #{have}")
+        error = %ServerGenericError{error: ServerGenericError.vendor_not_enough_cash()}
+        {:ok, writer} = ServerGenericError.write(error, PacketWriter.new())
+        payload = PacketWriter.to_binary(writer)
+        {:reply_world_encrypted, ServerGenericError.opcode(), payload, state}
+
       other ->
         Logger.warning("ClientRapidTransport rejected: #{inspect(other)}")
         {:ok, state}
     end
+  end
+
+  # The fare from where the player stands now against their credits (currency 1).
+  defp check_fare(zone, guid, node_id, state) do
+    with %{^guid => %{position: position}} <- Instance.trade_probe(zone, [guid]),
+         {:ok, price} <- RapidTransport.price(node_id, elem(zone, 0), position),
+         character_id when is_integer(character_id) <- state.session_data[:character_id] do
+      have = Map.get(BezgelorDb.Inventory.money(character_id), 1, 0)
+      if have >= price, do: :ok, else: {:refuse, price, have}
+    else
+      _ -> :ok
+    end
+  catch
+    :exit, _reason -> :ok
   end
 
   defp check_level(%{autoUnlockLevel: unlock}, state) do

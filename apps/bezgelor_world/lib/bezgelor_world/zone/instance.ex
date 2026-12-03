@@ -5616,6 +5616,33 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Teleport / RapidTransport effects: the target player's connection runs the
   # teleport (BezgelorProtocol.Teleport), which takes the player out of this zone.
+  # A Rapid Transport's fare (`BezgelorWorld.RapidTransport.price/3`, from where the player stands
+  # now), charged as it goes: the money taken, the client told its new total (ServerCombatReward).
+  # A player who no longer has the fare pays what they have (the handler refused the request
+  # when they could not pay it; the client also refuses).
+  defp perform_spell_action(state, _guid, _info, {:rapid_transport_fare, target, node_id}) do
+    with %{character: %{id: character_id}} <- Map.get(state.player_info, target),
+         %Entity{position: position} <- Map.get(state.entities, target),
+         {:ok, price} when price > 0 <-
+           BezgelorWorld.RapidTransport.price(node_id, state.zone_id, position) do
+      have = Map.get(BezgelorDb.Inventory.money(character_id), 1, 0)
+      paid = min(price, have)
+
+      if paid < price,
+        do: Logger.warning("[RapidTransport] #{character_id} paid #{paid} of #{price} copper")
+
+      if paid > 0 do
+        character_id
+        |> BezgelorWorld.Vendor.apply_currency([{1, -paid}], :rapid_transport)
+        |> Enum.each(&send_packet_to_player(state, target, &1))
+      end
+
+      Logger.info("[RapidTransport] #{character_id} to node #{node_id} for #{paid} copper")
+    end
+
+    :ok
+  end
+
   defp perform_spell_action(state, _guid, _info, {:teleport, target, location}) do
     case Map.get(state.player_info, target) do
       %{connection: connection} ->
