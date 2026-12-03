@@ -1700,9 +1700,14 @@ defmodule BezgelorWorld.Zone.Instance do
     {:noreply, state} =
       handle_cast(
         {:player_moved, guid, position, rotation},
-        state |> TeleporterHooks.arrived(guid) |> PortalPads.arrived(guid)
+        state
+        |> TeleporterHooks.arrived(guid)
+        |> PortalPads.arrived(guid)
+        |> SpeedPads.arrived(guid)
       )
 
+    # (A relocation onto the place the zone already had moves nothing, and leaves no mark behind.)
+    state = SpeedPads.landed(state, guid)
     {:noreply, TeleporterHooks.landed(state, guid, &teleporter_cast(&1, guid, &2))}
   end
 

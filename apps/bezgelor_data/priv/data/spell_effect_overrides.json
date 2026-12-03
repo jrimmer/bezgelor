@@ -9,6 +9,15 @@
       },
       "provenance": "guess",
       "basis": "The New Player Experience speed pads' boost (Spell4 85424, MountSpeedMultiplier x1.5) lasts 1000 ms in the client row, too short to reach the holoring after a pad: the pads stand 31 to 56 m from the nearest ring (creature_spawns.json, world 3460), and a playtest found the boost gone before it. 3000 ms is the duration of the same spell's own companion effect (Spell4 82501 through effect 224511) and of the other pads' boosts (82500 3000 ms, 88618 5000 ms). See docs/design/designed-values.md, 'Speed pads'."
+    },
+    {
+      "effect_id": 53368,
+      "spell4_id": 29931,
+      "fields": {
+        "durationTime": 10000
+      },
+      "provenance": "guess",
+      "basis": "The Loftite Cliffs jump buff (Spell4 29931, JumpHeight 8.0) has no duration in the client row and flags 0x2, which the server reads as lasting until removed; nothing removes it here, so a player touched by a Loftite Crystal would keep the jump for good. 10000 ms is the duration of the other Algoroc Loftite jump boost (Spell4 27641, JumpHeight through effect 47929). See docs/design/designed-values.md, 'Speed pads'."
     }
   ]
 }

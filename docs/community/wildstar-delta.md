@@ -20,6 +20,11 @@ Of the **21,916** pieces of generated data on this page, **983** (4.5%) come str
 Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
 
 Of the **21,909** pieces of generated data on this page, **983** (4.5%) come straight from retail sources, **11,922** (54.4%) are worked out from retail data by a rule of ours, and **9,004** (41.1%) are our best guess.
+<!-- provenance-counts: reference=983 derived=11924 guess=9008 -->
+
+Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
+
+Of the **21,915** pieces of generated data on this page, **983** (4.5%) come straight from retail sources, **11,924** (54.4%) are worked out from retail data by a rule of ours, and **9,008** (41.1%) are our best guess.
 
 | How sure we are | What it means | Records | Share |
 |---|---|---:|---:|
@@ -47,6 +52,10 @@ Of the **22,746** pieces of generated data on this page, **983** (4.3%) come str
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,007 | 39.6% |
 
 Besides the data, 1,822 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 521 of them are guesses or still to be tuned.
+| **derived** | Worked out from client data by a rule we wrote | 11,924 | 54.4% |
+| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,008 | 41.1% |
+
+Besides the data, 1,823 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 522 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -146,6 +155,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 8 | 985 | 150 | 13.1% | 29 / 129 |
 | [Open world and spawns](#open-world-and-spawns) | 8 | 1,819 | 153 | 7.7% | 30 / 130 |
+| [Open world and spawns](#open-world-and-spawns) | 8 | 987 | 154 | 13.4% | 29 / 129 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,192 | 6,720 | 38.4% | 35 / 206 |
 | [PvP](#pvp) | 4 | 23 | 30 | 52.6% | 24 / 63 |
 | [Economy and items](#economy-and-items) | 242 | 19 | 1,705 | 86.7% | 22 / 189 |
@@ -162,6 +172,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 983 | 11,923 | 9,004 | 41.1% | 520 / 1,822 |
 | **All** | 983 | 12,756 | 9,007 | 39.6% | 521 / 1,822 |
 | **All** | 983 | 11,923 | 9,004 | 41.1% | 520 / 1,822 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 309 / 640 |
+| **All** | 983 | 11,924 | 9,008 | 41.1% | 522 / 1,823 |
 
 ## Combat and classes
 
@@ -1082,21 +1094,33 @@ Facts harvested from archived retail sources; see [ground-truth-reconciliation.m
 
 ### Speed pads
 
-8 records in 2 files: reference 0, derived 7, guess 1.
+13 records in 2 files: reference 0, derived 8, guess 5.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
-| [Spell effect overrides](#spell-effect-overrides) | `spell_effect_overrides.json` | 1 | 0 | 0 | 1 | mostly overrides 1 |
-| Speed pads | `speed_pads.json` | 7 | 0 | 7 | 0 | no guesses |
+| [Speed pads](#speed-pads-1) | `speed_pads.json` | 11 | 0 | 8 | 3 | mostly speed_pads 3 |
+| [Spell effect overrides](#spell-effect-overrides) | `spell_effect_overrides.json` | 2 | 0 | 0 | 2 | mostly overrides 2 |
+
+#### Speed pads
+
+`speed_pads.json`: reference 0, derived 8, guess 3.
+
+<!-- guesses -->
+| Where | What | Basis |
+|---|---|---|
+| `speed_pads[6]` | Loftite Crystal | Creature2 13120 is the Loftite Crystal of quest 3777 at Tremor Ridge (its 56 spawns stand on the Loftite Cliffs of Algoroc), with no activate spell; |
+| `speed_pads[6].trigger` | Loftite Crystal | The crystal's model (Creature2ModelInfo 1265) has hitRadius 1.0 and the player's position is its feet: 2 m lets a player whose body passes through the crystal, not only the feet, set it off. To tune from the near-miss log. |
+| `speed_pads[7].trigger` | Jumpshroom | Centred on the cap's top, 2.9 m above the spawn point, 3.2 m round: anywhere on the cap is inside, a player on the ground beside the stem is not (1.5 m from the stem's axis is 3.27 m from the centre). |
 
 #### Spell effect overrides
 
-`spell_effect_overrides.json`: reference 0, derived 0, guess 1.
+`spell_effect_overrides.json`: reference 0, derived 0, guess 2.
 
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
 | `overrides[0]` | - | The New Player Experience speed pads' boost (Spell4 85424, MountSpeedMultiplier x1.5) lasts 1000 ms in the client row, too short to reach the holoring after a pad: the pads stand 31 to 56 m from the nearest ring (creature_spawns.json... |
+| `overrides[1]` | - | The Loftite Cliffs jump buff (Spell4 29931, JumpHeight 8.0) has no duration in the client row and flags 0x2, which the server reads as lasting until removed; |
 
 ### Taxi vehicles
 
@@ -7501,6 +7525,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 ### Server and tooling: chosen in code
 
 639 entries in the [designed-values register](../design/designed-values.md): 307 guess or to tune, 289 designed with a stated basis, 3 deviations from NexusForever, 40 taken from the client.
+640 entries in the [designed-values register](../design/designed-values.md): 309 guess or to tune, 289 designed with a stated basis, 2 deviations from NexusForever, 40 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7529,7 +7554,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Sanctuary of the Swordmaiden (dungeon, Level 1 and 2) | 17 | 2 | 14 | 0 | 1 |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | 17 | 15 | 1 | 0 | 1 |
 | Skullcano (dungeon, Level 1 and 2) | 17 | 1 | 16 | 0 | 0 |
-| Speed pads | 11 | 0 | 9 | 0 | 2 |
+| Speed pads | 13 | 2 | 9 | 0 | 2 |
 | The Bay of Betrayal (adventure, Level 1 and 2) | 28 | 27 | 0 | 0 | 1 |
 | The Dust Stalker (quest 4516, "Boss Xagg's Due") | 4 | 1 | 3 | 0 | 0 |
 | The Field Kit addon (ICComm requests) | 12 | 4 | 8 | 0 | 0 |
@@ -7679,6 +7704,8 @@ The guesses and the values still to tune:
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Infestation (Level 2): open vents contaminate (Bio Contamination, Spell4 42376) whoever stands within 12 m of one, every 3 s, until all three are closed; the... | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Rewards are the public events' (XP, credits and a gear item by medal tier, `PublicEvent.Rewards`); no shiphand reward table is known. | guess (inherited) |
 | Skullcano (dungeon, Level 1 and 2) | Medals by points (`medal: "points"`): thresholds bronze 6300, silver 8800, gold 10600, the same on both paths. | designed (to tune with the medal window) |
+| Speed pads | The Loftite Crystals of the Loftite Cliffs give a player on foot the cliffs' jump buff for 10 s (a guess) | guess, to check in a client |
+| Speed pads | Celestion's Jumpshrooms give a player on foot their jump spell | derived (pair), guess (trigger) |
 | The Bay of Betrayal (adventure, Level 1 and 2) | The way through the map is the client's anchors in the order of the QuestDirection rows 2376-2381 (the shore and forest, the den, Star-Comm Station and the c... | derived / guess (#337) |
 | The Bay of Betrayal (adventure, Level 1 and 2) | Which room belongs to which sub-event: the first hallway and room are the Trial of Will; the second hallway, the hall and the tunnel the Trial of Cunning; Th... | guess (#337) |
 | The Bay of Betrayal (adventure, Level 1 and 2) | The intro is ordered kill the attackers (Exterminate 4564, the one initial objective), talk to the Herald (4357), the 30 s speech (4563); three Augmented Dar... | reference / guess (the three) |

@@ -1,6 +1,21 @@
 [
   {
     "date": "2026-12-02",
+    "title": "Loftite Crystals and Jumpshrooms",
+    "version": "1.1.2",
+    "fixed": [
+      {
+        "text": "Algoroc: jumping through a Loftite Crystal on the Loftite Cliffs now lets you jump much higher for ten seconds, so you can scale the cliffs for Troublesome Tremors.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Celestion: landing on a Jumpshroom now makes you lighter and faster for a few seconds, so you can bounce high into the air.",
+        "credit": "Reported by players"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-02",
     "title": "Max Health buffs",
     "fixed": [
       {
