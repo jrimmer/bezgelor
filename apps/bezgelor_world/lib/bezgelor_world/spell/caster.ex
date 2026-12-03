@@ -2022,6 +2022,15 @@ defmodule BezgelorWorld.Spell.Caster do
     {%{caster | pending: Map.merge(caster.pending, kept)}, actions, stopped}
   end
 
+  @doc "The ClientSideInteraction id of the interaction the caster has open (its window up), or nil."
+  @spec active_csi(t()) :: non_neg_integer() | nil
+  def active_csi(%__MODULE__{pending: pending}) do
+    Enum.find_value(pending, fn
+      {_id, %{csi: :waiting, spell4: spell4}} -> (row = ClientSideInteractions.row(spell4)) && row.id
+      _ -> nil
+    end)
+  end
+
   @doc "Is anything being cast?"
   @spec casting?(t()) :: boolean()
   def casting?(%__MODULE__{pending: pending}), do: map_size(pending) > 0

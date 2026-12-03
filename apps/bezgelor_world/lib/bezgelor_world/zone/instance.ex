@@ -5587,6 +5587,8 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.put(:in_combat?, MapSet.member?(state.players_in_combat, entity.guid))
     |> Map.put(:world_id, state.zone_id)
     |> Map.put(:creature_near, creature_near(state))
+    # The client-side interaction the player has open (prerequisite 170).
+    |> Map.put(:active_csi, info[:caster] && Caster.active_csi(info.caster))
     # The player's challenges (prerequisites 69 and 74).
     |> Map.put(:challenges, get_in(state, [Access.key(:player_challenges, %{}), entity.guid, :challenges]))
     |> Map.merge(BezgelorWorld.Zone.PublicEvents.unit_view(state, entity.guid))
