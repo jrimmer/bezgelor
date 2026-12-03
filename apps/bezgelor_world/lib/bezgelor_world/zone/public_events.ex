@@ -979,6 +979,13 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     Map.merge(pe.last, running)
   end
 
+  defp objective_percent(o) do
+    case PublicEvent.required(o) do
+      r when is_integer(r) and r > 0 -> o.count * 100 / r
+      _ -> 0.0
+    end
+  end
+
   @doc """
   What prerequisite types 117 and 118 read about a player (`Spell.Prerequisite`):
   `:public_events`, the ids of the running events the player is in, and
@@ -993,6 +1000,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
           public_events: MapSet.t(),
           public_event_objectives: map(),
           public_event_objective_counts: %{non_neg_integer() => non_neg_integer()},
+          public_event_objective_percents: %{non_neg_integer() => float()},
           public_event_checklists: %{non_neg_integer() => non_neg_integer()},
           public_event_teams: %{non_neg_integer() => non_neg_integer()}
         }
@@ -1006,6 +1014,9 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       # The counts of the objectives of the active events (prerequisite 123).
       public_event_objective_counts:
         for({_id, e} <- mine, PublicEvent.active?(e), {oid, o} <- e.objectives, into: %{}, do: {oid, o.count}),
+      # How far each objective of the active events is, 0-100: count over required (prerequisite 162).
+      public_event_objective_percents:
+        for({_id, e} <- mine, PublicEvent.active?(e), {oid, o} <- e.objectives, into: %{}, do: {oid, objective_percent(o)}),
       # The checklist masks of the checklist objectives of the active events, as they are sent
       # (prerequisite 119).
       public_event_checklists:
