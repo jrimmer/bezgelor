@@ -20,6 +20,8 @@ where the quest says they are, from the client's own tables:
     too, else the first objective's marker;
   * a receiver captured or placed only out of view (more than 200 m, or in another world)
     of its quest's receiver location: a second spawn there (report 35's question);
+  * a quest with no receiver location of its own: a receiver at each alternate
+    receiver location that has none within 50 m (Getting a Head 5863);
   * a giver whose quest's accept prerequisite is an InSubZone (type 26, Equal)
     condition on a zone the giver does not stand in: a second spawn inside that
     zone, at the quest's receiver location (when it is the receiver too), else
@@ -1033,8 +1035,20 @@ def main():
             # the hub, 490 m away, and nobody at Mozyk Henge, 42622, where Golthox falls; 26070, the
             # Preceptor Alpha of this hand-in, had no spawn). The alternates count only when the quest's
             # own location is in no spawned world.
-            at_alternate = any(receiver_in_view(qrec, w, reach) for w in locs)
             primary = wl.get(q.get('WorldLocation2IdReceiver', 0))
+            if primary is None and len(locs) > 1:
+                # No receiver location of its own: each alternate is a hand-in (the client marks the one whose
+                # prerequisiteIdAltReceiver0N holds), and a receiver at another alternate does not stand in for it
+                # (Getting a Head 5863: Analyst Spector 47076 stands at 45847, where the marker points before 5868
+                # is done, and nobody stood at 19617 or 19372, where it points after; reports 139, 305).
+                shown = [c for c in qrec if not creatures[c].get('prerequisiteIdVisibility') or gate_names_quest(c, qid)]
+                for w in locs:
+                    if shown and not receiver_in_view(qrec, w, reach):
+                        place_on(w['worldId'], receiver_for(qid, shown), [w], 0, 1, qid, 'receiver',
+                                 'quest %d alternate receiver location (WorldLocation2 %d): no receiver of the quest within %d m of it'
+                                 % (qid, w['ID'], reach), 0)
+                continue
+            at_alternate = any(receiver_in_view(qrec, w, reach) for w in locs)
             if primary in locs:
                 locs = [primary]
             if any(receiver_in_view(qrec, w, reach) for w in locs):

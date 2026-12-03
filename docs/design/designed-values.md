@@ -3041,6 +3041,20 @@ and why.
   copy 112 m from his route showed two of him (`escort_test`). The 50 m is a choice (the capture's NPC may well have walked there in retail). Where:
   `tools/designed_spawns/generate.py` (`MARKER_RANGE`), `test/bezgelor_world/zone/deradune_quest_npcs_test.exs`.
   Status: designed.
+- **A quest with only alternate hand-ins has a receiver at each of them** (2026-12-02, production reports 139 and 305,
+  "Getting a Head" 5863): a quest whose own receiver location is 0 (Quest2 `WorldLocation2IdReceiver`) lists up to
+  three alternates (`worldLocation2IdAltReceiver00-02`), and the client marks the one whose
+  `prerequisiteIdAltReceiver0N` holds. A receiver at one alternate was taken to cover them all, so Analyst Spector
+  (47076, captured at 45847, the hand-in before 5868 is done) left 19617 and 19372 (after it) empty; 11 characters held
+  5863 with its objectives done and nobody to hand in to. Each alternate in a spawned world with no receiver of the
+  quest within 50 m now gets one (`receiver_for`, among the receivers the client shows there); the prerequisites are
+  not evaluated, so a player whose marker points elsewhere may see the receiver at the others too. Six spawns: 26084 at
+  19617 and 19372 (5863), 27725 at 45293 (6438), 30542 at 24402 (6618), 32532 at 25101 (6893), 22856 at 16490 (5349).
+  19372 is 266 m below the terrain, inside the Elder Vault: the vault's captured objects (the Elder Cube Holder and
+  Access Panel, the Settler Depot, the Eldan Teleporter) stand at its height, 34 to 57 m away, so it is placed;
+  45293 (6438) and 16490 (5349) are underground in the same way (an Elderoot refuge, the XAS research caves).
+  Where: `tools/designed_spawns/generate.py` (`place_far_receivers`), `test/quest/receiver_location_test.exs`.
+  Status: derived (the client's own locations), not yet seen in a client.
 - **A kill target with no marker stands at the holder the quest has the player open** (2026-11-30, production report
   167, "Maintaining One's Honor" 3166): the player frees Firewalker Jarrok (9799) from Mercenary Prison Cage 9885
   (a type 12 objective whose `data` is the cage) and then slays him; he has no capture and his objective has no map
