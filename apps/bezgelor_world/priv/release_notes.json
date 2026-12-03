@@ -1,5 +1,15 @@
 [
   {
+    "date": "2026-12-02",
+    "title": "Max Health buffs",
+    "fixed": [
+      {
+        "text": "Buffs that raise Max Health, such as tank stances and the Settler campfire buff, now let your health regenerate and heal to the full maximum on your character sheet, also after you change equipment or gain a level.",
+        "credit": "Community contribution"
+      }
+    ]
+  },
+  {
     "date": "2026-12-03",
     "title": "Abilities that are off the global cooldown no longer delay the next ability",
     "fixed": [

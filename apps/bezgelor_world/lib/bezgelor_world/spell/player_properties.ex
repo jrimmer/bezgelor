@@ -122,12 +122,15 @@ defmodule BezgelorWorld.Spell.PlayerProperties do
 
   @doc """
   Maximum health from a character's properties: BaseHealth (property 7), the
-  value NexusForever's MaxHealth reads; `fallback` when it is missing.
+  value NexusForever's MaxHealth reads; `fallback` when it is missing. The value
+  is taken as the float32 the client is sent (ServerEntityPropertiesUpdate), so a
+  modifier such as x1.05 (1.0499999523 in the table) gives the maximum the client
+  shows: 2000 becomes 2100 on both sides, not 2099 here.
   """
   @spec max_health(map(), pos_integer()) :: pos_integer()
   def max_health(properties, fallback \\ 100) do
     case Map.get(properties, 7) do
-      value when is_number(value) and value >= 1 -> trunc(value)
+      value when is_number(value) and value >= 1 -> trunc(BezgelorWorld.Durability.f32(value))
       _ -> fallback
     end
   end
