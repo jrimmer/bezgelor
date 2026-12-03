@@ -1185,6 +1185,7 @@ The guesses and the values still to tune:
 | Travel: Eldan Teleporters and the Exo-Lab doors (#383) | Trigger radius 4.0 units | designed, to tune |
 | Travel: Eldan Teleporters and the Exo-Lab doors (#383) | The pairs: three rules, each record says its own provenance | derived / guess |
 | Travel: Eldan Teleporters and the Exo-Lab doors (#383) | Objective teleports, generated (2026-11-30, bez-8ta3). | derived. \* "Blinding Light" 6882 / 12812, the Exit Teleporter Panel (Creature2 33443) in the Recombination Chamber... |
+| Travel: Eldan Teleporters and the Exo-Lab doors (#383) | The Water Temple's transporter (2026-12-02, rule `twin_quest_pads`). | guess (no table names the destination; that the trigger's size was the cause); not yet tried in a client |
 | Travel: Eldan Teleporters and the Exo-Lab doors (#383) | Two more Eldan doors (2026-11-30, bez-8ta3). | guess |
 
 ## Instances and bosses

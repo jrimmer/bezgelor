@@ -163,7 +163,8 @@ defmodule BezgelorWorld.Teleporters do
 
   defp marker_trigger(_), do: []
 
-  defp horizontal({x1, _, z1}, {x2, _, z2}), do: :math.sqrt((x1 - x2) * (x1 - x2) + (z1 - z2) * (z1 - z2))
+  defp horizontal({x1, _, z1}, {x2, _, z2}),
+    do: :math.sqrt((x1 - x2) * (x1 - x2) + (z1 - z2) * (z1 - z2))
 
   @doc "Every teleporter: `%{world_id => [t]}`."
   @spec all() :: %{non_neg_integer() => [t()]}
@@ -224,6 +225,23 @@ defmodule BezgelorWorld.Teleporters do
   end
 
   defp trigger_radius(t, default), do: (Map.get(t, :radius) || default) / 1
+
+  # How far beyond its radius a player still counts as near a pad (the near-miss log).
+  @near_margin 4.0
+
+  @doc """
+  The teleporters `position` is near without being inside: `{t, distance}` for each whose sphere
+  it misses by at most #{@near_margin} units sideways (within the standing band), `distance` its
+  sideways distance from the trigger. For the near-miss log (`BezgelorWorld.Zone.TeleporterHooks`).
+  """
+  @spec near([t()], position(), float()) :: [{t(), float()}]
+  def near(teleporters, position, radius \\ radius()) do
+    for t <- teleporters,
+        r = trigger_radius(t, radius),
+        d2 = distance2(t.position, position),
+        d2 != :infinity and d2 > r * r and d2 <= (r + @near_margin) * (r + @near_margin),
+        do: {t, :math.sqrt(d2)}
+  end
 
   @doc """
   One position update of a player: `{fired, state}`, `fired` the teleporter to use or nil.
@@ -293,7 +311,10 @@ defmodule BezgelorWorld.Teleporters do
       quests: e["quests"] || [],
       from_marker: e["from_marker"],
       to_marker: e["to_marker"],
-      basis: e["basis"]
+      basis: e["basis"],
+      # A pad that names its own size (`tools/teleporters/generate.py`: the Water Temple's, from its display);
+      # nil takes `radius/0`.
+      radius: e["radius"]
     }
   end
 

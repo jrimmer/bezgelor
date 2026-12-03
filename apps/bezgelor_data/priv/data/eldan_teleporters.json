@@ -2046,7 +2046,7 @@
    "to_marker": 33448
   },
   {
-   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. The pairing is a guess; no table names the destination. A player arrives on its map marker.",
+   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. The pairing is a guess; no table names the destination. Its trigger is 5.25 units round the pad unit: the pad display's hitRadius times the unit's modelScale. A player arrives on its map marker.",
    "from": {
     "position": [
      -2387.875,
@@ -2068,6 +2068,7 @@
    "quests": [
     6794
    ],
+   "radius": 5.25,
    "reverse": "cr31897-wl24444-wl24445:out",
    "rule": "twin_quest_pads",
    "to": {
@@ -2092,7 +2093,7 @@
    "to_marker": 24445
   },
   {
-   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. The pairing is a guess; no table names the destination. A player arrives on its map marker.",
+   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. The pairing is a guess; no table names the destination. Its trigger is 5.25 units round the pad unit: the pad display's hitRadius times the unit's modelScale. A player arrives on its map marker.",
    "from": {
     "position": [
      -2495.157,
@@ -2114,6 +2115,7 @@
    "quests": [
     6794
    ],
+   "radius": 5.25,
    "reverse": "cr31897-wl24444-wl24445:in",
    "rule": "twin_quest_pads",
    "to": {

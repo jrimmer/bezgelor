@@ -4326,7 +4326,17 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   with the quest's force shields (31958) between the rooms and the Augmented Bohemoth to kill 30 units from the far
   pad. Both steps are EnterArea 3826, credited on the pad. The pads are captured as objects (Platform units the zone
   does not spawn), so nothing is drawn there by the server; the pad is its trigger at the unit's place, as for the
-  Exo-Lab doors. Status: guess (no table names the destination); not yet tried in a client.
+  Exo-Lab doors. **The trigger is the pad's own size** (2026-12-03, round 11 case B6: "Pad goes nowhere"). The pad's display
+  (Creature2DisplayInfo 26221, `PRP_Floor_Pod_Teleport_002.m3`) has hitRadius 15.0 and the unit modelScale 0.35: 5.25
+  units, where every other Eldan door takes the default 4. The mesh is wider still: its bounds (read from the m3 header,
+  our reading) are 35.9 by 32.4 units at scale 1.0, about 12.6 by 11.4 at 0.35, its top 1.80 above the unit (the map
+  marker on it is 1.79 up). The test's start, 5.8 units west of the middle, was already on the pad, outside the 4-unit
+  trigger. The generator writes `radius` for this rule (hitRadius times modelScale, the rule `Spell.Unit.hit_radius/1`
+  and the speed pads use), and `Teleporters` reads a record's own radius before the default. Not verified in a
+  client: no log line said where the tester stood. A player who comes within 4 units of a pad's trigger without
+  entering it now logs `[Teleporter] ... near <pad> at <d> m sideways (radius r) ...: player at (x, y, z), trigger at
+  (x, y, z)` (debug), once per approach. Status: guess (no table names the destination; that the trigger's size was
+  the cause); not yet tried in a client.
 - **Two more Eldan doors (2026-11-30, bez-8ta3).** `tools/teleporters/generate.py`: a door inside a lab also counts
   when another objective of the same quest names the teleporter ("Security Sync" 5992: the security level of
   Exo-Lab A37, pair `wl24937-wl24938`, from the wing's pad to Security Station's exit marker; status: derived, as

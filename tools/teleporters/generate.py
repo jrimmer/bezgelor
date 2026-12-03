@@ -26,6 +26,7 @@ client tables and the retail captures do hold is both ends of each door:
     Ellevar Teleporter into the Bio-Mech AH47 Complex; reports 650 and 651).
   * Rule `twin_quest_pads` (guess): one teleporter unit captured twice in a world, each spawn on a marker the
     directions of one quest point at: a pad pair between those places (the Water Temple of "The Sunken Temple").
+    Its trigger (`radius`) is the pad's own size, the pad display's hitRadius times the unit's modelScale.
   * Rule `pad_controller` (derived): an EnterZone objective whose map marker stands on a captured
     "Q<quest> - Teleport Pad Controller" unit leads into the objective's zone: the marker is the pad outside,
     the zone's exit marker (WorldZone.worldLocation2IdExit) the pad inside ("Making Contact", 6969, into the
@@ -484,6 +485,21 @@ def main():
         for s in z['creature_spawns'] + (z.get('object_spawns') or []):
             if s['creature_id'] in pad_like and s.get('position'):
                 pad_spawns[s['creature_id']].append((z['world_id'], s))
+    # The trigger of such a pad is the pad's own size: its display's hitRadius times the unit's modelScale (the rule
+    # `Spell.Unit.hit_radius/1` and the speed pads use), where the Exo-Lab doors take the runtime default. The Water
+    # Temple's pad (display 26221, hitRadius 15.0, modelScale 0.35) is 5.25 m round; its mesh, about 12 m across at
+    # that scale, is wider than the default 4 m trigger, so a player could stand on it and go nowhere (round 11, B6).
+    group_displays = collections.defaultdict(list)
+    for g in table('Creature2DisplayGroupEntry'):
+        group_displays[g['creature2DisplayGroupId']].append(g['creature2DisplayInfoId'])
+    display_info = {r['ID']: r for r in table('Creature2DisplayInfo')}
+
+    def pad_radius(cid):
+        c = c2[cid]
+        sizes = [display_info[d]['hitRadius'] * (display_info[d]['scale'] or 1.0)
+                 for d in group_displays.get(c['creature2DisplayGroupId'], []) if d in display_info]
+        return round(max(sizes) * (c['modelScale'] or 1.0), 2) if sizes else None
+
     ends = [(r['from']['world_id'], r['from']['position']) for r in records]
     for cid in sorted(pad_spawns):
         ss = pad_spawns[cid]
@@ -523,12 +539,17 @@ def main():
                     ', '.join(str(q) for q in sorted(shared))))
         base = 'cr%d-wl%d-wl%d' % (cid, ma['ID'], mb['ID'])
         name = zone_name(ma['worldZoneId']) or c2[cid]['description']
+        radius = pad_radius(cid)
+        sized = {'radius': radius} if radius else {}
+        if radius:
+            basis += (' Its trigger is %.2f units round the pad unit: the pad display\'s hitRadius times the unit\'s '
+                      'modelScale.' % radius)
         records.append({'id': base + ':in', 'name': name + ': across', 'rule': 'twin_quest_pads', 'from': ea, 'to': eb,
                         'reverse': base + ':out', 'quests': sorted(shared), 'from_marker': ma['ID'], 'to_marker': mb['ID'],
-                        'provenance': 'guess', 'basis': basis})
+                        'provenance': 'guess', 'basis': basis, **sized})
         records.append({'id': base + ':out', 'name': name + ': back', 'rule': 'twin_quest_pads', 'from': eb, 'to': ea,
                         'reverse': base + ':in', 'quests': sorted(shared), 'from_marker': mb['ID'], 'to_marker': ma['ID'],
-                        'provenance': 'guess', 'basis': basis})
+                        'provenance': 'guess', 'basis': basis, **sized})
 
     # ---- rule 4: a shaft named by its objective ----------------------------------------------
     # An objective naming a teleporter whose map marker stands straight above or below a marker of its own
