@@ -10249,3 +10249,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   10 minutes (`open_ms/0`), renewed by every use, then shuts, and opens again the same way. Status: designed; that the
   door's own activation opens it is read from its Creature2 row, and that State1 lets the client through is derived
   from NexusForever's door entity, not tried in a client.
+
+## Arrival grace
+
+- **Arrival grace: 5000 ms** (2026-12-03, retest r11 A5: the client crashed once on arriving in Megatech Station as
+  "The Last Resistance" started 0.4 s after ClientEnteredWorld and its five Contractors attacked while the loading
+  screen was still showing). For 5000 ms after a world entry or an in-world teleport a player starts no proximity or
+  zone public event, and no creature picks it as a new foe on its own. A mitigation: no crash file exists and the same
+  start did not crash at a later login, so the cause is not proven. 5000 ms is designed; no client message says the
+  loading screen is gone. Where: `BezgelorWorld.Zone.Arrival` (`config :bezgelor_world, :arrival_grace_ms`). Status:
+  designed.

@@ -197,7 +197,8 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
         do: %{character | world_zone_id: zone_id},
         else: character
 
-    character = Map.put(character, :login, login?)
+    # `:arriving`: the client has only just loaded (BezgelorWorld.Zone.Arrival).
+    character = Map.merge(character, %{login: login?, arriving: true})
     enter_zone(zone_key, entity, character, carried_cooldowns(state))
 
     # The movement mode the client reported (it does so once, with its combat

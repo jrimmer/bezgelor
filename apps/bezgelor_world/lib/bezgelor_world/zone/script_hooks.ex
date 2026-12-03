@@ -1803,6 +1803,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           |> Enum.filter(
             &match?(%Entity{health: h} when is_integer(h) and h > 0, state.entities[&1])
           )
+          |> Enum.reject(&BezgelorWorld.Zone.Arrival.arriving?(state.player_info[&1]))
           |> Enum.min_by(&Context.distance(state.entities[&1].position, position), fn -> nil end)
       end
 

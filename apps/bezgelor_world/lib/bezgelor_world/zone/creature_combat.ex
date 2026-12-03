@@ -156,6 +156,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           not Map.get(player, :stealthed?, false),
           # Nor are those an AggroImmune aura covers (Spell.AuraEffects).
           not Map.get(player, :aggro_immune?, false),
+          # Still behind its loading screen (Zone.Arrival).
+          not Map.get(player, :arriving?, false),
           d = distance(position, player.position),
           d <= aggro_range + player.hit_radius + 2.0,
           # Its client must be shown the creature (BezgelorWorld.Sight).

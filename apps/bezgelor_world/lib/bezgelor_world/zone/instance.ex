@@ -82,6 +82,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.Traps
   alias BezgelorWorld.Zone.VisibilityGates
   alias BezgelorWorld.Quest.ObjectiveRules
+  alias BezgelorWorld.Zone.Arrival
   alias BezgelorWorld.Quest.{QuestLog, Relations}
   alias BezgelorWorld.Zone.PathHooks
   alias BezgelorWorld.Zone.QuestFoes
@@ -1690,6 +1691,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
   @impl true
   def handle_cast({:player_relocated, guid, position, rotation}, state) do
+    # Behind the loading screen of an in-world teleport (Zone.Arrival).
+    state =
+      if state.player_info[guid],
+        do: update_in(state.player_info[guid], &Arrival.arrived/1),
+        else: state
+
     {:noreply, state} =
       handle_cast(
         {:player_moved, guid, position, rotation},
@@ -2313,6 +2320,10 @@ defmodule BezgelorWorld.Zone.Instance do
       # Paths, path XP and path missions (PlayerPaths), from the path store.
       path: PlayerPaths.load(character)
     }
+
+    # A client that just loaded the world (`:arriving`, from the world entry) is left alone
+    # for a moment (Zone.Arrival).
+    info = if Map.get(character, :arriving), do: Arrival.arrived(info), else: info
 
     # Resources that start full and abilities with charges (Zone.PlayerResources).
     {info, resource_packets} = PlayerResources.enter(info, entity.guid)
@@ -3996,6 +4007,7 @@ defmodule BezgelorWorld.Zone.Instance do
          target: info.target,
          stealthed?: PlayerAuras.stealthed?(info),
          aggro_immune?: BezgelorWorld.Spell.Auras.aggro_immune?(Map.get(info, :auras) || %{}),
+         arriving?: Arrival.arriving?(info),
          # What its client is not shown, and the world for line of sight (BezgelorWorld.Sight).
          unseen: unseen_units(info),
          world_id: state.zone_id
