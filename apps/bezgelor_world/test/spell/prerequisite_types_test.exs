@@ -741,4 +741,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(23047, %{shield: 50, max_shield: 100})
     refute Prerequisite.met?(23047, %{shield: 0, max_shield: 0})
   end
+
+
+  # 20: rows 2917 (>= 2) and 18719 (> 0): the player's group size.
+  test "20: the player's group size" do
+    assert Prerequisite.met?(2917, %{party_size: 3})
+    refute Prerequisite.met?(2917, %{party_size: 1})
+    refute Prerequisite.met?(18719, %{party_size: 0})
+    refute Prerequisite.met?(18719, %{})
+  end
 end

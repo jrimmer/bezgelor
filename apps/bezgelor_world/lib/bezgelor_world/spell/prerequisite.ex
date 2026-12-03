@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_party_size 20
   @type_shield_percent 215
   @type_path_episode 53
   @type_in_location 141
@@ -335,6 +336,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_party_size,
                    @type_shield_percent,
                    @type_path_episode,
                    @type_in_location,
@@ -553,6 +555,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :party_size,
         :equipped_items,
         :moving?,
         :alive?,
@@ -1292,6 +1295,19 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       nil -> false
       percent -> compare_value(comparison, percent, value)
     end
+  end
+
+  # 20 ("Incorrect party size"): the player's group size (0 when ungrouped) against `value`, any
+  # comparison: `:party_size`, else the group of the unit's character.
+  defp condition_met?({@type_party_size, comparison, _object_id, value}, unit) do
+    size =
+      case unit do
+        %{party_size: n} -> n
+        %{character_id: id} when is_integer(id) -> length(BezgelorWorld.Group.Manager.members(id))
+        _ -> 0
+      end
+
+    compare_value(comparison, size, value)
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
