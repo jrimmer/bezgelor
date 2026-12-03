@@ -863,4 +863,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(22264, %{pvp_flags: 2})
     assert Prerequisite.met?(22277, %{})
   end
+
+
+
+  # 199: row 20129 (Equal: event 447 running).
+  test "199: a public event running for the unit" do
+    assert Prerequisite.met?(20129, %{public_events: MapSet.new([447])})
+    refute Prerequisite.met?(20129, %{public_events: MapSet.new([1])})
+    refute Prerequisite.met?(20129, %{})
+  end
 end

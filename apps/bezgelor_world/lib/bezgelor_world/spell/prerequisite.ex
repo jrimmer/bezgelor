@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_public_event_running 199
   @type_pvp_flagged 217
   @type_plane 232
   @type_hazard 111
@@ -348,6 +349,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_public_event_running,
                    @type_pvp_flagged,
                    @type_plane,
                    @type_hazard,
@@ -1453,6 +1455,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     flagged = Bitwise.band(Map.get(unit, :pvp_flags) || 0, 1)
     if comparison in [@equal, @not_equal], do: compare_value(comparison, flagged, value), else: false
   end
+
+  # 199 public event running: the public event `objectId` the unit is in is active (its status
+  # Active, 1); `value` is not read.
+  defp condition_met?({@type_public_event_running, comparison, event_id, _value}, unit),
+    do: equal_only(comparison, Enum.member?(Map.get(unit, :public_events) || [], event_id))
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
