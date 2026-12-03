@@ -920,4 +920,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
   test "90: the unit stands on a platform" do
     refute Prerequisite.met?(11611, %{})
   end
+
+
+
+  # 135: row 7862 (Equal: Item2Type 51, Greatsword).
+  test "135: the item's type" do
+    assert Prerequisite.met?(7862, %{item: %{type_id: 51}})
+    refute Prerequisite.met?(7862, %{item: %{type_id: 45}})
+  end
 end
