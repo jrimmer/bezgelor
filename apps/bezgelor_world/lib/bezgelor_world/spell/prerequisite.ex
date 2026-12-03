@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_settler_infrastructure 148
   @type_zone_explored 41
   @type_world_event 18
   @type_any_cc 77
@@ -344,6 +345,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_settler_infrastructure,
                    @type_zone_explored,
                    @type_world_event,
                    @type_any_cc,
@@ -571,6 +573,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :settler_infrastructures,
         :zone_map,
         :world_events,
         :taxi,
@@ -1417,6 +1420,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_zone_explored, comparison, map_zone_id, value}, unit) do
     explored = BezgelorWorld.Lore.ZoneMap.explored(Map.get(unit, :zone_map) || %{}, map_zone_id)
     compare_value(comparison, explored, value)
+  end
+
+  # 148 settler infrastructure: the state (Inactive 0, Building 1, Built 2) of settler project
+  # `objectId` (PathSettlerInfrastructure) is `value`; a project never started is Inactive.
+  defp condition_met?({@type_settler_infrastructure, comparison, infrastructure_id, value}, unit) do
+    state = Map.get(Map.get(unit, :settler_infrastructures) || %{}, infrastructure_id, 0)
+    equal_only(comparison, state == value)
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`

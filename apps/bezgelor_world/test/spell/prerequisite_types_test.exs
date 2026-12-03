@@ -825,4 +825,14 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(7964, %{zone_map: %{}})
     assert Prerequisite.met?(7964, %{zone_map: %{1 => MapSet.new(Map.keys(groups))}}) == (groups != %{})
   end
+
+
+
+  # 148: rows 14730 (Equal: project 38 Inactive) and 14731 (Equal: project 38 Built).
+  test "148: a settler project's state" do
+    assert Prerequisite.met?(14730, %{})
+    refute Prerequisite.met?(14731, %{})
+    assert Prerequisite.met?(14731, %{settler_infrastructures: %{38 => 2}})
+    refute Prerequisite.met?(14730, %{settler_infrastructures: %{38 => 1}})
+  end
 end
