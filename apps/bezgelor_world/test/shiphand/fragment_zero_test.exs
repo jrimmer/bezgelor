@@ -43,6 +43,18 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       end
     end
 
+    test "the Cargo Crates spawn as CollectableUnits, as their Creature2 says; the other spawns keep their kind" do
+      doc = Instances.for_world(@world)
+      spawns = Instances.spawns(doc, :normal)
+      crates = Enum.filter(spawns, &(&1.creature_id == 67_965))
+      assert length(crates) == 10
+      assert Enum.all?(crates, &(&1.entity_type == 8))
+      assert spawns |> Enum.reject(&(&1.creature_id == 67_965)) |> Enum.all?(&(&1.entity_type == nil))
+
+      phase0 = for {:spawn, 67_965, _, opts} <- Expedition.phase_actions(@world, 0), do: opts.entity_type
+      assert phase0 == List.duplicate(8, 10)
+    end
+
     test "the veteran document spawns the veteran rows of the bosses" do
       veteran = for {:spawn, id, _, _} <- Expedition.phase_actions(@world, 3, :veteran), do: id
       assert 69_672 in veteran and 69_673 in veteran and 69_674 in veteran

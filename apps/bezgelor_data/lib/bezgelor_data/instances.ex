@@ -165,7 +165,7 @@ defmodule BezgelorData.Instances do
         role: s["role"],
         encounter: s["encounter"],
         phase: s["phase"] || 0,
-        entity_type: s["entity_type"],
+        entity_type: s["entity_type"] || default_entity_type(creature_id),
         display_info: s["display_info"],
         outfit_info: s["outfit_info"],
         faction1: s["faction1"],
@@ -210,6 +210,26 @@ defmodule BezgelorData.Instances do
         creature_id <- creature_ids(e["creature_id"]) ++ Enum.filter(List.wrap(e["defeated_by"]), &is_integer/1),
         into: %{},
         do: {creature_id, id}
+  end
+
+  # A spawn that names no entity type of its own is a CollectableUnit (EntityType 8) when its
+  # Creature2 is one (CreationTypeEnum 8), and otherwise left to the zone (NonPlayer). The
+  # client gives such a creature the Collect activation (WildStar64.exe 0x140479560: Creature2
+  # CreationTypeEnum 8 sets entry 26 "Collect" of the activation table at 0x140c48150), and that
+  # activation's handler (0x14039d640 -> 0x14039d0f0) goes ahead only when 0x1403a6440 accepts the
+  # unit: loot pending on it, or an entity type of 1 or 8. Sent as NonPlayer, the Cargo Crates of
+  # They Came from Fragment Zero! (67965, objective 4431) offered the cursor and did nothing.
+  # Only this kind: the other creation types (Simple objects, vehicles) work as the zone spawns them.
+  @collectable_unit 8
+
+  defp default_entity_type(creature_id) do
+    case BezgelorData.Store.get(:creatures, creature_id) do
+      {:ok, %{creation_type: @collectable_unit}} -> @collectable_unit
+      _ -> nil
+    end
+  rescue
+    # (the data store is not loaded: the instance documents read on their own)
+    ArgumentError -> nil
   end
 
   defp creature(%{} = ids, :veteran), do: ids["veteran"] || ids["normal"]

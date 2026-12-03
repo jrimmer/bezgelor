@@ -251,6 +251,34 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
     TestClient.close(client)
   end
 
+  test "They Came from Fragment Zero!: a Cargo Crate is created as a CollectableUnit, and collecting it counts", ctx do
+    {client, key, guid} = into(ctx, @fz)
+    assert eventually(fn -> event_state(key, @event) end)
+    assert %{status: :active, count: 0} = objective(key, 4431)
+
+    # The crate beside the arrival: the client is told it is a CollectableUnit (EntityType 8, the six bits after the
+    # guid), the only kind its Collect activation acts on (WildStar64.exe 0x1403a6440).
+    crate = eventually(fn -> Enum.find(Instance.creatures_in_range(key, {9873.75, -765.95, -5848.58}, 3.0), &(&1.entity.creature_id == 67_965)) end)
+    assert crate, "no Cargo Crate beside the arrival"
+    crate_guid = crate.entity.guid
+    {client, inbox} = TestClient.collect(client, 500)
+
+    types =
+      for {:server_entity_create, <<^crate_guid::little-32, type_byte, _::binary>>} <- inbox,
+          do: Bitwise.band(type_byte, 0x3F)
+
+    assert types != [], "the client was never told about the crate"
+    assert Enum.all?(types, &(&1 == 8)), "entity types sent: #{inspect(types)}"
+
+    # Standing at the crate, the client's activation (the 2 s activate spell 1817) collects it for the event.
+    Instance.player_moved(key, guid, {9872.9, -765.95, -5848.1}, {0.0, 0.0, 0.0})
+    client = TestClient.send_packet(client, :client_activate_unit_cast, <<1::little-32, crate_guid::little-32>>)
+    assert eventually(fn -> match?(%{count: 1}, objective(key, 4431)) end), "objective 4431: #{inspect(objective(key, 4431))}"
+
+    {client, _} = TestClient.collect(client, 300)
+    TestClient.close(client)
+  end
+
   # Into a mission by its world; returns {client, instance key, guid}.
   defp into(ctx, world) do
     p = player()
