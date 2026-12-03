@@ -116,7 +116,7 @@ Nobody remembers a two-word command, so it works out what is being asked:
 
 | Typed | Answer |
 |---|---|
-| `!why`, a target selected | what is known about the target: a quest giver's quests that cannot be taken (and why), quests of the log it receives that cannot be handed in, a creature that cannot be attacked (friendly to the player's faction, evading), a unit that cannot be used (the Prerequisite.tbl entries the client checks before activating it), a dead creature with no loot for the player (tagged by someone else), a target the player's quest state hides ("is hidden from you until ...") |
+| `!why`, a target selected | what is known about the target: a quest giver's quests that cannot be taken (and why), quests of the log it receives that cannot be handed in, a creature that cannot be attacked (friendly to the player's faction, evading), a unit that cannot be used (the Prerequisite.tbl entries the client checks before activating it, and the AnimState entry without which the client offers nothing on it), a dead creature with no loot for the player (tagged by someone else), a target the player's quest state hides ("is hidden from you until ...") |
 | `!why`, nothing selected | the quests offered by creatures within 120 units that cannot be taken yet, and the quests of the log whose receiver is near but that cannot be handed in, each with the first reason, numbered; then the quest units nearby that the player's quest state hides, each with what it waits for ("Artemis Zin is hidden from you until you finish ... in 'The Elder Cube'") |
 | `!why 2` | detail for the second thing the last answer listed |
 | `!why Reporting for Duty` | a quest by name first (the log first, then the nearby givers): why it cannot be taken or handed in |
@@ -151,6 +151,11 @@ It invents no rule:
 * **Units** with activation prerequisites: the server does not enforce
   `prerequisiteIdActivateSpell00..03` (the client does), but the evaluator is the same, so the
   player is told what the client is waiting for.
+* **Units the client offers nothing on**: a unit whose Creature2 `prerequisiteIdAnimState` fails for
+  the player gets no activation at all from the client (no use, no talk, no door click; it can
+  still be targeted). `!why` says so with the entry's reason, for example "Dominion only" on the
+  Rowsdowers of "Rowsdower at Stake" (7000) for an Exile. Only a failure the server's evaluator
+  decides is reported.
 
 When nothing is wrong that the server can see, it says so and suggests `!bug`: an answer that is
 "fine" while the player sees a problem is exactly the bug we want reported. The last answer's list

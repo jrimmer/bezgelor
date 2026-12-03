@@ -13,6 +13,15 @@ defmodule BezgelorWorld.Why.Target do
       activating it (Creature2 `prerequisiteIdActivateSpell00..03`), explained by
       `BezgelorWorld.Why.Prereq`. The server does not enforce these; the client does, and this
       says what it is waiting for. Where the entry's meaning is unknown, it says so.
+    * **A unit the client offers nothing on**: its Creature2 `prerequisiteIdAnimState`. The
+      client (WildStar64.exe) sets the unit's state from it when it rebuilds the unit's
+      activations (0x14046c4d0: 2 when the entry holds for the player, 1 when it does not) and,
+      at 1, returns from the builder (0x140479560) before adding any activation: no use, no
+      talk, no path or door click, only targeting. The entry is evaluated for the player
+      (0x14049bf10 passes the player unit). "Rowsdower at Stake" (7000, Celestion): the
+      Rowsdowers (33385) carry entry 18, base faction Dominion, so an Exile (every holder of the
+      quest in production) can select them but never pet them: Exiles round them up with the quest ability (36312). Reported only when the server's
+      evaluator decides the entry fails; an entry it cannot read adds nothing.
     * **A dead creature with no loot for the player**: whether its loot belongs to another
       party (the first player to hit a tough creature tags it).
 
@@ -66,9 +75,30 @@ defmodule BezgelorWorld.Why.Target do
   defp creature_findings(target, snap) do
     giver = giver_findings(target.creature_id, snap)
     receiver = receiver_findings(target.creature_id, snap)
+    anim_state = anim_state_findings(target.creature_id, snap)
     activate = activate_findings(target.creature_id, snap)
     state = state_findings(target, snap)
-    giver ++ receiver ++ activate ++ state
+    giver ++ receiver ++ anim_state ++ activate ++ state
+  end
+
+  # Creature2 `prerequisiteIdAnimState` failing for the player: the client builds no activation for
+  # the unit at all (see the module doc). Only a decided failure is reported.
+  defp anim_state_findings(creature_id, snap) do
+    with {:ok, creature} <- Store.get_creature_full(creature_id),
+         id when is_integer(id) and id > 0 <- Map.get(creature, :prerequisiteIdAnimState, 0),
+         [_ | _] = reasons <- Prereq.explain(id, snap.unit),
+         true <- Enum.all?(reasons, &(&1.kind == :known)) do
+      why = Enum.map_join(reasons, "; ", & &1.text)
+
+      [
+        %{
+          kind: :blocked,
+          text: "The game offers you no use of it (no click and no talk), only targeting: #{why}."
+        }
+      ]
+    else
+      _ -> []
+    end
   end
 
   # -- quests ------------------------------------------------------------------------------
