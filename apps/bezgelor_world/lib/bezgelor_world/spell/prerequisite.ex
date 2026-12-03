@@ -236,6 +236,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_eldan_augmentation 227
   @type_death_state 12
   @type_unit_faction 4
+  @type_reputation 5
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -290,6 +291,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_eldan_augmentation,
                    @type_death_state,
                    @type_unit_faction,
+                   @type_reputation,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -475,7 +477,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :jumping?,
         :casting?,
         :world_difficulty,
-        :prime_level
+        :prime_level,
+        :reputation
       ]
     }
   end
@@ -796,6 +799,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # reads as 0.
   defp condition_met?({@type_unit_faction, comparison, _object_id, value}, unit),
     do: equal_only(comparison, (Map.get(unit, :faction) || 0) == value)
+
+  # 5 Reputation ("Reputation requirement not met"): the unit's reputation with Faction2 `objectId`
+  # against `value`, any comparison (as a float); none reads as 0.
+  defp condition_met?({@type_reputation, comparison, faction_id, value}, unit),
+    do: compare_value(comparison, Map.get(Map.get(unit, :reputation) || %{}, faction_id, 0), value)
 
   # 12 death state: 1 when the unit is dead (a dead or a
   # ghost state), compared Equal / NotEqual with `value`.

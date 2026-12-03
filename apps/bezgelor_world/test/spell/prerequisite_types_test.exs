@@ -307,4 +307,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(1716, %{faction: 166})
     refute Prerequisite.met?(1538, %{})
   end
+
+
+  # 5 Reputation: row 52 (Faction2 260 >= 2000).
+  test "5 Reputation: the unit's standing with the faction against the value" do
+    assert Prerequisite.met?(52, %{reputation: %{260 => 2000}})
+    refute Prerequisite.met?(52, %{reputation: %{260 => 1999}})
+    refute Prerequisite.met?(52, %{})
+  end
 end
