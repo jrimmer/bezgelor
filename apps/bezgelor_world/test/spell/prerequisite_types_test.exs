@@ -854,4 +854,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(34027, %{planes_visible: 0x41})
     refute Prerequisite.met?(34027, %{})
   end
+
+
+
+  # 217: rows 22264 (Equal 1: flagged) and 22277 (Equal 0: not flagged).
+  test "217: the unit is flagged for PvP" do
+    assert Prerequisite.met?(22264, %{pvp_flags: 1})
+    refute Prerequisite.met?(22264, %{pvp_flags: 2})
+    assert Prerequisite.met?(22277, %{})
+  end
 end

@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_pvp_flagged 217
   @type_plane 232
   @type_hazard 111
   @type_settler_infrastructure 148
@@ -347,6 +348,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_pvp_flagged,
                    @type_plane,
                    @type_hazard,
                    @type_settler_infrastructure,
@@ -577,6 +579,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :pvp_flags,
         :planes_visible,
         :hazards,
         :settler_infrastructures,
@@ -1443,6 +1446,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 232 plane: the unit sees a plane of mask `value` (planes visible & value != 0).
   defp condition_met?({@type_plane, comparison, _object_id, value}, unit),
     do: equal_only(comparison, Bitwise.band(Map.get(unit, :planes_visible) || 0, value) != 0)
+
+  # 217 PvP flagged: the unit's "flagged for PvP" (bit 0 of its PvP flags, 1 or 0) compared with
+  # `value`.
+  defp condition_met?({@type_pvp_flagged, comparison, _object_id, value}, unit) do
+    flagged = Bitwise.band(Map.get(unit, :pvp_flags) || 0, 1)
+    if comparison in [@equal, @not_equal], do: compare_value(comparison, flagged, value), else: false
+  end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
