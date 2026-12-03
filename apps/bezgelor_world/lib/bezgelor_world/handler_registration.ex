@@ -246,6 +246,7 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_duel_decline, DuelHandler.Decline},
     {:client_duel_forfeit, DuelHandler.Forfeit},
     {:client_set_ignore_duel_requests, DuelHandler.SetIgnore},
+    {:client_pvp_toggle_flags, BezgelorWorld.Handler.PvpFlagHandler},
     # Public events (NexusForever ClientPublicEventVoteHandler) and challenges
     # (not in NexusForever): BezgelorWorld.Zone.ActivityHooks
     {:client_public_event_vote, ActivityHandler.Vote},

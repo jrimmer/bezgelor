@@ -257,6 +257,11 @@ defmodule BezgelorWorld.Zone.Instance do
     GenServer.call(via_tuple(zone_id, instance_id), {:transfer_out, guid}, @call_timeout)
   end
 
+  @doc "A player turns its PvP flag (bit 0 of its PvP flags) on or off."
+  def set_pvp_flag({zone_id, instance_id}, guid, enable?) do
+    GenServer.cast(via_tuple(zone_id, instance_id), {:pvp_flag, guid, enable?})
+  end
+
   @doc "Turns world event `event_id` on or off for everyone in the instance."
   def set_world_event({zone_id, instance_id}, event_id, active?) do
     GenServer.cast(via_tuple(zone_id, instance_id), {:world_event, event_id, active?})
@@ -1486,6 +1491,22 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @impl true
+  def handle_cast({:pvp_flag, guid, enable?}, state) do
+    case state.player_info[guid] do
+      nil ->
+        {:noreply, state}
+
+      info ->
+        old = Map.get(info, :pvp_flags, 0)
+        flags = if enable?, do: Bitwise.bor(old, 1), else: Bitwise.band(old, Bitwise.bnot(1))
+        state = put_in(state.player_info[guid], Map.put(info, :pvp_flags, flags))
+        packet = %BezgelorProtocol.Packets.World.ServerUnitPvpStateChange{unit_id: guid, flags: flags}
+        {:ok, w} = packet.__struct__.write(packet, BezgelorProtocol.PacketWriter.new())
+        send_to_players(state, packet.__struct__.opcode(), BezgelorProtocol.PacketWriter.to_binary(w), nil)
+        {:noreply, state}
+    end
+  end
+
   def handle_cast({:world_event, id, active?}, state) do
     events = if active?, do: MapSet.put(state.world_events, id), else: MapSet.delete(state.world_events, id)
 
@@ -5640,6 +5661,8 @@ defmodule BezgelorWorld.Zone.Instance do
         settler_infrastructures: Map.get(info, :settler_infrastructures, %{}),
         # The hazards the player holds (prerequisite 111): hazard id => its third flag set.
         hazards: Map.get(info, :hazards, %{}),
+        # The player's PvP flags (prerequisite 217: bit 0, flagged for PvP).
+        pvp_flags: Map.get(info, :pvp_flags, 0),
         # The account (prerequisite 245: its dyes).
         account_id: Map.get(info.character, :account_id),
         # The active path's level (prerequisite 91).
