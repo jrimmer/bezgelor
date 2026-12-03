@@ -128,13 +128,18 @@ defmodule BezgelorWorld.Zone.SceneProps do
 
   @doc """
   A spawn definition marked by its creature: a scene prop (`scene_prop`, `keep_height`: never
-  attackable, never aggroes), a corpse with nothing to use likewise, and a corpse a quest uses
-  (`corpse`: it never starts a fight, `Zone.CreatureCombat.aggro_target/3`, and stays usable).
+  attackable, never aggroes), a corpse with nothing to use likewise but lowered onto the ground
+  as before (`scene_prop` only), and a corpse a quest uses (`corpse`: it never starts a fight,
+  `Zone.CreatureCombat.aggro_target/3`, and stays usable).
   """
   @spec mark(map(), non_neg_integer() | nil) :: map()
   def mark(spawn_def, creature_id) do
     case classify(creature_id) do
       :scene_prop -> spawn_def |> Map.put(:scene_prop, true) |> Map.put(:keep_height, true)
+      # Not `keep_height` (2026-12-03): a corpse's captured height is not where the client drew
+      # it. Sent at that height, a Dead Crash Victim floated about 1 m above the ground (tester
+      # report); the Walk state lowers it onto the ground, as it did when it was a creature.
+      :corpse_prop -> Map.put(spawn_def, :scene_prop, true)
       :corpse -> Map.put(spawn_def, :corpse, true)
       nil -> spawn_def
     end
@@ -150,7 +155,7 @@ defmodule BezgelorWorld.Zone.SceneProps do
       cond do
         row_scene_prop?(row) and not path_unit? -> :scene_prop
         corpse? and (interactive?(row) or path_unit?) -> :corpse
-        corpse? -> :scene_prop
+        corpse? -> :corpse_prop
         true -> nil
       end
     else

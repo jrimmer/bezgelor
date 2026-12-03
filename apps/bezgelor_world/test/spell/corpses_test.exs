@@ -29,6 +29,15 @@ defmodule BezgelorWorld.Spell.CorpsesTest do
       assert SceneProps.mark(%{}, 51126) == %{}
     end
 
+    test "a corpse prop is lowered onto the ground, not sent at its captured height" do
+      # Dead Crash Survivor (the Landing Site's Dead Crash Victims): sent with keep_height it
+      # floated about 1 m above the ground.
+      marked = SceneProps.mark(%{}, 13277)
+      assert marked[:scene_prop] == true
+      refute Map.has_key?(marked, :keep_height)
+      refute Map.has_key?(marked, :corpse)
+    end
+
     test "the corpse rule reads the designers' descriptions" do
       assert SceneProps.row_corpse?(%{description: "[CORPSE] Rusthorn Runner - Grimvault - T1"})
 
