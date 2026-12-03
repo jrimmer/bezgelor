@@ -584,4 +584,15 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(1918, %{sex: 0})
     refute Prerequisite.met?(1918, %{})
   end
+
+
+  # 218: row 29033 (Equal: Datacube 293 known). Volume 1 lists Datacubes 53, 54 and 55.
+  test "218: a datacube the player knows, directly or as an entry of a volume" do
+    assert Prerequisite.met?(29033, %{type: :player, datacubes: MapSet.new([293])})
+    refute Prerequisite.met?(29033, %{type: :player, datacubes: MapSet.new()})
+    refute Prerequisite.met?(29033, %{type: :creature})
+
+    known = BezgelorWorld.Lore.Datacubes.known_ids(%{{:volume, 1} => 0b10, {:datacube, 293} => 1})
+    assert known == MapSet.new([54, 293])
+  end
 end

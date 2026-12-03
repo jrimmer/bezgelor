@@ -79,6 +79,27 @@ defmodule BezgelorWorld.Lore.Datacubes do
   @spec progress(t(), kind(), non_neg_integer()) :: non_neg_integer() | nil
   def progress(state, kind, id), do: Map.get(state, {kind, id})
 
+  @doc """
+  The Datacube ids the character knows (prerequisite 218): those it has, and each entry `i` of a
+  volume whose progress has bit `i`.
+  """
+  @spec known_ids(map()) :: MapSet.t(non_neg_integer())
+  def known_ids(state) do
+    direct = for {{:datacube, id}, _} <- state, into: MapSet.new(), do: id
+
+    from_volumes =
+      for {{:volume, volume_id}, progress} <- state,
+          {:ok, row} <- [BezgelorData.Store.get(:datacube_volumes, volume_id)],
+          i <- 0..15,
+          id = Map.get(row, :"datacubeId#{String.pad_leading(Integer.to_string(i), 2, "0")}", 0),
+          id != 0,
+          (progress &&& 1 <<< i) != 0,
+          into: MapSet.new(),
+          do: id
+
+    MapSet.union(direct, from_volumes)
+  end
+
   @doc "Is the datacube / volume unlocked at all?"
   @spec has?(t(), kind(), non_neg_integer()) :: boolean()
   def has?(state, kind, id), do: Map.has_key?(state, {kind, id})

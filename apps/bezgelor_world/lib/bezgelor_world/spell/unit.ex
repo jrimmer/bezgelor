@@ -140,6 +140,7 @@ defmodule BezgelorWorld.Spell.Unit do
       quests: QuestLog.new(),
       achievements: facts.achievements,
       achievement_bits: Map.get(facts, :achievement_bits, %{}),
+      datacubes: Map.get(facts, :datacubes, MapSet.new()),
       titles: facts.titles,
       tradeskills: Map.get(character, :tradeskills) || facts.tradeskills,
       world_id: Map.get(character, :world_id),

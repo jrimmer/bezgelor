@@ -261,6 +261,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_vehicle 83
   @type_unit_race 196
   @type_gender 10
+  @type_datacube 218
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -340,6 +341,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_vehicle,
                    @type_unit_race,
                    @type_gender,
+                   @type_datacube,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -542,7 +544,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :public_event_checklists,
         :achievement_bits,
         :vehicle,
-        :sex
+        :sex,
+        :datacubes
       ]
     }
   end
@@ -1087,6 +1090,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # NotEqual `value`.
   defp condition_met?({@type_gender, comparison, _object_id, value}, unit),
     do: equal_only(comparison, (Map.get(unit, :sex) || 3) == value)
+
+  # 218 ("Datacube requirement not met"): the player knows Datacube `objectId` (`:datacubes`, those
+  # it has and the entries of its volumes) (Equal) or not; a unit that is no player fails.
+  defp condition_met?({@type_datacube, comparison, datacube_id, _value}, %{type: :player} = unit),
+    do: equal_only(comparison, MapSet.member?(Map.get(unit, :datacubes) || MapSet.new(), datacube_id))
+
+  defp condition_met?({@type_datacube, _comparison, _datacube_id, _value}, _unit), do: false
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
