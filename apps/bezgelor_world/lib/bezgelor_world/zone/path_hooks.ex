@@ -56,7 +56,9 @@ defmodule BezgelorWorld.Zone.PathHooks do
         improvements: %{},
         next_pulse: nil,
         projects: %{},
-        project_nodes: %{}
+        project_nodes: %{},
+        # Each project's SettlerInfrastructureState and percent, by infrastructure id.
+        infrastructures: %{}
       }
     }
   end
@@ -69,6 +71,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   @doc "A player entered the zone (after its episodes were sent): settler spawns, build status."
   def entered(state, guid, effect) do
+    state = send_infrastructures(state, guid)
+
     with %{path: %{active: 1, episode: episode}} = info when is_integer(episode) <-
            state.player_info[guid] do
       state = spawn_settler(state, episode, info, effect)
@@ -749,15 +753,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         })
 
       percent = done / count
-
-      packet = %W.ServerPathSettlerInfrastructureUpdated{
-        infrastructure_id: row.objectId,
-        state: if(done >= count, do: 2, else: 1),
-        # A percent, 0-100.
-        percent_complete: percent * 100
-      }
-
-      for {_g, %{path: %{active: 1}} = i} <- state.player_info, do: send_to(i, packet)
+      state = set_infrastructure(state, row.objectId, if(done >= count, do: 2, else: 1), percent * 100)
 
       Logger.info(
         "[Path] #{guid} delivered #{delivered} to project #{row.id} (#{round(percent * 100)}%)"
@@ -1357,6 +1353,34 @@ defmodule BezgelorWorld.Zone.PathHooks do
       | zone_creatures: Creatures.remove(state.zone_creatures, guid),
         creature_casters: Map.delete(state.creature_casters, guid)
     }
+
+  @doc """
+  A settler project's state (SettlerInfrastructureState: Inactive 0, Building 1, Built 2) and
+  percent (0-100), by infrastructure id: kept for the instance, in every player's info
+  (prerequisite 148) and sent to all.
+  """
+  def set_infrastructure(state, id, infra_state, percent) do
+    h = hooks(state)
+    state = put(state, %{h | settler: Map.update(h.settler, :infrastructures, %{id => {infra_state, percent}}, &Map.put(&1, id, {infra_state, percent}))})
+    Enum.reduce(Map.keys(state.player_info), state, &send_infrastructure(&2, &1, id, {infra_state, percent}))
+  end
+
+  # Every known project's state to a player entering.
+  defp send_infrastructures(state, guid) do
+    infrastructures = Map.get(hooks(state).settler, :infrastructures, %{})
+    Enum.reduce(infrastructures, state, fn {id, value}, state -> send_infrastructure(state, guid, id, value) end)
+  end
+
+  defp send_infrastructure(state, guid, id, {infra_state, percent}) do
+    case state.player_info[guid] do
+      nil ->
+        state
+
+      info ->
+        send_to(info, %W.ServerPathSettlerInfrastructureUpdated{infrastructure_id: id, state: infra_state, percent_complete: percent})
+        put_in(state.player_info[guid], Map.update(info, :settler_infrastructures, %{id => infra_state}, &Map.put(&1, id, infra_state)))
+    end
+  end
 
   defp send_to(%{connection: connection}, %module{} = packet) when is_pid(connection) do
     {:ok, writer} = module.write(packet, PacketWriter.new())
