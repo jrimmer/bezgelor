@@ -430,4 +430,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(31656, %{type: :creature})
     refute Prerequisite.met?(31656, %{type: :player})
   end
+
+
+  # 275: row 39781 (NotEqual: Item2 42367 in the costume wardrobe, AND not carried). The wardrobe is
+  # read from the database; a unit that is no player, or a player without an account, fails.
+  test "275: an item unlocked in the wardrobe; no account or no player fails" do
+    refute Prerequisite.met?(39781, %{type: :creature})
+    refute Prerequisite.met?(39781, %{type: :player, items: []})
+  end
 end

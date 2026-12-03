@@ -247,6 +247,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_challenge_active 69
   @type_challenge_unlocked 74
   @type_dye_known 245
+  @type_costume_item 275
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -312,6 +313,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_challenge_active,
                    @type_challenge_unlocked,
                    @type_dye_known,
+                   @type_costume_item,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -892,6 +894,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   defp condition_met?({@type_dye_known, _comparison, _ramp_id, _value}, _unit), do: false
+
+  # 275: the item (Item2) `objectId` is unlocked in the account's costume wardrobe (Equal) or not
+  # (NotEqual). Only a player has a wardrobe; any other unit fails. Its uses are account items,
+  # claimed once (with an ItemOnCharacter-like 246 NotEqual beside it).
+  defp condition_met?({@type_costume_item, comparison, item_id, _value}, %{type: :player, account_id: account})
+       when is_integer(account),
+       do: equal_only(comparison, BezgelorDb.Costumes.unlocked?(account, item_id))
+
+  defp condition_met?({@type_costume_item, _comparison, _item_id, _value}, _unit), do: false
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
