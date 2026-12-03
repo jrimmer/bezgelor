@@ -58,9 +58,12 @@ defmodule BezgelorData.DataDirTest do
     assert DataDir.extracted() == @tmp
 
     Application.delete_env(:bezgelor_data, :extracted_dir)
+
+    # Put back the run's own BEZGELOR_DATA_DIR: the tests after this one read the client tables from it.
+    previous = System.get_env("BEZGELOR_DATA_DIR")
+    on_exit(fn -> restore_env("BEZGELOR_DATA_DIR", previous) end)
     System.put_env("BEZGELOR_DATA_DIR", "/tmp/some-client-data")
 
-    on_exit(fn -> System.delete_env("BEZGELOR_DATA_DIR") end)
     assert DataDir.extracted() == "/tmp/some-client-data"
 
     System.delete_env("BEZGELOR_DATA_DIR")
@@ -176,6 +179,11 @@ defmodule BezgelorData.DataDirTest do
   end
 
   test "cache_dir/0 sits beside the extracted data when it is used" do
+    # The default is under test, so a BEZGELOR_COMPILED_DIR set for the run is set aside.
+    previous = System.get_env("BEZGELOR_COMPILED_DIR")
+    on_exit(fn -> restore_env("BEZGELOR_COMPILED_DIR", previous) end)
+    System.delete_env("BEZGELOR_COMPILED_DIR")
+
     assert DataDir.cache_dir() == Application.app_dir(:bezgelor_data, "priv/compiled")
 
     Path.join(@tmp, "creatures.json") |> File.write!("[]")
