@@ -25,9 +25,9 @@ defmodule BezgelorWorld.Spell.EffectCoverage do
   # UnlockPetFlair, UnlockVanityPet, SummonVanityPet (the last seven were
   # missing here, so telemetry and the portal counted their 1,181 rows as
   # unhandled; the semantic registry's generalisation test found it),
-  # GiveAugmentPowerToPlayer.
+  # GiveAugmentPowerToPlayer, ChangePhase.
   @core [0x01, 0x07, 0x08, 0x1A, 0x2A, 0x41, 0x8B, 0x24, 0x7D, 0x05, 0x14, 0x4E, 0x7F, 0x26] ++
-          [0x16, 0x74, 0x42, 0x6E, 0x7B, 0x88, 0x89, 0x80]
+          [0x16, 0x74, 0x42, 0x6E, 0x7B, 0x88, 0x89, 0x80, 0x22]
   @fluff 0x11
 
   @doc "Create the counters table. Called from `BezgelorWorld.Application.start/2`."

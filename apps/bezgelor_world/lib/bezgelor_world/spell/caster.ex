@@ -56,6 +56,8 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:appearance_effect, player_guid, kind, id}` - LearnDyeColor, UnlockPetFlair,
       UnlockVanityPet or SummonVanityPet (`:learn_dye | :unlock_pet_flair |
       :unlock_vanity_pet | :summon_vanity_pet`): `BezgelorWorld.Zone.AppearanceHooks`
+    * `{:change_phase, player_guid, phases_in, phases_visible}` - a ChangePhase effect (0x22): the
+      player's phase masks (ServerPhaseVisibilityWorldLocation)
     * `{:title_grant, player_guid, title_id}` - a TitleGrant effect (0x42,
       dataBits00 the CharacterTitle): the title joins the player's titles
     * `{:schedule_recharge, delay_ms, spell4_id}` - call `recharge/3` after the delay
@@ -247,6 +249,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # GiveSchematic (NexusForever SpellEffectType 0x26): dataBits00 the TradeskillSchematic2
   @effect_give_schematic 0x26
   @effect_title_grant 0x42
+  @effect_change_phase 0x22
   # Limited Action Set progress: UnlockActionBar (dataBits00 the action set; the
   # "Class - Action Set N Unlock" spells), GiveAbilityPointsToPlayer (dataBits00
   # tier points), UnlockInlaidAugment (dataBits00 the AMP), GiveAugmentPowerToPlayer
@@ -359,6 +362,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:set_busy, non_neg_integer(), boolean(), non_neg_integer()}
           | {:despawn_unit, non_neg_integer(), non_neg_integer()}
           | {:title_grant, non_neg_integer(), non_neg_integer()}
+          | {:change_phase, non_neg_integer(), non_neg_integer(), non_neg_integer()}
           | {:appearance_effect, non_neg_integer(), atom(), non_neg_integer()}
           | {:schedule_recharge, non_neg_integer(), non_neg_integer()}
           | {:heal, non_neg_integer(), non_neg_integer()}
@@ -3207,6 +3211,19 @@ defmodule BezgelorWorld.Spell.Caster do
                  Map.get(spell4, :id, 0)}
 
         {targets, actions ++ requests, proxies}
+
+      # ChangePhase (34): each player hit moves to the phases dataBits00 (in) and sees dataBits01.
+      type == @effect_change_phase and
+          Prerequisite.met?(Map.get(effect, :prerequisiteIdCasterApply, 0), caster_unit) ->
+        phases_in = Map.get(effect, :dataBits00, 0)
+        visible = Map.get(effect, :dataBits01, 0)
+
+        changes =
+          for t <- targets,
+              Bitwise.band(t.flags, flags) != 0 and Map.get(t.unit, :type) == :player,
+              do: {:change_phase, t.unit.guid, phases_in, visible}
+
+        {targets, actions ++ changes, proxies}
 
       # TitleGrant (NexusForever HandleEffectTitleGrant): dataBits00 is the
       # CharacterTitle, granted to each player it hits.

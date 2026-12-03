@@ -7082,8 +7082,8 @@
     },
     "34": {
       "name": "ChangePhase",
-      "meaning": "Named ChangePhase by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "Moves each player hit to the phases dataBits00 (the phases it is in) and lets it see dataBits01 (sent as ServerPhaseVisibilityWorldLocation); 1 is the common phase (portals into a flux use 2 and back 1).",
+      "status": "hypothesis",
       "hypotheses": [],
       "evidence": [
         {
@@ -7103,7 +7103,9 @@
           "note": "161 rows in 157 spells; 40 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],

@@ -2476,6 +2476,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
     state = PathHooks.entered(state, entity.guid, &script_effect/2)
 
+    # The player's phases: the common phase 1, in and visible, until a ChangePhase effect.
+    state = set_phases(state, entity.guid, 1, 1)
+
     deliver(state, entity.guid, resource_packets)
     state = PvpHooks.entered(state, entity.guid, &script_effect/2)
 
@@ -3469,6 +3472,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:give_schematic, _, _}), do: true
   defp state_action?({:spec_grant, _, _}), do: true
   defp state_action?({:title_grant, _, _}), do: true
+  defp state_action?({:change_phase, _, _, _}), do: true
   defp state_action?({:resurrect_request, _, _, _, _}), do: true
   defp state_action?({:appearance_effect, _, _, _}), do: true
   defp state_action?({:heal, _, _}), do: true
@@ -3592,6 +3596,9 @@ defmodule BezgelorWorld.Zone.Instance do
        do: DeathHooks.rez_request(state, target, caster, fraction, spell4_id)
 
   # TitleGrant: the player's tracker adds the title (and tells the client).
+  defp apply_state_action(state, _guid, {:change_phase, target, phases_in, visible}),
+    do: set_phases(state, target, phases_in, visible)
+
   defp apply_state_action(state, _guid, {:title_grant, target, title_id}) do
     publish_progress(state, target, {:title_grant, title_id})
     state
@@ -5595,6 +5602,8 @@ defmodule BezgelorWorld.Zone.Instance do
         unlocked_amps: get_in(info, [Access.key(:spec, %{}), Access.key(:unlocked_amps)]) || [],
         # The ability tiers of the active set (prerequisite 233).
         ability_tiers: ability_tiers(info),
+        # The phases the player sees (prerequisite 24).
+        phases_visible: elem(Map.get(info, :phases, {1, 1}), 1),
         # The account (prerequisite 245: its dyes).
         account_id: Map.get(info.character, :account_id),
         # The active path's level (prerequisite 91).
@@ -5701,6 +5710,19 @@ defmodule BezgelorWorld.Zone.Instance do
         with %{connection: c} <- state.player_info[guid],
              do: Connection.send_packet(c, opcode, data)
     end)
+  end
+
+  # A player's phase masks (`phases_in`, `phases_visible`), kept in its info and sent.
+  defp set_phases(state, guid, phases_in, visible) do
+    state = update_player_info(state, guid, &Map.put(&1, :phases, {phases_in, visible}))
+    packet = %BezgelorProtocol.Packets.World.ServerPhaseVisibilityWorldLocation{phases_in: phases_in, phases_visible: visible}
+
+    with %{connection: c} <- state.player_info[guid],
+         {:ok, w} <- packet.__struct__.write(packet, BezgelorProtocol.PacketWriter.new()) do
+      Connection.send_packet(c, packet.__struct__.opcode(), BezgelorProtocol.PacketWriter.to_binary(w))
+    end
+
+    state
   end
 
   defp update_player_info(state, guid, fun) do
