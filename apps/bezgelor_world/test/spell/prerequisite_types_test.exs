@@ -315,4 +315,11 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(52, %{reputation: %{260 => 1999}})
     refute Prerequisite.met?(52, %{})
   end
+
+
+  # 246: row 38070 (NotEqual item 73686).
+  test "246: NotEqual holds while the item is not carried" do
+    assert Prerequisite.met?(38070, %{items: [1]})
+    refute Prerequisite.met?(38070, %{items: [73686]})
+  end
 end

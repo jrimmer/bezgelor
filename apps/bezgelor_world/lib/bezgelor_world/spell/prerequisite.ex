@@ -237,6 +237,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_death_state 12
   @type_unit_faction 4
   @type_reputation 5
+  @type_item_in_inventory 246
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -292,6 +293,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_death_state,
                    @type_unit_faction,
                    @type_reputation,
+                   @type_item_in_inventory,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -751,6 +753,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         end
     end
   end
+
+  # 246 ("Inventory requirement not met"): as ItemOnCharacter (14), the item `value` is held (Equal)
+  # or not (NotEqual), over a wider set of containers than 14 (the bank among them);
+  # the server reads the equipped items and the bags, as for 14.
+  defp condition_met?({@type_item_in_inventory, comparison, object_id, item_id}, unit),
+    do: condition_met?({@type_item_on_character, comparison, object_id, item_id}, unit)
 
   # InSubZone (26): the unit's WorldZone is `value` or inside it.
   defp condition_met?({@type_in_sub_zone, comparison, _object_id, zone_id}, %{
