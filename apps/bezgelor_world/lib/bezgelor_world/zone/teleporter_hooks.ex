@@ -45,12 +45,41 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
     with [_ | _] = pads <- Teleporters.for_world(state.zone_id),
          %{} = info <- state.player_info[guid] do
       {fired, disarmed} = Teleporters.step(pads, position, Map.get(info, :teleporters))
-      state = put_in(state.player_info[guid], Map.put(info, :teleporters, disarmed))
+
+      info =
+        info |> Map.put(:teleporters, disarmed) |> note_near(guid, pads, position, fired, state)
+
+      state = put_in(state.player_info[guid], info)
       if fired, do: use_pad(state, guid, info, fired, cast), else: state
     else
       _ -> state
     end
   end
+
+  # A debug line when a player comes near a pad without stepping into its trigger (within a few units of it,
+  # sideways): its distance, the trigger's radius, and where the player and the trigger are, once each time the
+  # player comes near (`:teleporter_near`, the pads it is near now). A client test that goes nowhere can then be
+  # placed from the log (round 11, case B6: no line said where the player stood).
+  defp note_near(info, _guid, _pads, _position, fired, _state) when fired != nil,
+    do: Map.delete(info, :teleporter_near)
+
+  defp note_near(info, guid, pads, position, nil, state) do
+    near = Teleporters.near(pads, position)
+    seen = Map.get(info, :teleporter_near, MapSet.new())
+
+    for {t, d} <- near, not MapSet.member?(seen, t.id) do
+      Logger.debug(
+        "[Teleporter] #{guid} near #{t.id} at #{Float.round(d, 2)} m sideways " <>
+          "(radius #{Map.get(t, :radius) || Teleporters.radius()}) in world #{state.zone_id}: " <>
+          "player at #{point(position)}, trigger at #{point(t.position)}"
+      )
+    end
+
+    Map.put(info, :teleporter_near, MapSet.new(near, fn {t, _} -> t.id end))
+  end
+
+  defp point({x, y, z}),
+    do: "(#{Float.round(x / 1, 1)}, #{Float.round(y / 1, 1)}, #{Float.round(z / 1, 1)})"
 
   @doc """
   Player `guid` was carried within the zone (an in-world teleport): it arrives as at a

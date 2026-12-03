@@ -99,9 +99,13 @@ defmodule BezgelorProtocol.WorldZone do
         state
 
       # The client has already reported a zone inside the interior (the Arboretum's 2571 is inside 1477), or
-      # the interior the server found lies inside the one it reported.
+      # the interior the server found lies inside an interior it is already in. A zone the map gave (the
+      # interior's parent above it: Camp Viridian, 1710, over its Augmentation Chamber, 376) is not kept:
+      # the player has gone down into the interior ("Making Contact" 6969, whose "Enter the Augmentation
+      # Chamber" waited for the client's report).
       interior != nil and is_integer(current) and current > 0 and
-          (interior in ancestors(current) or current in ancestors(interior)) ->
+          (interior in ancestors(current) or
+             (session[:zone_interior] == true and current in ancestors(interior))) ->
         state
 
       interior != nil ->
@@ -216,7 +220,55 @@ defmodule BezgelorProtocol.WorldZone do
 
     changed? = new != session[:zone_id]
     state = put_in(state.session_data[:zone_id], new)
-    if changed? and new != 0, do: entered(state, new), else: state
+
+    cond do
+      # While a world loads the session has no world yet, so nothing can be entered; the report is
+      # kept for the world entry (`arrived/2`), as the client does not repeat it.
+      session[:world_id] == nil and new != 0 ->
+        put_in(state.session_data[:zone_reported_while_loading], new)
+
+      changed? and new != 0 ->
+        entered(state, new)
+
+      true ->
+        state
+    end
+  end
+
+  @doc """
+  World entry in a world the server has no zone map for (`server?/1` false: the instances): the
+  player enters the zone it arrives in, `zone_id` (the teleport's destination zone, such as an
+  instance start's WorldLocation2 zone), or else the zone the client reported while the world was
+  loading. `moved/2` does this from the map elsewhere.
+
+  The client reports its zone when it changes, and after a world change that report came before the
+  world entry, when the session had no world, and was dropped: a player who stayed in the arrival zone
+  never entered it, and "Use the ship to reach Fragment Zero" (Lost in the Ring 9873, EnterZone 4618,
+  the arrival 4619 is inside it) or the transport to the Steady Traveler (6426, EnterZone 1582) did not
+  count.
+  """
+  @spec arrived(map(), non_neg_integer() | nil) :: map()
+  def arrived(state, zone_id) do
+    session = state.session_data
+    reported = session[:zone_reported_while_loading]
+    state = update_in(state.session_data, &Map.delete(&1, :zone_reported_while_loading))
+
+    zone_id =
+      cond do
+        is_integer(zone_id) and zone_id > 0 -> zone_id
+        is_integer(reported) and reported > 0 -> reported
+        true -> 0
+      end
+
+    if zone_id > 0 and is_integer(session[:world_id]) and not server?(session) do
+      Logger.info("[ZoneChange] #{who(session)} arrived in zone #{zone_id} (world entry)")
+
+      state
+      |> put_in([Access.key(:session_data), :zone_id], zone_id)
+      |> entered(zone_id)
+    else
+      state
+    end
   end
 
   defp change(state, zone_id, source) do

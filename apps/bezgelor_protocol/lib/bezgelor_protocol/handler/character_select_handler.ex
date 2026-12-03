@@ -21,7 +21,7 @@ defmodule BezgelorProtocol.Handler.CharacterSelectHandler do
   alias BezgelorDb.Characters
   alias BezgelorCore.Zone
 
-  @compile {:no_warn_undefined, [BezgelorWorld.Instances]}
+  @compile {:no_warn_undefined, [BezgelorWorld.Instances, BezgelorWorld.Vendor]}
 
   require Logger
 
@@ -80,6 +80,10 @@ defmodule BezgelorProtocol.Handler.CharacterSelectHandler do
 
         # Update last login time
         {:ok, _updated} = Characters.update_last_online(character)
+
+        # The client starts this character with an empty buyback list; so does the server, so a
+        # character never sees or buys back the sales of the one before it on this connection.
+        BezgelorWorld.Vendor.reset_session()
 
         # Debug: log appearance data
         if character.appearance do

@@ -12,7 +12,7 @@
 # server's own address on the BAKED_SERVER line.
 set -euo pipefail
 
-BEZGELOR_LINUX_VERSION="1"
+BEZGELOR_LINUX_VERSION="2"
 BAKED_SERVER=""
 # The address this script is served from; the portal fills it in. Used to install the launcher when the
 # script runs from a pipe (curl ... | bash) and so has no file to copy.
@@ -199,8 +199,11 @@ detect_family() {
   case " $id $like " in
     *" steamos "*) echo steamos ;;
     *" arch "* | *" archlinux "* | *" manjaro "* | *" endeavouros "* | *" omarchy "* | *" cachyos "* | *" garuda "*) echo arch ;;
-    *" debian "* | *" ubuntu "* | *" linuxmint "* | *" pop "*) echo debian ;;
-    *" fedora "* | *" nobara "*) echo fedora ;;
+    *" debian "* | *" ubuntu "* | *" linuxmint "* | *" pop "* | *" zorin "* | *" elementary "*) echo debian ;;
+    *" fedora "* | *" nobara "* | *" bazzite "* | *" ultramarine "*)
+      # Bazzite, Silverblue, Kinoite...: read-only system, packages are layered with rpm-ostree
+      if [[ -e ${BEZGELOR_OSTREE_BOOTED:-/run/ostree-booted} ]]; then echo immutable; else echo fedora; fi
+      ;;
     *" suse "* | *" opensuse "* | *" opensuse-tumbleweed "* | *" opensuse-leap "* | *" sles "*) echo suse ;;
     *) echo unknown ;;
   esac
@@ -212,6 +215,7 @@ family_label() {
     steamos) echo "SteamOS" ;;
     debian) echo "Debian family" ;;
     fedora) echo "Fedora family" ;;
+    immutable) echo "Fedora atomic (rpm-ostree: Bazzite, Silverblue, Kinoite)" ;;
     suse) echo "openSUSE family" ;;
     *) echo "not handled automatically" ;;
   esac
@@ -269,9 +273,9 @@ pkg_list() {
   local fam=$1 vendors=$2 v out=""
   case $fam in
     arch) out="lib32-glibc lib32-mesa lib32-vulkan-icd-loader vulkan-icd-loader" ;;
-    debian) out="libc6:i386 libvulkan1:i386 mesa-vulkan-drivers:i386" ;;
-    fedora) out="glibc.i686 vulkan-loader.i686 mesa-vulkan-drivers.i686" ;;
-    suse) out="glibc-32bit libvulkan1-32bit" ;;
+    debian) out="libc6:i386 libvulkan1 libvulkan1:i386 mesa-vulkan-drivers mesa-vulkan-drivers:i386" ;;
+    fedora | immutable) out="glibc.i686 vulkan-loader vulkan-loader.i686 mesa-vulkan-drivers mesa-vulkan-drivers.i686" ;;
+    suse) out="glibc-32bit libvulkan1 libvulkan1-32bit" ;;
     *) return 0 ;;
   esac
   for v in $vendors; do
@@ -280,9 +284,9 @@ pkg_list() {
       arch:amd) out+=" lib32-vulkan-radeon vulkan-radeon" ;;
       arch:nvidia) out+=" lib32-nvidia-utils" ;;
       debian:nvidia) out+=" $(debian_nvidia_pkg)" ;;
-      fedora:nvidia) out+=" xorg-x11-drv-nvidia-libs.i686" ;;
-      suse:intel) out+=" libvulkan_intel-32bit" ;;
-      suse:amd) out+=" libvulkan_radeon-32bit" ;;
+      fedora:nvidia | immutable:nvidia) out+=" xorg-x11-drv-nvidia-libs.i686" ;;
+      suse:intel) out+=" libvulkan_intel libvulkan_intel-32bit" ;;
+      suse:amd) out+=" libvulkan_radeon libvulkan_radeon-32bit" ;;
       *) ;;
     esac
   done
@@ -319,7 +323,7 @@ pkg_is_installed() {
   case $1 in
     arch) have pacman && pacman -Q "$2" >/dev/null 2>&1 ;;
     debian) have dpkg-query && dpkg-query -W -f='${Status}' "$2" 2>/dev/null | grep -q 'install ok installed' ;;
-    fedora | suse) have rpm && rpm -q "$2" >/dev/null 2>&1 ;;
+    fedora | suse | immutable) have rpm && rpm -q "$2" >/dev/null 2>&1 ;;
     *) return 1 ;;
   esac
 }
@@ -349,6 +353,7 @@ pkg_commands() {
       echo "${SUDO}apt-get install -y $pk"
       ;;
     fedora) echo "${SUDO}dnf install -y $pk" ;;
+    immutable) echo "${SUDO}rpm-ostree install --idempotent --allow-inactive $pk" ;;
     suse) echo "${SUDO}zypper --non-interactive install $pk" ;;
     *) ;;
   esac
@@ -417,13 +422,17 @@ umu_version() {
 
 find_proton() {
   local d p
-  for d in "$DATA_HOME/Steam/compatibilitytools.d" "$HOME/.steam/root/compatibilitytools.d" "$DATA_HOME/umu/compatibilitytools.d"; do
-    for p in "$d"/GE-Proton*; do
-      if [[ -d $p ]]; then
-        printf '%s' "$p"
-        return 0
-      fi
-    done
+  for d in "$DATA_HOME/Steam/compatibilitytools.d" "$HOME/.steam/root/compatibilitytools.d" \
+    "$HOME/.var/app/com.valvesoftware.Steam/data/Steam/compatibilitytools.d" "$DATA_HOME/umu/compatibilitytools.d"; do
+    # newest first, so an old GE-Proton left behind is not reported
+    [[ -d $d ]] || continue
+    p=$(compgen -G "$d/GE-Proton*" | sort -rV | while IFS= read -r x; do
+      [[ -d $x ]] && { printf '%s' "$x"; break; }
+    done) || true
+    if [[ -n $p ]]; then
+      printf '%s' "$p"
+      return 0
+    fi
   done
   return 1
 }
@@ -431,9 +440,19 @@ find_proton() {
 client_ok() { [[ -f $1/Client64/WildStar64.exe ]]; }
 
 # normalize_client PATH: the physical client folder (the one that holds Client64), or failure.
+# Accepts a path pasted or dragged into the terminal: surrounding quotes, file:// and trailing spaces
+# are removed.
 normalize_client() {
-  local p=${1/#\~/$HOME}
-  [[ -d $p ]] || return 1
+  local p=$1
+  p=${p%"${p##*[![:space:]]}"}
+  p=${p#"${p%%[![:space:]]*}"}
+  p=${p#\'}
+  p=${p%\'}
+  p=${p#\"}
+  p=${p%\"}
+  p=${p#file://}
+  p=${p/#\~/$HOME}
+  [[ -n $p && -d $p ]] || return 1
   p=$(cd "$p" && pwd -P)
   if ! client_ok "$p" && [[ $(basename "$p") == Client64 && -f $p/WildStar64.exe ]]; then
     p=$(dirname "$p")
@@ -442,7 +461,173 @@ normalize_client() {
   printf '%s' "$p"
 }
 
+# script_dir: the folder this script file is in (fails when the script came through a pipe).
+script_dir() {
+  local s
+  s=$(readlink -f "${BASH_SOURCE[0]:-}" 2>/dev/null || true)
+  [[ -n $s && -f $s ]] || return 1
+  dirname "$s"
+}
+
+# search_client ROOT: a client folder at ROOT or up to two levels below it (hidden folders skipped).
+search_client() {
+  local root=$1 hit
+  [[ -n $root && -d $root && $root != / ]] || return 1
+  normalize_client "$root" && return 0
+  hit=$(find "$root" -mindepth 1 -maxdepth 4 \( -name '.*' -o -name drive_c \) -prune -o \
+    -type f -name WildStar64.exe -path '*/Client64/WildStar64.exe' -print 2>/dev/null | head -n 1) || true
+  [[ -n $hit ]] || return 1
+  normalize_client "$(dirname "$(dirname "$hit")")"
+}
+
+# find_client [DIR...]: the client folder. The DIRs given first (configured values), then the folder this
+# script is in and the current folder (and up to two levels below them), then the usual places.
+find_client() {
+  local c sd=""
+  for c in "$@"; do
+    [[ -n $c ]] && normalize_client "$c" && return 0
+  done
+  sd=$(script_dir) || sd=""
+  for c in "$sd" "$PWD" "$STATE_DIR/client" "$HOME/WildStar" "$HOME/Games/WildStar"; do
+    [[ -n $c ]] && normalize_client "$c" && return 0
+  done
+  for c in "$sd" "$PWD" "$HOME/Games"; do
+    # never crawl the home folder, a folder above it (such as /home) or the launcher's own bin folder
+    [[ -n $c && $c != "$HOME" && $HOME != "$c"/* && $c != "$BIN_DIR" ]] && search_client "$c" && return 0
+  done
+  return 1
+}
+
 install_dir() { printf '%s/%s' "$PREFIX" "$INSTALL_REL"; }
+
+# ---------------------------------------------------------------------------------------------
+# File times of the patch index. Patch/Patch.index lists the Client*.index files with size, SHA-1 and
+# last-write time. WildStar64.exe requires a listed file it uses to have that size and a time within 2 s of
+# the listed one (checked in the client); otherwise it opens the old patcher. Clients that went through a
+# zip/7z lose these times, usually by whole hours and the sub-seconds.
+# Exit status: 0 all right, 1 a file the client would reject, 3 Patch.index unreadable or not understood.
+
+emit_fixtimes() {
+  cat <<'FIXTIMES_PY'
+import hashlib, os, re, stat, struct, sys
+
+client, mode = sys.argv[1], sys.argv[2]          # mode: check | fix
+patch = os.path.join(client, "Patch")
+idx = os.path.join(patch, "Patch.index")
+TOLERANCE_NS = 2_000_000_000                     # the client accepts up to 2 s difference
+PLAIN = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*\.index")
+
+def read_list():
+    d = open(idx, "rb").read()
+    u32 = lambda o: struct.unpack_from("<I", d, o)[0]
+    u64 = lambda o: struct.unpack_from("<Q", d, o)[0]
+    if d[:4] != b"KCAP":
+        raise ValueError("not a pack file")
+    table, count, aidx = u64(0x218), u64(0x220), u64(0x228)
+    if count > len(d) // 16 or aidx >= count:
+        raise ValueError("bad block table")
+    blocks = [(u64(table + 16 * i), u64(table + 16 * i + 8)) for i in range(count)]
+    a = blocks[aidx][0]
+    if d[a:a + 4] != b"XDIA":
+        raise ValueError("no index block")
+    root = blocks[u32(a + 12)][0]
+    ndirs, nfiles = u32(root), u32(root + 4)
+    ent = root + 8 + 8 * ndirs
+    names = ent + 56 * nfiles
+    if names > len(d):
+        raise ValueError("file table runs past the end")
+    out = []
+    for i in range(nfiles):
+        o = ent + 56 * i
+        name_off, _flags, ftime, size = struct.unpack_from("<IIQQ", d, o)
+        name = d[names + name_off:].split(b"\0", 1)[0].decode("ascii", "replace")
+        out.append((name, (ftime - 116444736000000000) * 100, size, d[o + 32:o + 52]))
+    return out
+
+try:
+    listed = read_list()
+except Exception as e:  # unreadable or not understood: say so, never "the client opens its patcher"
+    print("cannot read %s: %s" % (idx, e)); sys.exit(3)
+
+missing = wrong = fixed = 0
+for name, want_ns, size, sha in listed:
+    # Only a plain NAME.index in the patch folder: no path separator, no "..", never a symlink.
+    if not PLAIN.fullmatch(name) or ".." in name:
+        print("skip      %s: not a plain *.index name in the patch folder; not touched" % name)
+        continue
+    path = os.path.join(patch, name)
+    try:
+        st = os.lstat(path)
+    except OSError:
+        # Patch.index lists every language's files; a client only has the ones it was shipped
+        # with (an English client has no ClientDataDE.index, say). Absent is not wrong.
+        print("missing   %s (not in this client, e.g. another language; not a mismatch)" % name)
+        missing += 1; continue
+    if not stat.S_ISREG(st.st_mode):
+        print("skip      %s: is a symlink or not a regular file; not touched" % name)
+        continue
+    if st.st_size != size:
+        print("size      %s: %d bytes, the list says %d (a different file; not touched)" % (name, st.st_size, size))
+        wrong += 1; continue
+    have = st.st_mtime_ns // 100 * 100              # NTFS keeps 100 ns
+    if abs(have - want_ns) <= TOLERANCE_NS:
+        continue
+    h = hashlib.sha1()
+    try:
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+    except OSError as e:
+        print("unread    %s: %s (not touched)" % (name, e.strerror))
+        wrong += 1; continue
+    if h.digest() != sha:
+        print("content   %s: checksum differs from the list (a different file; not touched)" % name)
+        wrong += 1; continue
+    if mode != "fix":
+        print("time      %s: off by %.0f s" % (name, (have - want_ns) / 1e9)); wrong += 1
+        continue
+    try:
+        os.utime(path, ns=(st.st_atime_ns, want_ns), follow_symlinks=False)
+    except (OSError, OverflowError, ValueError) as e:
+        print("time      %s: could not be set back (%s)" % (name, e)); wrong += 1
+        continue
+    print("time      %s: set back to the listed time" % name); fixed += 1
+print("RESULT missing=%d wrong=%d fixed=%d" % (missing, wrong, fixed))
+sys.exit(1 if wrong else 0)
+FIXTIMES_PY
+}
+
+# fix_patch_times CLIENT_DIR check|fix: compare (and set back) the times of the files listed in
+# Patch/Patch.index. Only files whose size and SHA-1 match the list are changed, and only their time.
+fix_patch_times() {
+  local tmp rc=0
+  tmp=$(mktemp "${TMPDIR:-/tmp}/bezgelor-fixtimes.XXXXXX")
+  emit_fixtimes >"$tmp"
+  python3 -I "$tmp" "$1" "$2" || rc=$?
+  rm -f "$tmp"
+  return "$rc"
+}
+
+# play_patch_times: before a start, set back the Patch/*.index times the client would reject. Silent when
+# everything is right; otherwise it says what it changes before changing it, and what it cannot fix.
+play_patch_times() {
+  [[ -f $CLIENT_DIR/Patch/Patch.index ]] || return 0
+  local pt rc=0 off
+  pt=$(fix_patch_times "$CLIENT_DIR" check) || rc=$?
+  [[ $rc -ne 0 ]] || return 0
+  if [[ $rc -ne 1 ]]; then
+    printf '%s\n' "$pt" | sed 's/^/      /'
+    note "The file times in Patch/ were not checked."
+    return 0
+  fi
+  off=$(printf '%s\n' "$pt" | grep '^time ') || off=""
+  if [[ -n $off ]]; then
+    note "Setting these file times in $CLIENT_DIR/Patch back to the ones in Patch/Patch.index (only the time changes; size and checksum match), or the client opens its patcher:"
+    printf '%s\n' "$off" | sed 's/^/      /'
+    fix_patch_times "$CLIENT_DIR" fix >/dev/null || true
+  fi
+  printf '%s\n' "$pt" | grep -E '^(size|content|unread) ' | sed 's/^/      /' || true
+}
 
 # ---------------------------------------------------------------------------------------------
 # The starter program (tools/linux/mkstart.py, embedded so this script is a single file)
@@ -647,7 +832,9 @@ launcher command (bezgelor-launcher) and an application menu entry (Bezgelor). S
 
 Options:
   --server HOST       the Bezgelor server address (default: the address this script was downloaded from)
-  --client-dir DIR    the folder that holds Client64 (your own copy of the client; it is asked for if missing)
+  --client-dir DIR    the folder that holds Client64 (your own copy of the client). Without it, the
+                      installer looks in the folder this script is in and the current folder (and two
+                      levels below them), then ~/WildStar and ~/Games, and asks if nothing is found
   --prefix DIR        the Wine prefix (default: ~/.local/share/bezgelor/prefix)
   --gpu VENDOR        intel, amd or nvidia, when the graphics card is not detected
   --yes               do not ask for confirmation (the commands are still printed)
@@ -681,6 +868,7 @@ cmd_install() {
       *) usage_install >&2; die "unknown option: $1" ;;
     esac
   done
+  local arg_client=$CLIENT_DIR
   load_settings
   local own_prefix="$PREFIX"
   [[ $DRY_RUN -eq 0 ]] || say "Dry run: nothing is changed; the commands that would run are printed with a leading +."
@@ -707,14 +895,22 @@ cmd_install() {
 
   # 2. client folder
   step "Finding the WildStar client folder"
-  local found="" cand
-  for cand in "$CLIENT_DIR" "${WILDSTAR_CLIENT_DIR:-}" "$STATE_DIR/client" "$HOME/WildStar" "$HOME/Games/WildStar"; do
-    [[ -n $cand ]] || continue
-    if found=$(normalize_client "$cand"); then break; fi
-    found=""
-  done
-  if [[ -n $CLIENT_DIR && -z $found ]]; then
-    die "'$CLIENT_DIR' is not a WildStar client folder: it must contain Client64/WildStar64.exe."
+  local found="" cfg_client=""
+  if [[ -r $CONF_FILE ]]; then cfg_client=$(config_get "$CONF_FILE" CLIENT_DIR); fi
+  if [[ -n $arg_client ]]; then
+    # an explicit --client-dir must be right; no guessing
+    found=$(normalize_client "$arg_client") ||
+      die "'$arg_client' is not a WildStar client folder: it must contain Client64/WildStar64.exe."
+  else
+    found=$(find_client "${WILDSTAR_CLIENT_DIR:-}" "$cfg_client") || found=""
+    local before=${WILDSTAR_CLIENT_DIR:-$cfg_client}
+    if [[ -n $found && -n $before ]] && ! normalize_client "$before" >/dev/null; then
+      # never switch to another copy without saying so: its file times may be set back below
+      note "The client folder set before, $before, is not available (moved, or a drive not mounted)."
+      note "Using the client found in another place instead; pass --client-dir DIR to choose."
+    elif [[ -n $found ]]; then
+      note "Found the client automatically."
+    fi
   fi
   local tries=0
   while [[ -z $found ]]; do
@@ -747,6 +943,23 @@ cmd_install() {
 
   # 6. link and starter
   step "Install folder link and starter program"
+  if [[ -f $CLIENT_DIR/Patch/Patch.index ]]; then
+    if [[ $DRY_RUN -eq 1 ]]; then
+      note "+ set the file times listed in Patch/Patch.index back where size and checksum match"
+    else
+      note "Setting file times in $CLIENT_DIR/Patch back to the ones in Patch/Patch.index (only the time changes, and only where size and checksum already match)."
+      local pt rc=0
+      pt=$(fix_patch_times "$CLIENT_DIR" fix) || rc=$?
+      # rc, not grep's exit status, decides this: grep finds nothing to print (and so "fails") when
+      # every time was already right, which is the common case, not a problem.
+      printf '%s\n' "$pt" | grep -v '^RESULT' | sed 's/^/      /' || true
+      case $rc in
+        0) ;;
+        1) problem "some files in Patch/ differ from Patch/Patch.index (see above); the client would open its patcher." ;;
+        *) note "Patch/Patch.index could not be read (see above); the file times were not checked." ;;
+      esac
+    fi
+  fi
   local rc=0
   ensure_link || rc=$?
   if [[ $rc -eq 2 ]]; then
@@ -845,6 +1058,12 @@ install_system_packages() {
   while IFS= read -r line; do note "  $line"; done <<<"$cmds"
   if [[ $NO_PACKAGES -eq 1 ]]; then
     note "Skipped (--no-packages). Run the commands above yourself."
+    return 0
+  fi
+  if [[ $family == immutable ]]; then
+    # layering changes the system image and needs a reboot: leave that decision to the person
+    note "This system is read-only (rpm-ostree). Run the command above yourself, reboot, then run this installer again."
+    note "(Bazzite already includes these; on Silverblue/Kinoite they must be layered.)"
     return 0
   fi
   if [[ $DRY_RUN -eq 0 && -n $SUDO ]] && ! have sudo; then
@@ -1093,6 +1312,8 @@ cmd_play() {
       *) extra+=("$1"); shift ;;
     esac
   done
+  local arg_client=$CLIENT_DIR set_client=${WILDSTAR_CLIENT_DIR:-}
+  if [[ -z $set_client && -r $CONF_FILE ]]; then set_client=$(config_get "$CONF_FILE" CLIENT_DIR); fi
   load_settings
   [[ -n $SERVER ]] || die "no server address. Run the installer, or pass --server HOST."
   valid_host "$SERVER" || die "'$SERVER' is not a valid server address."
@@ -1100,6 +1321,18 @@ cmd_play() {
     mkdir -p "$LOG_DIR"
     exec >>"$LOG_DIR/launcher.log" 2>&1
     printf '\n--- %s ---\n' "$(date '+%F %T')"
+  fi
+  # after the redirect, so a start from the menu records what happened here
+  if [[ -z $arg_client ]] && ! client_ok "$CLIENT_DIR"; then
+    local found=""
+    found=$(find_client) || found=""
+    if [[ -n $set_client && -n $found ]]; then
+      # a configured client that is missing (moved, a drive not mounted) is reported, never replaced
+      die "WildStar client not found in $CLIENT_DIR (moved, or a drive not mounted?). There is a client in $found; to use it, run: bezgelor-launcher install --client-dir '$found'"
+    elif [[ -n $found ]]; then
+      say "No client folder is set; using $found (run the installer to save it)."
+      CLIENT_DIR=$found
+    fi
   fi
   local umu
   umu=$(find_umu) || die "umu-run not found. Run: bezgelor-launcher doctor"
@@ -1124,6 +1357,8 @@ cmd_play() {
     say "+ cd $CLIENT_DIR/Client64 && $umu $STATE_DIR/wildstar-start.exe"
     return 0
   fi
+  play_patch_times
+
   write_starter "$STATE_DIR/wildstar-start.exe" "$cmdline"
   cd "$CLIENT_DIR/Client64"
   exec "$umu" "$STATE_DIR/wildstar-start.exe"
@@ -1233,7 +1468,7 @@ doctor_system() {
 
   if have vulkaninfo; then
     local devs
-    devs=$(vulkaninfo --summary 2>/dev/null | sed -n 's/^ *deviceName *= *//p' | paste -sd';' - | sed 's/;/; /g') || devs=""
+    devs=$(vulkaninfo --summary 2>/dev/null | sed -n 's/^[[:space:]]*deviceName[[:space:]]*=[[:space:]]*//p' | paste -sd';' - | sed 's/;/; /g') || devs=""
     if [[ -z $devs ]]; then
       result FAIL "vulkaninfo" "lists no Vulkan device" "check the graphics driver; run: vulkaninfo --summary"
     elif [[ $devs == *llvmpipe* && $devs != *\;* ]]; then
@@ -1278,6 +1513,25 @@ doctor_files() {
     result FAIL "Client folder" "$CLIENT_DIR has no Patch/ClientData.archive: the client is incomplete" "copy the complete client folder (about 30 GB)"
   else
     result FAIL "Client folder" "$CLIENT_DIR has no Client64/WildStar64.exe" "run the installer with your client folder: bezgelor-linux.sh install --client-dir DIR"
+  fi
+  if [[ -f $CLIENT_DIR/Patch/Patch.index ]]; then
+    local pt prc=0 first
+    pt=$(fix_patch_times "$CLIENT_DIR" check 2>&1) || prc=$?
+    first=$(printf '%s\n' "$pt" | grep -E '^(time|size|content|unread|cannot) ' | head -n 1 | sed 's/  */ /g') || first=""
+    case $prc in
+      0) result PASS "Patch index times" "Patch/*.index match Patch/Patch.index" ;;
+      1)
+        if [[ $first == time* ]]; then
+          result FAIL "Patch index times" "$first; the client opens its patcher" \
+            "run: bezgelor-launcher play (it sets the times back), or the installer again"
+        else
+          result FAIL "Patch index times" "$first; the client opens its patcher" \
+            "copy this file again from the original client, keeping its times (cp -a)"
+        fi
+        ;;
+      *) result WARN "Patch index times" "not checked: ${first:-Patch/Patch.index could not be read}" \
+        "check that the client copy is complete" ;;
+    esac
   fi
   dir=$(install_dir)
   if [[ -L $dir ]]; then

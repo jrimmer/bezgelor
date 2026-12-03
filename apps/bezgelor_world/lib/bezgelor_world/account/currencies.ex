@@ -59,6 +59,21 @@ defmodule BezgelorWorld.Account.Currencies do
     end
   end
 
+  @doc """
+  `grant/5`, but only if the account has never had this currency
+  (`BezgelorDb.AccountCurrencies.add_first/5`): `{:error, :not_first}` otherwise.
+  """
+  @spec grant_first(integer(), integer(), pos_integer(), String.t(), keyword()) ::
+          {:ok, non_neg_integer(), [struct()]}
+          | {:error, :unknown_currency | :invalid_amount | :not_first}
+  def grant_first(account_id, currency_id, amount, reason, opts \\ []) do
+    with :ok <- known(currency_id),
+         {:ok, balance} <- Db.add_first(account_id, currency_id, amount, reason, opts) do
+      changed(account_id, currency_id, amount, balance, reason)
+      {:ok, balance, [grant_packet(currency_id, balance)]}
+    end
+  end
+
   @doc "Take `amount` of a currency if the account has it."
   @spec spend(integer(), integer(), pos_integer(), String.t(), keyword()) ::
           {:ok, non_neg_integer(), [struct()]} | {:error, :unknown_currency | :invalid_amount | :insufficient_funds}

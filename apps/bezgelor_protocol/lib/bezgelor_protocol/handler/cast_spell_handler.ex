@@ -27,7 +27,28 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
 
   Like NexusForever, a release (ButtonPressed = false) doesn't cast; it goes to
   the zone as a release (`Zone.Instance.release_spell/3`), which fires a
-  charging ChargeRelease spell (Charged Shot) and is otherwise ignored.
+  charging ChargeRelease spell (Charged Shot) and ends the hold of a key.
+
+  The client sends ClientCastSpellContinuous once when an ability key goes down
+  and once when it comes up, and nothing in between (its press function
+  0x1403bd3d0 returns early for a key already in its held list). The press of a
+  class ability is therefore marked `hold: true`, unless the player turned "Hold
+  down a key to continuously cast an ability" off (casting flag 0x2, see
+  `hold_to_continue_casting?/1`): the zone repeats it until the release
+  (`Zone.Instance`, `:held_cast`).
+  A ClientCastSpellContinuous release (ButtonPressed = false) doesn't cast, as in
+  NexusForever; it goes to the zone as a release (`Zone.Instance.release_spell/3`),
+  which fires a charging ChargeRelease spell (Charged Shot) and is otherwise
+  ignored.
+
+  A ClientCastSpell is always a press: the client sends it only from its cast
+  function (0x14039a040, the one call of the 0x009A pack), never for a key coming
+  up. There its ButtonPressed is set when the cvar spell.useButtonDownForAbilities
+  (default on) is off or an action bar button is down (+0x6364, set by the button's
+  press, 0x1405c9900), and clear otherwise: the mount key binding's cast is sent
+  with it clear. Such a press goes to the zone as `released`, which casts it unless
+  a ChargeRelease spell of it is charging or it is the mount key's toggle
+  (`Zone.Instance`).
   """
 
   @behaviour BezgelorProtocol.Handler
@@ -54,7 +75,7 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
 
   def read(:client_cast_spell_continuous, payload) do
     with {:ok, rest} <- read_common(PacketReader.new(payload)),
-         do: {:ok, Map.put(rest, :client_cast_id, 0)}
+         do: {:ok, rest |> Map.put(:client_cast_id, 0) |> Map.put(:continuous, true)}
   end
 
   def read(:client_move_to_cast, payload) do
@@ -88,17 +109,29 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
   # Shared by CastSpellContinuousHandler (handlers aren't told their opcode).
   def handle_cast_packet(opcode, payload, state) do
     case read(opcode, payload) do
-      {:ok, %{button_pressed: false} = cast} ->
-        release(cast, state)
-
       {:ok, cast} ->
-        dispatch(cast, state)
+        case kind(cast) do
+          :press -> dispatch(cast, state)
+          :press_or_release -> dispatch(Map.put(cast, :released, true), state)
+          :release -> release(cast, state)
+        end
 
       {:error, reason} ->
         Logger.warning("[Cast] Failed to parse #{Opcode.name(opcode)}: #{inspect(reason)}")
         {:ok, state}
     end
   end
+
+  @doc """
+  What a parsed cast packet asks for. With ButtonPressed set it is a press. With it
+  clear, a packet without a cast id (ClientCastSpellContinuous) is a key's release;
+  a ClientCastSpell is a press made with no action bar button down (the mount key
+  sends its press so), which the zone tells from a charging spell's release.
+  """
+  @spec kind(map()) :: :press | :press_or_release | :release
+  def kind(%{button_pressed: true}), do: :press
+  def kind(%{client_cast_id: id}) when is_integer(id) and id > 0, do: :press_or_release
+  def kind(_cast), do: :release
 
   defp release(cast, state) do
     session = state.session_data
@@ -135,7 +168,10 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
         tier: 1,
         target_id: cast.target_id,
         client_cast_id: cast.client_cast_id,
-        confirm_cast: confirm_cast?(cast)
+        confirm_cast: confirm_cast?(cast),
+        # ClientCastSpellContinuous (no client cast id): the key stays down until its release, and
+        # the zone casts the ability again each time it can go off (`Zone.Instance`).
+        held: cast.client_cast_id == 0 and not Map.has_key?(cast, :ground_position)
       }
 
       request =
@@ -144,12 +180,52 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
           _ -> request
         end
 
+      # A held class ability key (not a mount or a recall): the zone repeats the press.
+      request =
+        if Map.get(cast, :continuous, false) and cast.bag_index < AbilityPackets.mount_slot_base() and
+             hold_to_continue_casting?(session),
+           do: Map.put(request, :hold, true),
+           else: request
+      # ButtonPressed clear on a ClientCastSpell: a press made with no action bar button
+      # down (the mount key's). The zone tells a charging spell's release and the mount
+      # key's toggle from a cast.
+      request =
+        if cast[:released],
+          do: Map.merge(request, %{released: true, mount_slot: mount_slot?(cast.bag_index)}),
+          else: request
+
       ZoneInstance.cast_spell({world_id, session[:instance_id] || 1}, guid, request)
     else
       _ -> Logger.debug("[Cast] Ignoring cast for unknown ability slot #{cast.bag_index}")
     end
 
     {:ok, state}
+  end
+
+  # The casting options (ClientOptions type 0, ClientCombatOptions' first 4 bits). The
+  # client's setters (0x1403f7480, 0x1403f7580) write flag 0x2 to the cvar
+  # spell.holdToContinueCasting and 0x8 to spell.useButtonDownForAbilities: NexusForever's
+  # CastingOptionFlags names the two the other way round. The key's release goes out only
+  # while spell.holdToContinueCasting is on (0x1405c9900), so a hold starts only then; and
+  # turning spell.useButtonDownForAbilities off clears the client's held keys without
+  # releases. Both are on by default, so a session not told yet holds.
+  @hold_to_continue_casting 0x2
+  @button_down_for_abilities 0x8
+
+  @doc false
+  def hold_to_continue_casting?(session), do: casting_flag?(session, @hold_to_continue_casting)
+
+  @doc false
+  # Do the casting options keep the client's held keys (both flags on)? Without either the
+  # client sends no release for a held key.
+  def keeps_held_keys?(session),
+    do: casting_flag?(session, @hold_to_continue_casting) and casting_flag?(session, @button_down_for_abilities)
+
+  defp casting_flag?(session, flag) do
+    case get_in(session, [:options, 0]) do
+      value when is_integer(value) -> Bitwise.band(value, flag) != 0
+      _ -> true
+    end
   end
 
   # The client made its own spell object for a ClientCastSpell (it carries the object's id,
@@ -163,6 +239,9 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
     do: Application.get_env(:bezgelor_world, :confirm_own_casts, true) == true
 
   def confirm_cast?(_cast), do: false
+
+  defp mount_slot?(bag_index),
+    do: bag_index >= AbilityPackets.mount_slot_base() and bag_index < AbilityPackets.system_slot_base()
 
   # Class abilities fill the Ability slots from 0, mount spells from
   # AbilityPackets.mount_slot_base(), the recall spells (the Recall button, Recall: House,

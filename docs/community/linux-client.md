@@ -7,7 +7,9 @@ copy of the WildStar client, build 16042; this project does not distribute the c
 ## Steps
 
 1. **Have your WildStar client files.** You need the folder that holds `Client64` and `Patch`. On Windows it
-   is `C:\Program Files (x86)\NCSOFT\WildStar`. Copy it to the Linux computer if it is not there already.
+   is `C:\Program Files (x86)\NCSOFT\WildStar`. Copy it to the Linux computer if it is not there already, with
+   a copy that keeps file times (`cp -a`, `rsync -a`); see
+   [The old patcher opens](#the-old-patcher-opens-failed-to-connect-to-patch-server).
 
 2. **Open a terminal.**
 
@@ -27,13 +29,14 @@ copy of the WildStar client, build 16042; this project does not distribute the c
    bash bezgelor-linux.sh install
    ```
 
-   The installer asks for the folder of your client and, once, for the administrator password. It prints one
+   The installer looks for your client and asks for its folder if it finds none, and asks once for the
+   administrator password. It prints one
    line per step and shows progress during the Proton download (about 700 MB). It can be run again at any
    time. Options:
 
    | Option | Meaning |
    | --- | --- |
-   | `--client-dir DIR` | The folder that holds `Client64`; asked for when omitted. |
+   | `--client-dir DIR` | The folder that holds `Client64`. When omitted, the installer uses the folder set before (`WILDSTAR_CLIENT_DIR`, then the configuration file), then looks in the folder the script is in and the current folder (and up to two levels below them), then in `~/.local/share/bezgelor/client`, `~/WildStar`, `~/Games/WildStar` and below `~/Games`, and asks if nothing is found. It never searches the home folder itself. |
    | `--server HOST` | The Bezgelor server. The script from the portal already carries the portal's address. |
    | `--yes` | Do not ask for confirmation. The commands are still printed. |
    | `--dry-run` | Print every command that would run and change nothing. |
@@ -75,9 +78,10 @@ program (see [Why 32-bit libraries](#why-32-bit-libraries)).
 | Distribution | Commands |
 | --- | --- |
 | Arch, Omarchy, Manjaro, EndeavourOS | Enable `[multilib]` in `/etc/pacman.conf`, then `sudo pacman -S --needed lib32-glibc lib32-mesa lib32-vulkan-icd-loader vulkan-icd-loader` and, per card, `lib32-vulkan-intel vulkan-intel` (Intel), `lib32-vulkan-radeon vulkan-radeon` (AMD) or `lib32-nvidia-utils` (NVIDIA, matching the installed driver) |
-| Debian, Ubuntu, Linux Mint, Pop!_OS | `sudo dpkg --add-architecture i386 && sudo apt-get update && sudo apt-get install libc6:i386 libvulkan1:i386 mesa-vulkan-drivers:i386`. For NVIDIA add the 32-bit driver library that matches the installed driver (`nvidia-driver-libs-i386` on Debian, `libnvidia-gl-<version>:i386` on Ubuntu). |
-| Fedora, Nobara | `sudo dnf install glibc.i686 vulkan-loader.i686 mesa-vulkan-drivers.i686`. For NVIDIA add `xorg-x11-drv-nvidia-libs.i686` from RPM Fusion. |
-| openSUSE | `sudo zypper install glibc-32bit libvulkan1-32bit` and `libvulkan_intel-32bit` (Intel) or `libvulkan_radeon-32bit` (AMD) |
+| Debian, Ubuntu, Linux Mint, Pop!_OS, Zorin OS, elementary OS | `sudo dpkg --add-architecture i386 && sudo apt-get update && sudo apt-get install libc6:i386 libvulkan1 libvulkan1:i386 mesa-vulkan-drivers mesa-vulkan-drivers:i386`. For NVIDIA add the 32-bit driver library that matches the installed driver (`nvidia-driver-libs-i386` on Debian, `libnvidia-gl-<version>:i386` on Ubuntu). |
+| Fedora, Nobara, Ultramarine | `sudo dnf install glibc.i686 vulkan-loader vulkan-loader.i686 mesa-vulkan-drivers mesa-vulkan-drivers.i686`. For NVIDIA add `xorg-x11-drv-nvidia-libs.i686` from RPM Fusion. |
+| Fedora atomic (Bazzite, Silverblue, Kinoite) | The system is read-only, so the installer only prints the command: `sudo rpm-ostree install --idempotent --allow-inactive` with the Fedora packages above, then a reboot, then the installer again. On Bazzite they are expected to be present already. |
+| openSUSE | `sudo zypper install glibc-32bit libvulkan1 libvulkan1-32bit` and `libvulkan_intel libvulkan_intel-32bit` (Intel) or `libvulkan_radeon libvulkan_radeon-32bit` (AMD) |
 | SteamOS | Nothing: the 32-bit libraries are included. See the [Steam Deck guide](steam-deck.md). |
 | Other | The 32-bit ("i386", "i686", "multilib") builds of glibc, the Vulkan loader and the Vulkan driver for your card. |
 
@@ -129,6 +133,18 @@ The client was not found at `C:\Program Files (x86)\NCSOFT\WildStar` inside the 
 started and copies the client. Stop it. If the doctor reports a real folder in place of the link, remove it
 (`rm -rf` on the path the doctor prints) and run `bezgelor-launcher install` again. See
 [Why the install folder is a link](#why-the-install-folder-is-a-link).
+
+### The old patcher opens ("failed to connect to patch server")
+
+Detected by: `FAIL  Patch index times`, or `WARN  Patch index times` when `Patch/Patch.index` cannot be read.
+
+`Patch/Patch.index` lists the client's `.index` files with their size, checksum and last-write time. If a listed
+file that the client has differs in size, or its time differs by more than 2 seconds, `WildStar64.exe` opens the
+old NCSOFT patcher instead of the game. A copy through a zip or 7z archive, or a copy that does not keep file
+times, changes the times. `bezgelor-launcher play` and the installer set them back before the game starts, and
+say so: only the time changes, and only for files whose size and checksum match the list. Files the list names
+that the client does not have (the other languages' files) are not a problem. A file whose size or checksum
+differs is reported and left alone; copy it again from the original client with `cp -a`.
 
 ### A black window
 
@@ -194,12 +210,12 @@ about 30 GB and stays where it is.
 | --- | --- |
 | Platform | Linux |
 | Status | In testing: tested on Arch Linux with Intel graphics |
-| Installer handles | Arch family (Arch, Omarchy, Manjaro, EndeavourOS, CachyOS), Debian family (Debian, Ubuntu, Linux Mint, Pop!_OS), Fedora family (Fedora, Nobara), openSUSE, SteamOS. Any other distribution: the installer prints what to install. |
+| Installer handles | Arch family (Arch, Omarchy, Manjaro, EndeavourOS, CachyOS), Debian family (Debian, Ubuntu, Linux Mint, Pop!_OS, Zorin OS, elementary OS), Fedora family (Fedora, Nobara, Ultramarine), Fedora atomic (Bazzite, Silverblue, Kinoite; the package command is printed, not run), openSUSE, SteamOS. Any other distribution: the installer prints what to install. |
 | Graphics | Intel tested. AMD and NVIDIA are expected to work and have not been tested. |
 | Session | Wayland with XWayland tested. X11 untested. |
 
-The package commands for Debian, Fedora and openSUSE follow each distribution's package names and have not been
-run on those systems.
+The package commands for Debian, Fedora, Fedora atomic and openSUSE follow each distribution's package names and
+have not been run on those systems.
 
 **Help us test.** Linux is a varied platform. Reports from other distributions, graphics cards and drivers are
 what move it from "In testing" to "Supported". Please report whether the installer and the game worked, from the
@@ -238,6 +254,15 @@ the client is not found there, it starts the 32-bit launcher (`Wildstar.exe`), w
 (about 14 GB) into that folder and shows a news page that talks to the original service's servers. Inside the
 prefix, `drive_c/Program Files (x86)/NCSOFT/WildStar` is therefore a symbolic link to your client folder, so
 nothing is copied and the client files stay where they are.
+
+### Why the file times in Patch matter
+
+Before it starts the game, `WildStar64.exe` compares each `.index` file it uses in `Patch` with its entry in
+`Patch/Patch.index`: the size must be equal and the last-write time within 2 seconds. On a difference it starts
+the old patcher, which tries to reach the original service's patch server. The installer and `play` read the
+list, check each file the client has (a plain `NAME.index` in `Patch`, never a path or a symbolic link), and set
+the time back only where size and SHA-1 checksum match the list. File contents are never changed. The doctor
+runs the same check without changing anything.
 
 ### Why 32-bit libraries
 

@@ -348,6 +348,74 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     assert Characters.get_character(character.id).world_zone_id == 647
   end
 
+  describe "a teleport that lands inside a walk-in step's area" do
+    # Enter the Station (5868, Levian Bay 1387): standing at marker 19318 completes "Use the
+    # Teleporter" (9206), which moves the player into the Elder Vault.
+    @station 1387
+    @outside {-2662.0, -1027.1, -5874.5}
+    @marker {-2682.5, -1027.1, -5874.5}
+    @vault {-2712.117, -1322.585, -5896.122}
+
+    setup %{character: character, state: state} do
+      alias BezgelorWorld.Quest.MemoryStore
+
+      MemoryStore.reset(character.id)
+      MemoryStore.save_quest(character.id, %{id: 5868, state: 1, flags: 2, objectives: [1, 0, 0], reset: nil})
+      Application.put_env(:bezgelor_world, :relocate_settle_ms, 200)
+
+      on_exit(fn ->
+        Application.delete_env(:bezgelor_world, :relocate_settle_ms)
+        MemoryStore.reset(character.id)
+        InstanceSupervisor.stop_instance(@station, 1)
+      end)
+
+      {x, y, z} = @outside
+
+      {:ok, character} =
+        Characters.update_position(character, %{world_id: @station, location_x: x, location_y: y, location_z: z, level: 3})
+
+      state = log_in(state, character)
+
+      # The setup teleport (a GM's): inside the step's area.
+      assert {:ok, _packets, state} =
+               Teleport.teleport_to(state, %{world_id: @station, position: @marker, source: :gm})
+
+      assert_receive {:teleport_to, %{source: :objective} = move}, 3_000
+      # No socket: the packets the move sends go nowhere.
+      {:ok, state: %{state | state: :disconnected}, move: move}
+    end
+
+    test "the step's move waits for the client and then happens", %{state: state, move: move} do
+      # At once: the client is still behind the first teleport's loading screen.
+      assert {:noreply, state} = Connection.handle_info({:teleport_to, move}, state)
+      assert state.session_data.entity.position == @marker
+      assert_receive {:teleport_to, move}, 2_000
+
+      # Settled, but the client has not acknowledged the control given back: still waits.
+      assert {:noreply, state} = Connection.handle_info({:teleport_to, move}, state)
+      assert state.session_data.entity.position == @marker
+      assert_receive {:teleport_to, move}, 2_000
+
+      {:ok, state} = BezgelorProtocol.Handler.MovementControlAckHandler.handle(<<1::little-32>>, state)
+      assert {:noreply, state} = Connection.handle_info({:teleport_to, move}, state)
+      assert state.session_data.entity.position == @vault
+    end
+
+    test "a waiting move is dropped when the connection plays another character", %{state: state, move: move} do
+      assert {:noreply, state} = Connection.handle_info({:teleport_to, move}, state)
+      assert_receive {:teleport_to, waiting}, 2_000
+      other = put_in(state.session_data.character_id, state.session_data.character_id + 1)
+      assert {:noreply, ^other} = Connection.handle_info({:teleport_to, waiting}, other)
+      refute_receive {:teleport_to, _}, 500
+    end
+  end
+
+  test "a quest step's move waits out a world change that is loading" do
+    assert Teleport.wait_ms(%{pending_teleport: %{}}) > 0
+    assert Teleport.wait_ms(%{}) == 0
+    assert Teleport.wait_ms(%{relocating: System.monotonic_time(:millisecond) - 1}) == 0
+  end
+
   test "refused teleports", %{character: character, state: state} do
     assert {:error, :not_in_world, [], _} =
              Teleport.teleport_to(state, %{world_id: @world_a, position: {0.0, 0.0, 0.0}})

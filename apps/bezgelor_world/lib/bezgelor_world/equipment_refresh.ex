@@ -39,7 +39,33 @@ defmodule BezgelorWorld.EquipmentRefresh do
         }
 
         broadcast_visuals(state, guid, character)
-        put_in(state.player_info[guid], info)
+        state = put_in(state.player_info[guid], info)
+        sync_set_spells(state, guid, equipped)
+    end
+  end
+
+  @doc """
+  Put on player `guid` the spells its rune set bonuses grant and take off the
+  ones they no longer do, as lasting passives (`{:spec_auras, ...}`); the
+  granted list is kept in its player info (`:set_spells`). `equipped` is read
+  from the database unless given.
+  """
+  @spec sync_set_spells(map(), non_neg_integer(), [map()] | nil) :: map()
+  def sync_set_spells(state, guid, equipped \\ nil) do
+    case Map.get(state.player_info, guid) do
+      nil ->
+        state
+
+      info ->
+        worn =
+          (equipped || PlayerProperties.equipped_items(info.character))
+          |> Enum.reject(&BezgelorWorld.Durability.broken?/1)
+
+        spells = BezgelorWorld.ItemProperties.set_spells(worn)
+        had = Map.get(info, :set_spells, [])
+
+        if spells != had, do: send(self(), {:spec_auras, guid, had -- spells, spells -- had})
+        put_in(state.player_info[guid], Map.put(info, :set_spells, spells))
     end
   end
 

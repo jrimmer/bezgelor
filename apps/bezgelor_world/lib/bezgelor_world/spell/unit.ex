@@ -169,6 +169,8 @@ defmodule BezgelorWorld.Spell.Unit do
       vendor?: spawn_def[:vendor] == true,
       # A quest scene's prop (a projection, the dead): never attackable (Zone.SceneProps).
       scene_prop?: spawn_def[:scene_prop] == true,
+      # A corpse a quest uses: it never starts a fight (Zone.SceneProps, Zone.CreatureCombat).
+      corpse?: spawn_def[:corpse] == true,
       # A ground cast's invisible unit at its point (Spell.FieldUnit): never a telegraph's target.
       field_unit?: spawn_def[:field_unit] != nil,
       faction: faction,
@@ -198,6 +200,7 @@ defmodule BezgelorWorld.Spell.Unit do
       aura_stacks: Auras.stack_counts(Map.get(creature_state, :auras, %{})),
       # Each aura's Spell4 and caster (Spell130 prerequisites: an area's preferred targets).
       aura_casters: Auras.casters(Map.get(creature_state, :auras, %{})),
+      aura_caster_stacks: Auras.caster_stacks(Map.get(creature_state, :auras, %{})),
       # A creature script's opt-in: its spells' delayed Proxy effects land after their delay (Spell.Caster).
       delay_proxies:
         get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) == true,

@@ -72,7 +72,7 @@ defmodule BezgelorWorld.Sweep.Semantics do
 
       # Designed stand-ins (docs/design/quest-objective-coverage.md): a `follow_up` step completes with the
       # one before it; a `store` objective when its item is taken from the account inventory.
-      ObjectiveRules.follow_up_stand_in?(o) ->
+      ObjectiveRules.follow_up_stand_in?(o) or ObjectiveRules.hidden_follow_up?(o) ->
         :follows_previous
 
       ObjectiveRules.store_stand_in?(o) ->

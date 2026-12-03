@@ -172,7 +172,10 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
       bag_index: item.slot,
       stack_count: item.quantity,
       charges: item.charges || default_charges(item.item_id),
-      durability: item.durability
+      durability: item.durability,
+      # ItemFlags: Soulbound for a bound item, so the client doesn't ask again to bind an item it
+      # already bound (bind on equip, BezgelorWorld.Inventory).
+      dynamic_flags: if(Map.get(item, :bound) == true, do: 0x01, else: 0)
     }
     |> Map.merge(circuit_fields(Map.get(item, :circuit)))
     |> Map.merge(rune_fields(item))

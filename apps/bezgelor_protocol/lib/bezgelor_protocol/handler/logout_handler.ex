@@ -1,61 +1,56 @@
 defmodule BezgelorProtocol.Handler.LogoutHandler do
   @moduledoc """
-  Handler for ClientLogoutRequest packets.
+  ClientLogoutRequest (0x00BF): the player asks to log out (`initiated` 1) or
+  cancels (0).
 
-  Handles player logout/character switch requests. Currently performs
-  instant logout without the 30-second countdown timer.
-
-  ## Flow
-
-  1. Client sends ClientLogoutRequest with Initiated=true to start logout
-  2. The player leaves the world (`Connection.leave_world/1`), as NexusForever
-     removes the player from the map when logout finishes
-  3. Server sends ServerLogout with Requested=true to confirm
-  4. Client returns to character select screen (same connection)
-
-  ## Future Enhancement
-
-  Could implement the 30-second countdown timer like retail WildStar,
-  allowing cancellation during the countdown period.
+  A request is answered with ServerLogoutUpdate and the time the client counts
+  down: none in a capital or a residence (a zone under Thayd 122, Illium 2191
+  or Housing 1630), 30 seconds elsewhere. The client then sends
+  ClientLogoutConfirm (`BezgelorProtocol.Handler.LogoutConfirmHandler`), which
+  takes the player out of the world. A cancel is acknowledged
+  (`cancelled` 1).
   """
-
   @behaviour BezgelorProtocol.Handler
 
-  alias BezgelorProtocol.{Connection, PacketReader}
-  alias BezgelorProtocol.PacketWriter
+  alias BezgelorProtocol.{PacketReader, PacketWriter}
+  alias BezgelorProtocol.Packets.World.ServerLogoutUpdate
 
   require Logger
 
-  # LogoutReason enum values (from NexusForever)
-  @logout_reason_none 0
+  @countdown_ms 30_000
+  @instant_zones [122, 2191, 1630]
 
   @impl true
   def handle(payload, state) do
-    reader = PacketReader.new(payload)
+    {:ok, initiated, _reader} = PacketReader.read_bits(PacketReader.new(payload), 1)
 
-    # Read Initiated bit (1 bit)
-    {:ok, initiated, _reader} = PacketReader.read_bits(reader, 1)
-    initiated = initiated == 1
-
-    if initiated do
-      # Player wants to logout - perform instant logout
-      Logger.info("Player logout requested (instant)")
-
-      # Build ServerLogout response
-      # Format: Requested (1 bit), Reason (5 bits)
-      writer =
-        PacketWriter.new()
-        |> PacketWriter.write_bits(1, 1)  # Requested = true
-        |> PacketWriter.write_bits(@logout_reason_none, 5)  # Reason = None
-        |> PacketWriter.flush_bits()
-
-      payload = PacketWriter.to_binary(writer)
-
-      {:reply_world_encrypted, :server_logout, payload, Connection.leave_world(state)}
+    if initiated == 1 do
+      delay = if instant?(state.session_data[:zone_id]), do: 0, else: @countdown_ms
+      Logger.info("Player logout requested (#{div(delay, 1000)} s)")
+      state = put_in(state.session_data[:logout_requested], true)
+      reply(%ServerLogoutUpdate{time_till_logout: delay}, state)
     else
-      # Player cancelled logout - just acknowledge
       Logger.debug("Player logout cancelled")
-      {:ok, state}
+      state = put_in(state.session_data[:logout_requested], false)
+      reply(%ServerLogoutUpdate{cancelled: true}, state)
     end
   end
+
+  defp reply(packet, state) do
+    {:ok, writer} = ServerLogoutUpdate.write(packet, PacketWriter.new())
+    {:reply_world_encrypted, :server_logout_update, PacketWriter.to_binary(writer), state}
+  end
+
+  # Is the zone, or a zone it is part of, a capital or the housing zone?
+  defp instant?(zone_id), do: instant?(zone_id, 0)
+
+  defp instant?(zone_id, depth) when is_integer(zone_id) and zone_id > 0 and depth < 10 do
+    zone_id in @instant_zones or
+      case BezgelorData.Store.get(:zones, zone_id) do
+        {:ok, %{parent_zone_id: parent}} -> instant?(parent, depth + 1)
+        _ -> false
+      end
+  end
+
+  defp instant?(_zone_id, _depth), do: false
 end

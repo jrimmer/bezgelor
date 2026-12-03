@@ -12,9 +12,9 @@ defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
       Augmentation Engine Main Control 51747 (spell 1817, "Enabling Power"), tied to the quest
       (`questAnimStateId` 6913, every objective) and offered while objective 1 or 2 is active
       (`prerequisiteIdAnimState` 23786, type 43).
-    * "Vigilance" (6604), 11553: "Break up the fighting", TargetGroup 7574 = Cadet Catian 31007;
-      players turn to Defender Velio 31830, the other brawler (the same Creature2 template, 2.7 m away,
-      and the TalkTo of the step after it). Designed.
+    * "Vigilance" (6604), 11553: "Break up the fighting", TargetGroup 7574 = Cadet Catian 31007, whom
+      a live client can neither use, talk to nor fight: the step is done by coming up to him
+      (`ObjectiveRules.approach_radius/1`, the zone's side in `VigilanceBrawlTest`). Designed.
     * "Out For Lunch" (6887), 12584: "Rescue ... from Webwood Cocoons", ActivateEntity with `data` the
       cocoon 32512, which nothing can use: a kill of it counts.
 
@@ -114,31 +114,73 @@ defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
       assert {o.type, o.data, o.target_group} == {5, 0, 7574}
     end
 
-    test "talking to Defender Velio (31830) breaks up the fight; attacking him does not, and he stays at peace" do
+    # 1.1.1 credited a talk to Defender Velio for the step; a live client never sends one while the step
+    # is active (players' reports on 1.1.1), so only the bots finished it. Velio is the guard who calls
+    # for help, not a brawler: the other brawler is Cadet Eborian 52474.
+    test "Defender Velio (31830) counts only for his own TalkTo, 10515" do
       {o, _} = objective(6604, 11_553)
-      assert matches?(o, :interact, 31_830)
-      assert matches?(o, :activate, 31_830)
+      refute matches?(o, :interact, 31_830)
+      refute matches?(o, :activate, 31_830)
       refute matches?(o, :kill, 31_830)
       refute Faction.kill_target?(31_830)
-      # Cadet Catian still counts as before.
-      assert matches?(o, :interact, 31_007)
-    end
 
-    test "Velio counts for no other objective of the quest but his own TalkTo" do
       {:ok, info} = Info.get(6604)
-
-      counted =
-        for o <- info.objectives, matches?(o, :interact, 31_830), do: o.id
-
-      assert Enum.sort(counted) == [10_515, 11_553]
+      counted = for o <- info.objectives, matches?(o, :interact, 31_830), do: o.id
+      assert counted == [10_515]
     end
 
-    test "talking to Velio completes the step in the quest log, then the next talk asks him" do
+    test "Cadet Catian (31007) is the step's unit, done by coming up to him: the client cannot fight him" do
+      {o, _} = objective(6604, 11_553)
+      assert matches?(o, :activate, 31_007)
+      # Dominion NPC (170) as the Dominion player (166) sees it: Beloved, so no attack is offered.
+      assert Faction.client_disposition(166, 170) == :friendly
+      assert ObjectiveRules.approach_unit?(31_007)
+      assert ObjectiveRules.approach_radius(31_007) == 5.0
+      # Nobody else is reached that way: Velio, Eborian, the quest's other units.
+      for creature_id <- [31_830, 52_474, 30_240, 30_612],
+          do: assert(ObjectiveRules.approach_radius(creature_id) == nil, "#{creature_id}")
+    end
+
+    test "talking to Velio while the brawl goes on does nothing; after it, he answers the question" do
       info = info(6604, [1, 1, 1, 1, 0, 0])
       {info, _out} = PlayerQuests.interacted(info, 31_830)
+      assert [1, 1, 1, 1, 0, 0] = progress(info, 6604)
+      {info, _out} = PlayerQuests.activated(info, 31_007)
       assert [1, 1, 1, 1, 1, 0] = progress(info, 6604)
       {info, _out} = PlayerQuests.interacted(info, 31_830)
       assert [1, 1, 1, 1, 1, 1] = progress(info, 6604)
+    end
+  end
+
+  describe "A Narrow Escape (6641), objective 11557" do
+    test "the data is as described: the only required step names no unit of its world" do
+      {o, 0} = objective(6641, 11_557)
+      assert {o.type, o.data, o.target_group, Map.get(o, :locations, [])} == {5, 3834, 0, []}
+      # 3834 as a TargetGroup is the wildlife of an Exile quest (6957), nothing in Ellevar.
+      assert 32_661 in BezgelorData.Paths.target_group_creatures(3834)
+      {hijack, 1} = objective(6641, 11_538)
+      assert {hijack.type, hijack.data} == {12, 31_663}
+    end
+
+    test "using the Ikthian Transport Controls (31663) counts the escape; fighting or talking does not" do
+      {o, _} = objective(6641, 11_557)
+      assert matches?(o, :activate, 31_663)
+      refute matches?(o, :kill, 31_663)
+      refute matches?(o, :interact, 31_663)
+      assert ObjectiveRules.designed_use_units(11_557) == [31_663]
+    end
+
+    test "one use of the controls completes the escape and the hijack, and the quest is achieved" do
+      info = info(6641, [0, 0, 0])
+      {info, _out} = PlayerQuests.activated(info, 31_663)
+      # (The hidden optional "Gas Trigger - Invis", 13217, goes with them.)
+      assert [1, 1, _gas_trigger] = progress(info, 6641)
+      assert QuestLog.quest_state(info.quests, 6641) == QuestLog.state(:achieved)
+    end
+
+    test "the levelling bot plans the escape at the controls" do
+      {o, _} = objective(6641, 11_557)
+      assert {:activate, [31_663]} = BezgelorWorld.DayOne.Knowledge.plan(o)
     end
   end
 
@@ -165,6 +207,51 @@ defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
         end)
 
       assert [6] = progress(info, 6887)
+    end
+  end
+
+  describe "The Amenities of Lightreach (9165), objectives 16585-16587" do
+    # objective => {data, the unit its marker stands on}
+    @amenities %{16_585 => {7029, 47_108}, 16_586 => {7030, 33_199}, 16_587 => {7031, 34_955}}
+
+    test "the data is as described: data names no unit of Lightreach, no TargetGroup" do
+      for {objective_id, {data, _unit}} <- @amenities do
+        {o, _} = objective(9165, objective_id)
+        assert {o.type, o.data, o.target_group} == {5, data, 0}
+      end
+    end
+
+    test "using the mailbox, the taxi kiosk or the terminal counts for its own step only" do
+      for {objective_id, {data, unit}} <- @amenities do
+        {o, _} = objective(9165, objective_id)
+        assert matches?(o, :interact, unit), "#{objective_id} by interact"
+        assert matches?(o, :activate, unit), "#{objective_id} by activate"
+        refute matches?(o, :kill, unit)
+        # (The creature `data` names still counts by the general rule; it is no longer placed.)
+        assert data in [7029, 7030, 7031]
+
+        for {other, {_, other_unit}} <- @amenities, other != objective_id do
+          refute matches?(o, :interact, other_unit), "#{other_unit} for #{objective_id}"
+        end
+      end
+    end
+
+    test "the three uses complete their steps in the quest log; the mount vendor and guard steps wait" do
+      info = info(9165, [0, 0, 0, 0, 0])
+      {info, _out} = PlayerQuests.interacted(info, 47_108)
+      {info, _out} = PlayerQuests.interacted(info, 33_199)
+      {info, _out} = PlayerQuests.activated(info, 34_955)
+      assert [1, 1, 1, 0, 0] = progress(info, 9165)
+    end
+
+    test "no creature is placed for the steps' data in Lightreach Mission" do
+      placed =
+        for s <- BezgelorWorld.DesignedSpawns.for_world(22),
+            s.creature_id in [7029, 7030, 7031],
+            do: s
+
+      # 7030, Governor Aluviel, keeps his own spawn as the receiver of 5621 in Auroria.
+      assert Enum.map(placed, &{&1.creature_id, &1.quest_id}) == [{7030, 5621}]
     end
   end
 

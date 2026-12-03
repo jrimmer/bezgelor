@@ -213,6 +213,74 @@ defmodule BezgelorWorld.Zone.MountTest do
              mount_of(zone, @rider)
   end
 
+  # The client's mount key sends its press as a ClientCastSpell with ButtonPressed
+  # clear (seen 2026-12-02: slot 256, a new cast id, once per press); the handler
+  # passes it on as `released`. It was dropped as a key release before.
+  test "a mount spell pressed with ButtonPressed clear (the mount key) is cast", %{zone: zone} do
+    enter(zone, connection(:rider), @rider, 81)
+    {:ok, %{base_spell_id: base}} = BezgelorData.Store.get(:spells, @equivar)
+
+    Instance.cast_spell(zone, @rider, %{
+      spell4_base_id: base,
+      tier: 1,
+      target_id: @rider,
+      client_cast_id: 1508,
+      confirm_cast: true,
+      released: true,
+      mount_slot: true
+    })
+
+    collect_until(:rider, &mount_speed?/1)
+    assert_receive {:control, :rider, mount_guid} when is_integer(mount_guid), 1_000
+    assert %{guid: ^mount_guid} = mount_of(zone, @rider)
+  end
+
+  # The mount key's press as CastSpellHandler passes it on (Ability slot 256 and up).
+  defp mount_key(zone) do
+    {:ok, %{base_spell_id: base}} = BezgelorData.Store.get(:spells, @equivar)
+
+    Instance.cast_spell(zone, @rider, %{
+      spell4_base_id: base,
+      tier: 1,
+      target_id: @rider,
+      client_cast_id: 1509,
+      confirm_cast: true,
+      released: true,
+      mount_slot: true
+    })
+  end
+
+  test "the mount key while mounted dismounts and summons nothing", %{zone: zone} do
+    enter(zone, connection(:rider), @rider, 81)
+    {_mount, _} = mount_up(zone)
+
+    mount_key(zone)
+    collect_until(:rider, :server_vehicle_passenger_remove)
+    assert mount_of(zone, @rider) == nil
+
+    # No mount cast: still on foot after the 1.5 s cast would have ended.
+    refute :server_spell_start in ops(collect_for(:rider, 2_500))
+    assert mount_of(zone, @rider) == nil
+  end
+
+  # Whether the client sends ClientVehicleDisembark before the key's cast is not known:
+  # if it does, the cast that follows is the same press.
+  test "the mount key right after leaving the mount summons nothing", %{zone: zone} do
+    enter(zone, connection(:rider), @rider, 81)
+    {_mount, _} = mount_up(zone)
+
+    Instance.dismount(zone, @rider)
+    mount_key(zone)
+    collect_until(:rider, :server_vehicle_passenger_remove)
+    refute :server_spell_start in ops(collect_for(:rider, 2_500))
+    assert mount_of(zone, @rider) == nil
+
+    # A second press later is a summon again.
+    mount_key(zone)
+    collect_until(:rider, &mount_speed?/1)
+    assert %{} = mount_of(zone, @rider)
+  end
+
   test "riding moves the mount and the pilot; disembarking removes it", %{zone: zone} do
     rider = connection(:rider)
     watcher = connection(:watcher)

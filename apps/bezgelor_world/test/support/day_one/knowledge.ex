@@ -534,6 +534,14 @@ defmodule BezgelorWorld.DayOne.Knowledge do
       (vehicle = BezgelorWorld.Escorts.ride_vehicle(Map.get(o, :id))) != nil ->
         {:ride, vehicle}
 
+      # An ActivateEntity with no TargetGroup and no marker that the server credits on a designed unit
+      # (ObjectiveRules.designed_use_units/1): "Escape the Diluvian Depths" (11557, A Narrow Escape 6641),
+      # whose `data` read as a TargetGroup is Exile wildlife of another continent, is done by using the
+      # Ikthian Transport Controls.
+      type == 5 and tg == 0 and Map.get(o, :locations, []) == [] and
+          BezgelorWorld.Quest.ObjectiveRules.designed_use_units(Map.get(o, :id)) != [] ->
+        activate(BezgelorWorld.Quest.ObjectiveRules.designed_use_units(o.id), o)
+
       # Boarding a quest vehicle counts the objective its route belongs to (ObjectiveRules): "Hop on
       # Aexa's Tour Hot Rod" (18912), whose TargetGroup holds only the tour's sights.
       (vehicle = boarding_vehicle(o)) != nil ->
@@ -553,7 +561,9 @@ defmodule BezgelorWorld.DayOne.Knowledge do
       # (ObjectiveRules.matches?/3).
       type in @kill_group_types ->
         {:kill,
-         Enum.uniq(group_members(data) ++ BezgelorWorld.Quest.Relations.faction_group_creatures(data))}
+         Enum.uniq(
+           group_members(data) ++ BezgelorWorld.Quest.Relations.faction_group_creatures(data)
+         )}
 
       # data can be a deleted or "[TEMPLATE]" creature; the objective's TargetGroup then names the targets (ObjectiveRules)
       type == 15 ->
@@ -575,9 +585,17 @@ defmodule BezgelorWorld.DayOne.Knowledge do
       BezgelorWorld.Quest.ObjectiveRules.follow_up_stand_in?(o) ->
         {:follows_previous, 0}
 
+      # So does the hidden step after the fight of Capture the Mercenary (5607, objective 8295): its `data` is the
+      # Spell4 of retail's script, nothing a player uses (ObjectiveRules.hidden_follow_up?/1).
+      BezgelorWorld.Quest.ObjectiveRules.hidden_follow_up?(o) ->
+        {:follows_previous, 0}
+
       # ActivateEntity without data or group: a map marker ("Investigate ..."); or with a trigger volume
       # for data, placed by its QuestDirection ("Leave the Recombination Chamber", ObjectiveRules.volume_data?/1).
-      type == 5 and tg == 0 and (data == 0 or Map.get(o, :volume_area, false)) ->
+      # ... or whose `data` is a unit the client offers nothing on (ObjectiveRules.marker_step?/1).
+      type == 5 and tg == 0 and
+          (data == 0 or Map.get(o, :volume_area, false) or
+             BezgelorWorld.Quest.ObjectiveRules.marker_step?(o)) ->
         location_plan(o)
 
       # ActivateEntity also counts its TargetGroup (as the client's marker matcher).

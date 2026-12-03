@@ -50,14 +50,20 @@ defmodule BezgelorWorld.Trade.Rules do
   def max_credits, do: setting(:max_credits)
 
   @doc """
-  May this stored item be traded? `:ok`, or `{:error, reason}` with `reason`
-  one of `:soulbound`, `:quest_item`, `:unknown_item`.
+  May this stored item be traded (to `partner_character_id`, when known)?
+  `:ok`, or `{:error, reason}` with `reason` one of `:soulbound`,
+  `:quest_item`, `:unknown_item`. A soulbound item looted in a group may go to
+  the group members while its window is open (`Trade.GroupWindow`).
   """
-  @spec tradable(map()) :: :ok | {:error, :soulbound | :quest_item | :unknown_item}
-  def tradable(%{item_id: item_id} = row) do
+  @spec tradable(map(), integer() | nil) :: :ok | {:error, :soulbound | :quest_item | :unknown_item}
+  def tradable(%{item_id: item_id} = row, partner_character_id \\ nil) do
     case Store.get(:items, item_id) do
       {:ok, _item} ->
         cond do
+          not quest_item?(item_id) and
+              BezgelorWorld.Trade.GroupWindow.allows?(Map.get(row, :id), partner_character_id) ->
+            :ok
+
           soulbound?(item_id, Map.get(row, :bound) == true) -> {:error, :soulbound}
           quest_item?(item_id) -> {:error, :quest_item}
           true -> :ok
@@ -67,6 +73,10 @@ defmodule BezgelorWorld.Trade.Rules do
         {:error, :unknown_item}
     end
   end
+
+  @doc "Does an Item2 row bind when picked up?"
+  @spec bind_on_pickup?(map()) :: boolean()
+  def bind_on_pickup?(item), do: Bitwise.band(Map.get(item, :bind_flags) || 0, setting(:bop_mask)) != 0
 
   @doc """
   Is an item soulbound: its row is `bound`, or its Item2 `bind_flags` carries the

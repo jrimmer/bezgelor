@@ -22,6 +22,7 @@ defmodule BezgelorWorld.E2E.ElderVaultTeleporterSessionTest do
   alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
   alias BezgelorWorld.DayOne.Wire
   alias BezgelorWorld.{Teleporters, TestClient}
+  alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 600_000
@@ -30,8 +31,9 @@ defmodule BezgelorWorld.E2E.ElderVaultTeleporterSessionTest do
   @surfskitter_cave 1311
   @elder_vault 2599
   # The pad in Surfskitter Cave: its captured unit (the trigger) and its marker on top (WorldLocation2 19336).
-  @outside_pad {-2229.372, -982.843, -5188.853}
   @outside_top {-2229.484, -978.953, -5188.834}
+  # The Star-Comm Station pad: where retail lands a player on it (ServerChangeWorld 3460 -> 1387).
+  @star_comm {-2690.8, -1027.7, -5877.9}
   # The pad inside the Elder Vault: its unit, and its marker (WorldLocation2 20473), where the player lands.
   @inside_pad {-2711.996, -1327.246, -5896.079}
   @inside_top {-2712.117, -1322.585, -5896.122}
@@ -172,7 +174,8 @@ defmodule BezgelorWorld.E2E.ElderVaultTeleporterSessionTest do
     assert eventually(fn -> entity(ctx).zone_id == @elder_vault end),
            "the unit's zone is #{entity(ctx).zone_id}"
 
-    # Standing on the pad it arrived on: nothing. Walking off and back: carried back, onto the cave pad's top.
+    # Standing on the pad it arrived on: nothing. Walking off and back: carried out, up to the Star-Comm Station pad
+    # (the vault pad's way out; the cave pad is a way in only).
     {ix, iy, iz} = @inside_top
 
     client =
@@ -189,15 +192,116 @@ defmodule BezgelorWorld.E2E.ElderVaultTeleporterSessionTest do
 
     back =
       eventually(fn ->
-        with p when p != nil <- safe_position(ctx), true <- distance(p, @outside_top) < 0.5, do: p
+        with p when p != nil <- safe_position(ctx), true <- distance(p, @star_comm) < 0.5, do: p
       end)
 
     assert back,
-           "the player is not on the pad in Surfskitter Cave: #{inspect(safe_position(ctx))}"
-
-    assert elem(back, 1) - elem(@outside_pad, 1) > 3.5
+           "the player is not on the Star-Comm Station pad: #{inspect(safe_position(ctx))}"
 
     TestClient.close(client)
+  end
+
+  # -- "Automated Repairs" (5860): its call rings in Security Hub Sigma (reports 297, 403, 517, 518) --
+
+  # The pad in the Elder Vault that carries the player into Security Hub Sigma ("wl20560-wl20474:in"),
+  # and where it lands. Call 2596 (CommunicatorMessages: server started, WorldZone 1310, delivers 5860)
+  # rings on entering Security Hub Sigma while "Seizing Control" (5859) is in the log and 5860 is not
+  # (5860's Prerequisite 11845).
+  @sigma_pad {-2598.845, -1324.152, -5953.972}
+  @sigma_arrival {-1767.095, -1047.464, -6025.251}
+  @security_hub_sigma 1310
+  @elder_vault_door 2601
+  @call_automated_repairs 2596
+
+  test "the Automated Repairs call waits for the client to report Security Hub Sigma after the pad's move",
+       ctx do
+    {px, py, pz} = @sigma_pad
+
+    {:ok, character} =
+      Characters.update_position(ctx.character, %{
+        location_x: px - 12.0,
+        location_y: py,
+        location_z: pz
+      })
+
+    ctx = %{ctx | character: character}
+    MemoryStore.reset(character.id)
+    on_exit(fn -> MemoryStore.reset(character.id) end)
+
+    for id <- [5856, 5857, 5867, 5868, 6789] do
+      :ok =
+        MemoryStore.save_quest(character.id, %{
+          id: id,
+          state: 3,
+          flags: 0,
+          objectives: [],
+          reset: nil
+        })
+    end
+
+    :ok =
+      MemoryStore.save_quest(character.id, %{
+        id: 5859,
+        state: 1,
+        flags: 2,
+        objectives: [0, 0, 0, 0, 0, 0],
+        reset: nil
+      })
+
+    client = log_in(ctx)
+
+    # In the Elder Vault (an interior the client reports), then onto the pad.
+    client =
+      TestClient.send_packet(client, :client_zone_change, Wire.zone_change(0, @elder_vault_door))
+
+    client =
+      TestClient.send_packet(client, :client_entity_command, Wire.move(0, {px - 11.0, py, pz}))
+
+    Process.sleep(200)
+    client = TestClient.clear(client)
+    client = TestClient.send_packet(client, :client_entity_command, Wire.move(0, @sigma_pad))
+
+    {client, before} = TestClient.collect(client, Teleporters.carry_delay_ms() + 2_000)
+    assert Enum.any?(before, &match?({:server_loading_screen, _}, &1)), "no in-world teleport"
+
+    assert eventually(fn -> distance(position(ctx), @sigma_arrival) < 1.0 end),
+           "not in Security Hub Sigma: #{inspect(safe_position(ctx))}"
+
+    # The server has the player in Security Hub Sigma and has rung the call, but the client is still
+    # where it was: the call waits (the client drops a call for a zone it is not in).
+    assert calls(before) == [], "the call went out before the client reached the zone"
+
+    # The client's first report after the move is the zone it left (the server ignores it): still
+    # waiting.
+    client =
+      TestClient.send_packet(
+        client,
+        :client_zone_change,
+        Wire.zone_change(@elder_vault_door, @elder_vault_door)
+      )
+
+    {client, still} = TestClient.collect(client, 500)
+    assert calls(still) == []
+
+    # Then it reports Security Hub Sigma: the call goes.
+    client =
+      TestClient.send_packet(
+        client,
+        :client_zone_change,
+        Wire.zone_change(@elder_vault_door, @security_hub_sigma)
+      )
+
+    {client, after_report} = TestClient.collect(client, 1_500)
+    assert calls(after_report) == [@call_automated_repairs]
+    TestClient.close(client)
+  end
+
+  # The CommunicatorMessages ids of the ServerCommunicatorMessages (15 bits, then check_conditions).
+  defp calls(packets) do
+    for {:server_communicator_message, payload} <- packets do
+      {:ok, id, _reader} = PacketReader.read_bits(PacketReader.new(payload), 15)
+      id
+    end
   end
 
   defp log_in(ctx) do

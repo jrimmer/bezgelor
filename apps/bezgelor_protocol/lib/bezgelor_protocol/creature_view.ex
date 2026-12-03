@@ -73,7 +73,9 @@ defmodule BezgelorProtocol.CreatureView do
   @spec maybe_sync(map()) :: map()
   def maybe_sync(%{session_data: session_data} = state) do
     with world_id when not is_nil(world_id) <- session_data[:world_id],
-         %{position: position} when not is_nil(position) <- session_data[:entity],
+         %{position: own} when not is_nil(own) <- session_data[:entity],
+         # During a cinematic the view follows its camera (Handler.CameraSubjectHandler).
+         position = session_data[:camera_subject] || own,
          true <- due?(session_data[:last_view_sync], position) do
       %{state | session_data: sync(session_data, world_id, position)}
     else
@@ -101,18 +103,33 @@ defmodule BezgelorProtocol.CreatureView do
 
     {:ok, writer} = ServerEntityCreate.write(create, PacketWriter.new())
     create_packet = {:server_entity_create, PacketWriter.to_binary(writer)}
+    flags = unit_flags_packet(create.guid, Map.get(creature_state.entity, :creature_id))
 
     ai = creature_state.ai
 
     movement =
-      cond do
-        spline = spline_movement(creature_state) -> [spline]
-        ai.state in [:patrol, :wandering] and length(ai.movement_path || []) > 1 ->
-          build_movement_packet(creature_state)
-        true -> []
-      end
+      visual_effects_packet(create.guid, Map.get(creature_state.entity, :creature_id)) ++
+        cond do
+          spline = spline_movement(creature_state) -> [spline]
+          ai.state in [:patrol, :wandering] and length(ai.movement_path || []) > 1 ->
+            build_movement_packet(creature_state)
+          true -> []
+        end
 
-    [create_packet | movement]
+    [create_packet | flags ++ movement]
+  end
+
+  # The creature's unit flags, when it has them (BezgelorData.UnitFlags).
+  defp unit_flags_packet(guid, creature_id) do
+    case BezgelorData.UnitFlags.get(creature_id) do
+      {flags, ui_flags} ->
+        packet = %BezgelorProtocol.Packets.World.ServerUnitFlags{unit_id: guid, flags: flags, ui_flags: ui_flags}
+        {:ok, writer} = BezgelorProtocol.Packets.World.ServerUnitFlags.write(packet, PacketWriter.new())
+        [{:server_unit_flags, PacketWriter.to_binary(writer)}]
+
+      nil ->
+        []
+    end
   end
 
   # A creature following a client table spline: send the spline from where it is
@@ -260,6 +277,23 @@ defmodule BezgelorProtocol.CreatureView do
       else
         []
       end
+    end
+  end
+
+  # A creature's lasting visual effects, right after it is created (BezgelorData.CreatureVisualEffects).
+  defp visual_effects_packet(guid, creature_id) do
+    case BezgelorData.CreatureVisualEffects.get(creature_id) do
+      [] ->
+        []
+
+      ids ->
+        effects =
+          for id <- ids,
+              do: %{effect_id: :erlang.unique_integer([:positive]) |> Bitwise.band(0x7FFFFFFF), unit_id: guid, visual_effect_id: id}
+
+        packet = %BezgelorProtocol.Packets.World.ServerSpellVisualListAdd{effects: effects}
+        {:ok, writer} = BezgelorProtocol.Packets.World.ServerSpellVisualListAdd.write(packet, PacketWriter.new())
+        [{:server_spell_visual_list_add, PacketWriter.to_binary(writer)}]
     end
   end
 end

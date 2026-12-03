@@ -26,7 +26,7 @@ defmodule BezgelorProtocol.Handler.ZoneChangeHandler do
 
   @behaviour BezgelorProtocol.Handler
 
-  alias BezgelorProtocol.{PacketReader, WorldZone}
+  alias BezgelorProtocol.{HeldCalls, PacketReader, WorldZone}
 
   require Logger
 
@@ -36,11 +36,24 @@ defmodule BezgelorProtocol.Handler.ZoneChangeHandler do
 
     with {:ok, previous_zone_id, reader} <- PacketReader.read_bits(reader, 15),
          {:ok, new_zone_id, _reader} <- PacketReader.read_bits(reader, 15) do
-      {:ok, WorldZone.reported(state, previous_zone_id, new_zone_id)}
+      state = WorldZone.reported(state, previous_zone_id, new_zone_id)
+      {:ok, release_held_calls(state, new_zone_id)}
     else
       {:error, reason} ->
         Logger.warning("[ZoneChange] Failed to parse: #{inspect(reason)}")
         {:ok, state}
     end
+  end
+
+  # After an in-world teleport the communicator calls wait for the client to report the zone the server
+  # has it in (`BezgelorProtocol.HeldCalls`): now they go, through the connection's own send path.
+  defp release_held_calls(state, zone_id) do
+    {calls, session} = HeldCalls.zone_reported(state.session_data, zone_id)
+
+    Enum.each(calls, fn {opcode, payload} ->
+      BezgelorProtocol.Connection.send_packet(self(), opcode, payload)
+    end)
+
+    %{state | session_data: session}
   end
 end

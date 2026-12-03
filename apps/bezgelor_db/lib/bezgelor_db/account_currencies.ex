@@ -60,6 +60,34 @@ defmodule BezgelorDb.AccountCurrencies do
 
   def add(_account_id, _currency_id, _amount, _reason, _opts), do: {:error, :invalid_amount}
 
+  @doc """
+  Add `amount` (> 0) only if the account has never had a change of this currency (no
+  `account_currency_transactions` row for it): a once-per-account grant. The balance row is locked
+  first, so two characters of one account asking at once get it once. Returns the new balance, or
+  `{:error, :not_first}`.
+  """
+  @spec add_first(integer(), integer(), pos_integer(), String.t(), opts()) ::
+          {:ok, non_neg_integer()} | {:error, :invalid_amount | :not_first}
+  def add_first(account_id, currency_id, amount, reason, opts \\ [])
+
+  def add_first(account_id, currency_id, amount, reason, opts)
+      when is_integer(amount) and amount > 0 do
+    Repo.transaction(fn ->
+      current = lock_balance(account_id, currency_id)
+
+      had? =
+        AccountCurrencyTransaction
+        |> where([t], t.account_id == ^account_id and t.currency_id == ^currency_id)
+        |> Repo.exists?()
+
+      if had?,
+        do: Repo.rollback(:not_first),
+        else: write(account_id, currency_id, current + amount, amount, reason, opts)
+    end)
+  end
+
+  def add_first(_account_id, _currency_id, _amount, _reason, _opts), do: {:error, :invalid_amount}
+
   @doc "Take `amount` (> 0) if the account has it. Returns the new balance."
   @spec subtract(integer(), integer(), pos_integer(), String.t(), opts()) ::
           {:ok, non_neg_integer()} | {:error, :invalid_amount | :insufficient_funds}

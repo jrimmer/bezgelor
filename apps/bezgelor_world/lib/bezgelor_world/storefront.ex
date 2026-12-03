@@ -125,10 +125,9 @@ defmodule BezgelorWorld.Storefront do
   """
   @spec price(map(), integer()) :: {:ok, non_neg_integer()} | :error
   def price(offer, currency_id) do
-    cond do
-      currency_id in premium_currencies() -> {:ok, shown(offer.premium_price)}
-      currency_id == @omnibits -> {:ok, shown(offer.alternative_price)}
-      true -> :error
+    case list_price(offer, currency_id) do
+      {:ok, price} -> {:ok, shown(price)}
+      :error -> :error
     end
   end
 
@@ -144,16 +143,20 @@ defmodule BezgelorWorld.Storefront do
   @spec catalog_packets() :: [struct()]
   def catalog_packets do
     %{categories: categories, offers: offers} = catalog()
-    active = Enum.filter(offers, & &1.active)
+    # Retail offers come in retail's groups, each listed where retail listed it (Featured too);
+    # designed ones (the jokes, or a catalog built without the retail data) one per group.
+    {retail, active} = offers |> Enum.filter(& &1.active) |> Enum.split_with(&Map.has_key?(&1, :group))
     # The Featured Items page: its offers also name the featured category (the client attaches a
     # group to a category only when that category is in the categories message).
-    featured = Featured.select(active)
+    featured = if retail == [], do: Featured.select(active), else: []
     featured_index = featured |> Enum.with_index(1) |> Map.new(fn {o, i} -> {o.id, i} end)
 
     used =
       if featured == [],
         do: MapSet.new(active, & &1.category_id),
         else: MapSet.new([Catalog.featured_category_id() | Enum.map(active, & &1.category_id)])
+
+    used = Enum.reduce(retail, used, fn o, acc -> Enum.reduce(o.group.categories, acc, &MapSet.put(&2, elem(&1, 0))) end)
 
     visible_parents =
       for c <- categories, c.parent_id != 0, c.id in used, into: MapSet.new(), do: c.parent_id
@@ -168,7 +171,7 @@ defmodule BezgelorWorld.Storefront do
               category_id: c.id,
               parent_category_id: Catalog.wire_parent_id(c),
               index: c.index,
-              visible: c.id in used or c.id in visible_parents
+              visible: Map.get(c, :visible, true) and (c.id in used or c.id in visible_parents)
             }
           end,
         real_currency: 0,
@@ -195,6 +198,24 @@ defmodule BezgelorWorld.Storefront do
               end
         }
       end
+
+    retail_groups =
+      retail
+      |> Enum.group_by(& &1.group.id)
+      |> Enum.sort()
+      |> Enum.map(fn {_id, [%{group: g} | _] = list} ->
+        %{
+          id: g.id,
+          name: g.name,
+          description: g.description,
+          display_flags: g.display_flags,
+          display_info_override: g.display_info_id,
+          offers: for(o <- Enum.sort_by(list, & &1.id), do: wire_offer(o, expires_at)),
+          categories: g.categories
+        }
+      end)
+
+    groups = retail_groups ++ groups
 
     # Many packets, not one: the client drops a message over its size limit (see
     # `World.ServerStoreOffers.split/1`), and the whole list is 560 KB.
@@ -280,23 +301,30 @@ defmodule BezgelorWorld.Storefront do
   end
 
   defp wire_offer(offer, expires_at) do
-    premium = shown(offer.premium_price)
-    alternative = shown(offer.alternative_price)
+    premium = shown(offer.premium_price || 0)
+    alternative = shown(offer.alternative_price || 0)
+    discounts = Map.get(offer, :discounts, %{})
+
+    # Only the currencies the offer is sold in (a retail offer may lack Omnibits or Protobucks),
+    # with retail's discount: the price is the one paid, the discount what the store shows off.
+    currency_data =
+      for(c <- premium_currencies(), is_integer(offer.premium_price), do: {c, premium}) ++
+        if(is_integer(offer.alternative_price), do: [{@omnibits, alternative}], else: [])
 
     currency_data =
-      for(
-        c <- premium_currencies(),
-        do: %{currency_id: c, price: premium / 1, ends_at: expires_at}
-      ) ++
-        [%{currency_id: @omnibits, price: alternative / 1, ends_at: expires_at}]
+      for {c, price} <- currency_data do
+        {type, value} = Map.get(discounts, if(c == @omnibits, do: c, else: 11), {0, 0.0})
+        %{currency_id: c, price: price / 1, discount_type: type, discount_value: value / 1, ends_at: expires_at}
+      end
 
     %{
       id: offer.id,
       name: offer.name,
       # The group carries the description; repeating it here would add a third to the packet.
-      # A joke offer (`Storefront.Jokes`) repeats it: the purchase window shows this one.
+      # A joke offer (`Storefront.Jokes`) repeats it, and so does each offer of a retail group of
+      # several: the purchase window shows this one.
       description: Map.get(offer, :variant_description, ""),
-      price_premium: premium / 1,
+      price_premium: (Map.get(offer, :list_premium_price) || premium) / 1,
       price_alternative: alternative / 1,
       display_flags: offer.display_flags,
       expires_at: expires_at,
@@ -513,17 +541,22 @@ defmodule BezgelorWorld.Storefront do
   end
 
   # The list price in the currency, ignoring the mode (what a free purchase would have cost).
+  # A retail offer is sold only in the currencies it has a price in (nil: not in that one).
   defp list_price(offer, currency) do
-    cond do
-      currency in premium_currencies() -> {:ok, offer.premium_price}
-      currency == @omnibits -> {:ok, offer.alternative_price}
-    end
+    price =
+      cond do
+        currency in premium_currencies() -> offer.premium_price
+        currency == @omnibits -> offer.alternative_price
+        true -> nil
+      end
+
+    if is_integer(price), do: {:ok, price}, else: :error
   end
 
   # 2 points per premium coin of list price; Omnibit purchases count their premium price too.
   # A joke offer (`Storefront.Jokes`) earns none: its price is a joke, the Cosmic Rewards are not.
   defp loyalty_points(%{kind: :joke}, _quantity), do: 0
-  defp loyalty_points(offer, quantity), do: offer.premium_price * quantity * loyalty_per_premium()
+  defp loyalty_points(offer, quantity), do: (offer.premium_price || 0) * quantity * loyalty_per_premium()
 
   defp success(ctx, offer, params, result, gift) do
     Logger.info(
@@ -600,10 +633,31 @@ defmodule BezgelorWorld.Storefront do
         [%World.ServerAccountCurrencyGrant{type: params.currency_id, new_amount: result.balance}] ++
         loyalty_grant(result.loyalty_balance) ++
         rewards ++
-        [%World.ServerStorePurchaseOfferResult{success: true, reason: 0}]
+        [%World.ServerStorePurchaseOfferResult{success: true, reason: 0}] ++
+        claim_hint(result.items, ctx)
 
     {packets, []}
   end
+
+  # What is bought waits in the Account Inventory until the character takes it there
+  # (`Account.Items.take/2`): a quest that asks for a store item, such as Learning to Shop with
+  # the Smart Shopper title, completes only then, and the store window does not say so. One
+  # System line per purchase that put items in the buyer's own Account Inventory, to the
+  # buyer's connection only (it is in the reply); none for a gift, which goes to the
+  # recipient's pending items, and none at the character list, where chat is not shown.
+  # The window and button names are the client's own (`InterfaceMenu_AccountInventory`, the
+  # Store's button and the Interface menu entry; `AccountInventory_BindToCharacter`, the take
+  # button); English like the server's other System lines.
+  @claim_hint "Your purchase is waiting in your Account Inventory and must be claimed there: " <>
+                "click Account Inventory in the Store, select the item and click Bind to Character."
+
+  @doc false
+  def claim_hint_text, do: @claim_hint
+
+  defp claim_hint([_ | _], %{character_id: cid}) when is_integer(cid),
+    do: [World.Chat.ServerChat.system(@claim_hint)]
+
+  defp claim_hint(_items, _ctx), do: []
 
   # After a purchase that put items into the account inventory, the whole list follows the adds:
   # the client's Account Inventory then holds the same rows the server does even if it ignored

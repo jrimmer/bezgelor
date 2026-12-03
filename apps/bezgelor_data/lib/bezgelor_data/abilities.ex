@@ -20,7 +20,9 @@ defmodule BezgelorData.Abilities do
       builder labels upgrade N "Tier N".
     * **AMP power** - GameFormula 942, read by the client in
       `FUN_1403cdbf0`: from level 10, `7 + (level - 10) * 1.0` plus the bonus
-      the server sends (ServerAmpPowerUpdate).
+      the server sends (ServerAmpPowerUpdate): the power given by
+      `GiveAugmentPowerToPlayer` effects (Spell4 67476 "Class - A.M.P. Power
+      Unlock").
     * **AMP respec cost** - GameFormula 1118 and 1190, read in
       `FUN_1403d16c0` (`price/3`).
     * **LAS slot unlocks** - `ActionSlotPrereq`: slots 0 to 7 open at the

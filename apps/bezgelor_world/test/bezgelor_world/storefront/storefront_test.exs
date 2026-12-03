@@ -379,6 +379,95 @@ defmodule BezgelorWorld.Storefront.StorefrontTest do
     end
   end
 
+  describe "the Account Inventory hint" do
+    defp hints(packets),
+      do: for(%World.Chat.ServerChat{text: text} <- packets, do: text)
+
+    test "a purchase into the Account Inventory says once where it waits and how to claim it",
+         %{ctx: ctx} do
+      # Title: Smart Shopper, the purchase Learning to Shop asks for
+      offer = Catalog.offers() |> Enum.find(&(&1.id == 875))
+      {:ok, _, _} = Currencies.grant(ctx.account_id, @omnibits, 5, "gm")
+
+      {packets, _} =
+        Shop.purchase(ctx, request(offer, %{currency_id: @omnibits, price: 1.0, quantity: 76}))
+
+      assert %{success: true} = result(packets)
+      assert [hint] = hints(packets)
+      assert hint == Shop.claim_hint_text()
+      assert hint =~ "Account Inventory" and hint =~ "Bind to Character"
+
+      # after the result the store window waits for
+      assert List.last(packets) == World.Chat.ServerChat.system(hint)
+    end
+
+    test "each purchase sends its own one, also for a quantity", %{ctx: ctx, offer: offer} do
+      {:ok, _, _} = Currencies.grant(ctx.account_id, @protobucks, 100, "gm")
+
+      for overrides <- [%{}, %{}, %{quantity: 2, price: 36.0}] do
+        {packets, _} = Shop.purchase(ctx, request(offer, overrides))
+        assert %{success: true} = result(packets)
+        assert [_] = hints(packets)
+      end
+
+      assert length(AccountItems.list(ctx.account_id)) == 4
+    end
+
+    test "a gift, a refused purchase and one at the character list send none; nobody else gets one",
+         %{ctx: ctx, offer: offer} do
+      test = self()
+      other = create_account("hintgift")
+      friend = create_character!(other.id, %{name: "Hintee#{System.unique_integer([:positive])}"})
+
+      sibling =
+        create_character!(ctx.account_id, %{name: "Sib#{System.unique_integer([:positive])}"})
+
+      # the gift recipient is online: anything sent to their connection arrives here
+      connection =
+        spawn_link(fn ->
+          receive_loop = fn loop ->
+            receive do
+              {:"$gen_cast", {:send_packet, opcode, _}} ->
+                send(test, {:to_friend, opcode})
+                loop.(loop)
+            end
+          end
+
+          receive_loop.(receive_loop)
+        end)
+
+      :ok =
+        BezgelorWorld.WorldManager.register_session(other.id, friend.id, friend.name, connection)
+
+      on_exit(fn -> BezgelorWorld.WorldManager.unregister_session(other.id) end)
+
+      # refused (no coins)
+      {packets, _} = Shop.purchase(ctx, request(offer))
+      assert %{success: false} = result(packets)
+      assert hints(packets) == []
+
+      {:ok, _, _} = Currencies.grant(ctx.account_id, @protobucks, 100, "gm")
+
+      # a gift: nothing lands in the buyer's Account Inventory
+      {packets, _} = Shop.purchase(ctx, request(offer, %{gift_name: friend.name}))
+      assert %{success: true} = result(packets)
+      assert hints(packets) == []
+      assert_receive {:to_friend, :server_pending_account_item_add}
+      refute_receive {:to_friend, :server_chat}, 100
+
+      # at the character list (no character in play) chat is not shown
+      {packets, _} = Shop.purchase(%{ctx | character_id: nil, character: nil}, request(offer))
+      assert %{success: true} = result(packets)
+      assert hints(packets) == []
+
+      # a purchase bound to another of the buyer's characters: the hint is in the reply to the
+      # buyer's own connection only
+      {packets, _} = Shop.purchase(ctx, request(offer, %{character_id: sibling.id}))
+      assert [_] = hints(packets)
+      refute_receive {:to_friend, :server_chat}, 100
+    end
+  end
+
   describe "the database step" do
     test "a failure after the spend rolls everything back", %{ctx: ctx, offer: offer} do
       {:ok, _, _} = Currencies.grant(ctx.account_id, @protobucks, 100, "gm")

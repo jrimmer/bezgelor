@@ -271,6 +271,117 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     path |> File.read!() |> Jason.decode!() |> Map.fetch!("unplaced")
   end
 
+  defp designed_entries do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/designed_spawns.json")
+    path |> File.read!() |> Jason.decode!() |> Map.fetch!("spawns")
+  end
+
+  defp near_location?(spawn, location_id, within) do
+    {:ok, wl} = Store.get_world_location(location_id)
+    distance(spawn.position, [wl.position0, wl.position1, wl.position2]) <= within
+  end
+
+  describe "levels 31-50, placed since 1.1.2 (Wilderrun, Murkmire, Malgrave, Grimvault)" do
+    test "Lost Lady Zin (6270): the Turned Dirtpile is on its objective's marker and Artemis Zin at the hand-in" do
+      # Report 630: objective 9571 (SucceedCSI on 28133) leads to WorldLocation2 21444, where nothing stood.
+      ws = DesignedSpawns.for_world(22)
+
+      assert Enum.any?(
+               ws,
+               &(&1.creature_id == 28_133 and &1.quest_id == 6270 and
+                   near_location?(&1, 21_444, 3.0))
+             )
+
+      assert Enum.any?(
+               ws,
+               &(&1.creature_id == 27_988 and &1.quest_id == 6270 and
+                   near_location?(&1, 21_442, 3.0))
+             )
+
+      assert BezgelorWorld.Quest.ObjectiveRules.matches?(
+               %{type: 12, data: 28_133, target_group: 0},
+               {:activate, 28_133},
+               Relations.target_groups(28_133)
+             )
+    end
+
+    test "Makeshift Medic (8841): the bottle of Pixpox Antibodies is on its objective's marker and can be used" do
+      # Report 618: objective 15875 (SucceedCSI on 47464, TargetGroup 6634) marks WorldLocation2 44667.
+      ws = DesignedSpawns.for_world(22)
+
+      assert Enum.any?(
+               ws,
+               &(&1.creature_id == 47_464 and &1.quest_id == 8841 and
+                   near_location?(&1, 44_667, 3.0))
+             )
+
+      assert BezgelorWorld.Quest.ObjectiveRules.matches?(
+               %{type: 12, data: 47_464, target_group: 6634},
+               {:activate, 47_464},
+               Relations.target_groups(47_464)
+             )
+    end
+
+    test "Trial of Courage (6339): Varonia Cazalon's hologram stands at the trial, marked a guess" do
+      # Report 622: objectives 9737 and 14639 ("Listen to Varonia Cazalon", TargetGroup 8874 = 28198) have no
+      # marker; the quest's other objectives mark the trial (WorldLocation2 21531), 4 m from the giver 28221.
+      assert [varonia] = Enum.filter(DesignedSpawns.for_world(22), &(&1.creature_id == 28_198))
+      assert varonia.quest_id == 6339
+      assert near_location?(varonia, 21_531, 12.0)
+      assert varonia.label =~ ~r/: guess$/
+
+      assert BezgelorWorld.Quest.ObjectiveRules.matches?(
+               %{type: 5, data: 0, target_group: 8874},
+               {:interact, 28_198},
+               Relations.target_groups(28_198)
+             )
+    end
+
+    test "a quest whose own hand-in is in a world the server does not spawn gets no receiver beside its giver" do
+      # "Report to Walker's Landing" 8730, "Report to Virtue's Landing" 8731 and "Venture into Farside!" 9462 are
+      # given at the capitals' spaceports and handed in on Farside (world 1421), which has no spawns and no travel.
+      # A receiver guessed beside the giver then gave the next Farside quest at the spaceport, and so on.
+      entries = designed_entries()
+
+      refute Enum.any?(
+               entries,
+               &(&1["quest_id"] in [8730, 8731, 9462] or &1["creature_id"] in [38_561, 38_566])
+             )
+
+      for {cid, quest} <- [{38_561, 8730}, {38_566, 8731}, {38_561, 9462}] do
+        assert %{"reason" => reason} =
+                 Enum.find(
+                   designed_unplaced(),
+                   &(&1["creature_id"] == cid and &1["quest_id"] == quest)
+                 )
+
+        assert reason =~ "world 1421"
+      end
+    end
+
+    test "above level 30 no kill target is guessed round a quest giver, and no unit stands in a world without spawns" do
+      worlds = MapSet.new(Store.get_all_spawn_zones(), & &1.world_id)
+
+      for e <- designed_entries() do
+        assert e["world_id"] in worlds or e["world_id"] in [1537, 1634, 3460],
+               "quest #{e["quest_id"]}: creature #{e["creature_id"]} in world #{e["world_id"]}"
+
+        if e["role"] == "kill" and e["basis"] =~ "around the quest giver" do
+          {:ok, quest} = Store.get_quest(e["quest_id"])
+
+          assert Map.get(quest, :conLevel) <= 30,
+                 "quest #{e["quest_id"]}: kill target #{e["creature_id"]} guessed round its giver"
+        end
+      end
+    end
+
+    test "every guessed entry is marked a guess" do
+      for e <- designed_entries() do
+        assert e["provenance"] == if(e["basis"] =~ ~r/: guess$/, do: "guess", else: "derived")
+      end
+    end
+  end
+
   test "an activation objective is topped up to its count on its own marker (6170: 4 units of 16655)" do
     # One captured unit of Pure Loftite Vein (16655) plus the three designed on objective 6170's
     # single marker (WorldLocation2 20373); together the four distinct units the count needs.
@@ -293,6 +404,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     # which the generator leaves out unless it is in PLACED_REPEATABLES. Everything stands on objective
     # 17713's one marker (WorldLocation2 43838, world 51, radius 32).
     designed = Enum.filter(DesignedSpawns.for_world(51), &(&1.quest_id == 9257))
+
     assert Enum.map(designed, & &1.creature_id) |> Enum.frequencies() ==
              %{56_678 => 2, 56_679 => 2, 56_680 => 1, 56_681 => 1}
 
@@ -323,6 +435,65 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   test "Straining to be Heard (8873, Illium level 28) is placed in world 22 though Illium is not a levelling zone" do
     designed = Enum.filter(DesignedSpawns.for_world(22), &(&1.quest_id == 8873))
     assert Enum.any?(designed, &(&1.creature_id == 61_415))
+  end
+
+  test "an activation whose standing group members cannot be activated gets the member that can (7000: Rowsdower 33385)" do
+    # Objective 12751 (type 23, TargetGroup 4015 = 32882, 33411, 45892, 33385): the three captured Rowsdowers
+    # have no activation spell, and 33385, the quest's own with Spell4 35900, stood nowhere (reports 260, 507,
+    # 509, 661: "unable to click on the sheep").
+    {:ok, rowsdower} = Store.get_creature_full(33_385)
+    assert (Map.get(rowsdower, :spell4IdActivate00) || 0) > 0
+
+    for id <- [32_882, 33_411, 45_892] do
+      {:ok, look_alike} = Store.get_creature_full(id)
+      assert (Map.get(look_alike, :spell4IdActivate00) || 0) == 0
+    end
+
+    markers =
+      for id <- [25_415, 25_416, 50_240] do
+        {:ok, wl} = Store.get_world_location(id)
+        {[wl.position0, wl.position1, wl.position2], wl.radius}
+      end
+
+    designed =
+      Enum.filter(
+        DesignedSpawns.for_world(51),
+        &(&1.creature_id == 33_385 and &1.quest_id == 7000)
+      )
+
+    assert length(designed) >= 3
+
+    # Activating one is what the objective counts (an ActivateTargetGroup matches a member of its group).
+    assert BezgelorWorld.Quest.ObjectiveRules.matches?(
+             %{type: 23, data: 4015, target_group: 4015},
+             {:activate, 33_385},
+             Relations.target_groups(33_385)
+           )
+
+    for s <- designed do
+      assert Enum.any?(markers, fn {at, radius} -> distance(s.position, at) <= radius + 12.0 end),
+             "Rowsdower at #{inspect(s.position)} is on none of objective 12751's markers"
+    end
+  end
+
+  test "A Healing Hand (6575) has its six Injured Radiant Guards: a creature that shares the activation spell's id is not one" do
+    # Objective 10358's `data` is the guards' activation spell 34519; creature 34519 (a Vigilant Treasure Digger,
+    # captured, no activation spell) was counted as a unit to heal, so four guards stood for a count of six.
+    guards = [30_616, 30_617, 30_619, 30_621]
+
+    designed =
+      Enum.filter(
+        DesignedSpawns.for_world(22),
+        &(&1.creature_id in guards and &1.quest_id == 6575)
+      )
+
+    assert length(designed) == 6
+  end
+
+  test "objectives whose standing members can be activated are unchanged by the usable-member rule (5959, 5960)" do
+    # The counts on 1.1.1, before the rule: a broader version of it moved the Skeech units of these two quests.
+    count = fn quest -> Enum.count(DesignedSpawns.for_world(1387), &(&1.quest_id == quest)) end
+    assert {count.(5959), count.(5960)} == {7, 7}
   end
 
   test "the Deathwood Ranch chain (4626-4652) is not placed: its locations are in the developer test map, world 825" do

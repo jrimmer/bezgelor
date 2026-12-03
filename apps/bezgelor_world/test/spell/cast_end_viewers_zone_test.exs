@@ -21,6 +21,8 @@ defmodule BezgelorWorld.Spell.CastEndViewersZoneTest do
   @near {1004.0, 10.0, 1000.0}
   @discharge 38_201
   @pulse 58_832
+  # Meditate's channel (propertyFlags 0x200, Stationary): Discharge is Mobile (#462).
+  @meditate 32_818
 
   @moduletag timeout: 120_000
 
@@ -29,10 +31,10 @@ defmodule BezgelorWorld.Spell.CastEndViewersZoneTest do
     {:ok, zone: zone}
   end
 
-  defp pulse_cast(zone, guid) do
+  defp pulse_cast(zone, guid, spell4_id \\ @pulse) do
     {id, cast} =
       Enum.find(zone_state(zone).player_info[guid].caster.pending, fn {_id, cast} ->
-        cast.spell4.id == @pulse
+        cast.spell4.id == spell4_id
       end)
 
     {id, cast.started_at}
@@ -76,17 +78,17 @@ defmodule BezgelorWorld.Spell.CastEndViewersZoneTest do
         caster_unit_id: caster
       })
 
-  test "a Medic's Discharge cancelled by moving ends for the player beside it, once; the caster's packet is unchanged",
+  test "an Esper's Meditate cancelled by moving ends for the player beside it, once; the caster's packet is unchanged",
        ctx do
-    caster = enter_player(ctx.zone, 21, class: 4, position: @pos, health: 100_000)
+    caster = enter_player(ctx.zone, 21, class: 3, position: @pos, health: 100_000)
     _viewer = enter_player(ctx.zone, 22, class: 1, position: @near, health: 100_000)
     {x, y, z} = @pos
     flush_sent()
 
-    cast(ctx.zone, caster, @discharge, caster, 1)
-    {id, started} = pulse_cast(ctx.zone, caster)
+    cast(ctx.zone, caster, {:spell4, @meditate}, caster, 1)
+    {id, started} = pulse_cast(ctx.zone, caster, @meditate)
 
-    # Past the 1000 ms grace, before the last pulse (1230 ms): 3 m is past the drift.
+    # Past the 1000 ms grace, before the second pulse (2000 ms): 3 m is past the drift.
     Process.sleep(max(started + 1_050 - System.monotonic_time(:millisecond), 0))
     move(ctx.zone, caster, {x + 3.0, y, z})
 

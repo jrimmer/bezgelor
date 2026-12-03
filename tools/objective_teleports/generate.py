@@ -13,14 +13,16 @@ A step is covered when something in the server already moves the player there:
     HousingEscape) or that is an instance portal (for an EnterZone step, a portal into another world only
     when the zone is in it); or, for an ActivateEntity objective, its own unit; or, for an EnterZone step into an
     instance's world, a portal into that world anywhere in the world the step starts in;
-  * a hand-written entry of `objective_teleports.json` (keyed by the objective or by its unit).
+  * a hand-written entry of `objective_teleports.json` (keyed by the objective, or by its unit and quest).
 
 For a step left uncovered, two rules derive a destination, in order:
 
   * `next_enter_zone` (derived): the step is credited where the player stands (an EnterArea or an
-    ActivateEntity) and the quest's next objective is an EnterZone with a map marker: the step leads there
-    ("Revealing the Source": "Use the teleporter to return to Darkwhisper Enclave", then "Return to
-    Darkwhisper Enclave" at WorldLocation2 26686). The entry is keyed by the objective.
+    ActivateEntity) and the quest's next objective is an EnterZone with a map marker in another world, or more
+    than 20 units from the step's first place: the step leads there ("Revealing the Source": "Use the teleporter
+    to return to Darkwhisper Enclave", then "Return to Darkwhisper Enclave" at WorldLocation2 26686). A marker a
+    few units from where the player already stands is no destination ("Psychic Rescue in Progress": 4-5 m, in a
+    zone that does not credit the EnterZone step). The entry is keyed by the objective.
   * `next_direction` (guess): the step activates a unit described as an exit teleporter: it leads into the zone
     the next objective's direction names after the unit's own zone, onto the marker that direction points at
     there ("Blinding Light": the Exit Teleporter Panel in the Recombination Chamber, then "Leave the
@@ -28,10 +30,13 @@ For a step left uncovered, two rules derive a destination, in order:
     by the unit, while the quest is in the log.
 
 Anything else is written as unknown (`"to": null` with the reason), which the server skips and the coverage
-test (`objective_teleports_coverage_test.exs`) lists as a known gap. Steps the server cannot reach or the test
-does not judge are under `skipped` (with a reason); the uncovered steps above level 15 are pinned under
-`above_level_15`, so a fix or a new gap there shows in the diff. `covered` says, for each covered step of levels
-1-15, what moves the player; the coverage test checks each claim against the server's own data.
+test (`objective_teleports_coverage_test.exs`) fails on, with the reason, until something moves the player. Steps the server cannot reach or the test
+does not judge are under `skipped` (with a reason). Every level is read the same way. `covered` says, for each
+covered step, what moves the player; the coverage test checks each claim against the server's own data.
+
+Besides the steps, rule `explorer_door` (derived) writes the Explorer doors of the client's PathExplorerDoorEntrance
+table as exit units for anyone, each with its way back (`explorer_doors`); it prints, for every row, what it wrote
+or why not, and whether it agrees with a hand-written door the table also pairs.
 
 Hand-written entries (no `generated` key) are kept as they are; generated ones are rewritten. Every
 generated destination is a designed value (docs/design/designed-values.md, "Objective teleports").
@@ -60,20 +65,25 @@ STEP = re.compile(r"\b(use|take|enter|go through|step onto|step on|ride|launch|a
 CREATURE_LINK = re.compile(r'\$m?\(creature=(\d+)\)')
 MARKUP = re.compile(r'<[^>]+>')
 NEAR = 30.0
-MAX_LEVEL = 15
+# `next_enter_zone` needs the next step's marker in another world or at least this far from the step's first place.
+NEXT_ZONE_MIN = 20.0
 # Spell4Effects types that move the caster's target (BezgelorWorld.Spell.Caster).
 MOVE_EFFECTS = {0x41, 0x42, 0x6E, 0x7B}
 ENTER_AREA, ACTIVATE_ENTITY, ENTER_ZONE = 22, 12, 17
+# InstancePortal types the server takes as exits (BezgelorWorld.Instances @portal_exits); Prerequisite QuestState.
+PORTAL_EXITS = {2, 3}
+QUEST_STATE = 6
 EXIT_TELEPORTER = re.compile(r'exit teleporter', re.I)
 
 COMMENT = ("Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, "
            "'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or "
            "by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in "
-           "the log; `used_unit` names the unit a player uses for a step a script credits, for the drill). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw "
+           "the log; one entry per unit and quest, and a unit's entry with `quest` null serves a player with none of its quests; "
+           "`used_unit` names the unit a player uses for a step a script credits, for the drill). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw "
            "(degrees); `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the "
            "destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; "
-           "tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped`, `covered` (what moves the player at each covered step of levels 1-15) and `above_level_15`. "
-           "objective_teleports_coverage_test.exs checks every teleporter step of levels 1-15 has a mover.")
+           "tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). "
+           "objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.")
 
 SKIPPED = [
     {'world': 1537, 'reason': "The Exile arkship tutorial (Gambler's Ruin): every Arkship CharacterCreation row is "
@@ -84,6 +94,118 @@ SKIPPED = [
     {'quest': 9527, 'reason': "Pillar Hop: Grimvault (world 1061) content; the quest's conLevel 1 is a placeholder, "
                               'not a level-1 quest.'},
 ]
+
+
+# Explorer doors (rule `explorer_door`): how far a door's landing marker may stand from the unit it lands beside.
+DOOR_SURFACE_NEAR = 10.0      # the entrance row's surface marker from the surface unit
+DOOR_INSIDE_NEAR = 15.0       # the inside landing from the inside (micro) unit
+NO_UNIT = (0, 0xFFFFFFFF)
+
+
+def explorer_doors(creatures, units, moves, wl, wz, hand):
+    """Exit units for the Explorer doors of the client's PathExplorerDoorEntrance table (rule `explorer_door`).
+
+    A row pairs a door's surface entrance (creature2IdSurface) with the unit inside it (creature2IdMicro); its
+    PathExplorerDoor names the inside zone (worldZoneIdInsideMicro), and the row names the surface marker
+    (worldLocation2IdSurfaceRevealed). Both units' activate spells are Activate only, so nothing moves the player.
+    The rule writes the pair, both ways or not at all (no door without its way back):
+
+      * the surface unit lands on the inside zone's exit marker (WorldZone worldLocation2IdExit) when it stands
+        within DOOR_INSIDE_NEAR of the inside unit, else on the marker of the inside zone (or a zone inside it)
+        nearest the inside unit within that distance;
+      * the inside unit lands on the row's surface marker, which must stand within DOOR_SURFACE_NEAR of the surface
+        unit (two rows name the wrong one: 38 and 54);
+      * each unit has one spawn, both in one world, and an activate spell: the client offers a click on a unit
+        with one, and the server's activation then runs the exit unit (a unit without one is pressed with
+        ClientActivateUnit, which runs no exit unit; whether the client offers these doors to anyone is not known);
+      * neither unit moves the player already, and neither has a hand-written entry (the hand entry stays, and the
+        rule's answer for it is reported beside it: the Whitevale Geyser, 24927 / 24928, is one).
+
+    No quest gate. Returns (entries, report lines)."""
+    doors = {r['ID']: r for r in load('PathExplorerDoor.json')}
+    spots = collections.defaultdict(list)
+    for w, ps in units.items():
+        for cid, p in ps:
+            spots[cid].append((w, p))
+    hand_by_unit = {e['creature']: e for e in hand if e.get('creature') and e.get('to')}
+
+    def pos(r):
+        return (r['position0'], r['position1'], r['position2'])
+
+    def inside(zone):
+        family, grew = {zone}, True
+        while grew:
+            more = {z for z, r in wz.items() if r.get('parentZoneId') in family} - family
+            family |= more
+            grew = bool(more)
+        return family
+
+    def inside_landing(world, at, zone):
+        exit_id = wz.get(zone, {}).get('worldLocation2IdExit', 0)
+        if exit_id in wl and wl[exit_id]['worldId'] == world and math.dist(pos(wl[exit_id]), at) <= DOOR_INSIDE_NEAR:
+            return exit_id, 'the exit marker of WorldZone %d' % zone
+        family = inside(zone)
+        near = sorted((math.dist(pos(m), at), m['ID']) for m in wl.values()
+                      if m['worldId'] == world and m['worldZoneId'] in family and math.dist(pos(m), at) <= DOOR_INSIDE_NEAR)
+        if near:
+            return near[0][1], 'the marker of WorldZone %d (inside zone %d) nearest it' % (wl[near[0][1]]['worldZoneId'], zone)
+        return None, None
+
+    def has_spell(cid):
+        return any((creatures.get(cid) or {}).get('spell4IdActivate%02d' % i) for i in range(4))
+
+    entries, lines = [], []
+    for row in load('PathExplorerDoorEntrance.json'):
+        s, m, rid = row['creature2IdSurface'], row['creature2IdMicro'], row['ID']
+        zone = doors.get(row['pathExplorerDoorId'], {}).get('worldZoneIdInsideMicro', 0)
+
+        def skip(why):
+            lines.append((0, 0, rid, 'explorer door row %d (%s / %s): not written, %s' % (rid, s, m, why)))
+
+        if s in NO_UNIT or m in NO_UNIT or s == m:
+            skip('the row has no unit pair')
+            continue
+        if len(spots[s]) != 1 or len(spots[m]) != 1 or spots[s][0][0] != spots[m][0][0]:
+            skip('spawns: surface %d, inside %d (one each, in one world, needed)' % (len(spots[s]), len(spots[m])))
+            continue
+        (world, s_at), (_, m_at) = spots[s][0], spots[m][0]
+        if moves(s) or moves(m):
+            skip('a unit moves the player already')
+            continue
+        landing, how = inside_landing(world, m_at, zone)
+        surface = row['worldLocation2IdSurfaceRevealed']
+        if landing is None:
+            skip('no marker of inside zone %d within %.0f of the inside unit' % (zone, DOOR_INSIDE_NEAR))
+            continue
+        if surface not in wl or wl[surface]['worldId'] != world or math.dist(pos(wl[surface]), s_at) > DOOR_SURFACE_NEAR:
+            skip('the surface marker %d is not within %.0f of the surface unit' % (surface, DOOR_SURFACE_NEAR))
+            continue
+        pair = [
+            (s, landing, "the surface entrance of PathExplorerDoorEntrance %d (PathExplorerDoor %d, inside zone %d) lands "
+                         "on WorldLocation2 %d, %s, %.1f m from the inside unit Creature2 %d"
+             % (rid, row['pathExplorerDoorId'], zone, landing, how, math.dist(pos(wl[landing]), m_at), m)),
+            (m, surface, "the inside unit of PathExplorerDoorEntrance %d lands on the row's surface marker "
+                         "(worldLocation2IdSurfaceRevealed) WorldLocation2 %d, %.1f m from the surface entrance Creature2 %d"
+             % (rid, surface, math.dist(pos(wl[surface]), s_at), s)),
+        ]
+        if s in hand_by_unit or m in hand_by_unit:
+            agree = ['%d: rule %d, hand %s' % (u, to, (hand_by_unit.get(u) or {}).get('to')) for u, to, _ in pair]
+            same = all((hand_by_unit.get(u) or {}).get('to') == {'world_location': to} for u, to, _ in pair)
+            lines.append((0, 0, rid, 'explorer door row %d: hand-written, the rule %s (%s)'
+                          % (rid, 'agrees' if same else 'DIFFERS', '; '.join(agree))))
+            continue
+        if not (has_spell(s) and has_spell(m)):
+            skip('no activate spell on %s: the client offers no click by our reading, and pressing it runs no exit unit'
+                 % ' and '.join(str(u) for u in (s, m) if not has_spell(u)))
+            continue
+        for unit, to, why in pair:
+            name = (creatures.get(unit) or {}).get('description') or ''
+            entries.append({'creature': unit, 'quest': None,
+                            'label': 'Explorer door %d: %s' % (row['pathExplorerDoorId'], name),
+                            'to': {'world_location': to}, 'provenance': 'derived', 'rule': 'explorer_door',
+                            'derived': 'Activate only (no move effect). ' + why + '. No quest gate.', 'generated': True})
+        lines.append((0, 0, rid, 'explorer door row %d: written (%d -> %d, %d -> %d)' % (rid, s, landing, m, surface)))
+    return entries, lines
 
 
 def load(name):
@@ -114,6 +236,8 @@ def main():
     effects = collections.defaultdict(set)
     for r in load('Spell4Effects.json'):
         effects[r.get('spellId')].add(r.get('effectType'))
+    portal_types = {r['ID']: r['instancePortalTypeEnum'] for r in load('InstancePortal.json')}
+    prerequisites = {r['ID']: r for r in load('prerequisites.json')}
     eldan = load('eldan_teleporters.json')
     arkship = json.load(open(DATA + 'instances/exile-arkship.json')).get('tutorial', {})
     table = DATA + 'objective_teleports.json'
@@ -132,8 +256,35 @@ def main():
 
     def moves(cid):
         c = creatures.get(cid) or {}
-        return bool(c.get('instancePortalId')) or any(
+        return portal_moves(c) or any(
             effects.get(c.get('spell4IdActivate%02d' % i, 0), set()) & MOVE_EFFECTS for i in range(4))
+
+    def portal_moves(c):
+        """An instance portal moves a player only where the server knows where it leads
+        (BezgelorWorld.Instances.portal/1): an exit (InstancePortal type 2 or 3, or an `exit_portal`
+        entrance), or a portal an instance's data lists. Any other portal row answers "instance not
+        found" (the Truthbound Exo-Lab's 59861, the spaceport's transport terminals)."""
+        p = c.get('instancePortalId') or 0
+        if not p:
+            return False
+        return portal_types.get(p) in PORTAL_EXITS or c.get('ID') in portal_known
+
+    def shown_at(cid, quest_id):
+        """Is the unit shown to a player on the step, on quest `quest_id` and no other? A visibility
+        prerequisite made only of QuestState conditions (BezgelorWorld.Zone.VisibilityGates applies it) is
+        evaluated with that quest accepted and every other quest not taken; any other gate keeps the unit in
+        view, as the server does. Alpha Sanctum's Mysterious Portals (71609, 71610) show only on "Alpha Sanctum
+        Expedition" (10096, 10097), not on the five Drusera quests whose marker they stand by."""
+        p = (creatures.get(cid) or {}).get('prerequisiteIdVisibility') or 0
+        row = prerequisites.get(p)
+        if not row:
+            return True
+        conds = [(row['prerequisiteTypeId%d' % i], row['prerequisiteComparisonId%d' % i], row['objectId%d' % i],
+                  row['value%d' % i]) for i in range(3) if row['prerequisiteTypeId%d' % i]]
+        if not conds or any(t != QUEST_STATE or cmp not in (1, 2) for t, cmp, _, _ in conds):
+            return True
+        met = [((1 if q == quest_id else 0) == v) == (cmp == 1) for _, cmp, q, v in conds]
+        return any(met) if row['flags'] & 1 else all(met)
 
     units = collections.defaultdict(list)          # world -> [(creature, position)]
     for z in json.load(open(DATA + 'creature_spawns.json'))['zone_spawns']:
@@ -145,13 +296,15 @@ def main():
 
     # Instance portals and the world they lead into (the `entrances` of instances/*.json, as
     # BezgelorData.Instances.portals/0 reads them); the worlds a zone has map markers in.
-    portal_world = {}
+    portal_world, portal_known = {}, set()
     for f in glob.glob(DATA + 'instances/*.json'):
         doc = json.load(open(f))
         for i in doc.get('instances', [doc]):
             for e in i.get('entrances') or []:
                 if isinstance(e.get('creature_id'), int) and e.get('kind') == 'open_world_portal':
                     portal_world[e['creature_id']] = i.get('world_id')
+                if isinstance(e.get('creature_id'), int) and e.get('kind') in ('open_world_portal', 'exit_portal'):
+                    portal_known.add(e['creature_id'])
     zone_worlds = collections.defaultdict(set)
     for r in wl.values():
         z, seen = r['worldZoneId'], set()
@@ -180,13 +333,16 @@ def main():
         return [(wl[i]['worldId'], pos(wl[i])) for i in ids if i in wl]
 
     hand_objectives = {e.get('objective') for e in hand}
-    hand_units = {e.get('creature') for e in hand}
+    # An exit unit has one entry per quest (BezgelorWorld.ObjectiveTeleports: the Psionic Portal 52961 returns the
+    # players of 9063 and 9122 to different places); `quest` None serves anyone.
+    hand_units = {(e['creature'], e.get('quest')) for e in hand if e.get('creature') and e.get('to')}
     arkship_objectives = {t['objective'] for t in arkship.get('objective_teleports', [])}
 
     def covered(quest_id, o):
         if o['ID'] in hand_objectives or o['ID'] in arkship_objectives:
             return {'by': 'objective_teleports'} if o['ID'] in hand_objectives else {'by': 'arkship'}
-        if o['type'] == ACTIVATE_ENTITY and (o['data'] in hand_units or moves(o['data'])):
+        if o['type'] == ACTIVATE_ENTITY and ((o['data'], quest_id) in hand_units or (o['data'], None) in hand_units
+                                             or moves(o['data'])):
             return {'by': 'own_unit', 'creatures': [o['data']]}
         # Every candidate, nearest the step's first place first (its map marker, then its direction in
         # order): a town has several pads side by side, lit for different quests (the Combat Training
@@ -206,7 +362,7 @@ def main():
         for w, _ in ps:
             for cid, up in units.get(w, []):
                 k = rank(up, w)
-                if k and moves(cid) and leads(cid, o) and (cid not in movers or k < movers[cid]):
+                if k and moves(cid) and leads(cid, o) and shown_at(cid, quest_id) and (cid not in movers or k < movers[cid]):
                     movers[cid] = k
         if movers:
             return {'by': 'unit', 'creatures': sorted(movers, key=lambda c: (movers[c], c))}
@@ -216,7 +372,7 @@ def main():
         if o['type'] == ENTER_ZONE:
             for w in {w for w, _ in ps}:
                 for cid, _ in units.get(w, []):
-                    if portal_world.get(cid) in zone_worlds.get(o['data'], set()):
+                    if portal_world.get(cid) in zone_worlds.get(o['data'], set()) and shown_at(cid, quest_id):
                         return {'by': 'portal', 'creatures': [cid], 'world': portal_world[cid]}
         return None
 
@@ -235,10 +391,16 @@ def main():
         base = {'objective': o['ID'], 'quest': q['ID'], 'label': label, 'generated': True}
         objs = quest_objectives(q)
         after = objs[objs.index(o) + 1] if objs.index(o) + 1 < len(objs) else None
+        close = ''
         if o['type'] in (ENTER_AREA, ACTIVATE_ENTITY) and after and after['type'] == ENTER_ZONE:
             marks = [after['worldLocationsIdIndicator%02d' % i] for i in range(4)
                      if after['worldLocationsIdIndicator%02d' % i] in wl]
-            if marks:
+            here = places(o)[:1]
+            gap = [math.dist(p, pos(wl[marks[0]])) for w, p in here if marks and w == wl[marks[0]]['worldId']]
+            if marks and gap and gap[0] <= NEXT_ZONE_MIN:
+                close = (" (the next objective %d's marker, WorldLocation2 %d, is %.1f units from the step's first place: "
+                         'no destination)' % (after['ID'], marks[0], gap[0]))
+            elif marks:
                 m = wl[marks[0]]
                 return dict(base, to={'world_location': m['ID']}, provenance='derived', rule='next_enter_zone',
                             derived="the quest's next objective %d '%s' (EnterZone %d) has the map marker WorldLocation2 "
@@ -272,12 +434,52 @@ def main():
                                            m['worldZoneId'], nxt['worldZoneId']))
         return dict(base, to=None, provenance='guess', rule='unknown',
                     basis='no rule derives the destination (see unknown); to is null, so the server skips the step',
-                    unknown='no rule derives the destination: no EnterZone objective follows with a map marker, and the '
-                            "step's unit is not an exit teleporter with a direction onward. Directions: %s."
-                            % ', '.join('WorldLocation2 %d in zone %d' % (e['worldLocation2Id'], e['worldZoneId'])
-                                        for e in direction_entries(o)))
+                    unknown='no rule derives the destination: no EnterZone objective follows with a map marker%s, and the '
+                            "step's unit is not an exit teleporter with a direction onward. Directions: %s.%s"
+                            % (close, ', '.join('WorldLocation2 %d in zone %d' % (e['worldLocation2Id'], e['worldZoneId'])
+                                                for e in direction_entries(o)), idle_movers(q['ID'], o)))
 
-    generated, above, report, coverage = [], [], [], []
+    def idle_movers(quest_id, o):
+        """What stands by the step that would move a player but does not move this one: a portal whose destination
+        the server does not know, or a unit hidden from a player on this quest. Said in the gap's reason."""
+        ps, seen, out = places(o), set(), []
+        for w, _ in ps:
+            for cid, up in units.get(w, []):
+                c = creatures.get(cid) or {}
+                if cid in seen or not any(pw == w and math.dist(p, up) <= NEAR for pw, p in ps):
+                    continue
+                seen.add(cid)
+                why = []
+                if c.get('instancePortalId') and not portal_moves(c):
+                    why.append('an instance portal (InstancePortal %d) the server knows no destination for'
+                               % c['instancePortalId'])
+                if (moves(cid) or c.get('instancePortalId')) and not shown_at(cid, quest_id):
+                    why.append('shown only under prerequisite %d, not to a player on this quest'
+                               % c['prerequisiteIdVisibility'])
+                if why:
+                    out.append('Creature2 %d (%s) is %s' % (cid, c.get('description') or '', ' and '.join(why)))
+        # The client's own unit for this quest: a portal or mover whose visibility gate names the quest, with no
+        # spawn in any world ("Opening Doors" 8869: the Mysterious Portal 50377 into Drusera Instance 1).
+        spawned = {cid for ps_ in units.values() for cid, _ in ps_}
+        for cid in sorted(gated_for.get(quest_id, ())):
+            if cid not in spawned:
+                c = creatures[cid]
+                out.append('Creature2 %d (%s), shown on this quest (prerequisite %d), has no spawn%s'
+                           % (cid, c.get('description') or '', c['prerequisiteIdVisibility'],
+                              '' if portal_moves(c) or not c.get('instancePortalId') else
+                              ' and no destination the server knows (InstancePortal %d)' % c['instancePortalId']))
+        return (' Not movers for this step: %s.' % '; '.join(out)) if out else ''
+
+    # Moving units and instance portals by the quests their visibility gate names (QuestState conditions).
+    gated_for = collections.defaultdict(set)
+    for cid, c in creatures.items():
+        row = prerequisites.get(c.get('prerequisiteIdVisibility') or 0)
+        if row and (c.get('instancePortalId') or moves(cid)):
+            for i in range(3):
+                if row['prerequisiteTypeId%d' % i] == QUEST_STATE and row['prerequisiteComparisonId%d' % i] == 1:
+                    gated_for[row['objectId%d' % i]].add(cid)
+
+    generated, report, coverage = [], [], []
     for qid in sorted(quests):
         q = quests[qid]
         for o in quest_objectives(q):
@@ -286,36 +488,48 @@ def main():
             how = covered(qid, o)
             if how:
                 report.append((q['conLevel'], qid, o['ID'], 'covered: %s' % json.dumps(how)))
-                if q['conLevel'] <= MAX_LEVEL and not skipped(qid, o):
+                if not skipped(qid, o):
                     coverage.append(dict({'objective': o['ID'], 'quest': qid}, **how))
                 continue
             if skipped(qid, o):
                 report.append((q['conLevel'], qid, o['ID'], 'skipped'))
-            elif q['conLevel'] > MAX_LEVEL:
-                above.append({'objective': o['ID'], 'quest': qid, 'level': q['conLevel']})
             else:
                 e = derive(q, o)
                 generated.append(e)
                 report.append((q['conLevel'], qid, o['ID'], 'generated: %s' % e['rule']))
+
+    # A claim written by hand for a hand entry's step that the reading does not find (Camp Icefury's ship controls,
+    # 5201: "Activate the Ship Controls inside one of the Dominion ships") is kept, in its place.
+    found = {c['objective'] for c in coverage}
+    old = current.get('covered', [])
+    for i, c in enumerate(old):
+        if c.get('by') == 'objective_teleports' and c['objective'] in hand_objectives and c['objective'] not in found:
+            at = [j for j, n in enumerate(coverage) if i and n['objective'] == old[i - 1]['objective']]
+            coverage.insert(at[0] + 1 if at else min(i, len(coverage)), c)
+
+    doors, door_report = explorer_doors(creatures, units, moves, wl, wz, hand)
+    generated += doors
+    report += door_report
+
+    # One entry per exit unit and quest: the server keys them so (a second would hide the first).
+    keys = collections.Counter((e['creature'], e.get('quest')) for e in hand + generated if e.get('creature'))
+    twice = sorted(k for k, n in keys.items() if n > 1)
+    if twice:
+        sys.exit('more than one entry for the exit unit and quest %s' % twice)
 
     out = {
         '_comment': COMMENT,
         'teleports': hand + generated,
         'skipped': SKIPPED,
         'covered': coverage,
-        'above_level_15': {
-            'reason': 'Out of the day-one scope (levels 1-15) of bez-8ta3; pinned so a fix or a new gap shows in the '
-                      'diff. Regenerate with tools/objective_teleports/generate.py.',
-            'objectives': above,
-        },
     }
     with open(args.out, 'w') as f:
         json.dump(out, f, indent=1)
         f.write('\n')
     for r in sorted(report):
         print(*r)
-    print('wrote %d hand + %d generated (%d unknown) entries, %d pinned above level %d, to %s'
-          % (len(hand), len(generated), sum(1 for e in generated if e['to'] is None), len(above), MAX_LEVEL, args.out))
+    print('wrote %d hand + %d generated (%d unknown) entries, to %s'
+          % (len(hand), len(generated), sum(1 for e in generated if e['to'] is None), args.out))
 
 
 if __name__ == '__main__':

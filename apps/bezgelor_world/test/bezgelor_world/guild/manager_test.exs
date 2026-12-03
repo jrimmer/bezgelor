@@ -99,6 +99,8 @@ defmodule BezgelorWorld.Guild.ManagerTest do
     assert :server_guild_roster in opcodes
     assert :server_guild_member_change in opcodes
     assert :server_guild_nameplate_change in opcodes
+    # The client is told the purse after the fee.
+    assert :server_combat_reward in opcodes
 
     row = Guilds.get(gid)
     assert row.data.background_part_id == 4
@@ -107,12 +109,24 @@ defmodule BezgelorWorld.Guild.ManagerTest do
     assert Manager.nameplate_info(a.id) == {"Tank Commanders", 1}
   end
 
+  test "a character with no guild gets an empty init at login and none on a re-entry", %{a: a} do
+    assert :server_guild_init in opcodes(a)
+
+    # A teleport's re-entry on the same connection: the client kept its list.
+    Manager.login(a.character, a.pid)
+    Manager.sync()
+    refute :server_guild_init in opcodes(a)
+  end
+
   test "a founder without the fee gets a result and no guild", %{a: a} do
     register(a, "Poor Guild", %{fee: 10_000_000})
     assert Manager.guild_ids(a.id) == []
     assert Guilds.get_by_name(1, "Poor Guild") == nil
     expected = Social.encode(%P.Result{id: 0, result: Result.code(:not_enough_credits)})
-    assert {:server_guild_result, ^expected} = Enum.find(SocialCase.packets(a.tag), &(elem(&1, 0) == :server_guild_result))
+    packets = SocialCase.packets(a.tag)
+    assert {:server_guild_result, ^expected} = Enum.find(packets, &(elem(&1, 0) == :server_guild_result))
+    # Nothing was taken, so the purse is not sent.
+    refute Enum.any?(packets, &(elem(&1, 0) == :server_combat_reward))
   end
 
   test "a duplicate name is refused for the second founder", %{a: a, b: b} do

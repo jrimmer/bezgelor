@@ -154,7 +154,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   # Words that play an emote: `universalCommand00/01` of the Emotes table, which are the same in
   # every language ("shout", "kneel", "makeitrain").
-  @emote_slash ~r/\/(\w+)/
+  @emote_slash ~r/\/(\w+)/u
   # "Shout at ...", "Kneel before ...", "Bow toward ...": the objective's first word names the emote.
   @emote_lead ~r/^\s*(\w+)\s+(?:at|before|toward|towards)\b/i
 
@@ -271,19 +271,27 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     slashed ++ lead
   end
 
+  defp localized_command(row) do
+    case BezgelorData.get_text(Map.get(row, :localizedTextIdCommand) || 0) do
+      {:ok, word} when is_binary(word) -> String.trim(word)
+      _ -> nil
+    end
+  end
+
   # Command word => the Emotes ids it plays, from the Emotes table.
   defp emote_commands do
     case :persistent_term.get({__MODULE__, :emote_commands}, nil) do
       nil ->
         rows = Store.list(:emotes)
 
+        # The universal commands (/shout) and the command in the client's language (/hurler),
+        # which a non-English objective text names.
         commands =
           for row <- rows,
-              key <- [:universalCommand00, :universalCommand01],
-              word = Map.get(row, key),
+              word <- [Map.get(row, :universalCommand00), Map.get(row, :universalCommand01), localized_command(row)],
               is_binary(word) and word != "",
               reduce: %{} do
-            acc -> Map.update(acc, String.downcase(word), [row.id], &[row.id | &1])
+            acc -> Map.update(acc, String.downcase(word), [row.id], &Enum.uniq([row.id | &1]))
           end
 
         if rows != [], do: :persistent_term.put({__MODULE__, :emote_commands}, commands)
@@ -429,19 +437,35 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # Units that count for an objective though nothing in the client data ties them to it: our choice, not
   # retail evidence (docs/design/designed-values.md, Quests). Objective id => [{event kinds, creature id}].
   @designed_credit_units %{
-    # "Break up the fighting at The Emperor's Blessing" (Vigilance 6604): TargetGroup 7574 holds Cadet Catian
-    # 31007; the other brawler, Defender Velio 31830 (the same Creature2 template "Pub Patron ... Q6604",
-    # 2.7 m from him, and the TalkTo of the next step, 10515), breaks it up too. Not by a kill: he stays at
-    # peace.
-    11_553 => [{[:activate, :interact], 31_830}],
     # "Rescue Webwood Captives from Webwood Cocoons" (Out For Lunch 6887): `data` and TargetGroup 4306 name
     # the cocoon 32512, which has nothing to press (no activate spell, prompt or datacube) and which both
     # factions can fight; a kill of it counts. The shape (an ActivateEntity whose `data` is an inert unit of
     # its own TargetGroup) holds 23 rows; for 12 the player can fight the unit, and for three of those the
     # step is something else (the scrab scans 14208 and 14209, the Repair Bot's targeting laser 7091), so the
     # kill is not a general rule.
-    12_584 => [{[:kill], 32_512}]
+    12_584 => [{[:kill], 32_512}],
+    # "The Amenities of Lightreach" (9165): "Find the Lightreach Mailbox", "Find the Lightreach Taxi Kiosk", "Find
+    # the Transmat Terminal". Each is an ActivateEntity with no TargetGroup whose `data` (7029, 7030, 7031) is no unit
+    # of Lightreach Mission: as creatures a dungeon power crystal, a governor of Auroria and a stub fire elemental,
+    # as TargetGroups a Genetic Archives core, two housing gliders and Algoroc soldiers. Each marker (WorldLocation2
+    # 43060, 43061, 43065) stands on the real unit, captured in the world data. Using it counts: the mailbox
+    # (ClientEntityInteract Mail), the kiosk (a taxi interaction) and the terminal (a bind,
+    # `Handler.BindHandler`, credited as an activation). Reports 219, 423, 616.
+    16_585 => [{[:interact, :activate], 47_108}],
+    16_586 => [{[:interact, :activate], 33_199}],
+    16_587 => [{[:interact, :activate], 34_955}]
   }
+
+  # "Escape the Diluvian Depths" (A Narrow Escape 6641, objective 11557, the quest's only required step): an
+  # ActivateEntity with no TargetGroup, no marker and no QuestDirection whose `data` 3834 is no creature and,
+  # as a TargetGroup, the wildlife of an Exile quest (6957), spawned only in Alizar (world 51): a trigger
+  # volume of the cave's way out, a server table the client does not have (as "Leave the Recombination
+  # Chamber", `volume_data?/1`), with nowhere to place it. The quest's text sends the player to a transport
+  # disc to escape; the Ikthian Transport Controls 31663 (its Creature2 row names it this quest's escape disc
+  # controller: activate spell 36682, `questAnimStateId` 6641, the optional "Hijack" step 11538) is that way
+  # out. Using it counts. Without this the quest could not be completed, and To the City of Illium (9877)
+  # and A Repugnant Position (7597) never opened (levelling bot, 2026-12-03).
+  @designed_credit_units Map.put(@designed_credit_units, 11_557, [{[:activate], 31_663}])
 
   defp designed_credit?(objective_id, {kind, creature_id}) do
     Enum.any?(Map.get(@designed_credit_units, objective_id, []), fn {kinds, id} ->
@@ -451,6 +475,14 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   defp designed_credit?(_objective_id, _event), do: false
 
+  @doc "The creatures a designed credit unit (see `@designed_credit_units`) lets the player use for `objective_id`."
+  @spec designed_use_units(non_neg_integer()) :: [non_neg_integer()]
+  def designed_use_units(objective_id) do
+    for {kinds, id} <- Map.get(@designed_credit_units, objective_id, []),
+        :activate in kinds,
+        do: id
+  end
+
   @doc "The creatures a designed credit unit (see `@designed_credit_units`) lets the player kill for credit."
   @spec designed_kill_units() :: MapSet.t()
   def designed_kill_units do
@@ -459,6 +491,270 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         :kill in kinds,
         into: MapSet.new(),
         do: id
+  end
+
+  # -- steps whose units a live client offers nothing on ------------------------------------------
+  #
+  # Our choice, not retail evidence (docs/design/designed-values.md, Quests, "Steps on units the client
+  # offers nothing on"): see `inert_step?/1`, `approach_radius/1` and `marker_step?/1`.
+
+  # How far past the unit's own hit radius the player comes (metres): a click's reach from the unit's
+  # edge. With the default hit radius of 1.0 it is the 5 m the Vigilance brawl was designed with.
+  @approach_reach 4.0
+  # The least height of the column above and below the unit's spawn point (`Zone.PassThrough`'s).
+  @approach_height 8.0
+  # Quest2 questPlayerFactionEnum => the player factions (Faction2 166 Dominion, 167 Exile) it is for.
+  @quest_player_factions %{0 => [167], 1 => [166]}
+
+  @doc """
+  Is `creature_id` a unit a live client offers nothing on (`faction_ids`: the player factions that
+  meet it, Faction2 166 and 167): no activate spell, activation prompt or datacube, nothing to board
+  (so no press and no cast), no gossip, no service (a vendor, a taxi, a bind point, a portal, a
+  mailbox, a harvest or collectable unit, a tradeskill station or trainer) and no fight
+  (`Faction.units_hostile?/2`, as the client's disposition reads it)? Being a quest giver or receiver
+  does not count: one with nothing to offer the player is not offered a click either.
+
+  Such units exist in the data as the units of ActivateEntity steps whose retail completion was a
+  server script the client tables do not hold ("Listen to Elderoot", "Eavesdrop on Conservationist
+  Caius's conversation", "Break up the fighting at The Emperor's Blessing"). Players reported both of
+  the last two kinds as impossible (Vigilance 6604; reports 277 and 279, Everything You Ever Wanted
+  to Know 8784).
+  """
+  @spec offers_nothing?(non_neg_integer(), [non_neg_integer()]) :: boolean()
+  def offers_nothing?(creature_id, faction_ids \\ [166, 167]) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} ->
+        inert?(creature) and (Map.get(creature, :gossipSetId) || 0) == 0 and
+          not serves?(creature) and creature_id not in @scripted_dummies and
+          not Enum.any?(faction_ids, &fightable?(creature_id, creature, &1))
+
+      _ ->
+        false
+    end
+  end
+
+  @service_fields [
+    :taxiNodeId,
+    :bindPointId,
+    :instancePortalId,
+    :tradeSkillIdStation,
+    :tradeSkillIdTrainer,
+    :trainerClassIdMask
+  ]
+
+  # Creature2 CreationTypeEnum of the units the client uses by their kind (the entity types the zone
+  # spawns them as, `Zone.Creatures`): HarvestUnit 5, CollectableUnit 8, MailBox 12 (ClientEntityInteract
+  # for the mail window), InstancePortal 14, BindPoint 19.
+  @service_creation_types [5, 8, 12, 14, 19]
+
+  # A quest giver or receiver is not a service here: a right-click on one that has nothing to offer the
+  # player sends nothing (Elderoot 36247 gives 8784 and takes 6302 and 7540, and its step 15740 was
+  # reported impossible twice).
+  defp serves?(creature) do
+    id = Map.get(creature, :ID) || Map.get(creature, :id) || 0
+
+    Enum.any?(@service_fields, &((Map.get(creature, &1) || 0) != 0)) or
+      Map.get(creature, :CreationTypeEnum) in @service_creation_types or
+      match?({:ok, _}, Store.get_vendor_by_creature(id))
+  end
+
+  defp fightable?(creature_id, creature, player_faction),
+    do:
+      BezgelorWorld.Faction.units_hostile?(
+        %{type: :player, faction: player_faction, reputation: %{}},
+        %{type: :creature, creature_id: creature_id, faction: Map.get(creature, :factionId) || 0}
+      )
+
+  @doc """
+  An ActivateEntity (5) step whose every unit (`data` when it names a creature, and its TargetGroup's,
+  `own_units/1`) a live client offers nothing on (`offers_nothing?/2`, for the quest's player
+  factions), that no other rule completes: not a step done by moving through its unit
+  (`pass_through_text?/1`), an emote (`emote_objective?/1`), an escort or a ride
+  (`BezgelorWorld.Escorts.on_arrival?/1`), a tutorial unit (`BezgelorWorld.Tutorial.unit_objective?/1`),
+  a unit's animation (`anim_stand_in?/2`) or a designed credit unit. The client sends nothing for it,
+  so as it stands no player can do it.
+
+  For the quests up to level 15 (`inert_steps/0`), it is done where it happens: by coming up to its unit (`approach_radius/1`), or, when it has no
+  TargetGroup and a map marker, by being in the marker (`marker_step?/1`): such a step's `data` is a
+  stand-in for a place ("Investigate the Ancient Tower", The Tower 3667: the Master Control Panel
+  11194; "Release a mapjabbit in the Verdant Sanctuary", Indigenous Mapping 6963: the Savage Coast
+  Radar Dish 36553, one unit far from the three markers of its three steps).
+
+  `objective` is a QuestObjective row (`type`, `data`, `targetGroupIdRewardPane`, `id`) or a
+  `BezgelorWorld.Quest.Info` objective; `faction_ids` the quest's player factions
+  (`quest_factions/1`).
+  """
+  @spec inert_step?(map(), [non_neg_integer()]) :: boolean()
+  def inert_step?(objective, faction_ids \\ [166, 167]) do
+    o = objective_fields(objective)
+    units = own_units(o)
+
+    o.type == @activate_entity and units != [] and
+      Enum.all?(units, &offers_nothing?(&1, faction_ids)) and not other_rule?(o, units)
+  end
+
+  # QuestObjective flag of the steps that count something else than a unit ("Complete an Expedition",
+  # "Complete PVP Matches"): their `data` is a placeholder (Generic Creature 1) or a group.
+  @counts_elsewhere 0x400
+
+  defp other_rule?(o, units) do
+    Bitwise.band(o.flags, @counts_elsewhere) != 0 or tool_named?(o.id, units) or
+      pass_through_text?(o.id) or emote_objective?(o) or BezgelorWorld.Escorts.on_arrival?(o.id) or
+      BezgelorWorld.Tutorial.unit_objective?(o.id) or designed_credit_objective?(o.id) or
+      Enum.any?(units, &anim_stand_in?(o, &1))
+  end
+
+  @doc "Does QuestObjective `objective_id` have designed credit units (`@designed_credit_units`)?"
+  @spec designed_credit_objective?(non_neg_integer()) :: boolean()
+  def designed_credit_objective?(objective_id),
+    do: Map.has_key?(@designed_credit_units, objective_id)
+
+  # The step's short text names a creature that is none of its units: a thing to do it with ("Use the
+  # $(creature=67382) to scare $m(creature=63388)", Scare 'Em Silly 9592), not a place to come to.
+  defp tool_named?(objective_id, units) do
+    with {:ok, row} <- Store.get_quest_objective(objective_id),
+         {:ok, text} when is_binary(text) <-
+           BezgelorData.get_text(Map.get(row, :localizedTextIdShort) || 0) do
+      ~r/creature=(\d+)/
+      |> Regex.scan(text)
+      |> Enum.any?(fn [_, id] -> String.to_integer(id) not in units end)
+    else
+      _ -> false
+    end
+  end
+
+  defp objective_fields(%{targetGroupIdRewardPane: tg} = row),
+    do: %{
+      id: Map.get(row, :id) || Map.get(row, :ID),
+      type: Map.get(row, :type, 0),
+      data: Map.get(row, :data, 0),
+      flags: Map.get(row, :flags, 0) || 0,
+      target_group: tg || 0
+    }
+
+  defp objective_fields(objective),
+    do: %{
+      id: Map.get(objective, :id),
+      type: Map.get(objective, :type, 0),
+      data: Map.get(objective, :data, 0),
+      flags: Map.get(objective, :flags, 0) || 0,
+      target_group: Map.get(objective, :target_group, 0) || 0
+    }
+
+  @doc "The player factions (Faction2 166, 167) Quest2 row `quest` is for."
+  @spec quest_factions(map()) :: [non_neg_integer()]
+  def quest_factions(quest),
+    do: Map.get(@quest_player_factions, Map.get(quest, :questPlayerFactionEnum), [166, 167])
+
+  @doc """
+  An `inert_step?/1` with no TargetGroup whose QuestObjective has a map marker: done by being in the
+  marker (`location_objective?/1`, `at_location?/3`), as a data-less ActivateEntity is. `objective` is a
+  `BezgelorWorld.Quest.Info` objective (its `locations` are the markers).
+  """
+  @spec marker_step?(map()) :: boolean()
+  def marker_step?(objective) do
+    Map.get(objective, :type) == @activate_entity and
+      (Map.get(objective, :target_group, 0) || 0) == 0 and
+      Map.get(objective, :locations, []) != [] and
+      MapSet.member?(inert_steps().marker, Map.get(objective, :id))
+  end
+
+  @doc """
+  How near the player must come to `creature_id` for its activation to count (`Zone.Instance`
+  `inert_units_moved/4`, the column of `BezgelorWorld.Zone.PassThrough`), or nil when coming near
+  it does nothing: a unit of an `inert_step?/1` that is not a `marker_step?/1`. The column's radius is
+  the unit's hit radius (`BezgelorWorld.Spell.Unit.hit_radius/1`) plus #{@approach_reach} m, its height
+  `approach_height/1`.
+
+  The first such step was designed by hand: "Break up the fighting at The Emperor's Blessing"
+  (Vigilance 6604, Dominion, level 6), QuestObjective 11553: ActivateEntity (5), `data` 0, TargetGroup
+  7574 = Cadet Catian 31007 alone. Catian has no activate spell, no activation prompt, no datacube and
+  no gossip, so the client offers no press, cast or talk on him; his faction, Dominion NPC 170, is
+  Beloved to the Dominion player (Faction2Relationship 770: 166 to 170, level 10), so the client will
+  not attack him. No Spell4, Creature2, TargetGroup or Prerequisite row says how retail ended the
+  brawl, so stepping in between the two cadets breaks it up: 5 m from Catian's spawn point reaches
+  Velio and Eborian's spot and every place the players who filed reports stood.
+
+  The rule is that design for every step of the same shape. The column scales with the unit: Elderoot
+  (36247, "Listen to Elderoot", 15740), a tree of hit radius 75 bound to the map's tree
+  (`BezgelorWorld.PropBindings`), is reached anywhere in Elderoot Refuge below his face.
+  """
+  @spec approach_radius(non_neg_integer()) :: float() | nil
+  def approach_radius(creature_id) do
+    if MapSet.member?(inert_steps().approach, creature_id),
+      do: BezgelorWorld.Spell.Unit.hit_radius(creature_id) + @approach_reach
+  end
+
+  @doc "How far above and below its spawn point an approach unit's column reaches: its hit radius, at least #{@approach_height} m."
+  @spec approach_height(non_neg_integer()) :: float()
+  def approach_height(creature_id),
+    do: max(@approach_height, BezgelorWorld.Spell.Unit.hit_radius(creature_id) * 1.0)
+
+  @doc "Is `creature_id` a unit whose step is done by coming up to it (`approach_radius/1`)?"
+  @spec approach_unit?(non_neg_integer()) :: boolean()
+  def approach_unit?(creature_id), do: MapSet.member?(inert_steps().approach, creature_id)
+
+  # The rule covers the steps of quests up to this level: the band the 2026-12-03 sweep read step by step.
+  # Above it the same shape (28 steps) holds turret placements, a reputation threshold and steps done
+  # with a tool the text names in words, which coming up to a unit would misread.
+  @inert_step_max_level 15
+
+  @doc """
+  Every `inert_step?/1` of the quests up to level #{@inert_step_max_level}, built once: `%{approach:
+  creature ids, marker: objective ids}` (`approach_radius/1`, `marker_step?/1`).
+  """
+  @spec inert_steps() :: %{approach: MapSet.t(), marker: MapSet.t()}
+  def inert_steps do
+    case :persistent_term.get({__MODULE__, :inert_steps}, nil) do
+      nil ->
+        quests = Store.list(:quests)
+        steps = build_inert_steps(quests)
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if quests != [], do: :persistent_term.put({__MODULE__, :inert_steps}, steps)
+        steps
+
+      steps ->
+        steps
+    end
+  end
+
+  @quest_objective_keys [
+    :objective0,
+    :objective01,
+    :objective02,
+    :objective03,
+    :objective04,
+    :objective05
+  ]
+  @indicator_keys [
+    :worldLocationsIdIndicator00,
+    :worldLocationsIdIndicator01,
+    :worldLocationsIdIndicator02,
+    :worldLocationsIdIndicator03
+  ]
+
+  defp build_inert_steps(quests) do
+    steps =
+      for quest <- quests,
+          (Map.get(quest, :conLevel) || 0) <= @inert_step_max_level,
+          factions = quest_factions(quest),
+          key <- @quest_objective_keys,
+          (oid = Map.get(quest, key) || 0) != 0,
+          {:ok, row} <- [Store.get_quest_objective(oid)],
+          Map.get(row, :type) == @activate_entity,
+          row = Map.put(row, :id, oid),
+          inert_step?(row, factions),
+          do: {row, factions}
+
+    Enum.reduce(steps, %{approach: MapSet.new(), marker: MapSet.new()}, fn {row, _f}, acc ->
+      marker? =
+        (Map.get(row, :targetGroupIdRewardPane) || 0) == 0 and
+          Enum.any?(@indicator_keys, &((Map.get(row, &1) || 0) != 0))
+
+      if marker?,
+        do: %{acc | marker: MapSet.put(acc.marker, row.id)},
+        else: %{acc | approach: Enum.into(own_units(objective_fields(row)), acc.approach)}
+    end)
   end
 
   defp unit_matches?(objective, {kind, creature_id}, groups) do
@@ -569,13 +865,32 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   defp virtual_twin?(virtual_id, item_id) do
     with {:ok, virtual} <- Store.get(:virtual_items, virtual_id),
          {:ok, item} <- Store.get(:items, item_id),
-         true <- Map.get(item, :type_id) == Map.get(virtual, :item2TypeId),
-         name when is_binary(name) <- plain_name(Map.get(virtual, :localizedTextIdName)) do
-      plain_name(Map.get(item, :name_text_id)) == name
+         true <- Map.get(item, :type_id) == Map.get(virtual, :item2TypeId) do
+      same_name?(virtual, item) or same_icon?(virtual, item)
     else
       _ -> false
     end
   end
+
+  defp same_name?(virtual, item) do
+    name = plain_name(Map.get(virtual, :localizedTextIdName))
+    is_binary(name) and plain_name(Map.get(item, :name_text_id)) == name
+  end
+
+  # The translations do not always give the pair the same name (French: "Huile d'Oxien" for the
+  # VirtualItem, "Huile oxienne" for the Item2), but the pair keeps the same icon
+  # ("Icon_ItemMisc_potion_0004", the Item2's carrying a "ClientSprites:" prefix).
+  defp same_icon?(virtual, item) do
+    case {icon(Map.get(virtual, :buttonIcon)), icon(Map.get(item, :icon))} do
+      {nil, _} -> false
+      {a, b} -> a == b
+    end
+  end
+
+  defp icon(name) when is_binary(name) and name != "",
+    do: name |> String.split(":") |> List.last() |> String.downcase()
+
+  defp icon(_), do: nil
 
   # A text without its plural markup ("Oxian Oil{p:Oxian Oil}").
   defp plain_name(text_id) when is_integer(text_id) and text_id > 0 do
@@ -603,7 +918,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   with neither data nor TargetGroup ("Follow the power cables that lead north
   of the Ancient Tower", "Investigate ship wreckage"), when they have a map
   marker (worldLocationsIdIndicator, WorldLocation2). Being inside a marker
-  completes them: see `at_location?/3`.
+  completes them: see `at_location?/3`. So does an ActivateEntity with no
+  TargetGroup whose `data` is a unit the client offers nothing on (`marker_step?/1`).
 
   An EnterZone (17) objective is one only when its `data` names no WorldZone
   (`destination_zone/1`): otherwise it is done by arriving in that zone, and its
@@ -626,7 +942,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
          (objective.type == @activate_entity and
             (objective.data == 0 or Map.get(objective, :volume_area, false)) and
             Map.get(objective, :target_group, 0) == 0 and not reputation_objective?(objective)) or
-         event_stand_in?(objective) or trail?(objective))
+         event_stand_in?(objective) or trail?(objective) or marker_step?(objective))
   end
 
   @doc """
@@ -644,14 +960,16 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @spec volume_data?(map()) :: boolean()
   def volume_data?(%{type: @activate_entity, data: data} = objective)
       when is_integer(data) and data > 0 do
-    Map.get(objective, :target_group, 0) in [0, nil] and not creature?(data) and not unit_group?(data)
+    Map.get(objective, :target_group, 0) in [0, nil] and not creature?(data) and
+      not unit_group?(data)
   end
 
   def volume_data?(_objective), do: false
 
   # A TargetGroup of units, as `Quest.Relations` reads them: creature lists (types 1 and 9) and groups of
   # groups (10 and 11).
-  defp unit_group?(id), do: match?({:ok, %{type: type}} when type in [1, 9, 10, 11], Store.get(:target_groups, id))
+  defp unit_group?(id),
+    do: match?({:ok, %{type: type}} when type in [1, 9, 10, 11], Store.get(:target_groups, id))
 
   @doc """
   The WorldZone an EnterZone (17) objective is done in: its `data` when that is a
@@ -741,6 +1059,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # "through" are not movement into a unit ("Read through the Datacube", "Dig through
   # Darkloam Graves", "Sneak through Ivory Hall", "Make your way through the Alpha Sanctum").
   @through ~r/\b(?:jump|jumping|move|moving|go|going|run|running|fly|flying|fall|falling)\s+through\b/i
+  # The same in a French client: "Sauter à travers les champs de stase" (15897), "en sautant à
+  # travers" (15898), "Sauter au travers des mystifibres" (7517), "Passer à travers les rayons"
+  # (8842), "Traverser les holo-anneaux" (19019). A place to cross ("Traverser les ponts") has no
+  # unit to pass through, which `pass_through_unit?/1` also requires.
+  @through_fr ~r/\b(?:saut\w*|pass\w*|tomb\w*|vol\w*|cour\w*)\s+(?:à|au)\s+travers\b|\btravers(?:er|ant)\b/iu
 
   @doc """
   Does QuestObjective `objective_id` say, in its full or short text, that the player
@@ -759,7 +1082,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       {:ok, row} ->
         Enum.any?([:localizedTextIdFull, :localizedTextIdShort], fn key ->
           case BezgelorData.get_text(Map.get(row, key) || 0) do
-            {:ok, text} when is_binary(text) -> Regex.match?(@through, text)
+            {:ok, text} when is_binary(text) -> Regex.match?(@through, text) or Regex.match?(@through_fr, text)
             _ -> false
           end
         end)
@@ -874,7 +1197,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   """
   def event_stand_in?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) != [] and
-      (not event_defined?(objective.data) or unserved?(objective))
+      (not event_defined?(objective.data) or unserved?(objective)) and
+      not BezgelorWorld.Quest.Holdouts.holdout?(objective)
   end
 
   @doc """
@@ -892,7 +1216,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   """
   def paired_event?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) == [] and
-      not event_runs_for_quest?(objective)
+      not event_runs_for_quest?(objective) and not BezgelorWorld.Quest.Holdouts.holdout?(objective)
   end
 
   @doc """
@@ -960,6 +1284,32 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   def follow_up_stand_in?(_objective), do: false
+
+  @doc """
+  A hidden, required, sequential ActivateEntity step with `data` and no TargetGroup: the second step of
+  Capture the Mercenary (5607, objective 8295, `data` 30705), after the fight with the mercenary (8294,
+  TargetGroup 3254 = creature 9794). It completes together with the step before it
+  (`BezgelorWorld.Quest.QuestLog`), as a `follow_up` stand-in does (`follow_up_stand_in?/1`).
+
+  Why: 30705 is the Spell4 the mercenary's activation prompt names (its description carries the quest's
+  own tag; its one effect, type 81, is read as a signal to the server's script, RavelSignal, a hypothesis
+  in docs/community/semantic-registry.md), so retail's script completed the step when the mercenary was
+  taken. No player holds or casts that spell. The rules here
+  read the number as a Creature2 too (an unrelated effect unit of the same id), which the designed spawns
+  placed at the step's marker: the client shows it as a creature to fight, and a kill of the unit an
+  ActivateEntity names does not count (`matches?/3`). Production, build 1.1.1: 13 characters held the
+  quest with 8294 done and 8295 not, none ever finished it (report 778). The shape is the rule, not a list:
+  of every quest's objectives, only 8295 has it (a test checks). Our design, not retail evidence
+  (docs/design/designed-values.md, Quests).
+  """
+  @spec hidden_follow_up?(map()) :: boolean()
+  def hidden_follow_up?(%{type: @activate_entity, data: data} = objective)
+      when is_integer(data) and data > 0 do
+    flag?(objective, 0x02) and flag?(objective, 0x08) and not flag?(objective, 0x20) and
+      Map.get(objective, :target_group, 0) in [0, nil]
+  end
+
+  def hidden_follow_up?(_objective), do: false
 
   @doc """
   A designed stand-in of class `store`: an objective with nothing to use whose text sends the player to the
@@ -1032,16 +1382,55 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   defp equip_text_item(objective_id) do
     with {:ok, row} <- Store.get_quest_objective(objective_id) do
-      Enum.find_value([:localizedTextIdFull, :localizedTextIdShort], fn key ->
-        with {:ok, text} when is_binary(text) <- BezgelorData.get_text(Map.get(row, key) || 0),
-             [_, id] <- Regex.run(@equip_text, text) do
-          String.to_integer(id)
-        else
+      texts =
+        for key <- [:localizedTextIdFull, :localizedTextIdShort],
+            {:ok, text} when is_binary(text) <- [BezgelorData.get_text(Map.get(row, key) || 0)],
+            do: text
+
+      Enum.find_value(texts, fn text ->
+        case Regex.run(@equip_text, text) do
+          [_, id] -> String.to_integer(id)
           _ -> nil
         end
-      end)
+      end) || Enum.find_value(texts, &named_tool/1)
     else
       _ -> nil
+    end
+  end
+
+  # A client whose texts are not English writes the item's name instead of its link ("S'équiper de
+  # l'extracto-laser de novice"): the tradeskill tool (Item2 family 28) whose name, alone of its
+  # kind, is in the text.
+  @tool_family 28
+
+  defp named_tool(text) do
+    text = String.downcase(text)
+
+    case for({name, ids} <- tool_names(), String.contains?(text, name), do: {name, ids})
+         |> Enum.sort_by(fn {name, _ids} -> -String.length(name) end) do
+      [{_name, [id]} | _] -> id
+      _ -> nil
+    end
+  end
+
+  defp tool_names do
+    case :persistent_term.get({__MODULE__, :tool_names}, nil) do
+      nil ->
+        names =
+          for item <- Store.list(:items),
+              Map.get(item, :family_id) == @tool_family,
+              {:ok, name} <- [BezgelorData.get_text(Map.get(item, :name_text_id) || 0)],
+              name = name |> String.replace(~r/\{[pPsS]:[^}]*\}/, "") |> String.trim() |> String.downcase(),
+              String.length(name) >= 8,
+              reduce: %{} do
+            acc -> Map.update(acc, name, [item.id], &Enum.uniq([item.id | &1]))
+          end
+
+        :persistent_term.put({__MODULE__, :tool_names}, names)
+        names
+
+      names ->
+        names
     end
   end
 

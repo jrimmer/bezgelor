@@ -77,7 +77,19 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     # nothing is left out there.
     granted = granted_by_amp(Map.get(character, :class), level)
     amps = amp_spells(Loadout.amps(spec)) -- granted
-    Enum.uniq(amps ++ stance_passives(character, spec, level))
+    Enum.uniq(class_start(Map.get(character, :class)) ++ amps ++ stance_passives(character, spec, level))
+  end
+
+  # Each class's "On Start" spell, a lasting passive every character of the class carries from its
+  # entry into the world: it holds the class's procs (the Warrior's 46707 gives Breaching Strikes'
+  # Fluff 54378 on a critical hit, trigger 145).
+  @class_start %{1 => 46_707, 2 => 58_450, 3 => 75_261, 4 => 52_081, 5 => 70_634, 7 => 69_704}
+
+  defp class_start(class) do
+    case Map.get(@class_start, class) do
+      nil -> []
+      spell -> [spell]
+    end
   end
 
   defp granted_by_amp(class, level) when is_integer(class) do
@@ -396,8 +408,9 @@ defmodule BezgelorWorld.Zone.SpecHooks do
 
   @doc """
   A spell effect gave the player something: `{:unlock_spec, index}` (an
-  UnlockActionBar effect), `{:unlock_amp, id}` (UnlockInlaidAugment) or
-  `{:tier_points, n}` (GiveAbilityPointsToPlayer).
+  UnlockActionBar effect), `{:unlock_amp, id}` (UnlockInlaidAugment),
+  `{:tier_points, n}` (GiveAbilityPointsToPlayer) or `{:amp_power, n}`
+  (GiveAugmentPowerToPlayer).
   """
   @spec grant(map(), non_neg_integer(), term()) :: map()
   def grant(state, guid, grant) do
@@ -444,6 +457,16 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     send_all(info, [AbilityPackets.ability_points_packet(new, level)])
     Logger.info("[Ability] #{name(info)} gained #{points} ability tier point(s)", character_id: info.character.id)
     telemetry(:tier_points, %{points: points}, state)
+    state
+  end
+
+  # The client adds the bonus to its total AMP power itself (ServerAmpPowerUpdate).
+  defp do_grant(state, guid, info, spec, _level, {:amp_power, power}) when power > 0 do
+    new = Loadout.grant_amp_power(spec, power)
+    state = put_spec(state, guid, info, new)
+    send_all(info, [%ServerAmpPowerUpdate{bonus_power: new.bonus_power}])
+    Logger.info("[Ability] #{name(info)} gained #{power} AMP power", character_id: info.character.id)
+    telemetry(:amp_power, %{power: power}, state)
     state
   end
 

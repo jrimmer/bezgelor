@@ -73,6 +73,8 @@ defmodule BezgelorDb.Schema.Character do
           bank_slots_bought: integer(),
           recall_ready_at: DateTime.t() | nil,
           wake_here_ready_at: DateTime.t() | nil,
+          rental_mount_spell: integer() | nil,
+          rental_mount_until: DateTime.t() | nil,
           last_online: DateTime.t() | nil,
           deleted_at: DateTime.t() | nil,
           original_name: String.t() | nil,
@@ -129,6 +131,10 @@ defmodule BezgelorDb.Schema.Character do
     field :recall_ready_at, :utc_datetime
     # When the death dialog's Wake Here cooldown ends (BezgelorWorld.Death).
     field :wake_here_ready_at, :utc_datetime
+    # A Provisionary mount licence's buff: the licence spell and when the buff ends
+    # (BezgelorWorld.Zone.RentalMountHooks; nil when there is none).
+    field :rental_mount_spell, :integer
+    field :rental_mount_until, :utc_datetime
     # The key set the character uses (ClientSetInputKeySet, InputSets: 0-2 the client's
     # defaults, 3 the account's, 4 the character's); ServerPlayerCreate sends it (bez-wk8o).
     field :input_key_set, :integer, default: 0

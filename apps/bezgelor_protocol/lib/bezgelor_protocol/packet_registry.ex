@@ -152,6 +152,7 @@ defmodule BezgelorProtocol.PacketRegistry do
       client_realm_select: Handler.RealmSelectHandler,
       client_entered_world: Handler.WorldEntryHandler,
       client_logout_request: Handler.LogoutHandler,
+      client_logout_confirm: Handler.LogoutConfirmHandler,
       # Client statistics/telemetry
       client_statistics_connection: Handler.StatisticsConnectionHandler,
       client_statistics_framerate: Handler.StatisticsFramerateHandler,
@@ -181,7 +182,13 @@ defmodule BezgelorProtocol.PacketRegistry do
       client_player_movement_speed_update: Handler.MovementSpeedUpdateHandler,
       # Sprint and dash (BezgelorWorld.Zone.Mobility)
       client_dash: Handler.DashHandler,
+      client_played_request: Handler.PlayedHandler,
+      client_fortune_notify_storefront: Handler.FortuneHandler,
+      client_fortune_notify_game: Handler.FortuneHandler,
+      client_fortune_start: Handler.FortuneHandler.Start,
+      client_fortune_flip_card: Handler.FortuneHandler.FlipCard,
       client_random_roll_request: Handler.RandomRollHandler,
+      client_cc_state_knockdown_break: Handler.KnockdownBreakHandler,
       client_set_sprint_state: Handler.SprintStateHandler,
       # Settings/Options
       client_options: Handler.OptionsHandler,
@@ -202,6 +209,10 @@ defmodule BezgelorProtocol.PacketRegistry do
       client_request_owned_item_auctions: Handler.ItemAuctionsHandler,
       # Unknown opcodes (for investigation)
       client_unknown_0x0269: Handler.Unknown0x0269Handler,
+      client_cinematic_white_out_finished: Handler.WhiteOutFinishedHandler,
+      client_cinematic_camera_subject_pos_vel: Handler.CameraSubjectHandler,
+      client_cinematic_camera_subject_spline: Handler.CameraSubjectHandler,
+      client_cinematic_camera_subject_unit: Handler.CameraSubjectHandler,
       client_unknown_0x00FB: Handler.Unknown0x00FBHandler,
       # The client's acknowledgement of a ServerMovementControl (named Server0635 in NexusForever)
       client_unknown_0x0635: Handler.MovementControlAckHandler

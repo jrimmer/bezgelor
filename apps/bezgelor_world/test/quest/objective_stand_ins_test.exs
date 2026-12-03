@@ -238,6 +238,91 @@ defmodule BezgelorWorld.Quest.ObjectiveStandInsTest do
     end
   end
 
+  describe "hidden follow-up: Capture the Mercenary (5607) completes its hidden step with the fight" do
+    # Objectives: 8294 fight the mercenary (ActivateEntity, TargetGroup 3254 = creature 9794), 8295 hidden and
+    # sequential, ActivateEntity with `data` 30705: the Spell4 of retail's script, which no player casts; a
+    # Creature2 30705 exists too, an unrelated effect unit. Production report 778.
+    @mercenary 9_794
+    @script_spell 30_705
+
+    test "8295 is a hidden, required, sequential ActivateEntity with data and no TargetGroup" do
+      o = objective(5607, 8295)
+      assert o.type == 5 and o.data == @script_spell and o.target_group == 0
+      assert {:ok, _} = Store.get(:spells, @script_spell)
+      assert Info.sequential?(o) and Info.hidden?(o) and not Info.optional?(o)
+      refute Info.undriven?(o)
+      assert ObjectiveRules.hidden_follow_up?(o)
+      refute ObjectiveRules.hidden_follow_up?(objective(5607, 8294))
+    end
+
+    test "the shape holds one row of every quest" do
+      every =
+        for q <- Store.list(:quests),
+            {:ok, info} <- [Info.get(quest_id(q))],
+            o <- info.objectives,
+            ObjectiveRules.hidden_follow_up?(o),
+            do: o.id
+
+      assert every == [8295]
+    end
+
+    test "a kill of the Creature2 of the same number does not count it, as for any ActivateEntity's own unit" do
+      refute ObjectiveRules.matches?(objective(5607, 8295), {:kill, @script_spell}, [])
+    end
+
+    test "no designed spawn stands for it in Deradune (world 22)" do
+      refute @script_spell in BezgelorWorld.DesignedSpawns.creature_ids(22)
+    end
+
+    test "defeating the mercenary completes both steps and achieves the quest" do
+      info = quest_info([%{id: 5607, state: 1, flags: 2, objectives: [0, 0], reset: nil}], 8)
+
+      {info, out} = PlayerQuests.creature_killed(info, @mercenary)
+      assert {5607, 0} in updates(out)
+      assert {5607, 1} in updates(out)
+      assert {5607, 2} in states(out)
+      quest = progress(info, 5607)
+      assert quest.state == QuestLog.state(:achieved)
+      assert quest.objectives == [1, 1]
+    end
+
+    test "a player who already holds it with the fight done gets it on the next quest update" do
+      info = quest_info([%{id: 5607, state: 1, flags: 2, objectives: [1, 0], reset: nil}], 9)
+      # Any objective update runs over every active quest (here a kill nothing of 5607 asks for).
+      {info, out} = PlayerQuests.objective(info, 2, 1, 1)
+      assert {5607, 1} in updates(out)
+      assert {5607, 2} in states(out)
+      assert progress(info, 5607).state == QuestLog.state(:achieved)
+    end
+
+    test "before the fight the hidden step waits" do
+      info = quest_info([%{id: 5607, state: 1, flags: 2, objectives: [0, 0], reset: nil}], 8)
+      {info, out} = PlayerQuests.objective(info, 2, 1, 1)
+      refute {5607, 1} in updates(out)
+      assert progress(info, 5607).objectives == [0, 0]
+    end
+
+    test "turned in, the next quest of the chain (3163) can be taken" do
+      ctx = ctx(%{level: 8, faction: @dominion})
+
+      info =
+        quest_info(
+          completed([5606]) ++ [%{id: 5607, state: 1, flags: 2, objectives: [0, 0], reset: nil}],
+          8
+        )
+
+      {info, _} = PlayerQuests.creature_killed(info, @mercenary)
+      log = info.quests
+      assert QuestLog.quest_state(log, 5607) == QuestLog.state(:achieved)
+
+      assert {:error, _} = accept(log, 3163, ctx)
+      {:ok, log, _} = turn_in(log, 5607, ctx)
+      assert QuestLog.quest_state(log, 5607) == @completed
+      assert {:ok, log, _} = accept(log, 3163, ctx)
+      assert QuestLog.quest_state(log, 3163) == QuestLog.state(:accepted)
+    end
+  end
+
   describe "store: Learning to Shop (10510) completes when the Smart Shopper title is redeemed (bez-5n9o)" do
     test "the text names the item; AccountItem 875 grants it" do
       o = objective(10_510, 21_267)

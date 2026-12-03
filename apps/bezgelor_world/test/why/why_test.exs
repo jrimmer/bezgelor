@@ -327,6 +327,32 @@ defmodule BezgelorWorld.WhyTest do
       assert meta.answer == :nothing_wrong
     end
 
+    test "a unit whose AnimState prerequisite fails for the player offers nothing: the Rowsdowers of 7000 to an Exile" do
+      # Creature2 33385 (Q7000 Rowsdower, Celestion): prerequisiteIdAnimState 18 = BaseFaction (250) Equal 166.
+      {:ok, rowsdower} = BezgelorData.Store.get_creature_full(33_385)
+      assert rowsdower.prerequisiteIdAnimState == 18
+      target = creature(%{creature_id: 33_385, name: "Rowsdower", faction: 368})
+
+      {lines, _, meta} = Why.run("", snap(%{target: target}))
+      text = Enum.join(lines, "\n")
+      assert text =~ "The game offers you no use of it (no click and no talk)"
+      assert text =~ "only targeting: Dominion only."
+      assert meta.answer == :blocked
+
+      {dominion_lines, _, _} = Why.run("", snap(%{target: target, character: %{faction_id: 166}}))
+      refute Enum.join(dominion_lines, "\n") =~ "offers you no use of it"
+    end
+
+    test "a unit whose AnimState prerequisite holds says nothing about it: the Exile War Room lever to an Exile" do
+      # Creature2 62142 (Thayd lever to the Exile War Room): prerequisiteIdAnimState 19 = BaseFaction Equal 167,
+      # used by an Exile on the test server (2026-12-03).
+      {:ok, lever} = BezgelorData.Store.get_creature_full(62_142)
+      assert lever.prerequisiteIdAnimState == 19
+      target = creature(%{creature_id: 62_142, name: "Lever", faction: 219})
+      {lines, _, _} = Why.run("", snap(%{target: target}))
+      refute Enum.join(lines, "\n") =~ "offers you no use of it"
+    end
+
     test "another player is not explained" do
       {lines, _, _} = Why.run("", snap(%{target: creature(%{type: :player})}))
       assert Enum.join(lines, " ") =~ "another player"

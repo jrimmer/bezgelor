@@ -55,6 +55,44 @@ defmodule BezgelorWorld.Quest.ReceiverLocationTest do
            )
   end
 
+  test "Getting a Head (5863): an Analyst Spector stands at each alternate receiver location" do
+    # The quest has no receiver location of its own (WorldLocation2IdReceiver 0), only alternates; the
+    # client marks the one whose prerequisite holds (45847 before 5868 is done, 19617 or 19372 after).
+    # The capture has Analyst Spector 47076 at 45847 only, so a player past 5868 found nobody (reports
+    # 139, 305). 19372 is in the Elder Vault, at the floor height of the vault's captured objects.
+    {:ok, quest} = Store.get_quest(5863)
+
+    assert (Map.get(quest, :WorldLocation2IdReceiver) || Map.get(quest, :worldLocation2IdReceiver) ||
+              0) ==
+             0
+
+    spectors = [26_084, 32_926, 47_076]
+    {:ok, %{creature_spawns: captured}} = Store.get_creature_spawns(1387)
+
+    spots =
+      for(s <- captured, s.creature_id in spectors, do: List.to_tuple(s.position)) ++
+        for s <- DesignedSpawns.for_world(1387),
+            s.creature_id in spectors,
+            do: List.to_tuple(s.position)
+
+    for loc <- [19_617, 19_372, 45_847] do
+      at = location(loc)
+
+      assert Enum.any?(spots, &(dist(&1, at) <= 50.0)),
+             "no Analyst Spector within 50 m of alternate receiver location #{loc}"
+    end
+  end
+
+  test "Sanctuary Enshrined (6618): Arwick Redleaf stands at its alternate receiver location 24402" do
+    at = location(24_402)
+
+    assert Enum.any?(
+             DesignedSpawns.for_world(51),
+             &(&1.creature_id == 30_542 and &1.quest_id == 6618 and
+                 dist(List.to_tuple(&1.position), at) <= 10.0)
+           )
+  end
+
   defp location(id) do
     {:ok, wl} = Store.get(:world_locations, id)
     {wl.position0, wl.position1, wl.position2}

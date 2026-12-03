@@ -1,16 +1,15 @@
 defmodule BezgelorWorld.Spell.CastTimeMovementZoneTest do
   @moduledoc """
-  Movement cancels a cast only when its spell is Stationary (Spell4Casting propertyFlags
-  0x40, the client's Spell:IsMovingInterrupted); the client's tooltip calls every other
-  cast "Mobile" (bez-i8x, the owner's decision).
+  Movement cancels a cast only when its spell is Stationary (Spell4 propertyFlags 0x200,
+  the client's Spell:IsMovingInterrupted after its remap 0x1405689b2); the client's tooltip
+  calls every other cast "Mobile" (bez-i8x, the owner's decision; #462 for the bit).
 
   Call of the Guardian (spell 34493, quest 6672's Summoning Witchgiant) is a 2 s Normal
-  cast without 0x40. Pressed while running, the movement packet of the player's own
-  stopping came about 100 ms in and cancelled it, so it took two presses; as a Mobile cast
-  it now goes on whatever the player does. Spell 4450 ("Activate - q2436 and q2437") is a
-  2 s Normal cast with 0x40: the stationary channels' grace (`stationary_cast_grace_ms`,
-  1000) and drift (`stationary_cast_drift_m`, 1.0 m) apply, and real movement after the
-  grace cancels it. The channels themselves are pinned in
+  cast with 0x200. Pressed while running, the movement packet of the player's own stopping
+  came about 100 ms in and cancelled it, so it took two presses; the grace
+  (`stationary_cast_grace_ms`, 1000) and drift (`stationary_cast_drift_m`, 1.0 m) now keep
+  it, and real movement after the grace cancels it. Spell 324 is a 2 s Normal cast without
+  propertyFlags: Mobile, it goes on whatever the player does. The channels are pinned in
   `BezgelorWorld.Spell.StationaryCastZoneTest`.
   """
   use BezgelorDb.DataCase
@@ -22,6 +21,7 @@ defmodule BezgelorWorld.Spell.CastTimeMovementZoneTest do
   @pos {1000.0, 10.0, 1000.0}
   @call_of_the_guardian 34_493
   @stationary_cast 4450
+  @mobile_cast 324
 
   @moduletag timeout: 120_000
 
@@ -44,14 +44,15 @@ defmodule BezgelorWorld.Spell.CastTimeMovementZoneTest do
   defp count(packets, opcode, id),
     do: Enum.count(packets, fn {op, data} -> op == opcode and cast_id(data) == id end)
 
-  test "the real spells are 2 s Normal casts, Call of the Guardian Mobile and 4450 Stationary" do
-    for id <- [@call_of_the_guardian, @stationary_cast] do
+  test "the real spells are 2 s Normal casts, 324 Mobile, Call of the Guardian and 4450 Stationary" do
+    for id <- [@call_of_the_guardian, @stationary_cast, @mobile_cast] do
       {:ok, spell} = BezgelorData.get_spell(id)
       assert spell.cast_time == 2_000
       assert BezgelorWorld.Spell.CastMethod.of(spell) == BezgelorWorld.Spell.CastMethod.normal()
     end
 
-    refute BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: @call_of_the_guardian})
+    refute BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: @mobile_cast})
+    assert BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: @call_of_the_guardian})
     assert BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: @stationary_cast})
   end
 
@@ -81,8 +82,8 @@ defmodule BezgelorWorld.Spell.CastTimeMovementZoneTest do
     {x, y, z} = @pos
     flush_sent()
 
-    cast(ctx.zone, guid, {:spell4, @call_of_the_guardian}, guid, 1)
-    {id, cast} = pending_cast(ctx.zone, guid)
+    cast(ctx.zone, guid, {:spell4, @mobile_cast}, guid, 1)
+    {id, cast} = pending_cast(ctx.zone, guid, @mobile_cast)
 
     Process.sleep(max(cast.started_at + 1_020 - System.monotonic_time(:millisecond), 0))
     move(ctx.zone, guid, {x + 3.0, y, z})

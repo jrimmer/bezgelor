@@ -29,6 +29,8 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
   @compile {:no_warn_undefined,
             [
               BezgelorWorld.Zone.PlayerQuests,
+              BezgelorWorld.PlayedTime,
+              BezgelorWorld.LiveEvents,
               BezgelorWorld.Quest.QuestLog,
               BezgelorWorld.Quest.Abilities,
               BezgelorWorld.Mail.Service,
@@ -181,6 +183,11 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
     for packet <- BezgelorWorld.Marketplace.login_packets(), do: BezgelorWorld.Marketplace.Notifier.transmit(self(), packet)
     # Login notices (chat lines, a window): a few seconds later, once the client's UI is up.
     if login?, do: BezgelorWorld.Notices.login(account_id, character.id, self())
+    # Its time played this session starts (/played).
+    if login?, do: BezgelorWorld.PlayedTime.start(character.id, character.level)
+    # The running festivals: the client shows a live event while it is in its public event.
+    for packet <- BezgelorWorld.LiveEvents.start_packets(character.faction_id),
+        do: BezgelorProtocol.Connection.send_packet(self(), packet.__struct__.opcode(), encode(packet))
 
     # 3. The zone instance owns the player's world state from here on. It needs
     # the WorldZone the player is in (path episodes): after a teleport to
@@ -190,7 +197,8 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
         do: %{character | world_zone_id: zone_id},
         else: character
 
-    character = Map.put(character, :login, login?)
+    # `:arriving`: the client has only just loaded (BezgelorWorld.Zone.Arrival).
+    character = Map.merge(character, %{login: login?, arriving: true})
     enter_zone(zone_key, entity, character, carried_cooldowns(state))
 
     # The movement mode the client reported (it does so once, with its combat
@@ -214,7 +222,11 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
 
     # The zone the map puts the player in (a teleport to coordinates knows none): it
     # enters it now that it is in the zone instance (BezgelorProtocol.WorldZone).
-    state = BezgelorProtocol.WorldZone.moved(state, spawn.position)
+    # A world without a zone map (an instance): the zone it arrives in (BezgelorProtocol.WorldZone.arrived/2).
+    state =
+      state
+      |> BezgelorProtocol.WorldZone.moved(spawn.position)
+      |> BezgelorProtocol.WorldZone.arrived(zone_id)
 
     # 5. Creatures near the player; registers this connection's visible set so
     # later movement updates and creature movement stay in sync (CreatureView).

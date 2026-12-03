@@ -92,6 +92,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_repair_items, RepairHandler},
     # Bind points and recall (from the client; not in NexusForever)
     {:client_cast_bind_point_spell, BindHandler},
+    # Inspecting another player (NexusForever ClientInspectPlayerRequestHandler)
+    {:client_inspect_player_request, BezgelorWorld.Handler.InspectHandler},
     {:client_stuck, StuckHandler},
     # GameCommand buttons: the recall menu (bind point, house), the housing
     # bar's Escape (from the client; NexusForever: model only)
@@ -99,6 +101,13 @@ defmodule BezgelorWorld.HandlerRegistration do
     # Housing (NexusForever Handler/Housing, completed; BezgelorWorld.Housing,
     # Zone.HousingHooks, Housing.Neighbours)
     {:client_housing_residence_privacy_level, BezgelorWorld.Handler.HousingHandler.Privacy},
+    {:client_housing_request_community_placed_residences_list, BezgelorWorld.Handler.HousingHandler.CommunityPlacedList},
+    {:client_housing_request_random_community_list, BezgelorWorld.Handler.HousingHandler.CommunityRandomList},
+    {:client_housing_community_removal, BezgelorWorld.Handler.HousingHandler.CommunityRemoval},
+    {:client_housing_request_community_placement, BezgelorWorld.Handler.HousingHandler.CommunityPlacement},
+    {:client_housing_community_privacy_level, BezgelorWorld.Handler.HousingHandler.CommunityPrivacy},
+    {:client_housing_community_rename, BezgelorWorld.Handler.HousingHandler.CommunityRename},
+    {:client_housing_community_donate, BezgelorWorld.Handler.HousingHandler.CommunityDonate},
     {:client_housing_decor_update, BezgelorWorld.Handler.HousingHandler.DecorUpdate},
     {:client_housing_add_item_to_crate, BezgelorWorld.Handler.HousingHandler.AddItemToCrate},
     {:client_housing_crate_all_decor, BezgelorWorld.Handler.HousingHandler.CrateAll},
@@ -161,6 +170,7 @@ defmodule BezgelorWorld.HandlerRegistration do
     # Quests (NexusForever Handler/Quest)
     {:client_quest_accept, QuestHandler.Accept},
     {:client_quest_abandon, QuestHandler.Abandon},
+    {:client_cc_state_stun_update, BezgelorWorld.Handler.StunBreakoutHandler},
     {:client_quest_complete, QuestHandler.Complete},
     {:client_quest_set_tracked, QuestHandler.SetTracked},
     {:client_cast_objective_ability, QuestHandler.CastObjectiveAbility},

@@ -677,6 +677,87 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     TestClient.close(client)
   end
 
+  # -- The Amenities of Lightreach (quest 9165; player reports 219, 423, 616) ------------------
+
+  # Lightreach Mission (Ellevar, world 22, zone 327). "Find the Lightreach Mailbox / Taxi Kiosk / the
+  # Transmat Terminal" (objectives 16585-16587, indexes 0-2) name no unit of the mission in `data`; the
+  # units their markers stand on count when used (ObjectiveRules @designed_credit_units).
+  @lightreach_mailbox {-2541.504, -784.1683, -3523.244}
+  @lightreach_kiosk {-2599.97, -790.04, -3596.05}
+  @lightreach_terminal {-2527.476, -765.5346, -3418.925}
+  @amenities 9165
+
+  defp with_amenities(p) do
+    MemoryStore.reset(p.character.id)
+    on_exit(fn -> MemoryStore.reset(p.character.id) end)
+
+    :ok =
+      MemoryStore.save_quest(p.character.id, %{
+        id: @amenities,
+        state: 1,
+        flags: 2,
+        objectives: [0, 0, 0, 0, 0],
+        reset: nil
+      })
+
+    p
+  end
+
+  defp amenities_progress(p) do
+    guid = BezgelorCore.EntityId.player(p.character.id)
+    {:ok, snap} = BezgelorWorld.Zone.Instance.command_snapshot({22, 1}, guid, nil)
+    log = snap.unit.quests
+    for i <- 0..4, do: BezgelorWorld.Quest.QuestLog.objective_progress(log, @amenities, i)
+  end
+
+  defp near({x, y, z}), do: {x + 3.0, y, z + 3.0}
+
+  @tag timeout: 600_000
+  test "opening the Lightreach Mailbox counts for Find the Lightreach Mailbox", ctx do
+    p = player(near(@lightreach_mailbox), area: {22, 327}, faction_id: 166) |> with_amenities()
+    client = enter(ctx.port, p)
+    mailbox = unit(22, @lightreach_mailbox, 47_108)
+    assert amenities_progress(p) == [0, 0, 0, 0, 0]
+
+    # InteractionType Mail (0x44): the client opens the mailbox window itself.
+    client = interact(client, mailbox, 0x44)
+    {client, _} = TestClient.expect(client, :server_quest_objective_update, 5_000)
+    assert amenities_progress(p) == [1, 0, 0, 0, 0]
+    TestClient.close(client)
+  end
+
+  @tag timeout: 600_000
+  test "using the Lightreach Taxi Kiosk counts for Find the Lightreach Taxi Kiosk", ctx do
+    p = player(near(@lightreach_kiosk), area: {22, 327}, faction_id: 166) |> with_amenities()
+    client = enter(ctx.port, p)
+    kiosk = unit(22, @lightreach_kiosk, 33_199)
+
+    # InteractionType FlightPath (0x30): the client opens the taxi map itself.
+    client = interact(client, kiosk, 0x30)
+    {client, _} = TestClient.expect(client, :server_quest_objective_update, 5_000)
+    assert amenities_progress(p) == [0, 1, 0, 0, 0]
+    TestClient.close(client)
+  end
+
+  @tag timeout: 600_000
+  test "binding at the Lightreach Transmat Terminal counts for Find the Transmat Terminal", ctx do
+    p = player(near(@lightreach_terminal), area: {22, 327}, faction_id: 166) |> with_amenities()
+    client = enter(ctx.port, p)
+    terminal = unit(22, @lightreach_terminal, 34_955)
+
+    client =
+      TestClient.send_packet(
+        client,
+        :client_cast_bind_point_spell,
+        <<7::little-32, terminal::little-32>>
+      )
+
+    {client, _} = TestClient.expect(client, :server_bind_point)
+    {client, _} = TestClient.expect(client, :server_quest_objective_update, 5_000)
+    assert amenities_progress(p) == [0, 0, 1, 0, 0]
+    TestClient.close(client)
+  end
+
   # -- the Stuck window's third choice (player reports 142, 233) --------------------------------
 
   @tag timeout: 600_000

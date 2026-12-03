@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
   @moduledoc """
-  Every teleporter step of levels 1-15 has something that moves the player (bez-8ta3). Each
+  Every teleporter step, at every level, has something that moves the player (bez-8ta3). Each
   teleporter fix so far answered one player report; this test fails for the next gap first.
 
   A teleporter step is a quest objective whose text, with its creature links spelled out, says to
@@ -11,19 +11,21 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
     * a destination in `objective_teleports.json` (hand-written or generated);
     * a claim under `covered` in that file (an Eldan teleporter, a moving unit, an instance
       portal, the step's own unit), which this test checks against the server's own data;
-    * a known gap (`to: null`, listed here with the reason);
     * skipped on purpose (`skipped`: the arkship tutorials, a level-1 placeholder quest).
 
-  `tools/objective_teleports/generate.py` writes the file; a new step makes this test fail until
-  the generator (or a hand entry) covers it.
+  A step written as `to: null` (no rule derives where it leads) is a gap, and a gap fails this test
+  with the reason the file gives: a teleporter step that moves nobody is a broken quest, so it stays a
+  failure until something moves the player. `tools/objective_teleports/generate.py` writes the file; a
+  new step makes this test fail until the generator (or a hand entry) covers it.
   """
   use ExUnit.Case, async: true
 
   alias BezgelorData.Store
-  alias BezgelorWorld.{ObjectiveTeleports, Teleporters}
-  alias BezgelorWorld.Quest.Info
+  alias BezgelorWorld.{Instances, ObjectiveTeleports, Teleporters}
+  alias BezgelorWorld.Quest.{Info, QuestLog}
+  alias BezgelorWorld.Zone.VisibilityGates
 
-  @max_level 15
+  @max_level 50
   @near 30.0
   # The same reading as tools/objective_teleports/generate.py (keep the two in step).
   @step ~r/\b(use|take|enter|go through|step onto|step on|ride|launch|activate)\b[^.]{0,40}?\b(teleporters?|transporter|portal|teleport pad|transport ship)\b/i
@@ -43,11 +45,6 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
     :worldLocationsIdIndicator02,
     :worldLocationsIdIndicator03
   ]
-
-  # Steps nothing in the data places a destination for. "The Sunken Temple" (6794): the direction
-  # points at the transporter (WorldLocation2 24445, Boon of Hydris) and the next objectives stay in
-  # the same zone at the same height; where it leads, or whether it is needed, is open.
-  @known_gaps [11518]
 
   setup_all do
     path = Path.join(:code.priv_dir(:bezgelor_data), "data/objective_teleports.json")
@@ -97,10 +94,14 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
     end)
   end
 
+  # An instance portal moves a player only where the server knows where it leads (`Instances.portal/1`):
+  # any other portal row answers "instance not found" (the Truthbound Exo-Lab's 59861, the spaceport's
+  # transport terminals).
   defp moves?(creature_id) do
     case Store.get_creature_full(creature_id) do
       {:ok, c} ->
-        (Map.get(c, :instancePortalId) || 0) > 0 or
+        ((Map.get(c, :instancePortalId) || 0) > 0 and
+           match?({:ok, _}, Instances.portal(creature_id))) or
           Enum.any?(0..3, fn i ->
             spell = Map.get(c, String.to_atom("spell4IdActivate0#{i}")) || 0
 
@@ -146,6 +147,27 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
   defp dist({ax, ay, az}, {bx, by, bz}),
     do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
 
+  # Does a player on the step (its quest accepted, the objectives before it done, no other quest) see the
+  # unit? A visibility gate the server applies (`Zone.VisibilityGates`) decides; Alpha Sanctum's portals
+  # (71609, 71610) show only on "Alpha Sanctum Expedition", not on the Drusera quests by whose marker they stand.
+  defp shown_at?(creature_id, step) do
+    case VisibilityGates.gate(creature_id) do
+      nil ->
+        true
+
+      gate ->
+        {:ok, info} = Info.get(step.quest)
+        index = Enum.find_index(info.objectives, &(&1.id == step.objective)) || 0
+
+        progress =
+          for {o, i} <- Enum.with_index(info.objectives),
+              do: if(i < index, do: max(Info.max_progress(o), 1), else: 0)
+
+        log = QuestLog.new([%{id: step.quest, state: 1, flags: 2, objectives: progress}])
+        VisibilityGates.shown?(gate, log)
+    end
+  end
+
   # Why a coverage claim does not hold, or nil when it does. A claim lists its candidates (several pads or
   # portals can stand by a step: the Combat Training Room's four, lit for different quests); each must be
   # a real mover by the step, and the drill (Zone.ObjectiveTeleportsDrillTest) finds the one that works.
@@ -171,6 +193,9 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
         not moves?(c) ->
           "Creature2 #{c} does not move the player"
 
+        not shown_at?(c, step) ->
+          "Creature2 #{c} is not shown to a player on this step (visibility prerequisite #{VisibilityGates.gate(c)})"
+
         not near?(spawns_of(c, worlds), places) ->
           "no spawn of Creature2 #{c} within #{@near} of the step"
 
@@ -180,11 +205,20 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
     end)
   end
 
+  # The step's own unit moves the player: by its activate spell, or as an exit unit of
+  # objective_teleports.json for a player on the step's quest (the Psionic Portal Dynamo of 9063).
   defp refute_claim(%{"by" => "own_unit", "creatures" => [c]}, step) do
+    log = %{quests: %{step.quest => %{state: 1}}}
+
     cond do
-      step.row.type != 12 or step.row.data != c -> "the step does not activate Creature2 #{c}"
-      not moves?(c) -> "Creature2 #{c} does not move the player"
-      true -> nil
+      step.row.type != 12 or step.row.data != c ->
+        "the step does not activate Creature2 #{c}"
+
+      not moves?(c) and ObjectiveTeleports.exit_unit(c, log) == nil ->
+        "Creature2 #{c} does not move the player"
+
+      true ->
+        nil
     end
   end
 
@@ -200,6 +234,9 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
 
       spawns_of(c, worlds) == [] ->
         "Creature2 #{c} does not stand in the step's world"
+
+      not shown_at?(c, step) ->
+        "Creature2 #{c} is not shown to a player on this step (visibility prerequisite #{VisibilityGates.gate(c)})"
 
       true ->
         nil
@@ -217,10 +254,11 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
 
   defp refute_claim(claim, _step), do: "unknown claim #{inspect(claim)}"
 
-  test "every teleporter step of levels 1-15 has something that moves the player", %{table: table} do
+  test "every teleporter step has something that moves the player", %{table: table} do
     destinations = for e <- table["teleports"], e["to"] != nil, do: e["objective"]
     # (An exit unit with no destination, the way back from Celestion, is no step's gap.)
     gaps = for e <- table["teleports"], e["to"] == nil, e["objective"] != nil, do: e["objective"]
+    unknown = Map.new(table["teleports"], &{&1["objective"], &1["unknown"]})
     claims = Map.new(table["covered"], &{&1["objective"], &1})
 
     found = steps()
@@ -234,9 +272,11 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
               acc
 
             step.objective in gaps ->
-              if step.objective in @known_gaps,
-                do: acc,
-                else: ["#{step.objective} (quest #{step.quest}) is an undocumented gap" | acc]
+              [
+                "#{step.objective} (quest #{step.quest}, level #{step.level}) '#{step.text}' moves nobody " <>
+                  "(to: null): #{unknown[step.objective]}"
+                | acc
+              ]
 
             claim = claims[step.objective] ->
               case refute_claim(claim, step) do
@@ -254,7 +294,6 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
       end
 
     assert problems == [], Enum.join(Enum.reverse(problems), "\n")
-    assert Enum.sort(gaps) == Enum.sort(@known_gaps)
   end
 
   test "each entry names its quest's objective, an existing unit and a destination that resolves",
@@ -264,7 +303,14 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
     units = Map.values(parsed.units)
 
     for e <- table["teleports"] do
-      assert {:ok, info} = Info.get(e["quest"]), "quest #{e["quest"]}"
+      # An exit unit with no quest (a door and its way back) serves anyone.
+      info =
+        if e["quest"] == nil and e["creature"] != nil and e["objective"] == nil do
+          nil
+        else
+          assert {:ok, info} = Info.get(e["quest"]), "quest #{e["quest"]}"
+          info
+        end
 
       if e["objective"],
         do:

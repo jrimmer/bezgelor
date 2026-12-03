@@ -71,7 +71,9 @@ defmodule BezgelorWorld.Challenge do
   @type_collect 5
   @type_checklist 7
 
-  defstruct records: %{}, active: %{}, shares: %{}
+  # `inside`: the challenges whose start place the player stood in at the last check
+  # (`arrived/3` starts a challenge on the way in, not while the player stays).
+  defstruct records: %{}, active: %{}, shares: %{}, inside: MapSet.new()
 
   @type t :: %__MODULE__{}
 
@@ -584,8 +586,9 @@ defmodule BezgelorWorld.Challenge do
 
   defp use_log(_s, _what, _counted), do: []
 
-  defp takes_use?(%{type: t, reward_pane: tg}, groups) when t in [@type_item, @type_collect] and tg > 0,
-    do: tg in groups
+  defp takes_use?(%{type: t, reward_pane: tg}, groups)
+       when t in [@type_item, @type_collect] and tg > 0,
+       do: tg in groups
 
   defp takes_use?(%{type: @type_checklist, target: tg}, groups), do: tg in groups
   defp takes_use?(%{type: @type_general, target: t}, groups) when t > 0, do: t in groups
@@ -637,6 +640,85 @@ defmodule BezgelorWorld.Challenge do
   end
 
   defp maybe_auto_start(s, _what, _now, _ctx), do: {s, []}
+
+  @doc """
+  Once a second for every player in the zone: an unlocked challenge of the player's zones starts
+  when the player walks into its start place: its `worldLocation2IdStartLocation`, else its
+  indicator location (`worldLocation2IdIndicator`, the circle its map marker and the log's
+  locate arrow point at), within the location's radius (at least #{@start_radius} units). It
+  starts on the way in only, and only when it could be started from the log without a refusal:
+  not active, no other challenge of its type running, off cooldown, under its completion limit.
+  Not for a Combat challenge flagged 0x20 (it starts on a qualifying kill) nor for a General
+  challenge with no target and no start location (reaching its indicator is its goal).
+
+  Without it no challenge without flag 0x20 ever started by itself: Arachnicide (252) and Egg
+  Smasher (253) on Crimson Isle and Pilfering Pearls (328) in Levian Bay sat unlocked in the log
+  while the player stood in their areas (player reports 686, 687, 706). Designed
+  (docs/design/designed-values.md "Challenges").
+  """
+  def arrived(%__MODULE__{} = s, now, ctx) do
+    position = Map.get(ctx, :position)
+    zones = Map.get(ctx, :zones)
+
+    if position == nil or zones == nil do
+      {s, []}
+    else
+      index = area_index()
+
+      inside =
+        for zone <- zones,
+            id <- Map.get(index, zone, []),
+            record(s, id).unlocked,
+            info = info(id),
+            info != nil,
+            loc = start_place(info),
+            loc > 0,
+            within?(loc, position),
+            into: MapSet.new(),
+            do: id
+
+      entered = MapSet.difference(inside, s.inside)
+      s = %{s | inside: inside}
+
+      Enum.reduce(Enum.sort(entered), {s, []}, fn id, {s, out} ->
+        if startable?(s, id, now) do
+          {s, more} = activate(s, id, now, Map.put(ctx, :auto, true))
+          {s, out ++ more}
+        else
+          {s, out}
+        end
+      end)
+    end
+  end
+
+  # Where a challenge starts by itself (0: it does not).
+  defp start_place(%{type: @type_combat, flags: flags}) when (flags &&& @flag_auto_start) != 0,
+    do: 0
+
+  defp start_place(%{start_location: loc}) when loc > 0, do: loc
+  defp start_place(%{type: @type_general, target: 0}), do: 0
+  defp start_place(%{indicator: loc}) when is_integer(loc), do: loc
+  defp start_place(_info), do: 0
+
+  defp within?(loc, position) do
+    case BezgelorData.get_world_location(loc) do
+      {:ok, wl} ->
+        distance(position, {wl.position0, wl.position1, wl.position2}) <=
+          max(wl.radius || 0.0, @start_radius)
+
+      _ ->
+        false
+    end
+  end
+
+  defp startable?(s, id, now) do
+    info = info(id)
+    r = record(s, id)
+
+    not active?(s, id) and active_of_type(s, info.type) == nil and
+      not (is_integer(r.cooldown_until) and r.cooldown_until > now) and
+      (info.completion_limit == @unlimited or r.completion_count < info.completion_limit)
+  end
 
   @doc "Advance an active challenge by `n` (events, GM)."
   def progress(%__MODULE__{} = s, id, n, now) do

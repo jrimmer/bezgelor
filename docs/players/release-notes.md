@@ -5,6 +5,29 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-03: 1.1.2: Casting on the move, the global cooldown, the way off Crimson Isle, challenges and the Megatech Warbot
+
+### 🔧 Fixes
+
+- Abilities the game calls Mobile, such as Discharge, Electrocute, Flak Cannon and Quantum Cascade, keep going while you move instead of stopping at your first step. (Community contribution)
+- Casts the game calls Stationary, such as Gather Focus, Meditate, mount summons and many quest actions, stop when you walk away during them, as their tooltips say. Started on the run, they still go off if you stop within a second. (Community contribution)
+- Abilities that are off the global cooldown no longer hold up your next ability by up to a second and a half. This covers every class's innate ability, such as Stance: Onslaught, and abilities such as Kick, Grapple, Crush and Urgency. (Community contribution)
+- Last Resistance: the Ship Controls on the Megatech Station dock can now be used, so you can leave Crimson Isle for Deradune. If you already destroyed the Megatech Warbot, they work once you next enter another area of the island. (Reported by players)
+- Challenges such as Arachnicide and Egg Smasher on Crimson Isle and Pilfering Pearls in Levian Bay now start by themselves when you walk into their area, unless they are on cooldown. (Reported by players)
+- Crimson Isle: the Megatech Warbot that returns during The Last Resistance is level 6 again, like the first one, instead of a random level as high as 50. (Reported by players)
+
+## 2026-12-02: 1.1.2: The mount key, held ability keys, Jumpshrooms, Max Health buffs, vendor buyback and character select in French
+
+### 🔧 Fixes
+
+- The mount key binding now summons your mount. Before, the key only dismounted, and the mount had to be summoned by clicking its button.
+- Holding down an ability key now casts the ability again as soon as it is ready, and steps through multi-tap abilities such as Relentless Strikes, until you let go of the key.
+- Algoroc: jumping through a Loftite Crystal on the Loftite Cliffs now lets you jump much higher for ten seconds, so you can scale the cliffs for Troublesome Tremors. (Reported by players)
+- Celestion: landing on a Jumpshroom now makes you lighter and faster for a few seconds, so you can bounce high into the air. (Reported by players)
+- Buffs that raise Max Health, such as tank stances and the Settler campfire buff, now let your health regenerate and heal to the full maximum on your character sheet, also after you change equipment or gain a level. (Community contribution)
+- Opening a vendor no longer disconnects you when you sold items more than 30 minutes earlier and went back to character select in between. Each character now starts with an empty buyback list when it enters the world from character select. (Community contribution)
+- The game no longer crashes at character select when it runs in French and the server shows a login notice there. (Community contribution)
+
 ## 2026-12-01: 1.1.1: Dice rolls, the Arboretum lift, the Camp Icefury fence door, and class and quest fixes
 
 ### ✨ New Features

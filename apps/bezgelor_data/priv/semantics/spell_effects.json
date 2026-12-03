@@ -11198,8 +11198,8 @@
     },
     "77": {
       "name": "AggroImmune",
-      "meaning": "Named AggroImmune by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "While the aura lasts, creatures do not start a fight with its holder (a player); a fight under way goes on, and the holder can still start one by attacking. Only rows with an end count: the 16 until-removed rows (endless unless another spell or a vehicle ends them) are listed for the client and do nothing (designed).",
+      "status": "hypothesis",
       "hypotheses": [],
       "evidence": [
         {
@@ -11217,14 +11217,28 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "67 rows in 67 spells; 51 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "client-table",
+          "source": "Spell4.tbl descriptions of the 67 spells with a type 77 row",
+          "note": "the designers' labels say it: \"No Aggro\", \"Generic Aggro Immune Template\" 28898, \"Aggro Immune - Cinematic\" 28899, holoring speed boosts and course teleports (8.8 s, 27 spells), \"Player Aggro & Damage Immune\" 77134. Labels, not client code"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects.tbl (Spell4Effects.json)",
+          "note": "two spells pair 77 with ThreatModification 46 dataBits00 2 (75768, and \"Clear Aggro for Dungeons\" 75992): ending a fight is that row's job, so 77 alone does not drop threat"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Zone.CreatureCombat"
+      ],
       "tests": [
-        "apps/bezgelor_world/test/semantics/generalisation_test.exs"
+        "apps/bezgelor_world/test/spell/aura_effects_test.exs",
+        "apps/bezgelor_world/test/bezgelor_world/zone/creature_combat_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 67 spells.",
+      "next_experiment": "Client test: ride a holoring course past hostile creatures (none engage for 8.8 s), then pull one first (it keeps chasing). A retail video of a holoring course through hostiles.",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
@@ -16194,8 +16208,8 @@
     },
     "128": {
       "name": "GiveAugmentPowerToPlayer",
-      "meaning": "Named GiveAugmentPowerToPlayer by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "Gives the player dataBits00 bonus AMP power, on top of the level's (ServerAmpPowerUpdate).",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -16213,19 +16227,28 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "1 rows in 1 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "client-decompile",
+          "address": "0x1403f0f5a",
+          "source": "WildStar64.exe 1.7.8.16042: the ServerAmpPowerUpdate handler stores its value at +0x6e64, the field PrerequisiteType 237 (BonusPower, 0x14049c990) compares",
+          "note": "its only spell, 67476 (the AMP Power Upgrade items), has prerequisiteIdCasterCast 28557: BonusPower less than 10, so the effect raises the bonus power the client keeps"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Zone.SpecHooks"
+      ],
       "tests": [
-        "apps/bezgelor_world/test/semantics/generalisation_test.exs"
+        "apps/bezgelor_world/test/semantics/generalisation_test.exs",
+        "apps/bezgelor_world/test/spell/ability_unlock_items_zone_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 1 spells.",
+      "next_experiment": "A retail capture of an AMP Power Upgrade use (the ServerAmpPowerUpdate value after it).",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "The bonus AMP power given (1 on its only row).",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {

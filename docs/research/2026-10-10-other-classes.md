@@ -49,6 +49,11 @@ channel or multiphase cast only if Spell4.propertyFlags has 0x40, the bit the
 client's `Spell:IsMovingInterrupted` returns (0x1405ee7b0). Electrocute and
 Particle Ejector have it; Runic Healing ("while stationary, healing
 increased") and Quick Draw ("mobile fire") don't.
+Corrected 2026-12-03: 0x1405ee7b0 reads a runtime word whose 0x40 is the
+table's propertyFlags 0x200 (remap at 0x1405689b2); the table's 0x40 is
+runtime 0x20, the cast queue's bit. Movement cancels a spell with 0x200, for
+every cast method (`designed-values.md`, "Movement cancels only a Stationary
+cast"). Electrocute and Particle Ejector have no 0x200: Mobile.
 
 ### ChargeRelease (Charged Shot, Vitality Burst)
 

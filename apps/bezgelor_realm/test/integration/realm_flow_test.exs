@@ -105,8 +105,16 @@ defmodule BezgelorRealm.Integration.RealmFlowTest do
 
       expected = %ServerRealmMessages{
         messages: [
-          %ServerRealmMessages.Message{index: 0, message: "Found a bug? Type !bug in chat"},
-          %ServerRealmMessages.Message{index: 1, message: "Be excellent to each other"}
+          %ServerRealmMessages.Message{
+            index: 0,
+            message: "Found a bug? Type !bug in chat",
+            messages: List.duplicate("Found a bug? Type !bug in chat", 5)
+          },
+          %ServerRealmMessages.Message{
+            index: 1,
+            message: "Be excellent to each other",
+            messages: List.duplicate("Be excellent to each other", 5)
+          }
         ]
       }
 

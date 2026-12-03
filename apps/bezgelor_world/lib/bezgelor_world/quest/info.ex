@@ -292,6 +292,16 @@ defmodule BezgelorWorld.Quest.Info do
   @doc "Quest2 flag 0x20: a Completed quest can be taken again (the client's checks above and 0x14043d870)."
   def retakeable?(info), do: flag?(info, @flag_retakeable)
 
+  @doc """
+  A Completed quest can be taken again: flag 0x20 or a repeat period. The client's availability
+  check (FUN_140552490, mask bit 0, reason 2) refuses a quest it holds in any state, except a
+  Completed one with flag 0x20 or a repeat period (Quest2 +0x1b4); such a quest is offered again,
+  with no wait for a flag-0x20 quest, which has no period. "Mining Opportunity" (5284, flags 0x21)
+  is one: its giver shows it again once it is done.
+  """
+  @spec take_again?(t()) :: boolean()
+  def take_again?(info), do: retakeable?(info) or repeat_period(info) != 0
+
   defp flag?(info, flag), do: (field(info, :flags) &&& flag) != 0
 
   @doc "QuestRepeatPeriod: 0 none, 1 daily, 2 weekly, 3 monthly, 4 yearly."

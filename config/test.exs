@@ -70,9 +70,17 @@ config :bezgelor_api, start_server: false
 # zones start them explicitly.
 config :bezgelor_world, initialize_zones: false
 
+# The arrival grace (BezgelorWorld.Zone.Arrival) is off: session tests fight and start events
+# right after entering. arrival_grace_test.exs turns it on.
+config :bezgelor_world, arrival_grace_ms: 0
+
 # Class innate passives (stance auras) are cast on zone entry; off in tests so
 # zone tests see only the packets they cause (tests of passives turn it on).
 config :bezgelor_world, innate_passives: false
+
+# Staged fights (Zone.Sparring) send spell packets of their own; off in tests for the
+# same reason (the sparring tests turn it on).
+config :bezgelor_world, sparring: false
 
 # The marketplace sweeper ends orders from its own process; tests call it themselves.
 config :bezgelor_world, marketplace_sweep: false
@@ -140,3 +148,6 @@ config :bezgelor_protocol, :trust_checks,
   movement: [mode: :log],
   rate_limit: [mode: :log],
   zone: [source: :server]
+
+# Teleports within a world move at once (no white-out to wait for).
+config :bezgelor_world, :teleport_white_out, false

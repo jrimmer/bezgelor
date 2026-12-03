@@ -74,6 +74,50 @@ defmodule BezgelorData.DataDir do
   @spec core_extracted() :: [String.t()]
   def core_extracted, do: @core_extracted
 
+  # Extracted tables that the server reads and that an extraction made before the
+  # extractor listed them lacks, each with what goes wrong without it. A missing one
+  # does not stop the start (the rest of the data still serves), but it must not pass
+  # unnoticed: the Store logs an error for each at start and the client-data tests fail.
+  @required_extracted [
+    {"PositionalRequirement.json",
+     "prerequisite type 108 (positional cones) never meets Equal and always meets " <>
+       "NotEqual, so abilities that ask where the caster stands (the Stalker's Impale " <>
+       "from behind) misfire"}
+  ]
+
+  @doc "The required extracted table files (see `missing_required/0`)."
+  @spec required_extracted() :: [String.t()]
+  def required_extracted, do: Enum.map(@required_extracted, &elem(&1, 0))
+
+  @doc """
+  The required extracted tables (see `@required_extracted`) that do not resolve, as
+  `{file, consequence}`, when the extracted client data is otherwise present
+  (`available?/0`). Empty without client data: then nothing extracted is expected.
+  """
+  @spec missing_required() :: [{String.t(), String.t()}]
+  def missing_required do
+    if available?() do
+      Enum.reject(@required_extracted, fn {file, _} -> File.exists?(resolve(file)) end)
+    else
+      []
+    end
+  end
+
+  @doc "Logs one error per required extracted table that is missing (called at start)."
+  @spec report_missing_required() :: :ok
+  def report_missing_required do
+    for {file, consequence} <- missing_required() do
+      Logger.error(
+        "[DataDir] #{file} is missing from #{extracted()}: #{consequence}. Extract it " <>
+          "from your client (tools/extract/README.md; one table: " <>
+          "tools/tbl_extractor/extract_game_data.py --only #{Path.rootname(file)}.tbl) " <>
+          "and restart."
+      )
+    end
+
+    :ok
+  end
+
   @doc """
   The directory of the generated ETF cache (`BezgelorData.Compiler`). `BEZGELOR_COMPILED_DIR`
   names it outright; else it lives beside the extracted data when that is used, and in the app's
@@ -148,6 +192,7 @@ defmodule BezgelorData.DataDir do
 
   defp client_data_tags do
     if available?() do
+      report_required_for_tests(missing_required())
       {[], []}
     else
       if System.get_env("REQUIRE_CLIENT_DATA") in ["1", "true"] do
@@ -166,6 +211,23 @@ defmodule BezgelorData.DataDir do
       # and the include brings back only the modules that need no client data.
       {[:test], [:no_client_data]}
     end
+  end
+
+  defp report_required_for_tests([]), do: :ok
+
+  defp report_required_for_tests(missing) do
+    files = Enum.map_join(missing, ", ", &elem(&1, 0))
+
+    if System.get_env("REQUIRE_CLIENT_DATA") in ["1", "true"] do
+      raise "REQUIRE_CLIENT_DATA is set but the extraction in #{extracted()} lacks #{files} " <>
+              "(extract it with the commands in tools/extract/README.md)"
+    end
+
+    IO.puts(
+      :stderr,
+      "\n*** The extraction in #{extracted()} lacks #{files}: the tests that read it fail. " <>
+        "Extract it with the commands in tools/extract/. ***\n"
+    )
   end
 
   defp optional_exclude do

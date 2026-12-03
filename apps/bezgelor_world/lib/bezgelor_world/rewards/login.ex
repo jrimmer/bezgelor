@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Rewards.Login do
   """
 
   alias BezgelorWorld.Rewards.{DailyLogin, Tracks}
+  alias BezgelorWorld.Storefront.LearningToShop
 
   require Logger
 
@@ -18,10 +19,13 @@ defmodule BezgelorWorld.Rewards.Login do
     ctx = %{account_id: account_id, character_id: character_id}
 
     safely("reward tracks", fn -> [Tracks.login_packet(ctx)] end) ++
-      safely("daily login", fn -> [DailyLogin.world_entry(account_id, character_id)] end)
+      safely("daily login", fn -> [DailyLogin.world_entry(account_id, character_id)] end) ++
+      safely("learning to shop", fn -> LearningToShop.world_entry(ctx_character(ctx)) end)
   end
 
   def packets(_character), do: []
+
+  defp ctx_character(ctx), do: %{id: ctx.character_id, account_id: ctx.account_id}
 
   defp safely(what, fun) do
     fun.()

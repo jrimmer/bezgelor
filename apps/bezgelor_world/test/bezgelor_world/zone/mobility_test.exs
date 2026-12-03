@@ -22,6 +22,23 @@ defmodule BezgelorWorld.Zone.MobilityTest do
 
   defp aura(spell4_id, extra \\ %{}), do: Map.merge(%{spell4_id: spell4_id}, extra)
 
+  describe "knockdown break" do
+    test "a knocked-down player who presses a direction gets up and dives that way" do
+      down = info([aura(1, %{cc_state: 8})])
+
+      assert {_, [{:remove_cc, 8}, {:cast, 28_772}]} = Mobility.request(down, %{}, {:knockdown_break, 1})
+      assert {_, [{:remove_cc, 8}, {:cast, 28_773}]} = Mobility.request(down, %{}, {:knockdown_break, 2})
+      assert {_, [{:remove_cc, 8}, {:cast, 28_770}]} = Mobility.request(down, %{}, {:knockdown_break, 3})
+      assert {_, [{:remove_cc, 8}, {:cast, 28_771}]} = Mobility.request(down, %{}, {:knockdown_break, 4})
+    end
+
+    test "standing, dead, or an unknown direction does nothing" do
+      assert {_, []} = Mobility.request(info(), %{}, {:knockdown_break, 1})
+      assert {_, []} = Mobility.request(info([aura(1, %{cc_state: 8})]), %{dead?: true}, {:knockdown_break, 1})
+      assert {_, []} = Mobility.request(info([aura(1, %{cc_state: 8})]), %{}, {:knockdown_break, 9})
+    end
+  end
+
   describe "the client's spells" do
     test "dash: GameFormula 419-422 by direction" do
       assert {:ok, 25_295} = Mobility.dash_spell(1)
@@ -109,14 +126,67 @@ defmodule BezgelorWorld.Zone.MobilityTest do
       end
     end
 
-    test "regeneration: Endurance 2.25% and Dash 4.5% of the maximum per second" do
+    test "regeneration: Dash 4.5% of the maximum per second; full resources and a held sprint regain nothing" do
       props = PlayerProperties.base(1, 14)
-      deltas = Map.new(Vital.regen(%{5 => 0.0, 16 => 0.0}, props, true, 1_000))
-      assert_in_delta deltas[5], 11.25, 0.001
+      deltas = Map.new(Vital.regen(%{5 => 0.0, 16 => 0.0}, Vital.regen_base(props), true, 1_000))
       assert_in_delta deltas[16], 9.0, 0.001
       assert Vital.regen(%{5 => 500.0, 16 => 200.0}, props, false, 1_000) == []
       # Blocked (sprinting): no Endurance.
       assert [{16, _}] = Vital.regen(%{5 => 0.0, 16 => 0.0}, props, true, 1_000, [5])
+    end
+
+    # A Warrior with an empty sprint meter regenerating on the zone's 1 s resource tick
+    # (`Zone.Instance`, @idle_ticks x @creature_tick_ms): {ticks until full, Endurance after one tick}.
+    defp refill(modifiers \\ []) do
+      character = %BezgelorDb.Schema.Character{class: 1, level: 14}
+
+      auras =
+        Map.new(Enum.with_index(modifiers, 1), fn {m, i} -> {i, %{spell4_id: 0, modifier: m}} end)
+
+      info = %{
+        guid: 7,
+        properties: PlayerProperties.base(1, 14),
+        character: character,
+        auras: auras
+      }
+
+      {info, _} = PlayerResources.enter(info, 7)
+      {info, _} = PlayerResources.modify_vital(info, 7, Vital.endurance(), -500, 1)
+      assert info.vitals[5] == 0.0
+
+      meter =
+        info
+        |> Stream.iterate(&elem(PlayerResources.regen(&1, 7, true, 1_000), 0))
+        |> Enum.take(61)
+        |> Enum.map(& &1.vitals[5])
+
+      {Enum.find_index(meter, &(&1 >= 500.0)), Enum.at(meter, 1)}
+    end
+
+    defp rate_modifier(priority, percentage, flat),
+      do: %{property: 16, priority: priority, percentage: percentage, flat: flat, per_level: 0.0}
+
+    test "Endurance refills from empty in about 4.4 s, as retail (0.0225 of 500 every 100 ms)" do
+      {ticks, per_second} = refill()
+      assert_in_delta 500 / per_second, 4.44, 0.01
+      # On the 1 s tick: 450 after four ticks, full on the fifth.
+      assert ticks == 5
+
+      # Faster than a held sprint drains a full meter (25 every 250 ms: 5 s), as in the recordings.
+      assert 500 / per_second < 500 / (25 * 4)
+    end
+
+    test "a flat rate modifier keeps its per-second effect; percentages scale; Daze stops the refill" do
+      # Engineer - Utility - Sprint Regeneration I (Spell4 56942): flat +0.07, 35 a second on top
+      # of 112.5 (a full meter in about 3.4 s), not 350 (about 460 a second, full in about 1 s).
+      {4, per_second} = refill([rate_modifier(3, 1.0, 0.07)])
+      assert_in_delta per_second, 147.5, 0.001
+      # A percentage row (Spell4 1205, x1.25) scales the whole rate.
+      {4, per_second} = refill([rate_modifier(1, 1.25, 0.0)])
+      assert_in_delta per_second, 140.625, 0.001
+      # Daze (Spell4 40364): flat -1.0, no Endurance at all.
+      assert {nil, dazed} = refill([rate_modifier(3, 0.0, -1.0)])
+      assert dazed == 0.0
     end
 
     test "Sprint's no-value modifier on ResourceRegenMultiplier_0 blocks Endurance regeneration" do

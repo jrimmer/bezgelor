@@ -549,6 +549,7 @@ defmodule BezgelorWorld.Guild.Manager do
           {:ok, row} ->
             guild = Store.from_row(row)
             chars = Store.load_chars([cid])
+            tell_purse(state, cid, attrs.fee)
             run(state, cid, fn core, _ -> Core.created(core, guild, chars, now) end)
 
           {:error, :name_taken} ->
@@ -566,6 +567,22 @@ defmodule BezgelorWorld.Guild.Manager do
         end
     end
   end
+
+  # The registration fee left the founder's purse in the guild's transaction (Guilds.create/1):
+  # the client is told the new total (ServerCombatReward, as after any purchase), or its purse
+  # kept showing the money until another change refreshed it. The fee is an economy sink.
+  @currency_credits 1
+
+  defp tell_purse(state, cid, fee) when is_integer(fee) and fee > 0 do
+    credits = BezgelorDb.Inventory.get_currency(cid, :gold)
+    BezgelorWorld.EconomyEvents.currency(cid, @currency_credits, -fee, credits, :guild_register)
+
+    deliver(state, [
+      {:send, cid, BezgelorProtocol.Packets.World.ServerCombatReward.currency(@currency_credits, credits)}
+    ])
+  end
+
+  defp tell_purse(_state, _cid, _fee), do: :ok
 
   defp standard_attrs(%{type: 1, standard: %{background: bg, foreground: fg, scan_lines: sl}}),
     do: %{background_part_id: bg.id, foreground_part_id: fg.id, scan_lines_part_id: sl.id}

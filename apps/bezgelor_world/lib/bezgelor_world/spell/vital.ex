@@ -269,7 +269,8 @@ defmodule BezgelorWorld.Spell.Vital do
   end
 
   # Resources that start full and refill over time, with the property giving
-  # the share of the maximum regained per second: Focus (BaseFocusRecovery In /
+  # the share of the maximum regained per second (Endurance's base rate is the
+  # exception, see regen_base/1): Focus (BaseFocusRecovery In /
   # Out of Combat, 107 / 108), Suit Power (Resource3, ResourceRegenMultiplier_3,
   # 19: NexusForever's "Stalker - Base Suit Power Regeneration Rate" 0.035),
   # Spell Power (Resource4, ResourceRegenMultiplier_4, 20), Endurance (Resource0,
@@ -280,6 +281,21 @@ defmodule BezgelorWorld.Spell.Vital do
   # only drains. See docs/research/2026-10-13-sprint-and-dash.md.
   @endurance 5
   @regenerating [{@focus, {107, 108}}, {8, {19, 19}}, {9, {20, 20}}, {@endurance, {16, 16}}, {@dash, {39, 39}}]
+  # Dash's rate is the share of its maximum regained every half second: 0.045
+  # of 200 is 9 every 0.5 s, a full bar in about 11 s. Endurance's is the share
+  # regained every 100 ms: 0.0225 of 500 is 11.25 every 0.1 s, a full sprint
+  # meter in about 4.4 s. The others are per second.
+  @regen_period_ms %{@dash => 500, @endurance => 100}
+
+  # Endurance's base rate (the seed's 0.0225 of ResourceRegenMultiplier_0, 16)
+  # is the share of the maximum regained every 100 ms, not every second:
+  # retail refilled the sprint meter from empty in about 4.4 s (old retail
+  # recordings, timed in PR 447's discussion; the server took 44 s). The zone
+  # regenerates once a second, so the base counts ten times per second (112.5
+  # Endurance a second, full in five ticks) before aura modifiers apply. See
+  # regen_base/1 and docs/research/2026-10-13-sprint-and-dash.md.
+  @endurance_regen 16
+  @endurance_base_per_second 10
 
   # The Medic's Actuators (Vital Actuator, 18) start full and regenerate while
   # out of combat, as the Medic resource's own text says (client text 500710).
@@ -330,10 +346,29 @@ defmodule BezgelorWorld.Spell.Vital do
   end
 
   @doc """
+  A player's properties before aura modifiers, as regeneration reads them:
+  Endurance's base rate (the ResourceRegenMultiplier_0 seed,
+  `BezgelorWorld.Spell.PlayerProperties`) counts ten times a second, as
+  retail's share every 100 ms. Only the seed is scaled, so flat modifiers
+  (applied afterwards, `Spell.PropertyModifiers`) keep their per-second
+  effect: Sprint Regeneration's +0.07 (Spell4 56942) adds 35 Endurance a
+  second, not 350. Percentage modifiers scale the whole rate as before, and a
+  flat -1.0 (Daze, 40364) still takes it below zero, so nothing regenerates.
+  """
+  @spec regen_base(map()) :: map()
+  def regen_base(%{@endurance_regen => rate} = properties) do
+    seed = Map.get(BezgelorWorld.Spell.PlayerProperties.base(nil, 1), @endurance_regen, 0.0)
+    Map.put(properties, @endurance_regen, rate + seed * (@endurance_base_per_second - 1))
+  end
+
+  def regen_base(properties), do: properties
+
+  @doc """
   Regenerate over `ms` milliseconds: `[{vital, delta}]` for the regenerating
   resources that aren't full, except the `blocked` ones (Endurance while
   sprinting, `BezgelorWorld.Zone.Mobility.regen_blocked/1`), and a Medic's
   Actuators (one per #{@actuator_regen_ms} ms) out of combat only.
+  `properties` are the effective ones built on `regen_base/1`.
   """
   @spec regen(map(), map(), boolean(), non_neg_integer(), [non_neg_integer()], non_neg_integer() | nil) ::
           [{non_neg_integer(), float()}]
@@ -348,7 +383,7 @@ defmodule BezgelorWorld.Spell.Vital do
           current < max,
           rate = Map.get(properties, if(in_combat?, do: in_combat, else: out_of_combat), 0.0),
           rate > 0,
-          do: {vital, rate * max * ms / 1000}
+          do: {vital, rate * max * ms / Map.get(@regen_period_ms, vital, 1000)}
 
     regenerating ++ actuators(vitals, properties, in_combat?, ms, blocked, class_id)
   end

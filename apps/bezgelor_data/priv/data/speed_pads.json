@@ -1,6 +1,53 @@
 {
-  "_comment": "The creatures that are hoverboard speed pads and holorings, and the boost spell each casts on a rider who crosses it. A designed value (docs/design/designed-values.md, 'Speed pads'): the pad creatures carry no activate spell and the client has no touch message, so the server detects the crossing. Each record's basis is the shared tag in the pad's and the spell's names or descriptions. The direction arrows (Creature2 72051) are not pads and are not listed.",
+  "_comment": "The creatures that are hoverboard speed pads and holorings, and the boost spell each casts on a rider who crosses it; and the touch pickups (on_foot: any player, mounted or not), the Speed Boost critters and the Explorer trail markers. A designed value (docs/design/designed-values.md, 'Speed pads'): the pad creatures carry no activate spell and the client has no touch message, so the server detects the crossing. Each record's basis is the shared tag in the pad's and the spell's names or descriptions. moving: the trigger follows the creature on its patrol; despawn: the creature leaves after it fires and comes back after its spawn's respawn time; path: the player path it fires for. The direction arrows (Creature2 72051) are not pads and are not listed.",
   "speed_pads": [
+    {
+      "creature_id": 62476,
+      "spell4_id": 72259,
+      "aura_spell4_id": 72260,
+      "kind": "speed_critter",
+      "on_foot": true,
+      "moving": true,
+      "despawn": true,
+      "provenance": "derived",
+      "basis": "Creature2 62476 'Speed Boost - Grimvault - T3PE/T4PE - JBN/MLB8/MLB9' (name text 585222; 84 spawns in Northern Wilds, Levian Bay and Blighthaven, all on patrol paths at 6.5) and the spells named next to it: 585221 Speed Boost (Spell4Base 48693, Spell4 72259 'Speed Boost - Proxy - Grimvault T3/T4/Levian Bay - JBN/MLB8/MLB9/MLB10': UnitPropertyModifier MoveSpeedMultiplier 100 x2.0 for 5000 ms on its primary target), 585223 Speed Boost Aura (48694, Spell4 72260: castMethod Aura, never ending, a Proxy of 72259 on one unit per execution, dataBits04 1) and 585224 Speed Boost Despawn (48695, Spell4 72261: DespawnUnit on the caster). The aura's target prerequisite 37876 is not in this client's Prerequisite table. The despawn after a boost is designed: the critter's own despawn spell, and the 300 s respawn time of every spawn."
+    },
+    {
+      "creature_id": 47945,
+      "spell4_id": 46279,
+      "kind": "trailblazing",
+      "on_foot": true,
+      "path": "explorer",
+      "provenance": "derived",
+      "basis": "Creature2 47945 and Spell4 46279: the same internal name, 'PathExplorer Trailblazing - x5 Stackable Runspeed Travel Buff' (1,161 spawns; MoveSpeedMultiplier 100 and MountSpeedMultiplier 191 modifiers for 10000 ms on the caster). For an Explorer: the Explorer path's trail, by its name (the spell carries no path requirement of its own)."
+    },
+    {
+      "creature_id": 49872,
+      "spell4_id": 47899,
+      "kind": "trailblazing",
+      "on_foot": true,
+      "path": "explorer",
+      "provenance": "derived",
+      "basis": "Creature2 49872 and Spell4 47899: the same internal name, 'PathExplorer Trailblazing - Skyblazing - x1 Non-Scaling Jump Buff' (250 spawns; speed, JumpHeight 129, GravityMultiplier 130 and mount speed for 10000 ms, Generic Safe Fall 47955). For an Explorer, as the Trailblazing markers."
+    },
+    {
+      "creature_id": 60274,
+      "spell4_id": 70728,
+      "kind": "trailblazing",
+      "on_foot": true,
+      "path": "explorer",
+      "provenance": "derived",
+      "basis": "Creature2 60274 and Spell4 70728: the same internal name, 'PathExplorer Trailblazing - Cloudblazing - x5 Stackable Jump Buff' (27 spawns). For an Explorer, as the Trailblazing markers."
+    },
+    {
+      "creature_id": 54101,
+      "spell4_id": 59855,
+      "kind": "trailblazing",
+      "on_foot": true,
+      "path": "explorer",
+      "provenance": "derived",
+      "basis": "Creature2 54101 and Spell4 59855: the same internal name, 'PathExplorer Trailblazing - M3119 M3120 - Special Node Embark - Grimvault T3E2 - MLB7' (1 spawn). For an Explorer, as the Trailblazing markers."
+    },
     {
       "creature_id": 73461,
       "spell4_id": 85424,
@@ -47,6 +94,34 @@
         "center_height": 0.0,
         "provenance": "derived",
         "basis": "The ring the player sees, not the creature's generic model (Creature2ModelInfo 3344, hitRadius 1.0, a dust-devil effect). The spawns' display (Creature2DisplayGroup 33310 -> Creature2DisplayInfo 31528) is Art/Prop/Constructed/Quest/PRP_Quest_Puzzle_Upright_000.m3 at scale 5.0, hitRadius 9.0. The model's 532 vertices form an upright ring centred on the model origin: x and y (up) both -1.764 to +1.764, z (thickness) -0.358 to +0.039, every vertex 1.271 to 1.764 from the ring's axis; the file's header box says the same. At scale 5.0 the ring's hole is 6.4 m in radius and its outer edge 8.8 m, which is the radius chosen (the display's own hitRadius 9.0 agrees), and its centre is the spawn point (center_height 0). A sphere, not the ring's plane: the rings stand 60 m or more apart, so one sphere never overlaps the next."
+      }
+    },
+    {
+      "creature_id": 13120,
+      "spell4_id": 29931,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "provenance": "guess",
+      "basis": "Creature2 13120 is the Loftite Crystal of quest 3777 at Tremor Ridge (its 56 spawns stand on the Loftite Cliffs of Algoroc), with no activate spell; quest 3777 asks to collect a crystal \"by jumping through it\" and quest 4541 to scale the Loftite Cliffs. Spell4 29931 is the \"loftite cliffs jump buff\" of Algoroc tract 1 (its internal name), a JumpHeight (property 129) modifier of 8.0 with a 1 m range. That this crystal casts that buff on a player who jumps through it, on foot, is a guess from the shared place name and the players' reports; its 10 s duration is in spell_effect_overrides.json.",
+      "trigger": {
+        "radius": 2.0,
+        "center_height": 0.0,
+        "provenance": "guess",
+        "basis": "The crystal's model (Creature2ModelInfo 1265) has hitRadius 1.0 and the player's position is its feet: 2 m lets a player whose body passes through the crystal, not only the feet, set it off. To tune from the near-miss log."
+      }
+    },
+    {
+      "creature_id": 37703,
+      "spell4_id": 40649,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 37703 and Spell4 40649: the same tag in their internal names (\"Jumpshroom - Celestion - Tract 1, Tract 2, Tract 3 - KMS\"). The mushroom has no activate spell. The spell halves GravityMultiplier (130) and doubles MoveSpeedMultiplier (100) for 7000 ms, with a forced move and two proxies.",
+      "trigger": {
+        "radius": 3.2,
+        "center_height": 2.9,
+        "provenance": "guess",
+        "basis": "Centred on the cap's top, 2.9 m above the spawn point, 3.2 m round: anywhere on the cap is inside, a player on the ground beside the stem is not (1.5 m from the stem's axis is 3.27 m from the centre). The cap is the mushroom's mesh (display 26872 at scale 1.0, Creature2 modelScale 1.0: PRP_Mushroom_JumpShroom_000.m3), whose bounds, read from the file's header, run -2.94 to 3.08 sideways, -2.99 to 3.05 front to back and -0.76 to 2.90 up; the same reading puts the Water Temple pad's top within 0.01 m of its map marker. A player standing on the cap is 2.9 to 4.2 m from the spawn point, so the first trigger, 2.5 m round the spawn point, never reached one (round 11, case D2). To tune from the near-miss log."
       }
     }
   ]

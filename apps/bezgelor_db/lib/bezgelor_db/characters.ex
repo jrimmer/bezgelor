@@ -328,6 +328,28 @@ defmodule BezgelorDb.Characters do
     end
   end
 
+  @doc "Add `seconds` of play to a character's total and current-level time played."
+  @spec add_played(integer(), integer()) :: :ok
+  def add_played(character_id, seconds) when is_integer(seconds) and seconds > 0 do
+    Character
+    |> where([c], c.id == ^character_id)
+    |> Repo.update_all(inc: [time_played_total: seconds, time_played_level: seconds])
+
+    :ok
+  end
+
+  def add_played(_character_id, _seconds), do: :ok
+
+  @doc "A character reached a new level: its current-level time played starts again."
+  @spec reset_level_played(integer()) :: :ok
+  def reset_level_played(character_id) do
+    Character
+    |> where([c], c.id == ^character_id)
+    |> Repo.update_all(set: [time_played_level: 0])
+
+    :ok
+  end
+
   @doc """
   Set the key set a character uses (ClientSetInputKeySet: 3 the account's, 4 the character's;
   NexusForever Player.InputKeySet). ServerPlayerCreate sends it at the next login (bez-wk8o).
@@ -529,6 +551,20 @@ defmodule BezgelorDb.Characters do
     %Character{}
     |> Character.changeset(attrs)
     |> Repo.insert()
+  end
+
+  @doc """
+  Replace a character's customization values and body visuals (the
+  `character_appearances` row): `attrs` holds `:values` and `:visuals`. Used to
+  repair a look whose stored values give no visual
+  (`BezgelorProtocol.Customization`).
+  """
+  @spec update_customization(CharacterAppearance.t(), map()) ::
+          {:ok, CharacterAppearance.t()} | {:error, Ecto.Changeset.t()}
+  def update_customization(%CharacterAppearance{} = appearance, attrs) do
+    appearance
+    |> CharacterAppearance.changeset(Map.take(attrs, [:values, :visuals]))
+    |> Repo.update()
   end
 
   defp insert_appearance(character_id, attrs) do

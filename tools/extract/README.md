@@ -97,6 +97,21 @@ python3 -I tools/extract/extract_all.py --db-dir <DB> --lang-file <en-US.bin> --
 
 Two runs over the same client give identical output.
 
+## Tables added after your extraction
+
+An extraction made before the extractor listed a table lacks it. The tables the server cannot do
+without are named in `BezgelorData.DataDir` (`missing_required/0`, today `PositionalRequirement.json`):
+when one is absent the server logs an error naming it at start, and the client-data tests fail. Add a
+single table to an existing data directory without redoing the rest:
+
+```bash
+python3 -I tools/tbl_extractor/extract_game_data.py --only PositionalRequirement.tbl \
+    --texts <data>/texts.json <unpacked>/DB <data>
+```
+
+A server reads it at its next start; copy it to a server's data directory as in
+[docs/deploy/README.md](../../docs/deploy/README.md#game-data).
+
 ## Related
 
 * [Unpacking your WildStar client](../archive/README.md) — the archive format and the unpacker.

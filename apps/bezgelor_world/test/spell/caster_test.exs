@@ -146,6 +146,60 @@ defmodule BezgelorWorld.Spell.CasterTest do
     assert {^caster, []} = Caster.cast_queued(caster, 0, @unit, 800)
   end
 
+  describe "GlobalCooldownEnum 3: no global cooldown, whatever the spell's globalCooldownId" do
+    # Stance: Onslaught's active (Class spell4IdInnateAbilityActive00, Spell4 46867):
+    # globalCooldownId 109 (1500 ms). It refreshes the Warrior's abilities, and the next
+    # one is cast at once.
+    test "a class innate ability (Stance: Onslaught) starts none; the next ability is cast at once" do
+      {caster, actions} = Caster.cast(Caster.new(), %{spell4_id: 46_867}, @unit, 0)
+      assert [{:to_all, :server_spell_start, _} | _] = actions
+      assert Caster.global_cooldown_until(caster) == nil
+
+      {caster, actions} = Caster.cast(caster, %{spell4_base_id: @relentless_strikes}, @unit, 100)
+      assert [{:to_all, :server_spell_start, _} | _] = actions
+      assert Caster.global_cooldown_until(caster) == 850
+    end
+
+    # Kick (Spell4 58591): globalCooldownId 1250 ms.
+    test "a learned ability (Kick) starts none, and is cast during the abilities' global cooldown" do
+      {caster, _} = Caster.cast(Caster.new(), %{spell4_base_id: @relentless_strikes}, @unit, 0)
+      assert Caster.global_cooldown_until(caster) == 750
+
+      {caster, actions} = Caster.cast(caster, %{spell4_base_id: @kick}, @unit, 100)
+      assert [{:to_all, :server_spell_start, _} | _] = actions
+      assert Caster.global_cooldown_until(caster) == 750
+
+      {_caster, actions} = Caster.cast(caster, %{spell4_base_id: @relentless_strikes}, @unit, 750)
+      assert [{:to_all, :server_spell_start, _} | _] = actions
+    end
+
+    # A press queued behind the abilities' global cooldown is woken when it ends, not later.
+    test "an enum 3 ability cast while a press is queued does not delay the queued press" do
+      {caster, _} = Caster.cast(Caster.new(), %{spell4_base_id: @relentless_strikes}, @unit, 0)
+
+      {caster, [{:schedule_queued, 250, 0}]} =
+        Caster.cast(caster, %{spell4_base_id: @relentless_strikes}, @unit, 500)
+
+      {caster, actions} = Caster.cast(caster, %{spell4_id: 46_867}, @unit, 600)
+      assert [{:to_all, :server_spell_start, _} | _] = actions
+      assert Caster.global_cooldown_until(caster) == 750
+
+      {_caster, actions} = Caster.cast_queued(caster, 0, @unit, 750)
+      assert [{:to_all, :server_spell_start, _} | _] = actions
+    end
+
+    # The client starts its global cooldown for enums 0 and 1 (0x14046afc0). Breaching
+    # Strikes (Spell4 32353, SpellLevel): enum 1, globalCooldownId 103 = 500 ms.
+    test "an enum 1 ability (Breaching Strikes) still starts the abilities' global cooldown" do
+      {caster, actions} = Caster.cast(Caster.new(), %{spell4_id: 32_353}, @unit, 0)
+      assert [{:to_all, :server_spell_start, _} | _] = actions
+      assert Caster.global_cooldown_until(caster) == 500
+
+      {_caster, actions} = Caster.cast(caster, %{spell4_base_id: @relentless_strikes}, @unit, 100)
+      assert [{:schedule_queued, 400, 0}] = actions
+    end
+  end
+
   test "a queued cast still blocked when woken is queued again" do
     {caster, _} = Caster.cast(Caster.new(), %{spell4_base_id: @relentless_strikes}, @unit, 0)
 
@@ -239,9 +293,9 @@ defmodule BezgelorWorld.Spell.CasterTest do
     end
 
     # An open window keeps its own rules: the client fails it when the player strays, so the
-    # caster's movement doesn't cancel it, even for a Stationary (0x40) spell with a cast time.
+    # caster's movement doesn't cancel it, even for a Stationary (0x200) spell with a cast time.
     test "movement doesn't cancel an open window, even a Stationary one's" do
-      # Spell4 27522 "Restarting Generator CSI #1" (Q4955): 3 s, propertyFlags 0x40.
+      # Spell4 27522 "Restarting Generator CSI #1" (Q4955): 3 s, propertyFlags 0x249.
       generator = %{spell4_id: 27_522, target_id: 77, user_initiated: false, activate_unit: 77}
       assert BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: 27_522})
       {caster, actions} = Caster.cast(Caster.new(), generator, @unit, 0)
@@ -296,7 +350,7 @@ defmodule BezgelorWorld.Spell.CasterTest do
     end
 
     # bez-i8x: movement cancels an activate cast only when its spell is Stationary
-    # (propertyFlags 0x40); the unit's overrides carry no movement rule.
+    # (propertyFlags 0x200); the unit's overrides carry no movement rule.
     test "a Stationary activate cast that the caster's movement cancels credits nothing" do
       # Creature 12537 (Q3781's Captive Exile, Northern Wilds): spell 34512 (Generic Quest
       # Spell (1817) + Busy, propertyFlags 0x40268), the unit's activateSpellCastTime 1500 ms.
@@ -311,9 +365,9 @@ defmodule BezgelorWorld.Spell.CasterTest do
     end
 
     test "a Mobile activate cast goes on through movement and credits" do
-      # Spell4 86744 (Hoverboard Projector): a 1500 ms cast without 0x40.
-      refute BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: 86_744})
-      {caster, id} = run(86_744)
+      # Spell4 1895: a 1500 ms cast with an Activate row and no propertyFlags.
+      refute BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: 1895})
+      {caster, id} = run(1895)
       assert {caster, []} = Caster.moved(caster)
       assert {caster, []} = Caster.moved(caster, nil, {1_200, {1.0, 2.0, 3.0}, {6.0, 2.0, 3.0}})
 
@@ -434,12 +488,39 @@ defmodule BezgelorWorld.Spell.CasterTest do
   end
 
   # bez-i8x (the owner's decision): movement cancels a cast only when its spell is
-  # Stationary (Spell4Casting propertyFlags 0x40, the client's Spell:IsMovingInterrupted);
-  # the client's tooltip calls every other cast "Mobile". Spell 4450 ("Activate - q2436 and
-  # q2437") is a 2 s Normal cast with 0x40; the Esper's Telekinetic Strike (19102, 1.25 s)
-  # has none.
+  # Stationary (Spell4 propertyFlags 0x200, the client's Spell:IsMovingInterrupted after its
+  # remap 0x1405689b2); the client's tooltip calls every other cast "Mobile". Spell 4450
+  # ("Activate - q2436 and q2437") is a 2 s Normal cast with 0x260; the Esper's Telekinetic
+  # Strike (19102, 1.25 s) has no flags.
   @stationary_cast 4450
   @telekinetic_strike 19102
+
+  # #462: Stationary is propertyFlags 0x200 (runtime 0x40), not the table's 0x40 (runtime
+  # 0x20, the cast queue's bit). Rows that have only 0x200 reach the server since the
+  # extract keeps them (Spell4Casting.json, extracted 2026-12-03 or later).
+  test "the Stationary label is propertyFlags 0x200, not 0x40" do
+    stationary = [
+      # Gather Focus (3 s), Meditate (a channel), Mech Suit (1 s), Rapid Fire's tap
+      39_330, 32_818, 38_054, 76_431,
+      # Generic Quest Spell 1817 (0x40228), 116 (0x208), Hoverboard Projector 86744 (0x40228)
+      1817, 116, 86_744,
+      # Call of the Guardian (0x200), the Equivar mount and the hoverboard summon (0x608)
+      34_493, 2823, 38_544
+    ]
+
+    for id <- stationary,
+        do:
+          assert(
+            BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: id}),
+            "#{id} should be Stationary: is Spell4Casting.json older than 2026-12-03? " <>
+              "Extract it again (tools/tbl_extractor/extract_game_data.py --only Spell4Casting)"
+          )
+
+    # Discharge's pulse (0x4000042): 0x40 without 0x200, Mobile. So are Telekinetic Strike
+    # (32893, no flags) and spell 1895 (no flags).
+    for id <- [58_832, 32_893, 1895],
+        do: refute(BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: id}), "#{id} should be Mobile")
+  end
 
   test "moving cancels a Stationary cast with a cast time" do
     assert BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: @stationary_cast})
@@ -545,10 +626,11 @@ defmodule BezgelorWorld.Spell.CasterTest do
     assert {^caster, []} = Caster.moved(caster)
   end
 
-  # A stationary channel (propertyFlags 0x40) pressed while running goes off (bez-vzd, the
+  # A stationary channel (propertyFlags 0x200) pressed while running goes off (bez-vzd, the
   # owner's call): movement in its first 1000 ms, and drift within 1.0 m (horizontal) of
-  # where the caster stood when that grace ended, don't cancel it. Discharge's pulse spell
-  # 58832 (propertyFlags 0x4000042): a channel pulsing at 410, 820 and 1230 ms.
+  # where the caster stood when that grace ended, don't cancel it. Meditate's channel 32818
+  # (propertyFlags 0x10000200): pulses at 1000, 2000, 3000, 4000 and 5000 ms. Discharge's
+  # pulse 58832 (0x4000042: 0x40 without 0x200) is Mobile and pulses through anything.
   describe "a cast that ends early ends for the other players too (bez-s052)" do
     # Zone.Instance interrupt_player_cast/2 (CCInterrupt 0x101) and cancel_casts_on_death/2
     # (CasterDead 0x39) pass the caster's guid; both perform these actions as they are.
@@ -576,20 +658,35 @@ defmodule BezgelorWorld.Spell.CasterTest do
   end
 
   describe "a stationary channel and movement" do
-    @pulse 58_832
+    @meditate 32_818
+    @discharge_pulse 58_832
     @at {10.0, 2.0, 10.0}
 
-    defp discharge_pulse do
-      {caster, actions} = Caster.cast(Caster.new(), %{spell4_id: @pulse}, @unit, 0)
+    defp channel(spell4_id \\ @meditate) do
+      {caster, actions} = Caster.cast(Caster.new(), %{spell4_id: spell4_id}, @unit, 0)
       {:schedule, _delay, id} = List.keyfind(actions, :schedule, 0)
       {caster, id}
+    end
+
+    test "a Mobile channel (Discharge's pulse, 0x40 without 0x200) pulses through real movement" do
+      refute BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: @discharge_pulse})
+      {caster, id} = channel(@discharge_pulse)
+      {caster, _} = Caster.execute(caster, id, @unit, 410)
+      assert {caster, []} = Caster.moved(caster, nil, {500, @at, east(4.0)})
+      {caster, _} = Caster.execute(caster, id, @unit, 820)
+      assert {caster, []} = Caster.moved(caster, nil, {1_100, east(4.0), east(9.0)})
+      assert {caster, []} = Caster.moved(caster)
+
+      {caster, actions} = Caster.execute(caster, id, @unit, 1_230)
+      assert List.keyfind(actions, :server_spell_go, 1)
+      refute Map.has_key?(caster.pending, id)
     end
 
     defp east(m), do: {10.0 + m, 2.0, 10.0}
 
     test "movement within the grace doesn't cancel it, and every pulse goes off" do
-      assert BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: @pulse})
-      {caster, id} = discharge_pulse()
+      assert BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: @meditate})
+      {caster, id} = channel()
 
       # The run the player was in when it pressed: 0.7 m every 100 ms up to 900 ms.
       caster =
@@ -600,19 +697,18 @@ defmodule BezgelorWorld.Spell.CasterTest do
         end)
 
       {caster, gos} =
-        Enum.reduce([410, 820, 1230], {caster, 0}, fn at, {caster, gos} ->
+        Enum.reduce([1_000, 2_000, 3_000, 4_000, 5_000], {caster, 0}, fn at, {caster, gos} ->
           {caster, actions} = Caster.execute(caster, id, @unit, at)
           {caster, gos + Enum.count(actions, &match?({_, :server_spell_go, _}, &1))}
         end)
 
-      assert gos == 3
+      assert gos == 5
       refute Map.has_key?(caster.pending, id)
     end
 
     test "after the grace small drift keeps it and real movement cancels it" do
-      {caster, id} = discharge_pulse()
-      {caster, _} = Caster.execute(caster, id, @unit, 410)
-      {caster, _} = Caster.execute(caster, id, @unit, 820)
+      {caster, id} = channel()
+      {caster, _} = Caster.execute(caster, id, @unit, 1_000)
 
       # Measured from where the caster stood when the grace ended (@at), horizontally.
       assert {caster, []} = Caster.moved(caster, nil, {1_050, @at, east(0.5)})
@@ -627,7 +723,7 @@ defmodule BezgelorWorld.Spell.CasterTest do
     end
 
     test "the first move past the grace is measured from where the caster stood until then" do
-      {caster, _id} = discharge_pulse()
+      {caster, _id} = channel()
       assert {caster, []} = Caster.moved(caster, nil, {500, @at, east(2.0)})
       # Stood at 2 m when the grace ended; 2.8 m is 0.8 m from there.
       assert {caster, []} = Caster.moved(caster, nil, {1_100, east(2.0), east(2.8)})
@@ -635,7 +731,7 @@ defmodule BezgelorWorld.Spell.CasterTest do
     end
 
     test "without a clock or positions any movement cancels it, as before" do
-      {caster, _id} = discharge_pulse()
+      {caster, _id} = channel()
       assert {_caster, [{:to_caster, :server_spell_interrupted1, _}, {:to_others, :server_spell_interrupted1, _}]} =
                Caster.moved(caster)
     end

@@ -24,6 +24,11 @@ defmodule BezgelorWorld.Handler.CinematicHandler do
          guid when is_integer(guid) <- session[:entity_guid],
          world_id when is_integer(world_id) <- session[:world_id] do
       Instance.cinematic_state({world_id, session[:instance_id] || 1}, guid, cinematic_state)
+
+      # Ended (3): the view follows the player again, no longer the cinematic's camera.
+      if cinematic_state == 3,
+        do: {:ok, %{state | session_data: Map.delete(session, :camera_subject)}},
+        else: {:ok, state}
     else
       {:error, reason} ->
         Logger.warning("[Script] Could not parse ClientCinematicState: #{inspect(reason)}")
@@ -31,7 +36,9 @@ defmodule BezgelorWorld.Handler.CinematicHandler do
       _ ->
         Logger.debug("[Script] ClientCinematicState while not in the world")
     end
-
-    {:ok, state}
+    |> case do
+      {:ok, state} -> {:ok, state}
+      _ -> {:ok, state}
+    end
   end
 end

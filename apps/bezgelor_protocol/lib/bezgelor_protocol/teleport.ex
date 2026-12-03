@@ -44,6 +44,11 @@ defmodule BezgelorProtocol.Teleport do
   teleporting to a WorldLocation2), `zone_id` nil keeps the current WorldZone
   within the same world and is 0 (unknown) in another one.
 
+  **A quest step's move right after another teleport waits** (`wait_ms/1`): a teleport that
+  lands inside a walk-in step's area completes the step on arrival, and the step's move sent
+  then reached a client still behind the first loading screen, with movement still coming from
+  where the first teleport put it: the move was not kept and the step was spent.
+
   Instanced worlds (dungeons, expeditions, raids: `BezgelorWorld.Instances`)
   have one zone instance per group or player: `BezgelorWorld.Instances.destination/2`
   picks it (or refuses with a GenericError: full, saved to another instance,
@@ -59,7 +64,7 @@ defmodule BezgelorProtocol.Teleport do
 
   alias BezgelorData.Store
   alias BezgelorDb.Characters
-  alias BezgelorProtocol.{CreatureMovement, CreatureView, MapEntry, PacketWriter}
+  alias BezgelorProtocol.{CreatureMovement, CreatureView, HeldCalls, MapEntry, PacketWriter}
   alias BezgelorProtocol.Handler.MovementHandler
 
   alias BezgelorProtocol.Packets.World.{
@@ -127,7 +132,7 @@ defmodule BezgelorProtocol.Teleport do
           {:ok, %{position: {_, _, _} = position} = location} ->
             cond do
               not valid_position?(position) -> invalid_destination(state)
-              in_world?(session, location) -> relocate(state, location)
+              in_world?(session, location) -> white_out(state, location)
               true -> do_teleport(state, location)
             end
 
@@ -304,6 +309,39 @@ defmodule BezgelorProtocol.Teleport do
   # destination (the taxi landing's entity command), show the loading screen, give
   # control back. The player stays in its zone instance; the zone is told it was
   # carried (`Zone.Instance.player_relocated/4`), the other players see it move.
+  # A teleport within the world first fades the client's screen to white
+  # (ServerCinematicWhiteOut); the client answers once it is white
+  # (ClientCinematicWhiteOutFinished, about a second later) and the player is
+  # moved then (`white_out_finished/1`). `config :bezgelor_world,
+  # :teleport_white_out, false` moves at once.
+  defp white_out(state, location) do
+    if Application.get_env(:bezgelor_world, :teleport_white_out, true) do
+      {:ok, [{:server_cinematic_white_out, <<>>}], put_in(state.session_data[:white_out], location)}
+    else
+      relocate(state, location)
+    end
+  end
+
+  @doc """
+  ClientCinematicWhiteOutFinished: the screen is white, the teleport waiting
+  for it moves the player, then ServerCinematicEnd gives the game camera back
+  behind the player (facing its new yaw), which lifts the white screen.
+  `{:ok, packets, state}` (no packets without one).
+  """
+  @spec white_out_finished(map()) :: {:ok, list(), map()}
+  def white_out_finished(state) do
+    case Map.pop(state.session_data, :white_out) do
+      {nil, _} ->
+        {:ok, [], state}
+
+      {location, session} ->
+        {:ok, packets, state} = relocate(%{state | session_data: session}, location)
+        {yaw, _, _} = location[:rotation] || (session[:entity] && session[:entity].rotation) || {0.0, 0.0, 0.0}
+        camera = %BezgelorProtocol.Packets.World.ServerCinematicEnd{set_game_camera: true, yaw: yaw / 1, pitch: 0.0}
+        {:ok, packets ++ [{:server_cinematic_end, encode(camera)}], state}
+    end
+  end
+
   defp relocate(state, location) do
     session = state.session_data
     guid = session.entity_guid
@@ -337,11 +375,16 @@ defmodule BezgelorProtocol.Teleport do
 
     # The location's zone first: applying the position then moves the player into the
     # zone the map puts it in, where the server works zones out (WorldZone).
+    # The calls of the zone the move takes the player into (rung while the position is applied,
+    # below) wait until the client reports that zone: it drops a call for a zone it has not reached
+    # (`BezgelorProtocol.HeldCalls`).
     state =
       state
+      |> Map.update!(:session_data, &HeldCalls.start/1)
       |> put_in([Access.key(:session_data), :zone_id], zone_id)
       |> MovementHandler.apply_movement(position, rotation)
       |> put_in([Access.key(:session_data), :relocating], hold_until)
+      |> put_in([Access.key(:session_data), :settling_until], System.monotonic_time(:millisecond) + relocate_settle_ms())
       |> CreatureView.maybe_sync()
 
     Logger.info(
@@ -372,6 +415,37 @@ defmodule BezgelorProtocol.Teleport do
   """
   @spec relocate_hold_ms() :: non_neg_integer()
   def relocate_hold_ms, do: Application.get_env(:bezgelor_world, :relocate_hold_ms, 5_000)
+
+  @doc """
+  How long after an in-world teleport a quest step's move waits (ms; `config :bezgelor_world,
+  :relocate_settle_ms`; designed, docs/design/designed-values.md, "Objective teleports"): the
+  client's loading screen for the teleport is still up.
+  """
+  @spec relocate_settle_ms() :: non_neg_integer()
+  def relocate_settle_ms, do: Application.get_env(:bezgelor_world, :relocate_settle_ms, 2_000)
+
+  # How often a waiting move looks again for the client's world entry or control acknowledgement.
+  @wait_step_ms 250
+
+  @doc """
+  How long a move the server makes by itself (a quest step's, `BezgelorWorld.ObjectiveTeleports`)
+  must still wait, in ms; 0 when it can go now. It waits while a world change is loading
+  (`:pending_teleport`; the teleport would be refused and lost), for `relocate_settle_ms/0`
+  after an in-world teleport, and until the client has acknowledged the control that teleport
+  gave back (`:relocating`, at most `relocate_hold_ms/0`).
+  """
+  @spec wait_ms(map()) :: non_neg_integer()
+  def wait_ms(session) do
+    now = System.monotonic_time(:millisecond)
+    settle = max((session[:settling_until] || now) - now, 0)
+
+    cond do
+      session[:pending_teleport] -> @wait_step_ms
+      settle > 0 -> settle
+      is_integer(session[:relocating]) and session.relocating > now -> @wait_step_ms
+      true -> 0
+    end
+  end
 
   @doc """
   The entity commands that put the player's own unit at `position` facing

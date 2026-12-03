@@ -13,6 +13,12 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   refused before the cast bar runs, and a cast that goes off uses that unit, or hands it to the
   spell's script (`BezgelorWorld.Scripts.CallOfTheGuardian`: the guardian smashes it, and the use
   counts when the smash lands). Designed, docs/design/designed-values.md, "Quest abilities".
+
+  A spell whose cast group is the objective's own TargetGroup is linked too: "Round up some
+  Rowsdowers" (Rowsdower at Stake 7000, QuestObjective 12751) with Spell4 36312 "Rowsdower
+  Roundup", the only way an Exile can do that step (the one Rowsdower the client lets be used is
+  Dominion-only). Its own Activate effect uses the Rowsdower it is cast at, so that unit is the
+  cast's (`Zone.Instance.spell_cast_hooks/4`).
   """
 
   require Logger

@@ -59,7 +59,10 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     end
   rescue
     error ->
-      Logger.warning("[Challenge] Records of #{character_id} not loaded: #{Exception.message(error)}")
+      Logger.warning(
+        "[Challenge] Records of #{character_id} not loaded: #{Exception.message(error)}"
+      )
+
       %{}
   end
 
@@ -73,7 +76,11 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
       %{challenges: s} = p ->
         if map_size(s.active) > 0,
-          do: Logger.info("[Challenge] Character #{p.character_id} left the zone: #{inspect(Map.keys(s.active))} ended", zone_id: state.zone_id)
+          do:
+            Logger.info(
+              "[Challenge] Character #{p.character_id} left the zone: #{inspect(Map.keys(s.active))} ended",
+              zone_id: state.zone_id
+            )
 
         put_players(state, Map.delete(players(state), guid))
     end
@@ -97,11 +104,20 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
       {s, out} =
         case choice do
-          :activate -> Challenge.activate(p.challenges, id, now, ctx)
-          :abandon -> Challenge.abandon(p.challenges, id, now)
-          :accept_shared -> Challenge.accept_shared(p.challenges, id, now, ctx)
-          :reject_shared -> Challenge.reject_shared(p.challenges, id)
-          other -> {p.challenges, [{:log, :warning, "unknown choice #{inspect(other)} for #{id}"}]}
+          :activate ->
+            Challenge.activate(p.challenges, id, now, ctx)
+
+          :abandon ->
+            Challenge.abandon(p.challenges, id, now)
+
+          :accept_shared ->
+            Challenge.accept_shared(p.challenges, id, now, ctx)
+
+          :reject_shared ->
+            Challenge.reject_shared(p.challenges, id)
+
+          other ->
+            {p.challenges, [{:log, :warning, "unknown choice #{inspect(other)} for #{id}"}]}
         end
 
       {%{p | challenges: s}, out}
@@ -112,13 +128,30 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   @doc "A creature died: every credited player's challenges (kills; Combat auto-starts)."
   def killed(state, credited, %Entity{creature_id: cid}, effect) when is_integer(cid) do
-    groups = Enum.uniq(Relations.target_groups(cid) ++ Challenge.creature_groups(cid))
+    # A kill also belongs to the FactionIdGroups (TargetGroup type 3) of the creature's faction and the
+    # factions above it, as kill objectives and achievements read them: 32 Combat challenges target one
+    # ("Firestorm Fighter" 449: group 3619 = faction 170 "Dominion NPC"), and none had ever counted a kill
+    # (production reports 538 and 608: 151 records, 0 completions). Looked up only when a credited player
+    # is here: creatures that kill each other (scripted fights) credit nobody.
+    here =
+      credited |> List.wrap() |> Enum.uniq() |> Enum.filter(&Map.has_key?(players(state), &1))
 
-    credited
-    |> List.wrap()
-    |> Enum.uniq()
-    |> Enum.filter(&Map.has_key?(players(state), &1))
-    |> Enum.reduce(state, fn guid, state ->
+    case here do
+      [] -> state
+      guids -> credit_kill(state, guids, cid, effect)
+    end
+  end
+
+  def killed(state, _credited, _creature, _effect), do: state
+
+  defp credit_kill(state, guids, cid, effect) do
+    groups =
+      Enum.uniq(
+        Relations.target_groups(cid) ++
+          Relations.faction_groups(cid) ++ Challenge.creature_groups(cid)
+      )
+
+    Enum.reduce(guids, state, fn guid, state ->
       update(state, guid, effect, fn p, now ->
         {s, out} = Challenge.event(p.challenges, {:kill, cid, groups}, now, ctx(state, guid, p))
         {%{p | challenges: s}, out}
@@ -126,14 +159,15 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     end)
   end
 
-  def killed(state, _credited, _creature, _effect), do: state
-
   @doc "A player activated (used) a creature: ChecklistActivate, General, and Item/Collect challenge objects."
   def activated(state, guid, creature_id, effect) when is_integer(creature_id) do
-    groups = Enum.uniq(Relations.target_groups(creature_id) ++ Challenge.creature_groups(creature_id))
+    groups =
+      Enum.uniq(Relations.target_groups(creature_id) ++ Challenge.creature_groups(creature_id))
 
     update(state, guid, effect, fn p, now ->
-      {s, out} = Challenge.event(p.challenges, {:activate, creature_id, groups}, now, ctx(state, guid, p))
+      {s, out} =
+        Challenge.event(p.challenges, {:activate, creature_id, groups}, now, ctx(state, guid, p))
+
       {%{p | challenges: s}, out}
     end)
   end
@@ -152,10 +186,22 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     end
   end
 
-  @doc "Once a second: timers, areas, share offers of players with something active."
+  @doc """
+  Once a second: challenges whose start place a player walked into start (`Challenge.arrived/3`),
+  then timers, areas and share offers of players with something active.
+  """
   def tick(state, effect) do
+    state =
+      Enum.reduce(players(state), state, fn {guid, _p}, state ->
+        update(state, guid, effect, fn p, now ->
+          {s, out} = Challenge.arrived(p.challenges, now, ctx(state, guid, p))
+          {%{p | challenges: s}, out}
+        end)
+      end)
+
     Enum.reduce(players(state), state, fn
-      {guid, %{challenges: %{active: a, shares: sh}}}, state when map_size(a) > 0 or map_size(sh) > 0 ->
+      {guid, %{challenges: %{active: a, shares: sh}}}, state
+      when map_size(a) > 0 or map_size(sh) > 0 ->
         update(state, guid, effect, fn p, now ->
           {s, out} = Challenge.tick(p.challenges, now, ctx(state, guid, p))
           {%{p | challenges: s}, out}
@@ -224,7 +270,8 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     end
   end
 
-  defp apply_out(state, guid, out, effect), do: Enum.reduce(out, state, &apply_item(&2, guid, &1, effect))
+  defp apply_out(state, guid, out, effect),
+    do: Enum.reduce(out, state, &apply_item(&2, guid, &1, effect))
 
   defp apply_item(state, guid, {:send, %module{} = packet}, _effect) do
     with %{connection: conn} <- state.player_info[guid] do
@@ -238,17 +285,29 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   defp apply_item(state, guid, {:save, id, attrs}, _effect) do
     character_id = players(state)[guid] && players(state)[guid].character_id
 
-    if is_integer(character_id) and Application.get_env(:bezgelor_world, :challenge_persistence, true) do
+    if is_integer(character_id) and
+         Application.get_env(:bezgelor_world, :challenge_persistence, true) do
       Task.start(fn ->
         try do
           case BezgelorDb.Challenges.upsert(character_id, id, attrs) do
-            {:ok, _} -> :ok
-            error -> Logger.warning("[Challenge] Record #{character_id}/#{id} not saved: #{inspect(error, limit: 5)}")
+            {:ok, _} ->
+              :ok
+
+            error ->
+              Logger.warning(
+                "[Challenge] Record #{character_id}/#{id} not saved: #{inspect(error, limit: 5)}"
+              )
           end
         rescue
-          error -> Logger.warning("[Challenge] Record #{character_id}/#{id} not saved: #{Exception.message(error)}")
+          error ->
+            Logger.warning(
+              "[Challenge] Record #{character_id}/#{id} not saved: #{Exception.message(error)}"
+            )
         catch
-          kind, reason -> Logger.warning("[Challenge] Record #{character_id}/#{id} not saved: #{inspect({kind, reason}, limit: 5)}")
+          kind, reason ->
+            Logger.warning(
+              "[Challenge] Record #{character_id}/#{id} not saved: #{inspect({kind, reason}, limit: 5)}"
+            )
         end
       end)
     end
@@ -260,8 +319,18 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     p = players(state)[guid]
     level = (state.entities[guid] && state.entities[guid].level) || 1
     class = state.player_info |> Map.get(guid, %{}) |> Map.get(:character, %{}) |> Map.get(:class)
-    gear = Rewards.loot(:challenge, tiers, level, class, BezgelorWorld.Loot.Seed.rand({:challenge_reward, id, class}))
+
+    gear =
+      Rewards.loot(
+        :challenge,
+        tiers,
+        level,
+        class,
+        BezgelorWorld.Loot.Seed.rand({:challenge_reward, id, class})
+      )
+
     actions = Rewards.for_challenge(tiers, level) ++ gear
+
     if p,
       do:
         Bezgelor.Events.emit(:challenge_completed, %{
@@ -285,7 +354,11 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   defp apply_item(state, guid, {:log, level, message}, _effect) do
     character_id = players(state)[guid] && players(state)[guid].character_id
-    Logger.log(level, "[Challenge] Character #{character_id} #{message}", zone_id: state.zone_id, character_id: character_id)
+
+    Logger.log(level, "[Challenge] Character #{character_id} #{message}",
+      zone_id: state.zone_id,
+      character_id: character_id
+    )
 
     event =
       cond do
@@ -295,7 +368,10 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
         true -> nil
       end
 
-    if event, do: :telemetry.execute([:bezgelor, :challenge, event], %{count: 1}, %{zone_id: state.zone_id})
+    if event,
+      do:
+        :telemetry.execute([:bezgelor, :challenge, event], %{count: 1}, %{zone_id: state.zone_id})
+
     state
   end
 
@@ -337,8 +413,11 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   defp zone_and_parents(zone_id, depth) do
     case BezgelorData.Store.get(:zones, zone_id) do
-      {:ok, %{parent_zone_id: parent}} when is_integer(parent) and parent > 0 -> [zone_id | zone_and_parents(parent, depth + 1)]
-      _ -> [zone_id]
+      {:ok, %{parent_zone_id: parent}} when is_integer(parent) and parent > 0 ->
+        [zone_id | zone_and_parents(parent, depth + 1)]
+
+      _ ->
+        [zone_id]
     end
   end
 

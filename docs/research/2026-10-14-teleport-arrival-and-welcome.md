@@ -190,7 +190,7 @@ Sprint - Tier 2 (Spell4 80529, no cost; the client's sprint key, 0x1403980a0, pi
 combat in Run mode) and Sprint mode's free sprint costs nothing either; the game's own help text
 410773 says "Outside of combat, you'll constantly sprint, without tiring". Endurance stays full,
 so the bar stays hidden. In combat Sprint 1316 costs 25 Endurance every 0.25 s and stops its
-regeneration: the bar appears, drains, refills (11.25 per second, `Spell.Vital`, in and out of
+regeneration: the bar appears, drains, refills (then 11.25 per second; 112.5 since PR 447, `Spell.Vital`, in and out of
 combat) and hides again. Leaving combat with a partly drained bar shows it refilling out of
 combat, then hiding. That is what the user saw; **retail behaved the same** (the rule is the
 client's). The server already sends every Endurance change (ServerEntityStatUpdateFloat); there is

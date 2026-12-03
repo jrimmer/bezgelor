@@ -20,6 +20,8 @@ where the quest says they are, from the client's own tables:
     too, else the first objective's marker;
   * a receiver captured or placed only out of view (more than 200 m, or in another world)
     of its quest's receiver location: a second spawn there (report 35's question);
+  * a quest with no receiver location of its own: a receiver at each alternate
+    receiver location that has none within 50 m (Getting a Head 5863);
   * a giver whose quest's accept prerequisite is an InSubZone (type 26, Equal)
     condition on a zone the giver does not stand in: a second spawn inside that
     zone, at the quest's receiver location (when it is the receiver too), else
@@ -28,23 +30,33 @@ where the quest says they are, from the client's own tables:
   * an activation objective with no marker in a spawned world that needs more units than
     exist: its QuestDirection's first location in a spawned world (the units stand on a ring
     there); with no direction either, a ring round the target's first captured spawn (guess);
+  * a talk objective with no marker in a spawned world: its QuestDirection's first location
+    there (the client's arrow for "Meet with ... inside the Augmentation Chamber");
   * path mission targets (Assassinate, Demolition, Rescue, SWAT, Explorer
     ActivateChecklist): the mission's own location rows (PathMission
     worldLocation2Id00-03);
-  * with neither: the quest giver's own spawn (labelled so).
+  * with neither: the quest giver's own spawn (labelled so). Above level 30 an objective
+    with no marker first takes its QuestDirection's location, and no unit is guessed beside a
+    giver when its quest has a place of its own in another world, when the giver stands outside
+    the worlds of the quest's own places and zone, or when it is a kill target
+    (`guess_beside_giver`).
 
 An activation objective needs its `count` in distinct live units (a used unit
 counts once until it respawns). When fewer live units exist, the tool tops the
 objective up on those same markers, group members with no spawn yet first, up
 to `count`; a kill objective too where the capture saw no creature on its
-markers. A creature none of those source rows names is written to `unplaced` with the
+markers. An activation whose standing group members all lack an activation spell gets the
+members that have one (Rowsdower at Stake 7000). A creature none of those source rows names is written to `unplaced` with the
 reason, never guessed. Every entry carries a `basis` (and a `provenance`) saying
 which of those it used.
 
 No two units stand in one place: a position within 1 m of any spawn the world
 already has (a captured live spawn or a designed unit, of whatever creature) is
 refused, and the placement moves to the next ring slot of the same marker
-(`place_on`), so a rule does not lose its unit to a taken spot. Only the 40 m
+(`place_on`), so a rule does not lose its unit to a taken spot. A unit set off its
+marker onto the ring stands on the terrain there when the marker itself stands on the
+terrain (`grounded`): the ring keeps the marker's height, which on a slope floated the unit
+out of the client's 5 m reach or buried it (A Healing Hand 6575). Only the 40 m
 same-creature spacing keeps unrelated units apart. The result,
 `apps/bezgelor_data/priv/data/designed_spawns.json`, is checked in so that the
 placements can be read, argued with and edited; docs/design/designed-values.md
@@ -52,7 +64,11 @@ placements can be read, argued with and edited; docs/design/designed-values.md
 
 Usage (from the repository root; needs the client tables for display ids):
 
-    python3 tools/designed_spawns/generate.py [--client-db $XDG_DATA_HOME/bezgelor/client-data/DB] [--check]
+    python3 tools/designed_spawns/generate.py [--client-db $XDG_DATA_HOME/bezgelor/client-data/DB]
+        [--terrain $BEZGELOR_TERRAIN_DIR] [--check]
+
+The terrain (`tools/terrain/extract_terrain.py`) puts ring units on the ground; without a
+world's terrain file they keep their marker's height.
 
 `--check` writes nothing and exits 1 when the checked-in file differs from what the tool would write.
 """
@@ -68,6 +84,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, 'apps/bezgelor_data/priv/data/')
 sys.path.insert(0, os.path.join(ROOT, 'tools/tbl_extractor'))
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'terrain'))
 
 # The quests that matter for levelling a new character (the day-one test): the
 # worlds of every faction's start and first levelling zones, up to this level,
@@ -76,11 +93,19 @@ sys.path.insert(0, os.path.join(ROOT, 'tools/tbl_extractor'))
 # (870) and the Eastern continent (22).
 FACTION_ENUM_OF_WORLD = {426: (0, 2), 990: (0, 2), 51: (0, 2), 1387: (1, 2), 870: (1, 2), 22: (1, 2)}
 WORLDS = list(FACTION_ENUM_OF_WORLD)
-MAX_LEVEL = 30
+# Levels 1-50: the whole levelling path (raised from 30 in 1.1.2).
+MAX_LEVEL = 50
 # Up to this level (the band of the first milestone) a quest is placed wherever its giver stands, as it always was;
-# above it (the second milestone, 16-30) only a quest of a levelling zone is: a Farside quest
-# (level 30, world 1421) must not get a guessed unit in Auroria beside a giver captured there.
+# above it only a quest of a levelling zone is, and a unit whose quest has a place of its own in another world is never
+# guessed beside a giver here (`guess_beside_giver`): a Farside quest (world 1421) must not get a guessed unit beside a
+# giver captured in Auroria or at a capital's spaceport.
 UNGATED_LEVEL = 20
+# The top of the band as 1.1 placed it. Above it (levels 31-50, placed since 1.1.2) an objective target with no marker
+# and no capture stands where the objective's QuestDirection (the client's direction arrow) leads, a kill target is never
+# guessed round its quest giver, and no unit is guessed beside a giver outside the world of the quest's own zone
+# (`guess_beside_giver`). At or below it the 1.1 placements are kept as they were played: the same rules would move 33
+# guessed units of levels 6-30, Captain Thokov's hand placement among them.
+BAND_1_1_LEVEL = 30
 # Zones whose other-faction quests are placed in a world too: Whitevale's Dominion half stands in the Exile world 51.
 WORLD_ZONE_FACTIONS = {51: {'Whitevale': (1,)}}
 _zone_family = lambda zid: None   # set in main() once the zone tables are read
@@ -108,8 +133,11 @@ PLACED_REPEATABLES = {
 def repeats(q):
     """Is the quest repeatable (Quest2 questRepeatPeriodEnum) and not one of PLACED_REPEATABLES?"""
     return q.get('questRepeatPeriodEnum', 0) != 0 and q['ID'] not in PLACED_REPEATABLES
-# The zones a character levels through (WorldZone names); chain quests of other zones are not placed.
-LEVELLING_ZONES = {'Northern Wilds', 'Algoroc', 'Celestion', 'Everstar Grove', 'Crimson Isle', 'Levian Bay', 'Deradune', 'Ellevar', 'Galeras', 'Auroria', 'Whitevale'}
+# The zones a character levels through (WorldZone names); chain quests of other zones are not placed. Farside, Arcterra
+# and Star-Comm Basin are listed so their quests are considered, but their worlds (1421, 3335, 2979) have no spawns: their
+# units are listed unplaced, with that reason.
+LEVELLING_ZONES = {'Northern Wilds', 'Algoroc', 'Celestion', 'Everstar Grove', 'Crimson Isle', 'Levian Bay', 'Deradune', 'Ellevar', 'Galeras', 'Auroria', 'Whitevale',
+                   'Wilderrun', 'Farside', 'Murkmire', 'Malgrave', 'Grimvault', 'Arcterra', 'Star-Comm Basin'}
 # The capital cities hold the same faction's low-level quests (the coverage sweep covers them).
 CAPITAL_ZONES = {'Thayd', 'Illium'}
 
@@ -122,6 +150,7 @@ HIDE_OFFSET = 2.0                # a kill target that hides in another unit stan
 PLACE_ATTEMPTS = 24              # ring places tried before a unit is dropped for want of a free spot
 STACK_RADIUS = 5.0               # two receivers of one quest this close are one hand-in, one too many
 GOLDEN_ANGLE = math.pi * (3 - math.sqrt(5))   # a retry turns this far round the ring from the place before
+ON_GROUND = 1.0                  # a marker this close to the terrain stands on it; its ring units do too
 
 # Creatures of the Combat Training Room (an instanced map, #103): placed by its
 # instance definition, not in the open world.
@@ -153,6 +182,14 @@ KILL = (2, 46)
 KILL_GROUP = (8, 16)
 ACTIVATE = (5, 9, 12)
 ACTIVATE_GROUP = (14, 23)
+
+# ActivateEntity objectives whose `data` is not a unit, though the number is also a Creature2 id: nothing is placed
+# for them. "The Amenities of Lightreach" (9165): "Find the Lightreach Mailbox / Taxi Kiosk / the Transmat Terminal"
+# (16585-16587) have `data` 7029, 7030, 7031, which name a dungeon power crystal, a governor of Auroria and a stub
+# fire elemental, while each marker stands on the real unit (Mailbox 47108, Taxi Kiosk 33199, Transmat Terminal
+# 34955, all in the world data). Placing the creatures put a stray power crystal and fire elemental in Lightreach
+# Mission (reports 219, 423). The server counts the real units (`ObjectiveRules`, designed credit units).
+NOT_UNIT_DATA = {16585, 16586, 16587}
 
 
 def display_entries(client_db):
@@ -200,6 +237,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--client-db', default=os.path.join(DATA_HOME, 'client-data', 'DB'))
     ap.add_argument('--out', default=DATA + 'designed_spawns.json')
+    ap.add_argument('--terrain', default=os.environ.get('BEZGELOR_TERRAIN_DIR') or os.path.join(DATA_HOME, 'terrain'))
     ap.add_argument('--check', action='store_true', help='exit 1 when --out differs from what the tool would write')
     args = ap.parse_args()
 
@@ -286,6 +324,8 @@ def main():
     def targets(o):
         """(role, creature ids) an objective needs, like the day-one bot's plan."""
         t, data, tg = o['type'], o['data'], o.get('targetGroupIdRewardPane', 0)
+        if o['ID'] in NOT_UNIT_DATA:
+            return None, []
         if t in KILL:
             return 'kill', [data]
         if t in KILL_GROUP:
@@ -304,6 +344,12 @@ def main():
             return 'activate', linked_vehicles(o) or tour_groups()[tg]
         if t == 5 and tg != 0:
             return 'activate', list(dict.fromkeys(named(data, tg) + members(tg)))
+        if t == 5 and (o.get('flags', 0) & 0x2A) == 0x0A:
+            # A hidden, required, sequential step completes with the step before it
+            # (Quest.ObjectiveRules.hidden_follow_up?/1): nothing is used for it. Its `data` is the
+            # Spell4 of the scripted event (8295 of Capture the Mercenary 5607: Spell4 30705); a
+            # Creature2 of the same number is an unrelated effect unit, not a target.
+            return None, []
         if t in ACTIVATE and named(data, tg):
             return 'activate', named(data, tg)
         if t in ACTIVATE_GROUP:
@@ -351,6 +397,15 @@ def main():
     def has_activate(cid):
         c = creatures.get(cid)
         return bool(c) and any(c.get('spell4IdActivate0%d' % i, 0) for i in range(4))
+
+    def usable(role, ids):
+        """The members an activation can be done on: those with an activation spell, when any member has one.
+        A TargetGroup can mix the unit the player uses with look-alikes that cannot be used (Rowsdower at Stake
+        7000: TargetGroup 4015's captured Rowsdowers 32882, 33411 and 45892 have no spell4IdActivate; 33385,
+        the quest's own, has 35900 and stood nowhere)."""
+        if role == 'activate' and any(has_activate(i) for i in ids):
+            return [i for i in ids if has_activate(i)]
+        return ids
 
     def ids_of(c, prefix):
         return [c[k] for k in sorted(c) if k.startswith(prefix) and isinstance(c[k], int) and c[k] > 0]
@@ -505,6 +560,40 @@ def main():
         r = max(RING_MIN, min(RING_MAX, radius * 0.5))
         return [center[0] + r * math.cos(a), center[1], center[2] + r * math.sin(a)]
 
+    world_rows = {w['ID']: w for w in load('World.json')}
+    terrains = {}
+
+    def ground_height(world, x, z):
+        """The terrain height under (x, z) in `world` (tools/terrain), or None without its file."""
+        if world not in terrains:
+            from check_spawns import Terrain
+            name = ((world_rows.get(world) or {}).get('assetPath') or '').replace('\\', '/').split('/')[-1]
+            path = os.path.join(args.terrain, name + '.bzt')
+            terrains[world] = Terrain(path).height if name and os.path.exists(path) else None
+        height = terrains[world]
+        return height(x, z) if height else None
+
+    def grounded(world, m, pos):
+        """`pos` on the terrain when it is a ring place off the marker `m` and the marker stands on
+        the terrain (within ON_GROUND): the ring keeps the marker's height, and on a slope that
+        floats the unit or buries it. A Healing Hand (6575): the Injured Radiant Guard 12 m east of
+        marker 23637 stood 5.3 m above the terrain, beyond the client's 5 m reach (a client test,
+        2026-12-02: 'can't click'), and the one 12 m west 1.8 m under it. A marker off the
+        terrain (a building, a bridge, a cave) leaves its ring at its own height: the terrain is
+        not that floor; so does terrain that rises or falls more than the ring's own distance
+        from the marker (a cliff, or a height map with no floor there: 2,330 m up beside
+        marker 39350 of quest 8132)."""
+        center = (m['position0'], m['position1'], m['position2'])
+        off = math.hypot(pos[0] - center[0], pos[2] - center[2])
+        if off < 0.01:
+            return pos
+        at_marker = ground_height(world, center[0], center[2])
+        here = ground_height(world, pos[0], pos[2])
+        if at_marker is None or here is None or abs(center[1] - at_marker) > ON_GROUND \
+                or abs(here - center[1]) > off:
+            return pos
+        return [pos[0], here, pos[2]]
+
     def marker_slot(markers, slot, count, attempt):
         """(position, marker) for the unit at `slot` of `count` across `markers`, after
         `attempt` earlier positions for that unit were refused.
@@ -545,6 +634,7 @@ def main():
         """
         for attempt in range(PLACE_ATTEMPTS):
             pos, m = marker_slot(markers, slot, count, attempt)
+            pos = grounded(m.get('worldId', world), m, pos)
             text = label(m) if callable(label) else label
             if place(m.get('worldId', world), cid, pos, m.get('worldZoneId', 0), quest_id, role, text, respawn, repeat):
                 return True
@@ -614,7 +704,8 @@ def main():
                         w = locs[0]
                         place_on(world, cid, [w], 0, 1, qid, 'receiver',
                                  'quest %d receiver location (WorldLocation2 %d)' % (qid, w['ID']), 0)
-                    elif cid not in any_spawned:  # (else handed in on another continent, where it stands)
+                    elif cid not in any_spawned and guess_beside_giver(q, world, 'receiver', receiver_locations_anywhere(q)):
+                        # (else handed in on another continent, where it stands)
                         place_on(world, cid, [point_marker((giver_pos[0] + 4.0, giver_pos[1], giver_pos[2] + 4.0))], 0, 1, qid, 'receiver',
                                  "beside the quest giver %d (no receiver location in Quest2): guess" % giver_cid, 0)
 
@@ -627,7 +718,11 @@ def main():
                     if not role or not ids:
                         continue
                     ids = [i for i in dict.fromkeys(ids) if i in creatures and i not in TRAINING_ROOM]
-                    if not ids or any(i in spawned_ids[world] for i in ids):
+                    if (ids and any(i in spawned_ids[world] for i in ids)
+                            and not any(i in spawned_ids[world] for i in usable(role, ids))):
+                        # The members standing here cannot be activated; the ones that can stand nowhere here.
+                        ids = usable(role, ids)
+                    elif not ids or any(i in spawned_ids[world] for i in ids):
                         continue
                     mk = target_markers(o, role, ids, {world})
                     # Without a marker here the creatures are only invented when they
@@ -639,6 +734,20 @@ def main():
                         continue
                     if not mk:
                         ids = [i for i in ids if not placed[(world, i)]]
+                    # A talk target without a marker stands where its QuestDirection points first ("Meet with
+                    # the Augmentation Avatar inside the Augmentation Chamber", 6969: in the chamber, not by the
+                    # quest giver 800 m away).
+                    if not mk and role == 'talk':
+                        mk = direction_markers(o, {world})
+                    if not mk and q['conLevel'] > UNGATED_LEVEL and markers(o):
+                        # The objective's markers are in another world: its units stand there (`place_missing_creatures`),
+                        # or are listed unplaced when that world has no spawns (Farside, Arcterra); never round a giver here.
+                        continue
+                    if not mk and q['conLevel'] > BAND_1_1_LEVEL:
+                        # No marker: the client's own direction arrow for the objective, before a guess.
+                        mk = direction_markers(o, {world})
+                    if not mk and not guess_beside_giver(q, world, role, []):
+                        continue
                     count = max(o.get('count', 1), 1) if role != 'talk' else 1
                     n = max(min(count, MAX_SPAWNS_PER_OBJECTIVE), len(ids)) if role != 'talk' else len(ids)
                     respawn = 0 if role == 'talk' else RESPAWN_MS
@@ -740,6 +849,48 @@ def main():
     spawn_worlds -= instance_worlds
     unplaced = []
 
+    def receiver_locations_anywhere(q):
+        locs = [wl.get(q.get('WorldLocation2IdReceiver', 0))]
+        locs += [wl.get(q.get('worldLocation2IdAltReceiver0%d' % i, 0)) for i in range(3)]
+        return [w for w in locs if w]
+
+    def zone_root(zid):
+        seen = 0
+        while zid in zone_rows and zone_rows[zid].get('parent_zone_id') in zone_rows and seen < 12:
+            zid = zone_rows[zid]['parent_zone_id']
+            seen += 1
+        return zid if zid in zone_rows else None
+
+    # The worlds each top-level WorldZone has captured spawns in (Wilderrun: 22; Grimvault and Malgrave: 1061;
+    # Farside and Arcterra: none).
+    root_worlds = collections.defaultdict(set)
+    for _cid, _areas in spawn_areas.items():
+        for _w, _area in _areas:
+            if zone_root(_area):
+                root_worlds[zone_root(_area)].add(_w)
+
+    def guess_beside_giver(q, world, role, elsewhere):
+        """May a unit of quest `q` with no place of its own in `world` be guessed beside or round its giver there?
+
+        Up to UNGATED_LEVEL, as in 1.1: yes. Above it the guess is refused when the quest has a place of its own in
+        another world (`elsewhere`: a receiver location; an objective's markers are handled by the caller). Above
+        BAND_1_1_LEVEL it is also refused when the giver's world is not one the quest's own places (its receiver
+        locations and objective markers) lie in or its zone has captured spawns in (a capital's spaceport
+        giver of a Farside, Arcterra or Grimvault quest: "Report to Walker's Landing" 8730, given at Spaceport Horizon
+        in Thayd, is handed in on Farside, and a receiver guessed beside the giver then gave the next Farside quest
+        there, and so on through the chain), and for a kill target (a hostile ringed round the giver attacks the players
+        who come to it: Captain Thokov of 3770 needed `KILL_APART`). Such a unit is listed unplaced instead."""
+        if q['conLevel'] <= UNGATED_LEVEL:
+            return True
+        if elsewhere:
+            return False
+        if q['conLevel'] <= BAND_1_1_LEVEL:
+            return True
+        if role == 'kill':
+            return False
+        own = {w['worldId'] for w in receiver_locations_anywhere(q)} | {m['worldId'] for o in quest_objectives(q) for m in markers(o)}
+        return world in own | root_worlds.get(zone_root(q.get('worldZoneId') or 0), set())
+
     def receiver_locations(q):
         locs = [wl.get(q.get('WorldLocation2IdReceiver', 0))]
         locs += [wl.get(q.get('worldLocation2IdAltReceiver0%d' % i, 0)) for i in range(3)]
@@ -819,8 +970,12 @@ def main():
                     place_on(w['worldId'], receiver_for(qid, qrec), [w], 0, 1, qid, 'receiver',
                              'quest %d receiver location (WorldLocation2 %d)' % (qid, w['ID']), 0)
                 else:
+                    elsewhere = receiver_locations_anywhere(q)
                     for cid in qrec:
-                        mark_unplaced(cid, 'receiver', qid, 'no receiver location in Quest2, and no other source row')
+                        mark_unplaced(cid, 'receiver', qid,
+                                      'receiver location WorldLocation2 %d is in world %d, which the server does not spawn'
+                                      % (elsewhere[0]['ID'], elsewhere[0]['worldId']) if elsewhere
+                                      else 'no receiver location in Quest2, and no other source row')
 
             # Givers: the chain location, the same-creature receiver location, else the first marker.
             qgiv = [c for c in givers.get(qid, []) if c in creatures and c not in TRAINING_ROOM]
@@ -850,12 +1005,17 @@ def main():
                 if not role or not ids:
                     continue
                 ids = [i for i in dict.fromkeys(ids) if i in creatures and i not in TRAINING_ROOM]
-                if not ids or not none_spawned(ids):
+                if ids and not none_spawned(ids) and none_spawned(usable(role, ids)):
+                    # Only look-alikes that cannot be activated stand (`usable`): place the members that can.
+                    ids = usable(role, ids)
+                elif not ids or not none_spawned(ids):
                     continue
                 ids = [i for i in ids if i not in designed_ids]
                 if not ids:
                     continue
                 mk = target_markers(o, role, ids, spawn_worlds)
+                if not mk and q['conLevel'] > BAND_1_1_LEVEL and not markers(o):
+                    mk = direction_markers(o, spawn_worlds)
                 if not mk and role == 'kill':
                     mk = freed_from_markers(q, o)
                 if not mk:
@@ -942,6 +1102,11 @@ def main():
                         mark_unplaced(cid, 'giver', qid, 'no place inside zone %d the accept prerequisite names' % zone)
                         continue
                     m, where = sources[0]
+                    if m['worldId'] not in spawn_worlds:
+                        # (Farside's Ravenous Ravine, 6154 and 6458: no spawns are made in that world)
+                        mark_unplaced(cid, 'giver', qid, 'the place inside zone %d the accept prerequisite names is in world %d, '
+                                      'which the server does not spawn' % (zone, m['worldId']))
+                        continue
                     place_on(m['worldId'], cid, [m], 0, 1, qid, 'giver',
                              'quest %d giver inside WorldZone %d (accept prerequisite %d): %s' % (qid, zone, q['prerequisiteId'], where), 0)
         return len(out) - before
@@ -1023,8 +1188,20 @@ def main():
             # the hub, 490 m away, and nobody at Mozyk Henge, 42622, where Golthox falls; 26070, the
             # Preceptor Alpha of this hand-in, had no spawn). The alternates count only when the quest's
             # own location is in no spawned world.
-            at_alternate = any(receiver_in_view(qrec, w, reach) for w in locs)
             primary = wl.get(q.get('WorldLocation2IdReceiver', 0))
+            if primary is None and len(locs) > 1:
+                # No receiver location of its own: each alternate is a hand-in (the client marks the one whose
+                # prerequisiteIdAltReceiver0N holds), and a receiver at another alternate does not stand in for it
+                # (Getting a Head 5863: Analyst Spector 47076 stands at 45847, where the marker points before 5868
+                # is done, and nobody stood at 19617 or 19372, where it points after; reports 139, 305).
+                shown = [c for c in qrec if not creatures[c].get('prerequisiteIdVisibility') or gate_names_quest(c, qid)]
+                for w in locs:
+                    if shown and not receiver_in_view(qrec, w, reach):
+                        place_on(w['worldId'], receiver_for(qid, shown), [w], 0, 1, qid, 'receiver',
+                                 'quest %d alternate receiver location (WorldLocation2 %d): no receiver of the quest within %d m of it'
+                                 % (qid, w['ID'], reach), 0)
+                continue
+            at_alternate = any(receiver_in_view(qrec, w, reach) for w in locs)
             if primary in locs:
                 locs = [primary]
             if any(receiver_in_view(qrec, w, reach) for w in locs):
@@ -1078,6 +1255,42 @@ def main():
                      % (qid, loc_id, east, 75), 0)
 
     place_ground_receivers()
+
+    # The unit a quest's teleporter step uses, missing from the capture, whatever the quest's level or zone (the
+    # coverage test of objective_teleports.json fails while a teleporter step moves nobody): its own activate spell
+    # moves the player, and it stands on one of its objective's QuestDirection locations, named here because the
+    # direction's first entry is the way to the unit, not the unit (designed; creature -> (quest, objective,
+    # WorldLocation2)). "Solid Gold Gangster" (8173, level 35, Murkmire: nothing captured): 'Enter the Transport
+    # Ship' (42433, Spell4 42796 to WorldLocation2 34085 at the Lugwrench Loading Bay) is the way off Lady Lugwrench,
+    # and the step's entry for the Main Corridor (zone 2315) points at 34087, 7.2 m from where the transport ship's
+    # inbound teleport (Spell4 42795) lands, WorldLocation2 34086.
+    TELEPORTER_UNITS = {42433: (8173, 15323, 34087)}
+    TELEPORT_EFFECT = 0x41     # Spell4Effects Teleport: dataBits00 is the WorldLocation2
+    spell_effects = collections.defaultdict(list)
+    for x in load('Spell4Effects.json'):
+        spell_effects[x.get('spellId')].append(x)
+
+    def activate_spells(cid):
+        return [s for s in (creatures[cid].get('spell4IdActivate0%d' % i, 0) for i in range(4)) if s] if cid in creatures else []
+
+    def place_teleporter_units():
+        for cid, (qid, oid, loc_id) in sorted(TELEPORTER_UNITS.items()):
+            o, w = objectives.get(oid), wl.get(loc_id)
+            d = directions.get((o or {}).get('questDirectionId', 0)) or {}
+            entry = next((e for e in (direction_entries.get(d.get('questDirectionEntryId%02d' % i, 0)) for i in range(16))
+                          if e and e['worldLocation2Id'] == loc_id), None)
+            moves = [(s, x['dataBits00']) for s in activate_spells(cid) for x in spell_effects.get(s, [])
+                     if x.get('effectType') == TELEPORT_EFFECT]
+            if not (o and w and entry and cid in creatures and moves) or cid in any_spawned:
+                continue
+            spot = point_marker((w['position0'], w['position1'], w['position2']), 0.0, w['worldZoneId'])
+            spot['worldId'] = w['worldId']
+            place_on(w['worldId'], cid, [spot], 0, 1, qid, 'activate',
+                     'objective %d (teleporter step) has no marker: QuestDirection %d entry %d for zone %d, '
+                     'WorldLocation2 %d; the unit\'s own Spell4 %d teleports to WorldLocation2 %d'
+                     % (oid, d['ID'], entry['ID'], entry['worldZoneId'], loc_id, moves[0][0], moves[0][1]), 0)
+
+    place_teleporter_units()
 
     # Soldier holdouts whose beacon (the unit the player presses F on to start the
     # event) the captures lack: the beacon stands at the mission's location

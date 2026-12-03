@@ -48,14 +48,15 @@ out) with `from`, `to` (world, zone, position, rotation), `reverse`, `quests`, `
 
 | Rule | Evidence | Pairs | Provenance |
 |---|---|---|---|
-| `quest_direction` | A direction of a teleporter quest (or of an Exo-Lab zone) lists a door after the entries of the zone it leads into; that zone's exit marker is the pad inside; each end moves to the captured pad unit within 30 units. A door marker standing on a captured teleporter pad unit is a door whatever the quest names (report 48, below) | 13: Exo-Lab 78, Exo-Lab 79, Exo-Lab A37 (outer door, main augmentation area, information station), Exo-Lab 83 (Galeras), Exo-Lab 71 The Arboretum, the Elder Vault, Engineering Sublevel Theta and Security Hub Sigma (Levian Bay), Sim Core N-12 (Whitevale), the Decontamination and Recontamination Rooms (Grimvault) | derived |
+| `quest_direction` | A direction of a teleporter quest (or of a lab zone: Exo-Lab, Exo-Site, or a name with the word Lab) lists a door after the entries of the zone it leads into; that zone's exit marker is the pad inside; each end moves to the captured pad unit within 30 units. A door marker standing on a captured teleporter pad unit is a door whatever the quest names (report 48, below) | 15: Exo-Lab 78, Exo-Lab 79, Exo-Lab A37 (outer door, main augmentation area, information station), Exo-Lab 83 (Galeras), Exo-Lab 71 The Arboretum, the Elder Vault, Engineering Sublevel Theta and Security Hub Sigma (Levian Bay), Sim Core N-12 (Whitevale), the Decontamination and Recontamination Rooms (Grimvault), Primal Kinesis Lab 9 (Wilderrun), the Integral Functions Lab | derived |
 | `paired_spawns` | Two captured pad units whose descriptions differ in one word (Outside / Inside ...), one spawn each | 3: the two Malgrave Eldan Teleporters (Exile, Dominion), "Teleporter - Outside / Inside" of Ellevar Q6911 | guess |
 | `twin_spawns` | One pad unit captured twice, one above the other | 0 (the Arboretum pair is found by the first rule) | guess |
+| `pad_controller` | An EnterZone objective's map marker stands on a captured "Q<quest> - Teleport Pad Controller" unit; the objective's zone's exit marker is the pad inside; both ends are the markers | 3: the Augmentation Chamber (6969), the Nanite Repository (6970) and the Essential Reactor Entrance (6971) of Exo-Site N22, Camp Viridian, Celestion | derived |
 
 Quests served (the `quests` of the records): 5693, 5694, 5695 (Exo-Lab 79; 5714's "Enter Exo-Lab 79" is the same door, its
 direction names no lab zone), 5758, 5766 (Exo-Lab 78), 5905, 5907, 5908, 5992, 5993 (A37), 4851 (Exo-Lab 83), 5859, 5959
 (Elder Vault), 5859, 5860 (Security Hub Sigma), 5960 (Engineering Sublevel Theta), 6438, 7499, 8804 (The Arboretum),
-9745 (Sim Core N-12), 8997, 8998, 9006, 9007 (Grimvault).
+9745 (Sim Core N-12), 8997, 8998, 9006, 9007 (Grimvault), 7768 (Primal Kinesis Lab 9), 8217, 8218, 8219 (Integral Functions Lab).
 
 The records of the first rule also carry `from_marker` / `to_marker`, the WorldLocation2 ids of the door and of the pad
 inside. `Teleporters.beyond/1` uses them for one thing: an EnterArea objective that `Quest.Info` places by its
@@ -168,7 +169,8 @@ to it; a filter by name, world or quest. Read-only: the pairs are generated data
   Is a 4-unit sphere too small or too large? Does the arrival spot look right (on the pad, facing the marker's way)?
 * The Bio-Mech Complex of 6878 "Deciphering the Unknown" has no teleporter in the data. Its entrance marker (25080,
   zone 405) is 100 units above the complex's exit marker (25081, zone 1696); the "Strange Panel - Q6878" units at
-  (-2952 -757 -2488) and the lift are what a script drove. Open: how a player gets in.
+  (-2952 -757 -2488) and the lift are what a script drove. Open: how a player gets in. (2026-12-02: both markers
+  stand on "Ellevar Teleporter" pads captured as objects, Creature2 32630; the rule `enter_zone_pads` pairs them.)
 * Exo-Lab A37's inner hops (security level, information station) are named by Q5992/5993 and pad units, but
   Exo-Lab A37 has more floors than the data pairs; the ones paired are the ones backed by a captured pad unit.
 * Faction: the two Malgrave pairs are Exile and Dominion pads; both factions' pads fire for anyone.

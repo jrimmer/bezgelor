@@ -56,6 +56,8 @@ defmodule BezgelorProtocol.Opcode do
   # Opcodes observed from the client that NexusForever doesn't name: {atom, value, name}.
   @extra [
     {:client_unknown_0x00FB, 0x00FB, "ClientUnknown0x00FB"},
+    # A creature evaded: its unit and the reason (ServerUnitEvaded).
+    {:server_unit_evaded, 0x0897, "ServerUnitEvaded"},
     # Flight-path taxis, from the client (docs/research/2026-10-10-taxis.md):
     # Unit:PurchaseFlightPath's message and the unlocked-node add/clear
     # messages next to ServerFlightPathUpdate (0x0188).
@@ -67,6 +69,8 @@ defmodule BezgelorProtocol.Opcode do
     # Boarding a vehicle unit: the client's "Vehicle" activation (0x14039e260) sends the unit
     # and a seat (BezgelorWorld.Zone.VehicleSeats).
     {:client_vehicle_board, 0x01B0, "ClientVehicleBoard"},
+    # The characters an item may still be traded to, and for how long.
+    {:server_item_modified, 0x007E, "ServerItemModified"},
     # Services (docs/research/2026-10-11-services.md), from the client's pack and
     # unpack functions: the repair request (Global RepairItemVendor /
     # RepairAllItemsVendor, three u64), its confirmation (RepairItemCompleted),
@@ -75,9 +79,13 @@ defmodule BezgelorProtocol.Opcode do
     {:client_repair_items, 0x014C, "ClientRepairItems"},
     {:server_repair_completed, 0x014D, "ServerRepairCompleted"},
     {:server_bind_point, 0x016D, "ServerBindPoint"},
+    # A unit's flags, right after its creation (ServerUnitFlags).
+    {:server_unit_flags, 0x0889, "ServerUnitFlags"},
     {:server_item_durability_update, 0x01A7, "ServerItemDurabilityUpdate"},
     # The inlaid AMPs a character has unlocked (docs/research/2026-10-11-amps.md).
     {:server_unlocked_amps, 0x019C, "ServerUnlockedAmps"},
+    # A creature was tagged by the first player to hit it (ServerUnitTagged).
+    {:server_unit_tagged, 0x0879, "ServerUnitTagged"},
     # Housing neighbours (docs/research/2026-10-11-housing.md), from the client's
     # senders: HousingLib.NeighborInviteByName (residence identity + name) and
     # NeighborInviteAccept/Decline (1 bit). NexusForever's 0x0511 for the

@@ -10,7 +10,7 @@ client tables and the retail captures do hold is both ends of each door:
     for an interior zone is followed by an entry for an unrelated zone, the second entry's
     WorldLocation2 is the door on the outside and the interior zone's exit marker
     (WorldZone.worldLocation2IdExit) is the pad inside. Only directions of teleporter quests
-    (an objective text naming a teleporter) or of Exo-Lab / Exo-Site zones count, so a cave you walk
+    (an objective text naming a teleporter) or of Exo-Lab / Exo-Site / Lab zones count, so a cave you walk
     into is not a door. The outside end is moved to the retail capture's invisible unit "Generic
     Invisible Creature - Simple" (Creature2 21956) when one stands within 30 units: the capture put it
     at each Exo-Lab door. A door marker that stands on a captured teleporter pad unit is a door whatever
@@ -20,13 +20,26 @@ client tables and the retail captures do hold is both ends of each door:
   * Rule `paired_spawns` (guess): two captured pad units whose Creature2 descriptions differ only in
     one word of a pair (Outside / Inside, Entrance / Exit, Top / Bottom, Upper / Lower), one spawn each
     in the same world: one is the other's pad. Consoles and panels (units you use) are left out.
+  * Rule `enter_zone_pads` (derived): an EnterZone objective whose map marker stands on a captured
+    teleporter pad (a creature or an object spawn), into a zone whose exit marker stands on a captured pad
+    too: the marker is the door and the exit marker the pad inside ("Deciphering the Unknown", 6878, the
+    Ellevar Teleporter into the Bio-Mech AH47 Complex; reports 650 and 651).
+  * Rule `twin_quest_pads` (guess): one teleporter unit captured twice in a world, each spawn on a marker the
+    directions of one quest point at: a pad pair between those places (the Water Temple of "The Sunken Temple").
+    Its trigger (`radius`) is the pad's own size, the pad display's hitRadius times the unit's modelScale.
+  * Rule `pad_controller` (derived): an EnterZone objective whose map marker stands on a captured
+    "Q<quest> - Teleport Pad Controller" unit leads into the objective's zone: the marker is the pad outside,
+    the zone's exit marker (WorldZone.worldLocation2IdExit) the pad inside ("Making Contact", 6969, into the
+    Augmentation Chamber below Camp Viridian, and the Celestion quests after it).
 
 Where a player lands (the `arrival` of a record's `to` end) is not the pad end itself: a captured
 pad unit stands at the foot of the pad, about 4.7 units under the pad's top where the map marker
 is (report 45: landing on the unit put the player under the Elder Vault's pad). An end whose marker
-stands on its pad (within ON_PAD sideways) lands on the marker; any other captured pad unit lands
-the median height of a marker above its pad unit higher (the client drops a player onto what is
-below); an end that is a marker lands on it.
+stands on its pad (within ON_PAD sideways) lands on the marker, and so does an end whose unit stands
+more than MARKER_GAP sideways from its marker (the unit is not under that pad: Exo-Lab A37's inner
+unit is 29 units from the marker, in the wall at the end of the hall, reports 347 and 537); any other
+captured pad unit lands the median height of a marker above its pad unit higher (the client drops a
+player onto what is below); an end that is a marker lands on it.
 
 Each pair gives two records, one per direction. Records with `rule` designed are hand-written and kept on
 regeneration; one may lead one way only (`reverse` null, `one_way` says why). `apps/bezgelor_data/priv/data/eldan_teleporters.json`
@@ -59,17 +72,31 @@ TWIN_HORIZONTAL = 60.0     # a shaft: the twin pads of one unit are this close s
 TWIN_VERTICAL = 40.0       # ... and at least this far apart in height
 ON_PAD = 2.0               # a marker this close sideways to its pad unit stands on the pad
 PAD_RISE = 8.0             # ... and at most this much above or below it (a pad's marker is about 4.7 up)
+MARKER_GAP = 6.0           # a unit further than this sideways from its marker is not under the marker's pad: land
+                           # on the marker (BezgelorWorld.Teleporters puts a second trigger there for the same gap)
 
 TELEPORTER_TEXT = re.compile(r'teleporter|teleport pad|teleport platform', re.I)
-LAB_ZONE = re.compile(r'exo-?lab|exo-?site', re.I)
+# An Eldan lab: "Exo-Lab 79", "Exo-Site", and the labs named without the prefix ("Primal Kinesis Lab 9" of "The
+# Megadroids", 7768; "Integral Functions Lab" of 8217-8219): the same door in their directions, a door marker
+# beside a pad inside, 240 to 320 units apart in height, and a marker id one apart from the other end.
+LAB_ZONE = re.compile(r'exo-?lab|exo-?site|\blab\b', re.I)
 # Pad pairs by name: (a, b) swapped for each other in an otherwise equal description.
 NAME_PAIRS = [('outside', 'inside'), ('entrance', 'exit'), ('top', 'bottom'), ('upper', 'lower')]
 # Units you use (a panel, a console, a control) are not pads you step on.
 NOT_A_PAD = re.compile(r'panel|console|control|terminal|switch|door', re.I)
+# A quest's invisible unit at a pad (rule 5): "Q6969 - Teleport Pad Controller - Celestion T2E2 (Quest Flavor)".
+PAD_CONTROLLER = re.compile(r'^Q\d+ - Teleport Pad Controller\b', re.I)
+ENTER_ZONE = 17
 
 
 def load(name):
-    d = json.load(open(DATA + name))
+    # The tables extracted from the client (texts, quests, objectives) are not in a public checkout's priv/data:
+    # read them from BEZGELOR_DATA_DIR, as the server does (BezgelorData.DataDir).
+    path = DATA + name
+    env = os.environ.get('BEZGELOR_DATA_DIR')
+    if not os.path.exists(path) and env and os.path.exists(os.path.join(env, name)):
+        path = os.path.join(env, name)
+    d = json.load(open(path))
     ks = [k for k in d if k != '_comment']
     return d[ks[0]] if len(ks) == 1 else d
 
@@ -117,7 +144,7 @@ def main():
         return a in ancestors(b) or b in ancestors(a)
 
     def lab_root(z):
-        """The name of the topmost Exo-Lab / Exo-Site zone above z (z included), or None."""
+        """The name of the topmost Exo-Lab / Exo-Site / Lab zone above z (z included), or None."""
         names = [zone_name(a) for a in ancestors(z) if LAB_ZONE.search(zone_name(a))]
         return names[-1] if names else None
 
@@ -267,6 +294,43 @@ def main():
             'interior': interior, 'quests': set().union(*(direction_quests.get(d, set()) for d in dids)),
             'directions': set(dids), 'door_pad': on_pad(door_wl['worldId'], pos3(door_wl))}
 
+    # ---- rule 5: a quest's pad controller ------------------------------------------------------
+    # An EnterZone objective whose map marker stands on a captured "Teleport Pad Controller" unit (a quest's
+    # invisible unit at the pad, Creature2 described "Q<quest> - Teleport Pad Controller") is a door into the
+    # objective's zone: the marker is the pad outside, the zone's exit marker (WorldZone.worldLocation2IdExit)
+    # the pad inside. "Making Contact" (6969) objective 12714 "Enter the Augmentation Chamber": its marker
+    # 25326 stands on Creature2 33001 in Camp Viridian, WorldZone 376 exits at 26540, 340 units below. The
+    # chamber is a child of the camp's zone and the objective names no teleporter, so rule 1 leaves it out.
+    # Both ends are the markers (the controller is not a pad unit to snap to).
+    pad_controller = {cid for cid, c in c2.items() if PAD_CONTROLLER.search(c['description'] or '')}
+    controllers = collections.defaultdict(list)
+    for cid in pad_controller:
+        for world, s in by_creature.get(cid, []):
+            controllers[world].append((cid, s['position']))
+    paired_doors = {door_id for (_, door_id) in pairs}
+    for oid, o in sorted(objectives.items()):
+        if o['type'] != ENTER_ZONE or o['data'] not in wz or wz[o['data']]['worldLocation2IdExit'] not in wl:
+            continue
+        exit_wl = wl[wz[o['data']]['worldLocation2IdExit']]
+        for i in range(4):
+            door_wl = wl.get(o['worldLocationsIdIndicator%02d' % i])
+            if door_wl is None or door_wl['ID'] in paired_doors or door_wl['worldId'] != exit_wl['worldId']:
+                continue
+            if door_wl['worldId'] not in open_worlds or math.dist(pos3(door_wl), pos3(exit_wl)) < MIN_SEPARATION:
+                continue
+            dp = pos3(door_wl)
+            unit = next((cid for cid, p in controllers[door_wl['worldId']]
+                         if math.hypot(p[0] - dp[0], p[2] - dp[2]) <= ON_PAD and abs(p[1] - dp[1]) <= PAD_RISE), None)
+            if unit is None:
+                continue
+            quests_served = {q['ID'] for q in quests.values()
+                             if oid in [v for k, v in q.items() if k.startswith('objective')]}
+            pairs[(exit_wl['ID'], door_wl['ID'])] = {
+                'rule': 'pad_controller', 'world': door_wl['worldId'], 'door_wl': door_wl, 'exit_wl': exit_wl,
+                'interior': o['data'], 'quests': quests_served, 'directions': set(), 'objective': oid,
+                'controller': unit}
+            paired_doors.add(door_wl['ID'])
+
     records = []
     # How a player stands on each end: ('marker', p) an end that is a map marker, ('on_pad', p) a captured pad
     # unit with its marker on top of the pad; any other end is a captured pad unit without a marker on it.
@@ -279,8 +343,11 @@ def main():
         door_wl, exit_wl = p['door_wl'], p['exit_wl']
         door_pos = [door_wl['position%d' % i] for i in range(3)]
         inner_pos = [exit_wl['position%d' % i] for i in range(3)]
-        pad, door_snapped = snap(p['world'], door_pos)
-        inner, inner_snapped = snap(p['world'], inner_pos)
+        if p['rule'] == 'pad_controller':
+            (pad, door_snapped), (inner, inner_snapped) = (door_pos, False), (inner_pos, False)
+        else:
+            pad, door_snapped = snap(p['world'], door_pos)
+            inner, inner_snapped = snap(p['world'], inner_pos)
         twin = next((r for r in records if r['from']['world_id'] == p['world'] and r['rule'] == p['rule']
                      and math.dist(r['from']['position'], pad) < 8 and math.dist(r['to']['position'], inner) < 8), None)
         if twin is not None:     # the same door named by a second marker: one pair, serving both quests
@@ -297,6 +364,13 @@ def main():
                  'WorldLocation2 %d (the pad inside); %s.'
                  % (', '.join(str(d) for d in sorted(p['directions'])), door_id, door_wl['worldZoneId'],
                     zone_name(door_wl['worldZoneId']) or '?', lab, p['interior'], exit_id, snapped))
+        if p['rule'] == 'pad_controller':
+            basis = ('QuestObjective %d "%s" (EnterZone %d %s) has its map marker WorldLocation2 %d (zone %d %s) on the captured '
+                     'unit Creature2 %d "%s": the pad outside; WorldZone %d exits at WorldLocation2 %d (the pad inside); both '
+                     'ends are the map markers. No table names the trip; the pad and the exit marker are the client\'s own.'
+                     % (p['objective'], re.sub(r'<[^>]+>', '', text(objectives[p['objective']]['localizedTextIdFull'])).strip(),
+                        p['interior'], lab, door_id, door_wl['worldZoneId'], zone_name(door_wl['worldZoneId']) or '?',
+                        p['controller'], c2[p['controller']]['description'], p['interior'], exit_id))
         if p.get('door_pad'):
             basis += (' The door marker stands on the captured pad unit Creature2 %d "%s", which makes it a door though no '
                       'objective of these directions names a teleporter.' % (p['door_pad'], c2[p['door_pad']]['description']))
@@ -309,6 +383,8 @@ def main():
                 standing[end_key(e)] = ('marker', marker)
             elif math.hypot(e['position'][0] - marker[0], e['position'][2] - marker[2]) <= ON_PAD:
                 standing[end_key(e)] = ('on_pad', marker)
+            elif math.hypot(e['position'][0] - marker[0], e['position'][2] - marker[2]) > MARKER_GAP:
+                standing[end_key(e)] = ('off_pad', marker)
         base = 'wl%d-wl%d' % (door_id, exit_id)
         quests_served = sorted(p['quests'])
         records.append({'id': base + ':in', 'name': '%s: in' % lab, 'rule': p['rule'], 'from': outside, 'to': inside,
@@ -390,6 +466,91 @@ def main():
         records.append({'id': base + ':out', 'name': d + ': up', 'rule': 'twin_spawns', 'from': end(b), 'to': end(a),
                         'reverse': base + ':in', 'quests': [], 'provenance': 'guess', 'basis': basis})
 
+    # ---- rule 3b: one pad unit captured twice, each end where its quest points -------------------
+    # A teleporter unit with exactly two spawns in one world, each on a marker the directions of one quest point at
+    # (within ON_PAD * 2.5 sideways and PAD_RISE in height), is a pad pair between those two places. "The Sunken
+    # Temple" (6794): the Eldan Teleporter 31897 of the Water Temple stands at 24445, where "Enter the Transporter"
+    # (11518) points, and at 24444, where "Return to the main room" (18471) points, 114 units apart at one height,
+    # with the quest's force shields (31958) between the rooms. Over all the captured teleporter units only this one
+    # has the shape. The player lands on the other pad's marker. A guess: no table names the destination.
+    direction_marks = collections.defaultdict(set)   # WorldLocation2 -> quests whose directions point at it
+    for did, qs in direction_quests.items():
+        for e in entries(did):
+            if e['worldZoneId'] and e['worldLocation2Id'] in wl:
+                direction_marks[e['worldLocation2Id']] |= qs
+    # (The Water Temple's pads are captured as objects, Platform units the zone does not spawn: the pad is the
+    # server's trigger at the unit's place, as the Exo-Lab pads are.)
+    pad_spawns = collections.defaultdict(list)
+    for z in spawns:
+        for s in z['creature_spawns'] + (z.get('object_spawns') or []):
+            if s['creature_id'] in pad_like and s.get('position'):
+                pad_spawns[s['creature_id']].append((z['world_id'], s))
+    # The trigger of such a pad is the pad's own size: its display's hitRadius times the unit's modelScale (the rule
+    # `Spell.Unit.hit_radius/1` and the speed pads use), where the Exo-Lab doors take the runtime default. The Water
+    # Temple's pad (display 26221, hitRadius 15.0, modelScale 0.35) is 5.25 m round; its mesh, about 12 m across at
+    # that scale, is wider than the default 4 m trigger, so a player could stand on it and go nowhere (round 11, B6).
+    group_displays = collections.defaultdict(list)
+    for g in table('Creature2DisplayGroupEntry'):
+        group_displays[g['creature2DisplayGroupId']].append(g['creature2DisplayInfoId'])
+    display_info = {r['ID']: r for r in table('Creature2DisplayInfo')}
+
+    def pad_radius(cid):
+        c = c2[cid]
+        sizes = [display_info[d]['hitRadius'] * (display_info[d]['scale'] or 1.0)
+                 for d in group_displays.get(c['creature2DisplayGroupId'], []) if d in display_info]
+        return round(max(sizes) * (c['modelScale'] or 1.0), 2) if sizes else None
+
+    ends = [(r['from']['world_id'], r['from']['position']) for r in records]
+    for cid in sorted(pad_spawns):
+        ss = pad_spawns[cid]
+        if len(ss) != 2 or ss[0][0] != ss[1][0] or ss[0][0] not in open_worlds:
+            continue
+        world = ss[0][0]
+        a, b = ss[0][1], ss[1][1]
+        if math.dist(a['position'], b['position']) < MIN_SEPARATION or any(
+                w == world and math.dist(p, s['position']) < SNAP_RANGE for w, p in ends for s in (a, b)):
+            continue
+
+        def marks(s):
+            p = s['position']
+            return [wl[m] for m in direction_marks if wl[m]['worldId'] == world
+                    and math.hypot(wl[m]['position0'] - p[0], wl[m]['position2'] - p[2]) <= ON_PAD * 2.5
+                    and abs(wl[m]['position1'] - p[1]) <= PAD_RISE]
+
+        ma, mb = marks(a), marks(b)
+        shared = set().union(*(direction_marks[m['ID']] for m in ma)) & set().union(*(direction_marks[m['ID']] for m in mb)) \
+            if ma and mb else set()
+        if not shared:
+            continue
+        ma = min((m for m in ma if direction_marks[m['ID']] & shared), key=lambda m: math.dist(pos3(m), a['position']))
+        mb = min((m for m in mb if direction_marks[m['ID']] & shared), key=lambda m: math.dist(pos3(m), b['position']))
+
+        def end(s, m):
+            r = s.get('rotation') or [0.0, 0.0, 0.0]
+            return {'world_id': world, 'zone_id': m['worldZoneId'], 'position': [round(v, 3) for v in s['position']],
+                    'rotation': [round(r[0], 4), 0.0, 0.0]}
+        ea, eb = end(a, ma), end(b, mb)
+        standing[end_key(ea)] = ('marker', pos3(ma))
+        standing[end_key(eb)] = ('marker', pos3(mb))
+        basis = ('Creature2 %d "%s" has two captured spawns in world %d (NexusForever world database), %.0f units apart, '
+                 'one at WorldLocation2 %d and one at %d, both markers the directions of quest %s point at: a pad pair '
+                 'between those places. The pairing is a guess; no table names the destination.'
+                 % (cid, c2[cid]['description'], world, math.dist(a['position'], b['position']), ma['ID'], mb['ID'],
+                    ', '.join(str(q) for q in sorted(shared))))
+        base = 'cr%d-wl%d-wl%d' % (cid, ma['ID'], mb['ID'])
+        name = zone_name(ma['worldZoneId']) or c2[cid]['description']
+        radius = pad_radius(cid)
+        sized = {'radius': radius} if radius else {}
+        if radius:
+            basis += (' Its trigger is %.2f units round the pad unit: the pad display\'s hitRadius times the unit\'s '
+                      'modelScale.' % radius)
+        records.append({'id': base + ':in', 'name': name + ': across', 'rule': 'twin_quest_pads', 'from': ea, 'to': eb,
+                        'reverse': base + ':out', 'quests': sorted(shared), 'from_marker': ma['ID'], 'to_marker': mb['ID'],
+                        'provenance': 'guess', 'basis': basis, **sized})
+        records.append({'id': base + ':out', 'name': name + ': back', 'rule': 'twin_quest_pads', 'from': eb, 'to': ea,
+                        'reverse': base + ':in', 'quests': sorted(shared), 'from_marker': mb['ID'], 'to_marker': ma['ID'],
+                        'provenance': 'guess', 'basis': basis, **sized})
+
     # ---- rule 4: a shaft named by its objective ----------------------------------------------
     # An objective naming a teleporter whose map marker stands straight above or below a marker of its own
     # direction: the direction's marker is the pad the player stands on, the objective's the far end, where
@@ -440,6 +601,71 @@ def main():
                                 'to_marker': pw['ID'], 'provenance': 'guess', 'basis': basis})
                 ends.append((world, pp))
 
+    # ---- rule 5: an EnterZone step whose two ends stand on pads ---------------------------------
+    # An EnterZone objective whose map marker stands on a captured teleporter pad, into a zone whose exit
+    # marker (WorldZone.worldLocation2IdExit, of the zone or the nearest zone above it that has one) stands on a
+    # captured teleporter pad too: the step is taken through that door, and the exit marker is the pad inside.
+    # The pads may be captured as objects (`object_spawns`), which the rules above do not read. "Deciphering the
+    # Unknown" (6878) objective 12604 "Enter the Recombination Complex": its marker 25080 stands on an "Ellevar
+    # Teleporter" (Creature2 32630) at the excavation, and zone 406's exit marker 25081, 107 units below in the
+    # Bio-Mech AH47 Complex, on another (reports 650 and 651: the escort done, nothing carried the player in).
+    # The Arboretum's and Bio-Mech's other EnterZone doors this rule also finds are paired by rule 1 already.
+    object_pads = collections.defaultdict(list)
+    for z in spawns:
+        for s in z.get('creature_spawns', []) + z.get('object_spawns', []):
+            if s['creature_id'] in pad_like:
+                object_pads[z['world_id']].append((s['creature_id'], s['position']))
+
+    def on_any_pad(world, pos):
+        for cid, p in object_pads[world]:
+            if math.hypot(p[0] - pos[0], p[2] - pos[2]) <= ON_PAD * 2.5 and abs(p[1] - pos[1]) <= PAD_RISE:
+                return cid
+        return None
+
+    ends = [(r['from']['world_id'], r['from']['position']) for r in records]
+    for oid, o in sorted(objectives.items()):
+        if o['type'] != 17 or not o['data']:
+            continue
+        interior = next((z for z in ancestors(o['data']) if wz[z]['worldLocation2IdExit'] in wl), None)
+        if interior is None:
+            continue
+        e = wl[wz[interior]['worldLocation2IdExit']]
+        inside_pad = on_any_pad(e['worldId'], pos3(e))
+        if inside_pad is None or e['worldId'] not in open_worlds:
+            continue
+        for m in [wl[o['worldLocationsIdIndicator%02d' % i]] for i in range(4) if o['worldLocationsIdIndicator%02d' % i] in wl]:
+            outside_pad = on_any_pad(m['worldId'], pos3(m))
+            if outside_pad is None or m['worldId'] != e['worldId'] or math.dist(pos3(m), pos3(e)) < MIN_SEPARATION:
+                continue
+            if any(w == m['worldId'] and (math.dist(p, pos3(m)) < SNAP_RANGE or math.dist(p, pos3(e)) < SNAP_RANGE)
+                   for w, p in ends):
+                continue
+            world = m['worldId']
+            quests_served = sorted(q['ID'] for q in quests.values()
+                                   if oid in [v for k, v in q.items() if k.startswith('objective')])
+            door = {'world_id': world, 'zone_id': m['worldZoneId'], 'position': [round(v, 3) for v in pos3(m)],
+                    'rotation': [round(yaw([m['facing%d' % i] for i in range(4)]), 4), 0.0, 0.0]}
+            inner = {'world_id': world, 'zone_id': e['worldZoneId'], 'position': [round(v, 3) for v in pos3(e)],
+                     'rotation': [round(yaw([e['facing%d' % i] for i in range(4)]), 4), 0.0, 0.0]}
+            for end_, marker in ((door, pos3(m)), (inner, pos3(e))):
+                standing[end_key(end_)] = ('marker', marker)
+            lab = zone_name(interior) or ('zone %d' % interior)
+            basis = ('QuestObjective %d "%s" (EnterZone %d) has its map marker WorldLocation2 %d (zone %d %s) on the captured '
+                     'teleporter pad Creature2 %d "%s"; WorldZone %d exits at WorldLocation2 %d (zone %d %s), %.0f units away, '
+                     'on the captured pad Creature2 %d: the step is taken through that door, and the exit marker is the pad '
+                     'inside.'
+                     % (oid, re.sub(r'<[^>]+>', '', text(o['localizedTextIdFull'])), o['data'], m['ID'], m['worldZoneId'],
+                        zone_name(m['worldZoneId']) or '?', outside_pad, c2[outside_pad]['description'], interior, e['ID'],
+                        e['worldZoneId'], zone_name(e['worldZoneId']) or '?', math.dist(pos3(m), pos3(e)), inside_pad))
+            base = 'wl%d-wl%d' % (m['ID'], e['ID'])
+            records.append({'id': base + ':in', 'name': '%s: in' % lab, 'rule': 'enter_zone_pads', 'from': door, 'to': inner,
+                            'reverse': base + ':out', 'quests': quests_served, 'from_marker': m['ID'], 'to_marker': e['ID'],
+                            'provenance': 'derived', 'basis': basis})
+            records.append({'id': base + ':out', 'name': '%s: out' % lab, 'rule': 'enter_zone_pads', 'from': inner, 'to': door,
+                            'reverse': base + ':in', 'quests': quests_served, 'from_marker': e['ID'], 'to_marker': m['ID'],
+                            'provenance': 'derived', 'basis': basis})
+            ends += [(world, pos3(m)), (world, pos3(e))]
+
     # ---- where a player lands: on top of the destination pad ------------------------------
     # A captured pad unit stands at the foot of its pad; a marker on the pad stands on its top. The
     # height of a pad is the median of marker over unit where both are on one pad (4.66 for the
@@ -449,9 +675,12 @@ def main():
     for r in records:
         to = dict(r['to'])
         kind, marker = standing.get(end_key(to), ('unit', None))
-        if kind in ('marker', 'on_pad'):
+        if kind in ('marker', 'on_pad', 'off_pad'):
             to['arrival'] = [round(v, 3) for v in marker]
-            how = 'on the map marker of the pad' if kind == 'on_pad' else 'on its map marker'
+            how = {'on_pad': 'on the map marker of the pad',
+                   'off_pad': ('on the map marker, not on the captured unit: the unit stands more than %.0f units sideways '
+                               'from the marker, too far to be the foot of the pad the marker is on' % MARKER_GAP),
+                   'marker': 'on its map marker'}[kind]
         else:
             x, y, z = to['position']
             to['arrival'] = [x, round(y + pad_height, 3), z]

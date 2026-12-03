@@ -4,9 +4,12 @@ defmodule BezgelorWorld.Spell.AuraPackets do
   whoever sees the unit, each encoded once:
 
     * crowd control applied / removed: ServerEntityCCStateSet /
-      ServerEntityCCStateRemove (with the cast and effect unique ids);
+      ServerEntityCCStateRemove (with the cast and effect unique ids), each with its combat log entry
+      (ServerCombatLog CCState: result Ok when it lands, removed with result 10 when it goes; the interrupt
+      armor it takes, 1 for an interrupting state, and the state's diminishing returns category);
     * an application gone (every aura of that cast on the unit removed):
-      ServerSpellBuffRemove for the cast and the unit (the client's handler
+      ServerSpellBuffRemoveSingle when its time ran out, else
+      ServerSpellBuffRemove, for the cast and the unit (the client's handler
       0x1405a5aa0 drops the cast's entry for the unit, and with it the buff
       icon). An aura that expires while others of its cast stay is left to
       the client's own timer (the ServerSpellGo entry carried its
@@ -22,13 +25,18 @@ defmodule BezgelorWorld.Spell.AuraPackets do
   alias BezgelorProtocol.PacketWriter
 
   alias BezgelorProtocol.Packets.World.{
+    ServerCombatLog,
     ServerEntityCCStateRemove,
     ServerEntityCCStateSet,
     ServerSpellBuffRemove,
+    ServerSpellBuffRemoveSingle,
     ServerSpellBuffsUpdate
   }
 
   @type outbound :: [{atom(), binary()}]
+
+  # The CCStateApplyRulesResult of an application the stacking rules turned away.
+  @result_does_not_stack 5
 
   @doc """
   Packets for `events` on unit `guid`; `auras` is its container after them
@@ -41,17 +49,21 @@ defmodule BezgelorWorld.Spell.AuraPackets do
     {packets, _gone} =
       Enum.reduce(events, {[], MapSet.new()}, fn
         {:added, %{cc_state: cc} = aura}, {acc, gone} when is_integer(cc) ->
-          {[cc_set(guid, aura) | acc], gone}
+          {[cc_log(guid, aura, false), cc_set(guid, aura) | acc], gone}
 
-        {:removed, aura, _reason}, {acc, gone} ->
-          acc = if is_integer(aura[:cc_state]), do: [cc_remove(guid, aura) | acc], else: acc
+        {:removed, aura, reason}, {acc, gone} ->
+          acc = if is_integer(aura[:cc_state]), do: [cc_log(guid, aura, true), cc_remove(guid, aura) | acc], else: acc
           key = Map.get(aura, :cast_key)
 
           if MapSet.member?(remaining, key) or MapSet.member?(gone, key) do
             {acc, gone}
           else
-            {[buff_remove(guid, aura) | acc], MapSet.put(gone, key)}
+            {[buff_remove(guid, aura, reason) | acc], MapSet.put(gone, key)}
           end
+
+        # An application the stacking rules turned away (Stacking_DoesNotStack).
+        {:refused, %{cc_state: cc} = aura}, {acc, gone} when is_integer(cc) ->
+          {[cc_log(guid, Map.get(aura, :caster_guid) || 0, Map.get(aura, :spell4_id) || 0, cc, result: @result_does_not_stack) | acc], gone}
 
         {:stacks, aura, count}, {acc, gone} ->
           {[stacks(guid, aura, count) | acc], gone}
@@ -63,8 +75,17 @@ defmodule BezgelorWorld.Spell.AuraPackets do
     Enum.reverse(packets)
   end
 
-  @doc "ServerSpellBuffRemove for one cast on one unit."
-  def buff_remove(guid, aura),
+  @doc """
+  The message that one cast's lasting effects left one unit: a buff whose time
+  ran out (`:expired`) is ServerSpellBuffRemoveSingle, any other removal
+  ServerSpellBuffRemove.
+  """
+  def buff_remove(guid, aura, reason \\ :removed)
+
+  def buff_remove(guid, aura, :expired),
+    do: encode(%ServerSpellBuffRemoveSingle{server_unique_id: Map.get(aura, :cast_id, 0), target_id: guid})
+
+  def buff_remove(guid, aura, _reason),
     do: encode(%ServerSpellBuffRemove{server_unique_id: Map.get(aura, :cast_id, 0), targets: [guid]})
 
   defp stacks(guid, aura, count),
@@ -89,6 +110,48 @@ defmodule BezgelorWorld.Spell.AuraPackets do
         spell_cast_unique_id: Map.get(aura, :cast_id, 0),
         spell_effect_unique_id: aura.effect_unique_id
       })
+
+  # CCStates.ccStateDiminishingReturnsId by CCState (0 for none).
+  @diminishing_returns %{0 => 3, 2 => 4, 8 => 8, 11 => 11, 13 => 10, 14 => 5, 15 => 6, 16 => 14, 17 => 17, 18 => 13, 19 => 16, 20 => 9, 24 => 12}
+  # The CCStateApplyRulesResult of a combat log entry: Ok when the state lands, 10 when it is removed.
+  @result_ok 0
+  @result_removed 10
+  # The combat result of a crowd control entry's cast data.
+  @cc_combat_result 8
+
+  defp cc_log(guid, aura, removed?) do
+    cc = aura.cc_state
+
+    cc_log(guid, Map.get(aura, :caster_guid) || 0, Map.get(aura, :spell4_id) || 0, cc,
+      removed: removed?,
+      result: if(removed?, do: @result_removed, else: @result_ok),
+      interrupt_armor: if(not removed? and BezgelorWorld.Spell.InterruptArmor.interrupt?(cc), do: 1, else: 0)
+    )
+  end
+
+  @doc """
+  A crowd control combat log entry (`{opcode, binary}`) for `target`: `opts` `:removed`, `:result` (a
+  CCStateApplyRulesResult) and `:interrupt_armor` (the armor it takes).
+  """
+  @spec cc_log(non_neg_integer(), non_neg_integer(), non_neg_integer(), non_neg_integer(), keyword()) :: {atom(), binary()}
+  def cc_log(target, caster, spell4_id, cc, opts) do
+    encode(%ServerCombatLog{
+      entry:
+        {:cc_state,
+         %{
+           state: cc,
+           removed: Keyword.get(opts, :removed, false),
+           interrupt_armor: Keyword.get(opts, :interrupt_armor, 0),
+           result: Keyword.get(opts, :result, @result_ok),
+           diminishing_returns: Map.get(@diminishing_returns, cc, 0),
+           cast_data: %{caster_id: caster, target_id: target, spell4_id: spell4_id, combat_result: @cc_combat_result}
+         }}
+    })
+  end
+
+  @doc "The combat log entry of a unit breaking out of crowd control `cc` (`{opcode, binary}`)."
+  @spec cc_break_log(non_neg_integer(), non_neg_integer()) :: {atom(), binary()}
+  def cc_break_log(guid, cc), do: encode(%ServerCombatLog{entry: {:cc_state_break, %{unit_id: guid, state: cc}}})
 
   defp encode(%module{} = packet) do
     {:ok, writer} = module.write(packet, PacketWriter.new())

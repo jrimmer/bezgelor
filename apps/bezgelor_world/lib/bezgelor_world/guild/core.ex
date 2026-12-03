@@ -228,31 +228,13 @@ defmodule BezgelorWorld.Guild.Core do
 
   ## Presence
 
-  @doc "A member logged in: initial packets for all their guilds, then the others are told."
+  @doc "A character logged in: its guild init (empty without a guild), then each guild is told."
   @spec login(state(), integer(), DateTime.t()) :: {state(), effects()}
   def login(state, cid, now) do
     state = %{state | online: MapSet.put(state.online, cid)}
     guilds = guilds_of(state, cid)
 
-    init =
-      case guilds do
-        [] ->
-          []
-
-        _ ->
-          affiliated = Map.get(state.affiliation, cid)
-          index = Enum.find_index(guilds, &(&1.id == affiliated)) || 0
-
-          [
-            {:send, cid,
-             %P.Init{
-               nameplate_index: index,
-               guilds: Enum.map(guilds, &View.guild_data(&1, state.chars, state.online, now)),
-               selves: Enum.map(guilds, &View.member(&1, state.chars, state.online, cid, now)),
-               withdraw: Enum.map(guilds, &View.withdraw_info(&1, cid, now))
-             }}
-          ]
-      end
+    init = [{:send, cid, init(state, cid, now)}]
 
     tell =
       Enum.flat_map(guilds, fn g ->
@@ -270,6 +252,26 @@ defmodule BezgelorWorld.Guild.Core do
       end
 
     {state, init ++ tell ++ achievements}
+  end
+
+  # ServerGuildInit at login: the character's guilds, sent even with none (an empty list). The
+  # client's session starts with its guild list "loading" (GuildLib.IsLoading, set when the session
+  # is built at an entry from character select, 0x1405814b0) and only ServerGuildInit clears it
+  # (0x140583ca0); ServerGuildJoin does not. While it loads, the Guild tab shows the join / register
+  # screen (GuildMain.lua OnGuildOn), so a guild registered without an init never showed until the
+  # next login. A teleport keeps the session and its list, so a re-entry on the same connection
+  # needs no init (Manager.handle_cast/2 :login).
+  defp init(state, cid, now) do
+    guilds = guilds_of(state, cid)
+    affiliated = Map.get(state.affiliation, cid)
+    index = Enum.find_index(guilds, &(&1.id == affiliated)) || 0
+
+    %P.Init{
+      nameplate_index: index,
+      guilds: Enum.map(guilds, &View.guild_data(&1, state.chars, state.online, now)),
+      selves: Enum.map(guilds, &View.member(&1, state.chars, state.online, cid, now)),
+      withdraw: Enum.map(guilds, &View.withdraw_info(&1, cid, now))
+    }
   end
 
   @doc "A member left the world: the others are told (and see the logout time)."
@@ -753,6 +755,58 @@ defmodule BezgelorWorld.Guild.Core do
     else
       {:error, reason, ref} -> refuse(state, cid, gid, :edit_note, reason, ref)
     end
+  end
+
+  ## Community plots
+
+  # A community's private properties (HousingMapInfo 8: five), indices 0-4.
+  @community_plots 0..4
+
+  @doc """
+  `ReserveCommunityPlot`: the member takes plot `index` of its community for its
+  residence (a member holds one; a plot one member). Needs the rank's
+  ReserveCommunityPlot permission.
+  """
+  @spec reserve_plot(state(), integer(), integer(), integer(), DateTime.t()) :: {state(), effects()}
+  def reserve_plot(state, cid, gid, index, now) do
+    with {:ok, guild} <- member_guild(state, cid, gid),
+         true <- guild.type == Types.community() || {:error, :unable_to_process, ""},
+         :ok <- need(guild, cid, :reserve_community_plot),
+         true <- index in @community_plots || {:error, :unable_to_process, ""},
+         true <-
+           not Enum.any?(guild.members, fn {other, m} -> other != cid and Map.get(m, :plot, -1) == index end) ||
+             {:error, :unable_to_process, ""} do
+      set_plot(state, guild, cid, index, now)
+    else
+      {:error, reason, ref} -> refuse(state, cid, gid, :reserve_plot, reason, ref)
+    end
+  end
+
+  @doc """
+  `RemoveCommunityPlotReservation`: the member named `name` gives its plot back;
+  another member's needs the rank's RemoveCommunityPlotReservation permission.
+  """
+  @spec remove_plot_reservation(state(), integer(), integer(), String.t(), DateTime.t()) :: {state(), effects()}
+  def remove_plot_reservation(state, actor, gid, name, now) do
+    with {:ok, guild} <- member_guild(state, actor, gid),
+         true <- guild.type == Types.community() || {:error, :unable_to_process, ""},
+         {:ok, {target, _tm}} <- target_member(state, guild, name),
+         :ok <- if(target == actor, do: :ok, else: need(guild, actor, :remove_community_plot_reservation)) do
+      set_plot(state, guild, target, -1, now)
+    else
+      {:error, reason, ref} -> refuse(state, actor, gid, :remove_plot_reservation, reason, ref)
+    end
+  end
+
+  defp set_plot(state, guild, cid, index, now) do
+    guild = put_in(guild.members[cid].plot, index)
+    state = %{state | guilds: Map.put(state.guilds, guild.id, guild)}
+
+    {state,
+     [
+       {:persist, {:member, guild.id, cid, %{community_plot_reservation: index}}},
+       {:guild, guild.id, member_change(state, guild, cid, now)}
+     ]}
   end
 
   ## Ranks

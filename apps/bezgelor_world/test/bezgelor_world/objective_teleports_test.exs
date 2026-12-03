@@ -57,11 +57,13 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     assert ObjectiveTeleports.completed(nil, nil) == []
   end
 
-  test "Lost in the Fog's teleporter (9255) comes out at the surface pad of Star-Comm Station" do
+  test "Lost in the Fog's teleporter (9255) comes out at the Surfskitter Cave pad, the way to Greyshore" do
     assert [entry] = ObjectiveTeleports.completed(log([{5865, [0, 0]}]), log([{5865, [1, 0]}]))
     assert entry.to.world_id == 1387
-    assert entry.to.world_zone == 1306
-    assert_in_delta elem(entry.to.position, 1), -1027.1, 0.1
+    assert entry.to.world_zone == 1311
+    assert_in_delta elem(entry.to.position, 0), -2229.48, 0.1
+    assert_in_delta elem(entry.to.position, 1), -978.95, 0.1
+    assert_in_delta elem(entry.to.position, 2), -5188.83, 0.1
   end
 
   test "launching the transport ship (8366) of Last Resistance takes the player to Deradune" do
@@ -75,10 +77,12 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
   test "the Portal to Celestion moves a player on The Path to Celestion into Greenbough Glen, and nobody else" do
     entry = ObjectiveTeleports.exit_unit(32269, log([{6844, [0]}]))
     assert entry.to.world_id == 51
+
     # The spot a test character stood at in Greenbough Glen (1558), the zone objective 12559 asks for; it
     # replaced the quest's receiver, Glenview's Bulwark (1569), 158 m away in another zone.
     assert entry.to.world_zone == 1558
     assert entry.to.position == {883.349, -908.834, -3116.26}
+
     # The facing that character stood in (-3.0928 rad). The data's yaw is in degrees, so a radian value
     # there (the first attempt) turned the player the wrong way (on a test server, 2026-11-30).
     {yaw, 0.0, 0.0} = entry.to.rotation
@@ -99,14 +103,55 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     assert ObjectiveTeleports.exit_unit(32269, log([{6844, [1]}])) != nil
   end
 
+  # One Psionic Portal (Creature2 52961) leads out of the Mind of the Globellum for both factions'
+  # "Psychic Rescue in Progress", each back to its own dynamo: an exit unit has one entry per quest.
+  test "the Psionic Portal returns each faction's Psychic Rescue to its own side, and anyone else to the Dominion's" do
+    dominion = ObjectiveTeleports.exit_unit(52961, log([{9063, [1, 1, 9, 9, 0]}]))
+    exile = ObjectiveTeleports.exit_unit(52961, log([{9122, [1, 1, 9, 9, 0]}]))
+    anyone = ObjectiveTeleports.exit_unit(52961, log([{5868, [0, 0, 0]}]))
+
+    assert {dominion.quest, dominion.objective} == {9063, 16623}
+    assert {exile.quest, exile.objective} == {9122, 16579}
+    assert anyone.quest == nil
+    assert ObjectiveTeleports.exit_unit(52961, nil).quest == nil
+
+    for {entry, marker} <- [{dominion, 41667}, {exile, 42126}, {anyone, 41667}] do
+      {:ok, l} = BezgelorData.Store.get_world_location(marker)
+      assert entry.to.world_id == 1061
+      assert dist(entry.to.position, {l.position0, l.position1, l.position2}) < 0.01
+    end
+
+    # The two return spots are the two dynamos' sides of the Blighthaven, 280 m apart.
+    assert dist(dominion.to.position, exile.to.position) > 200.0
+  end
+
+  test "each faction's dynamo opens the way into the Mind of the Globellum for its own quest only" do
+    for {dynamo, quest, objective} <- [{60192, 9063, 16364}, {60193, 9122, 16478}] do
+      entry = ObjectiveTeleports.exit_unit(dynamo, log([{quest, [0, 0, 0, 0, 0]}]))
+      assert {entry.quest, entry.objective} == {quest, objective}
+      # Zone 2890 is the Mind of the Globellum: arriving credits the EnterZone step.
+      assert entry.to.world_zone == 2890
+      assert ObjectiveTeleports.exit_unit(dynamo, log([])) == nil
+    end
+
+    assert ObjectiveTeleports.exit_unit(60192, log([{9122, [0, 0, 0, 0, 0]}])) == nil
+  end
+
   test "every entry of the table with a destination loads; a known gap (to: null) does not" do
     table = ObjectiveTeleports.all()
     entries = Enum.flat_map(table.by_quest, &elem(&1, 1)) ++ Map.values(table.units)
 
     # The six hand-written entries with a destination (Enter the Station's two, Last Resistance, Camp
     # Icefury's ship controls, the Celestion portal, the whirlwind of 5515) and the two generated ones
-    # (13949, the panel 33443). The way back from Celestion (37049) is a known gap.
-    assert length(entries) == 8
+    # (13949, the panel 33443), and five doors with their ways back (ten units: four Eastern, Deadrock
+    # Prison's trap door), five more doors with theirs (ten units: the Slave Den, the Whitevale Geyser,
+    # the Spider Burrow, the Exile War Room's levers, Viscera Enclave's vending machine) and the
+    # Ikthian Expressway's two teleporters home, and Psychic Rescue's five (each faction's dynamo in,
+    # the portal out for each quest and for anyone else), and Solid Gold Gangster's way onto Lady
+    # Lugwrench (15134; its way back is the ship's own unit), and two Explorer doors with their ways
+    # back from the generator's `explorer_door` rule (four units: Fortune's Fool, Snow Sprout Farm into
+    # Flurry's Pass). The way back from Celestion (37049) is a known gap.
+    assert length(entries) == 40
     refute Enum.any?(entries, &(&1.creature == 37049))
     refute Enum.any?(entries, &(&1.objective == 11_518))
     for e <- entries, do: assert(is_integer(e.to.world_id) and tuple_size(e.to.position) == 3)

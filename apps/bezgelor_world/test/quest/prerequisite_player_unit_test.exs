@@ -46,7 +46,14 @@ defmodule BezgelorWorld.Quest.PrerequisitePlayerUnitTest do
     info = %{
       character:
         Map.merge(
-          %{id: @character_id, level: 12, race: 1, class: 1, faction_id: @exile, active_path: @soldier},
+          %{
+            id: @character_id,
+            level: 12,
+            race: 1,
+            class: 1,
+            faction_id: @exile,
+            active_path: @soldier
+          },
           character
         ),
       quests: QuestLog.new(),
@@ -84,7 +91,9 @@ defmodule BezgelorWorld.Quest.PrerequisitePlayerUnitTest do
       assert [{52, 2, _object_id, 2}] = conditions(8910)
 
       on_path = Unit.player_facts(%{id: @character_id, active_path: 2, level: 12, class: 1})
-      off_path = Unit.player_facts(%{id: @character_id, active_path: @settler, level: 12, class: 1})
+
+      off_path =
+        Unit.player_facts(%{id: @character_id, active_path: @settler, level: 12, class: 1})
 
       refute Prerequisite.met?(8910, on_path)
       assert Prerequisite.met?(8910, off_path)
@@ -117,6 +126,45 @@ defmodule BezgelorWorld.Quest.PrerequisitePlayerUnitTest do
       info = info(%{faction_id: @dominion}, %{quests: quests_with(3295)})
       {refused, _out} = accept(info, 3300, [@elder_torvak])
       assert state(refused, 3300) == nil
+    end
+  end
+
+  # "Learning Your Trades" (level 10): prerequisite 22591 is nine "achievement == 0" conditions
+  # over the Novice tradeskill achievements (1151, 1172, 1270, 1273, 1470, 1531, 3543, 3544,
+  # 3545). The client reads it as "none of them" (0x14049f770 compares completion with `value`);
+  # read as "all of them" it was never offered.
+  describe "achievement not completed (type 7, value 0)" do
+    for {quest_id, giver, faction, place} <- [
+          {9019, 32_297, 166, "Deradune, Craftmaster Tullio"},
+          {9024, 32_318, 166, "Ellevar, Craftmaster Tiberia Marcela"},
+          {9022, 20_018, 167, "Celestion, Supervisor Wicksprout"},
+          {9023, 19_958, 167, "Algoroc, Supervisor Arborgreen"}
+        ] do
+      @quest_id quest_id
+      @giver giver
+      @faction faction
+
+      test "#{quest_id} (#{place}) is accepted at level 10 without a tradeskill, refused with one" do
+        PlayerCache.put(@character_id, %{
+          achievements: MapSet.new(),
+          titles: MapSet.new(),
+          tradeskills: %{}
+        })
+
+        {accepted, _out} = accept(info(%{faction_id: @faction, level: 10}), @quest_id, [@giver])
+        assert state(accepted, @quest_id) == 1
+
+        MemoryStore.reset(@character_id)
+
+        PlayerCache.put(@character_id, %{
+          achievements: MapSet.new([3544]),
+          titles: MapSet.new(),
+          tradeskills: %{}
+        })
+
+        {refused, _out} = accept(info(%{faction_id: @faction, level: 10}), @quest_id, [@giver])
+        assert state(refused, @quest_id) == nil
+      end
     end
   end
 

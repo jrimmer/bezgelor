@@ -118,6 +118,20 @@ defmodule BezgelorWorld.Zone.CreaturesTest do
       assert AI.highest_threat_target(Creatures.get(cs, guid, now()).ai) == 3
     end
 
+    test "the hit that pulls it counts in full" do
+      # Before, entering combat replaced the pull's threat with 100: a 140 opener counted as
+      # 100. (Template 2 has 150 health: both hits leave it alive, a dead creature has no
+      # threat table.)
+      {guid, cs} = spawned(2, {8400.0, 8000.0, 8000.0})
+      assert Creatures.get(cs, guid, now()).entity.max_health > 145
+      {{:ok, :damaged, _}, cs} = Creatures.damage(cs, guid, 1, 140, now())
+      {{:ok, :damaged, _}, cs} = Creatures.damage(cs, guid, 2, 5, now())
+
+      ai = Creatures.get(cs, guid, now()).ai
+      assert ai.threat_table == %{1 => 140, 2 => 5}
+      assert AI.highest_threat_target(ai) == 1
+    end
+
     test "a killing blow: death state, dead AI, no more damage, then respawn" do
       {guid, cs} = spawned(1, {6100.0, 6000.0, 6000.0})
       CreatureViewers.add(guid, self())

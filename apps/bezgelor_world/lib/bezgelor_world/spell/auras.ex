@@ -223,6 +223,17 @@ defmodule BezgelorWorld.Spell.Auras do
   def casters(auras), do: for(aura <- Map.values(auras), do: {aura.spell4_id, Map.get(aura, :caster_guid)})
 
   @doc """
+  The stacks of each aura Spell4 by caster: `%{{spell4_id, caster_guid} => stacks}` (the
+  prerequisite type 60 counts only the stacks the other unit put on, `Spell.Prerequisite`).
+  """
+  @spec caster_stacks(t()) :: %{{non_neg_integer(), non_neg_integer() | nil} => non_neg_integer()}
+  def caster_stacks(auras) do
+    Enum.reduce(Map.values(auras), %{}, fn aura, acc ->
+      Map.update(acc, {aura.spell4_id, Map.get(aura, :caster_guid)}, Map.get(aura, :stacks, 1), &(&1 + Map.get(aura, :stacks, 1)))
+    end)
+  end
+
+  @doc """
   A predicate for `remove/4` from an effect's selector:
 
     * `{:spell4, id}`, `{:spell4_base, id}`, `{:spell_group, id}`
@@ -327,6 +338,10 @@ defmodule BezgelorWorld.Spell.Auras do
   @spec stealthed?(t()) :: boolean()
   def stealthed?(auras), do: Enum.any?(Map.values(auras), &Map.get(&1, :stealth, false))
 
+  @doc "Do the auras keep creatures from starting a fight with their holder (AggroImmune)?"
+  @spec aggro_immune?(t()) :: boolean()
+  def aggro_immune?(auras), do: Enum.any?(Map.values(auras), &Map.get(&1, :aggro_immune, false))
+
   @doc "Interrupt armor the auras give (ModifyInterruptArmor), what's left of it."
   @spec interrupt_armor(t()) :: non_neg_integer()
   def interrupt_armor(auras),
@@ -357,6 +372,13 @@ defmodule BezgelorWorld.Spell.Auras do
   @spec cc_states(t()) :: [non_neg_integer()]
   def cc_states(auras),
     do: for(%{cc_state: s} <- Map.values(auras), is_integer(s), uniq: true, do: s)
+
+  @doc "Where a unit's threat goes (ThreatTransfer auras): `[{caster_guid, share}]`."
+  def threat_transfers(auras),
+    do: for(%{threat_transfer: share, caster_guid: to} <- Map.values(auras), share > 0, do: {to, share})
+
+  @doc "The auras whose DelayDeath (`delay_death`) is held."
+  def delay_deaths(auras), do: for(%{delay_death: %{}} = aura <- Map.values(auras), do: aura)
 
   @doc "Proc auras listening for `trigger`."
   @spec procs(t(), non_neg_integer()) :: [aura()]

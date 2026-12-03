@@ -195,7 +195,7 @@ defmodule BezgelorWorld.Handler.BindHandler do
       })
 
       state = update_character(state, bind_point.id)
-      credit_quests(session, request.unit_id)
+      credit_quests(session, request.unit_id, bind_point.id)
 
       InventoryHandler.reply(success_packets(bind_point.id), state)
     else
@@ -234,11 +234,12 @@ defmodule BezgelorWorld.Handler.BindHandler do
   # The bind is the terminal's use: a quest objective that asks for it ("Bind at the Transmat
   # Terminal", quest 9875's objective 18910: ActivateEntity, TargetGroup 8393 = the Bloodfire
   # Village terminal 10817) counts it as an activation. The client sends no activation for a
-  # terminal, only this message.
-  defp credit_quests(session, unit_id) do
+  # terminal, only this message. The zone also learns the new bind point: a step still waiting on
+  # the ones before it counts once they are done (`PlayerQuests.bound/2`).
+  defp credit_quests(session, unit_id, bind_point_id) do
     with world_id when not is_nil(world_id) <- session[:world_id],
          guid when not is_nil(guid) <- session[:entity_guid] do
-      ZoneInstance.credit_activation({world_id, session[:instance_id] || 1}, guid, unit_id)
+      ZoneInstance.bound({world_id, session[:instance_id] || 1}, guid, unit_id, bind_point_id)
     end
   end
 

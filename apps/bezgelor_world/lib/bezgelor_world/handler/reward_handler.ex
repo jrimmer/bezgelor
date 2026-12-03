@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Handler.RewardHandler do
     * `Claim` - ClientRewardTrackClaimRewardPoint (0x07CE)
     * `Choose` - ClientRewardTrackChooseTrack (0x07CF)
     * `RotationsRequest` - ClientRewardRotationsRequestUpdate (0x07CC): answered with the
-      (empty) rotation lists, see `BezgelorWorld.Rewards.Rotations`
+      rotations on offer, see `BezgelorWorld.Rewards.Rotations`
     * `DailyRequest` - ClientDailyLoginRewardsRequest (0x078F)
   """
 

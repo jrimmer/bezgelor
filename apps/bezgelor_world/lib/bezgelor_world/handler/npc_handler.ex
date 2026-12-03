@@ -178,7 +178,7 @@ defmodule BezgelorWorld.Handler.NpcHandler do
   @doc """
   Open a vendor (NexusForever `ClientEntityInteractionHandler.HandleVendor`):
   ServerVendorItemsUpdated from the creature's NexusForever vendor data, see
-  `BezgelorWorld.Vendor`.
+  `BezgelorWorld.Vendor`, then ServerBuybackItems (`BezgelorWorld.Vendor.buyback_list/1`).
   """
   @spec handle_vendor(pid(), non_neg_integer()) :: :ok
   def handle_vendor(connection_pid, npc_guid) do
@@ -190,8 +190,9 @@ defmodule BezgelorWorld.Handler.NpcHandler do
 
     case creature_id && BezgelorWorld.Vendor.open(creature_id, npc_guid) do
       {:ok, packet} ->
-        Enum.each(BezgelorWorld.Vendor.expire_buyback(), &send(connection_pid, {:send_packet, &1}))
+        # As retail: the shop, then the whole buyback list, which the client takes as its own.
         send(connection_pid, {:send_packet, packet})
+        send(connection_pid, {:send_packet, BezgelorWorld.Vendor.buyback_list()})
 
       _ ->
         Logger.warning("Creature #{inspect(creature_id)} (unit #{npc_guid}) has no vendor data")

@@ -97,11 +97,93 @@ defmodule BezgelorWorld.Zone.SceneProps do
   def interactive?(row),
     do: Enum.any?(@interaction_fields, &((Map.get(row, &1) || 0) not in [0, 0.0]))
 
-  @doc "A spawn definition marked as a scene prop (`scene_prop`, `keep_height`) when its creature is one."
+  # Corpses (designed, 2026-12-02): a "Fallen Soldier - Northern Wilds - Flavor NPC" lying dead
+  # aggroed and attacked a player. The client tables carry no "drawn dead" field the server can
+  # read (not the flags, the display or the visual type); the designers' own Creature2
+  # descriptions mark them: a corpse word in the name part ("[CORPSE] Rusthorn Runner", "Dead
+  # Falkrin", "Fallen Trooper Corpse") and a flavor, corpse, prop or quest object label ("Flavor
+  # NPC", "Flavor Corpse", "spawns ... as prop", "Quest Object"). 130 spawned creatures match
+  # (1,011 spawns), 72 of them not objects (736 spawns): they could aggro.
+  #
+  # A plain corpse word (corpse, dead, deceased, remains, carcass, cadaver, body, slain) in that
+  # name part or in the name players see is enough (2026-12-02): "Dead Crash Survivor - Northern
+  # Wilds - Human" (the Landing Site's Dead Crash Victims) has no label and fought back when hit,
+  # and "Murgh Smasher Corpse" and "Slain Herdsman" say so only in their shown names. 69 more
+  # spawned creatures (409 spawns), every one a corpse or an object. "Fallen" still needs the
+  # label: it names live units too ("Fallen Sigil of Pain - Invisible Unit").
+  @corpse_word ~r/\b(corpses?|dead|bod(y|ies)|slain|deceased|remains|carcass|cadavers?)\b/i
+  @fallen ~r/\bfallen\b/i
+  @corpse_label ~r/flavor|corpse|\bprop\b|quest object/i
+
+  @doc "Does the Creature2 row describe a corpse (see the comment above)?"
+  @spec row_corpse?(map()) :: boolean()
+  def row_corpse?(row) do
+    description = Map.get(row, :description) || ""
+    head = description |> String.split(" - ", parts: 2) |> hd()
+    shown = BezgelorData.Names.text(Map.get(row, :localizedTextIdName)) || ""
+
+    Regex.match?(@corpse_word, head) or Regex.match?(@corpse_word, shown) or
+      (Regex.match?(@fallen, head) and Regex.match?(@corpse_label, description))
+  end
+
+  # The units of an Explorer path event (designed, 2026-12-02): the Northern Wilds and Whitevale
+  # avalanches ("Avalanche - Northern Wilds - Explorer Event", 12 spawns; "... - Whitevale -
+  # Tract 4 - Explorer Event", 8) are shown only while their event runs, and this server runs
+  # no Explorer events: spawned, they sat as never-ending avalanches whose sound drowned the
+  # Landing Site's music and ambience (player report). No server code uses them.
+  @unrun_event ~r/\bexplorer event\b/i
+
+  @doc "Is Creature2 `creature_id` a unit of an event the server doesn't run (not spawned)?"
+  @spec unrun_event?(non_neg_integer() | nil) :: boolean()
+  def unrun_event?(creature_id) when is_integer(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, row} -> Regex.match?(@unrun_event, Map.get(row, :description) || "")
+      _ -> false
+    end
+  rescue
+    ArgumentError -> false
+  end
+
+  def unrun_event?(_creature_id), do: false
+
+  @doc """
+  A spawn definition marked by its creature: a scene prop (`scene_prop`, `keep_height`: never
+  attackable, never aggroes), a corpse with nothing to use likewise but lowered onto the ground
+  as before (`scene_prop` only), and a corpse a quest uses (`corpse`: it never starts a fight,
+  `Zone.CreatureCombat.aggro_target/3`, and stays usable).
+  """
   @spec mark(map(), non_neg_integer() | nil) :: map()
   def mark(spawn_def, creature_id) do
-    if scene_prop?(creature_id),
-      do: spawn_def |> Map.put(:scene_prop, true) |> Map.put(:keep_height, true),
-      else: spawn_def
+    case classify(creature_id) do
+      :scene_prop -> spawn_def |> Map.put(:scene_prop, true) |> Map.put(:keep_height, true)
+      # Not `keep_height` (2026-12-03): a corpse's captured height is not where the client drew
+      # it. Sent at that height, a Dead Crash Victim floated about 1 m above the ground (tester
+      # report); the Walk state lowers it onto the ground, as it did when it was a creature.
+      :corpse_prop -> Map.put(spawn_def, :scene_prop, true)
+      :corpse -> Map.put(spawn_def, :corpse, true)
+      nil -> spawn_def
+    end
   end
+
+  defp classify(creature_id) when is_integer(creature_id) do
+    with {:ok, row} <- Store.get_creature_full(creature_id) do
+      path_unit? = BezgelorData.Paths.path_unit?(creature_id)
+
+      # A corpse some quest asks players to kill stays a creature (BezgelorWorld.Faction.kill_target?/1).
+      corpse? = row_corpse?(row) and not BezgelorWorld.Faction.kill_target?(creature_id)
+
+      cond do
+        row_scene_prop?(row) and not path_unit? -> :scene_prop
+        corpse? and (interactive?(row) or path_unit?) -> :corpse
+        corpse? -> :corpse_prop
+        true -> nil
+      end
+    else
+      _ -> nil
+    end
+  rescue
+    ArgumentError -> nil
+  end
+
+  defp classify(_creature_id), do: nil
 end

@@ -14,7 +14,7 @@ defmodule BezgelorProtocol.Packets.World.SpellTargetInfo do
   SpellEffectResult: raw_damage, raw_scaled_damage, absorbed_amount,
                shield_absorb_amount, adjusted_damage, overkill_amount, glance (uint32),
                killed_target bit, combat_result 4 bits, damage_type 3 bits,
-               additional results count(8) (always 0 here)
+               additional results count(8) + (the seven amounts, result 3 bits) (a Multi-Hit)
   ```
 
   Targets are maps: `%{unit_id, target_flags, instance_count, combat_result, effects}`;
@@ -63,7 +63,17 @@ defmodule BezgelorProtocol.Packets.World.SpellTargetInfo do
     end
   end
 
-  defp write_effect_result(writer, d) do
+  @doc "Write one SpellEffectResult (a DamageCalculator description)."
+  def write_effect_result(writer, d) do
+    writer
+    |> write_amounts(d)
+    |> PacketWriter.write_bits(if(Map.get(d, :killed_target, false), do: 1, else: 0), 1)
+    |> PacketWriter.write_bits(Map.get(d, :combat_result, 2), 4)
+    |> PacketWriter.write_bits(Map.get(d, :damage_type, 0), 3)
+    |> write_additional(d)
+  end
+
+  defp write_amounts(writer, d) do
     writer
     |> PacketWriter.write_uint32(Map.get(d, :raw_damage, 0))
     |> PacketWriter.write_uint32(Map.get(d, :raw_scaled_damage, 0))
@@ -72,9 +82,16 @@ defmodule BezgelorProtocol.Packets.World.SpellTargetInfo do
     |> PacketWriter.write_uint32(Map.get(d, :adjusted_damage, 0))
     |> PacketWriter.write_uint32(Map.get(d, :overkill_amount, 0))
     |> PacketWriter.write_uint32(Map.get(d, :glance_amount, 0))
-    |> PacketWriter.write_bits(if(Map.get(d, :killed_target, false), do: 1, else: 0), 1)
-    |> PacketWriter.write_bits(Map.get(d, :combat_result, 2), 4)
-    |> PacketWriter.write_bits(Map.get(d, :damage_type, 0), 3)
-    |> PacketWriter.write_bits(0, 8)
   end
+
+  # A Multi-Hit rides on the hit as its one additional result: only the seven amounts
+  # and a 3-bit result (2, a plain Multi-Hit).
+  defp write_additional(writer, %{multi_hit: %{} = multi}) do
+    writer
+    |> PacketWriter.write_bits(1, 8)
+    |> write_amounts(multi)
+    |> PacketWriter.write_bits(2, 3)
+  end
+
+  defp write_additional(writer, _d), do: PacketWriter.write_bits(writer, 0, 8)
 end

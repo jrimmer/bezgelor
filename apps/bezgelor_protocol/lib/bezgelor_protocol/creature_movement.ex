@@ -43,6 +43,29 @@ defmodule BezgelorProtocol.CreatureMovement do
   end
 
   @doc """
+  The rotation a unit has at the end of `path_commands/2`'s path, walked from `from`: the client
+  faces it along the path (SetRotationDefaults), so it ends facing its last leg, the client's yaw
+  `atan2(-dx, -dz)`. Pitch and roll are kept; with no leg (an empty path, or one that ends where
+  it starts) `rotation` stays.
+  """
+  @spec path_end_rotation(
+          [{number(), number(), number()}],
+          {number(), number(), number()},
+          tuple()
+        ) ::
+          tuple()
+  def path_end_rotation(path, from, rotation) do
+    case Enum.take([from | path], -2) do
+      [{ax, _, az}, {bx, _, bz}] when ax != bx or az != bz ->
+        {_yaw, pitch, roll} = rotation
+        {:math.atan2(-(bx - ax), -(bz - az)), pitch, roll}
+
+      _ ->
+        rotation
+    end
+  end
+
+  @doc """
   Commands for following a client table spline from time parameter `t`
   (NexusForever SplineAI: SetMode(Walk) + LaunchSpline). The client animates the
   whole spline, including mode, pauses and Catmull-Rom curves, by itself.

@@ -70,6 +70,11 @@ Open questions:
   ClientCastSpellContinuous for the same bag index (pressed/released pairs
   ~100 ms apart while held), as for the first press. Single taps are presumably
   ClientCastSpell; not yet confirmed for an open threshold.
+  Corrected 2026-12-03: the client sends ClientCastSpellContinuous once when the
+  key goes down and once when it comes up, and no press while it is held (its
+  press function returns early for a key already in its held list); a server log
+  of 2026-12-02 agrees. The pairs ~100 ms apart were taps. The server repeats a
+  held key itself (`zone/instance.ex`, `:held_cast`).
 - Is Update's index 0-based before or after the cast? The UI shows index + 1.
 - What are castMethods 2, 6 and 7 called? 6 is Relentless Strikes' multi-tap; 7
   restarts its timer per tap (RapidTap?); 2 has the second timer (PressHold?).

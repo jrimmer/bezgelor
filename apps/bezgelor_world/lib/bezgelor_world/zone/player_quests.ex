@@ -698,7 +698,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   defp repeatable?(quest_id) do
     case Info.get(quest_id) do
-      {:ok, info_q} -> Info.repeat_period(info_q) != 0
+      {:ok, info_q} -> Info.take_again?(info_q)
       :error -> false
     end
   end
@@ -903,7 +903,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     * server-started communicator calls for those zones
       (`BezgelorWorld.Quest.Communicator.server_calls/3`): ServerCommunicatorMessage;
     * a supplied quest item an Accepted quest is missing, if the bags have room
-      (`items_changed/2`), so a log loaded without one mends at the next zone change.
+      (`items_changed/2`), so a log loaded without one mends at the next zone change;
+    * the scripted achievements a quest step already done holds
+      (`Progress.ScriptedAwards.for_quest_log/1`), which the client reads to offer some units.
 
   `ctx` may carry `:unit` (Prerequisite.tbl checks).
   """
@@ -921,6 +923,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
     {info, supplied} = resupply(info)
     out = out ++ supplied
+    held_awards(info)
 
     emit(info, :zone_entered, %{
       world_id: world_id,
@@ -1064,9 +1067,49 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   TargetGroup of type FactionIdGroup (3) holds the target's faction or an
   ancestor of it ("Use Migisi's stinkbombs on Redmoon Marauders", 8221: group
   2591 = faction 390, the Marauders' faction 656 is its child), as for a kill.
+
+  A target given as `{creature_id, unit_key, checklist_bit}` (the zone, which knows the
+  unit) counts once per unit and objective, as an activation does (`activated/4`): the
+  Decloaking Grenade of "Flush the Ambush" (6625, objective 12521, Spell4 34684 on the
+  Suspicious Bushes of TargetGroup 3570) searched the same bush five times. The unit is
+  recorded in the quest (`quest.used_units`), so the zone can take it out of the player's
+  view once it has nothing left for them (`unit_spent?/3`). Objectives without a
+  TargetGroup still count the cast once.
   """
-  @spec spell_succeeded(map(), non_neg_integer(), [non_neg_integer()]) :: {map(), outbound()}
-  def spell_succeeded(info, spell4_id, target_creature_ids \\ []) do
+  @spec spell_succeeded(map(), non_neg_integer(), [
+          non_neg_integer() | {non_neg_integer(), term(), non_neg_integer() | nil}
+        ]) :: {map(), outbound()}
+  def spell_succeeded(info, spell4_id, targets \\ [])
+
+  def spell_succeeded(info, spell4_id, [{_, _, _} | _] = units) do
+    if has_spell_objective?(info, spell4_id) do
+      cast_only? = fn _q, o ->
+        o.type in @spell_success_types and o.data == spell4_id and o.target_group == 0
+      end
+
+      first =
+        run(info, :spell, spell4_id, QuestLog.objective_update_matching(log(info), cast_only?, 1))
+
+      Enum.reduce(units, first, fn {creature_id, unit_key, checklist_bit}, {info, out} ->
+        groups =
+          MapSet.new(
+            Relations.target_groups(creature_id) ++ Relations.faction_groups(creature_id)
+          )
+
+        on_unit? = fn _q, o ->
+          o.type in @spell_success_types and o.data == spell4_id and o.target_group != 0 and
+            o.target_group in groups
+        end
+
+        {info, more} = credit_unit(info, :spell, creature_id, on_unit?, unit_key, checklist_bit)
+        {info, out ++ more}
+      end)
+    else
+      {info, []}
+    end
+  end
+
+  def spell_succeeded(info, spell4_id, target_creature_ids) do
     groups =
       target_creature_ids
       |> Enum.flat_map(&(Relations.target_groups(&1) ++ Relations.faction_groups(&1)))
@@ -1082,7 +1125,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       else: {info, []}
   end
 
-  defp has_spell_objective?(info, spell4_id) do
+  @doc "Does an accepted quest of the player have a SpellSuccess objective for Spell4 `spell4_id`?"
+  @spec has_spell_objective?(map(), non_neg_integer()) :: boolean()
+  def has_spell_objective?(info, spell4_id) do
     Enum.any?(accepted_quests(log(info)), fn {_q, info_q} ->
       Enum.any?(info_q.objectives, &(&1.type in @spell_success_types and &1.data == spell4_id))
     end)
@@ -1233,12 +1278,93 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         for id <- BezgelorWorld.Progress.ScriptedAwards.for_quest_accepted(quest_id),
             do: publish(info, {:scripted_grant, id})
 
+        # Learning to Shop: the account's first OmniBit, if it never had one (designed).
+        out = out ++ learning_to_shop(info, quest_id)
+
         # CompleteQuest objectives are credited by `credit_completed_quests/1`
         # once the accept is in the log, as for every other change.
         {info, out}
 
       :error ->
         {info, []}
+    end
+  end
+
+  # BezgelorWorld.Storefront.LearningToShop: accepting 10510 gives the account its first OmniBit.
+  defp learning_to_shop(info, quest_id) do
+    if quest_id == BezgelorWorld.Storefront.LearningToShop.quest_id() do
+      info.character
+      |> Map.get(:account_id)
+      |> BezgelorWorld.Storefront.LearningToShop.grant(character_id(info))
+      |> Enum.map(&player/1)
+    else
+      []
+    end
+  end
+
+  @doc """
+  The player bound their recall point at the terminal of bind point `bind_point_id`: it is the
+  character's bind point from now on (`credit_bound_terminal/1` reads it), so a quest step that
+  asks for that terminal and is still waiting on the steps before it counts once they are done.
+  """
+  @spec bound(map(), non_neg_integer()) :: {map(), outbound()}
+  def bound(info, bind_point_id) do
+    character = Map.put(info.character, :bind_point_id, bind_point_id)
+    info = Map.put(info, :character, character)
+    run(info, :bound, bind_point_id, {:ok, log(info), []})
+  end
+
+  @doc """
+  The player entered the zone: what every change of the log would credit is credited now, so a
+  log saved short of it (a step whose terminal the player is bound to already,
+  `credit_bound_terminal/1`) is mended at the next login or zone change.
+  """
+  @spec entered(map()) :: {map(), outbound()}
+  def entered(info), do: run(info, :entered, 0, {:ok, log(info), []})
+
+  # A step that asks the player to use a Transmat Terminal ("Select the Woodhaven Transmat Terminal",
+  # Touring Woodhaven 9087's objective 16461; "Select the Bloodfire Village Transmat Terminal", 18910
+  # of 9875) is done by binding there (BindHandler, which credits the bind as the terminal's
+  # activation). A player bound there already, before the quest was taken or before the step's
+  # sequential wait was over (the bind came while the steps before it were open, and that credit was
+  # refused), has nothing left to do at the terminal: the step counts as soon as it can progress.
+  # The terminal is the one placed for the character's bind point (`BindPoint.get/1`), matched as
+  # its activation would be (`ObjectiveRules.matches?/3`). Only single-count steps: a bind point is
+  # one terminal, so it is never more than one unit's use. Every change of the log re-offers it, with
+  # `credit_completed_quests/1` (designed; docs/design/designed-values.md, Services).
+  defp credit_bound_terminal(info) do
+    with %{} = character <- Map.get(info, :character),
+         id when is_integer(id) and id > 0 <- Map.get(character, :bind_point_id),
+         %{creature_id: creature_id} <- BezgelorWorld.BindPoint.get(id) do
+      groups = MapSet.new(Relations.target_groups(creature_id))
+      log = log(info)
+
+      match? = fn _quest_id, o ->
+        Info.max_progress(o) == 1 and ObjectiveRules.matches?(o, {:activate, creature_id}, groups)
+      end
+
+      case QuestLog.objective_update_matching(log, match?, 1) do
+        {:ok, ^log, []} ->
+          {info, []}
+
+        {:ok, new_log, events} ->
+          Logger.info(
+            "[Quest] Character #{Map.get(character, :id)} credited for the terminal of bind point #{id}, " <>
+              "where it is bound already"
+          )
+
+          info = Map.put(info, :quests, new_log)
+
+          Enum.reduce(events, {info, []}, fn event, {info, out} ->
+            {info, more} = perform(info, event)
+            {info, out ++ more}
+          end)
+
+        {:error, _reason} ->
+          {info, []}
+      end
+    else
+      _ -> {info, []}
     end
   end
 
@@ -1468,7 +1594,19 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
     {info, credited} = credit_completed_quests(info)
     {info, shortcuts} = sync_quest_abilities(info)
+    held_awards(info)
     {info, out ++ credited ++ shortcuts}
+  end
+
+  # Achievements the retail scripts awarded for a quest step the log shows done
+  # (`Progress.ScriptedAwards.for_quest_log/1`). Granting one the character has does nothing, so
+  # every quest change and zone change asks again: a grant dropped while the tracker was not up is
+  # made at the next one.
+  defp held_awards(info) do
+    for id <- BezgelorWorld.Progress.ScriptedAwards.for_quest_log(log(info)),
+        do: publish(info, {:scripted_grant, id})
+
+    :ok
   end
 
   # CompleteQuest (24) objectives of an Accepted quest whose quest is already
@@ -1478,6 +1616,13 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # that is or became updateable is credited, and QuestLog's own checks keep the
   # others back.
   defp credit_completed_quests(info) do
+    # With them, the terminal steps of a player bound there already (credit_bound_terminal/1).
+    {info, bound} = credit_bound_terminal(info)
+    {info, completed} = credit_completed_quest_objectives(info)
+    {info, bound ++ completed}
+  end
+
+  defp credit_completed_quest_objectives(info) do
     log = log(info)
 
     match? = fn _quest_id, o ->

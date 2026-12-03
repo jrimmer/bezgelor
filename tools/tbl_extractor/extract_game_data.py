@@ -358,6 +358,19 @@ TABLE_CONFIG = {
         'transform': lambda records: records,
         'compact': True
     },
+    # The reward rotations' bonuses (the essence multiplier of a rotation) and items
+    'RewardRotationModifier.tbl': {
+        'output': 'RewardRotationModifier.json',
+        'key': 'rewardrotationmodifier',
+        'transform': lambda records: records,
+        'compact': True
+    },
+    'RewardRotationItem.tbl': {
+        'output': 'RewardRotationItem.json',
+        'key': 'rewardrotationitem',
+        'transform': lambda records: records,
+        'compact': True
+    },
     # DailyLoginReward has a lower-case `id` column; the loader wants `ID`.
     'DailyLoginReward.tbl': {
         'output': 'DailyLoginReward.json',
@@ -439,6 +452,15 @@ TABLE_CONFIG = {
                         'compact': True},
     'ItemRuneInstance.tbl': {'output': 'ItemRuneInstance.json', 'key': 'itemruneinstance',
                              'transform': lambda records: records, 'compact': True},
+    # Rune sets: a set's bonuses (itemSetBonusId00-11), each with the set power it
+    # needs and a property offset or scalar, or a spell.
+    'ItemSet.tbl': {'output': 'ItemSet.json', 'key': 'itemset',
+                    'transform': lambda records: [
+                        {'ID': r['ID'], 'bonuses': [v for v in columns(r, 'itemSetBonusId', 'v')['v'] if v]}
+                        for r in records],
+                    'compact': True},
+    'ItemSetBonus.tbl': {'output': 'ItemSetBonus.json', 'key': 'itemsetbonus',
+                         'transform': lambda records: records, 'compact': True},
     # The items with fixed rune sockets (Item2.itemRuneInstanceId -> ItemRuneInstance).
     'Item2RuneInstance': {
         'source': 'Item2.tbl',
@@ -558,8 +580,10 @@ TABLE_CONFIG = {
     # Spell casting costs and flags kept apart from spells.json (Spell.Caster,
     # Spell.Vital): innate vital costs (innateCostType/innateCost, with
     # innateCostEMMId for spells that spend all of a vital, e.g. Mind Burst),
-    # and propertyFlags (bit 0x40: interrupted by movement). Only rows with a
-    # cost or the movement flag; zero fields omitted.
+    # and propertyFlags (bit 0x200: interrupted by movement, the client's
+    # Spell:IsMovingInterrupted after its remap; bit 0x40, which the client's
+    # cast queue reads, kept as before). Only rows with a cost or one of these
+    # flags; zero fields omitted.
     'Spell4Casting': {
         'source': 'Spell4.tbl',
         'output': 'Spell4Casting.json',
@@ -570,7 +594,7 @@ TABLE_CONFIG = {
                                      'propertyFlags']))
             for r in records
             if r.get('innateCostType0') or r.get('innateCostType1')
-            or (r.get('propertyFlags', 0) & 0x40)],
+            or (r.get('propertyFlags', 0) & 0x240)],
         'compact': True
     },
     # Aura rules kept apart from spells.json (Spell.Auras, Spell.AuraEffects):
@@ -591,6 +615,21 @@ TABLE_CONFIG = {
     'Spell4StackGroup.tbl': {
         'output': 'Spell4StackGroup.json',
         'key': 'spell4stackgroup',
+        'transform': lambda records: records,
+        'compact': True
+    },
+    # Caster state rules: each bit of conditionMask is a state (dead, in combat,
+    # stealthed, ...), the same bit of conditionValue says whether it must hold.
+    'Spell4Conditions.tbl': {
+        'output': 'Spell4Conditions.json',
+        'key': 'spell4conditions',
+        'transform': lambda records: records,
+        'compact': True
+    },
+    # Crowd-control states that block a cast: bit k of ccStateMask is CCState k.
+    'Spell4CCConditions.tbl': {
+        'output': 'Spell4CCConditions.json',
+        'key': 'spell4ccconditions',
         'transform': lambda records: records,
         'compact': True
     },
@@ -779,6 +818,13 @@ TABLE_CONFIG = {
         'transform': lambda records: records,
         'compact': True
     },
+    # The cones of prerequisite type 108 (PositionalRequirement: angleCenter, angleRange, flags).
+    'PositionalRequirement.tbl': {
+        'output': 'PositionalRequirement.json',
+        'key': 'positionalrequirement',
+        'transform': lambda records: records,
+        'compact': True
+    },
     # A crowd-control state's numbers (CCStateSet dataBits07 names the row): the Tether's length
     # (dataFloat00) the client holds its own player to (Spell.Tether).
     'CCStateAdditionalData.tbl': {
@@ -815,7 +861,7 @@ TABLE_CONFIG = {
         'output': 'Emotes.json',
         'key': 'emotes',
         'transform': lambda records: [
-            select_fields(r, ['ID', 'universalCommand00', 'universalCommand01']) for r in records
+            select_fields(r, ['ID', 'universalCommand00', 'universalCommand01', 'localizedTextIdCommand']) for r in records
         ],
         'compact': True
     },
@@ -1591,6 +1637,17 @@ HUMANOID_ASSET_FOLDERS = ('', 'npc', 'character')
 # Asset folders of models that are combatants at all; the rest (Prop, FX,
 # Structure, Icon, Item, Terrain...) are objects that never attack.
 COMBATANT_ASSET_FOLDERS = ('creature', 'mount') + HUMANOID_ASSET_FOLDERS
+# The model the client draws nothing for (Art\NPC\InvisibleMan\InvisibleMan.m3,
+# 25 Creature2ModelInfo rows, 1,530 Creature2 rows): units that exist to place
+# a spell or a facility ("M1058 - Invis Rock Fall Unit- Crimson Isle",
+# "Invisible Airstrike Location - Deradune", "Facility Unit - Task Node",
+# "Invisible Unit for Field Spell Visuals"). It sits in the NPC folder, but it is no
+# character with a sword: what such a unit does is a spell of its own (the rock
+# fall unit's "M1058 - Rock Fall - Crimson Isle", Spell4 40355 and its damage
+# 30852), which a script casts. It gets no auto-attack (an object), so it never
+# swings at or aggroes on a passer-by; a scripted unit still fights as its
+# script says (Zone.Creatures.enter_combat/4).
+INVISIBLE_MODEL_ASSETS = ('art\\npc\\invisibleman\\invisibleman.m3',)
 
 
 SPELL_EFFECT_SUMMON_MOUNT = 0x24
@@ -1671,7 +1728,8 @@ def transform_creature_auto_attacks(records: list) -> list:
     "(ct)" spells preferred, then the lowest id; a family's variants
     ("Ikthian Claws") count when the family itself has none. Unmatched
     creature models get FALLBACK_AUTO_ATTACK, character models (humanoid NPCs)
-    HUMANOID_AUTO_ATTACK, and objects (props, effects...) 0: they never attack.
+    HUMANOID_AUTO_ATTACK, and objects (props, effects...) and the invisible
+    model (INVISIBLE_MODEL_ASSETS) 0: they never attack.
 
     A spell whose damage effects carry no value (no parameters and no base:
     the client's EffectValue gives 0) is no attack. Some families have only
@@ -1707,6 +1765,10 @@ def transform_creature_auto_attacks(records: list) -> list:
     for record in records:
         parts = record.get('assetPath', '').replace('/', '\\').split('\\')
         folder = parts[1].lower() if len(parts) > 2 else ''
+        if '\\'.join(parts).lower() in INVISIBLE_MODEL_ASSETS:
+            # The invisible model: a spell's or a facility's unit, never a swordsman.
+            out.append({'ID': record['ID'], 'family': 'invisible', 'spell4Id': 0, 'matched': False})
+            continue
         if folder not in COMBATANT_ASSET_FOLDERS:
             # An object (prop, effect, structure...): never attacks.
             out.append({'ID': record['ID'], 'family': folder, 'spell4Id': 0, 'matched': False})
@@ -1874,6 +1936,10 @@ def transform_spell(record: dict) -> dict:
             for i in (0, 1)
             if record.get(f'casterInnateRequirement{i}', 0)
         ],
+        # Caster state the cast needs (Spell4Conditions) and crowd-control
+        # states that block it (Spell4CCConditions)
+        'caster_conditions_id': record.get('spell4ConditionsIdCaster', 0),
+        'caster_cc_conditions_id': record.get('spell4CCConditionsIdCaster', 0),
     }
 
 
@@ -1897,6 +1963,8 @@ def transform_item(record: dict) -> dict:
         'id': record.get('ID', 0),
         'name_text_id': record.get('localizedTextIdName', 0),
         'tooltip_text_id': record.get('localizedTextIdTooltip', 0),
+        # The item's icon (a quest item's VirtualItem twin has the same one)
+        'icon': record.get('buttonIcon', ''),
         'family_id': record.get('item2FamilyId', 0),
         'category_id': record.get('item2CategoryId', 0),
         'type_id': record.get('item2TypeId', 0),

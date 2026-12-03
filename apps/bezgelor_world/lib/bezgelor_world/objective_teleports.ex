@@ -11,7 +11,11 @@ defmodule BezgelorWorld.ObjectiveTeleports do
     * an **objective** (`"objective"`): the move happens when the objective completes for the
       player (its progress reaches its maximum), whatever completed it; or
     * an **exit unit** (`"creature"`): the move happens when the unit's activation succeeds, only
-      while the entry's `quest` is in the player's log.
+      while the entry's `quest` is in the player's log (with `quest` null, for anyone: a door and
+      the way back out of it). A unit has one entry per quest: one portal can serve two quests
+      that return their players to different places (the Psionic Portal 52961 of "Psychic Rescue
+      in Progress", Dominion 9063 and Exile 9122). The entry of a quest in the log wins over the
+      unit's entry for anyone (`quest` null), which serves a player with none of its quests.
 
   Its destination (`to`) is a WorldLocation2 (`world_location`) or an explicit world, zone,
   position and yaw. The destination's zone is information (`world_zone`), not part of the
@@ -60,14 +64,22 @@ defmodule BezgelorWorld.ObjectiveTeleports do
         do: entry
   end
 
-  @doc "The exit entry of a unit of Creature2 `creature_id` for a player with `log`, or nil."
+  @doc """
+  The exit entry of a unit of Creature2 `creature_id` for a player with `log` (a QuestLog or
+  nil), or nil: the
+  unit's entry for a quest in the log (the lowest quest id when the log holds several), else
+  its entry for anyone.
+  """
   @spec exit_unit(non_neg_integer(), map() | nil, map()) :: entry() | nil
   def exit_unit(creature_id, log, table \\ all()) do
-    case Map.get(table.units, creature_id) do
-      %{quest: nil} = entry -> entry
-      %{quest: quest_id} = entry -> if Map.has_key?(quests(log), quest_id), do: entry
-      nil -> nil
-    end
+    for_quest =
+      log
+      |> quests()
+      |> Map.keys()
+      |> Enum.sort()
+      |> Enum.find_value(&Map.get(table.units, {creature_id, &1}))
+
+    for_quest || Map.get(table.units, {creature_id, nil})
   end
 
   defp quests(%{quests: quests}) when is_map(quests), do: quests
@@ -79,7 +91,9 @@ defmodule BezgelorWorld.ObjectiveTeleports do
     do:
       Enum.at(Map.get(quest, :objectives) || [], index, 0) >= max(Info.max_progress(objective), 1)
 
-  @doc "The table: `%{by_quest: %{quest_id => [entry]}, units: %{creature_id => entry}}`."
+  @doc """
+  The table: `%{by_quest: %{quest_id => [entry]}, units: %{{creature_id, quest_id | nil} => entry}}`.
+  """
   @spec all() :: map()
   def all do
     case :persistent_term.get({__MODULE__, :all}, nil) do
@@ -112,7 +126,7 @@ defmodule BezgelorWorld.ObjectiveTeleports do
         |> Enum.filter(& &1.objective)
         |> Enum.reject(& &1.creature)
         |> Enum.group_by(& &1.quest),
-      units: for(e <- entries, e.creature, into: %{}, do: {e.creature, e})
+      units: for(e <- entries, e.creature, into: %{}, do: {{e.creature, e.quest}, e})
     }
   end
 

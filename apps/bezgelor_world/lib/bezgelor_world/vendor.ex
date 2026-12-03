@@ -15,8 +15,13 @@ defmodule BezgelorWorld.Vendor do
   The selected vendor and the buyback list live with the connection (the
   process dictionary of the connection process, where handlers run), like
   NexusForever's `Player.SelectedVendorInfo`. NexusForever keeps buyback per
-  character for the server's lifetime; here it lasts for the connection.
-  Items expire after 30 minutes, checked whenever the list is used.
+  character for the server's lifetime; here it lasts while one character is in
+  the world: a character select starts it empty (`reset_session/0`), as the
+  client starts its own list empty on every entry from character select (the
+  pre-game ServerChangeWorld builds a new client session), so the two lists
+  agree and one character never sees or buys back another's sales. A teleport
+  keeps it, on both sides. Items expire after 30 minutes, checked whenever the
+  list is used.
   """
 
   alias BezgelorData.Store
@@ -24,6 +29,7 @@ defmodule BezgelorWorld.Vendor do
 
   alias BezgelorProtocol.Packets.World.{
     ServerBuybackItemRemoved,
+    ServerBuybackItems,
     ServerBuybackItemUpdated,
     ServerCombatReward,
     ServerVendorItemsUpdated
@@ -199,6 +205,16 @@ defmodule BezgelorWorld.Vendor do
   def restore_session(session), do: put_session(session)
 
   @doc """
+  Forget the selected vendor and the buyback list: a character was selected and enters the
+  world (`BezgelorProtocol.Handler.CharacterSelectHandler`), with a client whose list is empty.
+  """
+  @spec reset_session() :: :ok
+  def reset_session do
+    Process.delete(@session_key)
+    :ok
+  end
+
+  @doc """
   Drop expired buyback items; returns the ServerBuybackItemRemoved packets
   (NexusForever `BuybackManager.Update`).
   """
@@ -207,6 +223,18 @@ defmodule BezgelorWorld.Vendor do
     {expired, live} = Enum.split_with(s.buyback, &(now - &1.sold_at >= @buyback_lifetime_ms))
     put_session(%{s | buyback: live})
     Enum.map(expired, &%ServerBuybackItemRemoved{unique_id: &1.unique_id})
+  end
+
+  @doc """
+  The whole buyback list for a vendor being opened (ServerBuybackItems), expired items dropped
+  first. The client replaces its list with this one; it is sent after ServerVendorItemsUpdated on
+  every vendor open. Expired items are not sent as ServerBuybackItemRemoved here: the client
+  fails on a removal for an item its list lacks and drops the player to the login screen.
+  """
+  @spec buyback_list(integer()) :: struct()
+  def buyback_list(now \\ System.monotonic_time(:millisecond)) do
+    _removed = expire_buyback(now)
+    %ServerBuybackItems{items: session().buyback}
   end
 
   # -- open ----------------------------------------------------------------------
@@ -283,6 +311,44 @@ defmodule BezgelorWorld.Vendor do
 
   defp shop(items) do
     %{categories: [], items: items, sell_price_multiplier: 1.0, buy_price_multiplier: 1.0}
+  end
+
+  # -- offered as a vendor --------------------------------------------------------
+
+  @doc """
+  Whether the client is told that `creature_id` is a vendor (ServerEntityCreate's
+  HasInteractionPrereq, which alone gives the client's "Vendor" activation and nameplate):
+  a creature in the vendor tables, except a service NPC with nothing to sell.
+
+  A service NPC is one whose Creature2 `activationFlags` gives it an activation of its own
+  (bit 0 the bank, 0x8000 the guild bank, 0x20000 the commodities broker, 0x40000 the auction
+  house, 0x2000000 the CREDD exchange). The vendor tables list 34 of them (bankers, guild
+  bankers, auctioneers, brokers, CREDD) with an empty stock; flagged as vendors, they offered
+  "Vendor" first, so using one opened an empty shop instead of its own window (production
+  report 767: "Using the bank gives a traders view and not the bank tab"). A service NPC that
+  does sell something (a stylist, an ability trainer) stays a vendor.
+  """
+  @spec offered?(non_neg_integer()) :: boolean()
+  def offered?(creature_id) do
+    match?({:ok, _}, Store.get_vendor_by_creature(creature_id)) and
+      not (service_npc?(creature_id) and nothing_to_sell?(creature_id))
+  rescue
+    # (the tables not loaded)
+    ArgumentError -> false
+  end
+
+  defp service_npc?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, %{activationFlags: flags}} when is_integer(flags) -> flags != 0
+      _ -> false
+    end
+  end
+
+  defp nothing_to_sell?(creature_id) do
+    case Store.get_entity_vendor(creature_id) do
+      {:ok, %{items: [_ | _]}} -> false
+      _ -> stock(creature_id) == :error
+    end
   end
 
   # -- purchase ----------------------------------------------------------------------

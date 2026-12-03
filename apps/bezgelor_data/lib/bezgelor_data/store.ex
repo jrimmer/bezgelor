@@ -249,6 +249,8 @@ defmodule BezgelorData.Store do
     :spell4_aoe_targets,
     # The constraints (Spell4AoeTargetConstraints: angle, targetCount, minRange, maxRange), by id
     :spell4_aoe_target_constraints,
+    # Positional cones (PositionalRequirement: angleCenter, angleRange, flags), by id
+    :positional_requirements,
     # A crowd-control state's numbers (CCStateAdditionalData: the Tether's length), by id
     :cc_state_additional_data,
     # Client-side interaction windows (ClientSideInteraction: type, time limit), by Spell4Base clientSideInteractionId
@@ -270,6 +272,9 @@ defmodule BezgelorData.Store do
     :spell4_auras,
     :spell4_stack_groups,
     :spell4_group_lists,
+    # Caster state and crowd-control rules a cast checks
+    :spell4_conditions,
+    :spell4_cc_conditions,
     # Damage formulas, unit property defaults, factions, model hit radii
     :game_formulas,
     :unit_properties,
@@ -309,6 +314,9 @@ defmodule BezgelorData.Store do
     :item_qualities,
     :item_rune_instances,
     :item_rune_links,
+    # Rune sets and their bonuses
+    :item_sets,
+    :item_set_bonuses,
     # Vendor prices (Item2 currency costs) and NexusForever world-DB vendors
     # (entity_vendor*, keyed by creature id)
     :item_vendor_prices,
@@ -1653,6 +1661,18 @@ defmodule BezgelorData.Store do
   def spell4_positional_unit(_spell4), do: nil
 
   @doc """
+  A PositionalRequirement row (the cone of prerequisite type 108): `angleCenter` and
+  `angleRange` in degrees, `flags`. `nil` for an unknown id or when the table wasn't extracted.
+  """
+  @spec positional_requirement(non_neg_integer()) :: map() | nil
+  def positional_requirement(id) do
+    case get(:positional_requirements, id) do
+      {:ok, row} -> row
+      _ -> nil
+    end
+  end
+
+  @doc """
   A Spell4's AoE target constraints (Spell4 `spell4AoeTargetConstraintsId`, a
   Spell4AoeTargetConstraints row): `angle` (degrees), `targetCount`, `minRange`, `maxRange`
   and `targetSelection`. `nil` when the spell names none or a table is missing.
@@ -2211,6 +2231,14 @@ defmodule BezgelorData.Store do
   @spec get_spell4_stack_group(non_neg_integer()) :: {:ok, map()} | :error
   def get_spell4_stack_group(id), do: get(:spell4_stack_groups, id)
 
+  @doc "Spell4Conditions entry (conditionMask, conditionValue) by id."
+  @spec get_spell4_conditions(non_neg_integer()) :: {:ok, map()} | :error
+  def get_spell4_conditions(id), do: get(:spell4_conditions, id)
+
+  @doc "Spell4CCConditions entry (ccStateMask, ccStateFlagsRequired) by id."
+  @spec get_spell4_cc_conditions(non_neg_integer()) :: {:ok, map()} | :error
+  def get_spell4_cc_conditions(id), do: get(:spell4_cc_conditions, id)
+
   @doc "A Spell4's shared cooldown ids (Spell4 spellCoolDownId00-02, SpellCoolDown rows)."
   @spec get_spell4_cooldown_ids(non_neg_integer()) :: [pos_integer()]
   def get_spell4_cooldown_ids(spell4_id) do
@@ -2348,6 +2376,15 @@ defmodule BezgelorData.Store do
     end
   end
 
+  @doc "A creature model's walking speed on land (Creature2ModelInfo walkLand), or nil."
+  @spec get_model_walk_speed(non_neg_integer()) :: float() | nil
+  def get_model_walk_speed(model_info_id) do
+    case get(:creature_model_infos, model_info_id) do
+      {:ok, %{walkLand: speed}} when is_number(speed) and speed > 0 -> speed / 1
+      _ -> nil
+    end
+  end
+
   @doc """
   The auto-attack Spell4 of a creature model (Creature2ModelInfo id), derived
   at extraction from the model's family (tools/tbl_extractor
@@ -2417,6 +2454,32 @@ defmodule BezgelorData.Store do
       %{slot: entry.itemSlotId, display_id: entry.itemDisplayId}
     end)
     |> Enum.uniq_by(fn %{slot: slot} -> slot end)
+  end
+
+  @doc """
+  The customization values a race and sex can wear, by label: every value that an
+  enabled CharacterCustomization row of the race and sex (or of race 0, the rows
+  every race shares) names for the label, sorted. These are the rows
+  `get_item_visuals/3` reads, so a value outside this list gives no visual.
+
+  Returns `%{label_id => [value]}`; a label with no rows for the race and sex is
+  absent.
+  """
+  @spec customization_values(non_neg_integer(), non_neg_integer()) :: %{
+          non_neg_integer() => [non_neg_integer()]
+        }
+  def customization_values(race, sex) do
+    (get_customizations_for_race_sex(race, sex) ++ get_customizations_for_race_sex(0, sex))
+    |> Enum.filter(&(&1.flags == 2))
+    |> Enum.flat_map(fn entry ->
+      [
+        {entry.characterCustomizationLabelId00, entry.value00},
+        {entry.characterCustomizationLabelId01, entry.value01}
+      ]
+    end)
+    |> Enum.reject(fn {label, _value} -> label == 0 end)
+    |> Enum.group_by(fn {label, _} -> label end, fn {_, value} -> value end)
+    |> Map.new(fn {label, values} -> {label, values |> Enum.uniq() |> Enum.sort()} end)
   end
 
   # Check if an entry matches the given customizations
@@ -2692,7 +2755,9 @@ defmodule BezgelorData.Store do
     start_time = System.monotonic_time(:millisecond)
     Logger.info("Loading game data...")
 
-    unless DataDir.available?(), do: DataDir.report_missing()
+    if DataDir.available?(),
+      do: DataDir.report_missing_required(),
+      else: DataDir.report_missing()
 
     # The compiled tables must be current (BezgelorData.Compiler): built into the release, or
     # compiled here when the directory is writable. Raises, and the start fails, otherwise.
@@ -3206,6 +3271,13 @@ defmodule BezgelorData.Store do
       end,
       fn ->
         load_client_table(
+          :positional_requirements,
+          "PositionalRequirement.json",
+          "positionalrequirement"
+        )
+      end,
+      fn ->
+        load_client_table(
           :cc_state_additional_data,
           "CCStateAdditionalData.json",
           "ccstateadditionaldata"
@@ -3234,6 +3306,10 @@ defmodule BezgelorData.Store do
         load_client_table(:spell4_stack_groups, "Spell4StackGroup.json", "spell4stackgroup")
       end,
       fn -> load_client_table(:spell4_group_lists, "Spell4GroupList.json", "spell4grouplist") end,
+      fn -> load_client_table(:spell4_conditions, "Spell4Conditions.json", "spell4conditions") end,
+      fn ->
+        load_client_table(:spell4_cc_conditions, "Spell4CCConditions.json", "spell4ccconditions")
+      end,
       fn -> load_client_table(:game_formulas, "GameFormula.json", "gameformula") end,
       fn -> load_client_table(:unit_properties, "UnitProperty2.json", "unitproperty2") end,
       fn -> load_client_table(:factions2, "Faction2.json", "faction2") end,
@@ -3316,6 +3392,8 @@ defmodule BezgelorData.Store do
       fn ->
         load_client_table(:item_rune_links, "Item2RuneInstance.json", "item2runeinstance")
       end,
+      fn -> load_client_table(:item_sets, "ItemSet.json", "itemset") end,
+      fn -> load_client_table(:item_set_bonuses, "ItemSetBonus.json", "itemsetbonus") end,
       fn ->
         load_client_table(:item_vendor_prices, "Item2VendorPrice.json", "item2vendorprice")
       end,

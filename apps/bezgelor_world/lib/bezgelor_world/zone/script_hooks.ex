@@ -1278,6 +1278,13 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
+  defp apply_action(state, key, {:stand_state, who, stand_state}, _e) do
+    for guid <- units(state, key, who),
+        do: to_viewers(guid, %World.ServerEntityStandState{unit_id: guid, stand_state: stand_state})
+
+    state
+  end
+
   defp apply_action(state, key, {:door, who, open_or_close}, _e) do
     open? = open_or_close == :open
     guids = units(state, key, who)
@@ -1684,7 +1691,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         # its entity type, display and outfit.
         |> then(&Map.merge(&1, Map.take(opts, [:entity_type, :display_info, :outfit_info])))
         |> then(
-          &if(l = opts[:level] || owner_level(state, key),
+          &if(
+            l =
+              opts[:level] || owner_level(state, key) ||
+                captured_level(state, creature_id, position),
             do: Map.put(&1, :stat_overrides, [%{stat_id: 10, value: l}]),
             else: &1
           )
@@ -1793,6 +1803,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           |> Enum.filter(
             &match?(%Entity{health: h} when is_integer(h) and h > 0, state.entities[&1])
           )
+          |> Enum.reject(&BezgelorWorld.Zone.Arrival.arriving?(state.player_info[&1]))
           |> Enum.min_by(&Context.distance(state.entities[&1].position, position), fn -> nil end)
       end
 
@@ -2066,6 +2077,37 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   # A creature script's adds fight at its level unless the spawn says otherwise (a scripted
   # spawn has no captured Level stat; the template's placeholder is a random level for
   # tiers above 4: a boss's Gusts and Twisters were level 1-50). Map scripts name theirs.
+  # The level the zone's captured spawns of this creature stand at (their Level stat), the
+  # nearest one's when they differ. A unit an event or a script spawns again (the Megatech
+  # Warbot of The Last Resistance, Creature2 31792, whose row allows levels 1 to 50) stood at
+  # a random level in its row's range without it: a level 6 Warbot came back at level 24 or 44.
+  defp captured_level(state, creature_id, {x, y, z}) do
+    state.zone_creatures.creatures
+    |> Map.values()
+    |> Enum.flat_map(fn
+      %{entity: %{creature_id: ^creature_id}, spawn_def: spawn_def, spawn_position: {sx, sy, sz}} ->
+        case captured_level_stat(spawn_def) do
+          nil -> []
+          level -> [{(sx - x) ** 2 + (sy - y) ** 2 + (sz - z) ** 2, level}]
+        end
+
+      _ ->
+        []
+    end)
+    |> Enum.min_by(&elem(&1, 0), fn -> {nil, nil} end)
+    |> elem(1)
+  end
+
+  # A captured spawn's Level stat; a unit spawned at run time (respawn time 0) is not one.
+  defp captured_level_stat(%{respawn_time_ms: ms} = spawn_def) when is_integer(ms) and ms > 0 do
+    Enum.find_value(spawn_def[:stat_overrides] || [], fn
+      %{stat_id: 10, value: level} when level > 0 -> trunc(level)
+      _ -> nil
+    end)
+  end
+
+  defp captured_level_stat(_spawn_def), do: nil
+
   defp owner_level(state, key) do
     with guid when is_integer(guid) <- owner_of(state, key),
          %{entity: %{level: level}} when is_integer(level) and level > 0 <- creature(state, guid) do

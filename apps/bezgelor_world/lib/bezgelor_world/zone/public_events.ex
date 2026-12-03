@@ -312,7 +312,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
     with %{} <- template,
          anchor when anchor != nil <- anchor(template, d),
-         true <- players_near(state, anchor, radius(template, d)) != [],
+         true <- arrived(state, players_near(state, anchor, radius(template, d))) != [],
          true <- static_units_alive?(state, d, anchor, radius(template, d)) do
       elem(start(state, d.id, :proximity, effect), 0)
     else
@@ -333,7 +333,9 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   end
 
   defp start_if_due(state, %{start: %{kind: :zone, zone_id: zone_id}} = d, _now, effect) when is_integer(zone_id) do
-    if Enum.any?(get(state).zones, fn {_guid, z} -> zone_id in zone_and_parents(z) end),
+    inside = for {guid, z} <- get(state).zones, zone_id in zone_and_parents(z), do: guid
+
+    if arrived(state, inside) != [],
       do: elem(start(state, d.id, :zone, effect), 0),
       else: state
   end
@@ -626,6 +628,23 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end
   end
 
+  @doc "Whether objective ability `spell4_id` belongs to an active objective of a running event here."
+  def ability?(state, spell4_id),
+    do: Enum.any?(get(state).events, fn {_id, event} -> PublicEvent.ability?(event, spell4_id) end)
+
+  @doc "A player used objective ability `spell4_id` on unit `target_id`: it counts for the objective it belongs to."
+  def ability_used(state, guid, spell4_id, target_id, effect) do
+    case state.zone_creatures.creatures[target_id] do
+      %{entity: %{creature_id: cid}} when is_integer(cid) ->
+        Enum.reduce(Map.keys(get(state).events), state, fn id, state ->
+          with_event(state, id, effect, &PublicEvent.credit(&1, guid, {:ability, spell4_id, cid}, &2))
+        end)
+
+      _ ->
+        state
+    end
+  end
+
   # PublicEventDepot rows by depot creature: interacting with it counts for
   # InteractDepot objectives (designed: without taking the item).
   defp depot_for(creature_id) do
@@ -755,6 +774,12 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     })
 
     state = effect.(state, {:reward, guid, actions})
+
+    # The group finder's bonus of the reward rotation, once per rotation (Rewards.Rotations).
+    with %{character: %{account_id: account_id}} when is_integer(account_id) <- state.player_info[guid],
+         {:ok, packets} <- BezgelorWorld.Rewards.Rotations.claim(character_id, account_id, id) do
+      Enum.each(packets, &send_to(state, guid, &1))
+    end
 
     # A success is "completing the event" for the quest objective that names
     # it (QuestObjectiveType 25 CompleteEvent, data = the PublicEvent id).
@@ -1086,6 +1111,10 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         max(location_radius, Definitions.default_radius())
     end
   end
+
+  # Those of `guids` whose client is past its arrival: only they start an event (Zone.Arrival).
+  defp arrived(state, guids),
+    do: Enum.reject(guids, &BezgelorWorld.Zone.Arrival.arriving?(state.player_info[&1]))
 
   defp players_near(state, anchor, radius) do
     for {guid, _info} <- state.player_info,

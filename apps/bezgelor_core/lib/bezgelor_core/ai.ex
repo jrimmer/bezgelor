@@ -158,8 +158,14 @@ defmodule BezgelorCore.AI do
   def targetable?(%__MODULE__{state: :dead}), do: false
   def targetable?(_), do: true
 
+  # Threat the unit that starts a fight has at least (an aggro with no blow struck yet).
+  @opening_threat 100
+
   @doc """
-  Enter combat with a target.
+  Enter combat with a target. The target has at least #{@opening_threat} threat;
+  threat it already has (the hit that pulled the creature, added just before)
+  is kept. Before, the pull's threat was replaced by #{@opening_threat}, so a
+  300 damage opener counted as 100.
   """
   @spec enter_combat(t(), non_neg_integer()) :: t()
   def enter_combat(%__MODULE__{state: :dead} = ai, _target_guid), do: ai
@@ -173,7 +179,8 @@ defmodule BezgelorCore.AI do
       | state: :combat,
         target_guid: target_guid,
         combat_start_time: now,
-        threat_table: Map.put(ai.threat_table, target_guid, 100),
+        threat_table:
+          Map.update(ai.threat_table, target_guid, @opening_threat, &max(&1, @opening_threat)),
         combat_participants: MapSet.put(ai.combat_participants, target_guid)
     }
   end

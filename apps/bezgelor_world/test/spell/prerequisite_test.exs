@@ -103,6 +103,31 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
   describe "as the client evaluates" do
     alias BezgelorWorld.Quest.QuestLog
 
+    # AchievementState (0x14049f770): completion (1 or 0) compared with `value`.
+    test "type 7 compares the achievement's completion with value (22592, 10053, 23127, 2239, 19791)" do
+      none = %{achievements: MapSet.new()}
+
+      # 22592: 1151, 1172, 1270 all "== 0" (no Novice Weaponsmith, Armorer, Outfitter).
+      assert Prerequisite.met?(22592, none)
+      refute Prerequisite.met?(22592, %{achievements: MapSet.new([1151])})
+
+      # 10053: 1730 "== 1" (the Crimson Isle Ship Controls): unchanged.
+      refute Prerequisite.met?(10053, none)
+      assert Prerequisite.met?(10053, %{achievements: MapSet.new([1730])})
+
+      # 23127: 4243 "!= 1": holds while it is not completed.
+      assert Prerequisite.met?(23127, none)
+      refute Prerequisite.met?(23127, %{achievements: MapSet.new([4243])})
+
+      # 2239: 367 "== 3" can never be true.
+      refute Prerequisite.met?(2239, none)
+      refute Prerequisite.met?(2239, %{achievements: MapSet.new([367])})
+
+      # 19791 (Bone Cage gossip): 3178 "== 0" AND BaseFaction 167.
+      assert Prerequisite.met?(19791, %{achievements: MapSet.new(), faction: 167})
+      refute Prerequisite.met?(19791, %{achievements: MapSet.new([3178]), faction: 167})
+    end
+
     test "comparisons 3-6 are >, >=, <, <= (627: level 4/50, 391: 3/8, 76: 6/5, 4106: 5/1)" do
       assert Prerequisite.met?(627, %{level: 50})
       refute Prerequisite.met?(627, %{level: 49})
@@ -147,7 +172,9 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       assert {:ok, 0, [{{2, _, _, _}, :unhandled}]} =
                Prerequisite.trace(
                  BezgelorData.Store.list(:prerequisites)
-                 |> Enum.find(&(&1.prerequisiteTypeId0 == 2 and &1.prerequisiteTypeId1 == 0 and &1.flags == 0))
+                 |> Enum.find(
+                   &(&1.prerequisiteTypeId0 == 2 and &1.prerequisiteTypeId1 == 0 and &1.flags == 0)
+                 )
                  |> Map.fetch!(:id),
                  %{}
                )
@@ -203,7 +230,8 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
     end
 
     test "both types are evaluated, not unhandled, for a unit with or without events" do
-      for id <- [7049, 6967, 7051, 8263], unit <- [%{}, %{public_events: MapSet.new([87]), public_event_objectives: %{212 => 1}}] do
+      for id <- [7049, 6967, 7051, 8263],
+          unit <- [%{}, %{public_events: MapSet.new([87]), public_event_objectives: %{212 => 1}}] do
         assert {:ok, _, [{_condition, result}]} = Prerequisite.trace(id, unit)
         assert is_boolean(result)
       end
@@ -211,6 +239,7 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       assert 117 in Prerequisite.handled_types()
       assert 118 in Prerequisite.handled_types()
       assert 120 in Prerequisite.handled_types()
+
       # 119 and 200 stay unhandled (registry: decoded, but the client objects' answers are unknown).
       for type <- [119, 200], do: refute(type in Prerequisite.handled_types())
     end
@@ -225,7 +254,9 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       refute Prerequisite.met?(38_825, %{fighting | public_event_teams: %{852 => 2}})
       refute Prerequisite.met?(38_825, %{fighting | public_event_teams: %{851 => 1}})
       refute Prerequisite.met?(38_825, %{in_combat?: true})
-      assert {:ok, 0, [{{120, 1, 852, 1}, true}, {{28, 1, 0, 0}, true}]} = Prerequisite.trace(38_825, fighting)
+
+      assert {:ok, 0, [{{120, 1, 852, 1}, true}, {{28, 1, 0, 0}, true}]} =
+               Prerequisite.trace(38_825, fighting)
     end
 
     test "120 with a faction team (19449: Exile and event 400 on team 3) and an OR of two events (19607)" do
@@ -245,12 +276,16 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
 
     # The Warrior's Power Link (Spell4 53599) is gated on AMP 98.
     defp power_link_gate do
-      Store.get_class_spell_levels(1) |> Enum.find(&(&1.spell4Id == 53_599)) |> Map.fetch!(:prerequisiteId)
+      Store.get_class_spell_levels(1)
+      |> Enum.find(&(&1.spell4Id == 53_599))
+      |> Map.fetch!(:prerequisiteId)
     end
 
     test "holds when the AMP is among the unit's AMP ids, not otherwise" do
       id = power_link_gate()
-      assert {:ok, %{prerequisiteTypeId0: 227, prerequisiteComparisonId0: 1, objectId0: 98}} = Store.get_prerequisite(id)
+
+      assert {:ok, %{prerequisiteTypeId0: 227, prerequisiteComparisonId0: 1, objectId0: 98}} =
+               Store.get_prerequisite(id)
 
       assert Prerequisite.met?(id, %{amp_ids: [98]})
       assert Prerequisite.met?(id, %{amp_ids: [12, 98, 300]})
@@ -271,7 +306,9 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
         for class <- [1, 2, 3, 4, 5, 7],
             entry <- Store.get_class_spell_levels(class),
             entry.prerequisiteId != 0,
-            {:ok, %{prerequisiteTypeId0: 227, objectId0: amp}} <- [Store.get_prerequisite(entry.prerequisiteId)],
+            {:ok, %{prerequisiteTypeId0: 227, objectId0: amp}} <- [
+              Store.get_prerequisite(entry.prerequisiteId)
+            ],
             do: {entry.prerequisiteId, amp}
 
       assert length(gates) == 18
@@ -284,8 +321,11 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
     end
 
     test "is a handled type, so the registry generalisation test does not call it unhandled" do
-      assert {:ok, _, [{{227, 1, 98, _}, false}]} = Prerequisite.trace(power_link_gate(), %{amp_ids: []})
-      assert {:ok, _, [{{227, 1, 98, _}, true}]} = Prerequisite.trace(power_link_gate(), %{amp_ids: [98]})
+      assert {:ok, _, [{{227, 1, 98, _}, false}]} =
+               Prerequisite.trace(power_link_gate(), %{amp_ids: []})
+
+      assert {:ok, _, [{{227, 1, 98, _}, true}]} =
+               Prerequisite.trace(power_link_gate(), %{amp_ids: [98]})
     end
   end
 end

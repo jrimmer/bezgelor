@@ -76,9 +76,26 @@ ResourceMax_7 38, ResourceRegenMultiplier_7 39, MoveSpeedMultiplier 100 (default
 
 * **Entry:** Endurance 500 and Dash 200 in the player's own ServerEntityCreate (Stats 2 and 9, float)
   and as ServerEntityStatUpdateFloat from the zone (`Zone.PlayerResources.enter/2`).
-* **Regeneration** (`Spell.Vital`): both refill each second at their regeneration property's share
-  of the maximum (11.25 Endurance, 9 Dash per second), in and out of combat, except Endurance while
+* **Regeneration** (`Spell.Vital`): Endurance regains its regeneration property's share of the maximum every
+  100 ms (11.25, a full meter in about 4.4 s), Dash every 500 ms (9), in and out of combat, except Endurance while
   Sprint 1316 is on. Maximums and rates include aura modifiers. Updates go to the player only.
+* **Regeneration** (`Spell.Vital`), in and out of combat, except Endurance while Sprint 1316 is on; updates go
+  to the player only. The zone regenerates once a second (`Zone.Instance`, 4 creature ticks of 250 ms).
+  * **Endurance:** the base rate (the seed's 0.0225) is the share of the maximum regained every 100 ms, 11.25
+    of 500, so the zone adds 112.5 a second and the meter is full from empty in about 4.4 s (five ticks:
+    450 after four). Basis: a community member timed the server at about 44 s from empty and old retail
+    recordings at about 4.4 s ([PR 447 comment](https://github.com/jrimmer/bezgelor/pull/447#issuecomment-7369133747)).
+    No client table or code states the period; the timing is the evidence.
+  * Only the base is read per 100 ms (`Vital.regen_base/1`, before aura modifiers). Flat modifiers keep their
+    per-second effect: Sprint Regeneration I's +0.07 (Spell4 56942) adds 35 a second (a full meter in about
+    3.4 s), where reading it per 100 ms too would give about 460 a second, a full meter in about 1 s, which no
+    timing supports and its tooltip (7%) contradicts. Percentage modifiers (x1.05 to x1.5, and the
+    reductions) scale the whole rate; Daze's flat -1.0 (40364) takes it below zero, so nothing regenerates.
+  * The refill (about 4.4 s) is faster than a held sprint drains a full meter (25 every 250 ms, 5 s). That is
+    what the retail recordings show, so it is kept.
+  * **Dash:** 0.045 of 200 per second (9), a pip in about 11 s. A half-second reading is PR 425's question,
+    not settled here.
+  * Maximums and rates include aura modifiers.
 * **Dash** (`ClientDash` -> `Zone.Mobility`): the zone casts the direction's spell for the player
   (not user initiated); the cast checks and spends the 100 Dash (Stat 9 update) and sends
   ServerSpellStart / ServerSpellGo. With less than 100 it answers ServerSpellCastResult
@@ -120,7 +137,7 @@ sprint, without tiring"), so Endurance stays full. Retail looked the same. Detai
 
 Listed in `docs/design/designed-values.md`, "Movement: sprint and dash": start full, the per-second
 reading of the regeneration rates, updates to the player only, the free sprint in Sprint mode out of
-combat, stopping it on entering combat, refusing while dead or mounted, the sprint spell by combat state
+combat, stopping it on entering combat, Endurance's base rate per 100 ms (retail timing), refusing while dead or mounted, the sprint spell by combat state
 only, casts not user initiated, the no-value regeneration modifier, clamping to a lowered maximum, the
 mode kept in the session.
 
@@ -150,7 +167,8 @@ Issue #363. As Exile Warrior "Tester" (level 14), anywhere in the open world:
    faster than jog-plus-50% (if the client already sped itself up we would see ~2.25x).
 4. **In combat** (`!creature attack` or pull a mob): you slow to jog speed. Hold Shift: faster, the
    meter drains (about 5 s from full to empty) and stops refilling while held; at empty you slow down.
-   Let go: the meter refills (about 44 s from empty).
+   Let go: the meter refills in about 4.4 s from empty (4 to 5 s: the server adds 112.5 once a second), a
+   little faster than it drained. About 44 s is the old server.
 5. **Dash in combat:** two dashes, "not ready", refills as in step 2.
 6. Optional: `!character resource 16 -200` empties Dash; `!character resource 5 -500` empties Endurance.
 7. Walatiki Temple carrier (if you can get a mask): dash says not ready, Shift does nothing.

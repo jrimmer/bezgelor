@@ -39,7 +39,7 @@ defmodule BezgelorProtocol.Packets.World.Guild do
 
     * identity `{realm_id, id}` (14 + 64 bits); a guild's is `{realm_id, guild_id}` with this node's realm
     * rank: `%{name, permissions, bank_permissions, money_limit, repair_limit}`
-      (`nil` writes an empty placeholder: a guild always sends ten ranks)
+      (`nil` writes a free slot, permissions 0x1: a guild always sends ten ranks)
     * standard: `%{background: part, foreground: part, scan_lines: part}` with
       `part = %{id, ramps: [r1, r2, r3]}` (14 bits each)
     * member: `%{identity, rank, name, sex, class, path, level, last_logout_days,
@@ -77,8 +77,13 @@ defmodule BezgelorProtocol.Packets.World.Guild do
   def guild(writer, id), do: identity(writer, {realm_id(), id})
 
   @doc false
+  # A free slot is written with permissions 0x1 (bit 0: the slot is unused; NexusForever's
+  # `Disabled`). The client's GetRanks reports bit 0 inverted as `bValid` (0x140697551), and the
+  # roster offers "add rank" only while a slot is not valid: with 0 every slot read as a rank with
+  # an empty name and none could be added. Masks from the client have bit 0 cleared
+  # (`BezgelorWorld.Guild.Permissions.clamp/2`), so a real rank never carries it.
   def rank(writer, nil),
-    do: rank(writer, %{name: "", permissions: 0, bank_permissions: 0, money_limit: 0, repair_limit: 0})
+    do: rank(writer, %{name: "", permissions: 0x1, bank_permissions: 0, money_limit: 0, repair_limit: 0})
 
   def rank(writer, r) do
     writer

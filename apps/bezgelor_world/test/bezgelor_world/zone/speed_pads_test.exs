@@ -93,14 +93,41 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
                72_038 => %{spell4_id: 82_500},
                72_039 => %{spell4_id: 82_500},
                75_868 => %{spell4_id: 88_618},
-               73_416 => %{spell4_id: 85_483}
+               73_416 => %{spell4_id: 85_483},
+               13_120 => %{
+                 spell4_id: 29_931,
+                 kind: "jump_boost",
+                 on_foot: true,
+                 provenance: "guess"
+               },
+               37_703 => %{spell4_id: 40_649, kind: "jump_boost", on_foot: true}
              } = Map.new(Store.list_speed_pads(), &{&1.creature_id, &1})
 
       for pad <- Store.list_speed_pads() do
         assert {:ok, _} = Store.get(:spells, pad.spell4_id)
         assert pad.basis =~ "derived" == false
-        assert pad.provenance == "derived"
+
+        # Pairs by a shared tag in the names are derived; the Loftite Crystal's, by its place, a guess.
+        assert pad.provenance == if(pad.creature_id == 13_120, do: "guess", else: "derived")
       end
+    end
+
+    test "the Celestion Jumpshroom: GravityMultiplier x0.5 and MoveSpeedMultiplier x2.0 for 7 s, on foot" do
+      by_property = Map.new(modifiers(40_649), &{&1.property, &1.percentage})
+      assert_in_delta by_property[130], 0.5, 0.001
+      assert_in_delta by_property[100], 2.0, 0.001
+      assert SpeedPads.cooldown(40_649) == 7_000
+
+      # The trigger sits on the cap's top, 2.9 m above the spawn point (the mesh's bounds), 3.2 m round.
+      assert SpeedPads.radius(37_703) == 3.2
+      assert SpeedPads.center_height(37_703) == 2.9
+    end
+
+    test "the Loftite Crystal's jump buff is JumpHeight x8.0, for 10 s (designed)" do
+      assert [%{property: 129, percentage: p}] = modifiers(29_931)
+      assert_in_delta p, 8.0, 0.001
+      assert SpeedPads.cooldown(29_931) == 10_000
+      assert SpeedPads.radius(13_120) == 2.0
     end
 
     test "each boost carries a MountSpeedMultiplier modifier, directly or by its tier proxy" do
@@ -147,6 +174,30 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
       assert SpeedPads.cooldown(88_618) == 5_000
       # The holoring proxy has no effects of its own: the 1 s floor applies.
       assert SpeedPads.cooldown(85_483) == 1_000
+    end
+
+    test "the touch pickups: the Speed Boost critter and the Explorer trail markers" do
+      # The burning figures: Speed Boost 72259, MoveSpeedMultiplier x2.0 for 5 s, on anyone who
+      # touches one; the critter walks its patrol and leaves after a boost.
+      assert %{spell4_id: 72_259, on_foot: true, moving: true, despawn: true} =
+               SpeedPads.record(62_476)
+
+      assert [%{property: 100, percentage: p}] = modifiers(72_259)
+      assert_in_delta p, 2.0, 0.001
+      assert SpeedPads.cooldown(72_259) == 5_000
+      # Display hitRadius 1.0 x modelScale 2.0.
+      assert SpeedPads.radius(62_476) == 2.0
+
+      for {creature, spell} <- [
+            {47_945, 46_279},
+            {49_872, 47_899},
+            {60_274, 70_728},
+            {54_101, 59_855}
+          ] do
+        assert %{spell4_id: ^spell, on_foot: true, path: "explorer"} = SpeedPads.record(creature)
+        refute Map.get(SpeedPads.record(creature), :despawn, false)
+        assert Enum.any?(modifiers(spell), &(&1.property == 100))
+      end
     end
 
     test "the feature switch turns the pads off" do
