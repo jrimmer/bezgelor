@@ -628,4 +628,15 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(30062, %{player.(1) | abilities: []})
     refute Prerequisite.met?(30062, %{type: :creature})
   end
+
+
+  # 220: rows 32884 (Equal: bit 1 of PathMission 3242) and 30152 (NotEqual: bit 2 of 3209).
+  test "220: a bit of a path mission's objective flags" do
+    with_flags = fn id, flags -> %{path_missions: %{id => %{mission_id: id, completed: false, objective_flags: flags, state_flags: 1}}} end
+
+    assert Prerequisite.met?(32884, with_flags.(3242, 0b10))
+    refute Prerequisite.met?(32884, with_flags.(3242, 0b01))
+    assert Prerequisite.met?(30152, with_flags.(3209, 0b011))
+    assert Prerequisite.met?(30152, %{path_missions: %{}})
+  end
 end

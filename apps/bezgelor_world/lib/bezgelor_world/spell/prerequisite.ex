@@ -265,6 +265,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_other_distance 95
   @type_path_mission_count 110
   @type_ability_tier 233
+  @type_path_mission_bit 220
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -348,6 +349,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_other_distance,
                    @type_path_mission_count,
                    @type_ability_tier,
+                   @type_path_mission_bit,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -1155,6 +1157,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   defp condition_met?({@type_ability_tier, _comparison, _spell4_id, _value}, _unit), do: false
+
+  # 220: bit `value` of PathMission `objectId`'s objective flags (one entry of its checklist) is set
+  # (Equal) or not (NotEqual); a mission the player does not have: only NotEqual holds.
+  defp condition_met?({@type_path_mission_bit, comparison, mission_id, bit}, %{path_missions: missions}) do
+    case Map.get(missions, mission_id) do
+      %{} = progress when bit in 0..31 -> equal_only(comparison, BezgelorWorld.Path.Missions.bit?(progress, bit))
+      _ -> comparison == @not_equal
+    end
+  end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
