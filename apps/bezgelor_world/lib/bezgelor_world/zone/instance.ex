@@ -1813,8 +1813,11 @@ defmodule BezgelorWorld.Zone.Instance do
     {:noreply, TeleporterHooks.landed(state, guid, &teleporter_cast(&1, guid, &2))}
   end
 
-  def handle_cast({:player_platform, guid, unit_id}, state),
-    do: {:noreply, Lifts.platform_changed(state, guid, unit_id)}
+  def handle_cast({:player_platform, guid, unit_id}, state) do
+    # The unit the player stands on (0: none), kept in its info (prerequisite 90).
+    state = update_player_info(state, guid, &Map.put(&1, :platform, if(unit_id > 0, do: unit_id)))
+    {:noreply, Lifts.platform_changed(state, guid, unit_id)}
+  end
 
   def handle_cast({:player_moved, guid, position, rotation}, state) do
     ghost = get_in(state.player_info, [guid, :ghost])
@@ -5665,6 +5668,8 @@ defmodule BezgelorWorld.Zone.Instance do
         hazards: Map.get(info, :hazards, %{}),
         # The player's PvP flags (prerequisite 217: bit 0, flagged for PvP).
         pvp_flags: Map.get(info, :pvp_flags, 0),
+        # The unit the player stands on, a moving platform (prerequisite 90), or nil.
+        platform: Map.get(info, :platform),
         # The account (prerequisite 245: its dyes).
         account_id: Map.get(info.character, :account_id),
         # The active path's level (prerequisite 91).
