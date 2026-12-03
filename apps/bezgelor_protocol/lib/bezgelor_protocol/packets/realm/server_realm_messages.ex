@@ -15,10 +15,14 @@ defmodule BezgelorProtocol.Packets.Realm.ServerRealmMessages do
   | Field | Type | Description |
   |-------|------|-------------|
   | index | uint32 | Message index |
-  | line_count | 8 bits | Number of text lines |
-  | lines[] | wide_string | The lines of the message |
+  | string_count | 8 bits | Number of strings |
+  | strings[] | wide_string | The text, one string per client language |
 
-  A `Message` carries either `message` (one line) or `messages` (several).
+  `GetLastRealmMessages` (client 16042) reads the string at the client's language index with no
+  bounds check, so a message needs a string for every client language. An empty string falls back
+  to the first.
+
+  A `Message` carries `messages` (one string per language); `message` alone is sent as one string.
   """
 
   @behaviour BezgelorProtocol.Packet.Writable
@@ -35,7 +39,7 @@ defmodule BezgelorProtocol.Packets.Realm.ServerRealmMessages do
             messages: [String.t()]
           }
 
-    @doc "The lines of a message: `messages` if given, else the single `message`."
+    @doc "The strings of a message: `messages` if given, else the single `message`."
     @spec lines(t()) :: [String.t()]
     def lines(%__MODULE__{messages: [_ | _] = lines}), do: lines
     def lines(%__MODULE__{message: nil}), do: []

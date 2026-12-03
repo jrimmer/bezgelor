@@ -1,5 +1,15 @@
 [
   {
+    "date": "2026-12-02",
+    "title": "Character select in French",
+    "fixed": [
+      {
+        "text": "The game no longer crashes at character select when it runs in French and the server shows a login notice there.",
+        "credit": "Community contribution"
+      }
+    ]
+  },
+  {
     "date": "2026-12-01",
     "title": "Dice rolls, the Arboretum lift, the Camp Icefury fence door, and class and quest fixes",
     "version": "1.1.1",
