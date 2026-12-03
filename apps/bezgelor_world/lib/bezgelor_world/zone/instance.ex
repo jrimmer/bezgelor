@@ -1365,7 +1365,9 @@ defmodule BezgelorWorld.Zone.Instance do
     state = %{
       state
       | speed_pads: SpeedPads.index(zone_creatures),
-        portal_pads: PortalPads.index(zone_creatures)
+        portal_pads: PortalPads.index(zone_creatures),
+        # Staged fights: the creatures placed squaring off spar while idle (Zone.Sparring).
+        zone_creatures: BezgelorWorld.Zone.Sparring.mark(state.zone_creatures)
     }
 
     # The lifts players ride (Zone.Lifts).

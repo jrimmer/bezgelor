@@ -806,6 +806,29 @@ Within each area the most gameplay-relevant entries come first.
   a model with none of them and an unknown display are left as they were. Sparring and the parameterless-row
   damage use the same attack. Where: `Zone.CreatureCombat.auto_attacks/2` (`playable_attack/2`). Status:
   designed.
+- **Staged fights: creatures placed squaring off spar while no player is involved (2026-12-02).** The
+  Northern Wilds Landing Site's Crash Survivors (11172 / 11173, Friendly To All 219) and the Yeti Snowstalkers
+  made for them (51126 "... - Survivor", faction 1208, Beloved towards 219 by Faction2Relationship 2363, so
+  neither may hurt the other) stand in 28 pairs 1.4 to 5.8 m apart, each facing the other within a few
+  degrees, and stood still. Rule: two spawned creatures that fight (an auto-attack and a difficulty; not an
+  object, critter, unit drawn as an object (uiFlags 0xAF), scene prop, corpse, quest-scene creature or
+  scripted unit; not one its description names a captive, prisoner, scan target, quest NPC or livestock),
+  standing (no patrol path), within 6 m, each facing the other within 35 degrees (a unit faces atan2(dx, dz) =
+  yaw + 180 degrees, as the Landing Site pairs and the telegraph code's "ahead" agree), where players may fight
+  one and not the other (`Faction.units_hostile?/2`: the yetis, not the survivors at peace with everyone) or
+  their factions are hostile to each other; each spars with its nearest such partner, staying put (it doesn't
+  wander). While both are idle and alive each swings its auto-attack at the other every 3 to 5 s:
+  ServerSpellStart, a ServerSpellGo naming the partner (TargetInfo flags 0x6, the hit reaction) with no effect,
+  and ServerSpellFinish a tick later, to the players within 40 m who see both, weapons out once per bout (a
+  swing after 6 s without one starts a new bout). Sent to every player in view at first, the Landing Site's
+  56 fighters filled the client's sound channels and the music and ambience cut out (player report). No damage,
+  threat or combat state; a player engaging either one, or a death, stops it until both are idle again. A survey of every
+  zone pairs 180 fighters: the Landing Site's 28 yetis and survivors, Whitevale's prison riot and the
+  Gas'N'Guzzle raid, Galeras' "Endless Combat" troopers, Everstar Grove's Bloodbloom Vale defense, Auroria's
+  Blackheart rushers, the Grimvault Tract 1.2 battle, Algoroc's miners and brawlers; captors and captives, a
+  farmer's roan and quest NPCs in conversation are left out. Where: `BezgelorWorld.Zone.Sparring`,
+  `Zone.Creatures` (idle tick), `Zone.Instance` (marking at load); `config :bezgelor_world, :sparring, false`
+  turns it off. Status: designed.
 
 - **A creature's threat list is sent to the players who target it** (ServerEntityThreatListUpdate
   0x0909: five unit ids and five values, highest threat first, equal values by unit id). It goes

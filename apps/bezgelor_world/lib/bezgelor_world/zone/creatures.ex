@@ -21,7 +21,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   alias BezgelorProtocol.CreatureMovement
   alias BezgelorWorld.{CreatureViewers, WorldManager}
   alias BezgelorWorld.Spell.{AuraPackets, Auras, InterruptArmor}
-  alias BezgelorWorld.Zone.{CorpseFall, CreatureActivity, CreatureCombat, SpawnOverlap}
+  alias BezgelorWorld.Zone.{CorpseFall, CreatureActivity, CreatureCombat, SpawnOverlap, Sparring}
 
   @type creature_state :: %{
           entity: Entity.t(),
@@ -1322,6 +1322,10 @@ defmodule BezgelorWorld.Zone.Creatures do
     cond do
       target != nil ->
         put(cs, enter_combat_state(creature_state, target, now))
+
+      # A staged fighter stays put and spars with its partner (Zone.Sparring).
+      Sparring.staged?(creature_state) ->
+        Sparring.tick(cs, creature_state, now, players)
 
       needs_ai_processing?(creature_state, now) ->
         case process_creature_ai(creature_state, now) do
