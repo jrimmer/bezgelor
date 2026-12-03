@@ -298,6 +298,44 @@ defmodule BezgelorWorld.Vendor do
     %{categories: [], items: items, sell_price_multiplier: 1.0, buy_price_multiplier: 1.0}
   end
 
+  # -- offered as a vendor --------------------------------------------------------
+
+  @doc """
+  Whether the client is told that `creature_id` is a vendor (ServerEntityCreate's
+  HasInteractionPrereq, which alone gives the client's "Vendor" activation and nameplate):
+  a creature in the vendor tables, except a service NPC with nothing to sell.
+
+  A service NPC is one whose Creature2 `activationFlags` gives it an activation of its own
+  (bit 0 the bank, 0x8000 the guild bank, 0x20000 the commodities broker, 0x40000 the auction
+  house, 0x2000000 the CREDD exchange). The vendor tables list 34 of them (bankers, guild
+  bankers, auctioneers, brokers, CREDD) with an empty stock; flagged as vendors, they offered
+  "Vendor" first, so using one opened an empty shop instead of its own window (production
+  report 767: "Using the bank gives a traders view and not the bank tab"). A service NPC that
+  does sell something (a stylist, an ability trainer) stays a vendor.
+  """
+  @spec offered?(non_neg_integer()) :: boolean()
+  def offered?(creature_id) do
+    match?({:ok, _}, Store.get_vendor_by_creature(creature_id)) and
+      not (service_npc?(creature_id) and nothing_to_sell?(creature_id))
+  rescue
+    # (the tables not loaded)
+    ArgumentError -> false
+  end
+
+  defp service_npc?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, %{activationFlags: flags}} when is_integer(flags) -> flags != 0
+      _ -> false
+    end
+  end
+
+  defp nothing_to_sell?(creature_id) do
+    case Store.get_entity_vendor(creature_id) do
+      {:ok, %{items: [_ | _]}} -> false
+      _ -> stock(creature_id) == :error
+    end
+  end
+
   # -- purchase ----------------------------------------------------------------------
 
   @doc """

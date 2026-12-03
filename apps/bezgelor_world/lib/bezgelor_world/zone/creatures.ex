@@ -1548,12 +1548,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp static_entity?(spawn_def), do: (spawn_def[:entity_type] || 0) != 0
 
   # Vendors are created with HasInteractionPrereq, which is what makes the client
-  # show them as vendors (and give them a nameplate).
-  defp vendor?(creature_id) do
-    match?({:ok, _}, Store.get_vendor_by_creature(creature_id))
-  rescue
-    ArgumentError -> false
-  end
+  # show them as vendors (and give them a nameplate). Not a banker, auctioneer or
+  # other service NPC with nothing to sell (`BezgelorWorld.Vendor.offered?/1`).
+  defp vendor?(creature_id), do: BezgelorWorld.Vendor.offered?(creature_id)
 
   # AI options from the spawn definition:
   #   - patrol_waypoints: [...] - pre-enriched patrol waypoints from entity_spline matching

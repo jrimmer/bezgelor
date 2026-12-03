@@ -321,4 +321,39 @@ defmodule BezgelorWorld.VendorTest do
 
     assert {:ok, ^banked} = Vendor.sell_junk(banked)
   end
+
+  describe "offered?/1 (the client's Vendor activation)" do
+    # Creature2 activationFlags: bank 0x1, guild bank 0x8000, broker 0x20000, auction house
+    # 0x40000, CREDD 0x2000000; each of these is in the vendor tables with an empty stock.
+    @banker_fenri 45_021
+    @depositron 45_057
+    @guild_banker 52_533
+    @auctioneer 45_058
+    @broker 45_060
+    @credd 64_793
+
+    test "a banker, guild banker, auctioneer, broker or CREDD exchange with nothing to sell is not a vendor" do
+      for id <- [@banker_fenri, @depositron, @guild_banker, @auctioneer, @broker, @credd] do
+        assert {:ok, _} = BezgelorData.Store.get_vendor_by_creature(id)
+        refute Vendor.offered?(id), "creature #{id} is offered as a vendor"
+      end
+
+      # Its own window still knows it: the bank needs the banker (BezgelorWorld.Bank).
+      assert BezgelorWorld.Bank.banker?(@banker_fenri)
+    end
+
+    test "vendors stay vendors, with or without stock, and a service NPC that sells stays one" do
+      # Mazzu (NexusForever stock); Merchant Jakka, an AMP vendor in the table with no stock
+      # (an empty shop) and activationFlags 0
+      assert Vendor.offered?(@mazzu)
+      assert Vendor.offered?(53_335)
+      # A M.A.C. ability trainer (activationFlags 0x10) with a stock list
+      assert Vendor.offered?(29_067)
+    end
+
+    test "a creature that is no vendor is not offered" do
+      refute Vendor.offered?(25_992)
+      refute Vendor.offered?(999_999_999)
+    end
+  end
 end
