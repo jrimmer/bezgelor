@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_world_event 18
   @type_any_cc 77
   @type_on_taxi 85
   @type_world_type 240
@@ -342,6 +343,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_world_event,
                    @type_any_cc,
                    @type_on_taxi,
                    @type_world_type,
@@ -567,6 +569,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :world_events,
         :taxi,
         :mount,
         :party_size,
@@ -1401,6 +1404,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 77 any CC: one of the unit's 28 CC slots is held; object and value are not read.
   defp condition_met?({@type_any_cc, comparison, _object_id, _value}, unit),
     do: equal_only(comparison, Enum.any?(Map.get(unit, :cc_states) || [], &(&1 < 28)))
+
+  # 18 world event: event `value` runs for the unit (the set ServerWorldEventState keeps).
+  defp condition_met?({@type_world_event, comparison, _object_id, value}, unit),
+    do: equal_only(comparison, MapSet.member?(Map.get(unit, :world_events) || MapSet.new(), value))
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
