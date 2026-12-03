@@ -257,6 +257,11 @@ defmodule BezgelorWorld.Zone.Instance do
     GenServer.call(via_tuple(zone_id, instance_id), {:transfer_out, guid}, @call_timeout)
   end
 
+  @doc "Turns world event `event_id` on or off for everyone in the instance."
+  def set_world_event({zone_id, instance_id}, event_id, active?) do
+    GenServer.cast(via_tuple(zone_id, instance_id), {:world_event, event_id, active?})
+  end
+
   @doc "Remove a player; returns its final entity (authoritative state for persistence)."
   @spec leave({non_neg_integer(), instance_id()}, non_neg_integer()) :: {:ok, Entity.t()} | :error
   def leave({zone_id, instance_id}, guid) do
@@ -1353,6 +1358,8 @@ defmodule BezgelorWorld.Zone.Instance do
       players: MapSet.new(),
       creatures: MapSet.new(),
       player_info: %{},
+      # The world events running here (ServerWorldEventState), sent to each player.
+      world_events: MapSet.new(),
       zone_creatures: Creatures.new(zone_id),
       creature_casters: %{},
       players_in_combat: MapSet.new(),
@@ -1479,6 +1486,17 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @impl true
+  def handle_cast({:world_event, id, active?}, state) do
+    events = if active?, do: MapSet.put(state.world_events, id), else: MapSet.delete(state.world_events, id)
+
+    state =
+      if events == state.world_events,
+        do: state,
+        else: Enum.reduce(Map.keys(state.player_info), %{state | world_events: events}, &send_world_event(&2, &1, id, active?))
+
+    {:noreply, state}
+  end
+
   def handle_cast({:broadcast, message}, state) do
     case message do
       # Packet broadcast: {opcode, packet_data}
@@ -2478,6 +2496,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # The player's phases: the common phase 1, in and visible, until a ChangePhase effect.
     state = set_phases(state, entity.guid, 1, 1)
+    # The world events running here.
+    state = Enum.reduce(state.world_events, state, &send_world_event(&2, entity.guid, &1, true))
 
     deliver(state, entity.guid, resource_packets)
     state = PvpHooks.entered(state, entity.guid, &script_effect/2)
@@ -5608,6 +5628,8 @@ defmodule BezgelorWorld.Zone.Instance do
         ability_tiers: ability_tiers(info),
         # The phases the player sees (prerequisite 24).
         phases_visible: elem(Map.get(info, :phases, {1, 1}), 1),
+        # The world events the player knows running (prerequisite 18).
+        world_events: Map.get(info, :world_events, MapSet.new()),
         # The account (prerequisite 245: its dyes).
         account_id: Map.get(info.character, :account_id),
         # The active path's level (prerequisite 91).
@@ -5720,6 +5742,20 @@ defmodule BezgelorWorld.Zone.Instance do
   defp set_phases(state, guid, phases_in, visible) do
     state = update_player_info(state, guid, &Map.put(&1, :phases, {phases_in, visible}))
     packet = %BezgelorProtocol.Packets.World.ServerPhaseVisibilityWorldLocation{phases_in: phases_in, phases_visible: visible}
+
+    with %{connection: c} <- state.player_info[guid],
+         {:ok, w} <- packet.__struct__.write(packet, BezgelorProtocol.PacketWriter.new()) do
+      Connection.send_packet(c, packet.__struct__.opcode(), BezgelorProtocol.PacketWriter.to_binary(w))
+    end
+
+    state
+  end
+
+  # One world event on or off for a player: kept in its info and sent.
+  defp send_world_event(state, guid, id, active?) do
+    update = if active?, do: &MapSet.put(&1, id), else: &MapSet.delete(&1, id)
+    state = update_player_info(state, guid, &Map.update(&1, :world_events, update.(MapSet.new()), update))
+    packet = %BezgelorProtocol.Packets.World.ServerWorldEventState{event_id: id, removed: not active?}
 
     with %{connection: c} <- state.player_info[guid],
          {:ok, w} <- packet.__struct__.write(packet, BezgelorProtocol.PacketWriter.new()) do
