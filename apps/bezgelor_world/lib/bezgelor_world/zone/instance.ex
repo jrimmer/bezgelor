@@ -1911,7 +1911,8 @@ defmodule BezgelorWorld.Zone.Instance do
     # A zone ability (Quest.ZoneAbilities) is for one of its objective's units in reach; the
     # client checks only the subzone, so a press with none in reach is refused here, before the
     # cast bar runs.
-    in_reach = not quest_or_path or zone_ability_in_reach?(state, guid, spell4_id)
+    in_reach =
+      not quest_or_path or zone_ability_in_reach?(state, guid, spell4_id, Map.get(request, :target_id))
 
     Bezgelor.Events.emit(:quest_ability_cast, %{
       character_id: info && Map.get(info.character, :id),
@@ -6558,8 +6559,17 @@ defmodule BezgelorWorld.Zone.Instance do
   # BezgelorWorld.Scripts.CallOfTheGuardian, the guardian's smash); without one, it is used now
   # and goes from the player's view unless the client shows it done. Designed,
   # docs/design/designed-values.md, "Quest abilities".
+  #
+  # A zone ability with an Activate effect of its own (Rowsdower Roundup 36312, cast at a Rowsdower of
+  # Rowsdower at Stake 7000) used the unit it hit through that effect (`{:unit_activated, ...}`, applied
+  # before this): that is the cast's unit, and no other is used for it.
   defp spell_cast_hooks(state, guid, spell4_id, hit) do
-    case zone_ability_unit(state, guid, spell4_id) do
+    unit =
+      if activated_own_unit?(state, guid, spell4_id, hit),
+        do: nil,
+        else: zone_ability_unit(state, guid, spell4_id)
+
+    case unit do
       {unit_id, creature_id} ->
         Logger.debug(
           "[Quest] #{guid}'s quest ability #{spell4_id} is for unit #{unit_id} (creature #{creature_id})"
@@ -6597,11 +6607,62 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # May `guid` press zone ability `spell4_id` here? True for any other spell.
-  defp zone_ability_in_reach?(state, guid, spell4_id),
-    do:
-      BezgelorWorld.Quest.ZoneAbilities.objectives_of(spell4_id) == [] or
-        zone_ability_unit(state, guid, spell4_id) != nil
+  # Did the cast of zone ability `spell4_id` use a unit of its objectives by its own Activate effect
+  # (0x07): does the spell have one, and would an activation of a unit it hit count for them?
+  @activate_effect 0x07
+
+  defp activated_own_unit?(_state, _guid, _spell4_id, []), do: false
+
+  defp activated_own_unit?(state, guid, spell4_id, hit) do
+    with [_ | _] = objective_ids <- BezgelorWorld.Quest.ZoneAbilities.objectives_of(spell4_id),
+         true <-
+           Enum.any?(
+             BezgelorData.Store.get_spell4_effects(spell4_id),
+             &(Map.get(&1, :effectType) == @activate_effect)
+           ),
+         %{} = info <- state.player_info[guid],
+         [_ | _] = objectives <- objective_infos(info_log(info), objective_ids) do
+      Enum.any?(hit, fn unit_id ->
+        creature_id = creature_id_of(Creatures.get(state.zone_creatures, unit_id, now()))
+        is_integer(creature_id) and activation_counts?(objectives, creature_id)
+      end)
+    else
+      _ -> false
+    end
+  end
+
+  defp info_log(info), do: Map.get(info, :quests) || QuestLog.new()
+
+  # Would an activation of Creature2 `creature_id` advance one of `objectives`?
+  defp activation_counts?(objectives, creature_id) do
+    groups = Relations.target_groups(creature_id)
+    Enum.any?(objectives, &ObjectiveRules.matches?(&1, {:activate, creature_id}, groups))
+  end
+
+  # May `guid` press zone ability `spell4_id` here, aimed at `target_id`? True for any other spell.
+  # Not at a unit of its objectives the player has used already: Rowsdower Roundup's target
+  # prerequisite 12467 "That rowsdower has already been rounded up!".
+  defp zone_ability_in_reach?(state, guid, spell4_id, target_id) do
+    BezgelorWorld.Quest.ZoneAbilities.objectives_of(spell4_id) == [] or
+      (not spent_target?(state, guid, spell4_id, target_id) and
+         zone_ability_unit(state, guid, spell4_id) != nil)
+  end
+
+  defp spent_target?(state, guid, spell4_id, target_id)
+       when is_integer(target_id) and target_id > 0 do
+    with creature_id when is_integer(creature_id) <-
+           creature_id_of(Creatures.get(state.zone_creatures, target_id, now())),
+         %{} = info <- state.player_info[guid],
+         objective_ids = BezgelorWorld.Quest.ZoneAbilities.objectives_of(spell4_id),
+         [_ | _] = objectives <- objective_infos(info_log(info), objective_ids) do
+      activation_counts?(objectives, creature_id) and
+        PlayerQuests.unit_spent?(info, creature_id, unit_key(state, target_id, creature_id))
+    else
+      _ -> false
+    end
+  end
+
+  defp spent_target?(_state, _guid, _spell4_id, _target_id), do: false
 
   # The player used unit `unit_id` as an activation would: the objectives that count its
   # activation count it, once per unit (PlayerQuests.activated/4). The script action `:use_unit`.

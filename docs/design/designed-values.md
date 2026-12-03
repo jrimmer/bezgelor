@@ -2795,6 +2795,27 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   in `tools/quest_zone_abilities.py` (second rule); what a cast does beyond
   the credit (the projection clones 29400, 29401) is not modelled. Status:
   designed, client check pending.
+- **A spell whose cast group is an ActivateTargetGroup objective's own group is
+  its quest ability (Rowsdower at Stake 7000, "Round up some Rowsdowers").**
+  QuestObjective 12751 is ActivateTargetGroup (23) on TargetGroup 4015: Rowsdower
+  32882 (27 in Tanglewood Grove), the scan rowsdowers 33411 and 45892 (no
+  activate spell; the client fights 32882 rather than use it) and the quest's
+  Rowsdower 33385, whose use the client offers only to the Dominion
+  (prerequisiteIdAnimState 18, BaseFaction Equal 166). Every character holding
+  the quest in production is an Exile, and none had finished it. Basis: Spell4
+  36312 "Q7000 - Rowsdower Roundup" (tooltip "Round up a rowsdower.", 2 s cast,
+  15 m, Activate effect on its target and a Proxy of 46151 "Rowsdower Rounded
+  Up"; target prerequisite 12467 "That rowsdower has already been rounded up!")
+  has Spell4Base `targetGroupIdCastGroup` 4015 and `worldZoneIdZoneRequired`
+  1580 Central Celestion; no table grants it. It goes on the tracker for 12751
+  like the abilities above (`tools/quest_zone_abilities.py`, third rule, which
+  holds whether or not a member of the group can be pressed: the spell names
+  the objective's own group). The cast's Activate effect uses the Rowsdower the
+  player targeted (one count per Rowsdower; another cast at it counts nothing);
+  only a cast that hit none of the objective's units uses the nearest within
+  15 m, so one cast never counts twice (`spell_cast_hooks/4`). The follower
+  (46151's script) is not modelled. Characters already holding the quest get the
+  ability at their next world entry. Status: designed, client check pending.
 - **Reputation objectives (#94):** an ActivateEntity objective with no data, no
   TargetGroup, count **1000 or more** and flag **0x400** is a reputation
   threshold for the faction the quest rewards reputation with
