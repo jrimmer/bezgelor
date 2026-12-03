@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_item_tradeskill_tier 146
   @type_item_type 135
   @type_on_platform 90
   @type_item_quality 136
@@ -356,6 +357,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_item_tradeskill_tier,
                    @type_item_type,
                    @type_on_platform,
                    @type_item_quality,
@@ -1527,6 +1529,27 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 135 item type: the item's Item2Type is `objectId` (Equal) or isn't (NotEqual).
   defp condition_met?({@type_item_type, comparison, type_id, _value}, %{item: item}),
     do: equal_only(comparison, (Map.get(item, :type_id) || 0) == type_id)
+
+  # 146 item tradeskill tier: the item's tier in the tradeskill of TradeskillTier `objectId` (the
+  # highest tier whose itemLevelMin is at most the item's level, at least 1) compared with that
+  # row's tier; `value` is not read.
+  defp condition_met?({@type_item_tradeskill_tier, comparison, tier_id, _value}, %{item: item}) do
+    case BezgelorData.Tradeskills.tier_row(tier_id) do
+      %{tradeSkillId: skill, tier: wanted} ->
+        level = Map.get(item, :power_level) || 0
+
+        tier =
+          BezgelorData.Store.list(:tradeskill_tiers)
+          |> Enum.filter(&(&1.tradeSkillId == skill and &1.itemLevelMin <= level))
+          |> Enum.map(& &1.tier)
+          |> Enum.max(fn -> 1 end)
+
+        compare_value(comparison, max(tier, 1), wanted)
+
+      _ ->
+        false
+    end
+  end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

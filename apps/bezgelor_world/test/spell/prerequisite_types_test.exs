@@ -928,4 +928,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(7862, %{item: %{type_id: 51}})
     refute Prerequisite.met?(7862, %{item: %{type_id: 45}})
   end
+
+
+
+  # 146: row 11025 (Achievement 1520, light armor: TradeskillTier 67, tier 2 from level 15).
+  test "146: the item's tradeskill tier" do
+    assert Prerequisite.met?(11025, %{item: %{category_id: 1, power_level: 15}})
+    refute Prerequisite.met?(11025, %{item: %{category_id: 1, power_level: 14}})
+  end
 end
