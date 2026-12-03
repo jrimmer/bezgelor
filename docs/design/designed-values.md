@@ -355,30 +355,47 @@ Within each area the most gameplay-relevant entries come first.
 
 - **Movement cancels only a Stationary cast:** a cast is cancelled by the
   caster's movement (CastResult CasterMovement) only when its spell has
-  Spell4Casting propertyFlags 0x40, for every cast method: a single cast still
-  in its cast time, a channel, a multiphase cast. Every other cast (a "Mobile"
-  one) goes on while the caster moves: 8,757 single cast-time spells without
-  0x40 (709 of them class-ability rows, such as the Esper's Telekinetic Strike,
-  19102, 1.25 s) and 5,739 units whose activate cast has a cast bar on a spell
-  without 0x40 (3,652 of them on the 2 s Generic Quest Spell 1817) are no longer
-  cancelled; 519 single cast-time spells and 518 such units (most on spell
-  34512) keep the cancel. A unit's activate spell follows that spell's own flag:
+  Spell4 propertyFlags 0x200, for every cast method: a single cast still in
+  its cast time, a channel, a multiphase cast. Every other cast (a "Mobile"
+  one) goes on while the caster moves. With 0x200 about 2,230 single cast-time
+  spells and 700 channel or multiphase spells are Stationary: among class rows
+  Gather Focus (39330, 3 s), Meditate (32818, a channel), Rapid Fire's tap
+  76431 and Charged Shot's 34721; also the 2 s Generic Quest Spell 1817 (on
+  3,652 units), quest activations such as 34512 and 34493, and the mount and
+  hoverboard summons (propertyFlags 0x608, which the tooltip calls Stationary
+  too). Mobile, they pulse while the caster runs: Discharge, Emission, Quantum
+  Cascade, Electrocute, Flak Cannon, Particle Ejector, Whirlwind, Soothe,
+  Preparation, Target Acquisition (0x40 without 0x200; until 2026-12-03 the
+  server read 0x40 and cancelled them). The Esper's Telekinetic Strike (19102,
+  1.25 s) has neither and stays Mobile. A unit's activate spell follows that spell's own flag:
   the unit's Creature2 overrides (its cast time, text, ranges and visual group,
   the client's record built at 0x140561040 and applied at 0x14053d1f0) carry no
   movement rule. A ClientSideInteraction window still open is left to the
   client, which fails it when the player strays. Basis: the client's own label.
   Its tooltip (ToolTips.lua, "Mobility") calls every spell with a cast time
-  "Stationary" when Spell:IsMovingInterrupted (0x1405ee7b0, the spell's
-  propertyFlags & 0x40) is true and "Mobile" otherwise; the client never
+  "Stationary" when Spell:IsMovingInterrupted is true and "Mobile" otherwise.
+  That function (0x1405ee7b0) returns bit 0x40 of a runtime word, not of the
+  table column: the client builds the word from the Spell4 row's propertyFlags
+  (+0x160) and uiFlags (+0x164) with the bits remapped (0x1405688f6-0x140568cf3),
+  and runtime 0x40 is propertyFlags bit 9, 0x200 (`shr 9; shl 6` at
+  0x1405689b2). The table's 0x40 becomes runtime 0x20, which the cast queue
+  reads (0x1403afc0c), and 0x400 becomes runtime 0x80, which no movement code
+  was found to read; so a mount summon is Stationary like any other 0x200
+  spell. Read as 0x40 until 2026-12-03 (#462 found the error). The client never
   cancels a cast for movement itself (its ClientSpellStopCast senders
   0x14039cc30 and 0x14039cce0 pass SpellCancelled, SpellInterrupted or 0, never
   CasterMovement). The owner approved following that label (2026-10-21,
   bez-i8x: "If it's marked mobile then it shouldn't be cancelled while if
   stationary, it should"). NexusForever cancels every cast with a cast time.
-  Where: `spell/caster.ex` `moved/3` (`interrupted_by_movement?/1`). Status:
-  derived (the client's Mobile/Stationary label), user decision.
+  The data: Spell4Casting.json keeps a row with a cost, 0x200 or 0x40
+  (`tools/tbl_extractor/extract_game_data.py`); a data directory extracted
+  before 2026-12-03 lacks the 0x200-only rows, and those spells read as Mobile
+  until it is extracted again. Where: `spell/caster.ex` `moved/3`
+  (`interrupted_by_movement?/1`), `spell/cast_method.ex`
+  `moving_interrupted?/1`. Status: derived (the client's Mobile/Stationary
+  label), user decision.
 - **A Stationary cast pressed while moving goes off:** a cast that movement
-  cancels (above; Discharge's pulse spell 58832, a channel) is not cancelled by
+  cancels (above; Meditate's channel 32818, or Gather Focus 39330) is not cancelled by
   movement in its first **1000 ms**, nor afterwards by drift that keeps the
   caster within **1.0 m** (horizontal) of where it stood when that grace ended;
   moving further cancels it. Basis: the owner's call (2026-10-19, bez-vzd): a

@@ -238,7 +238,7 @@ defmodule BezgelorWorld.Combat.ScenariosTest do
   # -- casting while moving -----------------------------------------------------------
 
   # bez-i8x (the owner's decision): movement cancels only a Stationary cast (propertyFlags
-  # 0x40). Telekinetic Strike (19102, 1.25 s, the Esper's first ability) has none: the
+  # 0x200). Telekinetic Strike (19102, 1.25 s, the Esper's first ability) has none: the
   # client's tooltip calls it "Mobile", and it goes on while the Esper moves.
   test "a Mobile cast-time ability goes on through a 5 m move and fires, as an instant does", ctx do
     yaw = 0.0

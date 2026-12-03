@@ -1,5 +1,19 @@
 [
   {
+    "date": "2026-12-03",
+    "title": "Casting on the move",
+    "fixed": [
+      {
+        "text": "Abilities the game calls Mobile, such as Discharge, Electrocute, Flak Cannon and Quantum Cascade, keep going while you move instead of stopping at your first step.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Casts the game calls Stationary, such as Gather Focus, Meditate, mount summons and many quest actions, stop when you walk away during them, as their tooltips say. Started on the run, they still go off if you stop within a second.",
+        "credit": "Community contribution"
+      }
+    ]
+  },
+  {
     "date": "2026-12-02",
     "title": "The mount key",
     "fixed": [

@@ -567,8 +567,10 @@ TABLE_CONFIG = {
     # Spell casting costs and flags kept apart from spells.json (Spell.Caster,
     # Spell.Vital): innate vital costs (innateCostType/innateCost, with
     # innateCostEMMId for spells that spend all of a vital, e.g. Mind Burst),
-    # and propertyFlags (bit 0x40: interrupted by movement). Only rows with a
-    # cost or the movement flag; zero fields omitted.
+    # and propertyFlags (bit 0x200: interrupted by movement, the client's
+    # Spell:IsMovingInterrupted after its remap; bit 0x40, which the client's
+    # cast queue reads, kept as before). Only rows with a cost or one of these
+    # flags; zero fields omitted.
     'Spell4Casting': {
         'source': 'Spell4.tbl',
         'output': 'Spell4Casting.json',
@@ -579,7 +581,7 @@ TABLE_CONFIG = {
                                      'propertyFlags']))
             for r in records
             if r.get('innateCostType0') or r.get('innateCostType1')
-            or (r.get('propertyFlags', 0) & 0x40)],
+            or (r.get('propertyFlags', 0) & 0x240)],
         'compact': True
     },
     # Aura rules kept apart from spells.json (Spell.Auras, Spell.AuraEffects):

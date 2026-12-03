@@ -1833,7 +1833,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
   @doc """
   The caster moved. Only a cast whose spell is interrupted by movement (Spell4
-  propertyFlags 0x40, the client's Spell:IsMovingInterrupted) is cancelled, with
+  propertyFlags 0x200, the client's Spell:IsMovingInterrupted) is cancelled, with
   ServerSpellInterrupted1 CasterMovement: a single cast still in its cast time,
   or a channel or multiphase cast. That is the client's own label: its tooltip
   calls such a spell "Stationary" and every other spell with a cast time
