@@ -1,6 +1,16 @@
 [
   {
     "date": "2026-12-03",
+    "title": "Abilities that are off the global cooldown no longer delay the next ability",
+    "fixed": [
+      {
+        "text": "Abilities that are off the global cooldown no longer hold up your next ability by up to a second and a half. This covers every class's innate ability, such as Stance: Onslaught, and abilities such as Kick, Grapple, Crush and Urgency.",
+        "credit": "Community contribution"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-03",
     "title": "The way off Crimson Isle",
     "fixed": [
       {

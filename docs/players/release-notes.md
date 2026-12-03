@@ -25,6 +25,11 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 ### 🔧 Fixes
 
 - Last Resistance: the Ship Controls on the Megatech Station dock can now be used, so you can leave Crimson Isle for Deradune. If you already destroyed the Megatech Warbot, they work once you next enter another area of the island. (Reported by players)
+## 2026-12-03: Abilities that are off the global cooldown no longer delay the next ability
+
+### 🔧 Fixes
+
+- Abilities that are off the global cooldown no longer hold up your next ability by up to a second and a half. This covers every class's innate ability, such as Stance: Onslaught, and abilities such as Kick, Grapple, Crush and Urgency. (Community contribution)
 
 ## 2026-12-01: 1.1.1: Dice rolls, the Arboretum lift, the Camp Icefury fence door, and class and quest fixes
 

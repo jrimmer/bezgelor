@@ -2121,15 +2121,32 @@ defmodule BezgelorWorld.Spell.Caster do
   # and portals. Its own channel paces the auto-attack, which the client
   # resends about every 380 ms while the button is held, without blocking
   # abilities. Enums 1 and 3 aren't blocked (NexusForever).
+  #
+  # Enum 3 starts no global cooldown either, whatever its globalCooldownId: a spell of enum 3
+  # neither waits for the abilities' global cooldown nor holds the next ability up. The client
+  # does the same: the routine that starts its global cooldown for a cast (0x14046afc0) returns
+  # at once for an enum above 1 (`cmp dword [info+0x24], 1; ja`), and only then reads the
+  # globalCooldownId (info+0x28, from the Spell4 row's +0x15c and +0x128, 0x140568805). So
+  # enums 0 and 1 start one and 2 and 3 do not. (NexusForever starts it for every enum and
+  # checks it for enum 0 only, Spell.cs Cast and CheckCast.) Enum 3 is on every class innate
+  # ability's activate spell (the Warrior's Stance: Onslaught 46867, SpellCoolDown 109 =
+  # 1500 ms) and on 34 abilities the classes learn (SpellLevel), 32 of them with a row of
+  # 250 to 1500 ms (Kick, Grapple, Power Link, Crush, Urgency, Preparation and the like).
+  # Started on the abilities' channel, Onslaught's 1500 ms held up the abilities it had just
+  # refreshed. Proxied casts are not user-initiated and start none whatever their enum.
+  # Enum 1 (Bum Rush, Breaching Strikes, Spatial Shift) starts the abilities' channel, as in
+  # the client.
   @gcd_abilities 0
   @gcd_own 2
+  @gcd_none 3
 
   defp blocking_channel(%{global_cooldown_enum: @gcd_own}), do: @gcd_own
   defp blocking_channel(%{global_cooldown_enum: @gcd_abilities}), do: @gcd_abilities
   defp blocking_channel(_spell4), do: nil
 
-  # The channel a cast's global cooldown starts on.
+  # The channel a cast's global cooldown starts on, or nil for none.
   defp starting_channel(%{global_cooldown_enum: @gcd_own}), do: @gcd_own
+  defp starting_channel(%{global_cooldown_enum: @gcd_none}), do: nil
   defp starting_channel(_spell4), do: @gcd_abilities
 
   # The Esper's and the Engineer's default attacks (Psyblade Strike 960, Heavy Shot 40510:
@@ -2254,7 +2271,7 @@ defmodule BezgelorWorld.Spell.Caster do
     channel = starting_channel(spell4)
 
     global_cooldowns =
-      if global_cooldown > 0,
+      if global_cooldown > 0 and channel != nil,
         do:
           Map.put(
             caster.global_cooldowns,
