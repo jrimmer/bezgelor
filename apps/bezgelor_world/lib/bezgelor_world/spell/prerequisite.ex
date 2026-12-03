@@ -253,6 +253,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_public_event_count 123
   @type_vital_percent 71
   @type_challenge_cooldown 125
+  @type_path_level 91
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -324,6 +325,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_public_event_count,
                    @type_vital_percent,
                    @type_challenge_cooldown,
+                   @type_path_level,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -520,7 +522,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :unlocked_amps,
         :challenges,
         :account_id,
-        :public_event_objective_counts
+        :public_event_objective_counts,
+        :path_level
       ]
     }
   end
@@ -960,6 +963,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     do: equal_only(comparison, BezgelorWorld.Challenge.on_cooldown?(s, challenge_id, System.system_time(:millisecond)))
 
   defp condition_met?({@type_challenge_cooldown, _comparison, _challenge_id, _value}, _unit), do: false
+
+  # 91 ("Incorrect path level"): the level of the player's active path against `value`, any
+  # comparison; a unit without a path level fails.
+  defp condition_met?({@type_path_level, comparison, _object_id, value}, %{path_level: level}) when is_integer(level),
+    do: compare_value(comparison, level, value)
+
+  defp condition_met?({@type_path_level, _comparison, _object_id, _value}, _unit), do: false
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

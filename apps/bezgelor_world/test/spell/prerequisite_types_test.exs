@@ -504,4 +504,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(8562, %{challenges: over})
     assert Prerequisite.met?(8562, %{challenges: %BezgelorWorld.Challenge{}})
   end
+
+
+  # 91: rows 23551 (>= 21) and 38742 (Equal 30): the active path's level.
+  test "91: the active path's level against the value" do
+    assert Prerequisite.met?(23551, %{path_level: 21})
+    refute Prerequisite.met?(23551, %{path_level: 20})
+    assert Prerequisite.met?(38742, %{path_level: 30})
+    refute Prerequisite.met?(38742, %{})
+  end
 end

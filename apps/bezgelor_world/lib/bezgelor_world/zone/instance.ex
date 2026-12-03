@@ -5552,6 +5552,11 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  defp path_level(%{path: %{active: path, entries: entries}} = info) when is_map_key(entries, path),
+    do: BezgelorWorld.Zone.PlayerPaths.level(info, path)
+
+  defp path_level(_info), do: nil
+
   defp episode_id(%{id: id}), do: id
   defp episode_id(id) when is_integer(id), do: id
   defp episode_id(_), do: nil
@@ -5584,7 +5589,9 @@ defmodule BezgelorWorld.Zone.Instance do
         # The AMPs unlocked by item (prerequisite 231), the list ServerUnlockedAmps sends.
         unlocked_amps: get_in(info, [Access.key(:spec, %{}), Access.key(:unlocked_amps)]) || [],
         # The account (prerequisite 245: its dyes).
-        account_id: Map.get(info.character, :account_id)
+        account_id: Map.get(info.character, :account_id),
+        # The active path's level (prerequisite 91).
+        path_level: path_level(info)
       }
 
     entity
