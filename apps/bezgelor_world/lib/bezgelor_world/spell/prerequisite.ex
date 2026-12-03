@@ -252,6 +252,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_path_mission_state 155
   @type_public_event_count 123
   @type_vital_percent 71
+  @type_challenge_cooldown 125
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -322,6 +323,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_path_mission_state,
                    @type_public_event_count,
                    @type_vital_percent,
+                   @type_challenge_cooldown,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -951,6 +953,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       percent -> compare_value(comparison, percent, value)
     end
   end
+
+  # 125 ("Challenge requirement not met"): Challenge `objectId` is on cooldown for the player (Equal)
+  # or not (NotEqual), from the player's challenges (`:challenges`); without them it fails.
+  defp condition_met?({@type_challenge_cooldown, comparison, challenge_id, _value}, %{challenges: %BezgelorWorld.Challenge{} = s}),
+    do: equal_only(comparison, BezgelorWorld.Challenge.on_cooldown?(s, challenge_id, System.system_time(:millisecond)))
+
+  defp condition_met?({@type_challenge_cooldown, _comparison, _challenge_id, _value}, _unit), do: false
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

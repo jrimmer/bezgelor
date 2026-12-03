@@ -492,4 +492,16 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(7370, %{health: 70, max_health: 100})
     refute Prerequisite.met?(7370, %{health: 0, max_health: 0})
   end
+
+
+  # 125: row 8562 (NotEqual: challenge 287 on cooldown).
+  test "125: the challenge is not on cooldown" do
+    later = System.system_time(:millisecond) + 60_000
+    cooling = %BezgelorWorld.Challenge{records: %{287 => %{unlocked: true, cooldown_until: later}}}
+    over = %BezgelorWorld.Challenge{records: %{287 => %{unlocked: true, cooldown_until: 1}}}
+
+    refute Prerequisite.met?(8562, %{challenges: cooling})
+    assert Prerequisite.met?(8562, %{challenges: over})
+    assert Prerequisite.met?(8562, %{challenges: %BezgelorWorld.Challenge{}})
+  end
 end
