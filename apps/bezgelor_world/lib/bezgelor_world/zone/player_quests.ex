@@ -698,7 +698,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   defp repeatable?(quest_id) do
     case Info.get(quest_id) do
-      {:ok, info_q} -> Info.repeat_period(info_q) != 0
+      {:ok, info_q} -> Info.take_again?(info_q)
       :error -> false
     end
   end
