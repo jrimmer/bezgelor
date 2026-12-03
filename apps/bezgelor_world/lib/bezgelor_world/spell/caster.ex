@@ -178,6 +178,14 @@ defmodule BezgelorWorld.Spell.Caster do
   @cast_result_spell_unknown 0x04
   @cast_result_spell_cancelled 0x06
   @cast_result_spell_already_casting 0x0D
+  # A held key's resend this close to the end of its spell's cast is queued (cast/4): the
+  # client's own ability queue window (`player.abilityQueueMax`, set to 500 ms by the
+  # Options' ability queue checkbox).
+  @held_key_queue_ms 500
+  # A held ability key is pressed again this often while it is held (`held_tick/4`), and
+  # given up after this long without its release (a key-up the client never sent).
+  @held_repeat_ms 200
+  @held_max_ms 120_000
   @cast_result_spell_global_cooldown 0x0E
   @cast_result_spell_cooldown 0x0F
   # CasterMovement is 0x22 (WildStar64.exe 0x14053e1b0 removes all of a spell's telegraphs
@@ -270,7 +278,8 @@ defmodule BezgelorWorld.Spell.Caster do
             thresholds: %{},
             charges: %{},
             finishing: %{},
-            activated: []
+            activated: [],
+            held: %{}
 
   @type t :: %__MODULE__{
           global_cooldowns: %{channel() => integer()},
@@ -280,7 +289,8 @@ defmodule BezgelorWorld.Spell.Caster do
           thresholds: %{non_neg_integer() => map()},
           charges: %{non_neg_integer() => map()},
           finishing: %{pos_integer() => finishing()},
-          activated: [{pos_integer(), non_neg_integer()}]
+          activated: [{pos_integer(), non_neg_integer()}],
+          held: %{non_neg_integer() => %{request: request(), since: integer()}}
         }
 
   @typedoc """
@@ -451,14 +461,33 @@ defmodule BezgelorWorld.Spell.Caster do
 
       # A press of a spell the player is still casting (a double-tap of its key):
       # the cast goes on. The client's object for the press, if it made one, is
-      # dropped by the refusal; a continuous-casting resend (no client id) is
-      # ignored without a word.
-      {:already_casting, spell4_id} when client_cast_id > 0 ->
+      # dropped by the refusal.
+      {:already_casting, spell4_id, _until, _channel} when client_cast_id > 0 ->
         result = cast_result(client_cast_id, spell4_id, @cast_result_spell_already_casting)
         release_parents(caster, [request], [result])
 
-      {:already_casting, spell4_id} ->
+      # A held key's resend (continuous casting: no client id) in the last
+      # @held_key_queue_ms of the cast is queued, and goes off as the cast's window ends
+      # (or its global cooldown, if that ends later), as the client queues a press in its
+      # own queue window (`player.abilityQueueMax`, 500 ms when the option is on). Without
+      # it a held Quick Draw (three shots in about 0.8 s) was cast again only when the
+      # client's next resend happened to come after the window, a second or two later.
+      {:already_casting, _spell4_id, until, channel} when until - now <= @held_key_queue_ms ->
+        queue_until(caster, channel, request, until, now)
+
+      # An earlier resend is ignored without a word (the client resends a held key about
+      # every 200 ms).
+      {:already_casting, spell4_id, _until, _channel} ->
         log_refused(unit, request, "already casting spell4 #{spell4_id}")
+        {caster, []}
+
+      # A press of another ability while a ChargeRelease spell is held (`check_not_casting/5`).
+      {:charging, spell4_id} when client_cast_id > 0 ->
+        result = cast_result(client_cast_id, spell4_id, @cast_result_spell_already_casting)
+        release_parents(caster, [request], [result])
+
+      {:charging, spell4_id} ->
+        log_refused(unit, request, "charging another spell, refused spell4 #{spell4_id}")
         {caster, []}
 
       :error ->
@@ -561,6 +590,9 @@ defmodule BezgelorWorld.Spell.Caster do
   """
   @spec release(t(), non_neg_integer(), map(), integer()) :: {t(), [action()]}
   def release(%__MODULE__{} = caster, spell4_base_id, _unit, now) do
+    # The key is up: a held key (`hold_key/3`) is pressed no more.
+    caster = %{caster | held: Map.delete(caster.held, spell4_base_id)}
+
     case Enum.find(caster.thresholds, fn {_id, open} ->
            Map.get(open, :kind) == :charge and charge_base(open) == spell4_base_id
          end) do
@@ -572,6 +604,49 @@ defmodule BezgelorWorld.Spell.Caster do
 
       nil ->
         {caster, []}
+    end
+  end
+
+  @doc """
+  A held ability key. With the client's "hold to continue casting" option on, a press comes
+  as ClientCastSpellContinuous when the key goes down and its release when it comes up, and
+  nothing in between: the dev log of 2026-12-01 has one press and one release for holds of
+  1.4 to 4.7 s (Warrior, Spellslinger), and a single cast each. So the server presses the
+  key again while it is held (`held_tick/4`, every #{@held_repeat_ms} ms, as a client
+  resending it would), until the release (`release/4`), and the usual checks space the casts
+  out: the global cooldown queues the press, a resend near the end of a cast queues it
+  (`cast/4`), a cooldown or a charge refuses it. `request` is the press's cast request;
+  the cast of the press itself is the caller's (`cast/4`).
+  """
+  @spec hold_key(t(), request(), integer()) :: {t(), [action()]}
+  def hold_key(%__MODULE__{} = caster, %{spell4_base_id: base} = request, now)
+      when is_integer(base) do
+    new? = not Map.has_key?(caster.held, base)
+    caster = %{caster | held: Map.put(caster.held, base, %{request: request, since: now})}
+    {caster, if(new?, do: [{:schedule_held, @held_repeat_ms, base}], else: [])}
+  end
+
+  def hold_key(%__MODULE__{} = caster, _request, _now), do: {caster, []}
+
+  @doc """
+  A held key's timer came (`{:schedule_held, ms, base}`): while the key is still held, the
+  ability is pressed again and the timer runs on. A refusal says nothing (a held key on
+  cooldown, out of resource or behind a charge would otherwise put an error on screen five
+  times a second). A key held longer than #{@held_max_ms} ms without its release is let go.
+  """
+  @spec held_tick(t(), non_neg_integer(), map(), integer()) :: {t(), [action()]}
+  def held_tick(%__MODULE__{} = caster, base, unit, now) do
+    case Map.get(caster.held, base) do
+      nil ->
+        {caster, []}
+
+      %{since: since} when now - since > @held_max_ms ->
+        {%{caster | held: Map.delete(caster.held, base)}, []}
+
+      %{request: request} ->
+        {caster, actions} = cast(caster, request, unit, now)
+        actions = Enum.reject(actions, &match?({_, :server_spell_cast_result, _}, &1))
+        {caster, actions ++ [{:schedule_held, @held_repeat_ms, base}]}
     end
   end
 
@@ -1019,18 +1094,66 @@ defmodule BezgelorWorld.Spell.Caster do
   # (`CastMethod.repress_belongs_to_cast?/1`: RapidTap's next tap, ChargeRelease's
   # held key), a press that threshold_step/4 turned into a threshold step, or
   # casts the player didn't start (proxies, procs, activations).
+  #
+  # `{:already_casting, spell4_id, until, channel}`: when the window of the cast
+  # under way ends and the global cooldown channel the press would queue on (a held
+  # key's resend near the end of it is queued, cast/4).
+  #
+  # While a ChargeRelease spell is held (its window open and not yet let go), a press
+  # of any other ability is refused (`{:charging, spell4_id}`): charging is a cast under
+  # way, and the client refuses a press while its current cast has time left
+  # (0x1403afb10). Before, a Spellslinger could fire Quick Draw while Charged Shot
+  # charged (player report, 2026-12-01). Item uses and casts the player didn't start
+  # are not held back.
   defp check_not_casting(caster, spell4, request, threshold, now) do
     base = Map.get(spell4, :base_spell_id)
 
-    casting? =
-      user_initiated?(request) and is_nil(threshold) and is_integer(base) and
-        not CastMethod.repress_belongs_to_cast?(spell4) and
-        Enum.any?(caster.pending, fn {_id, cast} ->
-          Map.get(cast.spell4, :base_spell_id) == base and
-            Map.get(cast, :started_at, now) + CastMethod.duration(cast.spell4) > now
+    casting_until =
+      if user_initiated?(request) and is_nil(threshold) and is_integer(base) and
+           not CastMethod.repress_belongs_to_cast?(spell4) do
+        caster.pending
+        |> Enum.filter(fn {_id, cast} -> Map.get(cast.spell4, :base_spell_id) == base end)
+        |> Enum.map(fn {_id, cast} ->
+          Map.get(cast, :started_at, now) + CastMethod.duration(cast.spell4)
         end)
+        |> Enum.filter(&(&1 > now))
+        |> Enum.max(fn -> nil end)
+      end
 
-    if casting?, do: {:already_casting, spell4.id}, else: :ok
+    cond do
+      casting_until ->
+        {:already_casting, spell4.id, casting_until, starting_channel(spell4)}
+
+      charging_other?(caster, spell4, request, threshold, now) ->
+        {:charging, spell4.id}
+
+      true ->
+        :ok
+    end
+  end
+
+  # Is a ChargeRelease spell other than this press's held (open, not let go, not run out)?
+  defp charging_other?(caster, spell4, request, threshold, now) do
+    pressed_base = Map.get(request, :spell4_base_id) || Map.get(spell4, :base_spell_id)
+
+    user_initiated?(request) and is_nil(threshold) and is_nil(Map.get(request, :item_use)) and
+      Enum.any?(caster.thresholds, fn {_id, open} ->
+        Map.get(open, :kind) == :charge and charge_base(open) != pressed_base and
+          is_nil(Map.get(open, :release_at)) and Map.get(open, :expires_at, now) > now
+      end)
+  end
+
+  # Queue a held key's resend to go off at `until` (or when its global cooldown channel
+  # ends, if later); one queued press per channel, as `queue/4`.
+  defp queue_until(caster, channel, request, until, now) do
+    at = max(until, Map.get(caster.global_cooldowns, channel) || until)
+
+    actions =
+      if Map.has_key?(caster.queued, channel),
+        do: [],
+        else: [{:schedule_queued, max(at - now, 0), channel}]
+
+    {%{caster | queued: Map.put(caster.queued, channel, request)}, actions}
   end
 
   # A new activation replaces the activation cast still in flight (or CSI window open),
@@ -1372,7 +1495,7 @@ defmodule BezgelorWorld.Spell.Caster do
             primary_destination: Map.get(cast, :ground_position) || unit.position,
             target_infos: target_infos(targets, spell4, unit.guid, Map.get(cast, :go_shift, 0)),
             initial_positions: [initial_position(unit)],
-            telegraph_positions: Enum.map(telegraphs, &telegraph_position(&1, unit)),
+            telegraph_positions: go_telegraph_positions(telegraphs, cast, unit),
             phase: step.phase
           })
 
@@ -4042,6 +4165,19 @@ defmodule BezgelorWorld.Spell.Caster do
       position: t.position,
       yaw: t.yaw
     }
+  end
+
+  # ServerSpellGo's TelegraphPositions. A player's channeled cast lists none: the client already
+  # draws the channel's telegraphs on the caster, moving with them, and a Go that named positions
+  # left a second, fixed copy where the first pulse went off for the rest of the channel (player
+  # report, 2026-12-01: one telegraph stood where the cast began while the one doing the damage,
+  # placed at each pulse from where the player then was, followed them). Creatures', and players'
+  # other casts, keep them. `config :bezgelor_world, player_channel_go_telegraphs: true` restores them.
+  defp go_telegraph_positions(telegraphs, cast, unit) do
+    if Map.get(unit, :type) == :player and Map.get(cast, :kind) == :channel and
+         Application.get_env(:bezgelor_world, :player_channel_go_telegraphs, false) != true,
+       do: [],
+       else: Enum.map(telegraphs, &telegraph_position(&1, unit))
   end
 
   # Yaw is the first rotation component (as the client sends it in SetRotation).

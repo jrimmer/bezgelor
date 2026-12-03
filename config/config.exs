@@ -154,7 +154,15 @@ config :bezgelor_world,
   # A player's ServerSpellGo goes out as the cast goes off, so the client plays the swing's
   # weapon trail and sound with its animation; the hits still land after the spell's effect
   # delay (BezgelorWorld.Spell.Caster `go_shift`). true: the Go waits for the delay, as before.
-  player_go_waits_for_effect_delay: false
+  player_go_waits_for_effect_delay: false,
+  # A player's channeled cast sends no TelegraphPositions in its ServerSpellGo: the client draws
+  # the channel's telegraph on the caster itself, and positions left a second, fixed telegraph
+  # where the channel began. true: send them, as before (BezgelorWorld.Spell.Caster).
+  player_channel_go_telegraphs: false,
+  # Creatures' hits on players (and players' pets) are multiplied by this (1.0 = unchanged,
+  # 2.0 = double). Designed, not retail (BezgelorWorld.Spell.DamageCalculator.creature_scaled/3).
+  # CREATURE_DAMAGE_MULTIPLIER overrides it when the server starts (config/runtime.exs).
+  creature_damage_multiplier: 1.0
 
 # Loot rates and rules: any key of BezgelorWorld.Loot.Config.defaults/0 (tiers
 # merge per tier and key); documented in docs/design/designed-values.md (Loot).
