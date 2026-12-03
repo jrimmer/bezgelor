@@ -242,6 +242,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_quest_checklist 94
   @type_pet_flair 190
   @type_path_mission 54
+  @type_creature_near 31
   @type_creature 38
   @type_is_player 39
   @type_cc_state 56
@@ -302,6 +303,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_quest_checklist,
                    @type_pet_flair,
                    @type_path_mission,
+                   @type_creature_near,
                    @type_creature,
                    @type_is_player,
                    @type_cc_state,
@@ -493,7 +495,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :pet_flairs,
         :path_missions,
         :path_episode,
-        :path_ended_holdouts
+        :path_ended_holdouts,
+        :creature_near
       ]
     }
   end
@@ -819,6 +822,19 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       end
     else
       _ -> equal_only(comparison, false)
+    end
+  end
+
+  # 31 ("Distance requirement not met"): a unit of Creature2 `objectId` within `value` metres (3D)
+  # of the unit, Equal; NotEqual: none. Every unit counts, the dead too (`:creature_near`,
+  # the zone's lookup).
+  defp condition_met?({@type_creature_near, comparison, creature_id, range}, unit) do
+    case {Map.get(unit, :creature_near), Map.get(unit, :position)} do
+      {near, {_, _, _} = position} when is_function(near, 3) ->
+        equal_only(comparison, near.(creature_id, position, range))
+
+      _ ->
+        :unhandled
     end
   end
 

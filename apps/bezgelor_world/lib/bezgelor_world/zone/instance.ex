@@ -5534,7 +5534,20 @@ defmodule BezgelorWorld.Zone.Instance do
     |> player_unit(info)
     |> Map.put(:in_combat?, MapSet.member?(state.players_in_combat, entity.guid))
     |> Map.put(:world_id, state.zone_id)
+    |> Map.put(:creature_near, creature_near(state))
     |> Map.merge(BezgelorWorld.Zone.PublicEvents.unit_view(state, entity.guid))
+  end
+
+  # Is a unit of Creature2 `id` within `range` of `position` (Prerequisite type 31)? Every
+  # unit counts, the dead too.
+  defp creature_near(state) do
+    creatures = state.zone_creatures
+
+    fn id, position, range ->
+      creatures
+      |> Creatures.in_range(position, range, true, now())
+      |> Enum.any?(&(creature_id_of(&1) == id))
+    end
   end
 
   defp episode_id(%{id: id}), do: id

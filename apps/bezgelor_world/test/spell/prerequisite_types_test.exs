@@ -381,4 +381,17 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(2670, soldier)
     assert Prerequisite.met?(2670, Map.put(soldier, :path_ended_holdouts, MapSet.new([12])))
   end
+
+
+  # 31: rows 791 (Equal) and 788 (NotEqual): a Crushroot Fungus (Creature2 5468) within 15 m.
+  test "31: a creature of the id within the range of the unit" do
+    fungus_at = fn at -> fn id, {x, y, z}, r -> id == 5468 and :math.sqrt(:math.pow(x - elem(at, 0), 2) + :math.pow(y - elem(at, 1), 2) + :math.pow(z - elem(at, 2), 2)) <= r end end
+    near = %{position: {0.0, 0.0, 0.0}, creature_near: fungus_at.({10.0, 0.0, 0.0})}
+    far = %{position: {0.0, 0.0, 0.0}, creature_near: fungus_at.({20.0, 0.0, 0.0})}
+
+    assert Prerequisite.met?(791, near)
+    refute Prerequisite.met?(791, far)
+    assert Prerequisite.met?(788, far)
+    refute Prerequisite.met?(791, %{position: {0.0, 0.0, 0.0}})
+  end
 end
