@@ -340,6 +340,7 @@ defmodule BezgelorProtocol.Opcode.Table do
     {:client_quest_retry, 0x0365, "ClientQuestRetry"},
     {:server_disabled_gameplay_systems, 0x0366, "ServerDisabledGameplaySystems"},
     {:server_force_kick, 0x036A, "ServerForceKick"},
+    {:server_world_event_state, 0x036F, "ServerWorldEventState"},
     {:client_emote, 0x037E, "ClientEmote"},
     {:server_emote, 0x037F, "ServerEmote"},
     {:client_costume_item_forget, 0x038B, "ClientCostumeItemForget"},
