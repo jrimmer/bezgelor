@@ -34,6 +34,20 @@ defmodule BezgelorData.StoreCombatTest do
     end
   end
 
+  describe "positional cones (prerequisite type 108)" do
+    # An extraction made before PositionalRequirement was listed lacks it; the server only logs
+    # that at start (BezgelorData.DataDir.missing_required/0), so fail here.
+    test "PositionalRequirement is extracted: 52 rows, 53 is behind (180, 140)" do
+      assert BezgelorData.DataDir.missing_required() == []
+      assert Store.count(:positional_requirements) == 52
+
+      assert %{angleCenter: 180, angleRange: 140, flags: 0} =
+               Store.positional_requirement(53)
+
+      assert Store.positional_requirement(999_999) == nil
+    end
+  end
+
   test "model hit radius" do
     assert Store.get_model_hit_radius(3) == 1.4
     assert Store.get_model_hit_radius(999_999) == nil

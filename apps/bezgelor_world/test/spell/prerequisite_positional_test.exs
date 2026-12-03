@@ -1,7 +1,11 @@
 defmodule BezgelorWorld.Spell.PrerequisitePositionalTest do
   @moduledoc """
   Prerequisite types 108 (PositionalRequirement: where the other unit stands round the unit) and
-  60 (the stacks of an aura that the other unit put on the unit).
+  60 (the stacks of an aura that the other unit put on the unit), and which target prerequisites
+  the caster checks (`Prerequisite.handled?/1`).
+
+  Type 108 reads PositionalRequirement.json: extract it from your client (`tools/extract/`); an
+  extraction without it fails the Equal assertions.
   """
   use ExUnit.Case, async: true
 
@@ -33,6 +37,19 @@ defmodule BezgelorWorld.Spell.PrerequisitePositionalTest do
     test "with no other unit, Equal fails and NotEqual holds" do
       refute Prerequisite.met?(@inside, @target)
       assert Prerequisite.met?(@outside, @target)
+    end
+  end
+
+  describe "handled?/1" do
+    test "every condition has a rule, through nested prerequisites" do
+      assert Prerequisite.handled?(@inside)
+      assert Prerequisite.handled?(7667)
+      # 281: one condition of type 38, which has no rule.
+      refute Prerequisite.handled?(281)
+      # 710: OtherPrerequisite (11) of 708 and 709, whose conditions are type 38.
+      refute Prerequisite.handled?(710)
+      refute Prerequisite.handled?(0)
+      refute Prerequisite.handled?(nil)
     end
   end
 

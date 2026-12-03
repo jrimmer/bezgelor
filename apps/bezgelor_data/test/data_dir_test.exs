@@ -147,7 +147,7 @@ defmodule BezgelorData.DataDirTest do
     on_exit(fn -> restore_env("BEZGELOR_NO_CLIENT_DATA", previous) end)
     System.delete_env("BEZGELOR_NO_CLIENT_DATA")
 
-    for file <- DataDir.core_extracted(), do: Path.join(@tmp, file) |> File.write!("[]")
+    write_extraction()
     # The third-party tags depend on other files (the next test); only the client part here.
     assert {exclude, []} = DataDir.test_tags()
     refute :test in exclude
@@ -157,6 +157,32 @@ defmodule BezgelorData.DataDirTest do
     {exclude, include} = DataDir.test_tags()
     assert :test in exclude
     assert include == [:no_client_data]
+  end
+
+  # A complete scratch extraction: the core and the required tables.
+  defp write_extraction do
+    for file <- DataDir.core_extracted() ++ DataDir.required_extracted(),
+        do: Path.join(@tmp, file) |> File.write!("[]")
+  end
+
+  test "missing_required/0 names a required table an extraction lacks, and only then" do
+    isolate_designed()
+    previous = System.get_env("BEZGELOR_NO_CLIENT_DATA")
+    on_exit(fn -> restore_env("BEZGELOR_NO_CLIENT_DATA", previous) end)
+    System.delete_env("BEZGELOR_NO_CLIENT_DATA")
+
+    # No client data at all: nothing extracted is expected.
+    assert DataDir.missing_required() == []
+
+    # The core without PositionalRequirement.json: an older extraction.
+    for file <- DataDir.core_extracted(), do: Path.join(@tmp, file) |> File.write!("[]")
+    assert "PositionalRequirement.json" in DataDir.required_extracted()
+
+    assert [{"PositionalRequirement.json", consequence}] = DataDir.missing_required()
+    assert consequence =~ "type 108"
+
+    write_extraction()
+    assert DataDir.missing_required() == []
   end
 
   # Restores an environment variable to what it was before the test.
@@ -169,7 +195,7 @@ defmodule BezgelorData.DataDirTest do
     previous = System.get_env("BEZGELOR_NO_CLIENT_DATA")
     on_exit(fn -> restore_env("BEZGELOR_NO_CLIENT_DATA", previous) end)
     System.delete_env("BEZGELOR_NO_CLIENT_DATA")
-    for file <- DataDir.core_extracted(), do: Path.join(@tmp, file) |> File.write!("[]")
+    write_extraction()
 
     refute DataDir.ground_truth?()
 

@@ -2755,7 +2755,9 @@ defmodule BezgelorData.Store do
     start_time = System.monotonic_time(:millisecond)
     Logger.info("Loading game data...")
 
-    unless DataDir.available?(), do: DataDir.report_missing()
+    if DataDir.available?(),
+      do: DataDir.report_missing_required(),
+      else: DataDir.report_missing()
 
     # The compiled tables must be current (BezgelorData.Compiler): built into the release, or
     # compiled here when the directory is writable. Raises, and the start fails, otherwise.
