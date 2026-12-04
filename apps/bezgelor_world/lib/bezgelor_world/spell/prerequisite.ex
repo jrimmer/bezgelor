@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_episode 9
   @type_item_tradeskill_tier 146
   @type_item_type 135
   @type_on_platform 90
@@ -357,6 +358,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_episode,
                    @type_item_tradeskill_tier,
                    @type_item_type,
                    @type_on_platform,
@@ -1550,6 +1552,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         false
     end
   end
+
+  # 9 episode: the state of quest Episode `objectId` for the unit (Unknown 0, Mentioned 1,
+  # Active 2, Complete 3; BezgelorWorld.Quest.Episodes) is `value`.
+  defp condition_met?({@type_episode, comparison, episode_id, value}, unit),
+    do: equal_only(comparison, BezgelorWorld.Quest.Episodes.state(Map.get(unit, :quests), episode_id) == value)
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

@@ -936,4 +936,16 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(11025, %{item: %{category_id: 1, power_level: 15}})
     refute Prerequisite.met?(11025, %{item: %{category_id: 1, power_level: 14}})
   end
+
+
+
+  # 9: rows 12944 (Equal: Episode 552 Complete) and 16787 (Equal: Episode 669 Unknown).
+  test "9: a quest episode's state" do
+    quest = fn id, state -> {id, %{id: id, state: state, flags: 0, objectives: [], reset: nil}} end
+    done = %BezgelorWorld.Quest.QuestLog{quests: Map.new(6897..6901, &quest.(&1, 3))}
+    open = %BezgelorWorld.Quest.QuestLog{quests: Map.new([quest.(6897, 3), quest.(6898, 1)])}
+    assert Prerequisite.met?(12944, %{quests: done})
+    refute Prerequisite.met?(12944, %{quests: open})
+    assert Prerequisite.met?(16787, %{quests: done})
+  end
 end
