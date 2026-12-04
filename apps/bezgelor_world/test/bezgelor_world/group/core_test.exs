@@ -5,6 +5,7 @@ defmodule BezgelorWorld.Group.CoreTest do
   alias BezgelorWorld.Group.Core
 
   alias BezgelorProtocol.Packets.World.{
+    ServerEntityFaction,
     ServerEntityGroupAssociation,
     ServerGroupActionResult,
     ServerGroupInviteReceived,
@@ -170,14 +171,93 @@ defmodule BezgelorWorld.Group.CoreTest do
     assert Core.group_of(s, @a) == nil
   end
 
+  describe "members of both factions" do
+    # Alice (Exile, guid 1005) and Dom (Dominion, guid 1003) in one zone instance.
+    defp mixed_pair(dom_opts \\ []) do
+      s = online(world(), @d, "Dom", [faction: 166] ++ dom_opts)
+      {s, _} = Core.invite(s, @a, "Dom", 0)
+      Core.invite_response(s, @d, Core.group_of(s, @a), true)
+    end
+
+    test "a player of the other faction can be invited" do
+      s = online(world(), @d, "Dom", faction: 166)
+      {s, out} = Core.invite(s, @a, "Dom", 0)
+
+      assert [%ServerGroupInviteResult{result: 0}] = sent(out, @a, ServerGroupInviteResult)
+      assert [%ServerGroupInviteReceived{}] = sent(out, @d, ServerGroupInviteReceived)
+
+      {s, _} = Core.invite_response(s, @d, Core.group_of(s, @a), true)
+      assert Core.group_of(s, @d) == Core.group_of(s, @a)
+    end
+
+    test "on joining, each one's client is told the other is of its own faction" do
+      {_s, out} = mixed_pair()
+
+      assert [%ServerEntityFaction{unit_id: 1003, faction: 167}] =
+               sent(out, @a, ServerEntityFaction)
+
+      assert [%ServerEntityFaction{unit_id: 1005, faction: 166}] =
+               sent(out, @d, ServerEntityFaction)
+    end
+
+    test "members of one faction are told nothing" do
+      {s, out} = Core.invite(world(), @a, "bob", 0)
+      {_s, out2} = Core.invite_response(s, @b, Core.group_of(s, @a), true)
+
+      assert for({:send, _, %ServerEntityFaction{}} = p <- out ++ out2, do: p) == []
+    end
+
+    test "not while they are in different zone instances; again when one arrives" do
+      {s, out} = mixed_pair(world_id: 51)
+      assert sent(out, @a, ServerEntityFaction) == []
+      assert sent(out, @d, ServerEntityFaction) == []
+
+      # Dom changes world on the same connection: the zone has just created each for the other.
+      {_s, out} = Core.player_online(s, @d, info("Dom", faction: 166))
+
+      assert [%ServerEntityFaction{unit_id: 1003, faction: 167}] =
+               sent(out, @a, ServerEntityFaction)
+
+      assert [%ServerEntityFaction{unit_id: 1005, faction: 166}] =
+               sent(out, @d, ServerEntityFaction)
+    end
+
+    test "leaving gives everyone their own factions back" do
+      {s, _} = mixed_pair()
+      {s, _} = Core.invite(s, @a, "Cara", 0)
+      {s, _} = Core.invite_response(s, @c, Core.group_of(s, @a), true)
+      {_s, out} = Core.leave(s, @d, Core.group_of(s, @d), false)
+
+      assert [%ServerEntityFaction{unit_id: 1003, faction: 166}] =
+               sent(out, @a, ServerEntityFaction)
+
+      assert [%ServerEntityFaction{unit_id: 1003, faction: 166}] =
+               sent(out, @c, ServerEntityFaction)
+
+      assert [
+               %ServerEntityFaction{unit_id: 1005, faction: 167},
+               %ServerEntityFaction{unit_id: 1004, faction: 167}
+             ] =
+               sent(out, @d, ServerEntityFaction)
+    end
+
+    test "so does disbanding" do
+      {s, _} = mixed_pair()
+      {_s, out} = Core.leave(s, @a, Core.group_of(s, @a), true)
+
+      assert [%ServerEntityFaction{unit_id: 1003, faction: 166}] =
+               sent(out, @a, ServerEntityFaction)
+
+      assert [%ServerEntityFaction{unit_id: 1005, faction: 167}] =
+               sent(out, @d, ServerEntityFaction)
+    end
+  end
+
   test "invite errors" do
     s = online(world(), @d, "Dom", faction: 166)
 
     assert [%ServerGroupInviteResult{result: 5}] =
              s |> Core.invite(@a, "Nobody", 0) |> elem(1) |> sent(@a, ServerGroupInviteResult)
-
-    assert [%ServerGroupInviteResult{result: 22}] =
-             s |> Core.invite(@a, "Dom", 0) |> elem(1) |> sent(@a, ServerGroupInviteResult)
 
     assert [%ServerGroupInviteResult{result: 15}] =
              s |> Core.invite(@a, "Alice", 0) |> elem(1) |> sent(@a, ServerGroupInviteResult)

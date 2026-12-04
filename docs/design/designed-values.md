@@ -4584,6 +4584,22 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   mode by default). A muted character's roll is not held back. Where:
   `handler/random_roll_handler.ex`, `RateLimit.family/1`. Status: designed.
 
+- **A group may hold members of both factions.** An invite to a player of the other faction is
+  sent like any other (NexusForever refuses it with WrongFaction, 22). The server keeps every
+  member's own faction: creatures, guards, quests and reputation treat each member as before.
+  Each member's client is told that its groupmates of the other faction are of its own faction
+  (ServerEntityFaction, sent to that one client), whenever the two are in the same zone
+  instance: on joining and each time a member enters a zone. When the membership ends (leave,
+  kick, disband) each client is told the real faction again. Basis: the retail game added
+  cross-faction grouping in 1.6.2 (2016-11-08, patch notes); how its server made the members
+  friendly is not known. The client works out friend and foe from the factions it is told, and
+  the Dominion's Faction2Relationship row calls Exile players Reviled (0), so a member shown
+  with its real faction would look hostile. The server itself never lets players hurt each
+  other outside duels and matches and lets any player heal any player. Not done: the PvP flag
+  info's "in a cross-faction group" field. A mixed group can queue for PvE content and not
+  for PvP (see "Matching"). Where: `Group.Core.invite/4`, `faction_views/4`. Status: designed; the
+  client's display is to be confirmed in the client.
+
 - **Group kill credit:** everyone on the threat list, plus their group
   members in the same zone instance who are alive and within **100 units** of
   the creature, get full kill XP (no split) and quest credit. Loot follows
@@ -4661,8 +4677,8 @@ stated.
   challenge, which the client explains with its "...area where dueling isn't
   allowed" lines. Where: `zone/duel_hooks.ex` `sanctuary?/1`. Status:
   designed on client evidence.
-- **Same faction only** (failure 9), grouped or not: there are no
-  cross-faction groups. Status: designed (the client's menu offers Duel for
+- **Same faction only** (failure 9), grouped or not, members of a
+  cross-faction group included. Status: designed (the client's menu offers Duel for
   same-faction or grouped targets).
 - **Result reasons:** 1 for leaving the area, 2 for ClientDuelForfeit, 3 for
   every other forfeit (logout, teleport, death, mount, sanctuary); the client
@@ -8294,12 +8310,18 @@ role checks, proposals and leaving; everything below is ours unless it says NF.
   Shiphand "Don't find others" box) is matched alone and at once, a whole
   group included.** Basis: NF `InstantQueue`. Where: `Matching.Matcher`. Status:
   NF-default.
-- **Teams are single-faction for all matched content** (NF: adventures and
-  open arenas only). Basis: the server has no temporary faction, so Exiles
-  and Dominion in one team could not heal each other (battlegrounds are two
-  faction teams of their own, see "Battlegrounds"). Where:
-  `Rules.single_faction?/1` (`:matching_cross_faction` lifts it). Status: NF
-  deviation.
+- **PvE teams may hold both factions; PvP teams are of one** (NF: single
+  faction for adventures and open arenas only). A group of both factions can
+  queue for PvE content and solo requests of either faction are put in one
+  team; for a battleground or an arena a mixed group is refused
+  (CannotQueueCrossFaction, 50). Basis: groups may hold both factions (see
+  "Groups": each member's client is told its groupmates of the other faction
+  are of its own); the retail game added cross-faction grouping in 1.6.2. A
+  battleground's two teams are the factions and an arena's are built of one
+  faction each, and a team's temporary faction would clash with the group's.
+  Where: `Rules.single_faction?/1` (`:matching_cross_faction` false makes PvE
+  single-faction again), `Core.validate/3`. Status: NF deviation; a mixed run
+  is to be confirmed in the client.
 - **Roles (one tank, one healer, three damage dealers) are enforced for
   dungeons and adventures and their prime and scaled-prime variants** (NF: the
   two base types). Basis: same content. Where: `Rules.composition_enforced?/1`.

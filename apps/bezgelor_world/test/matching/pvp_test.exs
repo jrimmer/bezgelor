@@ -105,6 +105,16 @@ defmodule BezgelorWorld.Matching.PvpTest do
   end
 
   describe "queueing" do
+    test "a group of both factions cannot queue for a battleground" do
+      members = [player(1, 166), player(2, 167)]
+      {state, ef} = Core.queue(core(), %{req(hd(members)) | party?: true, members: members}, 0)
+
+      assert [BezgelorWorld.Matching.Result.code(:cannot_queue_cross_faction)] ==
+               for(%W.ServerMatchingQueueResultAnnounce{result: r} <- packets(ef, 1), do: r)
+
+      assert Core.stats(state).entries == 0
+    end
+
     test "a full match needs both factions' full teams; one faction alone waits" do
       {state, _} = queue_all(core(), for(cid <- 1..6, do: player(cid, @exile)), 0)
       {state, ef} = Core.sweep(state, 1_000_000)

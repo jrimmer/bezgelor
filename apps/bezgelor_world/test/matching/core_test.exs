@@ -212,14 +212,14 @@ defmodule BezgelorWorld.Matching.CoreTest do
       assert Core.proposal_of(state, 2) == nil
     end
 
-    test "players of different factions are not matched (designed), unless cross-faction is on" do
+    test "players of different factions are matched (designed), unless cross-faction is off" do
       reqs = for cid <- 1..5, do: req(player(cid, @warrior, 30, if(cid == 3, do: 167, else: 166)), 107)
       {state, _} = queue_all(core(), reqs)
-      assert Core.stats(state).proposals == 0
-
-      Application.put_env(:bezgelor_world, :matching_cross_faction, true)
-      {state, _} = queue_all(core(), reqs)
       assert Core.stats(state).proposals == 1
+
+      Application.put_env(:bezgelor_world, :matching_cross_faction, false)
+      {state, _} = queue_all(core(), reqs)
+      assert Core.stats(state).proposals == 0
     after
       Application.delete_env(:bezgelor_world, :matching_cross_faction)
     end
@@ -289,6 +289,20 @@ defmodule BezgelorWorld.Matching.CoreTest do
 
       assert Core.stats(state).role_checks == 1
       assert Core.stats(state).entries == 0
+    end
+
+    test "a group of both factions can queue (designed), unless cross-faction is off" do
+      members = [player(1), player(2, @esper, 30, 167), player(3, @stalker)]
+      {state, ef} = queue(core(), party_req(hd(members), members, 107))
+      assert result_codes(ef, 1) -- [:success] == []
+      assert Core.stats(state).role_checks == 1
+
+      Application.put_env(:bezgelor_world, :matching_cross_faction, false)
+      {state, ef} = queue(core(), party_req(hd(members), members, 107))
+      assert result_codes(ef, 1) == [:cannot_queue_cross_faction]
+      assert Core.stats(state).role_checks == 0
+    after
+      Application.delete_env(:bezgelor_world, :matching_cross_faction)
     end
 
     test "when everyone answers, the group is queued with their roles" do
@@ -821,12 +835,18 @@ defmodule BezgelorWorld.Matching.CoreTest do
       assert Core.match_of(state, 1).looking == nil
     end
 
-    test "a candidate of the other faction is not offered the place (designed)" do
+    test "a candidate of the other faction is offered the place, unless cross-faction is off" do
       state = short_match()
       {state, _} = Match.leave(state, 5, 400)
       {state, _} = Match.look_for_replacements(state, 1, 0, 500)
       {_state, ef} = queue(state, req(player(9, @warrior, 30, 167), 107), 600)
-      refute has_packet?(ef, 9, W.ServerMatchingMatchInProgressReady)
+      assert has_packet?(ef, 9, W.ServerMatchingMatchInProgressReady)
+
+      Application.put_env(:bezgelor_world, :matching_cross_faction, false)
+      {_state, ef} = queue(state, req(player(8, @warrior, 30, 167), 107), 600)
+      refute has_packet?(ef, 8, W.ServerMatchingMatchInProgressReady)
+    after
+      Application.delete_env(:bezgelor_world, :matching_cross_faction)
     end
   end
 

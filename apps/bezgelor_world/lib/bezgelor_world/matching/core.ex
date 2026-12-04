@@ -189,7 +189,7 @@ defmodule BezgelorWorld.Matching.Core do
          :ok <- check(Enum.any?(members, &in_game?(state, &1.cid)), :in_game),
          :ok <- check(Enum.any?(members, &(queued_types(state, &1.cid) |> Enum.member?(req.match_type))), :in_queue),
          :ok <- check(Enum.any?(members, &mixed_queue?(state, &1.cid, party?)), :cannot_queue_solo_and_group),
-         :ok <- check(Enum.uniq_by(members, & &1.faction) |> length() > 1, :cannot_queue_cross_faction),
+         :ok <- check(Rules.single_faction?(req.match_type) and Enum.uniq_by(members, & &1.faction) |> length() > 1, :cannot_queue_cross_faction),
          :ok <- check_roles(req, maps, members) do
       {:ok, maps}
     end
