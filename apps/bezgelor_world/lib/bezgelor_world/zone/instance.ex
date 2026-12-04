@@ -2893,6 +2893,19 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_info({:recheck_hidden, guid}, state), do: {:noreply, refresh_hidden(state, guid)}
 
+  # A TemporarilyUnflagPvp ended: bit 2 goes, bit 0 comes back unless the flag was turned off.
+  def handle_info({:pvp_unflag_end, guid, token}, state) do
+    case state.player_info[guid] do
+      %{pvp_unflagged: ^token, pvp_flags: flags} = info ->
+        state = put_in(state.player_info[guid], Map.delete(info, :pvp_unflagged))
+        back = if Map.has_key?(info, :pvp_flag_off_at), do: 0, else: 1
+        {:noreply, set_pvp_flags(state, guid, Bitwise.bor(Bitwise.band(flags, Bitwise.bnot(4)), back))}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
+
   # The PvP flag cooldown ran out (unless the player flagged again since): the flag drops.
   def handle_info({:pvp_flag_expire, guid, token}, state) do
     case state.player_info[guid] do
@@ -3556,6 +3569,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:title_grant, _, _}), do: true
   defp state_action?({:change_phase, _, _, _}), do: true
   defp state_action?({:change_plane, _, _, _}), do: true
+  defp state_action?({:temporarily_unflag_pvp, _, _}), do: true
   defp state_action?({:resurrect_request, _, _, _, _}), do: true
   defp state_action?({:appearance_effect, _, _, _}), do: true
   defp state_action?({:heal, _, _}), do: true
@@ -3684,6 +3698,21 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp apply_state_action(state, _guid, {:change_plane, target, planes_in, visible}),
     do: set_planes(state, target, planes_in, visible)
+
+  # While unflagged the flags read bit 2 instead of bit 0; when it ends, bit 0 comes back if the
+  # player is still flagged (no cooldown ran out in between).
+  defp apply_state_action(state, _guid, {:temporarily_unflag_pvp, target, duration}) do
+    case state.player_info[target] do
+      %{pvp_flags: flags} when Bitwise.band(flags, 1) == 1 ->
+        token = make_ref()
+        Process.send_after(self(), {:pvp_unflag_end, target, token}, max(duration, 0))
+        state = update_player_info(state, target, &Map.put(&1, :pvp_unflagged, token))
+        set_pvp_flags(state, target, Bitwise.bor(Bitwise.band(flags, Bitwise.bnot(1)), 4))
+
+      _ ->
+        state
+    end
+  end
 
   defp apply_state_action(state, _guid, {:title_grant, target, title_id}) do
     publish_progress(state, target, {:title_grant, title_id})
