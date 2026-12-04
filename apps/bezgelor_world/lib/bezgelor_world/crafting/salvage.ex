@@ -38,8 +38,11 @@ defmodule BezgelorWorld.Crafting.Salvage do
   after, and nothing changes if the bags have no room for the rest.
 
   **Loot bags.** A bag with designed contents (`BezgelorWorld.Crafting.LootBags`,
-  e.g. Protostar's Revolutionary Rucksack) gives those contents and credits
-  instead of materials, once the character has the bag's required level.
+  e.g. Protostar's Revolutionary Rucksack, or a Sack of Service Tokens) gives
+  those contents, credits and account currency instead of materials, once the
+  character has the bag's required level. A loot bag type with no designed
+  contents is never salvaged into materials: it is refused (`:not_openable`)
+  and stays in the bags.
 
   **The client's message.** The Salvage button and a right-click on a loot bag
   send ClientItemUseLootBag (0x015E: ItemLocation, then a 64-bit field read as
@@ -53,6 +56,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
   alias BezgelorDb.Tradeskills, as: Db
   alias BezgelorProtocol.Packets.World.ServerCombatReward
   alias BezgelorWorld.{EconomyEvents, Inventory, SupplySatchel}
+  alias BezgelorWorld.Account.Currencies
   alias BezgelorWorld.Crafting.{LootBags, QuestSalvage}
   alias BezgelorWorld.Harvest.Yields
   alias Bezgelor.Events
@@ -164,7 +168,8 @@ defmodule BezgelorWorld.Crafting.Salvage do
   packets, yield}` (the item's delete or stack update, the materials' item and
   satchel packets) or `{:error, reason}` (`:no_item`, `:not_in_bags`,
   `:not_salvageable`, `:item_inventory_full`, `:level_too_low` for a loot bag
-  above the character's level).
+  above the character's level, `:not_openable` for a loot bag with no designed
+  contents).
   """
   @spec salvage(map(), term(), keyword()) :: {:ok, [struct()], [{non_neg_integer(), pos_integer()}]} | {:error, atom()}
   def salvage(%{id: cid} = character, guid, opts \\ []) do
@@ -177,13 +182,14 @@ defmodule BezgelorWorld.Crafting.Salvage do
         satchel = SupplySatchel.load(cid)
 
         with {:ok, item, info} <- find(model, guid),
-             {:ok, yield, credits} <- yield_of(character, item, info, rand),
+             {:ok, yield, %{credits: credits, tokens: tokens}} <- yield_of(character, item, info, rand),
              model = remove_one(model, item),
              {:ok, model, satchel2} <- add_yield(model, satchel, yield),
              {:ok, credit_packets} <- pay_out(cid, credits),
+             {:ok, token_packets} <- pay_tokens(cid, tokens),
              {:ok, packets} <- Inventory.commit(model, emit: false) do
           satchel_packets = SupplySatchel.save(cid, satchel, satchel2)
-          packets = packets ++ satchel_packets ++ credit_packets
+          packets = packets ++ satchel_packets ++ credit_packets ++ token_packets
           %{
             model: model,
             satchel: satchel,
@@ -191,6 +197,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
             packets: packets,
             yield: yield,
             credits: credits,
+            tokens: tokens,
             item: item,
             info: info
           }
@@ -227,22 +234,32 @@ defmodule BezgelorWorld.Crafting.Salvage do
     end
   end
 
-  # A designed loot bag gives its contents and credits; anything else its rolled materials.
+  # A designed loot bag gives its contents, credits and tokens; a quest's own salvage item the items the
+  # quest collects (QuestSalvage); a loot bag with no design is refused, never materials (the Daily Rewards
+  # report: its contents are unknown, and a salvage would take the bag for crafting materials); anything
+  # else its rolled materials.
   defp yield_of(character, item, info, rand) do
-    case LootBags.contents(item.item_id) do
-      nil ->
-        # A quest's own salvage item gives the items the quest collects (QuestSalvage), not materials
-        case QuestSalvage.contents(item.item_id) do
-          nil -> {:ok, roll(info, rand), 0}
-          items -> {:ok, items, 0}
-        end
-
-      bag ->
+    cond do
+      bag = LootBags.contents(item.item_id) ->
         if level(character) >= LootBags.required_level(item.item_id),
-          do: {:ok, bag.items, bag.credits},
+          do: {:ok, bag.items, %{credits: bag.credits, tokens: bag.tokens}},
           else: {:error, :level_too_low}
+
+      items = QuestSalvage.contents(item.item_id) ->
+        {:ok, items, none()}
+
+      bag?(info) ->
+        {:error, :not_openable}
+
+      true ->
+        {:ok, roll(info, rand), none()}
     end
   end
+
+  defp none, do: %{credits: 0, tokens: 0}
+
+  defp bag?(%{type_id: type}), do: LootBags.bag_type?(type)
+  defp bag?(_), do: false
 
   defp level(%{level: level}) when is_integer(level), do: level
 
@@ -250,6 +267,22 @@ defmodule BezgelorWorld.Crafting.Salvage do
     case BezgelorDb.Characters.get_character(cid) do
       %{level: level} when is_integer(level) -> level
       _ -> 1
+    end
+  end
+
+  defp pay_tokens(_cid, 0), do: {:ok, []}
+
+  defp pay_tokens(cid, tokens) do
+    %{account_id: account_id} = BezgelorDb.Characters.get_character(cid)
+    currency = LootBags.service_token()
+
+    case Currencies.grant(account_id, currency, tokens, "salvage", details: %{character_id: cid}) do
+      {:ok, balance, packets} ->
+        EconomyEvents.currency(cid, currency, tokens, balance, :salvage)
+        {:ok, packets}
+
+      {:error, reason} ->
+        {:error, reason}
     end
   end
 
@@ -273,7 +306,10 @@ defmodule BezgelorWorld.Crafting.Salvage do
 
       %{location: @inventory} = item ->
         info = item_row(item.item_id)
-        if salvageable?(info) or LootBags.contents(item.item_id) != nil, do: {:ok, item, info}, else: {:error, :not_salvageable}
+        # a loot bag is taken here whatever its design: yield_of refuses one with no contents
+        if salvageable?(info) or bag?(info) or LootBags.contents(item.item_id) != nil,
+          do: {:ok, item, info},
+          else: {:error, :not_salvageable}
 
       _ ->
         {:error, :not_in_bags}
@@ -344,12 +380,12 @@ defmodule BezgelorWorld.Crafting.Salvage do
 
   defp yield_text(done) do
     items = Enum.map_join(done.yield, ", ", fn {item, n} -> "#{n} x #{item}" end)
+    money = if(done.credits > 0, do: ["#{done.credits} credits"], else: [])
+    tokens = if(done.tokens > 0, do: ["#{done.tokens} service tokens"], else: [])
 
-    case {items, done.credits} do
-      {items, 0} -> items
-      {"", credits} -> "#{credits} credits"
-      {items, credits} -> "#{items}, #{credits} credits"
-    end
+    [items | money ++ tokens]
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.join(", ")
   end
 
   defp merge(deltas) do

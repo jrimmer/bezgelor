@@ -9,6 +9,8 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
   use ExUnitProperties
 
   alias BezgelorData.Tradeskills, as: Data
+  alias BezgelorProtocol.Packets.World.ServerAccountCurrencyGrant
+  alias BezgelorWorld.Account.Currencies
   alias BezgelorWorld.Crafting.Salvage
   alias BezgelorWorld.{Inventory, SupplySatchel}
 
@@ -263,6 +265,40 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
                BezgelorWorld.Handler.TradeskillHandler.loot_bag_result(result, %{session: nil}, %{item_guid: guid})
 
       assert count(cid, @decor) == 2
+    end
+
+    # Daily Rewards (1.1.3 report): the login days give loot bags whose contents no client table holds. Opening
+    # one used to roll crafting materials (84949 Hefty Sack of Service Tokens into Galactium Chunk, 83615 Nexus
+    # Survival Kit into Iron Chunk) and the bag was gone. Every loot bag the 365 days hand out is one of these.
+    @daily_bags [83_615, 84_947, 84_948, 84_942, 83_618, 83_634, 83_667, 83_632, 83_616, 84_945, 84_943, 84_944, 75_012]
+
+    test "a loot bag with no designed contents is refused and kept, never salvaged into materials", %{c: c, cid: cid} do
+      for bag <- @daily_bags do
+        give(cid, bag)
+        assert {:error, :not_openable} = Salvage.salvage(c, guid(cid, bag)), "loot bag #{bag}"
+        assert count(cid, bag) == 1, "loot bag #{bag} is kept"
+      end
+
+      assert SupplySatchel.load(cid) == %{}
+    end
+
+    # The token sacks hold service tokens, the account currency (AccountCurrencyType 9, "Service Token"),
+    # not materials. The amounts are designed (the owner's call): 30 and 140, the client's own small and
+    # moderate service-token bundles (AccountItem rows with 30 and 140 tokens).
+    test "a service token sack opens into service tokens on the account, not materials", %{c: c, cid: cid} do
+      account_id = BezgelorDb.Characters.get_character(cid).account_id
+      before = Currencies.balances(account_id)[9] || 0
+
+      give(cid, 84_946)
+      assert {:ok, packets, []} = Salvage.salvage(c, guid(cid, 84_946))
+      assert count(cid, 84_946) == 0
+      assert Currencies.balances(account_id)[9] == before + 30
+      assert SupplySatchel.load(cid) == %{}
+      assert Enum.any?(packets, &match?(%ServerAccountCurrencyGrant{}, &1))
+
+      give(cid, 84_949)
+      assert {:ok, _, []} = Salvage.salvage(c, guid(cid, 84_949))
+      assert Currencies.balances(account_id)[9] == before + 30 + 140
     end
 
     test "a quest's salvage item gives the items the quest collects (9048: Unusable Crafting Prototype)", %{c: c, cid: cid} do

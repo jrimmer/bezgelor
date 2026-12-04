@@ -6786,8 +6786,25 @@ salvaged (Salvage and SalvageException) and the crit chance
 
 ### Loot bags
 
-No client table says what a loot bag (Item2Type 449) holds. Only the bags
-below have contents; any other keeps the ordinary salvage.
+No client table says what a loot bag (Item2Type 449, 450 or 451) holds. Only
+the bags below have contents. A loot bag with no contents is never salvaged
+into crafting materials: it is refused and stays in the bags (Daily Rewards
+report: 13 login-day bags, such as 84949 Hefty Sack of Service Tokens and 83615
+Nexus Survival Kit, had been salvaged into materials).
+
+- **The two Sacks of Service Tokens (84946 small, 84949 hefty) give service
+  tokens on the account (AccountCurrencyType 9): 30 and 140.** The tooltips
+  name the token and the size ("a small quantity", "a moderate quantity");
+  the amounts are the client's small and moderate service-token bundles
+  (AccountItem rows of 30 and 140). The amounts are the owner's call. Where:
+  `Crafting.LootBags`, `Crafting.Salvage`. Status: token and size derived,
+  amounts designed.
+- **Not designed, so refused:** the other loot bags of the login days
+  (Satchel and Packet of OmniBits, Plump Purse, Crafting Vouchers, Elder Gem
+  Voucher, Renown Certificate, Medal of Glory, Common Dye Bag, Assorted
+  Runecrafting Bag, Crafting Material Bag, Housing Decor Bag, Phageform Mount
+  Customization, Nexus Survival Kit). Their tooltips name what they hold, but
+  no amount or item list is in the client. Owner's call.
 
 - **Protostar's Revolutionary Rucksack 1-10 (80875-80884) each give the next
   rucksack and 25 x the bag's required level squared copper** (225 copper at
