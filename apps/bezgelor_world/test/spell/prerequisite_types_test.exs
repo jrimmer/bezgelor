@@ -1109,6 +1109,14 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(8595, %{world_players: [%{type: :player, path: 0}]})
   end
 
+  # 142: rows 11035 (Equal 1: a critical hit) and 11843 (NotEqual 1).
+  test "142: the combat result of the hit" do
+    assert Prerequisite.met?(11035, %{combat_result: 1})
+    refute Prerequisite.met?(11035, %{combat_result: 2})
+    refute Prerequisite.met?(11035, %{})
+    assert Prerequisite.met?(11843, %{combat_result: 2})
+  end
+
 
 
   # 49: row 18274 (Equal: schedule 45).

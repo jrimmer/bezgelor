@@ -252,6 +252,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_faction_within 128
   @type_effect_type 105
   @type_any_player 147
+  @type_combat_result 142
   @effect_stealth 83
   @type_rating_warplot 255
   @type_rating_battleground 254
@@ -1812,6 +1813,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
        do: equal_only(comparison, Enum.any?(players, &met?(prerequisite_id, &1)))
 
   defp condition_met?({@type_any_player, _comparison, _object_id, _value}, _unit), do: :unhandled
+
+  # 142 combat result: the CombatResult of the cast's hit on the unit so far (`:combat_result`: 0 Avoid,
+  # 1 Critical, 2 Hit; 8 when there is none yet) compared with `value`; `objectId` isn't read. True Shot
+  # (36000) and Snake Eyes (83620) have a row for a critical hit (Equal 1) and one for the others (NotEqual 1).
+  defp condition_met?({@type_combat_result, comparison, _object_id, value}, unit),
+    do: compare_value(comparison, Map.get(unit, :combat_result, 8), value)
 
 
   # 49 schedule: schedule `value` is running for the unit. Schedules share their ids with the world
