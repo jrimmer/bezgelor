@@ -11101,8 +11101,8 @@
     },
     "76": {
       "name": "ItemVisualSwap",
-      "meaning": "Swaps an item's visual: dataBits00 a slot (1-8), dataBits01 an ItemDisplay (by name). Not implemented.",
-      "status": "hypothesis",
+      "meaning": "A look only: while it lasts the unit shows ItemDisplay dataBits01 in equipment slot dataBits00 (0-30); the look ends with the effect. The server lists it in ServerSpellGo and changes nothing else.",
+      "status": "established",
       "hypotheses": [],
       "evidence": [
         {
@@ -11120,19 +11120,26 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "1542 rows in 266 spells; 42 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 76 (1542 rows: dataBits00 slot 0-30, dataBits01 ItemDisplay ids); its applying routine reads the slot and the display and swaps the unit's look, its ending routine puts the old one back",
+          "note": "A look only: while it lasts the unit shows ItemDisplay dataBits01 in equipment slot dataBits00 (0-30); the look ends with the effect. The server lists it in ServerSpellGo and changes nothing else."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 266 spells.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Equipment slot (0-30) whose look is swapped.",
+          "status": "established",
           "hypotheses": [],
           "evidence": [
             {
@@ -11148,8 +11155,8 @@
         },
         "dataBits01": {
           "name": "dataBits01",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "ItemDisplay shown in that slot while the effect lasts.",
+          "status": "established",
           "hypotheses": [],
           "evidence": [
             {
