@@ -5664,7 +5664,7 @@ defmodule BezgelorWorld.Zone.Instance do
         world_events: Map.get(info, :world_events, MapSet.new()),
         # The settler projects' states the player knows (prerequisite 148), by infrastructure id.
         settler_infrastructures: Map.get(info, :settler_infrastructures, %{}),
-        # The hazards the player holds (prerequisite 111): hazard id => its third flag set.
+        # The hazards the player holds (prerequisites 111, 113): hazard id => %{shown, meter}.
         hazards: Map.get(info, :hazards, %{}),
         # The player's PvP flags (prerequisite 217: bit 0, flagged for PvP).
         pvp_flags: Map.get(info, :pvp_flags, 0),

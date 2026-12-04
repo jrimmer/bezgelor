@@ -2253,11 +2253,15 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp holdout_ended(state, _guids, _packet), do: state
 
-  # The hazards each player holds (prerequisite 111), by hazard id: a ServerHazardList adds or
-  # updates its entries (each keeps its third flag), a ServerHazardAction `removed` takes one
-  # off and `clear` empties the list.
+  # The hazards each player holds (prerequisites 111 and 113), by hazard id: a ServerHazardList
+  # adds or updates its entries (each keeps its meter and whether its third flag is set), a
+  # ServerHazardAction `removed` takes one off and `clear` empties the list.
   defp hazards_kept(state, guids, %World.ServerHazardList{hazards: hazards}) do
-    entries = Map.new(hazards, fn h -> {h.id, Enum.at(Map.get(h, :flags, [0, 0, 1, 0, 0]), 2) != 0} end)
+    entries =
+      Map.new(hazards, fn h ->
+        {h.id, %{shown: Enum.at(Map.get(h, :flags, [0, 0, 1, 0, 0]), 2) != 0, meter: Map.get(h, :meter, 0.0)}}
+      end)
+
     update_hazards(state, guids, &Map.merge(&1, entries))
   end
 

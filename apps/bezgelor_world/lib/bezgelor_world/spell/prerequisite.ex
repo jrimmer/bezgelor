@@ -1468,7 +1468,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 111 hazard: hazard `objectId` is in the unit's hazard list with its third flag set; `value`
   # is not read.
   defp condition_met?({@type_hazard, comparison, hazard_id, _value}, unit),
-    do: equal_only(comparison, Map.get(Map.get(unit, :hazards) || %{}, hazard_id) == true)
+    do: equal_only(comparison, match?(%{shown: true}, Map.get(Map.get(unit, :hazards) || %{}, hazard_id)))
 
   # 232 plane: the unit sees a plane of mask `value` (planes visible & value != 0).
   defp condition_met?({@type_plane, comparison, _object_id, value}, unit),
