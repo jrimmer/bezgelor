@@ -4229,7 +4229,9 @@
    "tests": []
   },
   "185": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4250,23 +4252,19 @@
      "kind": "data-correlation",
      "note": "7 conditions; comparisons {1: 7}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 185"
-     ],
-     "statement": "The condition tests what the failure text names ('Guild perk requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "values 16..25 are GuildPerk rows; no guild: only comparison 2 holds",
+     "source": "Prerequisite.tbl, GuildPerk.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Guild perk requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The player's guild (type 1) has unlocked perk value.",
    "name": "GuildPerk",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "186": {

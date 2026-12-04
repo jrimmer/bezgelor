@@ -269,6 +269,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_rating_arena_2v2 251
   @type_warparty_rating 230
   @type_warparty_permission 188
+  @type_guild_perk 185
   @type_entitlement_count 273
   @type_live_event 167
   @type_time_of_day 29
@@ -1738,6 +1739,20 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   defp condition_met?({@type_warparty_permission, comparison, _object_id, _bit}, _unit),
     do: equal_only(comparison, false)
+
+  # 185 guild perk: the player's guild (type 1) has unlocked perk `value` (0..127). Without a guild
+  # only the "not" comparison holds.
+  defp condition_met?({@type_guild_perk, comparison, _object_id, perk}, unit) do
+    held? =
+      with cid when is_integer(cid) <- Map.get(unit, :character_id),
+           %{perks: perks} <- BezgelorWorld.Guild.Manager.guild_of_type(cid, 1) do
+        perk in 0..127 and perk in perks
+      else
+        _ -> false
+      end
+
+    equal_only(comparison, held?)
+  end
 
   # 230 war party rating: the rating of the player's war party (guild type 3) against the rating of
   # tier `value`, (value + 28) * 50 (tier 0 is 1400, each tier 50 more). Without a war party nothing

@@ -960,6 +960,8 @@ defmodule BezgelorWorld.Guild.Manager do
       officer: for(cid <- members, Core.can?(guild, cid, :officer_chat), do: cid),
       # Each member's rank permission mask (spell prerequisites read it).
       permissions: Map.new(members, &{&1, Map.get(Core.rank_of(guild, &1) || %{}, :permissions, 0)}),
+      # The unlocked perk ids (spell prerequisites read them).
+      perks: Map.keys(Map.get(guild, :perks) || %{}),
       # The team's PvP rating (a war party's, for its plugs).
       rating: pvp_rating(guild)
     }
