@@ -1017,4 +1017,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(17653, %{})
     refute Prerequisite.met?(17653, %{character_id: -1})
   end
+
+
+
+  # 230: row 24019 (GreaterOrEqual: war party rating tier 0, 1400).
+  test "230: a war party's rating" do
+    refute Prerequisite.met?(24019, %{})
+    refute Prerequisite.met?(24019, %{character_id: -1})
+  end
 end

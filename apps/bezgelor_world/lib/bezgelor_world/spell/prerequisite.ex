@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_warparty_rating 230
   @type_warparty_permission 188
   @type_entitlement_count 273
   @type_live_event 167
@@ -366,6 +367,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_warparty_rating,
                    @type_warparty_permission,
                    @type_entitlement_count,
                    @type_live_event,
@@ -1661,6 +1663,18 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   defp condition_met?({@type_warparty_permission, comparison, _object_id, _bit}, _unit),
     do: equal_only(comparison, false)
+
+  # 230 war party rating: the rating of the player's war party (guild type 3) against the rating of
+  # tier `value`, (value + 28) * 50 (tier 0 is 1400, each tier 50 more). Without a war party nothing
+  # holds.
+  defp condition_met?({@type_warparty_rating, comparison, _object_id, tier}, %{character_id: cid}) when is_integer(cid) do
+    case BezgelorWorld.Guild.Manager.guild_of_type(cid, 3) do
+      %{rating: rating} -> compare_value(comparison, rating, (tier + 28) * 50)
+      _ -> false
+    end
+  end
+
+  defp condition_met?({@type_warparty_rating, _comparison, _object_id, _tier}, _unit), do: false
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
