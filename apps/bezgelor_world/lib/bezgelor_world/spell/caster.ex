@@ -1590,7 +1590,7 @@ defmodule BezgelorWorld.Spell.Caster do
             primary_destination: Map.get(cast, :ground_position) || unit.position,
             target_infos: target_infos(targets, spell4, unit.guid, Map.get(cast, :go_shift, 0)),
             initial_positions: [initial_position(unit)],
-            telegraph_positions: Enum.map(telegraphs, &telegraph_position(&1, unit)),
+            telegraph_positions: go_telegraph_positions(telegraphs, cast, unit),
             phase: step.phase
           })
 
@@ -4923,6 +4923,19 @@ defmodule BezgelorWorld.Spell.Caster do
       position: t.position,
       yaw: t.yaw
     }
+  end
+
+  # ServerSpellGo's TelegraphPositions. A player's channeled cast lists none: the client already
+  # draws the channel's telegraphs on the caster, moving with them, and a Go that named positions
+  # left a second, fixed copy where the first pulse went off for the rest of the channel (player
+  # report, 2026-12-01: one telegraph stood where the cast began while the one doing the damage,
+  # placed at each pulse from where the player then was, followed them). Creatures', and players'
+  # other casts, keep them. `config :bezgelor_world, player_channel_go_telegraphs: true` restores them.
+  defp go_telegraph_positions(telegraphs, cast, unit) do
+    if Map.get(unit, :type) == :player and Map.get(cast, :kind) == :channel and
+         Application.get_env(:bezgelor_world, :player_channel_go_telegraphs, false) != true,
+       do: [],
+       else: Enum.map(telegraphs, &telegraph_position(&1, unit))
   end
 
   # Yaw is the first rotation component (as the client sends it in SetRotation).
