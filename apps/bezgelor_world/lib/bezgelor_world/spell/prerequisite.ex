@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_all_guild_group 203
   @type_both_in_volume 276
   @type_spell_stack_hidden_both 278
   @type_under_spell_both 277
@@ -2322,6 +2323,21 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 276 both in bounds: type 27 (inside trigger volume `value`) for the unit and for the other unit.
   # The server keeps no trigger volumes, so it never holds.
   defp condition_met?({@type_both_in_volume, _comparison, _object_id, _value}, _unit), do: false
+
+  # 203 all guild group: the player is in a group and every member belongs to the player's guild
+  # (type 1). The guild achievements ("... with an all guild group") ask for it.
+  defp condition_met?({@type_all_guild_group, comparison, _object_id, _value}, unit) do
+    all? =
+      with cid when is_integer(cid) <- Map.get(unit, :character_id),
+           %{id: gid} <- BezgelorWorld.Guild.Manager.guild_of_type(cid, 1),
+           [_, _ | _] = members <- BezgelorWorld.Group.Manager.members(cid) do
+        Enum.all?(members, &(gid in BezgelorWorld.Guild.Manager.guild_ids(&1)))
+      else
+        _ -> false
+      end
+
+    equal_only(comparison, all?)
+  end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.

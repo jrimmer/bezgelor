@@ -5051,7 +5051,9 @@
    "tests": []
   },
   "203": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -5072,14 +5074,19 @@
      "kind": "data-correlation",
      "note": "7 conditions; comparisons {1: 7}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "Server-only type. All 65 achievements that use it as prerequisiteIdServer are guild achievements whose texts say 'with an all guild group' (4140: earn a medal in Stormtalon's Lair with a guild group; 7188: defeat Phage Maw with an all guild group on Prime 1).",
+     "source": "Prerequisite rows 19066, 29179, 29180, 30416, 44606, 44675, 44677; Achievement.prerequisiteIdServer (65)"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text ''). The client always fails it: a server-side condition.",
-   "name": "Unknown203",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "meaning": "The player is in a group whose members all belong to the player's guild.",
+   "name": "AllGuildGroup",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
+   "status": "decoded",
    "tests": []
   },
   "204": {
