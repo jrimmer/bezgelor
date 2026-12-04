@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_warplot_upgrade 234
   @type_schematic_level 21
   @type_tradeskill_known 228
   @type_group_raid 267
@@ -571,7 +572,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   def met?(id, unit, %{guid: guid} = other) do
     unit
     |> Map.put(:prerequisite_other, guid)
-    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi, :challenges, :scannable, :scan_reward_flags, :auras, :aura_stacks, :residence_id, :achievement_bits, :public_event_objectives]))
+    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi, :challenges, :scannable, :scan_reward_flags, :auras, :aura_stacks, :residence_id, :achievement_bits, :public_event_objectives, :warplot_upgrade_cost]))
     |> then(&met?(id, &1))
   end
   def met?(id, unit, _other), do: met?(id, unit)
@@ -2248,6 +2249,24 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   # 21 schematic level: the check has no rule, so it never holds, whatever the comparison.
   defp condition_met?({@type_schematic_level, _comparison, _object_id, _value}, _unit), do: false
+
+  # 234 warplot upgrade: the unit has enough of the warplot resource to pay the other unit's next
+  # plug upgrade. The other unit (a warplot plug) carries `:warplot_upgrade_cost`, its
+  # HousingWarplotPlugInfo upgradeCost01 at tier 0, upgradeCost02 at tier 1 (none past it). The
+  # resource is vital 24, 23 or 22 as GameFormula 867 dataint0 is 2, 1 or else.
+  defp condition_met?({@type_warplot_upgrade, comparison, _object_id, _value}, unit) do
+    vital =
+      case Store.get_game_formula(867) do
+        {:ok, %{dataint0: 2}} -> 24
+        {:ok, %{dataint0: 1}} -> 23
+        _ -> 22
+      end
+
+    case get_in(unit, [Access.key(:prerequisite_other_unit, %{}), Access.key(:warplot_upgrade_cost)]) do
+      cost when is_integer(cost) -> equal_only(comparison, (Vital.value(unit, vital) || 0) >= cost)
+      _ -> false
+    end
+  end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.

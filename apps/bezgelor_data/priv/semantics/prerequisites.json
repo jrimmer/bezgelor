@@ -6429,7 +6429,9 @@
    "tests": []
   },
   "234": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -6450,23 +6452,19 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {1: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 234"
-     ],
-     "statement": "The condition tests what the failure text names ('Warplot upgrade requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "The rule reads the plug's HousingWarplotPlugInfo row and tier (0 -> upgradeCost01, 1 -> upgradeCost02, else fails) and compares the cost with the unit's vital picked by GameFormula 867 dataint0 (2 -> 24, 1 -> 23, else 22).",
+     "source": "Prerequisite row 17653; HousingWarplotPlugInfo; GameFormula 867"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Warplot upgrade requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The unit has enough of the warplot resource (vital 22-24 per GameFormula 867) to pay the other unit's next plug upgrade (HousingWarplotPlugInfo upgradeCost01/02 by tier).",
    "name": "WarplotUpgrade",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "235": {
