@@ -8229,7 +8229,9 @@
    ]
   },
   "280": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -8250,23 +8252,19 @@
      "kind": "data-correlation",
      "note": "3 conditions; comparisons {3: 2, 5: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 280"
-     ],
-     "statement": "The condition tests what the failure text names ('Spell requirements not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "the same per-unit check as type 59, run on both units; Spell4 AoE target prerequisite",
+     "source": "Prerequisite.tbl, Spell4.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Spell requirements not met'.",
-   "name": "Spell280",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "hypotheses": [],
+   "meaning": "Type 59 (aura stack count of objectId compared with value) holds for the unit and for the other unit.",
+   "name": "SpellStackBoth",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "281": {

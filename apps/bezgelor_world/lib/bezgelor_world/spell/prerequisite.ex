@@ -231,6 +231,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_item_level 137
   @type_health 40
   @type_spell_stack 59
+  @type_spell_stack_both 280
   @type_spell_stack_by_other 60
   @type_positional 108
   @type_eldan_augmentation 227
@@ -533,7 +534,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   def met?(id, unit, %{guid: guid} = other) do
     unit
     |> Map.put(:prerequisite_other, guid)
-    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi, :challenges, :scannable, :scan_reward_flags]))
+    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi, :challenges, :scannable, :scan_reward_flags, :auras, :aura_stacks]))
     |> then(&met?(id, &1))
   end
   def met?(id, unit, _other), do: met?(id, unit)
@@ -851,6 +852,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_spell_stack, comparison, spell4_id, value}, unit) do
     stacks = Map.get(unit, :aura_stacks) || stacks_from_auras(unit)
     compare_value(comparison, Map.get(stacks, spell4_id, 0), value)
+  end
+
+  # 280 both stacks: type 59 holds for the unit and for the other unit (an AoE's target check).
+  defp condition_met?({@type_spell_stack_both, comparison, spell4_id, value}, unit) do
+    other = Map.get(unit, :prerequisite_other_unit)
+
+    other != nil and
+      condition_met?({@type_spell_stack, comparison, spell4_id, value}, unit) == true and
+      condition_met?({@type_spell_stack, comparison, spell4_id, value}, other) == true
   end
 
   # Unknown64: objectId a resource slot (0..7, Vital Resource0 = 5 + slot),
