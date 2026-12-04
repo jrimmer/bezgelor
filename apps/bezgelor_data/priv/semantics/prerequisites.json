@@ -5580,7 +5580,9 @@
    "tests": []
   },
   "216": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -5601,23 +5603,19 @@
      "kind": "data-correlation",
      "note": "6 conditions; comparisons {1: 4, 3: 1, 6: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 216"
-     ],
-     "statement": "The condition tests what the failure text names ('Shield requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "Server-only type. Its rows pair it with 215 (shield percent) and 71 (vital percent): Shield Burst 40239 is 215 < 25 OR 216 <= 0 (flags 1), so 216 is the shield amount, covering units with no maximum shield that 215 fails; Energized Destruction 38497 is 215 < 25 AND 216 > 0.",
+     "source": "Prerequisite rows 15206, 24572, 35678, 35981, 38497, 40239; Spell4Effects 138039 (Shield Burst), 216588"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Shield requirement not met'.",
-   "name": "Shield216",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "hypotheses": [],
+   "meaning": "The unit's current shield points compared with value (0 without a shield).",
+   "name": "ShieldValue",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "217": {
