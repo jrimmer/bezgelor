@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_item_microchip 139
   @type_countdown_state 269
   @type_has_bind_point 244
   @type_world_prime_level 291
@@ -2062,6 +2063,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     do: compare_value(comparison, Map.get(unit, :countdown_state) || 0, state)
 
   defp condition_met?({@type_countdown_state, _comparison, _state, _value}, _unit), do: false
+
+  # 139 item microchip: the item's microchip flags have the bit of `value` (7-13 give bits 0-6,
+  # any other value no bit, so Equal fails and NotEqual holds); `objectId` is not read.
+  defp condition_met?({@type_item_microchip, comparison, _object_id, value}, %{item: item}) do
+    bit = if value in 7..13, do: Bitwise.bsl(1, value - 7), else: 0
+    equal_only(comparison, Bitwise.band(Map.get(item, :microchip_flags) || 0, bit) != 0)
+  end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.
