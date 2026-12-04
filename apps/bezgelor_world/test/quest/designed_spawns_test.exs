@@ -617,6 +617,27 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
     # one unit to use, and only this one
     assert length(Scope.places(33_948)) == 1
+  test "Against All Odds (6605): Toric Antevian's Highlands copy stands at the Confront marker" do
+    # "Confront Toric Antevian" (10314) has marker 23470 in the Larallen Highlands. The capture has Toric (30238)
+    # only at his command post in Lightreach Mission, 500 m away; the objective's TargetGroup 3547 holds his other
+    # copy, "Toric Antevian 2" (30949), which stood nowhere, and players found nobody there (reports 1005, 1006).
+    {:ok, row} = Store.get_quest_objective(10_314)
+    assert row.worldLocationsIdIndicator00 == 23_470
+    {:ok, marker} = Store.get_world_location(23_470)
+
+    [toric] = Enum.filter(DesignedSpawns.for_world(22), &(&1.creature_id == 30_949))
+    assert toric.quest_id == 6605
+    refute toric.label =~ ": guess"
+    assert toric.label =~ "objective 10314 marker WorldLocation2 23470"
+
+    [x, y, z] = toric.position
+    dx = x - marker.position0
+    dy = y - marker.position1
+    dz = z - marker.position2
+    assert :math.sqrt(dx * dx + dy * dy + dz * dz) < 1.0
+
+    # the captured Toric at the command post stays where he is
+    assert length(Scope.places(30_238)) == 1
   end
 
   test "kill targets that hide in other units stand beside them, apart (6625: the Bonerazer Ambushers in the Suspicious Bushes)" do

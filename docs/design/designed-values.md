@@ -3351,6 +3351,16 @@ and why.
   if the markered objectives of the quest haven't placed them already. Basis:
   the markers are where the quest log draws the objective; nothing says
   exactly where the creatures stood. Status: designed.
+- **A character's other copy stands at the step's marker when the copy the capture saw stands far from it**
+  (2026-12-04, production reports 1005 and 1006). A talk or activation step on one unit (TalkTo or ActivateEntity,
+  count 1) with a map marker in a spawned world, none of whose units (captured live or designed) stands within
+  **50 units** (`MARKER_RANGE`) of a marker's area, gets each member of its reward-pane TargetGroup that stands
+  nowhere and shares a name with a unit the capture saw, at the first marker. Against All Odds (6605): "Confront
+  Toric Antevian" (10314, marker 23470 in the Larallen Highlands) names Toric 30238, captured only at his command
+  post in Lightreach Mission, 500 m away; TargetGroup 3547 holds "Toric Antevian 2" (30949), who also gives the next
+  quest 6606 and stood nowhere. It is the only unit the rule places. Without the name and count limits it placed 26
+  more (loot carriers of 6571 as activation targets among them), not reviewed. Basis: the marker is the client's;
+  that the second copy stands there is our reading. Status: designed.
 - **Kill targets and objects to use respawn after 60 s; NPCs don't.** The
   same creature is not placed twice within **40 units** (a creature that is
   both a receiver and a talk target). Status: designed.

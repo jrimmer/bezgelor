@@ -5764,6 +5764,31 @@
   },
   {
    "world_id": 22,
+   "creature_id": 30949,
+   "entity_type": 0,
+   "position": [
+    -2594.0,
+    -754.939,
+    -3998.345
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 388,
+   "display_info": 24957,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 6605,
+   "role": "activate",
+   "basis": "objective 10314 marker WorldLocation2 23470: TargetGroup 3547 member with no spawn, no unit of the objective within 50 m of the marker",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
    "creature_id": 30843,
    "entity_type": 8,
    "position": [

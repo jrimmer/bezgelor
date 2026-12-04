@@ -1244,6 +1244,49 @@ def main():
 
     place_far_receivers()
 
+    # The copy of a unit a step is done on, which the capture never saw, stands at the step's map marker when the
+    # copies it did see stand far from it. Against All Odds (6605): "Confront Toric Antevian" (objective 10314, marker
+    # WorldLocation2 23470 in the Larallen Highlands) names Toric 30238, whom the capture has only at his command post
+    # in Lightreach Mission, 500 m away; the objective's TargetGroup 3547 holds "Toric Antevian 2" (30949), the
+    # Highlands copy, who gives the next quest 6606 and stood nowhere. Players found nobody at the marker (reports
+    # 1005, 1006). The marker rules skip an objective once any of its units stands in the world; this one places a
+    # TargetGroup member with no spawn anywhere that is another copy of a unit the capture saw (the same name) at the
+    # first marker, when no unit of a talk or activation step on one unit (captured live or designed) stands within
+    # MARKER_RANGE of a marker's area.
+    def place_unseen_group_members():
+        before = len(out)
+        for qid in sorted(quests):
+            q = quests[qid]
+            if (beyond_band(q) or q['type'] == 5 or repeats(q) or (q.get('flags', 0) & 0x80000)
+                    or not in_scope_with_designed(qid, q)):
+                continue
+            for o in quest_objectives(q):
+                role, ids = targets(o)
+                mk = objective_markers(o)
+                tg = o.get('targetGroupIdRewardPane', 0)
+                # A step on one unit (TalkTo 3, ActivateEntity 5, count 1): a checklist or a pile of loot carriers has
+                # other rules (the top-up to count), and the copies of a named character are what this is about.
+                if o['type'] not in (3, 5) or max(o.get('count', 1), 1) != 1 or not mk or not tg:
+                    continue
+                ids = [i for i in dict.fromkeys(ids) if i in creatures and i not in TRAINING_ROOM]
+                unseen = [i for i in dict.fromkeys(members(tg)) if i in ids and i not in any_spawned and i not in designed_ids]
+                seen_names = {name(i) for i in ids if i in any_spawned or i in designed_ids}
+                # Only another copy of a unit the capture saw (the same name): the step's one character, standing elsewhere.
+                unseen = [i for i in unseen if name(i) and name(i) in seen_names]
+                if not unseen:
+                    continue
+                if any(receiver_in_view(ids, m, MARKER_RANGE + m['radius']) for m in mk):
+                    continue
+                m = mk[0]
+                for cid in unseen:
+                    place_on(m['worldId'], cid, [m], 0, 1, qid, role,
+                             'objective %d marker WorldLocation2 %d: TargetGroup %d member with no spawn, no unit of the '
+                             'objective within %d m of the marker' % (o['ID'], m['ID'], tg, MARKER_RANGE),
+                             RESPAWN_MS if role == 'activate' and entity_type(creatures[cid]) else 0)
+        return len(out) - before
+
+    place_unseen_group_members()
+
     # A receiver the captures put high above the ground, where the player's client shows no floor
     # (Spatial Anomaly 5684: Researcher Zum stands 75 m above the terrain, 'No platform, no one to turn
     # the quest into', a client test on 2026-11-30): a second copy on the ground beside the ground place
