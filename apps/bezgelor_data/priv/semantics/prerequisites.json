@@ -490,6 +490,11 @@
      "kind": "data-correlation",
      "note": "43 conditions; comparisons {1: 40, 2: 3}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 10: 43 (e.g. [20, 1917, 1918, 2031, 2032]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -506,7 +511,7 @@
    "name": "Gender",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "100": {
@@ -649,6 +654,11 @@
      "kind": "data-correlation",
      "note": "36 conditions; comparisons {1: 3, 2: 33}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 103: 36 (e.g. [5630, 7288, 7289, 7355, 10333]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -665,7 +675,7 @@
    "name": "SpellEffect103",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "104": {
@@ -772,6 +782,11 @@
      "kind": "data-correlation",
      "note": "10 conditions; comparisons {1: 10}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 106: 10 (e.g. [5648, 13183, 14680, 33469, 36859]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -788,7 +803,7 @@
    "name": "Unknown106",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "107": {
@@ -815,6 +830,11 @@
      "kind": "data-correlation",
      "note": "124 conditions; comparisons {1: 46, 2: 78}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 107: 124 (e.g. [5700, 5702, 5759, 5771, 5783]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -831,11 +851,13 @@
    "name": "QuestObjective7",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "108": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -856,6 +878,11 @@
      "kind": "data-correlation",
      "note": "75 conditions; comparisons {1: 61, 2: 14}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 108: 75 (e.g. [406, 407, 408, 409, 3936]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -872,7 +899,7 @@
    "name": "PositionalRequirement",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "109": {
@@ -998,6 +1025,11 @@
      "kind": "data-correlation",
      "note": "47 conditions; comparisons {1: 26, 3: 6, 4: 7, 5: 5, 6: 3}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 110: 47 (e.g. [5784, 5884, 5885, 5886, 5906]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -1014,7 +1046,7 @@
    "name": "PlayerPathMissionCount",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "111": {
@@ -1041,6 +1073,11 @@
      "kind": "data-correlation",
      "note": "47 conditions; comparisons {1: 44, 2: 3}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 111: 47 (e.g. [6390, 6438, 6439, 6440, 6441]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -1057,7 +1094,7 @@
    "name": "HazardProperty111",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "112": {
@@ -1123,6 +1160,11 @@
      "kind": "data-correlation",
      "note": "36 conditions; comparisons {1: 1, 3: 5, 4: 10, 5: 8, 6: 12}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 113: 36 (e.g. [8055, 16010, 18342, 18358, 18359]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -1139,7 +1181,7 @@
    "name": "HazardProperty113",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "114": {
@@ -1166,6 +1208,11 @@
      "kind": "data-correlation",
      "note": "10 conditions; comparisons {3: 6, 4: 4}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 114: 10 (e.g. [10925, 10925, 10928, 10929, 10936]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -1182,7 +1229,7 @@
    "name": "Vital114",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "115": {
@@ -1209,6 +1256,11 @@
      "kind": "data-correlation",
      "note": "18 conditions; comparisons {3: 6, 4: 7, 5: 2, 6: 3}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 115: 18 (e.g. [6411, 6412, 12036, 22156, 22157]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -1225,7 +1277,7 @@
    "name": "Unit",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "116": {
@@ -1433,6 +1485,11 @@
      "kind": "client-decompile",
      "note": "unit +0x80 entity type test, unit +0x35F8, objective vtable +0x90; Equal returns the result, NotEqual its negation, and 0 / 1 when the unit is a player with no usable second unit",
      "source": "WildStar64.exe 1.7.8.16042 FUN_1404a0650 (type 119)"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 119: 122 (e.g. [6727, 7393, 8255, 8257, 8258]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -1452,7 +1509,7 @@
    "name": "PublicEventObjectiveObject",
    "next_experiment": "Identify the objective object's vtable +0x90 (is this unit tracked?); then the server needs the unit-to-objective registry (Zone.PublicEvents units) on the evaluated unit.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "12": {
@@ -1479,6 +1536,11 @@
      "kind": "data-correlation",
      "note": "168 conditions; comparisons {1: 159, 2: 9}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 12: 168 (e.g. [21, 22, 681, 801, 895]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -1495,7 +1557,7 @@
    "name": "DeadState",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "120": {
@@ -1691,6 +1753,11 @@
      "kind": "data-correlation",
      "note": "184 conditions; comparisons {1: 86, 3: 3, 4: 86, 5: 7, 6: 2}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 123: 184 (e.g. [7952, 10091, 10196, 10199, 10973]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -1707,7 +1774,7 @@
    "name": "Unknown123",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "124": {
@@ -1773,6 +1840,11 @@
      "kind": "data-correlation",
      "note": "153 conditions; comparisons {1: 8, 2: 145}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 125: 153 (e.g. [6360, 8562, 8590, 9358, 10475]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -1789,7 +1861,7 @@
    "name": "Challenge125",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "126": {
@@ -1816,6 +1888,11 @@
      "kind": "data-correlation",
      "note": "72 conditions; comparisons {1: 42, 2: 30}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 126: 72 (e.g. [6372, 6522, 7986, 8643, 8644]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game leaves it to the server (stub). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -1832,7 +1909,7 @@
    "name": "PathHoldout",
    "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "127": {
@@ -1859,6 +1936,11 @@
      "kind": "data-correlation",
      "note": "11 conditions; comparisons {1: 10, 2: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 127: 11 (e.g. [8343, 13501, 17966, 17972, 20863]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game leaves it to the server (stub). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -1875,7 +1957,7 @@
    "name": "PathHoldoutPlayer",
    "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "128": {
@@ -2000,6 +2082,11 @@
      "kind": "data-correlation",
      "note": "27 conditions; comparisons {1: 23, 2: 4}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 13: 27 (e.g. [6489, 7346, 7778, 7982, 8001]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -2016,7 +2103,7 @@
    "name": "ItemEquipped",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "130": {
@@ -2102,6 +2189,11 @@
      "kind": "data-correlation",
      "note": "3 conditions; comparisons {1: 1, 3: 1, 6: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 131: 3 (e.g. [7743, 7744, 9781]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -2118,7 +2210,7 @@
    "name": "Level131",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "133": {
@@ -2249,6 +2341,11 @@
      "kind": "data-correlation",
      "note": "31 conditions; comparisons {1: 31}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 135: 31 (e.g. [7862, 7864, 7865, 7866, 7867]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -2265,7 +2362,7 @@
    "name": "Item135",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "136": {
@@ -2292,6 +2389,11 @@
      "kind": "data-correlation",
      "note": "9 conditions; comparisons {1: 7, 4: 2}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 136: 9 (e.g. [9765, 9782, 9793, 9798, 10866]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -2308,7 +2410,7 @@
    "name": "Item136",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "137": {
@@ -2549,6 +2651,11 @@
      "kind": "data-correlation",
      "note": "36 conditions; comparisons {1: 35, 2: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 141: 36 (e.g. [7963, 8121, 8167, 8457, 9328]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -2565,7 +2672,7 @@
    "name": "IsOutOfBounds",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "142": {
@@ -2633,6 +2740,11 @@
      "kind": "data-correlation",
      "note": "113 conditions; comparisons {1: 113}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 143: 113 (e.g. [10742, 12657, 12658, 12660, 12661]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -2649,7 +2761,7 @@
    "name": "Difficulty",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "144": {
@@ -2742,6 +2854,11 @@
      "kind": "data-correlation",
      "note": "34 conditions; comparisons {1: 8, 4: 26}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 146: 34 (e.g. [8280, 8295, 8913, 8930, 8931]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -2758,7 +2875,7 @@
    "name": "ItemTradeSkillLevel",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "147": {
@@ -2826,6 +2943,11 @@
      "kind": "data-correlation",
      "note": "92 conditions; comparisons {1: 62, 2: 30}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 148: 92 (e.g. [8733, 8737, 8768, 11741, 12437]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -2842,7 +2964,7 @@
    "name": "InfrastructureState",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "149": {
@@ -2869,6 +2991,11 @@
      "kind": "data-correlation",
      "note": "46 conditions; comparisons {1: 43, 2: 3}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 149: 46 (e.g. [8638, 8641, 9670, 9861, 9878]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -2885,7 +3012,7 @@
    "name": "State",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "15": {
@@ -3081,6 +3208,11 @@
      "kind": "data-correlation",
      "note": "95 conditions; comparisons {1: 87, 2: 6, 3: 1, 4: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 153: 95 (e.g. [8689, 8690, 8691, 8695, 8696]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game leaves it to the server (stub). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -3097,7 +3229,7 @@
    "name": "HoldoutWave",
    "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "154": {
@@ -3124,6 +3256,11 @@
      "kind": "data-correlation",
      "note": "119 conditions; comparisons {1: 114, 2: 5}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 154: 119 (e.g. [8692, 8694, 8698, 8703, 8715]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game leaves it to the server (stub). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -3140,7 +3277,7 @@
    "name": "Holdout",
    "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "155": {
@@ -3167,6 +3304,11 @@
      "kind": "data-correlation",
      "note": "174 conditions; comparisons {1: 138, 2: 36}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 155: 174 (e.g. [9386, 9386, 9386, 9430, 9587]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -3183,7 +3325,7 @@
    "name": "PathMission155",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "159": {
@@ -3249,6 +3391,11 @@
      "kind": "data-correlation",
      "note": "154 conditions; comparisons {3: 17, 4: 2, 5: 24, 6: 111}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 16: 154 (e.g. [374, 790, 1364, 1480, 1559]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -3265,7 +3412,7 @@
    "name": "DistanceToWorldLocation",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "160": {
@@ -3298,6 +3445,11 @@
      "kind": "client-decompile",
      "note": "looks the challenge `objectId` up and compares its field +0x14 with value by the generic compare",
      "source": "WildStar64.exe 1.7.8.16042 FUN_14049fbe0 (type 160, manager vtable +0x468)"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 160: 33 (e.g. [12946, 13017, 15293, 15294, 15295]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -3314,7 +3466,7 @@
    "name": "Challenge160",
    "next_experiment": "Identify the challenge object's field +0x14 (a tier or a completion count); 33 conditions, value 0 to 20.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "162": {
@@ -3341,6 +3493,11 @@
      "kind": "data-correlation",
      "note": "8 conditions; comparisons {1: 4, 4: 4}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 162: 8 (e.g. [19215, 19216, 20022, 20023, 34013]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -3357,7 +3514,7 @@
    "name": "PublicEventObjective2",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "163": {
@@ -3497,6 +3654,11 @@
      "kind": "data-correlation",
      "note": "18 conditions; comparisons {1: 16, 2: 2}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 167: 18 (e.g. [24027, 28611, 29247, 29248, 34085]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game leaves it to the server (stub). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -3513,7 +3675,7 @@
    "name": "LiveEvent167",
    "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "168": {
@@ -3622,6 +3784,11 @@
      "kind": "data-correlation",
      "note": "14 conditions; comparisons {2: 14}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 170: 14 (e.g. [12979, 26046, 26050, 26072, 26075]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -3638,7 +3805,7 @@
    "name": "Unknown170",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "171": {
@@ -3851,6 +4018,11 @@
      "kind": "data-correlation",
      "note": "25 conditions; comparisons {1: 7, 2: 18}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 176: 25 (e.g. [15769, 16140, 16351, 16354, 18285]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -3867,7 +4039,7 @@
    "name": "ChallengeObject",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "177": {
@@ -4031,6 +4203,11 @@
      "kind": "data-correlation",
      "note": "17 conditions; comparisons {1: 10, 2: 7}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 18: 17 (e.g. [3430, 3440, 3441, 6085, 6183]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -4047,7 +4224,7 @@
    "name": "ScheduledEvent",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "180": {
@@ -4346,6 +4523,11 @@
      "kind": "data-correlation",
      "note": "12 conditions; comparisons {1: 12}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 188: 12 (e.g. [17653, 17654, 17655, 18367, 18368]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -4362,7 +4544,7 @@
    "name": "WarplotPermission",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "189": {
@@ -4394,6 +4576,11 @@
      "kind": "data-correlation",
      "note": "Equal 3 gates test and development units (PTR Teleportation Console, Test Crafting Vendor, Purifiers Raid Test Access Panel, Michael and Marissa Scarn); the live game sends 'Ladder to Surface' (NotEqual 0) and never the Equal 3 units",
      "source": "Creature2.tbl, Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 189: 9 (e.g. [6858, 14474, 19436, 24613, 24891]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game leaves it to the server (stub). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [],
@@ -4401,7 +4588,7 @@
    "name": "RealmKind",
    "next_experiment": "The live value itself (not 0, not 3) is not known.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
    ]
@@ -4483,6 +4670,11 @@
      "kind": "data-correlation",
      "note": "298 conditions; comparisons {2: 298}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 190: 298 (e.g. [37867, 37868, 37869, 38446, 39098]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -4499,7 +4691,7 @@
    "name": "PetFlair",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "191": {
@@ -4526,6 +4718,11 @@
      "kind": "data-correlation",
      "note": "11 conditions; comparisons {1: 6, 2: 5}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 191: 11 (e.g. [17703, 17704, 18228, 20007, 22736]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -4542,7 +4739,7 @@
    "name": "Spell191",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "192": {
@@ -4611,6 +4808,11 @@
      "kind": "data-correlation",
      "note": "every row is OR'd with the dungeon's level band (18939 levels 17-23 for Stormtalon's Lair, 22266, 29103, 35370-35376) on the dungeon boss achievements, and with 143 on the 'Rallied Veteran' gold medals",
      "source": "Prerequisite.tbl, Achievement.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 193: 12 (e.g. [18244, 18938, 18940, 22265, 26825]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game leaves it to the server (stub). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -4627,7 +4829,7 @@
    "name": "Rallied",
    "next_experiment": "Confirm with a record of an over-level player earning a normal dungeon boss achievement.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
    ]
@@ -4738,6 +4940,11 @@
      "kind": "data-correlation",
      "note": "40 conditions; comparisons {1: 34, 2: 6}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 196: 40 (e.g. [10374, 19197, 19458, 19914, 19914]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -4754,7 +4961,7 @@
    "name": "Racial",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "197": {
@@ -4853,6 +5060,11 @@
      "kind": "data-correlation",
      "note": "14 conditions; comparisons {1: 12, 2: 2}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 199: 14 (e.g. [18886, 19001, 19002, 20129, 20612]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -4869,7 +5081,7 @@
    "name": "PublicEvent199",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "2": {
@@ -4947,6 +5159,11 @@
      "kind": "data-correlation",
      "note": "8 conditions; comparisons {1: 1, 3: 4, 4: 1, 5: 1, 6: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 20: 8 (e.g. [2917, 3510, 18719, 18720, 26133]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -4963,7 +5180,7 @@
    "name": "GroupSize",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "200": {
@@ -4996,6 +5213,11 @@
      "kind": "client-decompile",
      "note": "finds the event of objective `objectId`, requires it active, reads objective vtable +0xA0 and ANDs it with `value`; Equal returns the result, NotEqual tests it is zero",
      "source": "WildStar64.exe 1.7.8.16042 FUN_1404a0bf0 (type 200)"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 200: 11 (e.g. [18886, 32968, 32969, 32970, 32971]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -5014,7 +5236,7 @@
    "name": "PublicEventObjective200",
    "next_experiment": "Identify the objective object's vtable +0xA0; check what types objectIds 3019-3025 are.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "201": {
@@ -5041,6 +5263,11 @@
      "kind": "data-correlation",
      "note": "93 conditions; comparisons {1: 22, 2: 71}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 201: 93 (e.g. [18886, 18919, 18966, 18967, 18968]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -5057,7 +5284,7 @@
    "name": "AchievementObject",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "203": {
@@ -5577,6 +5804,11 @@
      "kind": "data-correlation",
      "note": "34 conditions; comparisons {1: 1, 3: 9, 4: 10, 5: 10, 6: 4}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 215: 34 (e.g. [23047, 23053, 23408, 29072, 35214]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -5593,7 +5825,7 @@
    "name": "Shield215",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "216": {
@@ -5659,6 +5891,11 @@
      "kind": "data-correlation",
      "note": "9 conditions; comparisons {1: 8, 2: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 217: 9 (e.g. [22264, 22277, 29135, 29136, 30617]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -5675,7 +5912,7 @@
    "name": "PvpFlag",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "218": {
@@ -5702,6 +5939,11 @@
      "kind": "data-correlation",
      "note": "64 conditions; comparisons {1: 53, 2: 11}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 218: 64 (e.g. [22523, 22523, 26135, 29033, 29034]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -5718,7 +5960,7 @@
    "name": "Datacube",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "219": {
@@ -5830,6 +6072,11 @@
      "kind": "data-correlation",
      "note": "46 conditions; comparisons {1: 13, 2: 33}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 220: 46 (e.g. [30020, 30021, 30023, 30151, 30152]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [],
@@ -5837,7 +6084,7 @@
    "name": "Unknown220",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "unknown",
+   "status": "probable",
    "tests": []
   },
   "221": {
@@ -6295,6 +6542,11 @@
      "kind": "data-correlation",
      "note": "8 conditions; comparisons {4: 8}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 230: 8 (e.g. [24019, 24020, 24021, 24022, 24023]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -6311,7 +6563,7 @@
    "name": "WarplotRating",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "231": {
@@ -6338,6 +6590,11 @@
      "kind": "data-correlation",
      "note": "241 conditions; comparisons {2: 241}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 231: 241 (e.g. [26259, 28243, 28244, 28245, 28247]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -6354,7 +6611,7 @@
    "name": "EldanAugmentation231",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "232": {
@@ -6381,6 +6638,11 @@
      "kind": "data-correlation",
      "note": "10 conditions; comparisons {1: 3, 2: 7}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 232: 10 (e.g. [10672, 16018, 28187, 29468, 34027]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -6397,7 +6659,7 @@
    "name": "Plane",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "233": {
@@ -6424,6 +6686,11 @@
      "kind": "data-correlation",
      "note": "81 conditions; comparisons {1: 55, 2: 26}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 233: 81 (e.g. [28977, 29841, 30062, 30063, 31689]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -6440,7 +6707,7 @@
    "name": "Spell233",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "234": {
@@ -6697,6 +6964,11 @@
      "kind": "data-correlation",
      "note": "97 conditions; comparisons {1: 85, 2: 12}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 24: 97 (e.g. [539, 542, 556, 557, 1137]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [],
@@ -6704,7 +6976,7 @@
    "name": "InPhase",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "unknown",
+   "status": "probable",
    "tests": []
   },
   "240": {
@@ -6731,6 +7003,11 @@
      "kind": "data-correlation",
      "note": "31 conditions; comparisons {1: 9, 2: 22}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 240: 31 (e.g. [30462, 30462, 30463, 30463, 30463]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [],
@@ -6738,7 +7015,7 @@
    "name": "Unknown240",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "unknown",
+   "status": "probable",
    "tests": []
   },
   "241": {
@@ -6840,6 +7117,11 @@
      "kind": "data-correlation",
      "note": "2 conditions; comparisons {1: 2}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 243: 2 (e.g. [30100, 30101]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game leaves it to the server (stub). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -6858,7 +7140,7 @@
    "name": "Faction243",
    "next_experiment": "Find rows where 243 is not OR'd with 250 and read what they gate.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": [
     "apps/bezgelor_world/test/semantics/prereq_differential_test.exs"
    ]
@@ -6926,6 +7208,11 @@
      "kind": "data-correlation",
      "note": "249 conditions; comparisons {2: 249}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 245: 249 (e.g. [31561, 31656, 31657, 31658, 31659]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [],
@@ -6933,7 +7220,7 @@
    "name": "Unknown245",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "unknown",
+   "status": "probable",
    "tests": []
   },
   "246": {
@@ -6960,6 +7247,11 @@
      "kind": "data-correlation",
      "note": "793 conditions; comparisons {2: 793}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 246: 793 (e.g. [33306, 33307, 33391, 33392, 33393]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -6976,7 +7268,7 @@
    "name": "Inventory",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "248": {
@@ -7042,6 +7334,11 @@
      "kind": "data-correlation",
      "note": "48 conditions; comparisons {1: 43, 2: 5}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 25: 48 (e.g. [888, 948, 1073, 1073, 1305]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [],
@@ -7049,7 +7346,7 @@
    "name": "CanSeePhase",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "unknown",
+   "status": "probable",
    "tests": []
   },
   "250": {
@@ -7129,6 +7426,11 @@
      "kind": "data-correlation",
      "note": "21 conditions; comparisons {4: 21}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 251: 21 (e.g. [29267, 29268, 29270, 29271, 29272]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -7145,7 +7447,7 @@
    "name": "Personal2V2ArenaRating251",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "252": {
@@ -7172,6 +7474,11 @@
      "kind": "data-correlation",
      "note": "27 conditions; comparisons {4: 27}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 252: 27 (e.g. [29267, 29268, 29270, 29271, 29272]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -7188,7 +7495,7 @@
    "name": "Personal3V3ArenaRating252",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "253": {
@@ -7215,6 +7522,11 @@
      "kind": "data-correlation",
      "note": "21 conditions; comparisons {4: 21}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 253: 21 (e.g. [29267, 29268, 29270, 29271, 29272]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -7231,7 +7543,7 @@
    "name": "Personal5V5ArenaRating253",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "254": {
@@ -7258,6 +7570,11 @@
      "kind": "data-correlation",
      "note": "21 conditions; comparisons {4: 21}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 254: 21 (e.g. [29285, 29286, 29287, 29288, 29289]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -7274,7 +7591,7 @@
    "name": "Battlegrounds254",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "255": {
@@ -7301,6 +7618,11 @@
      "kind": "data-correlation",
      "note": "21 conditions; comparisons {4: 21}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 255: 21 (e.g. [29302, 29303, 29304, 29305, 29306]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -7317,7 +7639,7 @@
    "name": "Warplots255",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "256": {
@@ -7884,6 +8206,11 @@
      "kind": "data-correlation",
      "note": "56 conditions; comparisons {4: 54, 5: 2}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 270: 56 (e.g. [38314, 38315, 38316, 38317, 38641]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -7900,7 +8227,7 @@
    "name": "LoyaltyRewards",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "271": {
@@ -7993,6 +8320,11 @@
      "kind": "data-correlation",
      "note": "17 conditions; comparisons {1: 4, 4: 1, 5: 12}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 273: 17 (e.g. [38988, 39004, 39005, 39006, 39007]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -8009,7 +8341,7 @@
    "name": "EntitlementCount",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "275": {
@@ -8036,6 +8368,11 @@
      "kind": "data-correlation",
      "note": "281 conditions; comparisons {2: 281}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 275: 281 (e.g. [39481, 39482, 39483, 39627, 39628]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [],
@@ -8043,7 +8380,7 @@
    "name": "Unknown275",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "unknown",
+   "status": "probable",
    "tests": []
   },
   "276": {
@@ -8585,6 +8922,11 @@
      "kind": "data-correlation",
      "note": "22 conditions; comparisons {1: 6, 3: 1, 4: 7, 5: 3, 6: 5}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 29: 22 (e.g. [719, 719, 720, 720, 5306]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game leaves it to the server (stub). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -8601,7 +8943,7 @@
    "name": "TimeOfDay",
    "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "290": {
@@ -8628,6 +8970,11 @@
      "kind": "data-correlation",
      "note": "7 conditions; comparisons {1: 4, 4: 3}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 290: 7 (e.g. [43715, 44586, 44587, 44606, 44675]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [],
@@ -8635,7 +8982,7 @@
    "name": "Unknown290",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "unknown",
+   "status": "probable",
    "tests": []
   },
   "291": {
@@ -8701,6 +9048,11 @@
      "kind": "data-correlation",
      "note": "24 conditions; comparisons {1: 24}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 292: 24 (e.g. [44234, 44234, 44234, 44246, 44246]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [],
@@ -8708,7 +9060,7 @@
    "name": "Unknown292",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "unknown",
+   "status": "probable",
    "tests": []
   },
   "293": {
@@ -8904,6 +9256,11 @@
      "kind": "data-correlation",
      "note": "54 conditions; comparisons {1: 34, 2: 20}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 30: 54 (e.g. [301, 794, 797, 798, 858]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game leaves it to the server (stub). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -8920,7 +9277,7 @@
    "name": "FacilityWithinDistance",
    "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "31": {
@@ -8947,6 +9304,11 @@
      "kind": "data-correlation",
      "note": "215 conditions; comparisons {1: 112, 2: 103}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 31: 215 (e.g. [412, 412, 788, 791, 797]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -8963,7 +9325,7 @@
    "name": "CreatureWithinDistance",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "33": {
@@ -9226,6 +9588,11 @@
      "kind": "data-correlation",
      "note": "1182 conditions; comparisons {1: 1020, 2: 162}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 38: 1182 (e.g. [281, 345, 354, 356, 363]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -9242,7 +9609,7 @@
    "name": "IsCreature",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "39": {
@@ -9269,6 +9636,11 @@
      "kind": "data-correlation",
      "note": "200 conditions; comparisons {1: 161, 2: 39}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 39: 200 (e.g. [633, 960, 1050, 2065, 2946]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -9285,7 +9657,7 @@
    "name": "IsPlayer",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "4": {
@@ -9312,6 +9684,11 @@
      "kind": "data-correlation",
      "note": "299 conditions; comparisons {1: 267, 2: 32}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 4: 299 (e.g. [633, 1097, 1538, 1716, 2436]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -9328,7 +9705,7 @@
    "name": "Faction",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "40": {
@@ -9401,6 +9778,11 @@
      "kind": "data-correlation",
      "note": "16 conditions; comparisons {1: 15, 3: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 41: 16 (e.g. [716, 717, 718, 735, 736]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -9417,7 +9799,7 @@
    "name": "ZoneExplored",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "42": {
@@ -9639,6 +10021,11 @@
      "kind": "data-correlation",
      "note": "value is a Spell4 id on 1139 of 1315 distinct values; Maul ranks 10014-10016 are chained (Equal one rank AND NotEqual the next); used by Spell4Effects apply and Spell4 cast prerequisites and GossipEntry",
      "source": "Prerequisite.tbl, Spell4.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 47: 1788 (e.g. [633, 634, 655, 655, 662]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game leaves it to the server (stub). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [],
@@ -9646,7 +10033,7 @@
    "name": "UnderSpellHidden",
    "next_experiment": "What objectId names on the 138 rows that set it.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
    ]
@@ -9714,6 +10101,11 @@
      "kind": "data-correlation",
      "note": "68 conditions; comparisons {1: 67, 2: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 49: 68 (e.g. [6822, 6822, 18274, 19514, 24064]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game leaves it to the server (stub). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -9730,7 +10122,7 @@
    "name": "Schedule",
    "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "5": {
@@ -9757,6 +10149,11 @@
      "kind": "data-correlation",
      "note": "308 conditions; comparisons {1: 4, 2: 7, 3: 2, 4: 274, 5: 19, 6: 2}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 5: 308 (e.g. [52, 54, 55, 56, 57]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -9773,7 +10170,7 @@
    "name": "Reputation",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "50": {
@@ -9806,6 +10203,11 @@
      "kind": "data-correlation",
      "note": "450 conditions; comparisons {1: 210, 2: 240}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 50: 450 (e.g. [3431, 4589, 4596, 5144, 5674]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -9824,7 +10226,7 @@
    "name": "Unknown50",
    "next_experiment": "Identify aura+0x154 (caster id or source spell) and pass the spell context to met?/2.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "51": {
@@ -9851,6 +10253,11 @@
      "kind": "data-correlation",
      "note": "119 conditions; comparisons {1: 41, 2: 1, 3: 9, 4: 36, 5: 31, 6: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 51: 119 (e.g. [2960, 2963, 3039, 3040, 3041]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -9867,7 +10274,7 @@
    "name": "ItemQuantity",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "52": {
@@ -9946,6 +10353,11 @@
      "kind": "data-correlation",
      "note": "33 conditions; comparisons {1: 33}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 53: 33 (e.g. [3328, 3328, 16352, 17959, 30020]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -9962,7 +10374,7 @@
    "name": "PathEpisode",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "54": {
@@ -9989,6 +10401,11 @@
      "kind": "data-correlation",
      "note": "256 conditions; comparisons {1: 247, 2: 9}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 54: 256 (e.g. [2298, 2308, 2309, 2310, 2311]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -10005,7 +10422,7 @@
    "name": "PlayerPathMission",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "55": {
@@ -10071,6 +10488,11 @@
      "kind": "data-correlation",
      "note": "124 conditions; comparisons {1: 64, 2: 60}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 56: 124 (e.g. [4016, 7880, 7880, 7881, 7881]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [],
@@ -10078,7 +10500,7 @@
    "name": "Unknown56",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "unknown",
+   "status": "probable",
    "tests": []
   },
   "59": {
@@ -10216,7 +10638,9 @@
    ]
   },
   "60": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -10237,6 +10661,11 @@
      "kind": "data-correlation",
      "note": "126 conditions; comparisons {1: 47, 3: 10, 4: 28, 5: 41}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 60: 126 (e.g. [7186, 7658, 7667, 7668, 7673]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -10253,7 +10682,7 @@
    "name": "Spell60",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "61": {
@@ -10280,6 +10709,11 @@
      "kind": "data-correlation",
      "note": "25 conditions; comparisons {1: 9, 4: 16}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 61: 25 (e.g. [3528, 3532, 3534, 3535, 3536]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -10296,7 +10730,7 @@
    "name": "PathMissionCount",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "62": {
@@ -10407,6 +10841,11 @@
      "kind": "data-correlation",
      "note": "107 conditions; comparisons {1: 29, 3: 12, 4: 34, 5: 27, 6: 5}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 64: 107 (e.g. [4017, 4019, 7855, 10850, 10850]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [],
@@ -10414,7 +10853,7 @@
    "name": "Unknown64",
    "next_experiment": "Read which unit value case 64 loads (the slot mapping is our designed reading).",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": [
     "apps/bezgelor_world/test/spell/aura_effects_test.exs"
    ]
@@ -10515,6 +10954,11 @@
      "kind": "data-correlation",
      "note": "191 conditions; comparisons {1: 113, 2: 78}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 67: 191 (e.g. [3620, 4313, 4314, 4315, 5700]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -10531,7 +10975,7 @@
    "name": "PathMissionRequirement",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "68": {
@@ -10615,6 +11059,11 @@
      "kind": "client-decompile",
      "note": "FUN_14048d530(objectId): looks the challenge up in the client's challenge manager and answers its field +0x30; Equal returns it (truthy), NotEqual its negation; value not read (0 in 364 of 396 rows)",
      "source": "WildStar64.exe 1.7.8.16042 FUN_14049f990 (type 69, manager vtable +0x440)"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 69: 396 (e.g. [2297, 4608, 4797, 4974, 5515]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -10631,7 +11080,7 @@
    "name": "ChallengeRequirement",
    "next_experiment": "Identify the challenge object's field +0x30 (activated? unlocked? tier?); `BezgelorWorld.Challenge` keeps the player's records but not under that name.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "7": {
@@ -10702,6 +11151,11 @@
      "kind": "data-correlation",
      "note": "25 conditions; comparisons {1: 7, 2: 18}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 70: 25 (e.g. [4799, 5365, 5515, 5544, 5555]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -10718,7 +11172,7 @@
    "name": "ChallengeTier",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "71": {
@@ -10745,6 +11199,11 @@
      "kind": "data-correlation",
      "note": "166 conditions; comparisons {1: 14, 2: 3, 3: 27, 4: 35, 5: 38, 6: 49}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 71: 166 (e.g. [3209, 4918, 5995, 6906, 6907]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [],
@@ -10752,7 +11211,7 @@
    "name": "Unknown71",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "unknown",
+   "status": "probable",
    "tests": []
   },
   "73": {
@@ -10832,6 +11291,11 @@
      "kind": "data-correlation",
      "note": "236 conditions; comparisons {1: 51, 2: 185}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 74: 236 (e.g. [4872, 4973, 6180, 6762, 6893]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -10848,7 +11312,7 @@
    "name": "ChallengeLocked",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "76": {
@@ -10880,6 +11344,11 @@
      "kind": "data-correlation",
      "note": "objectId is a Spell4 id on 69 of 80 distinct values and value a small count (0-16 on all but two rows); same shape as type 59 (stacks), which the game itself checks",
      "source": "Prerequisite.tbl, Spell4.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 76: 281 (e.g. [5308, 5488, 5489, 5490, 5491]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game leaves it to the server (stub). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [],
@@ -10887,7 +11356,7 @@
    "name": "SpellStackHidden",
    "next_experiment": "The rows whose objectId is not a Spell4 (11 of 80).",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
    ]
@@ -10916,6 +11385,11 @@
      "kind": "data-correlation",
      "note": "9 conditions; comparisons {1: 5, 2: 4}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 77: 9 (e.g. [6799, 10846, 13874, 15189, 16285]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [],
@@ -10923,7 +11397,7 @@
    "name": "Unknown77",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "unknown",
+   "status": "probable",
    "tests": []
   },
   "78": {
@@ -11022,6 +11496,11 @@
      "kind": "data-correlation",
      "note": "26 conditions; comparisons {1: 26}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 8: 26 (e.g. [23, 24, 27, 28, 29]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -11038,7 +11517,7 @@
    "name": "ItemProficiency",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "80": {
@@ -11065,6 +11544,11 @@
      "kind": "data-correlation",
      "note": "8 conditions; comparisons {1: 2, 3: 3, 4: 1, 5: 1, 6: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 80: 8 (e.g. [7958, 10754, 10790, 18707, 22677]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -11081,7 +11565,7 @@
    "name": "HealthRequirement",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "81": {
@@ -11183,6 +11667,11 @@
      "kind": "data-correlation",
      "note": "97 conditions; comparisons {1: 58, 2: 39}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 83: 97 (e.g. [3543, 5351, 5354, 5357, 8087]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -11199,7 +11688,7 @@
    "name": "Vehicle",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "84": {
@@ -11226,6 +11715,11 @@
      "kind": "data-correlation",
      "note": "15 conditions; comparisons {1: 7, 2: 8}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 84: 15 (e.g. [5352, 5355, 8111, 15591, 24793]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -11242,7 +11736,7 @@
    "name": "Mount",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "85": {
@@ -11269,6 +11763,11 @@
      "kind": "data-correlation",
      "note": "17 conditions; comparisons {1: 10, 2: 7}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 85: 17 (e.g. [5350, 5353, 6234, 6235, 6236]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -11285,7 +11784,7 @@
    "name": "Taxi",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "86": {
@@ -11312,6 +11811,11 @@
      "kind": "data-correlation",
      "note": "22 conditions; comparisons {1: 11, 2: 11}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 86: 22 (e.g. [6119, 6144, 6211, 6212, 11667]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -11328,7 +11832,7 @@
    "name": "Jump",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "87": {
@@ -11355,6 +11859,11 @@
      "kind": "data-correlation",
      "note": "26 conditions; comparisons {1: 18, 2: 8}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 87: 26 (e.g. [6144, 7344, 9185, 11119, 13361]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -11371,7 +11880,7 @@
    "name": "Moving",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "88": {
@@ -11464,6 +11973,11 @@
      "kind": "data-correlation",
      "note": "34 conditions; comparisons {1: 32, 2: 2}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 9: 34 (e.g. [12944, 13110, 16787, 18135, 23098]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -11480,7 +11994,7 @@
    "name": "EpisodeState",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "90": {
@@ -11507,6 +12021,11 @@
      "kind": "data-correlation",
      "note": "9 conditions; comparisons {1: 3, 2: 6}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 90: 9 (e.g. [5856, 5857, 5961, 11611, 11721]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [],
@@ -11514,7 +12033,7 @@
    "name": "Unknown90",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "unknown",
+   "status": "probable",
    "tests": []
   },
   "91": {
@@ -11541,6 +12060,11 @@
      "kind": "data-correlation",
      "note": "139 conditions; comparisons {1: 1, 3: 2, 4: 134, 6: 2}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 91: 139 (e.g. [8242, 23550, 23550, 23551, 23553]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -11557,7 +12081,7 @@
    "name": "PathLevel",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "92": {
@@ -11664,6 +12188,11 @@
      "kind": "data-correlation",
      "note": "781 conditions; comparisons {1: 344, 2: 437}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 94: 781 (e.g. [4220, 4221, 4222, 5426, 5578]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -11680,7 +12209,7 @@
    "name": "QuestObjective6",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "95": {
@@ -11707,6 +12236,11 @@
      "kind": "data-correlation",
      "note": "59 conditions; comparisons {1: 4, 2: 2, 3: 11, 4: 7, 5: 4, 6: 31}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite rows with type 95: 59 (e.g. [5814, 5887, 6261, 6261, 8014]); BezgelorWorld.Spell.Prerequisite rule",
+     "note": "Coded in Bez; the game decides it itself (its own check routine). Probable until each rule is checked against the game routine or recorded play."
     }
    ],
    "hypotheses": [
@@ -11723,7 +12257,7 @@
    "name": "Distance",
    "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "96": {
