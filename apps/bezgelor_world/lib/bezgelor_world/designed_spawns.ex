@@ -70,7 +70,11 @@ defmodule BezgelorWorld.DesignedSpawns do
       stat_overrides: [%{stat_id: 10, value: (e["level"] || 1) * 1.0}],
       designed: true,
       quest_id: e["quest_id"],
-      label: e["basis"]
+      label: e["basis"],
+      # A kill target placed by a guess (its objective has no marker: beside the quest giver, or
+      # in this world in place of one the world data lacks) holds its fire until it is hit
+      # (`Zone.CreatureCombat.holds_fire?/1`): such a spot is often where players gather.
+      stand_in: e["role"] == "kill" and e["provenance"] == "guess"
     }
     |> put_active_prop(e["active_prop_id"])
   end

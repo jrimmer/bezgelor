@@ -173,7 +173,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     # A script's passive flag: it only fights back.
     if candidates == [] or Map.get(flags, :passive, false) or scene_creature?(creature_state) or
-         not attacks?(creature_state) do
+         not attacks?(creature_state) or holds_fire?(creature_state) do
       nil
     else
       unit = Unit.from_creature(creature_state)
@@ -217,6 +217,34 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     else
       _ -> false
     end
+  end
+
+  @doc """
+  Does this creature hold its fire until it is hit? Two kinds of unit that stand where players
+  gather and that the captures do not show attacking them (designed, docs/design/designed-values.md,
+  Combat: creatures; reports 609 and 628). Each still fights back, and a quest can still ask for it.
+
+    * A designed stand-in for a kill target (`DesignedSpawns`, an entry of role "kill" placed by a
+      guess because its objective has no marker: beside the quest giver, or in place of a ship the
+      world data lacks). Captain Thokov (13147) stood in the Tremor Ridge settlement in place of the
+      Skull's Eye, where "Finish Him!" (3770) sends the player, and attacked everyone passing.
+    * A service NPC (`Faction.service_npc?/1`: it gives or receives quests, or sells). No quest NPC
+      is hostile to both factions; the ones hostile to one are the other side's own (factions 170
+      and 171) where both sides share a place: Krag Studrok (24654, Exile) and Huntress Kezzia
+      (25026, Dominion) stand 5 m apart in Whitevale, and each attacked the other faction on sight.
+
+  A scripted unit (one with script flags) is its script's business and keeps the plain rules.
+  """
+  @spec holds_fire?(map()) :: boolean()
+  def holds_fire?(creature_state) do
+    spawn_def = Map.get(creature_state, :spawn_def) || %{}
+
+    not Map.has_key?(creature_state, :script_flags) and
+      (spawn_def[:stand_in] == true or
+         Faction.service_npc?(%{
+           vendor?: spawn_def[:vendor] == true,
+           creature_id: get_in(creature_state, [:entity, Access.key(:creature_id)])
+         }))
   end
 
   @doc """
