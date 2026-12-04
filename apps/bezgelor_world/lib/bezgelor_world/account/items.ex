@@ -80,7 +80,7 @@ defmodule BezgelorWorld.Account.Items do
   @prereq 20
 
   # PrerequisiteType: level, race, class, other prerequisite, Spell4Base known
-  @evaluable_types [1, 2, 3, 11, 214]
+  @evaluable_types [1, 2, 3, 11, 214, 273]
 
   @doc "AccountOperationResult values the server sends."
   def results,

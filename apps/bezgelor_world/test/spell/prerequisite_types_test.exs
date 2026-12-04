@@ -1000,4 +1000,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(24027, %{live_events: MapSet.new()})
     refute Prerequisite.met?(29247, %{live_events: MapSet.new([6])})
   end
+
+
+
+  # 273: row 38988 (Less: Entitlement 27 below 8).
+  test "273: an entitlement count" do
+    assert Prerequisite.met?(38988, %{entitlements: %{27 => 7}})
+    refute Prerequisite.met?(38988, %{entitlements: %{27 => 8}})
+    assert Prerequisite.met?(38988, %{entitlements: %{}})
+  end
 end

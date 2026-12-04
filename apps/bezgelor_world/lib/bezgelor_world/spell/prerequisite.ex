@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_entitlement_count 273
   @type_live_event 167
   @type_time_of_day 29
   @type_unit_property 115
@@ -364,6 +365,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_entitlement_count,
                    @type_live_event,
                    @type_time_of_day,
                    @type_unit_property,
@@ -611,6 +613,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :entitlements,
         :live_events,
         :game_hour,
         :properties,
@@ -1632,6 +1635,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     running = Map.get(unit, :live_events) || BezgelorWorld.LiveEvents.active_ids()
     equal_only(comparison, MapSet.member?(running, live_event_id))
   end
+
+  # 273 entitlement count: a player's count of Entitlement `objectId` (account and character
+  # together; 0 when it has none) compared with `value`. Not a player: nothing holds.
+  defp condition_met?({@type_entitlement_count, comparison, entitlement_id, value}, %{entitlements: counts}),
+    do: compare_value(comparison, Map.get(counts, entitlement_id, 0), value)
+
+  defp condition_met?({@type_entitlement_count, _comparison, _entitlement_id, _value}, _unit), do: false
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
