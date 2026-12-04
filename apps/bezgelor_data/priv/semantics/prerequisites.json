@@ -3517,7 +3517,9 @@
    "tests": []
   },
   "168": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -3538,23 +3540,19 @@
      "kind": "data-correlation",
      "note": "2 conditions; comparisons {3: 1, 6: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 168"
-     ],
-     "statement": "The condition tests what the failure text names ('Live event count requirement not correct'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "Server-only type; text 'Live event count requirement not correct'. objectId is a LiveEvent (6, maxValue 200000) and value a threshold (99999, LessThanOrEqual in 24027 next to type 167 'live event running', GreaterThan in 29190). The game's LiveEvent Lua object has no count, so the counter is the server's (PublicEventObjective.liveEventIdCounter feeds such counters).",
+     "source": "Prerequisite rows 24027, 29190; LiveEvent 6; Creature2.prerequisiteIdVisibility (Protostar Builder, Exanite Impact)"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Live event count requirement not correct'. The client always fails it: a server-side condition.",
+   "hypotheses": [],
+   "meaning": "The community counter of LiveEvent objectId compared with value.",
    "name": "LiveEventCount",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "169": {
