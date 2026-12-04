@@ -59,13 +59,13 @@ defmodule BezgelorWorld.Zone.SpeedPads do
 
     * the Speed Boost critters (Creature2 62476, the small burning figures of
       the Northern Wilds Landing Site, Levian Bay and Blighthaven, 84 spawns):
-      retail gave each its Speed Boost Aura (72260, castMethod Aura, never
-      ending), which proxies Speed Boost (72259, MoveSpeedMultiplier x2.0 for
-      5 s) on one unit per execution; nothing in the client tables links the
-      creature to the aura, so the touch is detected here. They walk patrol
-      paths (`moving`): the trigger is the creature's current position. A
-      critter that boosted a player leaves (`despawn`, as its Speed Boost
-      Despawn 72261, a DespawnUnit on the caster) and comes back after its
+      retail gave each its aura (72260, castMethod Aura, never ending), which
+      proxies the boost (72259, MoveSpeedMultiplier x2.0 for 5 s) on one unit
+      per execution; nothing in the client tables links the creature to the
+      aura, so the touch is detected here. They walk patrol paths (`moving`):
+      the trigger is the creature's current position. A critter that boosted a
+      player leaves (`despawn`, as its despawn spell 72261, a DespawnUnit on
+      the caster, does) and comes back after its
       spawn's respawn time (300 s);
     * the Explorer path's trail markers (47945 Trailblazing, 49872 Skyblazing,
       60274 Cloudblazing, 54101 a Grimvault special node): each casts the spell

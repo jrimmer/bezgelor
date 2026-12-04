@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Zone.SpeedCrittersZoneTest do
   @world 426
   @critter 62_476
   @boost 72_259
-  # PathExplorer Trailblazing - x5 Stackable Runspeed Travel Buff (Creature2 47945's spell).
+  # The Explorer trail marker's boost (Creature2 47945's spell).
   @trail 46_279
   @explorer 3
 
