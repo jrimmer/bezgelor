@@ -20,6 +20,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### ⬆️ Improvements
 
+- Northern Wilds: a Scientist's scanbot can scan the Eldan Information Construct in Exo-Lab 729. The Caretaker reports on the Stratospire in the chat, and the scan awards a Caretaker Archive. (Community contribution)
 - Everstar Grove: a Scientist's scanbot can now scan the Eldan Information Construct in Exo-Lab 71. The Caretaker reads the lab's progress report in the chat, and the scan awards More Information Than You Require and Information Construct. (Community contribution)
 - Many quests of levels 31 to 50 in Wilderrun, Murkmire, Malgrave and Grimvault now have the characters and objects they need where the marker points. Some inside caves and buildings cannot be reached yet. (Reported by players)
 - A Healing Hand: the Injured Radiant Guards, and other quest characters set around a marker, now stand on the ground instead of floating above it or sinking into it, so you can click them. (Reported by players)

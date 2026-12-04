@@ -15,6 +15,15 @@ defmodule BezgelorWorld.Scripts.EldanInformationConstruct do
   played. The pauses between lines are the lengths of those gestures (4.667, 1.666, 2.5 and 4 s),
   the first one 2 s.
 
+  The same construct stands in the Northern Wilds' Exo-Lab 729 (world 426, behind the door of the
+  lab's Scientist puzzle) with the report of the Stratospire: the texts next to the lab's welcome,
+  460162-460165 ("Welcome to Exo-Lab 729, control module for the Stratospire.", ..., "I am alarmed to
+  report that the Stratospire has been in steady operation for centuries longer than intended"),
+  after the same first line; they open with the same gesture tags (17002, 17006, 17001, 17003), so
+  the pauses are those gestures' lengths. No title line of its own is in the texts. That scan awards
+  5459 and 3363 ("ARCHIVE - SciCA15 - Stratospire", type 12, zone 590, "You found a Scientist
+  Caretaker Archive"). Designed: the order of these lines is the texts' order (not seen in a video).
+
   The lines go to the scanning player only (NPCSay, ChatChannelType 20, from the construct). A
   second scan while the report runs does not start it again.
 
@@ -34,26 +43,38 @@ defmodule BezgelorWorld.Scripts.EldanInformationConstruct do
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Script.Context
 
-  # Everstar Grove
-  @world 990
   # ChatChannelType NPCSay
   @npc_say 20
   # Creature2 23584's name: "The Caretaker"
   @caretaker_name 199_040
   @default_name "The Caretaker"
 
-  # {LocalizedText id, ms before the next line}
-  @report [
-    {611_453, 2_000},
-    {539_525, 1_666},
-    {539_527, 4_667},
-    {539_528, 4_667},
-    {539_529, 2_500},
-    {539_533, 4_000}
-  ]
+  # world => [{LocalizedText id, ms before the next line}]
+  @reports %{
+    # Exo-Lab 71, the Everstar Grove
+    990 => [
+      {611_453, 2_000},
+      {539_525, 1_666},
+      {539_527, 4_667},
+      {539_528, 4_667},
+      {539_529, 2_500},
+      {539_533, 4_000}
+    ],
+    # Exo-Lab 729, the Northern Wilds: the Stratospire
+    426 => [
+      {611_453, 2_000},
+      {460_162, 1_666},
+      {460_163, 4_000},
+      {460_164, 4_667},
+      {460_165, 2_500}
+    ]
+  }
 
   @doc "The Exo-Lab 71 report: `[{text_id, ms before the next line}]`."
-  def report, do: @report
+  def report, do: report(990)
+
+  @doc "The report of the construct in `world_id`, or nil."
+  def report(world_id), do: Map.get(@reports, world_id)
 
   @doc "A report line as the chat shows it: the `$(...)` gesture tags taken out."
   @spec line_text(String.t()) :: String.t()
@@ -66,8 +87,10 @@ defmodule BezgelorWorld.Scripts.EldanInformationConstruct do
   def on_activate(%{guid: player}, _unit, :scan, ctx) do
     s = Context.state(ctx)
 
+    world_id = elem(Context.zone(ctx), 0)
+
     cond do
-      elem(Context.zone(ctx), 0) != @world ->
+      report(world_id) == nil ->
         :ok
 
       MapSet.member?(s.reading, player) ->
@@ -75,7 +98,7 @@ defmodule BezgelorWorld.Scripts.EldanInformationConstruct do
 
       true ->
         Logger.info(
-          "[InfoConstruct] #{player} scanned the Exo-Lab 71 construct: the report starts"
+          "[InfoConstruct] #{player} scanned the construct of world #{world_id}: the report starts"
         )
 
         {[{:timer, {:line, player}, 0, 0}], %{s | reading: MapSet.put(s.reading, player)}}
@@ -87,13 +110,14 @@ defmodule BezgelorWorld.Scripts.EldanInformationConstruct do
   @impl true
   def on_timer({:line, player}, index, ctx) do
     s = Context.state(ctx)
+    report = report(elem(Context.zone(ctx), 0)) || []
 
-    case Enum.at(@report, index) do
+    case Enum.at(report, index) do
       {text_id, pause} ->
         line = say(text_id, ctx)
 
         next =
-          if index + 1 < length(@report),
+          if index + 1 < length(report),
             do: [{:timer, {:line, player}, pause, index + 1}],
             else: []
 

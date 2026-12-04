@@ -26,7 +26,9 @@ defmodule BezgelorWorld.Path.LoreScans do
   # {world_id, creature_id} => %{creature_info: PathScientistCreatureInfo id}
   @targets %{
     # The Eldan Information Construct of Exo-Lab 71, the Arboretum (Everstar Grove, world 990)
-    {990, 25_040} => %{creature_info: 762}
+    {990, 25_040} => %{creature_info: 762},
+    # The same construct in Exo-Lab 729 (Northern Wilds, world 426), with the same info
+    {426, 25_040} => %{creature_info: 762}
   }
 
   @doc "The lore target of `creature_id` in world `world_id`, or nil."

@@ -24,9 +24,27 @@ defmodule BezgelorWorld.Scripts.EldanInformationConstructTest do
     assert ScriptedAwards.for_scan(@everstar, @construct) == [5459, 5361]
     assert 5459 in ScriptedAwards.achievement_ids() and 5361 in ScriptedAwards.achievement_ids()
 
-    # Only that construct: the same creature in the other Exo-Labs has another report.
-    refute LoreScans.target?(426, @construct)
-    assert ScriptedAwards.for_scan(426, @construct) == []
+    # Only the labs with a report: the same creature in the other Exo-Labs has another one.
+    refute LoreScans.target?(22, @construct)
+    assert ScriptedAwards.for_scan(22, @construct) == []
+  end
+
+  test "the Exo-Lab 729 construct reads the Stratospire's report and awards 5459 and 3363" do
+    assert %{creature_info: 762} = LoreScans.target(426, @construct)
+    assert ScriptedAwards.for_scan(426, @construct) == [5459, 3363]
+    assert 3363 in ScriptedAwards.achievement_ids()
+
+    assert {:ok, %{achievementTypeId: 12, worldZoneId: 590}} =
+             BezgelorData.Store.get_achievement(3363)
+
+    texts =
+      for {id, _} <- EldanInformationConstruct.report(426) do
+        {:ok, text} = BezgelorData.get_text(id)
+        EldanInformationConstruct.line_text(text)
+      end
+
+    assert Enum.at(texts, 1) == "Welcome to Exo-Lab 729, control module for the Stratospire."
+    assert length(texts) == 5 and Enum.all?(texts, &(&1 != "" and not String.contains?(&1, "$(")))
   end
 
   test "the report's lines are client texts, and the gesture tags are taken out" do
@@ -97,6 +115,50 @@ defmodule BezgelorWorld.Scripts.EldanInformationConstructTest do
                &(&1.channel == 20 and &1.from == "The Caretaker" and
                    &1.unit == construct.entity.guid)
              )
+    end
+  end
+
+  describe "a Scientist in Exo-Lab 729" do
+    test "the scanbot scans the construct: the Stratospire's report, and the Caretaker Archive",
+         _ do
+      id = 9_207_000 + System.unique_integer([:positive])
+      MemoryStore.reset(id)
+      on_exit(fn -> MemoryStore.reset(id) end)
+      {:ok, _} = Registry.register(BezgelorWorld.Progress.Registry, id, nil)
+
+      zone =
+        start_zone(
+          world_id: 426,
+          instance_id: 910_000 + System.unique_integer([:positive]),
+          scripts: [{:creature, [@construct], EldanInformationConstruct, nil}]
+        )
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: {4112.5, -686.07, -5991.0},
+          character: [active_path: 2, world_zone_id: 729]
+        )
+
+      _ = collect_packets(300)
+
+      assert [construct | _] =
+               creatures_of(zone, @construct, {4115.83, -686.0682, -5991.889}, 2.0)
+
+      Instance.path_mission(zone, guid, {:request_scanbot, 1})
+      _ = await_packet(:server_path_scientist_scanbot_state, 30_000)
+      Instance.set_target(zone, guid, construct.entity.guid)
+
+      lines = chat_lines(length(EldanInformationConstruct.report(426)), 60_000)
+
+      expected =
+        for {text_id, _} <- EldanInformationConstruct.report(426) do
+          {:ok, text} = BezgelorData.get_text(text_id)
+          EldanInformationConstruct.line_text(text)
+        end
+
+      assert Enum.map(lines, & &1.text) == expected
+      assert_receive {:progress, {:scripted_grant, 3363}}, 5_000
     end
   end
 

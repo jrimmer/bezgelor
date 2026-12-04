@@ -22,6 +22,10 @@
     ],
     "improved": [
       {
+        "text": "Northern Wilds: a Scientist's scanbot can scan the Eldan Information Construct in Exo-Lab 729. The Caretaker reports on the Stratospire in the chat, and the scan awards a Caretaker Archive.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "Everstar Grove: a Scientist's scanbot can now scan the Eldan Information Construct in Exo-Lab 71. The Caretaker reads the lab's progress report in the chat, and the scan awards More Information Than You Require and Information Construct.",
         "credit": "Community contribution"
       },
