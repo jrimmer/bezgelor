@@ -1150,6 +1150,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(8237, %{level: 10, base_level: 3})
   end
 
+  # 226: row 24534 (Equal: entitlement 5 held).
+  test "226: an entitlement held" do
+    assert Prerequisite.met?(24534, %{type: :player, entitlements: %{5 => 1}})
+    refute Prerequisite.met?(24534, %{type: :player, entitlements: %{}})
+  end
+
 
 
   # 49: row 18274 (Equal: schedule 45).

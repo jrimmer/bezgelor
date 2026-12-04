@@ -6083,7 +6083,9 @@
    "tests": []
   },
   "226": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -6104,24 +6106,22 @@
      "kind": "data-correlation",
      "note": "6 conditions; comparisons {1: 5, 2: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 226"
-     ],
-     "statement": "The condition tests what the failure text names ('Entitlement requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "failure text 'Entitlement requirement not met'; gates Creature2 visibility",
+     "source": "Prerequisite.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Entitlement requirement not met'.",
-   "name": "Entitlement",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "The player's account holds entitlement objectId (Equal) or not (NotEqual).",
+   "name": "EntitlementHeld",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "decoded",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
+   ]
   },
   "227": {
    "consumers": [
@@ -11517,7 +11517,9 @@
    "tests": []
   },
   "93": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -11538,24 +11540,22 @@
      "kind": "data-correlation",
      "note": "5 conditions; comparisons {1: 5}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 93"
-     ],
-     "statement": "The condition tests what the failure text names ('Spell conditions not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "objectIds 36 Adventure and 38 Path - Explorer are Spell4SpellTypes rows",
+     "source": "Prerequisite.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Spell conditions not met'.",
-   "name": "SpellCondition93",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "hypotheses": [],
+   "meaning": "A spell acting on the unit is of Spell4SpellTypes objectId (Equal).",
+   "name": "SpellTypeActive",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "decoded",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
+   ]
   },
   "94": {
    "consumers": [

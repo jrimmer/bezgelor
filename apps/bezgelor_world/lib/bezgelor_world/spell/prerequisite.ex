@@ -258,6 +258,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_under_spell_hidden 47
   @type_spell_stack_hidden 76
   @type_base_level 177
+  @type_entitlement_held 226
+  @type_spell_type_active 93
   @effect_stealth 83
   @type_rating_warplot 255
   @type_rating_battleground 254
@@ -1689,6 +1691,28 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     do: compare_value(comparison, Map.get(counts, entitlement_id, 0), value)
 
   defp condition_met?({@type_entitlement_count, _comparison, _entitlement_id, _value}, _unit), do: false
+
+  # 226 entitlement held: the player's account has entitlement `objectId` (any count), Equal; or has not,
+  # NotEqual. Another kind of unit: nothing holds. Gates units only some accounts see (Creature2 visibility).
+  defp condition_met?({@type_entitlement_held, comparison, entitlement_id, _value}, %{entitlements: counts} = unit)
+       when not is_map_key(unit, :type) or :erlang.map_get(:type, unit) == :player,
+       do: equal_only(comparison, Map.get(counts, entitlement_id, 0) > 0)
+
+  defp condition_met?({@type_entitlement_held, _comparison, _entitlement_id, _value}, _unit), do: false
+
+  # 93 spell type active: a spell acting on the unit (`:auras`) is of Spell4SpellTypes `objectId` (its
+  # Spell4Base's spell4SpellTypesIdSpellType: 36 Adventure, 38 Path - Explorer), Equal; `value` isn't read.
+  defp condition_met?({@type_spell_type_active, comparison, spell_type, _value}, unit) do
+    active? =
+      Enum.any?(Map.get(unit, :auras) || [], fn spell4_id ->
+        with {:ok, %{base_spell_id: base}} <- Store.get(:spells, spell4_id),
+             {:ok, row} <- Store.get_spell4_base(base),
+             do: Map.get(row, :spell4SpellTypesIdSpellType) == spell_type,
+             else: (_ -> false)
+      end)
+
+    equal_only(comparison, active?)
+  end
 
   # 188 war party permission: the player's rank in its war party (guild type 3) has permission bit
   # `value`. Without a war party nothing holds.
