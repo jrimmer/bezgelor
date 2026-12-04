@@ -6777,7 +6777,9 @@
    "tests": []
   },
   "241": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -6798,14 +6800,19 @@
      "kind": "data-correlation",
      "note": "6 conditions; comparisons {1: 5, 2: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "used by the housing portal Report Home spells and house account items",
+     "source": "Prerequisite.tbl, Spell4.tbl, AccountItem.tbl"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text '').",
-   "name": "Unknown241",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "meaning": "The player owns a house.",
+   "name": "HasResidence",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
+   "status": "decoded",
    "tests": []
   },
   "242": {

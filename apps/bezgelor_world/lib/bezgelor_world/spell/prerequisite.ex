@@ -271,6 +271,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_warparty_permission 188
   @type_guild_perk 185
   @type_scavenger_hunt_unit 171
+  @type_has_residence 241
   @type_entitlement_count 273
   @type_live_event 167
   @type_time_of_day 29
@@ -1762,6 +1763,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     held? = MapSet.member?(Map.get(unit, :hunt_units) || MapSet.new(), Map.get(unit, :prerequisite_other))
     equal_only(comparison, held?)
   end
+
+  # 241 has a residence: the player owns a house (the housing portal's Report Home, the house account
+  # items). Only a player holds either comparison.
+  defp condition_met?({@type_has_residence, comparison, _object_id, _value}, %{character_id: cid}) when is_integer(cid),
+    do: equal_only(comparison, BezgelorWorld.Housing.residence_of(cid) != nil)
+
+  defp condition_met?({@type_has_residence, _comparison, _object_id, _value}, _unit), do: false
 
   # 230 war party rating: the rating of the player's war party (guild type 3) against the rating of
   # tier `value`, (value + 28) * 50 (tier 0 is 1400, each tier 50 more). Without a war party nothing
