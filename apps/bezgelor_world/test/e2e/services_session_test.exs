@@ -761,18 +761,20 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
   # -- the Stuck window's third choice (player reports 142, 233) --------------------------------
 
   @tag timeout: 600_000
-  test "the Stuck window's RecallDeath starts the /c stuck wait, told in System chat", ctx do
+  test "the Stuck window's RecallDeath starts the client's unstuck cast in the zone", ctx do
     p = player(@far)
     client = enter(ctx.port, p)
 
-    # ClientStuck action 3: the "free suicide" unstuck the window offers.
+    # ClientStuck action 3: the "free suicide" unstuck the window offers (Spell4 52577).
     client = stuck(client, 3, 13)
-    {client, _} = TestClient.expect(client, :server_chat)
     {client, packets} = TestClient.collect(client, 1_000)
-    refute Enum.any?(packets, fn {op, _} -> op == :server_spell_cast_result end)
+    refute Enum.any?(packets, fn {op, _} -> op == :server_chat end)
 
     guid = BezgelorCore.EntityId.player(p.character.id)
-    assert BezgelorWorld.Zone.Instance.stuck_cancel({51, 1}, guid) == :cancelled
+    zone = GenServer.whereis(BezgelorWorld.Zone.Instance.via_tuple(51, 1))
+    caster = :sys.get_state(zone).player_info[guid].caster
+    assert [_] = BezgelorWorld.Zone.UnstuckHooks.pending(caster)
+    assert BezgelorWorld.Zone.Instance.stuck_cancel({51, 1}, guid) == :none
     TestClient.close(client)
   end
 

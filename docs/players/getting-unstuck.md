@@ -49,6 +49,16 @@ the tutorial.
 | "/c stuck is not ready yet. You can use it again in 4 minutes." | You can use it once every 5 minutes. |
 | "You cannot use /c stuck while dead." | Wake up first. |
 
+## The Stuck window
+
+The game's own Stuck window (the Stuck button, or `/stuck`) has a third choice besides Bind and Home:
+**Death**. After a ten second cast you die where you stand and wake at once at a Holo-Crypt, which
+takes you out of wherever you were caught. It is free once every twenty minutes; if you
+use it again sooner, the death costs some durability on your equipment.
+
+Like `/c stuck`, it will not start while you are dead, in combat, in a battleground, or in an instance
+while anyone in it is fighting. Being hit while the cast runs cancels it, and the free use is not spent.
+
 ## Please tell us where it happened
 
 Every time `/c stuck` moves someone, the game notes where they were and where they went. A place

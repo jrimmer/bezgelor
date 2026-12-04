@@ -95,6 +95,19 @@ defmodule BezgelorWorld.ServicesDbTest do
     end
   end
 
+  describe "the Stuck window's free death" do
+    test "its cooldown is kept for 20 minutes and seen at login, apart from the Recall cooldown", %{character: c} do
+      assert Recall.persisted_cooldowns(Characters.get_character(c.id)) == %{}
+      Recall.unstuck_started(c.id)
+      cooldowns = Recall.persisted_cooldowns(Characters.get_character(c.id))
+      assert [52_577] == Map.keys(cooldowns)
+      assert cooldowns[52_577] in 1_195_000..1_200_000
+
+      Recall.cooldown_started(c.id)
+      assert %{52_577 => _, 49881 => _, 8568 => _} = Recall.persisted_cooldowns(Characters.get_character(c.id))
+    end
+  end
+
   describe "the bank" do
     test "an empty bank has 32 slots and two free bag slots", %{character: c} do
       state = Services.bank_state(c.id)

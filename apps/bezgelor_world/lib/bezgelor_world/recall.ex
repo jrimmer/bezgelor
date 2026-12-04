@@ -29,6 +29,13 @@ defmodule BezgelorWorld.Recall do
 
   The cooldown outlives a logout (`characters.recall_ready_at`).
 
+  ## The Stuck window's death
+
+  `RecallDeath` casts Spell4 52577 (free, a 20 minute cooldown that also outlives a logout,
+  `characters.stuck_ready_at`) or, while that cools down, 53455 (no cooldown, the death costs
+  durability). Its SupportStuck effect kills the caster. `BezgelorWorld.Zone.UnstuckHooks` holds
+  the rules for fights.
+
   ## Recall to house
 
   `RecallHouse` casts Spell4 49882 (GameFormula 972), whose HousingTeleport
@@ -51,6 +58,8 @@ defmodule BezgelorWorld.Recall do
   # effect kills the caster; free every 20 minutes, else the variant that costs durability.
   @spell_stuck 52577
   @spell_stuck_paid 53455
+  # Spell4 52577's spellCoolDown: the free death's cooldown (the paid variant has none).
+  @stuck_cooldown_ms 1_200_000
   # Spells sharing SpellCoolDown 168 (the bind recall cooldown group).
   @bind_cooldown_group 168
   @bind_cooldown_spells [8568, 49881]
@@ -109,7 +118,8 @@ defmodule BezgelorWorld.Recall do
   `:recall_house`). `:ok` once the cast is handed to the zone, or
   `{:error, reason}` (`:no_bind_point`, `:no_residence`).
   """
-  @spec start(map(), :recall_bind | :recall_house | :recall_death, non_neg_integer()) :: :ok | {:error, atom()}
+  @spec start(map(), :recall_bind | :recall_house | :recall_death, non_neg_integer()) ::
+          :ok | {:error, atom()}
   def start(session, :recall_bind, cast_id) do
     case destination(session[:character_id]) do
       {:ok, _location} -> cast(session, @spell_recall_bind, cast_id)
@@ -207,17 +217,37 @@ defmodule BezgelorWorld.Recall do
   end
 
   @doc """
+  The Stuck window's free death happened: start its persisted cooldown. Returns the new
+  `stuck_ready_at`.
+  """
+  @spec unstuck_started(integer(), DateTime.t()) :: DateTime.t()
+  def unstuck_started(character_id, now \\ DateTime.utc_now()) do
+    ready_at = DateTime.add(now, @stuck_cooldown_ms, :millisecond)
+    _ = CharacterServices.set_stuck_ready_at(character_id, ready_at)
+    ready_at
+  end
+
+  @doc """
   The spell cooldowns a character logs in with because of the Recall cooldown:
   `%{spell4_id => remaining_ms}` (empty when it is over).
   """
   @spec persisted_cooldowns(map(), DateTime.t()) :: %{non_neg_integer() => pos_integer()}
   def persisted_cooldowns(character, now \\ DateTime.utc_now()) do
+    recall =
+      case CharacterServices.recall_remaining_ms(
+             %{recall_ready_at: Map.get(character, :recall_ready_at)},
+             now
+           ) do
+        0 -> %{}
+        ms -> Map.new(@bind_cooldown_spells, &{&1, ms})
+      end
+
     case CharacterServices.recall_remaining_ms(
-           %{recall_ready_at: Map.get(character, :recall_ready_at)},
+           %{recall_ready_at: Map.get(character, :stuck_ready_at)},
            now
          ) do
-      0 -> %{}
-      ms -> Map.new(@bind_cooldown_spells, &{&1, ms})
+      0 -> recall
+      ms -> Map.put(recall, @spell_stuck, ms)
     end
   end
 end

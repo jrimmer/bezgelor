@@ -3330,7 +3330,9 @@ defmodule BezgelorWorld.Spell.Caster do
         free? = Map.get(effect, :dataBits00, 0) != 0
 
         stuck =
-          for %{unit: %{type: :player, guid: guid}} <- targets, do: {:support_stuck, guid, free?}
+          for %{unit: %{type: :player, guid: guid}, flags: target_flags} <- targets,
+              Bitwise.band(target_flags, flags) != 0,
+              do: {:support_stuck, guid, free?}
 
         {targets, actions ++ stuck, proxies}
 

@@ -7117,12 +7117,12 @@ Vendor types, prices and stock. 883 records in 3 files: reference 228, derived 1
 
 ### Economy and items: chosen in code
 
-188 entries in the [designed-values register](../design/designed-values.md): 22 guess or to tune, 129 designed with a stated basis, 17 deviations from NexusForever, 20 taken from the client.
+188 entries in the [designed-values register](../design/designed-values.md): 22 guess or to tune, 128 designed with a stated basis, 17 deviations from NexusForever, 21 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Account layer, costumes, dyes and pets | 26 | 2 | 17 | 6 | 1 |
-| Bank, durability, repair, bind points and recall | 28 | 3 | 18 | 1 | 6 |
+| Bank, durability, repair, bind points and recall | 28 | 3 | 17 | 1 | 7 |
 | Economy | 1 | 0 | 1 | 0 | 0 |
 | Inventory and vendors | 19 | 2 | 6 | 10 | 1 |
 | Loot | 27 | 6 | 16 | 0 | 5 |

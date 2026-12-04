@@ -75,6 +75,7 @@ defmodule BezgelorDb.Schema.Character do
           wake_here_ready_at: DateTime.t() | nil,
           rental_mount_spell: integer() | nil,
           rental_mount_until: DateTime.t() | nil,
+          stuck_ready_at: DateTime.t() | nil,
           last_online: DateTime.t() | nil,
           deleted_at: DateTime.t() | nil,
           original_name: String.t() | nil,
@@ -135,6 +136,8 @@ defmodule BezgelorDb.Schema.Character do
     # (BezgelorWorld.Zone.RentalMountHooks; nil when there is none).
     field :rental_mount_spell, :integer
     field :rental_mount_until, :utc_datetime
+    # When the Stuck window's free death cooldown ends (BezgelorWorld.Recall).
+    field :stuck_ready_at, :utc_datetime
     # The key set the character uses (ClientSetInputKeySet, InputSets: 0-2 the client's
     # defaults, 3 the account's, 4 the character's); ServerPlayerCreate sends it (bez-wk8o).
     field :input_key_set, :integer, default: 0
@@ -155,7 +158,7 @@ defmodule BezgelorDb.Schema.Character do
   @optional_fields ~w(level location_x location_y location_z rotation_x rotation_y rotation_z
                       title active_path path_activated_at active_costume_index active_spec innate_index
                       total_xp rest_bonus_xp time_played_total time_played_level flags gear_mask
-                      bind_point_id bank_slots_bought recall_ready_at wake_here_ready_at guild_affiliation last_online deleted_at original_name)a
+                      bind_point_id bank_slots_bought recall_ready_at wake_here_ready_at stuck_ready_at guild_affiliation last_online deleted_at original_name)a
 
   @doc """
   Build a changeset for creating or updating a character.

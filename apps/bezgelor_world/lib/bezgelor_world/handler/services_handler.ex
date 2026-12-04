@@ -261,20 +261,13 @@ end
 defmodule BezgelorWorld.Handler.StuckHandler do
   @moduledoc """
   ClientStuck (0x0831): the Recall button and the /stuck window
-  (`BezgelorWorld.Recall.start/3`). `RecallBind` and `RecallHouse` start the
-  recall cast in the zone. A recall that can't start (no bind point, no
+  (`BezgelorWorld.Recall.start/3`). `RecallBind`, `RecallHouse` and the
+  unstuck (`RecallDeath`) start their cast in the zone. A recall that can't start (no bind point, no
   residence) is a System chat line.
 
-  The window's third choice, `RecallDeath` (the "free suicide" unstuck, Spell4
-  52577, or 53455 while that is on cooldown), runs `/c stuck`
-  (`BezgelorWorld.Stuck.Chat`): the same wait, refusals (dead, in combat, a fight
-  in the instance, the cooldown) and System chat lines. The server does not cast
-  the client's spell, which would kill the player. The client made a spell object
-  for it before sending the message (`0x14053bcc0` calls `0x1403988d0`, then sends
-  the object's id as `cast_id`); no cast result is sent for it, since a failed
-  ServerSpellCastResult also shows the cast-failure text (`0x1405a5010` ->
-  `0x1403a12a0`). The object stays in the client's pending list, as a refused
-  recall's and a bind's do.
+  The window's third choice, `RecallDeath` (the "free suicide" unstuck), casts the client's own
+  spell: Spell4 52577, or 53455 while that is on cooldown. Its SupportStuck effect kills the caster,
+  who wakes at a Holo-Crypt; the fight rules are `/c stuck`'s (`BezgelorWorld.Zone.UnstuckHooks`).
   """
   @behaviour BezgelorProtocol.Handler
 
@@ -298,21 +291,9 @@ defmodule BezgelorWorld.Handler.StuckHandler do
     case action do
       1 -> recall(:recall_bind, cast_id, state)
       2 -> recall(:recall_house, cast_id, state)
-      3 -> unstuck(cast_id, state)
+      3 -> recall(:recall_death, cast_id, state)
       other -> unsupported(other, state)
     end
-  end
-
-  defp unstuck(cast_id, state) do
-    session = state.session_data
-    lines = BezgelorWorld.Stuck.Chat.run("", session)
-
-    Logger.info(
-      "[Stuck] #{session[:character_name]} chose RecallDeath in the Stuck window (cast #{cast_id}): " <>
-        "#{inspect(List.first(lines))}"
-    )
-
-    InventoryHandler.reply(Enum.map(lines, &ServerChat.system/1), state)
   end
 
   defp recall(kind, cast_id, state) do

@@ -92,6 +92,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.ScriptHooks
   alias BezgelorWorld.Zone.ActivityHooks
   alias BezgelorWorld.Zone.CommandHooks
+  alias BezgelorWorld.Zone.UnstuckHooks
   alias BezgelorWorld.Zone.ServiceHooks
   alias BezgelorWorld.Zone.DeathHooks
   alias BezgelorWorld.Zone.SpecHooks
@@ -1623,17 +1624,23 @@ defmodule BezgelorWorld.Zone.Instance do
     state =
       if Map.get(request, :user_initiated, true), do: dismount_player(state, guid), else: state
 
-    state =
-      update_caster(state, guid, fn caster, unit, info ->
-        traced_cast(
-          caster,
-          SpecHooks.with_tier(unstuck_spell(request, caster, now), info),
-          unit,
-          now
-        )
-      end)
+    case UnstuckHooks.gate(state, guid, request) do
+      :ok ->
+        state =
+          update_caster(state, guid, fn caster, unit, info ->
+            traced_cast(
+              caster,
+              SpecHooks.with_tier(unstuck_spell(request, caster, now), info),
+              unit,
+              now
+            )
+          end)
 
-    {:noreply, if(hold?, do: hold_cast(state, guid, request), else: state)}
+        {:noreply, if(hold?, do: hold_cast(state, guid, request), else: state)}
+
+      {:error, reason} ->
+        {:noreply, UnstuckHooks.refused(state, guid, reason)}
+    end
   end
 
   @impl true
@@ -3663,6 +3670,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:despawn_field_unit, _}), do: true
   defp state_action?({:summon_trap, _, _}), do: true
   defp state_action?({:summon_creature, _, _}), do: true
+  defp state_action?({:support_stuck, _, _}), do: true
   defp state_action?(action) when is_tuple(action), do: elem(action, 0) in @aura_actions
 
   defp apply_state_action(state, _guid, {:modify_vital, target, vital, delta}),
@@ -3748,6 +3756,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp apply_state_action(state, _guid, {:summon_mount, target, effect}),
     do: summon_mount(state, target, effect)
+
+  defp apply_state_action(state, _guid, {:support_stuck, target, free?}),
+    do: unstuck_death(state, target, free?)
 
   defp apply_state_action(state, _guid, {:unlock_mount, target, spell4_id}),
     do: unlock_player_mount(state, target, spell4_id)
@@ -5498,7 +5509,11 @@ defmodule BezgelorWorld.Zone.Instance do
             # CreatureCombat.touch/3).
             state = creature_hit_player(state, attacker, guid)
             state = ServiceHooks.took_hit(state, guid)
-            state = if health < entity.health, do: CommandHooks.damaged(state, guid), else: state
+
+            state =
+              if health < entity.health,
+                do: state |> CommandHooks.damaged(guid) |> cancel_unstuck(guid),
+                else: state
 
             BezgelorWorld.Zone.EventHooks.player_damaged(
               state,
@@ -6412,6 +6427,49 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp unstuck_spell(request, _caster, _now), do: request
+
+  # The unstuck's SupportStuck effect (a state action, `apply_state_action/3`): the player dies where
+  # it stands and wakes at a Holo-Crypt at once; the free one spares its equipment the death's
+  # durability loss.
+  defp unstuck_death(state, target, free?) do
+    with %{health: health} when is_integer(health) and health > 0 <- state.entities[target],
+         :ok <- UnstuckHooks.check(state, target) do
+      if free? do
+        with %{character: %{id: character_id}} <- state.player_info[target],
+             do: BezgelorWorld.Recall.unstuck_started(character_id)
+      end
+
+      state =
+        if free?,
+          do: update_player_info(state, target, &Map.put(&1, :no_death_loss, true)),
+          else: state
+
+      # A way out: the death wakes at a Holo-Crypt at once (no Wake Here, which would leave the
+      # player where it was stuck).
+      state |> damage_player(target, health, nil) |> DeathHooks.release_now(target)
+    else
+      {:error, reason} -> UnstuckHooks.refused(state, target, reason, landed: true)
+      _ -> state
+    end
+  end
+
+  # A hit during the unstuck's cast cancels it: the cooldown is not spent (casts that were
+  # cancelled never execute).
+  defp cancel_unstuck(state, guid) do
+    with %{caster: caster} <- state.player_info[guid],
+         [_ | _] = ids <- UnstuckHooks.pending(caster) do
+      state
+      |> UnstuckHooks.refused(guid, :hit)
+      |> update_caster(guid, fn caster ->
+        Enum.reduce(ids, {caster, []}, fn id, {caster, actions} ->
+          {caster, more} = Caster.stop(caster, id, guid)
+          {caster, actions ++ more}
+        end)
+      end)
+    else
+      _ -> state
+    end
+  end
 
   # What a cast executing in this zone can hit: its creatures and its players,
   # as they are now.

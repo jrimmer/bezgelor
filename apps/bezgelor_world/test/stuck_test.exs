@@ -42,6 +42,22 @@ defmodule BezgelorWorld.StuckTest do
     end
   end
 
+  describe "check_death/1 (the Stuck window's resurrect)" do
+    test "refused where /c stuck is: dead, in combat, in a battleground, or in an instance fight" do
+      assert {:error, :dead} = Stuck.check_death(%{world_id: @open_world, dead?: true})
+      assert {:error, :combat} = Stuck.check_death(%{world_id: @open_world, in_combat?: true})
+      assert {:error, :encounter} = Stuck.check_death(%{world_id: 382, any_combat?: true})
+      pvp = BezgelorData.Instances.all() |> Enum.find(&(&1["kind"] == "pvp"))
+      assert {:error, :pvp} = Stuck.check_death(%{world_id: pvp["world_id"]})
+    end
+
+    test "allowed when calm, and in the open world while others fight; it has no wait or cooldown of its own" do
+      assert :ok = Stuck.check_death(%{world_id: @open_world})
+      assert :ok = Stuck.check_death(%{world_id: @open_world, any_combat?: true})
+      assert :ok = Stuck.check_death(%{world_id: 382, any_combat?: false, cooldown_left_ms: 90_000, waiting?: true})
+    end
+  end
+
   test "designed values: about 10 seconds to stand still, 5 minutes between moves" do
     assert Stuck.wait_ms() == 10_000
     assert Stuck.cooldown_ms() == 300_000

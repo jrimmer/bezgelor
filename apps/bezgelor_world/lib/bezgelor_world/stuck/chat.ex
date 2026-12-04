@@ -96,6 +96,18 @@ defmodule BezgelorWorld.Stuck.Chat do
 
   def refusal(_), do: "You cannot use /c stuck right now."
 
+  @doc "The line for a refused Stuck window resurrect (`BezgelorWorld.Zone.UnstuckHooks`)."
+  @spec death_refusal(term()) :: String.t()
+  def death_refusal(:dead), do: "You cannot use the Stuck window's resurrect while dead."
+  def death_refusal(:combat), do: "You cannot use the Stuck window's resurrect in combat."
+
+  def death_refusal(:encounter),
+    do: "You cannot use the Stuck window's resurrect while anyone in this instance is fighting."
+
+  def death_refusal(:pvp), do: "You cannot use the Stuck window's resurrect in a battleground."
+  def death_refusal(:hit), do: "You were hit, so the resurrect was cancelled."
+  def death_refusal(_), do: "You cannot use the Stuck window's resurrect right now."
+
   defp zone(opts), do: Keyword.get(opts, :zone, ZoneInstance)
   defp zone_key(session), do: {session.world_id, session[:instance_id] || 1}
 

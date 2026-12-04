@@ -312,7 +312,8 @@ defmodule BezgelorWorld.Zone.CommandHooks do
   defp stucks(state), do: Map.get(state, :stuck, %{})
   defp put_stuck(state, stucks), do: Map.put(state, :stuck, stucks)
 
-  defp say(state, guid, text) do
+  @doc false
+  def say(state, guid, text) do
     with %{connection: connection} <- state.player_info[guid] do
       {:ok, writer} =
         ServerChat.write(ServerChat.system(text), BezgelorProtocol.PacketWriter.new())

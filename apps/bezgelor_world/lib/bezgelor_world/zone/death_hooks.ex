@@ -291,6 +291,21 @@ defmodule BezgelorWorld.Zone.DeathHooks do
 
   def info(state, _msg, _revive), do: state
 
+  @doc """
+  Wake player `guid` at a Holo-Crypt now, as the auto-release would: the Stuck window's death
+  (`BezgelorWorld.Zone.UnstuckHooks`) is a way out, so it does not offer Wake Here, which would
+  leave the player where it was stuck. The wake happens when the zone handles the message this
+  sends, right after the death's own handling.
+  """
+  @spec release_now(map(), non_neg_integer()) :: map()
+  def release_now(state, guid) do
+    with %{token: token} <- record(state, guid) do
+      send(self(), {:death, {:force, guid, token}})
+    end
+
+    state
+  end
+
   # -- another player's resurrection -------------------------------------------------------
 
   @doc """

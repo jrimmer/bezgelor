@@ -87,6 +87,25 @@ defmodule BezgelorWorld.Stuck do
     end
   end
 
+  @doc """
+  May the Stuck window's resurrect (a death, `BezgelorWorld.Zone.UnstuckHooks`) start, or land?
+  It is refused where `/c stuck` is: dead, in combat, in a battleground, or in an instance while
+  anyone in it is fighting (owner decision, 2026-12-01: it must not dodge a kill). It has no
+  waiting state or cooldown of its own here: the spell has them. `s` as for `check_start/1`.
+  """
+  @spec check_death(map()) :: :ok | {:error, :dead | :combat | :pvp | :encounter}
+  def check_death(s) do
+    kind = Rules.kind(s[:world_id])
+
+    cond do
+      s[:dead?] -> {:error, :dead}
+      s[:in_combat?] -> {:error, :combat}
+      kind == :pvp -> {:error, :pvp}
+      kind != :open and s[:any_combat?] -> {:error, :encounter}
+      true -> :ok
+    end
+  end
+
   @doc "Has the player moved away from `from` (both `{x, y, z}`)? Beyond the tolerance only."
   @spec moved?({number(), number(), number()}, {number(), number(), number()}) :: boolean()
   def moved?(from, to), do: distance(from, to) > move_tolerance()

@@ -4335,7 +4335,7 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   files): session WorldZone, trigger volumes, EnterZone. Not sent: the "New
   Zone" chat line and zone tutorial. Where: `handler/zone_change_handler.ex`.
   Status: designed.
-- **Recall / Stuck requests are decoded and logged only.** Status: designed gap.
+- **Recall and the Stuck window's three buttons are handled** (`handler/services_handler.ex`, `recall.ex`; see "Services"). Status: designed.
 
 ## Travel: Eldan Teleporters and the Exo-Lab doors (#383)
 
@@ -5187,10 +5187,17 @@ vendor and bind prompts itself; the server supplies the data and the rules.
 - **Recall to house is a hook** (`config :bezgelor_world,
   :house_destination_fun`); without it the answer is "You don't have a residence
   to recall to." Where: `recall.ex`, `handler/services_handler.ex`. Status: designed gap.
-- **The Stuck window's resurrect (`RecallDeath`) runs `/c stuck`** (2026-12-01, reports 142, 233): the same wait,
-  refusals and chat lines. The server does not cast spell 52577 (it would kill the player) and sends no cast
-  result for its cast id, since a failed one would show the client's cast-failure text. Where:
-  `handler/services_handler.ex`. Status: designed.
+- **The Stuck window's resurrect (`RecallDeath`, ClientStuck action 3) is a 10 second cast of Spell4
+  52577, free with a 20 minute cooldown, or of 53455 while that cools down (no cooldown, the death costs
+  durability, GameFormula 994); its SupportStuck effect kills the caster where it stands, and the caster wakes at
+  the Holo-Crypt at once (no Wake Here: it would leave it where it was stuck).** Spells, cast time, cooldown and the durability rule are from the tables and the client
+  (`Stuck.lua` greys the button out only for the cooldown). The free spell's cooldown is kept in
+  `characters.stuck_ready_at` so a relog doesn't reset it (ours, like Recall's). **Refused where `/c stuck`
+  is: dead, in combat, in a battleground, in an instance while anyone in it fights; a hit during the cast
+  cancels it and spends no cooldown.** The client's own conditions for these spells (Spell4Conditions 19:
+  piloting, a vehicle, a taxi) do not block combat; the refusal is the owner's decision (2026-12-01) so
+  that it cannot dodge a kill. Where: `zone/unstuck_hooks.ex`, `zone/death_hooks.ex`, `stuck.ex`,
+  `recall.ex`, `spell/caster.ex`. Status: client data; fight rule and persistence designed.
 - **Binding at a terminal counts as using it for quests** (2026-12-01, report 255): the client sends only the bind
   message, so a successful bind gives activation credit; a refused bind gives none. A player bound at that
   terminal already (before taking the quest, or while the step still waited on the steps before it) gets the

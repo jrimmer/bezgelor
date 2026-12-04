@@ -1,15 +1,16 @@
 defmodule BezgelorWorld.Handler.StuckHandlerTest do
   @moduledoc """
   ClientStuck from the client's Stuck window (/stuck). Its third choice, `RecallDeath` (action 3,
-  the "free suicide" unstuck), is answered by the `/c stuck` wait in the zone
-  (`BezgelorWorld.Stuck.Chat`): the same start, the same refusals and the same System chat
-  lines. Player reports 142 and 233: the choice did nothing.
+  the "free suicide" unstuck), casts the client's own spell (52577) in the zone, refused with a
+  System chat line where `/c stuck` is (`BezgelorWorld.Zone.UnstuckHooks`). Player reports 142
+  and 233: the choice did nothing.
   """
   use ExUnit.Case, async: false
   @moduletag :no_client_data
 
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorProtocol.{Connection, PacketReader, PacketWriter}
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Handler.StuckHandler
   alias BezgelorWorld.Stuck.Cooldowns
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
@@ -108,39 +109,55 @@ defmodule BezgelorWorld.Handler.StuckHandlerTest do
   defp zone_pid({world_id, instance_id}),
     do: GenServer.whereis(Instance.via_tuple(world_id, instance_id))
 
-  test "action 3 (RecallDeath) starts the /c stuck wait and says so in System chat", ctx do
-    {opcodes, lines} = reply(ctx.state, 3, 41)
-
-    # Only chat: the server does not cast the client's spell (52577), so no cast result either.
-    assert opcodes == [:server_chat, :server_chat]
-    assert Enum.any?(lines, &(&1 =~ "Hold still for 5 seconds")), inspect(lines)
-
-    # The wait is the zone's: a second request is told it is already running.
-    assert {:error, :already_waiting} = Instance.stuck_start(ctx.zone, ctx.guid, %{bind: nil})
-    assert Instance.stuck_cancel(ctx.zone, ctx.guid) == :cancelled
+  # The unstuck casts player `guid` has under way in the zone.
+  defp unstuck_casts(zone, guid) do
+    case :sys.get_state(zone_pid(zone)).player_info[guid] do
+      %{caster: caster} -> BezgelorWorld.Zone.UnstuckHooks.pending(caster)
+      _ -> []
+    end
   end
 
-  test "action 3 while dead is refused with the /c stuck line, and no wait starts", ctx do
+  # The System chat lines the zone sent to the player's connection (this test process).
+  defp zone_lines do
+    receive do
+      {:"$gen_cast", {:send_packet, opcode, payload}} ->
+        if opcode == ServerChat.opcode(),
+          do: [chat_text(payload) | zone_lines()],
+          else: zone_lines()
+    after
+      200 -> []
+    end
+  end
+
+  # The cast itself needs the spell tables: test/stuck/unstuck_zone_test.exs starts it from this handler.
+  test "action 3 (RecallDeath) is answered in the zone, not with the /c stuck wait", ctx do
+    assert reply(ctx.state, 3, 41) == {[], []}
+    assert Instance.stuck_cancel(ctx.zone, ctx.guid) == :none
+  end
+
+  test "action 3 while dead is refused with a System chat line, and no cast starts", ctx do
     guid = ctx.guid
 
     :sys.replace_state(zone_pid(ctx.zone), fn s ->
       put_in(s.player_info[guid].ghost, %{guid: 1})
     end)
 
-    {_opcodes, lines} = reply(ctx.state, 3, 42)
-    assert lines == ["You cannot use /c stuck while dead. Wake up first."]
-    assert Instance.stuck_cancel(ctx.zone, ctx.guid) == :none
+    _ = zone_lines()
+    assert reply(ctx.state, 3, 42) == {[], []}
+    assert zone_lines() == ["You cannot use the Stuck window's resurrect while dead."]
+    assert unstuck_casts(ctx.zone, ctx.guid) == []
   end
 
-  test "action 3 in combat is refused with the /c stuck line, and no wait starts", ctx do
+  test "action 3 in combat is refused with a System chat line, and no cast starts", ctx do
     guid = ctx.guid
 
     :sys.replace_state(zone_pid(ctx.zone), fn s ->
       %{s | players_in_combat: MapSet.put(s.players_in_combat, guid)}
     end)
 
-    {_opcodes, lines} = reply(ctx.state, 3, 43)
-    assert lines == ["You cannot use /c stuck in combat."]
-    assert Instance.stuck_cancel(ctx.zone, ctx.guid) == :none
+    _ = zone_lines()
+    assert reply(ctx.state, 3, 43) == {[], []}
+    assert zone_lines() == ["You cannot use the Stuck window's resurrect in combat."]
+    assert unstuck_casts(ctx.zone, ctx.guid) == []
   end
 end
