@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_positional_other 159
   @type_item_in_slot 178
   @type_group_leader 42
   @type_tradeskill_talent 175
@@ -2123,6 +2124,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     else
       _ -> false
     end
+  end
+
+  # 159 positional from the other unit: PositionalRequirement `objectId` with the two units swapped
+  # from 108 (the unit within the cone round the other unit). With no other unit or no row, Equal
+  # fails and NotEqual holds. `value` is not read.
+  defp condition_met?({@type_positional_other, comparison, object_id, _value}, unit) do
+    other = Map.get(unit, :prerequisite_other_unit)
+    inside? = is_map(other) and positioned?(other, unit, object_id) == true
+    equal_only(comparison, inside?)
   end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
