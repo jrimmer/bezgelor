@@ -248,8 +248,9 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     end
   end
 
-  test "the types that stay unhandled say so instead of passing: 27, 69, 160, 293" do
-    for type <- [27, 69, 160, 293], do: refute(type in Prerequisite.handled_types())
+  test "the types that stay unhandled say so instead of passing: 27; every type with a rule is handled" do
+    refute 27 in Prerequisite.handled_types()
+    for type <- [47, 69, 76, 128, 142, 160, 271, 286, 293, 295], do: assert(type in Prerequisite.handled_types())
     for type <- [14, 22, 23, 26, 33, 34, 35, 36, 37, 40, 68, 102], do: assert(type in Prerequisite.handled_types())
   end
 
