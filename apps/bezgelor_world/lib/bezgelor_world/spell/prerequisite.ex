@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_resource_value 55
   @type_recent_event 92
   @type_positional_other 159
   @type_item_in_slot 178
@@ -2152,6 +2153,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         System.monotonic_time(:millisecond) - at <= value
 
     equal_only(comparison, recent?)
+  end
+
+  # 55 resource value: the same check as 64, the unit's resource slot `objectId` against `value`;
+  # a slot past 10 reads 0.
+  defp condition_met?({@type_resource_value, comparison, slot, value}, unit) do
+    actual = if slot in 0..10, do: Vital.value(unit, 5 + slot) || 0, else: 0
+    compare_value(comparison, actual, value)
   end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only

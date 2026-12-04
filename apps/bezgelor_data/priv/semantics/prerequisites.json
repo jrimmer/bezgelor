@@ -9950,7 +9950,9 @@
    "tests": []
   },
   "55": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -9971,14 +9973,19 @@
      "kind": "data-correlation",
      "note": "4 conditions; comparisons {3: 1, 5: 2, 6: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "Types 55 and 64 run the same check: the unit's resource of index objectId (below 11, else 0) compared with value.",
+     "source": "Prerequisite rows 5844, 33080, 33081, 39225"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text 'Requirements not met').",
-   "name": "Unknown55",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "meaning": "The unit's resource slot objectId (0-10, else 0) compared with value, as type 64.",
+   "name": "ResourceValue",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
+   "status": "decoded",
    "tests": []
   },
   "56": {
