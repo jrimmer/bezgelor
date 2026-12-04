@@ -85,6 +85,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_disguise_outfit 0x70
   @effect_change_plane 0x85
   @effect_unit_state_set 0x0F
+  # ModifySpell: changes the cast time, cooldown or cost of other spells while it lasts (Spell.Modifications)
+  @effect_modify_spell 0x37
 
   @flag_until_removed 0x2
   # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
@@ -105,7 +107,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_facility_modification,
     @effect_disguise_outfit,
     @effect_change_plane,
-    @effect_unit_state_set
+    @effect_unit_state_set,
+    @effect_modify_spell
   ]
 
   @instant [

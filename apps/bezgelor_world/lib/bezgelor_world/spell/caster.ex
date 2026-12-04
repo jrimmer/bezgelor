@@ -2292,6 +2292,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp start(caster, spell4, request, unit, now, cast_id) do
     spell4 = with_activate_cast_time(spell4, request)
+    # ModifySpell (55): the caster's auras may change the cast time.
+    spell4 = BezgelorWorld.Spell.Modifications.apply_cast_time(spell4, unit)
 
     global_cooldown =
       case user_initiated?(request) && not ignores_global_cooldown?(request) &&
