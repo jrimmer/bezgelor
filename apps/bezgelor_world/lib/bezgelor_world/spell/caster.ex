@@ -225,6 +225,13 @@ defmodule BezgelorWorld.Spell.Caster do
   # Heal (Spell.SupportEffects): a cast's damage or heal effect that selected no target is logged.
   @effect_heal 0x0A
   @effect_transference 0x05
+  # Effect types the server lists in ServerSpellGo without acting on them: SpellCounter 2, ActionBarSet 23,
+  # ForcedAction 24, TradeSkillProfession 41, GiveLootTableToPlayer 44, AddSpell 57, ModifyCreatureFlags 60,
+  # ChangeIcon 75, ItemVisualSwap 76, ChangeDisplayName 82, PathActionExplorerDig 85, NpcForceFacing 89,
+  # PathXpModify 93, MimicDisplayName 99, MimicDisguise 100, SettlerCampfire 105, RestedXpDecorBonus 109,
+  # ModifyRestedXP 134, HousingPlantSeed 135, UnitPropertyConversion 145.
+  @listed_only_types [2, 23, 24, 41, 44, 57, 60, 75, 76, 82, 85, 89, 93, 99, 100, 105, 109, 134, 135, 145]
+
   @effect_proxy 0x1A
   @effect_proxy_linear_ae 0x13
   @effect_proxy_channel_variable_time 0x5E
@@ -3552,6 +3559,33 @@ defmodule BezgelorWorld.Spell.Caster do
                 params
               ),
             else: acc
+        end)
+
+      # The types played from their ServerSpellGo entry alone (looks, bars, names, facing, icons):
+      # listed for their targets, TimeRemaining the duration, -1 until removed (flag 0x2), 0 for an
+      # instant row. Nothing changes on the server.
+      type in @listed_only_types and Prerequisite.met?(Map.get(effect, :prerequisiteIdCasterApply, 0), caster_unit) ->
+        effect_id = next_effect_id(world)
+
+        targets
+        |> Enum.with_index()
+        |> Enum.reduce({targets, actions, proxies}, fn {t, index}, {ts, as, ps} ->
+          if Bitwise.band(t.flags, flags) != 0 do
+            t = Enum.at(ts, index, t)
+            duration = Map.get(effect, :durationTime) || 0
+
+            remaining =
+              cond do
+                duration > 0 -> duration
+                Bitwise.band(Map.get(effect, :flags) || 0, 0x2) != 0 -> -1
+                true -> 0
+              end
+
+            info = %{entry: effect, effect_unique_id: effect_id, time_remaining: remaining}
+            {List.replace_at(ts, index, %{t | effects: t.effects ++ [info]}), as, ps}
+          else
+            {ts, as, ps}
+          end
         end)
 
       true ->
