@@ -1055,4 +1055,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(29285, %{pvp_ratings: %{3 => 1400}})
     refute Prerequisite.met?(29285, %{pvp_ratings: %{3 => 1399}})
   end
+
+
+
+  # 255: row 29302 (GreaterOrEqual: warplot rating 1400).
+  test "255: the warplot rating" do
+    assert Prerequisite.met?(29302, %{pvp_ratings: %{4 => 1400}})
+    refute Prerequisite.met?(29302, %{pvp_ratings: %{4 => 1399}})
+  end
 end

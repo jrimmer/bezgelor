@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_rating_warplot 255
   @type_rating_battleground 254
   @type_rating_arena_5v5 253
   @type_rating_arena_3v3 252
@@ -371,6 +372,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_rating_warplot,
                    @type_rating_battleground,
                    @type_rating_arena_5v5,
                    @type_rating_arena_3v3,
@@ -1704,6 +1706,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # compared with `value`.
   defp condition_met?({@type_rating_battleground, comparison, _object_id, value}, unit),
     do: compare_value(comparison, Map.get(Map.get(unit, :pvp_ratings) || %{}, 3, 0), value)
+
+  # 255 warplot rating: the player's personal warplot rating (rating type 4) in its current season
+  # compared with `value`.
+  defp condition_met?({@type_rating_warplot, comparison, _object_id, value}, unit),
+    do: compare_value(comparison, Map.get(Map.get(unit, :pvp_ratings) || %{}, 4, 0), value)
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
