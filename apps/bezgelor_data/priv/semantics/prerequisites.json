@@ -11056,7 +11056,9 @@
    "tests": []
   },
   "82": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -11077,14 +11079,19 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {2: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "1 condition, value 10",
+     "source": "Prerequisite.tbl"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text 'Requirements not met').",
-   "name": "Unknown82",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "meaning": "The unit's entity type equals value.",
+   "name": "EntityType",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
+   "status": "decoded",
    "tests": []
   },
   "83": {
