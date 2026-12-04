@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_primal_matrix_node 292
   @type_group_near 30
   @type_holdout_participant 127
   @type_holdout_running 154
@@ -379,6 +380,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_primal_matrix_node,
                    @type_group_near,
                    @type_holdout_participant,
                    @type_holdout_running,
@@ -641,6 +643,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :primal_matrix,
         :holdouts,
         :loyalty,
         :pvp_ratings,
@@ -1794,6 +1797,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   defp condition_met?({@type_group_near, comparison, _group_id, _range}, _unit),
     do: equal_only(comparison, false)
+
+  # 292 Primal Matrix node: the player's allocations in PrimalMatrixNode `objectId` (0 when it has
+  # none) compared with `value`; only the player itself is checked.
+  defp condition_met?({@type_primal_matrix_node, comparison, node_id, value}, %{type: :player} = unit),
+    do: compare_value(comparison, Map.get(Map.get(unit, :primal_matrix) || %{}, node_id, 0), value)
+
+  defp condition_met?({@type_primal_matrix_node, _comparison, _node_id, _value}, _unit), do: false
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

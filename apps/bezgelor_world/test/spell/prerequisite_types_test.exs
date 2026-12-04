@@ -1123,4 +1123,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(301, %{creature_near: near, position: {0.0, 0.0, 0.0}})
     refute Prerequisite.met?(301, %{creature_near: fn _, _, _ -> false end, position: {0.0, 0.0, 0.0}})
   end
+
+
+
+  # 292: row 44234 (Equal: nodes 18, 28 and 38 each taken once).
+  test "292: Primal Matrix nodes" do
+    assert Prerequisite.met?(44234, %{type: :player, primal_matrix: %{18 => 1, 28 => 1, 38 => 1}})
+    refute Prerequisite.met?(44234, %{type: :player, primal_matrix: %{18 => 1, 28 => 1}})
+    refute Prerequisite.met?(44234, %{type: :creature, primal_matrix: %{18 => 1, 28 => 1, 38 => 1}})
+  end
 end
