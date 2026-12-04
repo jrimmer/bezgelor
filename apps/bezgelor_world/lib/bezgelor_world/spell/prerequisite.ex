@@ -2026,8 +2026,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp compare_membership(@not_equal, object_id, set), do: object_id not in set
   defp compare_membership(_comparison, _object_id, _set), do: :unhandled
 
+  # A disabled item (flags 0x4000) reads the flags of its stand-in, Item2 74201 (GameFormula 1214),
+  # which have bit 0: it counts with its power level.
   defp item_tradeskill_level(item) do
-    if Bitwise.band(Map.get(item, :flags) || 0, 1) == 1,
+    flags = Map.get(item, :flags) || 0
+
+    if Bitwise.band(flags, 0x4000) != 0 or Bitwise.band(flags, 1) == 1,
       do: Map.get(item, :power_level) || 0,
       else: max(Map.get(item, :required_level) || 0, 1)
   end
