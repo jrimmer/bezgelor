@@ -568,6 +568,18 @@ defmodule BezgelorProtocol.AbilityPackets do
   end
 
   @doc """
+  The abilities a Primal Matrix save unlocks (SpellLevel rows gated by its nodes) for a character
+  whose allocations go from `old_nodes` to `new_nodes`, and their packets, as `level_up_packets/4`.
+  """
+  @spec matrix_packets(map(), map(), map(), [non_neg_integer()] | nil, non_neg_integer() | nil) ::
+          {[non_neg_integer()], [{atom(), binary()}]}
+  def matrix_packets(character, old_nodes, new_nodes, amp_ids \ nil, first_index \ nil) do
+    before = abilities(Map.put(character, :primal_matrix, old_nodes), amp_ids)
+    new = abilities(Map.put(character, :primal_matrix, new_nodes), amp_ids) -- before
+    {new, added_packets(character, first_index || length(before), new)}
+  end
+
+  @doc """
   The character's ability list as the client holds it in play, with a slot per Ability item:
   a removed ability keeps its slot as `nil`, so the bag indexes of the others do not move
   (`drop_abilities/2`). `present/1` is the list without those slots.

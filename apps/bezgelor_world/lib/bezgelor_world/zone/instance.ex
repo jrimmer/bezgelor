@@ -1526,8 +1526,31 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # The matrix's stat rewards (PlayerProperties) change with it: the stats are worked out again and
   # sent, as on an equipment change.
-  def handle_cast({:primal_matrix, guid, nodes}, state),
-    do: handle_cast({:refresh_equipment, guid}, update_player_info(state, guid, &Map.put(&1, :primal_matrix, nodes)))
+  # The level-50 abilities its nodes unlock are added at once, as on a level up.
+  def handle_cast({:primal_matrix, guid, nodes}, state) do
+    state =
+      case state.player_info[guid] do
+        %{character: character, connection: connection} = info ->
+          {added, packets} =
+            AbilityPackets.matrix_packets(
+              character,
+              Map.get(info, :primal_matrix) || %{},
+              nodes,
+              Map.get(info.spells, :amp_ids),
+              length(info.spells.abilities)
+            )
+
+          Enum.each(packets, fn {opcode, data} -> Connection.send_packet(connection, opcode, data) end)
+          if added != [], do: send(connection, {:abilities_added, added})
+          info = update_in(info.spells.abilities, &(&1 ++ added))
+          put_in(state.player_info[guid], Map.put(info, :primal_matrix, nodes))
+
+        _ ->
+          state
+      end
+
+    handle_cast({:refresh_equipment, guid}, state)
+  end
 
   def handle_cast({:broadcast, message}, state) do
     case message do
