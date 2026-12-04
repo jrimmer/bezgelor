@@ -358,6 +358,19 @@ TABLE_CONFIG = {
         'transform': lambda records: records,
         'compact': True
     },
+    # The reward rotations' bonuses (the essence multiplier of a rotation) and items
+    'RewardRotationModifier.tbl': {
+        'output': 'RewardRotationModifier.json',
+        'key': 'rewardrotationmodifier',
+        'transform': lambda records: records,
+        'compact': True
+    },
+    'RewardRotationItem.tbl': {
+        'output': 'RewardRotationItem.json',
+        'key': 'rewardrotationitem',
+        'transform': lambda records: records,
+        'compact': True
+    },
     # DailyLoginReward has a lower-case `id` column; the loader wants `ID`.
     'DailyLoginReward.tbl': {
         'output': 'DailyLoginReward.json',
