@@ -984,9 +984,14 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp start_cooldown(caster, %{cooldown: cooldown} = spell4, now, unit)
        when is_integer(cooldown) and cooldown > 0 do
+    # ModifySpell (55) rows on the caster change the cooldown first (Spell.Modifications).
     cooldown =
       if unit,
-        do: round(cooldown * Vital.property_factor(unit, @property_cooldown_reduction)),
+        do:
+          round(
+            BezgelorWorld.Spell.Modifications.cooldown(cooldown, spell4, unit) *
+              Vital.property_factor(unit, @property_cooldown_reduction)
+          ),
         else: cooldown
 
     if cooldown > 0 do
@@ -2060,7 +2065,7 @@ defmodule BezgelorWorld.Spell.Caster do
          false <- active?(Map.get(caster.cooldowns, spell4.id), now),
          true <- Charges.available?(caster.charges, spell4) || :no_charges,
          :ok <- Vital.check_requirements(unit, requirements),
-         :ok <- Vital.check_costs(unit, Vital.scale_costs(Vital.costs(spell4), unit)) do
+         :ok <- Vital.check_costs(unit, Vital.scale_costs(modified_costs(spell4, unit), unit)) do
       check_global_cooldown(caster, spell4, request, now)
     else
       true -> {:error, @cast_result_spell_cooldown, spell4.id}
@@ -2348,7 +2353,7 @@ defmodule BezgelorWorld.Spell.Caster do
       kind: schedule.kind,
       steps: schedule.steps,
       step: 0,
-      costs: Vital.scale_costs(Vital.costs(spell4), unit),
+      costs: Vital.scale_costs(modified_costs(spell4, unit), unit),
       telegraphs: if(start_telegraphs == [], do: nil, else: start_telegraphs),
       # ClientSideInteraction casts (castMethod 5): waiting for the client's answer
       # until `csi_deadline` (the client's start answer moves it).
@@ -4687,6 +4692,12 @@ defmodule BezgelorWorld.Spell.Caster do
   defp encode(%module{} = packet) do
     {:ok, writer} = module.write(packet, PacketWriter.new())
     PacketWriter.to_binary(writer)
+  end
+
+  # The spell's costs with the ModifySpell (55) rows the caster is under (Spell.Modifications).
+  defp modified_costs(spell4, unit) do
+    for %{amount: amount} = cost <- Vital.costs(spell4),
+        do: %{cost | amount: BezgelorWorld.Spell.Modifications.cost(amount, spell4, unit)}
   end
 
   # A Spell4Effects dataBits field read as the float it holds.
