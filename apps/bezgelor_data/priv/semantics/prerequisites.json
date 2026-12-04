@@ -2370,7 +2370,9 @@
    "tests": []
   },
   "139": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -2391,23 +2393,19 @@
      "kind": "data-correlation",
      "note": "2 conditions; comparisons {1: 2}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 139"
-     ],
-     "statement": "The condition tests what the failure text names ('Item microchip requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "Value 7-13 maps to bits 0-6 checked against the item's microchip flags; the two rows use values 1 and 2, so Equal never holds.",
+     "source": "Prerequisite rows 10610, 10685"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Item microchip requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The item's microchip flags have the bit of value (7-13 -> bits 0-6); other values never match.",
    "name": "ItemMicrochip",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "14": {

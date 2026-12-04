@@ -234,6 +234,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_spell_stack_by_other 60
   @type_positional 108
   @type_eldan_augmentation 227
+  @type_item_microchip 139
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -533,6 +534,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # active AMPs (`:amp_ids`); see the moduledoc for the client's function.
   defp condition_met?({@type_eldan_augmentation, comparison, amp_id, _value}, unit),
     do: compare_membership(comparison, amp_id, Map.get(unit, :amp_ids) || [])
+
+  # 139 item microchip: the item's microchip flags have the bit of `value` (7-13 give bits 0-6,
+  # any other value no bit, so Equal fails and NotEqual holds); `objectId` is not read.
+  defp condition_met?({@type_item_microchip, comparison, _object_id, value}, %{item: item}) do
+    bit = if value in 7..13, do: Bitwise.bsl(1, value - 7), else: 0
+    compare_value(comparison, Bitwise.band(Map.get(item, :microchip_flags) || 0, bit) != 0, true)
+  end
 
   # Spell59: the unit's stack count of the aura Spell4 `objectId` compared
   # with `value` (the moduledoc's evidence: Discharge's 33154 / 32921 on
