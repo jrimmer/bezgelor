@@ -1,5 +1,5 @@
 {
- "_comment": "Scenery and other units the client's world shows that neither the captures nor tools/designed_spawns/generate.py have, written by hand (docs/design/designed-values.md, 'Camp Icefury's Dominion ships', 'Camp Icefury fence' and 'The Coldburrow Xenobreeder'). Same entry shape as designed_spawns.json; loaded with it by BezgelorWorld.DesignedSpawns.",
+ "_comment": "Scenery the client's world shows that neither the captures nor tools/designed_spawns/generate.py have, written by hand (docs/design/designed-values.md, 'Camp Icefury's Dominion ships' and 'Camp Icefury fence'). Same entry shape as designed_spawns.json; loaded with it by BezgelorWorld.DesignedSpawns.",
  "spawns": [
   {
    "world_id": 426,
@@ -76,6 +76,8 @@
    "role": "vehicle",
    "basis": "The Caravan Kurg of \"On to Sylvan Glade\" (7006) that a player rides: Creature2 34531 \"Q7006 - Caravan Kurg\", a Taxi (CreationTypeEnum 9) with UnitVehicle 420 (one passenger seat) and questAnimStateId 7006, which no capture has. It stands where the capture has the Kurg of the same name, model and display (34038, display 21763, with no UnitVehicle: the client offers nothing on it, production report 1009), at its position and facing; that unit is retired (designed_spawn_moves.json). Client Spline2 10473, which nothing else uses, starts 13 m from it and ends 3 m from the marker of \"Travel to Sylvan Glade\" (16393): its route (vehicle_routes.json). Which Kurg retail showed before the dealer's talk is not in the data: derived",
    "provenance": "derived"
+  },
+  {
    "world_id": 426,
    "creature_id": 36884,
    "entity_type": 0,
