@@ -7892,7 +7892,9 @@
    "tests": []
   },
   "271": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -7913,14 +7915,19 @@
      "kind": "data-correlation",
      "note": "2 conditions; comparisons {1: 1, 2: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "Server-only type. Recorded play: Target Acquisition tiers 5-9 bonus row landed on 32 of 91 hits from two Engineers on one boss (19/57 and 13/34), with no link to the caster's Volatility, the target's auras, the distance or the hit's critical result.",
+     "source": "Prerequisite rows 38992, 39864; Spell4Effects 201918-201921, 130550"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text ''). The client always fails it: a server-side condition.",
-   "name": "Unknown271",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "meaning": "Holds about one time in three (35 %), drawn per check.",
+   "name": "OneInThree",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
+   "status": "probable",
    "tests": []
   },
   "272": {

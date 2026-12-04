@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_one_in_three 271
   @type_evading 48
   @type_threat_rank 285
   @type_live_event_count 168
@@ -2368,6 +2369,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # right now" next to crowd control (77). Players never are.
   defp condition_met?({@type_evading, comparison, _object_id, _value}, unit),
     do: equal_only(comparison, Map.get(unit, :evading?) == true)
+
+  # 271 chance: holds about one time in three (35 %), drawn for each check. Target Acquisition's
+  # bonus damage row (tiers 5-9) lands on 32 of 91 hits, whatever the caster's Volatility, the
+  # target's auras, the distance or a critical.
+  defp condition_met?({@type_one_in_three, comparison, _object_id, _value}, _unit),
+    do: equal_only(comparison, :rand.uniform() < 0.35)
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.
