@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_not_only 295
   @type_self_crafted_weapon 145
   @type_entity_type 82
   @type_effect_group 104
@@ -1897,6 +1898,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   # 145 self-crafted weapon: the game holds Equal without reading anything (NotEqual never holds).
   defp condition_met?({@type_self_crafted_weapon, comparison, _object_id, _value}, _unit), do: comparison == @equal
+
+  # 295: the game holds only NotEqual (with a unit); Equal never holds.
+  defp condition_met?({@type_not_only, comparison, _object_id, _value}, _unit), do: comparison == @not_equal
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.
