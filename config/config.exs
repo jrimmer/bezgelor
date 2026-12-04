@@ -158,7 +158,11 @@ config :bezgelor_world,
   # A player's channeled cast sends no TelegraphPositions in its ServerSpellGo: the client draws
   # the channel's telegraph on the caster itself, and positions left a second, fixed telegraph
   # where the channel began. true: send them, as before (BezgelorWorld.Spell.Caster).
-  player_channel_go_telegraphs: false
+  player_channel_go_telegraphs: false,
+  # Creatures' hits on players (and players' pets) are multiplied by this (1.0 = unchanged,
+  # 2.0 = double). Designed, not retail (BezgelorWorld.Spell.DamageCalculator.creature_scaled/3).
+  # CREATURE_DAMAGE_MULTIPLIER overrides it when the server starts (config/runtime.exs).
+  creature_damage_multiplier: 1.0
 
 # Loot rates and rules: any key of BezgelorWorld.Loot.Config.defaults/0 (tiers
 # merge per tier and key); documented in docs/design/designed-values.md (Loot).

@@ -1394,6 +1394,16 @@ Within each area the most gameplay-relevant entries come first.
   fights stays where it stands (the `:stationary` script flag). Where:
   `spell/unit.ex` `attackable?/1`; `zone/creature_combat.ex` `fight/3`.
   Status: designed.
+- **Creature damage multiplier: 1.0 (no change).** A realm can make its creatures hit
+  players harder or softer: `config :bezgelor_world, creature_damage_multiplier: x`, or
+  `CREATURE_DAMAGE_MULTIPLIER=2.0` in the environment when the server starts (`config/runtime.exs`;
+  ignored under `MIX_ENV=test`). It scales the base damage of a creature's hit on a player or on a
+  player's pet (`spell/damage_calculator.ex` `creature_scaled/3`), so armour, crits, glances and the
+  shield's share work on the scaled hit; damage over time is scaled the same way. A pet's own hits,
+  creature-on-creature hits and scripted fixed-damage effects are not scaled. Not retail: there was no
+  such knob before, a creature's damage came from its spells and its level, archetype, difficulty and
+  tier multipliers only. Status: designed (basis: a tunable for realm operators; the default changes
+  nothing).
 
 - **Opening threat: at least 100, and the pull's own threat is kept.** The
   unit a creature enters combat with has at least 100 threat (an aggro with no
