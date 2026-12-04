@@ -3151,7 +3151,9 @@
    "tests": []
   },
   "159": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -3172,23 +3174,19 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {1: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 159"
-     ],
-     "statement": "The condition tests what the failure text names ('Requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "Same rule as 108 with the unit and the other unit passed the other way round; no other unit or row: Equal fails, NotEqual holds.",
+     "source": "Prerequisite row 6117; PositionalRequirement; Spell4Effects.prerequisiteIdTargetApply"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Requirement not met'.",
-   "name": "Unknown159",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "PositionalRequirement objectId with the units swapped from 108: the unit is within the cone round the other unit.",
+   "name": "PositionalOther",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "16": {

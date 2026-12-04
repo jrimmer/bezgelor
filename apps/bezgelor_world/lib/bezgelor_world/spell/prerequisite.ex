@@ -234,6 +234,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_spell_stack_by_other 60
   @type_positional 108
   @type_eldan_augmentation 227
+  @type_positional_other 159
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -533,6 +534,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # active AMPs (`:amp_ids`); see the moduledoc for the client's function.
   defp condition_met?({@type_eldan_augmentation, comparison, amp_id, _value}, unit),
     do: compare_membership(comparison, amp_id, Map.get(unit, :amp_ids) || [])
+
+  # 159 positional from the other unit: PositionalRequirement `objectId` with the two units swapped
+  # from 108 (the unit within the cone round the other unit). With no other unit or no row, Equal
+  # fails and NotEqual holds. `value` is not read.
+  defp condition_met?({@type_positional_other, comparison, object_id, _value}, unit) do
+    other = Map.get(unit, :prerequisite_other_unit)
+    inside? = is_map(other) and positioned?(other, unit, object_id) == true
+    compare_value(comparison, inside?, true)
+  end
 
   # Spell59: the unit's stack count of the aura Spell4 `objectId` compared
   # with `value` (the moduledoc's evidence: Discharge's 33154 / 32921 on
