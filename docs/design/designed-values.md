@@ -1064,9 +1064,10 @@ Within each area the most gameplay-relevant entries come first.
 - **A creature's pending cast is dropped when it dies or evades** (it used to
   land from a corpse, or on a player it had leashed away from). Where:
   `spell/caster.ex` `execute/5`. Status: designed.
-- **Aggro range: 15 units** (plus both hit radii), for hostile factions only;
-  neutral creatures only fight back. Basis: period feel; no table. Where:
-  `zone/creature_combat.ex` `@aggro_range`. Status: to tune.
+- **Aggro range: 9 units** plus the player's hit radius and a 2 unit margin,
+  about 12 units in all, for hostile factions only; neutral creatures only
+  fight back. Where: `zone/creature_combat.ex` `@aggro_range`.
+  Status: tuned.
 - **Quest-scene creatures do not start fights.** A creature whose Creature2
   `prerequisiteIdVisibility` is set (the client shows it only to players who
   meet a prerequisite, usually a quest state) never aggroes on sight; it
@@ -1343,6 +1344,10 @@ Within each area the most gameplay-relevant entries come first.
   seconds", "1-2 minutes"; normal mobs about every minute; raid trash 4 h;
   reference, docs/research/2026-10-11-combat-audit.md). Where:
   `zone/respawn.ex`. Status: designed from reference, to tune.
+- **Per-creature respawn delays:** a creature listed in
+  `apps/bezgelor_data/priv/data/creature_respawns.json` (48 creatures, 5.6 s
+  to 3 min) comes back after its own delay instead of its rank's range.
+  Where: `zone/respawn.ex` `for_creature/4`. Status: reference.
 - **Corpse despawn:** min(30 s, respawn / 2), so a corpse never visibly stands
   up. Where: `zone/creatures.ex` `@corpse_ms`, `corpse_ms/1`. Status: designed.
 - **A dead flyer falls to the terrain straight below it** (#405; retail: dying
