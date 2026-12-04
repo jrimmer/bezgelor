@@ -87,6 +87,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_unit_state_set 0x0F
   # ModifySpell: changes the cast time, cooldown or cost of other spells while it lasts (Spell.Modifications)
   @effect_modify_spell 0x37
+  # FactionSet: the target takes Faction2 dataBits00 while it lasts
+  @effect_faction_set 0x09
 
   @flag_until_removed 0x2
   # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
@@ -108,7 +110,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_disguise_outfit,
     @effect_change_plane,
     @effect_unit_state_set,
-    @effect_modify_spell
+    @effect_modify_spell,
+    @effect_faction_set
   ]
 
   @instant [
@@ -365,6 +368,12 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # lands, Into the Stew's pot after its first 2 s).
   defp run(@effect_unit_state_set, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{unit_state: Map.get(effect, :dataBits00, 0)})
+
+  # FactionSet (9): while it lasts the target is of Faction2 dataBits00 (170 Dominion NPC, 219 Friendly To
+  # All, 218 Hates Player, a disguise's sub-faction...), sent with ServerEntityFaction when it lands and the
+  # faction it had back when it ends (AuraPackets). The faction before is kept on the aura for that.
+  defp run(@effect_faction_set, effect, effect_id, t, index, spell4, caster, acc),
+    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{faction_set: Map.get(effect, :dataBits00, 0), faction_before: Map.get(t.unit, :faction)})
 
   defp run(@effect_stealth, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{stealth: true})

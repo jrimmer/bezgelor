@@ -374,6 +374,16 @@ defmodule BezgelorWorld.Spell.Auras do
     do: for(%{cc_state: s} <- Map.values(auras), is_integer(s), uniq: true, do: s)
 
   @doc "Is the unit in unit state 22 (invulnerable: a UnitStateSet aura)?"
+  @doc "The Faction2 a FactionSet aura gives the holder (the latest applied), or nil."
+  @spec faction(map()) :: non_neg_integer() | nil
+  def faction(auras) do
+    auras
+    |> Map.values()
+    |> Enum.filter(&is_integer(Map.get(&1, :faction_set)))
+    |> Enum.max_by(&Map.get(&1, :applied_at, 0), fn -> nil end)
+    |> then(&(&1 && &1.faction_set))
+  end
+
   def invulnerable?(auras), do: Enum.any?(Map.values(auras), &(Map.get(&1, :unit_state) == 22))
 
   @doc "Where a unit's threat goes (ThreatTransfer auras): `[{caster_guid, share}]`."

@@ -3157,8 +3157,8 @@
     },
     "9": {
       "name": "FactionSet",
-      "meaning": "Sets the target's faction to Faction2 dataBits00 (all 186 values name one). Not implemented.",
-      "status": "probable",
+      "meaning": "While it lasts (a duration, or flag 0x2 until removed) the target is of Faction2 dataBits00; ServerEntityFaction is sent when it lands, and the faction it had before when the last such aura ends.",
+      "status": "established",
       "hypotheses": [],
       "evidence": [
         {
@@ -3176,19 +3176,27 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "186 rows in 177 spells; 33 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 9 (186 rows; 148 flag 0x2, 33 timed); recorded play: effect 177627 lands, then ServerEntityFaction(target, 405 = its dataBits00)",
+          "note": "faction set while the aura lasts"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Spell.AuraPackets"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 177 spells.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "The Faction2 the target takes.",
+          "status": "established",
           "hypotheses": [],
           "evidence": [
             {

@@ -179,7 +179,8 @@ defmodule BezgelorWorld.Spell.Unit do
       corpse?: spawn_def[:corpse] == true,
       # A ground cast's invisible unit at its point (Spell.FieldUnit): never a telegraph's target.
       field_unit?: spawn_def[:field_unit] != nil,
-      faction: faction,
+      # A FactionSet aura's faction over the spawn's own (hostility follows it).
+      faction: Auras.faction(Map.get(creature_state, :auras, %{})) || faction,
       # Its threat table, guid => threat (spell prerequisite 285 ranks a target in it).
       threat_table: (ai && Map.get(ai, :threat_table)) || %{},
       level: entity.level || 1,

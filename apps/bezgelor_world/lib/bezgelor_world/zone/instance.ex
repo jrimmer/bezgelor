@@ -5840,6 +5840,7 @@ defmodule BezgelorWorld.Zone.Instance do
     entity
     |> Unit.from_player(info.character, properties, info.spells, info.vitals, extra)
     |> Map.put(:auras, Enum.map(auras, & &1.spell4_id))
+    |> then(&Map.put(&1, :faction, BezgelorWorld.Spell.Auras.faction(Map.get(info, :auras, %{})) || &1.faction))
     |> Map.put(:aura_stacks, BezgelorWorld.Spell.Auras.stack_counts(Map.get(info, :auras, %{})))
     |> Map.put(:aura_casters, BezgelorWorld.Spell.Auras.casters(Map.get(info, :auras, %{})))
     |> Map.put(:aura_caster_stacks, BezgelorWorld.Spell.Auras.caster_stacks(Map.get(info, :auras, %{})))

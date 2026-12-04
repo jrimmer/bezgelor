@@ -28,6 +28,7 @@ defmodule BezgelorWorld.Spell.AuraPackets do
     ServerCombatLog,
     ServerEntityCCStateRemove,
     ServerEntityCCStateSet,
+    ServerEntityFaction,
     ServerSpellBuffRemove,
     ServerSpellBuffRemoveSingle,
     ServerSpellBuffsUpdate
@@ -90,7 +91,21 @@ defmodule BezgelorWorld.Spell.AuraPackets do
           acc
       end)
 
-    Enum.reverse(packets)
+    Enum.reverse(packets) ++ faction(guid, events, auras)
+  end
+
+  # FactionSet: the unit's faction when a FactionSet aura lands (ServerEntityFaction, the latest one's), and
+  # the faction it had before when the last of them goes.
+  defp faction(guid, events, auras) do
+    set? = Enum.any?(events, &match?({:added, %{faction_set: f}} when is_integer(f), &1))
+    gone = for {:removed, %{faction_set: f} = a, _} <- events, is_integer(f), do: a
+
+    case {BezgelorWorld.Spell.Auras.faction(auras), set?, gone} do
+      {f, true, _} when is_integer(f) -> [encode(%ServerEntityFaction{unit_id: guid, faction: f})]
+      {nil, _, [a | _]} when is_integer(a.faction_before) -> [encode(%ServerEntityFaction{unit_id: guid, faction: a.faction_before})]
+      {f, _, [_ | _]} when is_integer(f) -> [encode(%ServerEntityFaction{unit_id: guid, faction: f})]
+      _ -> []
+    end
   end
 
   @doc """
