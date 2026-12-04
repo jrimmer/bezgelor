@@ -41,8 +41,14 @@ https://www.youtube.com/watch?v=GU19_yGmqSg.
 - Open-world entrance portals: creature 67845 in Algoroc, Celestion (world 51),
   Ellevar and Deradune (world 22) (derived: NF world DB captures, e.g.
   `nf-worlddb/repo/Alizar/Algoroc.sql` line 29989 at (4171.6, -1051.8, -4066.2)).
-- Start: objective 4341 "Click on the Start Button" then 4490 "Gather in the Basic
-  Confrontation Zone" at WL48842 (derived); start placed there (guess).
+- Start: the lobby (WorldZone 4509, MapZone 470 "Protogames Academy Lobby"): the group arrives on its
+  teleporter pad (WL48284, the pad of the map) and the Start Button (68339) stands at WL49626 beside it
+  (derived from their place). Objective 4341 "Click on the Start Button" puts the group at the arena's
+  arrival point (WL48285), then 4490 "Gather in the Basic Confrontation Zone" at WL48842.
+- Run (derived from the objectives' anchors): a gather before each boss (4490, 4493, 4492, 4491, 4494,
+  4343, 4345 "Meet with Phineas"), the Gather Objective Location ring (70003) on it; the turnstiles 4501
+  (arena) and 4500 (Seminar) are the teleporters (Protogames Teleporter 62475) to the next zone's arrival
+  point (WL48292, WL48294).
 - Timer bonus 23 minutes (derived, objective 4960; 2500 points).
 
 ## Layout and progression

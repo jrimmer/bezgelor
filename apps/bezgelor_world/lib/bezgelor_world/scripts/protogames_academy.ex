@@ -5,30 +5,36 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   themselves. Runs once per instance. Research and the label of every value:
   `docs/research/2026-10-12-protogames-academy.md`, `docs/dungeons/protogames-academy.md`.
 
-    * starts public event 667 (medals by points); the **opening**: the Start Button (Creature2 68339) and
-      Phineas A. Rotostar (68342, the announcer) on his floating platform (68372) stand at the start. A player
+    * starts public event 667 (medals by points). The group arrives in the **lobby** (WorldZone 4509, MapZone
+      470 "Protogames Academy Lobby") on its teleporter pad (WorldLocation2 48284, the pad of the map); the
+      Start Button (Creature2 68339) stands 6 m from it (49626, the lobby's other point, facing it). A player
       activating the button (its 3 s cast of Spell4 77481, whose RavelSignal 27389 is the server script's cue)
-      completes the initiation (objective 4341), the button goes, and Phineas gives his welcome: four lines
-      (texts 635784, 635960-635962), each with his talk visual 45378 (9 s, Default_Talk), one every 9 s;
+      completes the initiation (objective 4341), the button goes and the group is put at the arena's arrival
+      point (48285);
+    * **the run follows the event's objectives** (`public_event_dungeons.json`): each assessment opens with a
+      gather (type 6: every member within the anchor's 15 m; the Gather Objective Location ring, Creature2
+      70003, marks it) and its boss appears when the group is there: 4490 arena (Invulnotron), 4493 Gromka's
+      room, 4492 the arena again (Iruki), 4491 / 4494 / 4343 the Seminar (Seek-N-Slaughter, Icebox Mk. 2,
+      Super-Invulnotron), 4345 "Meet with Phineas" in the Review Zone (Wrathbone; his stand-in 67504 waits at
+      50167). Between zones a turnstile (type 19, count 1: one member reaching it is enough) is the
+      teleporter: the Protogames Teleporter (62475) stands on the anchor of 4501 (arena) and 4500 (Seminar)
+      and puts the group at the next zone's arrival point (48292, 48294). The arrival points are the first
+      point of each zone (48284, 48285, 48292, 48294), the stand-in's the gather anchors 3 m up (50164-50167);
+      no table names their use (derived from their place). Phineas welcomes the group at the first gather:
+      four lines (texts 635784, 635960-635962), each with his talk visual 45378 (9 s, Default_Talk);
     * **the platform's flights**: the world's timed splines (Spline2 of world 3173, type 1, frameTime in
       seconds, one orientation per node), 14 m above the assessment floors, chain end to end and follow the
       gauntlet: 21594 (5.5 s) after the welcome, 21600 (7.6 s) to Gromka's room, 21603 (6.3 s) back for
       Iruki; in the Seminar 21895 (10.8 s) and in the Review Zone 21992 then 22002 (5.4 + 1.7 s). Phineas
       rides it: both are moved node to node, each leg at the speed that keeps the node's time. The platform
       starts at 21594's first node; in the Seminar and the Review Zone it is put at that zone's spline start.
-      The button stands at WorldLocation2 50312, a point of the start no table uses (guess);
     * **Phineas's commentary**: his lines no table refers to (the server's to send), matched to what they
       describe: the shield cycle (`Cycle`: the shield, its variant's knockdown / tether / disarm, the interrupt
       and its Moment of Opportunity, the failed cast), Iruki's Annihilate (find a safe spot), the Seminar's
       arrival (the role test, 640598 then 640601) and its three fights (Seek-N-Slaughter's bombs: burst
       damage from the DPS, 642037; Icebox's dangerous areas, 642038; Super-Invulnotron's shield, 642043),
       and the final review (642575 then 642577);
-    * the **gauntlet**: seven bosses, one at a time. The rooms overlap and bosses 4-6 share an arena, so the
-      first boss stands at the start and each next one is spawned (`Scripts.Expedition.phase_actions/3`, the
-      spawns' `phase`) after the one before it is down. The group takes a "teleporter" between assessments
-      (objectives 4500 / 4501): 20 s after a boss falls (time for the loot) everybody is put at the gather
-      volume of the next assessment (`routes.transfers` of the data: Gromka's room, the first room again for
-      Iruki, the Seminar, the Review Zone) and the boss appears 6 s later;
+    * the bosses are the spawns of phases 1-7 of the data (`Scripts.Expedition.phase_actions/3`), one each;
     * the **challenges** (the event holds them unless a script fails them): a death fails Immortal (4436) and
       Deathless in the Dungeon (5156); a Shield and Destroy that completes fails Can't Hold Us Back (4437);
       Gromka's Flamethrower or Flame Wave hitting a player fails Dodge This (4438); Meteor Fire, Stay Off
@@ -66,8 +72,28 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     {"wrathbone", 4346}
   ]
 
-  # Where the group is put before boss n (index in @order), if anywhere.
-  @transfers %{1 => "gromka", 2 => "iruki", 3 => "seminar", 6 => "review"}
+  # What an objective's success leads to: a gather to mark, a boss to bring, a teleporter, a zone change.
+  @steps %{
+    4341 => [{:arrive, 48_285, :start}, {:gather, 48_842}],
+    4490 => [:welcome, {:boss, 0}],
+    4342 => [{:gather, 48_843}],
+    4493 => [{:boss, 1}, {:fly, :gromka}],
+    4496 => [{:gather, 48_842}],
+    4492 => [{:boss, 2}, {:fly, :iruki}],
+    4495 => [{:teleporter, 48_842}],
+    4501 => [{:arrive, 48_292, :seminar}, {:gather, 48_846}],
+    4491 => [{:boss, 3}],
+    4497 => [{:gather, 48_846}],
+    4494 => [{:boss, 4}],
+    4498 => [{:gather, 48_846}],
+    4343 => [{:boss, 5}],
+    4499 => [{:teleporter, 48_846}],
+    4500 => [{:arrive, 48_294, :review}, {:gather, 48_850}, {:stand_in, 50_167}],
+    4345 => [{:boss, 6}]
+  }
+  @marker 70_003
+  @teleporter 62_475
+  @stand_in 67_504
 
   @immortal 4436
   @deathless 5156
@@ -120,8 +146,6 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   @flameling_goal 15
   @flameling_window_ms 10_000
 
-  @loot_ms 20_000
-
   @start_button 68_339
   @phineas 68_342
   @platform 68_372
@@ -132,7 +156,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     seminar: [21_895],
     review: [21_992, 22_002]
   }
-  @button_at 50_312
+  @button_at 49_626
   # Phineas's lines at a moment of the run (said 9 s apart): a transfer, or the boss of that index appearing
   @lines %{
     :seminar => [640_598, 640_601],
@@ -144,7 +168,6 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   # Phineas's welcome; each line carries his talk visual 45378, 9 s long
   @welcome [635_784, 635_960, 635_961, 635_962]
   @line_ms 9_000
-  @arrive_ms 6_000
 
   @doc "The public event."
   def public_event, do: @event
@@ -178,7 +201,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     )
 
     opening =
-      platform_at(hd(@flights[:start])) ++ [{:spawn, @start_button, location(@button_at), %{}}]
+      platform_at(hd(@flights[:start])) ++
+        [{:spawn, @start_button, location(@button_at), %{yaw: facing(@button_at)}}]
 
     {[{:public_event, :start, @event}] ++
        opening ++ for(id <- never, do: {:public_event, :fail, @event, id}), state}
@@ -197,8 +221,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
         zone_id: @world
       )
 
-      {ensure(ctx, @initiation) ++
-         [{:despawn, {:creature_id, @start_button}}, {:timer, {:welcome, 0}, 0}],
+      {ensure(ctx, @initiation) ++ [{:despawn, {:creature_id, @start_button}}],
        Map.put(state, :initiated, true)}
     end
   end
@@ -252,6 +275,36 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     {w.position0 / 1, w.position1 / 1, w.position2 / 1}
   end
 
+  defp facing(id) do
+    {:ok, w} = BezgelorData.get_world_location(id)
+    2 * :math.atan2(w.facing1 || 0.0, w.facing3 || 1.0)
+  end
+
+  # -- the run: each objective that succeeds opens the next step ------------------------------------------
+
+  @impl true
+  def on_public_event_objective(@event, objective, :succeeded, _count, ctx) do
+    if state(ctx).complete, do: :ok, else: Enum.flat_map(Map.get(@steps, objective, []), &step(&1, ctx))
+  end
+
+  def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
+
+  defp step({:arrive, wl, zone}, _ctx) do
+    [{:despawn, {:spawned, :marker}}, {:despawn, {:spawned, :teleporter}}, {:push, :players, location(wl)}] ++
+      if(zone == :start, do: [], else: platform(zone) ++ lines(Map.get(@lines, zone, [])))
+  end
+
+  defp step({:gather, wl}, _ctx),
+    do: [{:despawn, {:spawned, :marker}}, {:spawn, @marker, location(wl), %{tag: :marker}}]
+
+  defp step({:teleporter, wl}, _ctx),
+    do: [{:spawn, @teleporter, location(wl), %{tag: :teleporter, yaw: facing(wl)}}]
+
+  defp step({:stand_in, wl}, _ctx), do: [{:spawn, @stand_in, location(wl), %{yaw: facing(wl)}}]
+  defp step({:fly, flight}, _ctx), do: fly(flight)
+  defp step(:welcome, _ctx), do: [{:timer, {:welcome, 0}, 0}]
+  defp step({:boss, index}, ctx), do: [{:despawn, {:spawned, :marker}} | spawn_boss(index, ctx)]
+
   # -- signals ---------------------------------------------------------------------------------
 
   @impl true
@@ -275,8 +328,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
         {_, objective} = Enum.at(@order, index)
         Logger.info("[Dungeon] Protogames Academy: #{id} is down", zone_id: @world)
 
-        {ensure(ctx, objective) ++ [{:timer, {:next, index + 1}, @loot_ms}],
-         %{state | killed: [id | state.killed]}}
+        {ensure(ctx, objective), %{state | killed: [id | state.killed]}}
     end
   end
 
@@ -288,25 +340,6 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   # -- the gauntlet: the group goes on, the next boss appears -------------------------------------
 
   @impl true
-  def on_timer({:next, index}, _data, ctx) do
-    state = state(ctx)
-
-    if state.complete do
-      :ok
-    else
-      case @transfers[index] do
-        nil ->
-          spawn_boss(index, ctx)
-
-        place ->
-          [{:push, :players, position(place)}, {:timer, {:appear, index}, @arrive_ms}] ++
-            platform(place) ++ lines(Map.get(@lines, String.to_atom(place), []))
-      end
-    end
-  end
-
-  def on_timer({:appear, index}, _data, ctx), do: spawn_boss(index, ctx)
-
   def on_timer({:fly, splines, i}, _data, _ctx), do: leg(splines, i)
 
   def on_timer({:line, [text | rest]}, _data, _ctx),
@@ -327,18 +360,14 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
 
   def on_timer(_name, _data, _ctx), do: :ok
 
-  # The platform follows the group: it flies inside the first two rooms, and is put at the start of the
-  # Seminar's and the Review Zone's splines.
-  defp platform(place) when place in ["seminar", "review"],
-    do: platform_at(hd(@flights[String.to_atom(place)])) ++ fly(String.to_atom(place))
-
-  defp platform(place), do: fly(String.to_atom(place))
+  # In the Seminar and the Review Zone the platform is put at the start of the zone's spline and flies it.
+  defp platform(zone), do: platform_at(hd(@flights[zone])) ++ fly(zone)
 
   defp spawn_boss(index, ctx) do
     difficulty = if state(ctx).difficulty == 1, do: :veteran, else: :normal
     {id, _} = Enum.at(@order, index)
     Logger.info("[Dungeon] Protogames Academy: #{id} appears", zone_id: @world)
-    Expedition.phase_actions(@world, index, difficulty) ++ lines(Map.get(@lines, index, []))
+    Expedition.phase_actions(@world, index + 1, difficulty) ++ lines(Map.get(@lines, index, []))
   end
 
   defp lines([]), do: []
@@ -347,16 +376,6 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   @doc "Phineas says text `text` (an id, or a list of ids: one at random)."
   def say(text) when is_list(text), do: say(Enum.random(text))
   def say(text), do: {:say, {:creature_id, @phineas}, {:text_id, text}}
-
-  defp position(place) do
-    case Instances.for_world(@world) do
-      %{"routes" => %{"transfers" => %{"positions" => %{^place => [x, y, z]}}}} ->
-        {x / 1, y / 1, z / 1}
-
-      _ ->
-        raise ArgumentError, "no transfer position #{place}"
-    end
-  end
 
   # -- deaths, kills ---------------------------------------------------------------------------------
 
