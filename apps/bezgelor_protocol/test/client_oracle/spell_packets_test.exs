@@ -12,6 +12,7 @@ defmodule BezgelorProtocol.ClientOracle.SpellPacketsTest do
     ServerSpellCastResult,
     ServerSpellConfirmCast,
     ServerSpellCooldownStart,
+    ServerSpellEffectResultAnnounce,
     ServerSpellFinish,
     ServerSpellGo,
     ServerSpellInterrupted1,
@@ -256,6 +257,23 @@ defmodule BezgelorProtocol.ClientOracle.SpellPacketsTest do
       assert {:error, _} =
                ClientOracle.accepts?(:server_combat_log, binary_part(bin, 0, byte_size(bin) - 2))
     end
+  end
+
+  # A damage-over-time tick (Atomic Surge's 82888 on a creature): the cast, the 19-bit effect id,
+  # the unit and one SpellEffectResult (unpack 0x140095810).
+  test "ServerSpellEffectResultAnnounce" do
+    bin =
+      ClientOracle.encode(ServerSpellEffectResultAnnounce, %ServerSpellEffectResultAnnounce{
+        server_unique_id: 42,
+        spell4_effect_id: 82_888,
+        target_id: 0x4000_0001,
+        results: [%{raw_damage: 6, raw_scaled_damage: 6, adjusted_damage: 5, combat_result: 2, damage_type: 2}]
+      })
+
+    assert :ok = ClientOracle.accepts?(:server_spell_effect_result_announce, bin)
+
+    assert {:error, _} =
+             ClientOracle.accepts?(:server_spell_effect_result_announce, binary_part(bin, 0, byte_size(bin) - 4))
   end
 
   test "ServerEntityCommand SetPosition for a player's own unit (ForcedMove, not server controlled)" do

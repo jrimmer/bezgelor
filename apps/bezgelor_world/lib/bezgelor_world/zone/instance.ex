@@ -4599,7 +4599,11 @@ defmodule BezgelorWorld.Zone.Instance do
           state
 
         victim ->
-          Enum.reduce(Caster.periodic_tick(aura, victim), state, fn
+          # A damage tick is announced to the clients only while its caster is in the zone
+          # (they drop the cast with the unit): `Caster.periodic_tick/3`.
+          present? = Map.has_key?(state.player_info, aura.caster_guid) or unit_of(state, aura.caster_guid, now) != nil
+
+          Enum.reduce(Caster.periodic_tick(aura, victim, caster_present: present?), state, fn
             {:to_all, opcode, data}, state ->
               send_to_players(state, opcode, data, nil)
               state

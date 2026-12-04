@@ -1479,7 +1479,11 @@ defmodule BezgelorWorld.Spell.Caster do
           Enum.map(effect_actions, fn
             {:apply_aura, target, aura} ->
               {:apply_aura, target,
-               aura |> Map.put(:cast_id, cast_id) |> Tether.anchored(Map.get(cast, :origin_unit))}
+               aura
+               |> Map.put(:cast_id, cast_id)
+               # Whether the client keeps the cast while the aura lasts (`periodic_tick/3`).
+               |> Map.put(:single_cast, Map.get(cast, :kind, :single) == :single)
+               |> Tether.anchored(Map.get(cast, :origin_unit))}
 
             # The cast a pet came from (its root, through the proxies): Spectral Swarm's
             # three Proxy rows each cast the summon, and those pets stand together
@@ -4264,6 +4268,8 @@ defmodule BezgelorWorld.Spell.Caster do
                  glance: d.glance_amount,
                  target_vulnerable: Map.get(d, :target_vulnerable, false),
                  killed: killed,
+                 # A damage-over-time tick (`periodic_tick/3`) says so.
+                 periodic: Keyword.get(opts, :periodic, false),
                  damage_type: d.damage_type,
                  effect_type: @effect_damage,
                  cast_data: cast_data.(d.combat_result)
@@ -4433,8 +4439,10 @@ defmodule BezgelorWorld.Spell.Caster do
   One tick of a periodic aura on `victim` (a unit map), from the caster as it
   was when the aura landed (`periodic.caster`):
 
-    * damage over time (kind `:damage`, the default): the combat log and
-      `{:damage, guid, amount}`;
+    * damage over time (kind `:damage`, the default): the combat log (marked
+      periodic) and `{:damage, guid, amount}`; with `caster_present: true`, a
+      tick the client can attach to its cast goes as
+      ServerSpellEffectResultAnnounce instead of the log (`announced?/2`);
     * heal over time (`:heal`, Mending Probes): the combat log and
       `{:heal, guid, amount}` (`SupportEffects.heal_target/6`);
     * periodic proxy (`:proxy`): `{:proxy_tick, caster_guid, request}`, the
@@ -4508,9 +4516,14 @@ defmodule BezgelorWorld.Spell.Caster do
 
   def periodic_tick(%{periodic: p} = aura, victim, opts) do
     if victim.alive? and victim.health > 0 do
+      {caster_present?, opts} = Keyword.pop(opts, :caster_present, false)
       info = %{entry: p.effect, effect_unique_id: aura.effect_unique_id}
-      {info, actions} = damage_target(victim, p.caster, p.effect, p.spell4, info, opts)
-      actions = announce_tick(actions, aura, p.effect, victim, info)
+      {info, actions} = damage_target(victim, p.caster, p.effect, p.spell4, info, [periodic: true] ++ opts)
+
+      actions =
+        if caster_present? and announced?(aura, p.effect),
+          do: announce_tick(actions, aura, p.effect, victim, info),
+          else: actions
 
       if Map.get(p.effect, :effectType) == @effect_transference do
         dealt =
@@ -4530,24 +4543,34 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
+  # Can the client attach a tick's ServerSpellEffectResultAnnounce? It looks up the cast by id
+  # (0x140561c30), the unit's target entry under it and the effect object with that effect id, and
+  # drops the message silently when any is missing. So: an aura of a single cast (a channel's or
+  # a multiphase cast's ServerSpellFinish goes at its last execution and drops every target
+  # entry), an effect type the client builds a damage object for (0x140718120: Damage 8,
+  # DistanceDependentDamage 12, DistributedDamage 33, 138; not Transference 5), and a caster still
+  # in the zone (the zone says, `caster_present:`). Any other tick keeps its combat log entry.
+  @announced_types [@effect_damage, 0x0C, 0x21, 0x8A]
+
+  defp announced?(aura, effect) do
+    Map.get(aura, :single_cast, false) and (Map.get(aura, :cast_id) || 0) > 0 and
+      Map.get(effect, :effectType) in @announced_types and (Map.get(effect, :id) || 0) > 0
+  end
+
   # A damage tick shows as ServerSpellEffectResultAnnounce (the cast, the effect, the unit and the
-  # result), in place of a damage combat log entry; a tick that was avoided keeps its log.
+  # result), in place of its damage combat log entry: the client makes the floating number and
+  # the log line from it (0x1405d79f0). A tick that was avoided keeps its log.
   defp announce_tick(actions, aura, effect, victim, %{damage: d}) do
     announce =
       encode(%BezgelorProtocol.Packets.World.ServerSpellEffectResultAnnounce{
-        server_unique_id: Map.get(aura, :cast_id, 0),
-        spell4_effect_id: Map.get(effect, :ID, 0),
+        server_unique_id: aura.cast_id,
+        spell4_effect_id: effect.id,
         target_id: victim.guid,
         results: [d]
       })
 
-    Enum.map(actions, fn
-      {:to_all, :server_combat_log, _log} ->
-        {:to_all, :server_spell_effect_result_announce, announce}
-
-      action ->
-        action
-    end)
+    {logs, rest} = Enum.split_with(actions, &match?({:to_all, :server_combat_log, _}, &1))
+    if length(logs) == 1, do: [{:to_all, :server_spell_effect_result_announce, announce} | rest], else: actions
   end
 
   defp announce_tick(actions, _aura, _effect, _victim, _info), do: actions
