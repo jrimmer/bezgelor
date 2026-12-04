@@ -353,6 +353,26 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
       assert objectives(id) == [0]
     end
 
+    test "boarding is measured from its body: 6.5 m off it boards, 8 m off it does not", %{
+      id: id,
+      zone: zone,
+      stinger: stinger
+    } do
+      {x, y, z} = @stinger_at
+      body = BezgelorWorld.Spell.Unit.hit_radius(@stinger)
+      guid = enter_near(zone, id, {x + body + 6.0, y, z})
+      # enter_near stands 2 m further along x: 8 m off the body.
+      collect_packets(300)
+
+      Instance.board_vehicle(zone, guid, stinger.entity.guid, 3, 0)
+      refute_receive {:connection_message, {:vehicle_route, _}}, 300
+
+      # 7.5 m from the Stinger's centre (body 1 m): past the 5 m reach plus 2 m slack from the centre.
+      Instance.player_moved(zone, guid, {x + body + 6.5, y, z}, nil)
+      Instance.board_vehicle(zone, guid, stinger.entity.guid, 3, 0)
+      assert_receive {:connection_message, {:vehicle_route, _}}, 1_000
+    end
+
     test "boarding it: the objective, the flight asked of the connection, the Stinger out of the rider's view",
          %{id: id, zone: zone, stinger: stinger} do
       guid = enter_near(zone, id, @stinger_at)
