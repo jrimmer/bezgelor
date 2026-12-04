@@ -273,6 +273,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_scavenger_hunt_unit 171
   @type_has_residence 241
   @type_is_self 63
+  @type_can_scan 62
   @type_entitlement_count 273
   @type_live_event 167
   @type_time_of_day 29
@@ -526,7 +527,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   def met?(id, unit, %{guid: guid} = other) do
     unit
     |> Map.put(:prerequisite_other, guid)
-    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi, :challenges]))
+    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi, :challenges, :scannable, :scan_reward_flags]))
     |> then(&met?(id, &1))
   end
   def met?(id, unit, _other), do: met?(id, unit)
@@ -1771,6 +1772,18 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     do: equal_only(comparison, BezgelorWorld.Housing.residence_of(cid) != nil)
 
   defp condition_met?({@type_has_residence, _comparison, _object_id, _value}, _unit), do: false
+
+  # 62 can scan: the other unit is scannable and none of the scan reward bits `value` were given for it
+  # yet (its ServerPathScientistUnitScanParameters). Without the other unit only "not" holds.
+  defp condition_met?({@type_can_scan, comparison, _object_id, bits}, unit) do
+    held? =
+      case Map.get(unit, :prerequisite_other_unit) do
+        %{scannable: true} = other -> Bitwise.band(Map.get(other, :scan_reward_flags) || 0, bits) == 0
+        _ -> false
+      end
+
+    equal_only(comparison, held?)
+  end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.

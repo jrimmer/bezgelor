@@ -10226,7 +10226,9 @@
    "tests": []
   },
   "62": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -10247,23 +10249,19 @@
      "kind": "data-correlation",
      "note": "4 conditions; comparisons {1: 3, 2: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 62"
-     ],
-     "statement": "The condition tests what the failure text names ('Unable to scan this creature'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "PathScientistCreatureInfo.prerequisiteIdScan; fields of ServerPathScientistUnitScanParameters (scannable, scan_reward_flags)",
+     "source": "Prerequisite.tbl, PathScientistCreatureInfo.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Unable to scan this creature'.",
-   "name": "ScanCreature",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "The other unit is scannable and none of the scan reward bits value were given for it yet.",
+   "name": "CanScan",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "63": {
