@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_residence_neighbour 186
   @type_residence_owner 182
   @type_hub_economy 150
   @type_hub_quality_of_life 151
@@ -2010,6 +2011,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_residence_owner, comparison, _object_id, _value}, unit) do
     case other_residence(unit) do
       {%{owner_id: owner}, cid} -> equal_only(comparison, owner == cid)
+      _ -> false
+    end
+  end
+
+  # 186 residence neighbour: the player has a neighbour entry (neighbour or roommate) on the residence of
+  # the other unit. Not a player, or no residence: nothing holds.
+  defp condition_met?({@type_residence_neighbour, comparison, _object_id, _value}, unit) do
+    case other_residence(unit) do
+      {%{id: rid}, cid} -> equal_only(comparison, BezgelorDb.Housing.neighbour(rid, cid) != nil)
       _ -> false
     end
   end

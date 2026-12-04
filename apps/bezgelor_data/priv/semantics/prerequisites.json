@@ -4250,7 +4250,9 @@
    "tests": []
   },
   "186": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4271,23 +4273,19 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {1: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 186"
-     ],
-     "statement": "The condition tests what the failure text names ('Requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "Spell4 caster cast (42), Creature2 activate/anim/visibility: house plugs",
+     "source": "Prerequisite.tbl, Spell4.tbl, Creature2.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Requirement not met'.",
-   "name": "Unknown186",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "The player has a neighbour entry on the residence of the other unit.",
+   "name": "ResidenceNeighbour",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "187": {
