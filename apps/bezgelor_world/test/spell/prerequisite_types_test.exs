@@ -1103,6 +1103,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(7405, %{auras: []})
   end
 
+  # 147: row 8595 (Equal: a player meets 8327, path 3).
+  test "147: some player in the world meets a prerequisite" do
+    assert Prerequisite.met?(8595, %{world_players: [%{type: :player, path: 0}, %{type: :player, path: 3}]})
+    refute Prerequisite.met?(8595, %{world_players: [%{type: :player, path: 0}]})
+  end
+
 
 
   # 49: row 18274 (Equal: schedule 45).

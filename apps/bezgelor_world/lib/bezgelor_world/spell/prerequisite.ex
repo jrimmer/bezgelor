@@ -251,6 +251,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_action_set 239
   @type_faction_within 128
   @type_effect_type 105
+  @type_any_player 147
   @effect_stealth 83
   @type_rating_warplot 255
   @type_rating_battleground 254
@@ -1801,6 +1802,16 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
     equal_only(comparison, active?)
   end
+
+  # 147 a player in the world: some player of the unit's world meets Prerequisite `objectId` (Equal), or none
+  # does (NotEqual) ("There are no players in the world who meet the requirement"); `value` isn't read. The
+  # objectIds are other prerequisites (2965-2968, 8327: a path). Read from `:world_players` (the players'
+  # units) when the caller gives them, else not handled.
+  defp condition_met?({@type_any_player, comparison, prerequisite_id, _value}, %{world_players: players})
+       when is_list(players),
+       do: equal_only(comparison, Enum.any?(players, &met?(prerequisite_id, &1)))
+
+  defp condition_met?({@type_any_player, _comparison, _object_id, _value}, _unit), do: :unhandled
 
 
   # 49 schedule: schedule `value` is running for the unit. Schedules share their ids with the world

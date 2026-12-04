@@ -2774,7 +2774,9 @@
    "tests": []
   },
   "147": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -2795,24 +2797,22 @@
      "kind": "data-correlation",
      "note": "9 conditions; comparisons {1: 7, 2: 2}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 147"
-     ],
-     "statement": "The condition tests what the failure text names ('There are no players in the world who meet the requirement'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "failure text 'There are no players in the world who meet the requirement'; every objectId is a Prerequisite row (2965-2968 and 8327: path)",
+     "source": "PrerequisiteType.tbl, Prerequisite.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'There are no players in the world who meet the requirement'. The client always fails it: a server-side condition.",
+   "hypotheses": [],
+   "meaning": "Some player in the unit's world meets Prerequisite objectId (Equal), or none does (NotEqual); value is not read.",
    "name": "PlayersInWorld",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "next_experiment": "Give :world_players where a table uses it (no table does today).",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "decoded",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
+   ]
   },
   "148": {
    "consumers": [
