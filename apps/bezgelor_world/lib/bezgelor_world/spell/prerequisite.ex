@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_bonus_tier_points 235
   @type_bonus_amp_points 237
   @type_level_tier_points 224
   @type_level_amp_points 225
@@ -1970,6 +1971,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     do: compare_value(comparison, BezgelorWorld.PrimalMatrix.amp_points(Map.get(unit, :primal_matrix) || %{}, Map.get(unit, :class)), value)
 
   defp condition_met?({@type_bonus_amp_points, _comparison, _object_id, _value}, _unit), do: false
+
+  # 235 bonus ability tier points: the tier points the player's Primal Matrix grants compared with
+  # `value`. Not a player: nothing holds.
+  defp condition_met?({@type_bonus_tier_points, comparison, _object_id, value}, %{character_id: cid} = unit) when is_integer(cid),
+    do: compare_value(comparison, BezgelorWorld.PrimalMatrix.ability_points(Map.get(unit, :primal_matrix) || %{}, Map.get(unit, :class)), value)
+
+  defp condition_met?({@type_bonus_tier_points, _comparison, _object_id, _value}, _unit), do: false
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.
