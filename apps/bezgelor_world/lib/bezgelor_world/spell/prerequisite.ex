@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_tradeskill_talent 175
   @type_item_microchip 139
   @type_countdown_state 269
   @type_has_bind_point 244
@@ -2069,6 +2070,23 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_item_microchip, comparison, _object_id, value}, %{item: item}) do
     bit = if value in 7..13, do: Bitwise.bsl(1, value - 7), else: 0
     equal_only(comparison, Bitwise.band(Map.get(item, :microchip_flags) || 0, bit) != 0)
+  end
+
+  # 175 tradeskill talent: TradeskillBonus `objectId` is among the talents picked in one of the
+  # player's active tradeskills; `value` is not read.
+  defp condition_met?({@type_tradeskill_talent, comparison, bonus_id, _value}, unit) do
+    picked? =
+      with cid when is_integer(cid) <- Map.get(unit, :character_id) do
+        cid
+        |> BezgelorDb.Tradeskills.list_tradeskills()
+        |> Enum.any?(&(&1.active and bonus_id in (&1.talents || [])))
+      else
+        _ -> false
+      end
+
+    equal_only(comparison, picked?)
+  rescue
+    _ -> equal_only(comparison, false)
   end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only

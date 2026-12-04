@@ -3788,7 +3788,9 @@
    "tests": []
   },
   "175": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -3809,23 +3811,19 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {1: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 175"
-     ],
-     "statement": "The condition tests what the failure text names ('Tradeskill requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "Each active profession holds 10 talent slots; the rule looks for objectId in them (row 29117: bonus 153).",
+     "source": "Prerequisite row 29117; TradeskillBonus"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Tradeskill requirement not met'.",
-   "name": "TradeSkill",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "TradeskillBonus objectId is among the talents picked in one of the player's active tradeskills.",
+   "name": "TradeskillTalent",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "176": {
