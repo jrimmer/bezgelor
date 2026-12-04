@@ -14,7 +14,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### ⬆️ Improvements
 
-- Everstar Grove: herds of dawngrazers stampede through the Mystwood Forest again, past Tender Choshi among other places. Being run over by one awards Hoofing It. (Community contribution)
+- Everstar Grove: herds of dawngrazers stampede through the Mystwood Forest again, past Tender Choshi among other places. Being run over by one knocks you down and awards Hoofing It. (Community contribution)
 - Everstar Grove: the Scientist puzzle of the Blighted Tunnel works. Its three panels light up, solving them awards Scientific Theory, and the security panels open the door to the lab. (Community contribution)
 - Many quests of levels 31 to 50 in Wilderrun, Murkmire, Malgrave and Grimvault now have the characters and objects they need where the marker points. Some inside caves and buildings cannot be reached yet. (Reported by players)
 - A Healing Hand: the Injured Radiant Guards, and other quest characters set around a marker, now stand on the ground instead of floating above it or sinking into it, so you can click them. (Reported by players)

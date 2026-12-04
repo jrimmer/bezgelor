@@ -10453,8 +10453,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   zone loads, then every 75-135 s, only while a player is within 100 units of a point of the path (else checked again
   every 10 s); runners are new units that despawn at the end of their lane, passive; a player within 2.5 units
   horizontally (centres) and 4 units vertically of a runner has been run over, checked at most every 4 s per player.
-  Where: `Scripts.DawngrazerStampede`. Not done: the knockdown does not reach players (its effects take telegraph
-  targets and the spell has neither telegraph nor AoE constraints). Status: designed (the herds, timings, watch range,
+  Where: `Scripts.DawngrazerStampede`. The knockdown's effects take telegraph targets and the spell has neither
+  telegraph nor AoE constraints, so the aura's proxy reaches no one; the runner that runs a player over casts 33659 at
+  them instead (a creature's spell with no telegraph hits its primary target). Status: designed (the herds, timings, watch range,
   collision), derived (the lanes, the spells, the speed, the achievement).
 
 ## Arrival grace
