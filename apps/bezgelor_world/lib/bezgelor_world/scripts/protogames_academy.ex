@@ -29,8 +29,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
       Iruki; in the Seminar 21895 (10.8 s) and in the Review Zone 21992 then 22002 (5.4 + 1.7 s). Phineas
       rides it: both are moved node to node, each leg at the speed that keeps the node's time. The platform
       starts at 21594's first node; in the Seminar and the Review Zone it is put at that zone's spline start.
-    * **what the group hears** (the order and the moments of what is observed in play, the same every run
-      recorded): Phineas's lines (NPC say; texts no table uses), his Datachron calls (CommunicatorMessages
+    * **what the group hears** (the order and the moments observed in play, the same every run):
+      Phineas's lines (NPC say; texts no table uses), his Datachron calls (CommunicatorMessages
       7438-7448, his portrait: a boss down, the next one up) and the Datachron's tips (chat channel 23, no
       sender; texts no table uses, their $(creature) and $(spell) names filled in here):
         - the Start Button: the welcome (635784); the group is put in the arena 10 s later; the gather done:
