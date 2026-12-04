@@ -115,6 +115,55 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
       assert eventually(fn -> objectives(id) == [3, 1, 1] end, 3_000)
     end
 
+    # Retest r12 N6 (vm1, 2026-12-03): `/c why` on a Rowsdower told the Exile "Its people are at
+    # peace with you, so you cannot attack it". That rule is about hurting it; the round-up is no
+    # attack. Every kind of Rowsdower the step names (TargetGroup 4015) near its markers: the
+    # quest's own 33385 (at marker 50240, where `/c teleport location 50240` lands) and the scan
+    # rowsdowers 33411 and 45892 (Rowsdower Friendly), each at peace with the Exile and each
+    # rounded up by one cast. 32882 is the first test's.
+    test "the Exile rounds up every kind of Rowsdower, though each is at peace with them", %{
+      id: id,
+      zone: zone
+    } do
+      kinds = [
+        {33_385, {2267.19, -899.613, -1651.44}},
+        {33_411, {2310.152, -902.6175, -1661.638}},
+        {45_892, {2286.98, -906.3612, -1757.3}}
+      ]
+
+      {x, y, z} = @post_at
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: {x, y, z - 100.0},
+          character: [level: 9, faction_id: @exile, race: 1]
+        )
+
+      collect_packets(200)
+
+      for {{creature_id, at}, count} <- Enum.with_index(kinds, 1) do
+        {ux, uy, uz} = at
+        unit = unit_of(zone, creature_id, at)
+        spell_unit = BezgelorWorld.Spell.Unit.from_creature(unit)
+
+        assert BezgelorWorld.Faction.at_peace?(@exile, %{}, %{
+                 faction: spell_unit.faction,
+                 creature_id: creature_id
+               }),
+               "creature #{creature_id} (faction #{spell_unit.faction}) is at peace with an Exile"
+
+        refute BezgelorWorld.Faction.units_hostile?(
+                 %{type: :player, faction: @exile, reputation: %{}},
+                 spell_unit
+               )
+
+        Instance.player_moved(zone, guid, {ux - 3.0, uy, uz}, nil)
+        cast_roundup(zone, guid, unit.entity.guid)
+        assert objectives(id) == [count, 0, 0], "a cast at creature #{creature_id} counts"
+      end
+    end
+
     test "a press with no Rowsdower within 15 m is refused and counts nothing", %{
       id: id,
       zone: zone
@@ -175,6 +224,15 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
       |> Enum.sort_by(&distance(&1.entity.position, at))
 
     unit.entity.guid
+  end
+
+  defp unit_of(zone, creature_id, at) do
+    [unit | _] =
+      zone
+      |> creatures_of(creature_id, at, 2.0)
+      |> Enum.sort_by(&distance(&1.entity.position, at))
+
+    unit
   end
 
   defp distance({ax, ay, az}, {bx, by, bz}),

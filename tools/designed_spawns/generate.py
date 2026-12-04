@@ -734,15 +734,15 @@ def main():
                         continue
                     if not mk:
                         ids = [i for i in ids if not placed[(world, i)]]
+                    if not mk and q['conLevel'] > UNGATED_LEVEL and markers(o):
+                        # The objective's markers are in another world: its units stand there (`place_missing_creatures`),
+                        # or are listed unplaced when that world has no spawns (Farside, Arcterra); never round a giver here.
+                        continue
                     # A talk target without a marker stands where its QuestDirection points first ("Meet with
                     # the Augmentation Avatar inside the Augmentation Chamber", 6969: in the chamber, not by the
                     # quest giver 800 m away).
                     if not mk and role == 'talk':
                         mk = direction_markers(o, {world})
-                    if not mk and q['conLevel'] > UNGATED_LEVEL and markers(o):
-                        # The objective's markers are in another world: its units stand there (`place_missing_creatures`),
-                        # or are listed unplaced when that world has no spawns (Farside, Arcterra); never round a giver here.
-                        continue
                     if not mk and q['conLevel'] > BAND_1_1_LEVEL:
                         # No marker: the client's own direction arrow for the objective, before a guess.
                         mk = direction_markers(o, {world})
@@ -1391,6 +1391,29 @@ def main():
         ],
     }
 
+    # An activation top-up goes first to the objective's markers that hold the fewest of its
+    # units (captured or placed), so no marker the client draws is left empty while another
+    # gets a unit it does not need. Production report 829, Risky Riches (7005): "Dig beneath
+    # Loose Rocks" (12793, count 8) has three markers; the capture has six rocks, none within
+    # 78 m of the middle marker's centre (WorldLocation2 25432, radius 80), and the two top-ups
+    # went to the other two markers in turn, which already held their captured rocks.
+    # `mk` is returned in that order, turned so the unit at slot `base` (the first top-up,
+    # `marker_slot` takes marker `slot % len`) lands on the emptiest marker. Stable: equal
+    # markers keep the client's order.
+    def emptiest_first(mk, ids, base):
+        if len(mk) < 2:
+            return mk
+        world = mk[0]['worldId']
+        units = [p for i in ids for p in live_in_world[world].get(i, []) + placed[(world, i)]]
+
+        def held(m):
+            c = (m['position0'], m['position1'], m['position2'])
+            return sum(1 for p in units if math.dist(tuple(p), c) <= m['radius'])
+
+        ranked = sorted(mk, key=held)
+        k = base % len(ranked)
+        return ranked[-k:] + ranked[:-k] if k else ranked
+
     def place_top_ups():
         before = len(out)
         for qid in sorted(quests):
@@ -1455,6 +1478,8 @@ def main():
                 # each member placed so far); the top-up continues after them so it does
                 # not land on the same spot and drop a unit to the 1 m check.
                 base = sum(designed_counts[i] for i in ids)
+                if role == 'activate':
+                    mk = emptiest_first(mk, ids, base)
                 attempts = 0
                 added = 0
                 # A taken ring slot moves on to the next slot of the same marker (place_on),

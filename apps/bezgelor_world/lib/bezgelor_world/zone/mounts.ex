@@ -26,17 +26,20 @@ defmodule BezgelorWorld.Zone.Mounts do
        and the pilot's entity commands to everyone: SetPlatform(mount) with
        its position and rotation reset (now relative to the mount).
 
-  Dismounting: ServerMovementControl back to the pilot (its client then puts
-  it back in the world itself when the mount goes), the pilot's commands to
-  the others (no platform, standing where the mount was), then
-  ServerVehiclePassengerRemove and the mount's ServerEntityDestroy to
-  everyone: off the platform before the platform goes (`Zone.Vehicles`).
+  Dismounting follows a taxi's landing (`Zone.TaxiVehicle.land/1`): the
+  pilot's commands off the mount to everyone, its own client included (no
+  platform, the default state and movement, standing where the mount was),
+  ServerVehiclePassengerRemove, ServerMovementControl back to the pilot, then
+  the mount's ServerEntityDestroy: off the platform before the platform goes
+  (`Zone.Vehicles`). Sent to the others only, the pilot's own client was still
+  on the mount when it went, and the pilot faded out with it until it moved.
 
   While mounted the client moves the mount (ClientEntityCommand, relayed as the
   mount's movement); the pilot's position follows it.
   """
 
   alias BezgelorData.Store
+  alias BezgelorProtocol.TaxiFlight
 
   alias BezgelorProtocol.Packets.World.{
     ServerCombatLog,
@@ -150,20 +153,19 @@ defmodule BezgelorWorld.Zone.Mounts do
         else: []
 
     off_platform =
-      {:others,
+      {:all,
        %ServerEntityCommand{
          guid: player,
          time: BezgelorCore.EntityClock.now(),
-         server_controlled: false,
-         commands: [
-           %{type: :set_platform, unit_id: 0},
-           %{type: :set_position, position: mount.position, blend: false},
-           %{type: :set_rotation, rotation: mount.rotation, blend: false}
-         ]
+         server_controlled: true,
+         commands: TaxiFlight.off_vehicle_commands(mount.position, mount.rotation)
        }}
 
-    [{:player, %ServerMovementControl{ticket: 1, immediate: true, unit_id: player}}] ++
-      Vehicles.leave(mount.guid, player, off_platform) ++
+    Vehicles.off_vehicle(mount.guid, player, off_platform) ++
+      [
+        {:player, %ServerMovementControl{ticket: 1, immediate: true, unit_id: player}},
+        Vehicles.destroy(mount.guid)
+      ] ++
       log
   end
 

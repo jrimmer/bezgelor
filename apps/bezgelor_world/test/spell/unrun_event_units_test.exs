@@ -7,8 +7,8 @@ defmodule BezgelorWorld.Spell.UnrunEventUnitsTest do
   alias BezgelorWorld.Zone.SceneProps
 
   test "the Explorer event avalanches are not spawned; a yeti is" do
-      assert SceneProps.unrun_event?(15_615)
-      assert SceneProps.unrun_event?(26_621)
-      refute SceneProps.unrun_event?(51_126)
+    assert SceneProps.unrun_event?(15_615)
+    assert SceneProps.unrun_event?(26_621)
+    refute SceneProps.unrun_event?(51_126)
   end
 end

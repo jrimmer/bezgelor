@@ -58,16 +58,38 @@ defmodule BezgelorWorld.Zone.ActivityHooks do
 
   def damaged(state, _target, _attacker, _amount, _effect), do: state
 
-  @doc "A player activated (`:activate`) or interacted with (`:interact`) unit `unit_id`."
-  def used(state, guid, kind, unit_id, effect) do
+  @doc """
+  A player activated (`:activate`) or interacted with (`:interact`) unit `unit_id`. What the
+  unit already counted for for this player is in `except` (`crediting/4`): public event
+  objective ids and `{:challenge, id}`; those are not advanced again.
+  """
+  def used(state, guid, kind, unit_id, effect, except \\ []) do
     case state.zone_creatures.creatures[unit_id] do
       %{entity: %{creature_id: cid}} when is_integer(cid) ->
-        state = PublicEvents.creature_used(state, guid, kind, cid, effect)
-        if kind == :activate, do: PlayerChallenges.activated(state, guid, cid, effect), else: state
+        objectives = for id <- except, is_integer(id), do: id
+        challenges = for {:challenge, id} <- except, do: id
+        state = PublicEvents.creature_used(state, guid, kind, cid, effect, objectives)
+
+        if kind == :activate,
+          do: PlayerChallenges.activated(state, guid, cid, effect, challenges),
+          else: state
 
       _ ->
         state
     end
+  end
+
+  @doc """
+  What using (`:activate`, `:interact`) a unit of `creature_id` would advance for player
+  `guid`: the running public event objectives (their ids) and, for an activation, the
+  player's running challenges (`{:challenge, id}`), as `used/6` takes them in `except`.
+  """
+  def crediting(state, guid, kind, creature_id) do
+    objectives = PublicEvents.crediting(state, kind, creature_id)
+
+    if kind == :activate,
+      do: objectives ++ for(id <- PlayerChallenges.crediting(state, guid, creature_id), do: {:challenge, id}),
+      else: objectives
   end
 
   @doc "A player died."

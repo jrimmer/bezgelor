@@ -47,10 +47,28 @@ defmodule BezgelorWorld.Account.Login do
       BezgelorWorld.Rewards.Login.packets(character)
   end
 
-  @doc "The character's entitlement counts, `[{id, count}]`, for ServerPlayerCreate."
+  # The character entitlements that make a character a full (not trial) one. Entitlement.tbl marks
+  # them character scope and disabled (flags 3), so nothing grants them but the server. The client
+  # (WildStar64.exe 0x1403d2140) counts an entitlement as the account's plus the character's, and
+  # falls back to its free-trial limits when the count is 0:
+  #   * BaseCharacterProgressionCaps (10): the level cap it reports is GameFormula 1098 (20)
+  #     instead of 145 (50) (0x140705830, 0x1406f0a40);
+  #   * BaseCurrencyCaps (14): the Credits cap is GameFormula 1115 (500000 copper, 50 gold) and
+  #     currency 2's 1116 (5000), and every wallet update at or above it prints the "can't earn
+  #     more" loot warning (0x1403b59f0, 0x1403b5730).
+  @full_character_entitlements %{10 => 1, 14 => 1}
+
+  @doc """
+  The character's entitlement counts, `[{id, count}]`, for ServerPlayerCreate: the stored ones,
+  with the full character entitlements (`@full_character_entitlements`) as a floor.
+  """
   @spec character_entitlements(integer()) :: [{integer(), non_neg_integer()}]
-  def character_entitlements(character_id),
-    do: character_id |> BezgelorDb.Entitlements.list_character() |> Enum.sort()
+  def character_entitlements(character_id) do
+    character_id
+    |> BezgelorDb.Entitlements.list_character()
+    |> Map.merge(@full_character_entitlements, fn _id, stored, full -> max(stored, full) end)
+    |> Enum.sort()
+  end
 
   @doc "ServerPetCustomisationList for a character."
   @spec pet_customisation_list(map()) :: ServerPetCustomisationList.t()

@@ -1,12 +1,10 @@
 <Layouts.gaming flash={@flash} current_account={@current_account}>
   <!-- Hero -->
   <section class="hero-gaming hero-sub gaming-bg-hero">
-    <div class="gaming-starfield"></div>
-    <div class="gaming-mesh"></div>
     <div class="hero-gaming-content">
       <h1 class="hero-gaming-title text-4xl md:text-5xl">
         <span class="text-white">Join the</span>
-        <span class="text-glow-purple text-glow-pulse">Community</span>
+        <span class="text-glow-purple">Community</span>
       </h1>
       <p class="hero-gaming-subtitle">
         Connect with other players and testers, and help us get it right.
@@ -36,7 +34,7 @@
       </div>
 
       <!-- Help for players, and how Bezgelor is built -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 animate-on-scroll">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
         <a href="/help" class="card-gaming p-8 block text-center">
           <h2 class="text-2xl font-bold text-white mb-2">Help for players</h2>
           <p class="text-white/60 mb-4">
@@ -55,7 +53,7 @@
       </div>
 
       <!-- The roadmap -->
-      <a id="roadmap" href="/community/docs/roadmap" class="card-gaming p-8 block text-center mt-8 animate-on-scroll">
+      <a id="roadmap" href="/community/docs/roadmap" class="card-gaming p-8 block text-center mt-8">
         <h2 class="text-2xl font-bold text-white mb-2">Roadmap</h2>
         <p class="text-white/60 mb-4">
           Where Bezgelor is going: what is validated, what is simulated, and what is next.
@@ -64,7 +62,7 @@
       </a>
 
       <!-- What changed, release by release -->
-      <a id="release-notes" href="/community/release-notes" class="card-gaming p-8 block text-center mt-8 animate-on-scroll">
+      <a id="release-notes" href="/community/release-notes" class="card-gaming p-8 block text-center mt-8">
         <h2 class="text-2xl font-bold text-white mb-2">Release notes</h2>
         <p class="text-white/60 mb-4">
           What changed in each release: new features, improvements and fixes, and who helped.
@@ -73,7 +71,7 @@
       </a>
 
       <!-- How the server works -->
-      <div id="architecture" class="mt-8 animate-on-scroll">
+      <div id="architecture" class="mt-8">
         <div class="card-gaming p-8 text-center">
           <h2 class="text-2xl font-bold text-white mb-2">How the server works</h2>
           <p class="text-white/60 mb-6 max-w-2xl mx-auto">
@@ -89,7 +87,7 @@
       </div>
 
       <!-- Code and issues -->
-      <div class="mt-16 max-w-xl mx-auto animate-on-scroll">
+      <div class="mt-16 max-w-xl mx-auto">
         <a href="https://github.com/jrimmer/bezgelor" target="_blank" rel="noopener"
            class="card-gaming p-8 block text-center group hover:border-white/50 transition-colors">
           <div class="w-24 h-24 mx-auto mb-6 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-white/20 transition-colors">
@@ -106,7 +104,7 @@
       </div>
 
       <!-- Discord chat -->
-      <div :if={Community.discord?()} id="chat" class="mt-16 animate-on-scroll">
+      <div :if={Community.discord?()} id="chat" class="mt-16">
         <div class="card-gaming p-8 text-center">
           <div class="text-5xl mb-4" aria-hidden="true">💬</div>
           <h2 class="text-2xl font-bold text-white mb-4">Discord chat</h2>
@@ -115,14 +113,14 @@
             and share what you find. There is no separate forum.
           </p>
           <a href={Community.discord_url()} target="_blank" rel="noopener"
-             class="btn-gaming btn-gaming-primary btn-shimmer">
+             class="btn-gaming btn-gaming-primary">
             Join Discord
           </a>
         </div>
       </div>
 
       <!-- Community Guidelines -->
-      <div class="mt-16 animate-on-scroll">
+      <div class="mt-16">
         <h2 class="text-3xl font-bold text-white mb-8 text-center">
           <span class="text-glow-cyan">Community Guidelines</span>
         </h2>

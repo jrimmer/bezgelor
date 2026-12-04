@@ -23,6 +23,7 @@ defmodule BezgelorWorld.Stuck.Chat do
       "Stuck in the scenery? Type /c stuck and stand still for #{div(Stuck.wait_ms(), 1000)} seconds.",
       "You are then moved to a safe place nearby. Moving or being hit cancels it; /c stuck cancel does too.",
       "It does not work in combat, or in an instance while anyone is fighting. You can use it once every #{div(Stuck.cooldown_ms(), 60_000)} minutes.",
+      "In a dungeon or expedition it takes you to the start, and from the start out of the instance. /c leave takes you out at once.",
       "Tell us where it happened with /c bug: a place that traps players is a bug we want to fix."
     ]
   end

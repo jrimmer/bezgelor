@@ -165,7 +165,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # BindPoint objects (entity type 19, the Transmat Terminals) are spawned the
   # same way: the player binds to them (`BezgelorWorld.BindPoint`).
   # Other object-only types (portals) have models of their own and stay unspawned.
-  # Platforms are spawned only where the zone moves them (BezgelorWorld.Zone.Lifts).
+  # Platforms are spawned only where the zone moves them (BezgelorWorld.Zone.Lifts), except the
+  # open-state props (`@open_state_props`).
   # Doors stay unspawned too, except the ones a script opens (`@scripted_doors`): a door is
   # shut on spawn (StandState State0) and the client blocks the way where the door's world
   # prop stands (its ActivePropId) until a unit of the door says open, so a door nothing
@@ -186,6 +187,15 @@ defmodule BezgelorWorld.Zone.Creatures do
   # (31974, "Information Extraction" 6660), opened by their own activation
   # (BezgelorWorld.Scripts.GrimveilCageDoors).
   @scripted_doors [16_799, 31_974]
+  @platform 11
+  # Platform units that are a world prop's open look: Creature2 26859 "Q5866 - Gate - Levian Bay -
+  # ACT III", the gate in front of the Exile transport ship of "A Daring Escape" (5866). The unit
+  # stands on the gate's map prop (ActivePropId 1156734) and its Creature2 row puts
+  # AP_State1_Idle (ModelSequence 1120) first in its animation priority with no prerequisite, so
+  # the client plays the gate model's open frames for it (WildStar64.exe 0x14046c700 picks that
+  # sequence, 0x14046e720 plays it); without the unit the client keeps the map's own prop, shut.
+  # Who sees it is a quest gate (`BezgelorWorld.Zone.VisibilityGates`): the unit is the gate open.
+  @open_state_props [26_859]
   @plain_object_types [@mailbox, @bind_point, @instance_portal, @harvest_unit]
 
   defp collectables(zone_data) do
@@ -200,13 +210,25 @@ defmodule BezgelorWorld.Zone.Creatures do
           @instance_portal,
           @harvest_unit
         ] or
-          scripted_door?(s) or crafting_station?(s),
+          scripted_door?(s) or crafting_station?(s) or open_state_prop?(s),
         not MapSet.member?(known, {s.creature_id, rounded(s.position)}),
-        do: if(crafting_station?(s), do: Map.put(s, :plain, true), else: s)
+        do: plain(s)
+  end
+
+  defp plain(s) do
+    cond do
+      crafting_station?(s) -> Map.put(s, :plain, true)
+      # Kept where the map's prop stands, as the lifts are: not lowered onto the terrain.
+      open_state_prop?(s) -> Map.merge(s, %{plain: true, keep_height: true})
+      true -> s
+    end
   end
 
   defp scripted_door?(%{entity_type: @door, creature_id: id}), do: id in @scripted_doors
   defp scripted_door?(_), do: false
+
+  defp open_state_prop?(%{entity_type: @platform, creature_id: id}), do: id in @open_state_props
+  defp open_state_prop?(_), do: false
 
   # Crafting stations (Simple objects, entity type 10, whose creature has a
   # Creature2.tradeSkillIdStation: the Crafting Stations and Cooking Grills of the

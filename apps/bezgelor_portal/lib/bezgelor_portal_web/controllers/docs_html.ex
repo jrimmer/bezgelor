@@ -22,8 +22,6 @@ defmodule BezgelorPortalWeb.DocsHTML do
   def doc_hero(assigns) do
     ~H"""
     <section class="hero-gaming hero-sub gaming-bg-hero doc-hero">
-      <div class="gaming-starfield"></div>
-      <div class="gaming-mesh"></div>
       <div class="hero-gaming-content">
         <.breadcrumb trail={@trail} />
         <h1 id={CommunityDocs.Markdown.heading_slug(@title)} class="hero-gaming-title text-white">

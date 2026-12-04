@@ -350,6 +350,12 @@ parts, both read when the tab opens:
   (`FK.WrapLines`), a longer one ending with `...` and its whole text as the body's tooltip. Nothing is cut
   silently. The notices cannot hold `<`, `>` or `&`, so their text is plain. The wrap uses
   `Apollo.GetTextWidth`, so the line count is the client's measure, not an estimate.
+  The `news` reply must fit one ServerICCommDirectedMessage (32767 bytes; a longer one is not sent and
+  the tab says the news could not be loaded). When the whole news is longer (`News.fit/2`), a shipped
+  entry is sent without its `body` (the same items as its parts, which the add-on draws) and the reply's
+  `lines` keep its heading only; if that is still too long, the oldest notes are left out, then the last
+  fixes, and a last note with a heading only says how many older notes are on the website's release
+  notes page. `/c news` still prints everything.
 * **Fixes you helped with** (from 1.1.11 not on the News tab, which shows only the release notes; the rows are in *My reports* (Retest.lua) and `/c news` still prints them): the account's own reports whose fix is in the running server, the
   retest queue's states `check` (*fixed, please check it*: *Works now* and *Still broken* as in *My
   reports*, the same `bug.confirm` and `bug.reopen`, with the same two presses for *Still broken*) and

@@ -197,13 +197,22 @@ defmodule BezgelorProtocol.Packets.World.ServerDailyLoginUpdate do
   `ePremiumKeyStatus`). Seven fields, decompiled 0x140080810: five u32, a float
   and a 3-bit key status.
 
-  Our reading of the u32 positions (NexusForever calls them LoginDaysTotal,
-  Unknown1, CurrentLoginDays, Unknown2, NextDailyRewardNotifyTime): `login_days_total`,
-  `streak_days`, `rewards_available`, `milestone_days` (the days until the next
-  milestone: unused by the UI, 0), `next_notify_ms` (milliseconds until the next
-  reward is claimable). Which of the two middle values is `nRewardsAvailable` is
-  the open question of the research doc; we put it in position 2, where
-  NexusForever's `CurrentLoginDays` sits, and the streak in position 1.
+  The u32 positions (NexusForever calls them LoginDaysTotal, Unknown1,
+  CurrentLoginDays, Unknown2, NextDailyRewardNotifyTime): `login_days_total`,
+  `streak_days` (our reading; nothing in the UI reads it), `claimed_days`,
+  `milestone_days` (the days until the next milestone: unused by the UI, 0),
+  `next_notify_ms` (milliseconds until the next reward is claimable).
+
+  Position 2 is the number of login days **already claimed**, not the number
+  waiting. The client stores the fields at +0x180, +0x184, +0x188, +0x18c of its
+  account state (0x140005540) and never reads a count of waiting rewards from the
+  message: `nRewardsAvailable`, `GetDailyLoginRewardsAvailable` (0x1404e65a0)
+  and `RequestDailyLoginRewards` (0x1400070f0) all list the DailyLoginReward rows
+  from day `claimed + 1` to day `login_days_total` (0x1403e0840, empty when the
+  first is past the second). The request is sent only when that list is not
+  empty (or the key status is Available), so sending the waiting count here made
+  the list empty whenever nothing had been claimed yet, and the Claim button did
+  nothing.
 
   `next_key_days` is the days until the next premium lockbox key; `key_status` is
   PremiumLockboxKeyStatus: 0 Unknown, 1 PremiumRequired, 2 InAccountInventory,
@@ -215,7 +224,7 @@ defmodule BezgelorProtocol.Packets.World.ServerDailyLoginUpdate do
 
   defstruct login_days_total: 0,
             streak_days: 0,
-            rewards_available: 0,
+            claimed_days: 0,
             milestone_days: 0,
             next_notify_ms: 0,
             next_key_days: 0.0,
@@ -230,7 +239,7 @@ defmodule BezgelorProtocol.Packets.World.ServerDailyLoginUpdate do
      writer
      |> PacketWriter.write_uint32(p.login_days_total)
      |> PacketWriter.write_uint32(p.streak_days)
-     |> PacketWriter.write_uint32(p.rewards_available)
+     |> PacketWriter.write_uint32(p.claimed_days)
      |> PacketWriter.write_uint32(p.milestone_days)
      |> PacketWriter.write_uint32(p.next_notify_ms)
      |> PacketWriter.write_float32(p.next_key_days / 1)

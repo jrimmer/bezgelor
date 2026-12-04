@@ -275,6 +275,27 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
     client = TestClient.send_packet(client, :client_activate_unit_cast, <<1::little-32, crate_guid::little-32>>)
     assert eventually(fn -> match?(%{count: 1}, objective(key, 4431)) end), "objective 4431: #{inspect(objective(key, 4431))}"
 
+    # Collected, the crate is gone for the player (ServerEntityDestroy), and it counts once: a second activation
+    # (a client that still had it) leaves the count at 1.
+    {client, inbox} = TestClient.collect(client, 1_000)
+    assert Enum.any?(inbox, &match?({:server_entity_destroy, <<^crate_guid::little-32, _::binary>>}, &1)), "the crate stayed in view"
+    assert crate_guid in Instance.hidden_units(key, guid)
+    client = TestClient.send_packet(client, :client_activate_unit_cast, <<2::little-32, crate_guid::little-32>>)
+    {client, _} = TestClient.collect(client, 2_500)
+    assert %{count: 1} = objective(key, 4431)
+
+    # Another crate counts and goes too.
+    other =
+      Instance.creatures_in_range(key, {9873.75, -765.95, -5848.58}, 3_000.0)
+      |> Enum.find(&(&1.entity.creature_id == 67_965 and &1.entity.guid != crate_guid))
+
+    assert other, "no second Cargo Crate"
+    other_guid = other.entity.guid
+    Instance.player_moved(key, guid, other.entity.position, {0.0, 0.0, 0.0})
+    client = TestClient.send_packet(client, :client_activate_unit_cast, <<3::little-32, other_guid::little-32>>)
+    assert eventually(fn -> match?(%{count: 2}, objective(key, 4431)) end), "objective 4431: #{inspect(objective(key, 4431))}"
+    assert eventually(fn -> other_guid in Instance.hidden_units(key, guid) end)
+
     {client, _} = TestClient.collect(client, 300)
     TestClient.close(client)
   end

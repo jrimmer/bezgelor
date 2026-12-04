@@ -178,7 +178,7 @@ defmodule BezgelorProtocol.ClientOracle.StoreRewardPacketsTest do
         check(:server_daily_login_update, ServerDailyLoginUpdate, %ServerDailyLoginUpdate{
           login_days_total: 12,
           streak_days: 3,
-          rewards_available: 1,
+          claimed_days: 11,
           next_notify_ms: 3_600_000,
           next_key_days: 2.5,
           key_status: 4

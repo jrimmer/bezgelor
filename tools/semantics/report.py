@@ -169,11 +169,20 @@ def lint_objective_file(path, event_of):
     return findings
 
 
+def data_file(name):
+    """An extracted client table when BEZGELOR_DATA_DIR holds it, else the committed priv/data file
+    (the order of BezgelorData.DataDir.resolve/1)."""
+    extracted = os.environ.get("BEZGELOR_DATA_DIR")
+    if extracted and os.path.isfile(os.path.join(extracted, name)):
+        return os.path.join(extracted, name)
+    return os.path.join(ROOT, "apps", "bezgelor_data", "priv", "data", name)
+
+
 def objective_event_map(reg):
     spec = reg.get("lint", {}).get("objective_ids")
     if not spec:
         return {}
-    with open(os.path.join(ROOT, spec["file"])) as f:
+    with open(data_file(os.path.basename(spec["file"]))) as f:
         rows = json.load(f)[spec["key"]]
     return {r["ID"]: r["publicEventId"] for r in rows}
 

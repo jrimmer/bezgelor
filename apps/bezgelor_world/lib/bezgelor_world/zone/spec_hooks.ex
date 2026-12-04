@@ -563,9 +563,11 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   # -- plumbing ---------------------------------------------------------------------------------------
 
   # The new state becomes the player's: the zone's spell checks follow it, it is saved.
-  # When the active set's AMPs change, the abilities they gate are taken away or added in play
-  # (sync_amp_abilities/5); an ability whose AMP left the set is also taken out of the action
-  # sets, as the login does (with_defaults), before the state is saved.
+  # When the active AMPs change (a commit, a respec, a switch of the active set), the abilities
+  # they gate are taken away or added in play (sync_amp_abilities/4). A set's own AMPs decide
+  # what stays on that set's bar: an ability leaves a set when that set's AMPs stop granting it
+  # (drop_lost/3), as the login does (with_defaults), before the state is saved; a switch of the
+  # active set changes no set's AMPs, so every set keeps its abilities and their tiers.
   defp put_spec(state, guid, info, new) do
     old_amps = Loadout.amps(info.spec)
     new_amps = Loadout.amps(new)
@@ -577,7 +579,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
         do: gated_gone(character, info.spells.abilities, old_amps, new_amps),
         else: []
 
-    new = if gone == [], do: new, else: drop_from_sets(new, gone)
+    new = drop_lost(character, info.spec, new)
     :ok = Persistence.save(info.character.id, new)
 
     info =
@@ -615,24 +617,32 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     Enum.filter(gone, &(&1 in known))
   end
 
-  # Abilities that leave the active AMP set: out of every action set's slots and tiers.
-  defp drop_from_sets(spec, gone) do
+  # The gated abilities a set's AMPs granted before and grant no more: out of that set's slots
+  # and tiers. Other sets keep theirs (the ability is still theirs when they are active again).
+  defp drop_lost(character, old, new) do
     sets =
-      Map.new(spec.sets, fn {index, set} ->
+      Map.new(new.sets, fn {index, set} ->
+        old_amps = Loadout.set(old, index).amps
+
+        lost =
+          if old_amps == set.amps,
+            do: [],
+            else: AbilityPackets.amp_granted(character, old_amps) -- AbilityPackets.amp_granted(character, set.amps)
+
         {index,
          %{
            set
-           | slots: Map.reject(set.slots, fn {_slot, base} -> base in gone end),
-             tiers: Map.drop(set.tiers, gone)
+           | slots: Map.reject(set.slots, fn {_slot, base} -> base in lost end),
+             tiers: Map.drop(set.tiers, lost)
          }}
       end)
 
-    %{spec | sets: sets}
+    %{new | sets: sets}
   end
 
   # The zone's list of abilities (`info.spells.abilities`, removed slots as nil) follows the
   # active AMPs: the gated abilities that left are emptied out of it and out of the client's
-  # Ability slots (ServerItemDelete), the ones that joined are added at the next slots
+  # Ability slots (ServerAbilityRemove), the ones that joined are added at the next slots
   # (ServerItemAdd, ServerSpellUpdate), and the ability book and action sets are re-sent. The
   # connection's copy of the list follows (`{:abilities_removed, ...}`, `{:abilities_added, ...}`).
   defp sync_amp_abilities(guid, info, character, gone) do

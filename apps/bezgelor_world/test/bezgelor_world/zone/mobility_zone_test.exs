@@ -114,6 +114,13 @@ defmodule BezgelorWorld.Zone.MobilityZoneTest do
 
   defp move_speed(_packet), do: nil
 
+  # A ServerEntityPropertiesUpdate with every property: `%{property => {base, value}}`.
+  defp all_properties({:server_entity_properties_update, <<@guid::little-32, count, entries::binary>>}) when count > 1 do
+    for <<property, base::little-float-32, value::little-float-32 <- entries>>, into: %{}, do: {property, {base, value}}
+  end
+
+  defp all_properties(_packet), do: nil
+
   # ServerUnitEnteredCombat for the player: unit 32 bits, then the in-combat bit.
   defp entered_combat?({:server_unit_entered_combat, <<@guid::little-32, flag, _::binary>>}), do: (flag &&& 1) == 1
   defp entered_combat?(_packet), do: false
@@ -207,6 +214,19 @@ defmodule BezgelorWorld.Zone.MobilityZoneTest do
     collect_until(&(move_speed(&1) == 1.0))
     refute has_aura?(zone, 80_529)
     assert vital(zone, 5) == 500.0
+  end
+
+  test "an equipment change keeps the sprint's move speed in the full property update", %{zone: zone} do
+    enter(zone, connection())
+    collect_until(&stat_is?(&1, @stat_dash, fn v -> v == 200.0 end))
+
+    Instance.mobility(zone, @guid, {:move_speed, 2})
+    collect_until(&(move_speed(&1) == 1.5))
+
+    Instance.refresh_equipment(zone, @guid)
+    [update] = collect_until(&(all_properties(&1) != nil)) |> Enum.take(-1)
+    assert {1.0, 1.5} = all_properties(update)[@move_speed]
+    assert has_aura?(zone, 80_529)
   end
 
   test "in combat the sprint key costs 25 Endurance every 250 ms and stops its regeneration",

@@ -77,6 +77,40 @@ defmodule BezgelorWorld.Quest.ZonelessCallsTest do
     refute 2083 in calls(out)
   end
 
+  test "Algoroc: one call per zone entry, Yeti Extermination's first, and no call for a quest its giver offers" do
+    # Round 12 (build 05c43df6): entering Algoroc rang 2220 (Deadstar Annihilation, delay 1), 2083
+    # (Yeti Extermination), 2089 and 2088 at once; the delayed 2220 arrived last and was the one call
+    # the Datachron showed.
+    {:ok, yeti} = Info.get(4536)
+    zone = Info.field(yeti, :worldZoneId)
+    {:ok, deadstar} = Info.get(3780)
+    refute Info.needs_mention?(deadstar)
+    assert Communicator.call_zone(row(2220)) == nil
+    assert Communicator.call_zone(row(2088)) == nil
+
+    {:ok, before, false} = BezgelorWorld.Quest.Chain.required(4536, nil)
+    done = for id <- before, do: %{id: id, state: 3}
+
+    {info, out} = PlayerQuests.zone_entered(info(7, @exile, 1, done), 51, zone, %{now: 0})
+    assert calls(out) == [2083]
+
+    # None while that call plays (a zone entry 5 s later).
+    {info, out} = PlayerQuests.zone_entered(info, 51, zone, %{now: 5_000})
+    assert calls(out) == []
+
+    # The others ring one at a time at later zone entries of the stay, each once.
+    {rest, _info} =
+      Enum.flat_map_reduce(1..6, info, fn i, info ->
+        {info, out} = PlayerQuests.zone_entered(info, 51, zone, %{now: i * 20_000})
+        assert length(calls(out)) <= 1
+        {calls(out), info}
+      end)
+
+    refute 2083 in rest
+    refute 2220 in rest
+    assert rest == Enum.uniq(rest)
+  end
+
   test "a client-started row and a test quest's row ring nowhere through this rule" do
     for m <- Store.list(:communicator_messages), Bitwise.band(Map.get(m, :flags, 0), 1) == 0 do
       assert Communicator.call_zone(m) == nil

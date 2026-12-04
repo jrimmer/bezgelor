@@ -52,6 +52,7 @@ defmodule BezgelorWorld.FieldKit.Requests do
   alias BezgelorWorld.Why.Objective
   alias BezgelorWorld.Death.Commands, as: DeathCommands
   alias BezgelorWorld.FieldKit.Protocol
+  alias BezgelorProtocol.Packets.World.ICComm.ServerDirectedMessage
   alias BezgelorWorld.Handler.{BugReportHandler, ClientChatHandler}
   alias BezgelorWorld.Loot.Commands, as: LootCommands
   alias BezgelorWorld.Storefront.Commands, as: StoreCommands
@@ -133,6 +134,10 @@ defmodule BezgelorWorld.FieldKit.Requests do
 
   defp reply(id, {:ok, data, lines}), do: Protocol.ok(id, data, lines)
   defp reply(id, {:error, code, message, extra}), do: Protocol.error(id, code, message, extra)
+
+  # Measured with the longest request id, so the reply fits whatever id the add-on sent.
+  defp news_fits?(data, lines),
+    do: byte_size(Protocol.ok(@max_int4, data, lines)) <= ServerDirectedMessage.max_bytes()
 
   # -- the ops --------------------------------------------------------------------------------
   # Each returns {outcome, pushes, packets, state}; outcome {:ok, data, lines} or
@@ -379,11 +384,11 @@ defmodule BezgelorWorld.FieldKit.Requests do
 
   # The News tab and `/c news`: the fixes this account helped with (confirm or reopen them as
   # the retest queue does) and the latest release notes (BezgelorWorld.BugReport.News).
+  # The reply must fit one message (ServerICCommDirectedMessage, 32767 bytes) and the release notes
+  # grow with every release, so the oldest are left out first (News.fit/2).
   defp run("news", _args, state) do
-    session = state.session_data
-    data = News.data(session)
-
-    {{:ok, data, News.chat_lines(session)}, [], [], state}
+    {data, lines} = News.fit(News.data(state.session_data), &news_fits?/2)
+    {{:ok, data, lines}, [], [], state}
   end
 
   defp run("bug.confirm", args, state) do

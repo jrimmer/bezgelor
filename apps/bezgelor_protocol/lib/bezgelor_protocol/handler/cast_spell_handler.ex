@@ -25,9 +25,10 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
   A ClientCastSpell's cast is answered with ServerSpellConfirmCast rather than
   ServerSpellStart (`confirm_cast`, see `confirm_cast?/1`).
 
-  Like NexusForever, a release (ButtonPressed = false) doesn't cast; it goes to
-  the zone as a release (`Zone.Instance.release_spell/3`), which fires a
-  charging ChargeRelease spell (Charged Shot) and ends the hold of a key.
+  A ClientCastSpellContinuous release (ButtonPressed = false) doesn't cast, as in
+  NexusForever; it goes to the zone as a release (`Zone.Instance.release_spell/3`),
+  which fires a charging ChargeRelease spell (Charged Shot) and ends the hold of a
+  key.
 
   The client sends ClientCastSpellContinuous once when an ability key goes down
   and once when it comes up, and nothing in between (its press function
@@ -36,10 +37,6 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
   down a key to continuously cast an ability" off (casting flag 0x2, see
   `hold_to_continue_casting?/1`): the zone repeats it until the release
   (`Zone.Instance`, `:held_cast`).
-  A ClientCastSpellContinuous release (ButtonPressed = false) doesn't cast, as in
-  NexusForever; it goes to the zone as a release (`Zone.Instance.release_spell/3`),
-  which fires a charging ChargeRelease spell (Charged Shot) and is otherwise
-  ignored.
 
   A ClientCastSpell is always a press: the client sends it only from its cast
   function (0x14039a040, the one call of the 0x009A pack), never for a key coming
@@ -186,6 +183,7 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
              hold_to_continue_casting?(session),
            do: Map.put(request, :hold, true),
            else: request
+
       # ButtonPressed clear on a ClientCastSpell: a press made with no action bar button
       # down (the mount key's). The zone tells a charging spell's release and the mount
       # key's toggle from a cast.

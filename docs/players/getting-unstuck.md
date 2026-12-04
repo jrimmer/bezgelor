@@ -30,6 +30,14 @@ While you wait:
   your bind point. If you have never bound anywhere, the entry of the zone, where new
   characters appear.
 - **In a dungeon or other instance:** the start of the instance, so you stay with your group.
+  If you are already at the start, `/c stuck` takes you out of the instance, back to where you
+  entered it.
+
+## Leaving a dungeon or expedition
+
+Type `/c leave` to leave the dungeon, adventure or expedition you are in at once. You arrive where
+you entered it. It works in combat too, but not while dead (wake up first), in a battleground or in
+the tutorial.
 
 ### When it does not work
 

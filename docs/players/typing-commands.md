@@ -25,6 +25,7 @@ If the chat box is already open, type the whole line, `/c stuck`, and press Ente
 |---|---|
 | `/c bug` | Report a problem ([how](reporting-bugs.md)) |
 | `/c stuck` | Move to a safe place when the scenery traps you ([how](getting-unstuck.md)) |
+| `/c leave` | Leave the dungeon, adventure or expedition you are in ([how](getting-unstuck.md#leaving-a-dungeon-or-expedition)) |
 | `/c why` | What the game can see in your way; `/c why quest` explains your quest step by step ([how](asking-why.md)) |
 | `/c known` | Problems we already know about in your quests ([how](asking-why.md#problems-we-already-know-about)) |
 | `/c progress` | How far along the place you are in is ([how](how-complete-is-it.md)) |

@@ -103,16 +103,16 @@ defmodule BezgelorRealm.Integration.RealmFlowTest do
       assert {:server_auth_accepted, _} = recv_encrypted(socket)
       assert {:server_realm_messages, payload} = recv_encrypted(socket)
 
+      # One string per client language (Language.tbl IDs 1 to 5, zh-CN last): the client reads
+      # its own language's string with no bounds check.
       expected = %ServerRealmMessages{
         messages: [
           %ServerRealmMessages.Message{
             index: 0,
-            message: "Found a bug? Type !bug in chat",
             messages: List.duplicate("Found a bug? Type !bug in chat", 5)
           },
           %ServerRealmMessages.Message{
             index: 1,
-            message: "Be excellent to each other",
             messages: List.duplicate("Be excellent to each other", 5)
           }
         ]

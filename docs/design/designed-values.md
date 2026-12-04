@@ -72,12 +72,18 @@ Within each area the most gameplay-relevant entries come first.
   DistanceDependentDamage, DistributedDamage, HealShields or DamageShields row carries it as its
   EffectInfo DelayTime (the client shows such a result after DelayTime plus its own part,
   docs/research/2026-10-22-hit-timing.md), and a proxy and ServerSpellFinish wait for it too.
-  Creatures are unchanged. Side effects, by at most the effect delay (about 0.27 s): the
-  cast's auras and crowd control apply at the Go, the cooldown starts then, and a player's
-  telegraph targets are taken then. Basis: checked in game on a level 3 Warrior (the trail and
-  the sound play with the swing). Where: `spell/caster.ex` `start/6`, `early_go?/1`,
-  `go_timing/3`, `target_infos/4`; `config :bezgelor_world, player_go_waits_for_effect_delay: true`
-  restores the old timing. Status: designed.
+  Creatures are unchanged. Side effects, by at most the effect delay of a pressed ability
+  (Kick 166 ms to Smackdown 433 ms): the cast's auras and crowd control apply at the Go, the
+  cooldown starts then, and a player's telegraph targets are taken then. Only a player's own
+  press goes early: a spell set off for the player (a proxy, a periodic proxy, a proc, a
+  designed link: `user_initiated: false`) has no swing of its own, and its delay is when it is
+  due (Core Decay 3 s, the Series C heals 5 s, Insight's suit power removal 5 s, Remove
+  Offense Stance 300 ms); in 1.1.1 every row of such a spell but its hits, heals and proxies
+  landed the whole delay early, so it waits for its delay as before. Basis: checked in game on
+  a level 3 Warrior (the trail and the sound play with the swing). Where: `spell/caster.ex`
+  `start/6`, `early_go?/2`, `go_timing/3`, `target_infos/4`;
+  `config :bezgelor_world, player_go_waits_for_effect_delay: true` makes a press wait too, as
+  before 1.1.1. Status: designed.
 - **A missile's hit lands when the missile arrives**: a Damage, Heal,
   DistanceDependentDamage, DistributedDamage, HealShields or DamageShields row
   with Spell4Effects flags 0x1, of a spell with a first client missile, takes
@@ -1934,6 +1940,20 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   in the tables). Status: derived; client test: a character sees one Artemis Zin at the Exo-Lab before taking 8826,
   and 50949 appears beside her once it is achieved.
 
+  **Our choice: the Levian Bay gate opens for a player once the Exile Warbot is down** (2026-12-03, production
+  reports 304, 532, 739: "After warbot is destroyed, gate does not open"). The gate in front of the Exile transport
+  ship of "A Daring Escape" (5866) is Creature2 26859 "Q5866 - Gate - Levian Bay - ACT III", a Platform unit on the
+  gate's map prop (ActivePropId 1156734) in the captured world, which the zone never spawned. Retail (read from the
+  client, `Zone.Creatures` `@open_state_props`): the row puts AP_State1_Idle (1120) first in its animation priority
+  with no prerequisite, WildStar64.exe 0x14046c700 picks it and 0x14046e720 plays it, and the gate model
+  (PRP_Fence_ProtostarSpaceGeneric_009.m3) shows AP_State1_Idle after its 1.6 s AP_State0_State1, so the unit is the
+  gate open; the map's prop alone is the gate shut. The unit has no visibility prerequisite. Ours: it is shown to a
+  player who meets Prerequisite 19516 (any of: 5866 completed, its objective 1 "Use the Navigation Controls" active,
+  5866 achieved), a quest-only entry no client table names, so a condition of retail's server; that it gated this
+  unit is our reading (`Zone.VisibilityGates` `@designed`). `/c why` near the gate says what opens it. Status:
+  designed; that the client draws the unit open and lets players through is read from its code, not yet tried in a
+  client.
+
   **Our choice: where the zone has no copy for the player's step, the copy it has stands in** (2026-10-21,
   bez-95d audit). The audit of the release scope (`test/quest/visibility_gates_audit_test.exs`, 817 quests,
   2,931 spawned givers, targets and receivers of which 325 are gated) found five roles that a gate alone hides
@@ -2569,8 +2589,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   in Auroria) has only the communicator-only Director Kalea 25088 for a giver. Such a row rings
   on ClientZoneChange into the delivered quest's Quest2 `worldZoneId`, with the
   row's own conditions (world, faction, level, quest states, prerequisite,
-  deliverability) checked as for any call; a quest with no zone, or a test
-  quest (title starting "["), gets none. Basis: the quest's own zone is where
+  deliverability) checked as for any call; a quest with no zone, a test
+  quest (title starting "["), or a quest without flag 0x400 (its giver offers
+  it without a call: 66 rows, e.g. "Deadstar Annihilation" 3780's 2220) gets
+  none. At most one server call rings per ClientZoneChange, and none within
+  10 s of the last (`:communicator_call_gap_ms`; a call plays 8 to 9.5 s); the
+  rest ring at later ones of the stay: the client plays each call as it arrives and the
+  Datachron shows only the latest (a row with a delay arrives last), so
+  calls sent together hid each other (round 12: entering Algoroc rang 2220,
+  2083, 2089 and 2088 at once and only Deadstar Annihilation showed). Basis: the quest's own zone is where
   its story is; when retail's script rang is not known (guess). Where:
   `quest/communicator.ex` `call_zone/1`. Test: `test/quest/zoneless_calls_test.exs`
   fails for any level 1-15 quest only a server call offers that rings nowhere.
@@ -2816,6 +2843,20 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   15 m, so one cast never counts twice (`spell_cast_hooks/4`). The follower
   (46151's script) is not modelled. Characters already holding the quest get the
   ability at their next world entry. Status: designed, client check pending.
+- **A spell whose sibling Proxy flies at an objective's units is its quest
+  ability (Hearts To Grow 6594, "Kick Ball at ...").** QuestObjectives 10326,
+  10259, 10547 and 10549 are ActivateEntity (data 0) on the TargetGroups of the
+  Darkwood Festers, the Stormseeker Totem (no activate spell), the Primal Water
+  Vessel and the Elder Brood-Mother. Basis: Spell4 34698 "Kick Ball - Q6594"
+  (tooltip "Kick the Ball!", only a RavelSignal, granted by no table) and its
+  sibling 34445 "Kick Ball Proxy - Q6594" (no tooltip, a missile, 20 m), whose
+  Spell4Base `targetGroupIdAoeGroup` 3498 holds those units. 34698 goes on the
+  tracker for the four steps (`tools/quest_zone_abilities.py`, fourth rule); a
+  cast counts the nearest unit of the open step within the Proxy's 20 m. The
+  units are aimed at, not used up (`spends_unit: false`): they stay in the
+  player's view, so the Brood-Mother can take the quest in. The lake step
+  (10548) is a place (its marker). The ball's flight (the Proxy) is not shown.
+  Status: designed, client check pending.
 - **Reputation objectives (#94):** an ActivateEntity objective with no data, no
   TargetGroup, count **1000 or more** and flag **0x400** is a reputation
   threshold for the faction the quest rewards reputation with
@@ -3018,6 +3059,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Velio, which the client does not send while the step is active. Where: `quest/objective_rules.ex`
   `approach_radius/1`, `zone/instance.ex` `index_inert_units/1`. Status: designed, not yet checked in the
   client.
+- **The Amenities of Lightreach counts the real amenities** (2026-12-02, reports 219, 423, 616; quest 9165). The
+  `data` of "Find the Lightreach Mailbox / Taxi Kiosk / the Transmat Terminal" (16585-16587: 7029, 7030, 7031)
+  names no unit of Lightreach Mission, so the steps could not be done. Using the unit each marker stands on counts:
+  the Lightreach Mailbox 47108, the Lightreach Taxi Kiosk 33199, and binding at the Transmat Terminal 34955. The
+  designed spawns no longer place creatures 7029 and 7031 there (`NOT_UNIT_DATA`). Basis: the markers stand on
+  those units; no client data links them. Where: `quest/objective_rules.ex` `@designed_credit_units`,
+  `tools/designed_spawns/generate.py`. Status: designed.
 - **Steps on units the client offers nothing on are done where they happen** (2026-12-03, the level 1-15 sweep
   of objectives no player can complete; reports 277, 279). The Vigilance design made general. An ActivateEntity
   (5) step whose every unit (`data` when a creature, and its TargetGroup's) has no activate spell, prompt or
@@ -3431,6 +3479,17 @@ and why.
   client draws the objective. Status: designed. The audit's
   `target_too_few_spawns: activate` fell from 37 quests to 15 (the rest name no
   marker in a spawned world or are instances the top-up cannot reach).
+  **The emptiest marker first** (2026-12-03, production report 829): with
+  several markers, the top-up serves first the marker holding the fewest of the
+  objective's units (captured or placed, within the marker's radius), then the
+  others in the client's order. Before, the markers took top-ups in turn
+  whatever stood on them: Risky Riches (7005, "Dig beneath Loose Rocks", 12793,
+  count 8) has six captured rocks on three markers and none within 78 m of the
+  middle one's centre (WorldLocation2 25432, radius 80); both top-ups went to
+  the other two, and a player reported finding three rocks. The rule moves that one unit
+  onto 25432's ring and changes no other designed spawn. Where:
+  `tools/designed_spawns/generate.py` (`emptiest_first`),
+  `test/quest/designed_spawns_test.exs`. Status: designed.
 - **A kill objective in an area the capture never saw is topped up to its
   `count` too** (2026-10-21, test report 50): where no captured creature
   (NonPlayer) stands within 40 units of the edge of any of the objective's
@@ -4221,6 +4280,16 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   there and has no activate spell), and carries the player to the next step's marker, the nest (WorldLocation2
   19137, where Mother Falkrin stands, 100 m up). Provenance guess: the landing spot is the marker of the kill step.
   Where: `objective_teleports.json` (hand-written entry), `ObjectiveTeleports`. Status: designed.
+- **Objective teleports: the way out of Levian Bay, "A Daring Escape" (5866)** (2026-12-02, production reports 344, 533
+  and 567): "Use the Navigation Controls aboard the Exile Transport Ship" (8999) is credited by using the controls
+  (Creature2 46980), whose activate spell, "Leave Levian Bay for Ellevar Confirmation" (Spell4 45616), is a yes/no
+  with an Activate effect only, so the step completed and the player stayed in Levian Bay. The step now carries the
+  player to the arrival of the client's "Teleport to Ellevar from Skymap" (Spell4 39105, WorldLocation2 24957, world
+  22, zone 1901 in Western Ellevar, 2.6 m above the terrain), the pair of the Deradune spell "Last Resistance" uses;
+  the quest is handed in to Artemis Zin (30240) at Lightreach Mission, 210 m away. Where: `objective_teleports.json`
+  (hand-written entry), `ObjectiveTeleports`. Status: derived (the destination), designed (that the step moves the
+  player). The gate before the ship (the object "Q5866 - Gate - Levian Bay - ACT III", 26859; reports 304 and 532)
+  is not changed by this entry.
 - **Objective teleports: the way back from Celestion to Everstar Grove** (2026-12-01, a player report after 1.1.0,
   world 51 zone 2447). The portal beside the Celestion arrival (Creature2 37049, the same model as the Portal to
   Celestion 32269) casts Spell4 44214, a yes/no whose effects are Activate and a RavelSignal for retail's script, so
@@ -4322,6 +4391,30 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   at all, so an entrance would land players in an empty ship with no way out. Provenance derived (markers, units and
   pairings are the client's and the capture's; no table names the trip). Where: `objective_teleports.json`
   (hand-written entries), `ObjectiveTeleports.exit_unit/2`, `Zone.QuestDoorsTest`. Status: designed.
+- **Objective teleports: the Abandoned Protostar Tunnel into Prosperity Caverns** (2026-12-03). The same shape as
+  the doors above, for "Undermining Operation" 8785 in Ellevar (a player report after 1.1.1: the tunnel did
+  nothing). The tunnel (Creature2 47912, "Explorer Door (Alternate)", Activate only) lands on the client's exit
+  marker of WorldZone 2519 (WorldLocation2 37695), where the caverns' "Tunnel" (45987) and the quest's giver and
+  receiver (45745) stand; the way back, 45987, lands on 47590, the quest's marker 0.7 m from the tunnel and the
+  entry its directions give for anywhere outside the caverns. No PathExplorerDoorEntrance row names the alternate
+  door, so the `explorer_door` rule does not reach it. 45987 has no activate spell but an activation prompt, so the
+  client presses it with ClientActivateUnit; exit units now move the player on that press too, for a unit with no
+  activate spell only (a unit with one moves the player on its cast, never twice). No quest gate. Provenance
+  derived. Where: `objective_teleports.json` (hand-written entries), `Zone.Instance` (`plain_exit_unit/3`),
+  `Zone.ProsperityCavernsTunnelTest`. Status: designed.
+- **Objective teleports: the capital ships to Whitevale** (2026-12-03). A player report on 1.1.1: Illium's "Ship to
+  Whitevale" answered "Unable to transfer character to instance". The transport terminals (Thayd's Creature2 67490,
+  Illium's 67494) are instance portals whose InstancePortal rows (159, 165) name no world, and their activate spells
+  (Spell4 76131-76134, a yes/no prompt) are Activate only. The client's own "Portal to Whitevale" spells name the
+  landing per faction: Spell4 59275 (Creature2 53980, Exile) to WorldLocation2 19839 and 59277 (53981, Dominion) to
+  19854, each on its faction's captured Settler Depot in Prosperity Junction (26526, 26538). Thayd's terminal (the
+  Exile capital) lands on 19839, Illium's (the Dominion capital) on 19854: exit units for anyone, used on the
+  prompt's yes; a clicked portal row with an exit unit for anyone moves the player through the exit unit instead of
+  answering "instance not found" (`Zone.PortalPads.activated/6`, `Instances.portal_interact/2`). The other capital
+  ships (Crimson Badlands, Northern Wastes, Farside, Grimvault, Malgrave, Wilderrun, Star-Comm Basin, Arcterra) are
+  not written: their destinations have no captured spawns or no client spell that names a landing. Provenance
+  derived (the retail landing of the ships themselves is not recorded). Where: `objective_teleports.json`
+  (hand-written entries), `Zone.WhitevaleShipsTest`. Status: designed; not yet tried in a client.
 - **Objective teleports: the Ikthian Expressway's teleporter home** (2026-12-02). "Use the Teleporter to return to
   Nightwatch Enclave" (8003 / 14597) and "... to Mimicry Junction" (8080 / 14599), both credited by walking into
   the teleporter's area (EnterArea 4798 at WorldLocation2 32270; the teleporter, Creature2 40279, has no activate
@@ -4330,10 +4423,11 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   next step that is an EnterArea rather than an EnterZone. Provenance derived. Where: `objective_teleports.json`
   (hand-written entries). Status: designed.
 - **Objective teleports: the steps still without a mover** (2026-12-02). A gap (`to: null`) fails the coverage test
-  now; it is not listed as known. Each gap's lack is written beside it (`@missing` in
-  `objective_teleports_coverage_test.exs`), and a way in without a way back is not written. Closed on 2026-12-02:
-  Psychic Rescue in Progress (9063, 9122), "Solid Gold Gangster" 8173 and "The Sunken Temple" 6794 (below). The 14
-  still open, and what would close each (units to capture in a client):
+  now; it is not listed as known, and the test prints each gap with the `unknown` reason the file gives. A way in
+  without a way back is not written. Closed on 2026-12-02: Psychic Rescue in Progress (9063, 9122), "Solid Gold
+  Gangster" 8173, "The Sunken Temple" 6794 (below) and The Megadroids (7768 / 14382, an Eldan pad pair into Primal
+  Kinesis Lab 9's entry hall). Besides the thirteen steps whose claimed mover moves nobody (above: the Drusera steps,
+  8051, 21196 and 21198), the 13 still open, and what would close each (units to capture in a client):
   * no captured units in the step's world, so neither a unit to key a move on nor a way back: Deadman's Landing
     (6273 / 9621, 6483 / 10025; Halon Ring 1068: the High Stakes teleporter at WorldLocation2 21262 and where it
     lands); On Shaky Ground (6943 / 12646; world 1629: the Teleport Pad Console 33652, and whether the step moves the
@@ -4346,9 +4440,7 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
     62121, the arrival and the way back);
   * a captured world but no unit and no landing: Occasionally, Power Uncorrupts (9068 / 16347: the Harmonious Portal
     59643, where it lands on the Keeper's Sanctuary 76 m up, and the "way down" of the next step); Scorched Wings
-    (9229 / 18150: the Nursery Tower teleporter, its landing in Scorchwing's Landing 77 m up, and the way back);
-  * on another branch: The Megadroids (7768 / 14382), an Eldan pad pair into Primal Kinesis Lab 9's entry hall;
-    regenerating this table after it merges covers the step.
+    (9229 / 18150: the Nursery Tower teleporter, its landing in Scorchwing's Landing 77 m up, and the way back).
   Status: open.
 - **Objective teleports: one exit unit, an entry per quest; Psychic Rescue in Progress** (2026-12-02). An exit unit
   has one entry per quest now (`ObjectiveTeleports` keys them by unit and quest): the entry of a quest in the
@@ -7253,6 +7345,22 @@ recalls to the bind point). Everything here is our design, for players and for t
   stand in; in an instance a bind point would take the player out of the dungeon and away from
   the group. Where: `BezgelorWorld.Stuck.destination/1`. Status: designed (deviates from the
   order the user listed, for instances), to tune.
+- **At an instance's start, `/c stuck` leads out of the instance** (2026-12-02, reports 399, 600,
+  606: three players locked inside the Fragment Zero expedition): in an instance a player may leave
+  (`Instances.Rules.leavable?/1`: not a battleground, warplot or tutorial), a player within
+  **15 units** of the start, or in an instance with no start, goes to their return location
+  (`Instances.exit_instance/2`), as the exit portal does. The Stuck window's resurrect runs the same
+  flow. Why: the start was the last stop of the chain, so a player at a start that is itself the
+  trap (an expedition whose steps cannot be done) had no way out; 15 units is about the size of an
+  arrival platform. Where: `BezgelorWorld.Stuck.destination/1`, `instance_exit_radius/0`,
+  `Zone.CommandHooks`. Status: designed, to tune.
+- **`/c leave` leaves the instance at once**, for everyone: to the return location, refused only
+  outside an instance, while dead (the death window's "exit instance" applies), in battlegrounds and
+  warplots (a match has its own leave) and in the tutorials. Not refused in combat: leaving ends the
+  fight for the one who leaves, as the exit portal does. Why: a way out that works whatever state
+  the instance's script is in; the client's own leave controls belong to the group finder and are
+  absent for a group that came in through a door. Where: `BezgelorWorld.Instances.Leave`. Status:
+  designed.
 - **`player.unstuck` records both ends of every move** (world, zone, position), so places that
   trap players show up in the data as map bugs. Where: `BezgelorWorld.Zone.CommandHooks`.
   Status: user decision.

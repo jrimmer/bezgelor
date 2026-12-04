@@ -28,15 +28,35 @@ defmodule BezgelorProtocol.Packets.World.GuildRankSlotsTest do
   end
 
   test "the slots after the guild's ranks are free: empty name, permissions 0x1" do
-    leader = %{name: "Boss", permissions: 0xFFFFFFFE, bank_permissions: 0, money_limit: 0, repair_limit: 0}
-    member = %{name: "Grunt", permissions: 0x800, bank_permissions: 0, money_limit: 0, repair_limit: 0}
+    leader = %{
+      name: "Boss",
+      permissions: 0xFFFFFFFE,
+      bank_permissions: 0,
+      money_limit: 0,
+      repair_limit: 0
+    }
+
+    member = %{
+      name: "Grunt",
+      permissions: 0x800,
+      bank_permissions: 0,
+      money_limit: 0,
+      repair_limit: 0
+    }
 
     assert [{"Boss", 0xFFFFFFFE}, {"Grunt", 0x800} | free] = slots([leader, member])
     assert free == List.duplicate({"", 0x1}, 8)
   end
 
   test "a gap between ranks is a free slot" do
-    rank = %{name: "Boss", permissions: 0xFFFFFFFE, bank_permissions: 0, money_limit: 0, repair_limit: 0}
+    rank = %{
+      name: "Boss",
+      permissions: 0xFFFFFFFE,
+      bank_permissions: 0,
+      money_limit: 0,
+      repair_limit: 0
+    }
+
     assert [{"Boss", _}, {"", 0x1}, {"Boss", _} | _] = slots([rank, nil, rank])
   end
 end

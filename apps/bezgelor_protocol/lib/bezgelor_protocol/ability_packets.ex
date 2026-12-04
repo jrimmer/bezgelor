@@ -51,17 +51,20 @@ defmodule BezgelorProtocol.AbilityPackets do
   alias BezgelorProtocol.Packets.World.{
     ServerAbilityBook,
     ServerAbilityPoints,
+    ServerAbilityRemove,
     ServerActionSet,
     ServerAmpList,
     ServerAmpPowerUpdate,
     ServerCooldownList,
     ServerItemAdd,
-    ServerItemDelete,
+    ServerSpellUpdate,
     ServerStanceChanged,
     ServerUnlockedAmps
   }
 
   @max_action_sets 4
+  # ServerSpellUpdate's set index for every set at once (the client's 0x1403baea0).
+  @all_specs 4
   # Prerequisite type 227 (EldanAugmentation): the AMP gate of the level 16 class abilities.
   @gate_types [227, 292]
   @nested_gate 11
@@ -189,6 +192,25 @@ defmodule BezgelorProtocol.AbilityPackets do
   defp matrix_allocations(_character), do: %{}
 
   defp saved_amp_ids(character), do: active_amp_ids(load_state(character))
+
+  @doc """
+  Spell4Base ids of the AMP-gated SpellLevel rows within the character's level that the AMPs
+  `amp_ids` grant: the part of `abilities/2` an action set's own AMPs decide.
+  """
+  @spec amp_granted(map(), [non_neg_integer()]) :: [non_neg_integer()]
+  def amp_granted(%{class: class_id} = character, amp_ids) when is_list(amp_ids) and amp_ids != [] do
+    level = Map.get(character, :level) || 1
+
+    for entry <- Store.get_class_spell_levels(class_id),
+        entry.characterLevel <= level,
+        entry.prerequisiteId not in [0, nil],
+        gate_met?(entry.prerequisiteId, fn -> amp_ids end, fn -> matrix_allocations(character) end),
+        base = spell4_base_id(entry.spell4Id),
+        uniq: true,
+        do: base
+  end
+
+  def amp_granted(_character, _amp_ids), do: []
 
   @doc "The ids of the AMPs in the active set of an action set state."
   @spec active_amp_ids(ActionSets.state()) :: [non_neg_integer()]
@@ -385,7 +407,9 @@ defmodule BezgelorProtocol.AbilityPackets do
   The character's saved Limited Action Set state (`BezgelorDb.ActionSets`) with
   the defaults filled in: set 0 gets the class's level-1 abilities when it was
   never saved, and abilities the character doesn't know are dropped from every
-  set (with their tiers). An unreachable database gives the default state.
+  set (with their tiers). An AMP-gated ability is known to the sets whose own
+  AMPs grant it: it stays on such a set's bar while another set is active, and
+  leaves any other set's. An unreachable database gives the default state.
   """
   @spec spec_state(map()) :: ActionSets.state()
   def spec_state(character), do: character |> load_state() |> with_defaults(character)
@@ -393,7 +417,9 @@ defmodule BezgelorProtocol.AbilityPackets do
   @doc "`spec_state/1` for a state already loaded (the zone's)."
   @spec with_defaults(ActionSets.state(), map()) :: ActionSets.state()
   def with_defaults(state, character) do
-    known = abilities(character, active_amp_ids(state))
+    active = active_amp_ids(state)
+    known = abilities(character, active)
+    ungated = known -- amp_granted(character, active)
 
     sets =
       Map.new(0..(@max_action_sets - 1), fn spec ->
@@ -404,7 +430,9 @@ defmodule BezgelorProtocol.AbilityPackets do
             saved -> saved
           end
 
-        slots = Map.filter(set.slots, fn {_slot, base} -> base in known end)
+        # A set keeps the gated abilities its own AMPs grant, whichever set is active.
+        allowed = if set.amps == active, do: known, else: ungated ++ amp_granted(character, set.amps)
+        slots = Map.filter(set.slots, fn {_slot, base} -> base in allowed end)
         placed = Map.values(slots)
         {spec, %{set | slots: slots, tiers: Map.filter(set.tiers, fn {base, _} -> base in placed end)}}
       end)
@@ -608,15 +636,24 @@ defmodule BezgelorProtocol.AbilityPackets do
   def present(list), do: Enum.reject(list, &is_nil/1)
 
   @doc """
-  Packets that take abilities out of a character's spell book in play: per `{index, base}`
-  the ability item at Ability slot `index` is deleted (ServerItemDelete). The client's book
-  entry goes with `book_packet/3`.
+  Packets that take abilities out of a character's spell book in play, per `{index, base}`:
+
+    * the ability item at Ability slot `index` leaves (ServerAbilityRemove). The client keeps
+      ability items apart from its other items, and a ServerItemDelete of one changes nothing:
+      the client would go on casting the ability from that slot;
+    * the ability's book entries are unlearned in every set (ServerSpellUpdate not activated,
+      set index #{@all_specs}: handler 0x1403b9410 sets their tier to 0). ServerAbilityBook
+      only adds and updates entries, so without this the ability builder would go on offering
+      the ability, and a set saved with it would be refused.
   """
   @spec removal_packets(map(), [{non_neg_integer(), non_neg_integer()}]) :: [{atom(), binary()}]
-  def removal_packets(character, positions) do
-    for {index, _base} <- positions do
-      encode(%ServerItemDelete{guid: @ability_item_guid_base + character.id * 1_000 + index})
-    end
+  def removal_packets(_character, positions) do
+    for {index, base} <- positions,
+        packet <- [
+          %ServerAbilityRemove{bag_index: index},
+          %ServerSpellUpdate{spell4_base_id: base, tier_index: 0, spec_index: @all_specs, activated: false}
+        ],
+        do: encode(packet)
   end
 
   @doc """

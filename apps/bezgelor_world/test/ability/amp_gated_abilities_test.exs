@@ -183,4 +183,43 @@ defmodule BezgelorWorld.Ability.AmpGatedAbilitiesTest do
       refute base in new
     end
   end
+
+  describe "with_defaults/2 (the login's sets)" do
+    test "each set keeps the gated abilities its own AMPs grant, whichever set is active" do
+      for {class, _spell4, base, amp, _level} <- gated_rows() do
+        character = %{class: class, level: 25}
+        empty = BezgelorDb.ActionSets.empty_set()
+
+        state = %{
+          BezgelorDb.ActionSets.new_state()
+          | active: 0,
+            sets: %{
+              # set 0 (active) holds the ability without the AMP; set 1 with it
+              0 => %{empty | slots: %{0 => base}, tiers: %{base => 2}},
+              1 => %{empty | amps: [amp], slots: %{0 => base}, tiers: %{base => 2}}
+            }
+        }
+
+        st = AbilityPackets.with_defaults(state, character)
+        assert st.sets[0].slots == %{}
+        assert st.sets[0].tiers == %{}
+        assert st.sets[1].slots == %{0 => base}
+        assert st.sets[1].tiers == %{base => 2}
+
+        # with set 1 active, the same
+        st = AbilityPackets.with_defaults(%{state | active: 1}, character)
+        assert st.sets[0].slots == %{}
+        assert st.sets[1].slots == %{0 => base}
+      end
+    end
+
+    test "amp_granted/2 is the gated part of abilities/2" do
+      for {class, _spell4, base, amp, _level} <- gated_rows() do
+        character = %{class: class, level: 25}
+        assert AbilityPackets.amp_granted(character, [amp]) == [base]
+        assert AbilityPackets.amp_granted(character, []) == []
+        assert AbilityPackets.amp_granted(%{class: class, level: 15}, [amp]) == []
+      end
+    end
+  end
 end

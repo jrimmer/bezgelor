@@ -65,73 +65,12 @@ window.liveSocket = liveSocket
 // GAMING WEBSITE ANIMATIONS
 // ============================================
 
-// Scroll-triggered animations using Intersection Observer
-const initScrollAnimations = () => {
-  const animatedElements = document.querySelectorAll('.animate-on-scroll, .stagger-children')
-
-  if (animatedElements.length === 0) return
-
-  // Without IntersectionObserver there is no way to know when to reveal them: show everything.
-  if (!('IntersectionObserver' in window)) {
-    animatedElements.forEach(el => el.classList.add('visible'))
-    return
-  }
-
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible')
-        // Optionally unobserve after animation
-        // observer.unobserve(entry.target)
-      }
-    })
-  }, {
-    threshold: 0.1,
-    rootMargin: '0px 0px -50px 0px'
-  })
-
-  animatedElements.forEach(el => observer.observe(el))
-}
-
-// Navbar scroll behavior - adds 'scrolled' class when scrolled
-const initNavbarScroll = () => {
-  const navbar = document.querySelector('.navbar-gaming')
-  if (!navbar) return
-
-  const handleScroll = () => {
-    if (window.scrollY > 50) {
-      navbar.classList.add('scrolled')
-    } else {
-      navbar.classList.remove('scrolled')
-    }
-  }
-
-  window.addEventListener('scroll', handleScroll, { passive: true })
-  handleScroll() // Check initial state
-}
-
-// Parallax effect for floating elements
-const initParallax = () => {
-  const floatElements = document.querySelectorAll('.hero-float')
-  if (floatElements.length === 0) return
-
-  window.addEventListener('mousemove', (e) => {
-    const x = (e.clientX / window.innerWidth - 0.5) * 2
-    const y = (e.clientY / window.innerHeight - 0.5) * 2
-
-    floatElements.forEach((el, index) => {
-      const speed = (index + 1) * 10
-      el.style.transform = `translate(${x * speed}px, ${y * speed}px)`
-    })
-  }, { passive: true })
-}
-
-// Smooth scroll for anchor links
+// Smooth scroll for anchor links (not on the public pages, where nothing moves: they jump)
 const initSmoothScroll = () => {
   document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     anchor.addEventListener('click', function(e) {
       const targetId = this.getAttribute('href')
-      if (targetId === '#' || this.hasAttribute('data-menu-open')) return
+      if (targetId === '#' || this.hasAttribute('data-menu-open') || this.closest('.site')) return
 
       const target = document.querySelector(targetId)
       if (target) {
@@ -259,7 +198,8 @@ const initBackToTop = () => {
   }, { passive: true })
 
   btn.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    // Only the public pages have this button, and nothing moves there: it jumps to the top.
+    window.scrollTo({ top: 0, behavior: 'auto' })
   })
 }
 
@@ -506,9 +446,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initPlatformPicker()
   initCopyButtons()
   initQa()
-  initScrollAnimations()
-  initNavbarScroll()
-  initParallax()
   initSmoothScroll()
   initCounterAnimation()
   initGlitchEffect()
@@ -523,9 +460,6 @@ document.addEventListener('DOMContentLoaded', () => {
 window.addEventListener('phx:page-loading-stop', () => {
   // Small delay to ensure DOM is updated
   setTimeout(() => {
-    initScrollAnimations()
-    initNavbarScroll()
-    initParallax()
     initSmoothScroll()
     initCounterAnimation()
     initGlitchEffect()

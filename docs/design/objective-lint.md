@@ -14,7 +14,7 @@ Severities: **blocker** is a required objective, or a quest, that no player can 
 
 | Rule | Severity | Findings | Quests | What it finds |
 |---|---|---:|---:|---|
-| `no-spawn` | 64 blocker, 3 note | 67 | 50 | No creature of the objective has a spawn |
+| `no-spawn` | 66 blocker, 4 note | 70 | 52 | No creature of the objective has a spawn |
 | `no-target` | 6 blocker, 2 note | 8 | 8 | The objective names no creature |
 | `marker-world` | 6 warning | 6 | 5 | The map marker is in a world where the creatures do not stand |
 | `named-no-spawn` | 2 warning | 2 | 2 | The creature the text names has no spawn |
@@ -26,7 +26,7 @@ Severities: **blocker** is a required objective, or a quest, that no player can 
 | `no-giver` | 61 blocker | 61 | 61 | Nobody can give the quest |
 | `prerequisite-other-side` | 3 blocker | 3 | 3 | The quest needs a quest of another faction or class |
 | `prerequisite-unmet` | 44 blocker | 44 | 44 | The quest's prerequisite cannot be met |
-| **Total** | | 251 | 214 | |
+| **Total** | | 254 | 216 | |
 
 ## `no-spawn`: No creature of the objective has a spawn
 
@@ -47,6 +47,7 @@ The objective is credited by creatures (its `data` or TargetGroup), and none of 
 | 4897 Moodie tooty fresh 'n' fruity | 6884 | blocker | creatures 18418: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 4903 Stand Against Stumpkin | 6897 | blocker | creatures 18457: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 4904 Garr Boss Disposal | 6899 | blocker | creatures 18456: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
+| 5607 Capture the Mercenary | 8295 | note | creatures 30705: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 6992 Rise and Shine | 12875 | blocker | creatures 50312: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 6992 Rise and Shine | 19154 | blocker | creatures 54184: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 6992 Rise and Shine | 19156 | blocker | creatures 71087: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
@@ -64,6 +65,8 @@ The objective is credited by creatures (its `data` or TargetGroup), and none of 
 | 8689 Demo a Barrel Roll! | 15540 | blocker | creatures 43978: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 9138 Preserved Strain Embryo | 16492 | blocker | creatures 53803: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 9144 Primal Matrix Stabilizer | 16502 | blocker | creatures 53837: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
+| 9165 The Amenities of Lightreach | 16585 | blocker | creatures 7029: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
+| 9165 The Amenities of Lightreach | 16587 | blocker | creatures 7031: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 9170 Touring Bloodfire Village | 16591 | note | creatures 54707: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 9265 The Eldan Giant | 17728 | blocker | creatures 53600: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 9304 Eager Egg Hunt | 17787 | blocker | creatures 53548, 53549, 53550, 53560: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |

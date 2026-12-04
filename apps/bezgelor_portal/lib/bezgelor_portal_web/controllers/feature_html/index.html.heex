@@ -1,204 +1,198 @@
 <Layouts.gaming flash={@flash} current_account={@current_account}>
-  <!-- Hero Section -->
-  <section class="hero-gaming hero-sub gaming-bg-hero">
-    <div class="gaming-starfield"></div>
-    <div class="gaming-mesh"></div>
+  <div class="fx">
+    <header class="fhero" style={bg("feature-vista")}>
+      <div class="wrap">
+        <div class="kicker hud">Field guide</div>
+        <h1 class="display">Game Features</h1>
+        <p>What WildStar was known for, and how much of it Bezgelor has built so far.</p>
+      </div>
+    </header>
+    <.feature_nav current="/features" />
 
-    <div class="hero-gaming-content">
-      <h1 class="hero-gaming-title text-4xl md:text-6xl">
-        <span class="text-white">Game</span>
-        <span class="text-gradient-cyan text-glow-pulse">Features</span>
-      </h1>
-      <p class="hero-gaming-subtitle">
-        What WildStar was known for, and how much of it Bezgelor has built so far.
-      </p>
-    </div>
-  </section>
-
-  <!-- Features Grid -->
-  <section class="section-gaming" style="background: var(--gaming-bg-dark);">
-    <div class="max-w-7xl mx-auto">
-
-      <!-- Races -->
-      <div class="max-w-3xl mx-auto mb-20 animate-on-scroll">
-        <div>
-          <h2 class="text-3xl font-bold text-white mb-4">
-            <span class="text-glow-cyan">Playable Races</span>
-          </h2>
-          <p class="text-white/70 mb-6 text-lg">
-            Choose your allegiance between two warring factions on Nexus. The Exiles are scrappy
-            survivors fighting for a new home, while the Dominion seeks to claim the planet for
-            their galactic empire.
-            <span class="text-white/60">The maintainers have played through both the Exile and the Dominion starts on a real client.</span>
-          </p>
-          <div class="flex flex-wrap gap-2 mb-6">
-            <span :for={race <- BezgelorPortalWeb.Races.all()} class={["px-3 py-1 rounded-full text-sm", race.box_class, race.text_class]}>{race.name}</span>
+    <section class="plain statuskey-band">
+      <div class="wrap">
+        <div class="statuskey">
+          <div>
+            <div class="eyebrow">How far along each part is</div>
+            <p class="lede" style="margin-top:0">
+              Every part of this page carries one of four labels, taken from our testing records. Most of the game
+              is open to play, but much of it has only been run by our automated test players so far.
+            </p>
+            <p class="lede">
+              Found something wrong? In the game, type <.game_command>/c bug</.game_command> and tell us.
+            </p>
           </div>
-          <a href="/features/races" class="btn-gaming">Learn More</a>
+          <.status_key />
         </div>
       </div>
+    </section>
 
-      <!-- Classes -->
-      <div class="max-w-3xl mx-auto mb-20 animate-on-scroll">
-        <div>
-          <h2 class="text-3xl font-bold text-white mb-4">
-            <span class="text-glow-magenta">Combat Classes</span>
-          </h2>
-          <p class="text-white/70 mb-6 text-lg">
-            Master one of six distinct classes, each offering unique combat mechanics and
-            the ability to fill multiple roles. Every class can DPS, with some able to tank or heal.
-          </p>
-          <div class="grid grid-cols-2 gap-4 mb-6">
-            <div class="flex items-center gap-2 text-white/80">
-              <span class="text-2xl" aria-hidden="true">⚔️</span> Warrior
+    <!-- Races -->
+    <section class="plain" id="races">
+      <div class="wrap">
+        <div class="split">
+          <div>
+            <div class="eyebrow">8 races / 2 factions</div>
+            <h2 class="display h2">Playable Races</h2>
+            <.status_line item="overview.races" />
+            <p class="lede">
+              Choose your allegiance between two warring factions on Nexus. The Exiles are scrappy
+              survivors fighting for a new home, while the Dominion seeks to claim the planet for
+              their galactic empire.
+            </p>
+            <p class="note">The maintainers have played through both the Exile and the Dominion starts on a real client.</p>
+            <div class="factionkey"><span class="k ex">Exiles</span><span class="k dom">Dominion</span></div>
+            <div class="more"><a href="/features/races" class="btn-gaming">Learn More</a></div>
+          </div>
+          <div class="racestrip">
+            <div :for={race <- BezgelorPortalWeb.Races.exiles()} class="mini ex">
+              <.picture slot={"race-#{String.downcase(race.name)}"} alt={race.name} />
+              <span>{race.name}</span>
             </div>
-            <div class="flex items-center gap-2 text-white/80">
-              <span class="text-2xl" aria-hidden="true">🔫</span> Spellslinger
-            </div>
-            <div class="flex items-center gap-2 text-white/80">
-              <span class="text-2xl" aria-hidden="true">🛡️</span> Stalker
-            </div>
-            <div class="flex items-center gap-2 text-white/80">
-              <span class="text-2xl" aria-hidden="true">🔧</span> Engineer
-            </div>
-            <div class="flex items-center gap-2 text-white/80">
-              <span class="text-2xl" aria-hidden="true">✨</span> Esper
-            </div>
-            <div class="flex items-center gap-2 text-white/80">
-              <span class="text-2xl" aria-hidden="true">💚</span> Medic
+            <div :for={race <- BezgelorPortalWeb.Races.dominion()} class="mini dom">
+              <.picture slot={"race-#{String.downcase(race.name)}"} alt={race.name} />
+              <span>{race.name}</span>
             </div>
           </div>
-          <a href="/features/classes" class="btn-gaming btn-gaming-magenta">Learn More</a>
         </div>
       </div>
+    </section>
 
-      <!-- Combat -->
-      <div class="max-w-3xl mx-auto mb-20 animate-on-scroll">
-        <div>
-          <h2 class="text-3xl font-bold text-white mb-4">
-            <span class="text-glow-orange">Action Combat</span>
-          </h2>
-          <p class="text-white/70 mb-6 text-lg">
+    <!-- Classes -->
+    <section class="alt" id="classes">
+      <div class="wrap">
+        <div class="split rev">
+          <div>
+            <div class="eyebrow">6 classes</div>
+            <h2 class="display h2">Combat Classes</h2>
+            <.status_line item="overview.classes" />
+            <p class="lede">
+              Master one of six distinct classes, each offering unique combat mechanics and
+              the ability to fill multiple roles. Every class can DPS, with some able to tank or heal.
+            </p>
+            <div class="more"><a href="/features/classes" class="btn-gaming">Learn More</a></div>
+          </div>
+          <div class="classgrid">
+            <.shot
+              :for={name <- ~w(Warrior Spellslinger Stalker Engineer Esper Medic)}
+              slot={"class-#{String.downcase(name)}"}
+              class="ctile"
+              caption={name}
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Combat -->
+    <section class="fband" id="combat" style={bg("feature-telegraph-raid")}>
+      <div class="wrap">
+        <div class="bandtext">
+          <div class="eyebrow">Telegraphs</div>
+          <h2 class="display h2">Action Combat</h2>
+          <.status_line item="overview.combat" />
+          <p class="lede">
             Bezgelor's combat is built on telegraphs: you aim, dodge and position yourself instead of
             tab-targeting.
           </p>
-          <ul class="space-y-2 mb-6 text-white/70">
-            <li class="flex items-center gap-2">
-              <span class="text-[var(--gaming-cyan)]" aria-hidden="true">▸</span> Skill-shot based abilities
-            </li>
-            <li class="flex items-center gap-2">
-              <span class="text-[var(--gaming-cyan)]" aria-hidden="true">▸</span> Visual telegraph indicators
-            </li>
-            <li class="flex items-center gap-2">
-              <span class="text-[var(--gaming-cyan)]" aria-hidden="true">▸</span> Active dodging and movement
-            </li>
-            <li class="flex items-center gap-2">
-              <span class="text-[var(--gaming-cyan)]" aria-hidden="true">▸</span> Limited Action Set system
-            </li>
+          <ul class="ticks">
+            <li>Skill-shot based abilities</li>
+            <li>Visual telegraph indicators</li>
+            <li>Active dodging and movement (some rules are missing)</li>
+            <li>Limited Action Set system</li>
           </ul>
-          <a href="/features/combat" class="btn-gaming" style="border-color: var(--gaming-orange); color: var(--gaming-orange);">Learn More</a>
+          <div class="more"><a href="/features/combat" class="btn-gaming">Learn More</a></div>
         </div>
       </div>
+    </section>
 
-      <!-- Housing -->
-      <div class="max-w-3xl mx-auto mb-20 animate-on-scroll">
-        <div>
-          <h2 class="text-3xl font-bold text-white mb-4">
-            <span class="text-glow-purple">Player Housing</span>
-          </h2>
-          <p class="text-white/70 mb-6 text-lg">
+    <!-- Housing -->
+    <section class="fband flip" id="housing" style={bg("feature-skyplot")}>
+      <div class="wrap">
+        <div class="bandtext right">
+          <div class="eyebrow">Sky plots</div>
+          <h2 class="display h2">Player Housing</h2>
+          <.status_line item="overview.housing" />
+          <p class="lede">
             Build a home on a personal sky plot and fill it with decor from the client's tables.
           </p>
-          <ul class="space-y-2 mb-6 text-white/70">
-            <li class="flex items-center gap-2">
-              <span class="text-[var(--gaming-purple)]" aria-hidden="true">▸</span> Personal sky plot
-            </li>
-            <li class="flex items-center gap-2">
-              <span class="text-[var(--gaming-purple)]" aria-hidden="true">▸</span> Over 3,000 decor items in the data
-            </li>
-            <li class="flex items-center gap-2">
-              <span class="text-[var(--gaming-purple)]" aria-hidden="true">▸</span> Harvest plugs
-            </li>
-            <li class="flex items-center gap-2">
-              <span class="text-[var(--gaming-purple)]" aria-hidden="true">▸</span> Neighbour visits
-            </li>
+          <ul class="ticks">
+            <li>Personal sky plot</li>
+            <li>Over 3,000 decor items in the data</li>
+            <li>Harvest plugs</li>
+            <li>Neighbour visits</li>
           </ul>
-          <a href="/features/housing" class="btn-gaming" style="border-color: var(--gaming-purple); color: var(--gaming-purple);">Learn More</a>
+          <div class="more"><a href="/features/housing" class="btn-gaming">Learn More</a></div>
         </div>
       </div>
+    </section>
 
-      <!-- Paths -->
-      <div class="max-w-3xl mx-auto mb-20 animate-on-scroll">
-        <div>
-          <h2 class="text-3xl font-bold text-white mb-4">
-            <span class="text-gradient-fire">Path System</span>
-          </h2>
-          <p class="text-white/70 mb-6 text-lg">
-            Choose a Path that matches your playstyle for bonus content throughout the game.
-            Each Path offers its own missions and rewards.
-          </p>
-          <div class="grid grid-cols-2 gap-4 mb-6">
-            <div class="card-gaming p-4">
-              <h4 class="font-bold text-[var(--gaming-cyan)] mb-1">Explorer</h4>
-              <p class="text-sm text-white/60">Discover hidden areas and secrets</p>
-            </div>
-            <div class="card-gaming p-4">
-              <h4 class="font-bold text-[var(--gaming-orange)] mb-1">Soldier</h4>
-              <p class="text-sm text-white/60">Combat challenges and holdouts</p>
-            </div>
-            <div class="card-gaming p-4">
-              <h4 class="font-bold text-[var(--gaming-green)] mb-1">Scientist</h4>
-              <p class="text-sm text-white/60">Scan and research the world</p>
-            </div>
-            <div class="card-gaming p-4">
-              <h4 class="font-bold text-[var(--gaming-purple)] mb-1">Settler</h4>
-              <p class="text-sm text-white/60">Build infrastructure and buffs</p>
-            </div>
+    <!-- Paths -->
+    <section class="plain" id="paths">
+      <div class="wrap">
+        <div class="eyebrow">4 paths</div>
+        <h2 class="display h2">Path System</h2>
+        <.status_line item="overview.paths" />
+        <p class="lede">
+          Choose a Path that matches your playstyle for bonus content throughout the game.
+          Each Path offers its own missions and rewards.
+        </p>
+        <div class="quad">
+          <div class="ptile p-exp">
+            <.shot slot="path-explorer" />
+            <div class="body"><h3>Explorer</h3><.status_badge item="paths.explorer" /><p>Discover hidden areas and secrets</p></div>
           </div>
-          <a href="/features/paths" class="btn-gaming btn-gaming-magenta">Learn More</a>
-        </div>
-      </div>
-
-      <!-- Dungeons -->
-      <div class="max-w-3xl mx-auto animate-on-scroll">
-        <div>
-          <h2 class="text-3xl font-bold text-white mb-4">
-            <span class="text-glow-cyan">Dungeons & Raids</span>
-          </h2>
-          <p class="text-white/70 mb-6 text-lg">
-            Bezgelor's group PvE content. From 5-player dungeons
-            to 20-player raids, and world bosses for everyone nearby.
-          </p>
-          <div class="space-y-3 mb-6">
-            <div class="flex items-center justify-between text-white/70 p-3 rounded bg-white/5">
-              <span>Adventures</span>
-              <span class="text-[var(--gaming-cyan)]">5 Players</span>
-            </div>
-            <div class="flex items-center justify-between text-white/70 p-3 rounded bg-white/5">
-              <span>Dungeons</span>
-              <span class="text-[var(--gaming-cyan)]">5 Players</span>
-            </div>
-            <div class="flex items-center justify-between text-white/70 p-3 rounded bg-white/5">
-              <span>Raids</span>
-              <span class="text-[var(--gaming-magenta)]">20 Players</span>
-            </div>
+          <div class="ptile p-sol">
+            <.shot slot="path-soldier" />
+            <div class="body"><h3>Soldier</h3><.status_badge item="paths.soldier" /><p>Combat challenges and holdouts</p></div>
           </div>
-          <a href="/features/dungeons" class="btn-gaming">Learn More</a>
+          <div class="ptile p-sci">
+            <.shot slot="path-scientist" />
+            <div class="body"><h3>Scientist</h3><.status_badge item="paths.scientist" /><p>Scan and research the world</p></div>
+          </div>
+          <div class="ptile p-set">
+            <.shot slot="path-settler" />
+            <div class="body"><h3>Settler</h3><.status_badge item="paths.settler" /><p>Build infrastructure and buffs</p></div>
+          </div>
         </div>
+        <div class="more"><a href="/features/paths" class="btn-gaming">Learn More</a></div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- CTA -->
-  <section class="section-gaming gaming-bg-hero relative" style="padding: 6rem 2rem;">
-    <div class="gaming-mesh"></div>
-    <div class="max-w-3xl mx-auto text-center relative z-10 animate-on-scroll">
-      <h2 class="text-3xl md:text-4xl font-bold text-white mb-6">
-        Ready to Experience It All?
-      </h2>
-      <a href="/register" class="btn-gaming btn-gaming-primary btn-shimmer text-lg px-10 py-4">
-        Create Your Account
-      </a>
-    </div>
-  </section>
+    <!-- Dungeons -->
+    <section class="alt" id="dungeons">
+      <div class="wrap">
+        <div class="eyebrow">5 to 20 players</div>
+        <h2 class="display h2">Dungeons & Raids</h2>
+        <.status_line item="overview.dungeons" />
+        <p class="lede">
+          Bezgelor's group PvE content. From 5-player dungeons
+          to 20-player raids, and world bosses for everyone nearby.
+        </p>
+        <div class="tri">
+          <div class="ptile">
+            <.shot slot="feature-adventures" />
+            <div class="body"><h3>Adventures</h3><.status_badge item="overview.adventures" /><div class="players">5 Players</div></div>
+          </div>
+          <div class="ptile">
+            <.shot slot="feature-dungeon-stormtalon" />
+            <div class="body"><h3>Dungeons</h3><.status_badge item="overview.dungeon_list" /><div class="players">5 Players</div></div>
+          </div>
+          <div class="ptile">
+            <.shot slot="feature-raid-genetic-archives" />
+            <div class="body"><h3>Raids</h3><.status_badge item="overview.raids" /><div class="players big">20 Players</div></div>
+          </div>
+        </div>
+        <div class="more"><a href="/features/dungeons" class="btn-gaming">Learn More</a></div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta" style={bg("band-final")}>
+      <div class="wrap">
+        <h2 class="display">Ready to Experience It All?</h2>
+        <a href="/register" class="btn-gaming btn-gaming-primary">Create Your Account</a>
+      </div>
+    </section>
+  </div>
 </Layouts.gaming>

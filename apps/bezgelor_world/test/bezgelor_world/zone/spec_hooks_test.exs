@@ -309,8 +309,17 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
                slot
              ) == nil
 
+      # The client keeps ability items apart from its other items: ServerItemDelete would leave
+      # the item in its Ability slot and the client would go on casting from that slot, which
+      # the server now ignores (the ability looked unusable until a relog). ServerAbilityRemove
+      # empties the slot.
       removed = sent()
-      assert :server_item_delete in opcodes(removed)
+      refute :server_item_delete in opcodes(removed)
+      assert [data] = for({:server_ability_remove, data} <- removed, do: data)
+      assert ability_remove_fields(data) == {4, slot}
+      # ServerAbilityBook only adds entries: the ability is unlearned in every set (index 4), or
+      # the builder would go on offering it and a set saved with it would be refused.
+      assert {@tremor_base, 0, 4, false} in for({:server_spell_update, d} <- removed, do: spell_update_fields(d))
       assert :server_ability_book in opcodes(removed)
       assert :server_action_set in opcodes(removed)
 
@@ -339,6 +348,66 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       Instance.spec_request(zone, @guid, {:set_spec, 1})
       settle(pid)
       refute @tremor_base in info(pid).spells.abilities
+    end
+
+    test "the set with the AMP keeps the ability on its bar, at its tier, while another set is active",
+         %{zone: zone, pid: pid} do
+      # Set 1 holds the AMP and Tremor at tier 2 in its first slot; set 0 (active) has neither.
+      character = %{id: @id, name: "Spec", race: 1, sex: 0, class: 1, level: 25, faction_id: 167}
+      state = Persistence.load(character)
+      set1 = %{Loadout.set(state, 1) | amps: [@tremor_amp], slots: %{0 => @tremor_base}, tiers: %{@tremor_base => 2}}
+      :ok = Persistence.save(@id, put_in(state.sets[1], set1))
+
+      # Entering with set 0 active keeps Tremor on set 1 (the login's defaults).
+      enter(zone, 25)
+      settle(pid)
+      assert info(pid).spec.sets[1].slots == %{0 => @tremor_base}
+      assert info(pid).spec.sets[1].tiers == %{@tremor_base => 2}
+
+      Instance.spec_request(zone, @guid, {:set_spec, 1})
+      settle(pid)
+      assert info(pid).spells.action_set == [@tremor_base]
+      assert Loadout.tier(info(pid).spec, @tremor_base) == 2
+
+      # Away to set 0: Tremor leaves the book, not set 1's bar or its tier.
+      clear_switch_cooldown(pid)
+      Instance.spec_request(zone, @guid, {:set_spec, 0})
+      settle(pid)
+      info = info(pid)
+      refute @tremor_base in BezgelorProtocol.AbilityPackets.present(info.spells.abilities)
+      assert info.spec.sets[1].slots == %{0 => @tremor_base}
+      assert info.spec.sets[1].tiers == %{@tremor_base => 2}
+      assert Persistence.load(character).sets[1].slots == %{0 => @tremor_base}
+
+      # And back: Tremor is on the bar at tier 2 again, with no edit of the set.
+      clear_switch_cooldown(pid)
+      Instance.spec_request(zone, @guid, {:set_spec, 1})
+      settle(pid)
+      info = info(pid)
+      assert @tremor_base in info.spells.abilities
+      assert info.spells.action_set == [@tremor_base]
+      assert Loadout.tier(info.spec, @tremor_base) == 2
+      assert Loadout.available_tier_points(info.spec, 1, 25) == Abilities.tier_points(25) - 1
+    end
+
+    test "respeccing the AMP out of a set takes its ability off that set's bar", %{zone: zone, pid: pid} do
+      character = %{id: @id, name: "Spec", race: 1, sex: 0, class: 1, level: 25, faction_id: 167}
+      state = Persistence.load(character)
+      set1 = %{Loadout.set(state, 1) | amps: [@tremor_amp], slots: %{0 => @tremor_base}, tiers: %{@tremor_base => 2}}
+      :ok = Persistence.save(@id, %{put_in(state.sets[1], set1) | active: 1})
+      Wallet.set_memory(@id, 1_000_000)
+
+      enter(zone, 25)
+      settle(pid)
+      assert info(pid).spells.action_set == [@tremor_base]
+
+      Instance.spec_request(zone, @guid, {:respec, %ClientRespecAmps{spec_index: 1, respec_type: 2, value: @tremor_amp}})
+      settle(pid)
+      info = info(pid)
+      assert info.spec.sets[1].amps == []
+      assert info.spec.sets[1].slots == %{}
+      assert info.spec.sets[1].tiers == %{}
+      refute @tremor_base in BezgelorProtocol.AbilityPackets.present(info.spells.abilities)
     end
   end
 
@@ -498,5 +567,23 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
     {Bitwise.band(b0, 7),
      Bitwise.bsr(b0, 3) + Bitwise.bsl(b1, 5) + Bitwise.bsl(b2, 13) + Bitwise.bsl(b3, 21) +
        Bitwise.bsl(Bitwise.band(b4, 7), 29)}
+  end
+
+  # ServerSpellUpdate: base 18 bits, tier 4, set index 3, activated 1 (LSB first).
+  defp spell_update_fields(data) do
+    reader = BezgelorProtocol.PacketReader.new(data)
+    {:ok, base, reader} = BezgelorProtocol.PacketReader.read_bits(reader, 18)
+    {:ok, tier, reader} = BezgelorProtocol.PacketReader.read_bits(reader, 4)
+    {:ok, spec, reader} = BezgelorProtocol.PacketReader.read_bits(reader, 3)
+    {:ok, activated, _reader} = BezgelorProtocol.PacketReader.read_bits(reader, 1)
+    {base, tier, spec, activated == 1}
+  end
+
+  # ServerAbilityRemove: Location 9 bits, then BagIndex 32 bits (LSB first).
+  defp ability_remove_fields(data) do
+    reader = BezgelorProtocol.PacketReader.new(data)
+    {:ok, location, reader} = BezgelorProtocol.PacketReader.read_bits(reader, 9)
+    {:ok, index, _reader} = BezgelorProtocol.PacketReader.read_bits(reader, 32)
+    {location, index}
   end
 end

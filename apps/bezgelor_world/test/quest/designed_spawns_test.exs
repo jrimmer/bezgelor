@@ -398,6 +398,34 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     end
   end
 
+  # Production report 829: "only 3 Loose Rocks for 8 digs". The dig step (12793, count 8) draws
+  # three areas on the map; the capture has six rocks, none within 78 m of the middle area's
+  # centre (WorldLocation2 25432, radius 80), and the top-ups went to the other two areas.
+  test "a top-up goes to the marker with the fewest units first (7005: a Loose Rock in each dig area)" do
+    {:ok, row} = Store.get_quest_objective(12_793)
+
+    markers = [
+      row.worldLocationsIdIndicator00,
+      row.worldLocationsIdIndicator01,
+      row.worldLocationsIdIndicator02
+    ]
+
+    assert Enum.sort(markers) == [25_431, 25_432, 25_433]
+
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(51)
+    rocks = for d <- defs, d.creature_id == 33_119, do: d.position
+    assert length(rocks) >= row.count
+
+    for id <- markers do
+      {:ok, m} = Store.get_world_location(id)
+      centre = [m.position0, m.position1, m.position2]
+      nearest = rocks |> Enum.map(&distance(&1, centre)) |> Enum.min()
+      # the ring the tool places top-ups on is at most 12 m from the marker's centre
+      assert nearest <= 12.5,
+             "marker #{id}: the nearest Loose Rock is #{Float.round(nearest, 1)} m from its centre"
+    end
+  end
+
   test "the Galeras daily Chomping at the Roots (9257) is placed from its objective marker, though it repeats" do
     # Farmer Fieldstar (56681) gives and takes the quest, and the Pumpkin, Radish and Corn (56678-80)
     # are its five objects to use; none had a spawn. The quest repeats (Quest2 questRepeatPeriodEnum 1),

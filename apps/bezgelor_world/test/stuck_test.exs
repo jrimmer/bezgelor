@@ -113,6 +113,24 @@ defmodule BezgelorWorld.StuckTest do
       assert location.position == start.position
       assert location.world_id == 382
     end
+
+    test "an instance one may leave: at its start, or with no start, out of the instance" do
+      # They Came from Fragment Zero! (world 3180, an expedition): its start is WorldLocation2 48725.
+      start = BezgelorData.Instances.start(BezgelorData.Instances.for_world(3180)).position
+      {sx, sy, sz} = start
+      bind = %{world_id: 426, position: {1.0, 1.0, 1.0}}
+
+      assert {:ok, nil, :instance_exit, "where you entered this place"} =
+               Stuck.destination(%{world_id: 3180, position: {sx + 5.0, sy, sz - 5.0}, faction_id: @exile, bind: bind})
+
+      assert {:ok, %{position: ^start}, :instance_start, _} =
+               Stuck.destination(%{world_id: 3180, position: {sx + 60.0, sy, sz}, faction_id: @exile, bind: bind})
+
+      assert {:ok, nil, :instance_exit, _} =
+               Stuck.destination(%{world_id: 3180, position: @here, faction_id: @exile, bind: bind, instance: nil})
+
+      assert Stuck.instance_exit_radius() == 15.0
+    end
   end
 
   describe "Cooldowns" do

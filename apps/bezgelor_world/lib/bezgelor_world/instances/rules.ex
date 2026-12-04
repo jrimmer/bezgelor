@@ -116,6 +116,15 @@ defmodule BezgelorWorld.Instances.Rules do
   @spec instanced?(non_neg_integer() | nil) :: boolean()
   def instanced?(world_id), do: kind(world_id) != :open
 
+  @doc """
+  May a player walk out of an instance of `world_id` on their own (`/c leave`, and `/c stuck` at
+  the instance's start)? Every instanced kind but the battlegrounds and warplots (a match has its
+  own way out) and the tutorials (the way out is the end of the tutorial). Designed
+  (docs/design/designed-values.md, "Player commands").
+  """
+  @spec leavable?(non_neg_integer() | nil) :: boolean()
+  def leavable?(world_id), do: kind(world_id) not in [:open, :pvp, :warplot, :tutorial]
+
   @doc "Maximum players in one instance of `world_id`."
   @spec max_players(non_neg_integer()) :: pos_integer()
   def max_players(world_id) do

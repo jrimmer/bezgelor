@@ -97,6 +97,26 @@ defmodule BezgelorWorld.Zone.SceneProps do
   def interactive?(row),
     do: Enum.any?(@interaction_fields, &((Map.get(row, &1) || 0) not in [0, 0.0]))
 
+  # The units of an Explorer path event (designed, 2026-12-02): the Northern Wilds and Whitevale
+  # avalanches ("Avalanche - Northern Wilds - Explorer Event", 12 spawns; "... - Whitevale -
+  # Tract 4 - Explorer Event", 8) are shown only while their event runs, and this server runs
+  # no Explorer events: spawned, they sat as never-ending avalanches whose sound drowned the
+  # Landing Site's music and ambience (player report). No server code uses them.
+  @unrun_event ~r/\bexplorer event\b/i
+
+  @doc "Is Creature2 `creature_id` a unit of an event the server doesn't run (not spawned)?"
+  @spec unrun_event?(non_neg_integer() | nil) :: boolean()
+  def unrun_event?(creature_id) when is_integer(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, row} -> Regex.match?(@unrun_event, Map.get(row, :description) || "")
+      _ -> false
+    end
+  rescue
+    ArgumentError -> false
+  end
+
+  def unrun_event?(_creature_id), do: false
+
   # Corpses (designed, 2026-12-02): a "Fallen Soldier - Northern Wilds - Flavor NPC" lying dead
   # aggroed and attacked a player. The client tables carry no "drawn dead" field the server can
   # read (not the flags, the display or the visual type); the designers' own Creature2
@@ -125,26 +145,6 @@ defmodule BezgelorWorld.Zone.SceneProps do
     Regex.match?(@corpse_word, head) or Regex.match?(@corpse_word, shown) or
       (Regex.match?(@fallen, head) and Regex.match?(@corpse_label, description))
   end
-
-  # The units of an Explorer path event (designed, 2026-12-02): the Northern Wilds and Whitevale
-  # avalanches ("Avalanche - Northern Wilds - Explorer Event", 12 spawns; "... - Whitevale -
-  # Tract 4 - Explorer Event", 8) are shown only while their event runs, and this server runs
-  # no Explorer events: spawned, they sat as never-ending avalanches whose sound drowned the
-  # Landing Site's music and ambience (player report). No server code uses them.
-  @unrun_event ~r/\bexplorer event\b/i
-
-  @doc "Is Creature2 `creature_id` a unit of an event the server doesn't run (not spawned)?"
-  @spec unrun_event?(non_neg_integer() | nil) :: boolean()
-  def unrun_event?(creature_id) when is_integer(creature_id) do
-    case Store.get_creature_full(creature_id) do
-      {:ok, row} -> Regex.match?(@unrun_event, Map.get(row, :description) || "")
-      _ -> false
-    end
-  rescue
-    ArgumentError -> false
-  end
-
-  def unrun_event?(_creature_id), do: false
 
   @doc """
   A spawn definition marked by its creature: a scene prop (`scene_prop`, `keep_height`: never

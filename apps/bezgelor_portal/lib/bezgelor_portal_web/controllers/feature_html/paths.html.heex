@@ -1,160 +1,123 @@
 <Layouts.gaming flash={@flash} current_account={@current_account}>
-  <!-- Hero -->
-  <section class="hero-gaming hero-sub gaming-bg-hero">
-    <div class="gaming-starfield"></div>
-    <div class="gaming-mesh"></div>
-    <div class="hero-gaming-content">
-      <h1 class="hero-gaming-title text-4xl md:text-5xl">
-        <span class="text-gradient-fire text-glow-pulse">Path System</span>
-      </h1>
-      <p class="hero-gaming-subtitle">
-        Choose a playstyle that matches how you like to experience MMOs.
-      </p>
-    </div>
-  </section>
+  <div class="fx">
+    <header class="fhero" style={bg("card-paths")}>
+      <div class="wrap">
+        <div class="kicker hud">Explorer / Soldier / Scientist / Settler</div>
+        <h1 class="display">Path System</h1>
+        <p>Choose a playstyle that matches how you like to experience MMOs.</p>
+      </div>
+    </header>
+    <.feature_nav current="/features/paths" />
+    <.status_banner page="paths" />
 
-  <!-- Content -->
-  <section class="section-gaming" style="background: var(--gaming-bg-dark);">
-    <div class="max-w-5xl mx-auto">
-
-      <div class="text-center mb-12 animate-on-scroll">
-        <p class="text-white/70 text-lg max-w-3xl mx-auto">
+    <section class="plain">
+      <div class="wrap">
+        <p class="lede" style="margin-top:0">
           In addition to your class, you choose a Path at character creation. Your Path gives you
           bonus content throughout the game: missions and rewards that
           cater to your preferred playstyle.
         </p>
-      </div>
+        <p class="note">
+          The mission kinds below advance on the server. Path abilities other than the Scientist's
+          scanbot and the Settler's buff stations have not been checked, so none are listed.
+        </p>
 
-      <p class="text-white/60 text-sm text-center max-w-3xl mx-auto mb-10">
-        The mission kinds below advance on the server. Path abilities other than the Scientist's
-        scanbot and the Settler's buff stations have not been checked, so none are listed.
-      </p>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 stagger-children">
-        <!-- Explorer -->
-        <div class="card-gaming overflow-hidden">
-          <div class="p-6 border-b border-white/10" style="background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), transparent);">
-            <div class="flex items-center gap-4">
-              <div class="w-16 h-16 rounded-full bg-[var(--gaming-cyan)]/30 flex items-center justify-center">
-                <span class="text-3xl" aria-hidden="true">🧭</span>
-              </div>
-              <div>
-                <h3 class="text-2xl font-bold text-[var(--gaming-cyan)]">Explorer</h3>
-                <p class="text-white/60">"I want to see everything!"</p>
-              </div>
+        <div class="paths">
+          <!-- Explorer -->
+          <article class="pathcard p-exp" id="path-explorer">
+            <.shot slot="path-explorer" wanted="a vista or scavenger hunt" />
+            <div class="body">
+              <h3>Explorer</h3>
+              <.status_badge item="paths.explorer" />
+              <div class="quote">"I want to see everything!"</div>
+              <p>
+                For players who love discovering hidden secrets, climbing to impossible places,
+                and charting the unknown. Explorers find areas others never will.
+              </p>
+              <h4>Mission kinds built:</h4>
+              <ul>
+                <li>Vistas and surveillance - Reach scouting points</li>
+                <li>Cartography - Map out a zone</li>
+                <li>Scavenger hunts - Follow clues and dig</li>
+                <li>Power maps</li>
+                <li>Doors</li>
+              </ul>
             </div>
-          </div>
-          <div class="p-6">
-            <p class="text-white/70 mb-4">
-              For players who love discovering hidden secrets, climbing to impossible places,
-              and charting the unknown. Explorers find areas others never will.
-            </p>
-            <h4 class="font-bold text-white mb-2">Mission kinds that work:</h4>
-            <ul class="space-y-1 text-white/60 text-sm">
-              <li>• Vistas and surveillance - Reach scouting points</li>
-              <li>• Cartography - Map out a zone</li>
-              <li>• Scavenger hunts - Follow clues and dig</li>
-              <li>• Power maps</li>
-              <li>• Doors</li>
-            </ul>
-          </div>
-        </div>
+          </article>
 
-        <!-- Soldier -->
-        <div class="card-gaming overflow-hidden">
-          <div class="p-6 border-b border-white/10" style="background: linear-gradient(135deg, rgba(255, 107, 0, 0.2), transparent);">
-            <div class="flex items-center gap-4">
-              <div class="w-16 h-16 rounded-full bg-[var(--gaming-orange)]/30 flex items-center justify-center">
-                <span class="text-3xl" aria-hidden="true">⚔️</span>
-              </div>
-              <div>
-                <h3 class="text-2xl font-bold text-[var(--gaming-orange)]">Soldier</h3>
-                <p class="text-white/60">"I want to kill everything!"</p>
-              </div>
+          <!-- Soldier -->
+          <article class="pathcard p-sol" id="path-soldier">
+            <.shot slot="path-soldier" wanted="a holdout in progress" />
+            <div class="body">
+              <h3>Soldier</h3>
+              <.status_badge item="paths.soldier" />
+              <div class="quote">"I want to kill everything!"</div>
+              <p>
+                For players who want more combat, more explosions, and more glory. Soldiers
+                get bonus combat challenges and holdout missions throughout the world.
+              </p>
+              <h4>Mission kinds built:</h4>
+              <ul>
+                <li>Holdouts - Defend against waves</li>
+                <li>Assassinations - Kill priority targets</li>
+                <li>Demolition - Blow stuff up</li>
+                <li>SWAT and rescue - Save hostages</li>
+              </ul>
             </div>
-          </div>
-          <div class="p-6">
-            <p class="text-white/70 mb-4">
-              For players who want more combat, more explosions, and more glory. Soldiers
-              get bonus combat challenges and holdout missions throughout the world.
-            </p>
-            <h4 class="font-bold text-white mb-2">Mission kinds that work:</h4>
-            <ul class="space-y-1 text-white/60 text-sm">
-              <li>• Holdouts - Defend against waves</li>
-              <li>• Assassinations - Kill priority targets</li>
-              <li>• Demolition - Blow stuff up</li>
-              <li>• SWAT and rescue - Save hostages</li>
-            </ul>
-          </div>
-        </div>
+          </article>
 
-        <!-- Scientist -->
-        <div class="card-gaming overflow-hidden">
-          <div class="p-6 border-b border-white/10" style="background: linear-gradient(135deg, rgba(0, 255, 136, 0.2), transparent);">
-            <div class="flex items-center gap-4">
-              <div class="w-16 h-16 rounded-full bg-[var(--gaming-green)]/30 flex items-center justify-center">
-                <span class="text-3xl" aria-hidden="true">🔬</span>
-              </div>
-              <div>
-                <h3 class="text-2xl font-bold text-[var(--gaming-green)]">Scientist</h3>
-                <p class="text-white/60">"I want to know everything!"</p>
-              </div>
+          <!-- Scientist -->
+          <article class="pathcard p-sci" id="path-scientist">
+            <.shot slot="path-scientist" />
+            <div class="body">
+              <h3>Scientist</h3>
+              <.status_badge item="paths.scientist" />
+              <div class="quote">"I want to know everything!"</div>
+              <p>
+                For players who love lore, puzzles, and understanding how things work. Scientists
+                scan the world and unlock its secrets through research.
+              </p>
+              <h4>Mission kinds built:</h4>
+              <ul>
+                <li>Scans - Scan creatures and objects with the scanbot</li>
+                <li>Field studies and specimen surveys</li>
+                <li>Datacubes - Find and read them</li>
+                <li>Experimentation - Run the experiment</li>
+              </ul>
+              <div class="built">The scanbot is built.</div>
             </div>
-          </div>
-          <div class="p-6">
-            <p class="text-white/70 mb-4">
-              For players who love lore, puzzles, and understanding how things work. Scientists
-              scan the world and unlock its secrets through research.
-            </p>
-            <h4 class="font-bold text-white mb-2">Mission kinds that work:</h4>
-            <ul class="space-y-1 text-white/60 text-sm">
-              <li>• Scans - Scan creatures and objects with the scanbot</li>
-              <li>• Field studies and specimen surveys</li>
-              <li>• Datacubes - Find and read them</li>
-              <li>• Experimentation - Run the experiment</li>
-            </ul>
-            <p class="text-white/60 text-sm mt-3">The scanbot is built.</p>
-          </div>
-        </div>
+          </article>
 
-        <!-- Settler -->
-        <div class="card-gaming overflow-hidden">
-          <div class="p-6 border-b border-white/10" style="background: linear-gradient(135deg, rgba(157, 0, 255, 0.2), transparent);">
-            <div class="flex items-center gap-4">
-              <div class="w-16 h-16 rounded-full bg-[var(--gaming-purple)]/30 flex items-center justify-center">
-                <span class="text-3xl" aria-hidden="true">🏗️</span>
-              </div>
-              <div>
-                <h3 class="text-2xl font-bold text-[var(--gaming-purple)]">Settler</h3>
-                <p class="text-white/60">"I want to build everything!"</p>
-              </div>
+          <!-- Settler -->
+          <article class="pathcard p-set" id="path-settler">
+            <.shot slot="path-settler" />
+            <div class="body">
+              <h3>Settler</h3>
+              <.status_badge item="paths.settler" />
+              <div class="quote">"I want to build everything!"</div>
+              <p>
+                For players who want to help others and build up the world. Settlers create
+                infrastructure that provides buffs and services to all players.
+              </p>
+              <h4>Mission kinds built:</h4>
+              <ul>
+                <li>Hubs and expansions - Gather resources and build</li>
+                <li>Infrastructure projects - Carry resources to the builder</li>
+                <li>Civil service - Build at a depot</li>
+                <li>Public safety and caches - Quest and scouting tasks</li>
+              </ul>
+              <div class="built">Buff stations are built.</div>
             </div>
-          </div>
-          <div class="p-6">
-            <p class="text-white/70 mb-4">
-              For players who want to help others and build up the world. Settlers create
-              infrastructure that provides buffs and services to all players.
-            </p>
-            <h4 class="font-bold text-white mb-2">Mission kinds that work:</h4>
-            <ul class="space-y-1 text-white/60 text-sm">
-              <li>• Hubs and expansions - Gather resources and build</li>
-              <li>• Infrastructure projects - Carry resources to the builder</li>
-              <li>• Civil service - Build at a depot</li>
-              <li>• Public safety and caches - Quest and scouting tasks</li>
-            </ul>
-            <p class="text-white/60 text-sm mt-3">Buff stations are built.</p>
-          </div>
+          </article>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- CTA -->
-  <section class="section-gaming gaming-bg-hero relative" style="padding: 5rem 2rem;">
-    <div class="gaming-mesh"></div>
-    <div class="max-w-3xl mx-auto text-center relative z-10">
-      <a href="/features" class="btn-gaming mr-4">Back to Features</a>
-      <a href="/register" class="btn-gaming btn-gaming-primary btn-shimmer">Choose Your Path</a>
+    <div class="pagefoot">
+      <div class="wrap">
+        <a href="/features" class="btn-gaming">Back to Features</a>
+        <a href="/register" class="btn-gaming btn-gaming-primary">Choose Your Path</a>
+      </div>
     </div>
-  </section>
+  </div>
 </Layouts.gaming>

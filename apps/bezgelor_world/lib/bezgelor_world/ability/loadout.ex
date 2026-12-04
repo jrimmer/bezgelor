@@ -114,7 +114,11 @@ defmodule BezgelorWorld.Ability.Loadout do
     * `tiers` are the `{base, tier}` the player picked; the ability must be on
       the set, the tier exist and have its level (Spell4TierRequirements), and
       the points spent (the tier costs of every placed ability) fit the
-      character's tier points. Abilities taken off the set lose their tier.
+      character's tier points. Abilities taken off the set lose their tier. The
+      one tier allowed for an ability not on the new set is 1, the reset that
+      comes with its removal: the client's builder resets a tiered ability to
+      tier 1 as it takes it off the bar (a slot's remove button, a drag off the
+      bar, Clear All), and sends that pending change with the save.
     * `amps` are the AMPs to add to the set's (see `BezgelorData.Amps.validate/2`).
 
   `changes` is `%{tiers: [{base, old, new}], amps_added: [id], placed: [base], removed: [base]}`.
@@ -183,6 +187,7 @@ defmodule BezgelorWorld.Ability.Loadout do
     result =
       Enum.reduce_while(requested, {:ok, kept}, fn {base, tier}, {:ok, tiers} ->
         cond do
+          base not in placed and tier == 1 -> {:cont, {:ok, tiers}}
           base not in placed -> {:halt, {:error, :bad_spell_in_action_set}}
           tier < 1 or tier > Abilities.max_tier(base) -> {:halt, {:error, :bad_spell_in_action_set}}
           Abilities.tier_level(tier) > ctx.level -> {:halt, {:error, :spell_action_set_prereq_false}}

@@ -1,11 +1,9 @@
 <Layouts.gaming flash={@flash} current_account={@current_account}>
   <!-- Hero -->
   <section class="hero-gaming hero-sub gaming-bg-hero">
-    <div class="gaming-starfield"></div>
-    <div class="gaming-mesh"></div>
     <div class="hero-gaming-content">
       <h1 class="hero-gaming-title text-4xl md:text-5xl">
-        <span class="text-glow-magenta text-glow-pulse">News</span>
+        <span class="text-glow-magenta">News</span>
         <span class="text-white">& Updates</span>
       </h1>
       <p class="hero-gaming-subtitle">
@@ -17,7 +15,7 @@
   <!-- News List -->
   <section class="section-gaming" style="background: var(--gaming-bg-dark);">
     <div class="max-w-4xl mx-auto">
-      <div class="space-y-8 stagger-children">
+      <div class="space-y-8">
         <article :for={post <- @posts} id={"post-#{post.id}"} class="card-gaming overflow-hidden">
           <div class="p-6">
             <div class="flex items-center gap-3 text-sm mb-3">
@@ -37,15 +35,14 @@
 
   <!-- Subscribe Section -->
   <section class="section-gaming gaming-bg-hero relative" style="padding: 5rem 2rem;">
-    <div class="gaming-mesh"></div>
-    <div class="max-w-2xl mx-auto text-center relative z-10 animate-on-scroll">
+    <div class="max-w-2xl mx-auto text-center relative z-10">
       <h2 class="text-2xl font-bold text-white mb-4">Stay Updated</h2>
       <%= if Community.discord?() do %>
         <p class="text-white/70 mb-6">
           Join our Discord to follow updates and to talk with the people who build and test the server.
         </p>
         <a href={Community.discord_url()} target="_blank" rel="noopener"
-           class="btn-gaming btn-gaming-primary btn-shimmer">
+           class="btn-gaming btn-gaming-primary">
           Join Discord
         </a>
       <% else %>
@@ -53,7 +50,7 @@
           Follow development on GitHub, where changes and issues are public.
         </p>
         <a href={Community.repo_url()} target="_blank" rel="noopener"
-           class="btn-gaming btn-gaming-primary btn-shimmer">
+           class="btn-gaming btn-gaming-primary">
           Follow on GitHub
         </a>
       <% end %>

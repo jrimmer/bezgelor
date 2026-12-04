@@ -16,7 +16,9 @@ defmodule BezgelorWorld.Rewards.Tracks do
       tier to the track the challenge names (`Challenge.reward_track`; designed, the tracks'
       costs of 300 to 1,200 make a reward every three bronze completions);
     * **Contract tracks (PvP, PvE)** exist in the tables but the Contracts feature is not
-      built; a game master can give them points (`/c rewardtrack points`).
+      built; a game master can give them points (`/c rewardtrack points`). They are still sent
+      at world entry, active, because the client's Contracts window needs them
+      (`login_packet/1`).
 
   A claim checks, in this order: the row exists and is one the character is offered; its cost
   is reached; the choice exists; then it sets the claimed bit (one atomic statement) and
@@ -49,18 +51,33 @@ defmodule BezgelorWorld.Rewards.Tracks do
 
   # -- what the client holds ---------------------------------------------------------------------
 
-  @doc "ServerRewardTracksReload for a character entering the world (every Loyalty tier, the Challenge tracks and any track with progress)."
+  @doc """
+  ServerRewardTracksReload for a character entering the world: every Loyalty tier, the Challenge
+  tracks, the Contract tracks and any track with progress.
+
+  The Contract tracks (PvP 4, PvE 5, one of each type) are sent even though contracts are not
+  built: the client's Contracts window draws its reward bar from
+  `RewardTrackLib.GetActiveRewardTrackByType` and indexes the result without a nil check
+  (`Contracts.lua` `DrawRewards`), so with no track of that type it stops with a Lua error at the
+  contract board (production report 780). Each is the only track of its type, so it is always the
+  active one (`active?/3`).
+  """
   @spec login_packet(ctx()) :: struct()
   def login_packet(ctx) do
     %World.ServerRewardTracksReload{tracks: Enum.map(shown_tracks(ctx), &view(ctx, &1, snapshot(ctx)))}
   end
 
+  # ContractPvP 0, ContractPvE 1, Challenge 3 (RewardTrack.rewardTrackTypeEnum)
+  @contract_types [0, 1]
+  @challenge_type 3
+
   defp shown_tracks(ctx) do
     states = Map.new(RewardTracks.list(ctx.account_id, ctx.character_id), &{&1.track_id, &1})
+    always = [TrackRules.loyalty_type(), @challenge_type | @contract_types]
 
     TrackRules.tracks()
     |> Map.values()
-    |> Enum.filter(fn t -> t.type in [TrackRules.loyalty_type(), 3] or Map.has_key?(states, t.id) end)
+    |> Enum.filter(fn t -> t.type in always or Map.has_key?(states, t.id) end)
     |> Enum.sort_by(& &1.id)
   end
 
@@ -93,6 +110,9 @@ defmodule BezgelorWorld.Rewards.Tracks do
   defp points(_track, row, _snap), do: (row && row.points) || 0
 
   defp active?(%{type: 2, id: id}, _row, snap), do: TrackRules.loyalty_active(snap.crp) == id
+  # A Contract track is always the active one of its type: the tables have one of each, so
+  # there is nothing to choose between.
+  defp active?(%{type: type}, _row, _snap) when type in @contract_types, do: true
   defp active?(_track, row, _snap), do: (row && row.active) || false
 
   defp update_packet(view) do

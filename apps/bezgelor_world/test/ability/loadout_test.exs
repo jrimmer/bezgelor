@@ -110,12 +110,133 @@ defmodule BezgelorWorld.Ability.LoadoutTest do
       assert Loadout.available_tier_points(st, 0, 25) == 0
     end
 
-    test "a tier for an ability not on the set, or past its last tier, is refused" do
-      assert {:error, :bad_spell_in_action_set} =
-               Loadout.apply_request(state(), ctx(), request(actions: [@kick], tiers: [{@relentless, 2}]))
-
+    test "a tier past the ability's last tier is refused" do
       assert {:error, :bad_spell_in_action_set} =
                Loadout.apply_request(state(), ctx(), request(actions: [@kick], tiers: [{@kick, 10}]))
+    end
+
+    test "for an ability not on the set, the tier 1 reset is accepted and any other tier refused" do
+      # #506: the builder resets an ability to tier 1 as it takes it off the bar.
+      assert {:ok, st, changes} =
+               Loadout.apply_request(state(), ctx(), request(actions: [@kick], tiers: [{@relentless, 1}]))
+
+      assert Loadout.set(st, 0).slots == %{0 => @kick}
+      assert Loadout.set(st, 0).tiers == %{}
+      assert changes.tiers == []
+      assert Loadout.available_tier_points(st, 0, 15) == 6
+
+      # Raising the tier of an ability that is not on the proposed bar is still refused.
+      assert {:error, :bad_spell_in_action_set} =
+               Loadout.apply_request(state(), ctx(), request(actions: [@kick], tiers: [{@relentless, 2}]))
+    end
+
+    test "swapping a tiered ability for another saves at once and gives its points back" do
+      # Relentless Strikes at tier 3 (2 points) beside Kick.
+      {:ok, st, _} =
+        Loadout.apply_request(state(), ctx(), request(actions: [@relentless, @kick], tiers: [{@relentless, 3}]))
+
+      assert Loadout.available_tier_points(st, 0, 15) == 4
+
+      # The builder resets an ability it takes off the bar to tier 1, so the save that swaps
+      # Rampage in for Relentless Strikes carries {Relentless Strikes, 1} beside actions without it.
+      assert {:ok, st2, changes} =
+               Loadout.apply_request(st, ctx(), request(actions: [@rampage, @kick], tiers: [{@relentless, 1}]))
+
+      assert Loadout.set(st2, 0).slots == %{0 => @rampage, 1 => @kick}
+      assert Loadout.set(st2, 0).tiers == %{}
+      assert changes.removed == [@relentless]
+      assert changes.placed == [@rampage]
+      assert changes.tiers == [{@relentless, 3, 1}]
+      assert Loadout.available_tier_points(st2, 0, 15) == 6
+
+      # The same swap with the newcomer tiered up in one save: the points freed pay for it.
+      assert {:ok, st3, _} =
+               Loadout.apply_request(
+                 st,
+                 ctx(),
+                 request(actions: [@rampage, @kick], tiers: [{@relentless, 1}, {@rampage, 3}])
+               )
+
+      assert Loadout.set(st3, 0).tiers == %{@rampage => 3}
+      assert Loadout.available_tier_points(st3, 0, 15) == 4
+    end
+
+    # Relentless Strikes at tier 3 (2 points), Kick at tier 2 (1), Rampage at tier 2 (1) on set
+    # `spec`: 4 of level 15's 6 points.
+    defp three_tiered(st \\ state(), spec \\ 0) do
+      {:ok, st, _} =
+        Loadout.apply_request(
+          st,
+          ctx(),
+          request(
+            spec: spec,
+            actions: [@relentless, @kick, @rampage],
+            tiers: [{@relentless, 3}, {@kick, 2}, {@rampage, 2}]
+          )
+        )
+
+      st
+    end
+
+    test "Clear All with several tiered abilities empties the set and gives every point back" do
+      st = three_tiered()
+      assert Loadout.available_tier_points(st, 0, 15) == 2
+
+      # The builder's Clear All removes each slot the way its remove button does: a tier 1 reset
+      # per tiered ability, and twelve empty slots.
+      assert {:ok, st2, changes} =
+               Loadout.apply_request(
+                 st,
+                 ctx(),
+                 request(
+                   actions: List.duplicate(0, 12),
+                   tiers: [{@relentless, 1}, {@kick, 1}, {@rampage, 1}]
+                 )
+               )
+
+      assert Loadout.set(st2, 0).slots == %{}
+      assert Loadout.set(st2, 0).tiers == %{}
+      assert Enum.sort(changes.removed) == Enum.sort([@relentless, @kick, @rampage])
+      assert Enum.sort(changes.tiers) == Enum.sort([{@relentless, 3, 1}, {@kick, 2, 1}, {@rampage, 2, 1}])
+      assert Loadout.available_tier_points(st2, 0, 15) == 6
+    end
+
+    test "editing set 2 leaves set 1 as it was" do
+      # Set 1 (index 0) and set 2 (index 1) both hold the three tiered abilities.
+      st = state() |> three_tiered(0) |> three_tiered(1)
+      set1 = Loadout.set(st, 0)
+
+      # On set 2, Relentless Strikes and Kick are taken off (each with its reset).
+      assert {:ok, st2, _} =
+               Loadout.apply_request(
+                 st,
+                 ctx(),
+                 request(spec: 1, actions: [0, 0, @rampage], tiers: [{@relentless, 1}, {@kick, 1}])
+               )
+
+      assert Loadout.set(st2, 1).slots == %{2 => @rampage}
+      assert Loadout.set(st2, 1).tiers == %{@rampage => 2}
+      assert Loadout.available_tier_points(st2, 1, 15) == 5
+      assert Loadout.set(st2, 0) == set1
+      assert Loadout.available_tier_points(st2, 0, 15) == 2
+    end
+
+    test "the bar keeps the layout the save asks for: no ability moves into another's slot" do
+      st = three_tiered()
+
+      # Relentless Strikes (slot 0) is removed, the others stay where they are.
+      assert {:ok, st2, _} =
+               Loadout.apply_request(st, ctx(), request(actions: [0, @kick, @rampage], tiers: [{@relentless, 1}]))
+
+      assert Loadout.set(st2, 0).slots == %{1 => @kick, 2 => @rampage}
+      assert Loadout.set(st2, 0).tiers == %{@kick => 2, @rampage => 2}
+
+      # Kick moves into slot 0 in the same save: each ability keeps its own tier.
+      assert {:ok, st3, _} =
+               Loadout.apply_request(st, ctx(), request(actions: [@kick, 0, @rampage], tiers: [{@relentless, 1}]))
+
+      assert Loadout.set(st3, 0).slots == %{0 => @kick, 2 => @rampage}
+      assert Loadout.set(st3, 0).tiers == %{@kick => 2, @rampage => 2}
     end
 
     test "lowering a tier gives the points back; taking the ability off drops its tier" do

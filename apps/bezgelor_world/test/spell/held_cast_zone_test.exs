@@ -122,6 +122,93 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
     assert starts(collect(2_000)) == 0
   end
 
+  # Augmented Blade (Warrior): a press turns it on, the next one off (its 1 s cooldown apart).
+  @augmented_blade 30_896
+  # Its buff (the Proxy the "on" press casts; the "off" press's SpellForceRemove takes it).
+  @augmented_blade_buff 79_753
+
+  defp auras(zone, guid),
+    do: Enum.map(Instance.spell_state(zone, guid)[:auras] || [], & &1.spell4_id)
+
+  # Kinetic Energy (vital 6, Resource1): Augmented Blade costs some to turn on.
+  defp kinetic_energy(zone, guid, amount) do
+    :sys.replace_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1)), fn state ->
+      update_in(state.player_info[guid][:vitals], &Map.put(&1 || %{}, 6, amount))
+    end)
+  end
+
+  test "a held toggle key turns the ability on once and leaves it on", %{zone: zone, guid: guid} do
+    kinetic_energy(zone, guid, 1_000.0)
+    blade = %{@request | spell4_base_id: @augmented_blade}
+    Instance.cast_spell(zone, guid, Map.put(blade, :hold, true))
+
+    # Held for 2.5 s, past the cooldown twice over: it stays on.
+    packets = collect(2_500)
+    assert @augmented_blade_buff in auras(zone, guid)
+    assert Enum.count(started_bases(packets), &(&1 == @augmented_blade)) == 1
+    assert held_bases(zone, guid) == []
+
+    Instance.release_spell(zone, guid, @augmented_blade)
+    collect(1_500)
+    assert @augmented_blade_buff in auras(zone, guid)
+
+    # A second press turns it off, as before.
+    Instance.cast_spell(zone, guid, blade)
+    collect(1_000)
+    refute @augmented_blade_buff in auras(zone, guid)
+  end
+
+  # Every toggle among the class abilities (SpellLevel and the classes' active innates):
+  # Augmented Blade, Power Link, Spell Surge and the three Stealths.
+  @toggles [30_896, 35_146, 31_213, 30_075, 30_076, 23_164]
+
+  test "the class abilities that are toggles, at every tier, and nothing else" do
+    spell4s =
+      for class <- 1..7,
+          {:ok, entry} <- [Store.get_class(class)],
+          id <-
+            Enum.map(Store.get_class_spell_levels(class), & &1.spell4Id) ++
+              for(
+                k <- [
+                  :spell4IdInnateAbilityActive00,
+                  :spell4IdInnateAbilityActive01,
+                  :spell4IdInnateAbilityActive02
+                ],
+                do: Map.get(entry, k, 0)
+              ),
+          id > 0,
+          {:ok, spell4} <- [Store.get(:spells, id)],
+          do: spell4
+
+    bases = spell4s |> Enum.map(& &1.base_spell_id) |> Enum.uniq()
+    assert length(bases) > 100
+
+    toggles =
+      for base <- bases,
+          tier <- 1..9,
+          {:ok, _} <- [Store.get_spell4_for_tier(base, tier)],
+          uniq: true do
+        {base, BezgelorWorld.Spell.Caster.toggle?(%{spell4_base_id: base, tier: tier})}
+      end
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+
+    # A toggle is one at all its tiers.
+    assert Enum.all?(toggles, fn {_base, answers} -> Enum.uniq(answers) |> length() == 1 end)
+    assert Enum.sort(for {base, [true | _]} <- toggles, do: base) == Enum.sort(@toggles)
+  end
+
+  test "no toggle's held key is repeated", %{zone: zone, guid: guid} do
+    for base <- @toggles do
+      Instance.cast_spell(zone, guid, %{@request | spell4_base_id: base} |> Map.put(:hold, true))
+      assert held_bases(zone, guid) == [], "#{base} is held"
+    end
+
+    # A held key of another ability still is.
+    key_down(zone, guid)
+    assert held_bases(zone, guid) == [@relentless_strikes]
+    key_up(zone, guid)
+  end
+
   test "a held key waits for the mount's cast and ends when the player rides", %{zone: zone, guid: guid} do
     one_press(zone, guid)
 

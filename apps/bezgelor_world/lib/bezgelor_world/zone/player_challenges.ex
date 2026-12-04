@@ -159,20 +159,37 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     end)
   end
 
-  @doc "A player activated (used) a creature: ChecklistActivate, General, and Item/Collect challenge objects."
-  def activated(state, guid, creature_id, effect) when is_integer(creature_id) do
-    groups =
-      Enum.uniq(Relations.target_groups(creature_id) ++ Challenge.creature_groups(creature_id))
+  @doc """
+  A player activated (used) a creature: ChecklistActivate, General, and Item/Collect challenge
+  objects. The challenges in `except` are not advanced: the unit already counted for them for
+  this player (`Zone.Instance`, one count per unit).
+  """
+  def activated(state, guid, creature_id, effect, except \\ [])
 
+  def activated(state, guid, creature_id, effect, except) when is_integer(creature_id) do
     update(state, guid, effect, fn p, now ->
       {s, out} =
-        Challenge.event(p.challenges, {:activate, creature_id, groups}, now, ctx(state, guid, p))
+        Challenge.event(p.challenges, activation(creature_id), now, ctx(state, guid, p), except)
 
       {%{p | challenges: s}, out}
     end)
   end
 
-  def activated(state, _guid, _creature_id, _effect), do: state
+  def activated(state, _guid, _creature_id, _effect, _except), do: state
+
+  @doc "The ids of the player's running challenges that activating a unit of `creature_id` would advance."
+  @spec crediting(map(), non_neg_integer(), non_neg_integer()) :: [non_neg_integer()]
+  def crediting(state, guid, creature_id) do
+    case players(state)[guid] do
+      %{challenges: s} -> Challenge.crediting(s, activation(creature_id))
+      _ -> []
+    end
+  end
+
+  defp activation(creature_id),
+    do:
+      {:activate, creature_id,
+       Enum.uniq(Relations.target_groups(creature_id) ++ Challenge.creature_groups(creature_id))}
 
   @doc "A player's spell executed (Ability, General)."
   def cast(state, guid, spell4_id, effect) do

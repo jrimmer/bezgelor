@@ -38,6 +38,7 @@ defmodule BezgelorWorld.CommandPermissions do
     {"bug", :public, []},
     {"remember", :public, []},
     {"stuck", :public, []},
+    {"leave", :public, []},
     {"why", :public, []},
     {"known", :public, []},
     {"progress", :public, []},

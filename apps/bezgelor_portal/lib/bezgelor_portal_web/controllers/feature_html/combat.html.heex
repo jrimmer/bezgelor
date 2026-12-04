@@ -1,122 +1,93 @@
 <Layouts.gaming flash={@flash} current_account={@current_account}>
-  <!-- Hero -->
-  <section class="hero-gaming hero-sub gaming-bg-hero">
-    <div class="gaming-starfield"></div>
-    <div class="gaming-mesh"></div>
-    <div class="hero-gaming-content">
-      <h1 class="hero-gaming-title text-4xl md:text-5xl">
-        <span class="text-glow-orange text-glow-pulse">Action Combat</span>
-      </h1>
-      <p class="hero-gaming-subtitle">
-        Skill-based telegraph combat where positioning and timing are everything.
-      </p>
-    </div>
-  </section>
+  <div class="fx">
+    <header class="fhero" style={bg("feature-telegraph-raid")}>
+      <div class="wrap">
+        <div class="kicker hud">Telegraphs / Dodging / LAS / Interrupt Armor</div>
+        <h1 class="display">Action Combat</h1>
+        <p>Skill-based telegraph combat where positioning and timing are everything.</p>
+      </div>
+    </header>
+    <.feature_nav current="/features/combat" />
+    <.status_banner page="combat" />
 
-  <!-- Content -->
-  <section class="section-gaming" style="background: var(--gaming-bg-dark);">
-    <div class="max-w-5xl mx-auto">
-
-      <!-- Telegraph System -->
-      <div class="mb-16 animate-on-scroll">
-        <h2 class="text-3xl font-bold text-white mb-6 text-center">
-          The <span class="text-glow-cyan">Telegraph System</span>
-        </h2>
-        <div class="card-gaming p-8">
-          <div class="max-w-3xl mx-auto">
-            <div>
-              <p class="text-white/70 mb-4">
-                Most abilities in Bezgelor show a telegraph on the ground, marking where they will hit.
-                This applies to both player abilities and enemy attacks.
-              </p>
-              <ul class="space-y-3 text-white/70">
-                <li class="flex items-start gap-3">
-                  <span class="text-[var(--gaming-magenta)] mt-1" aria-hidden="true">▸</span>
-                  <span><strong class="text-white">Enemy attacks</strong> are drawn in red: step out of them!</span>
-                </li>
-                <li class="flex items-start gap-3">
-                  <span class="text-[var(--gaming-cyan)] mt-1" aria-hidden="true">▸</span>
-                  <span><strong class="text-white">Your own abilities</strong> show where they will land: aim them at enemies, or stand in them for heals and buffs.</span>
-                </li>
-              </ul>
-            </div>
+    <section class="plain">
+      <div class="wrap featlist">
+        <!-- Telegraph System -->
+        <article class="feat" id="telegraphs">
+          <.shot slot="feature-telegraph" caption="An enemy telegraph" />
+          <div>
+            <h2 class="display">The Telegraph System</h2>
+            <.status_badge item="combat.telegraphs" />
+            <p>
+              Most abilities in Bezgelor show a telegraph on the ground, marking where they will hit.
+              This applies to both player abilities and enemy attacks.
+            </p>
+            <ul class="ticks">
+              <li><span><strong>Enemy attacks</strong> are drawn in red: step out of them!</span></li>
+              <li><span><strong>Your own abilities</strong> show where they will land: aim them at enemies, or stand in them for heals and buffs.</span></li>
+            </ul>
           </div>
-        </div>
-      </div>
+        </article>
 
-      <!-- Active Dodging -->
-      <div class="mb-16 animate-on-scroll">
-        <h2 class="text-3xl font-bold text-white mb-6 text-center">
-          <span class="text-glow-magenta">Active Dodging</span>
-        </h2>
-        <div class="card-gaming p-8">
-          <p class="text-white/70 text-center max-w-2xl mx-auto">
-            In Bezgelor you dodge by moving: double-tap a movement key to dash out of a telegraph. The
-            dash is the client's own movement. Bezgelor decides who is hit when a telegraph resolves,
-            but dash tokens and how they recharge have not been checked against retail.
-          </p>
-        </div>
-      </div>
-
-      <!-- Limited Action Set -->
-      <div class="mb-16 animate-on-scroll">
-        <h2 class="text-3xl font-bold text-white mb-6 text-center">
-          <span class="text-gradient-fire">Limited Action Set</span>
-        </h2>
-        <div class="card-gaming p-8">
-          <div class="max-w-3xl mx-auto">
-            <div>
-              <p class="text-white/70 mb-4">
-                Each class has many abilities, but you equip only 8 at a time on your Limited Action Set
-                (LAS). That makes your loadout a choice.
-              </p>
-              <ul class="space-y-2 text-white/70">
-                <li class="flex items-center gap-2">
-                  <span class="text-[var(--gaming-cyan)]" aria-hidden="true">▸</span>
-                  8 ability slots to customize
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="text-[var(--gaming-cyan)]" aria-hidden="true">▸</span>
-                  Ability tier upgrades with AMP points
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="text-[var(--gaming-cyan)]" aria-hidden="true">▸</span>
-                  Swap loadouts between encounters
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="text-[var(--gaming-cyan)]" aria-hidden="true">▸</span>
-                  Four action sets to switch between
-                </li>
-              </ul>
-            </div>
+        <!-- Active Dodging -->
+        <article class="feat rev" id="dodging">
+          <.shot slot="feature-dodge" wanted="a dash out of a red telegraph" />
+          <div>
+            <h2 class="display">Active Dodging</h2>
+            <.status_badge item="combat.dodging" />
+            <p>
+              In Bezgelor you dodge by moving: double-tap a movement key to dash out of a telegraph. The
+              dash is the client's own movement. Bezgelor decides who is hit when a telegraph resolves,
+              but dash tokens and how they recharge have not been checked against retail.
+            </p>
           </div>
-        </div>
-      </div>
+        </article>
 
-      <!-- Interrupt Armor -->
-      <div class="animate-on-scroll">
-        <h2 class="text-3xl font-bold text-white mb-6 text-center">
-          <span class="text-glow-purple">Interrupt Armor</span>
-        </h2>
-        <div class="card-gaming p-8">
-          <p class="text-white/70 mb-6 text-center max-w-2xl mx-auto">
-            Many enemies have Interrupt Armor - a shield that must be broken before they can be
-            stunned or interrupted. Coordinate with your team to break IA and stop deadly attacks!
-          </p>
-          <p class="text-white/60 text-sm text-center">
-            How much a given creature has comes from the game's creature data.
-          </p>
-        </div>
+        <!-- Limited Action Set -->
+        <article class="feat" id="limited-action-set">
+          <div class="lasplate plate">
+            <.picture slot="feature-las" alt="The eight-slot Limited Action Set bar" />
+            <span>8 slots on the action bar</span>
+          </div>
+          <div>
+            <h2 class="display">Limited Action Set</h2>
+            <.status_badge item="combat.las" />
+            <p>
+              Each class has many abilities, but you equip only 8 at a time on your Limited Action Set
+              (LAS). That makes your loadout a choice.
+            </p>
+            <ul class="ticks">
+              <li>8 ability slots to customize</li>
+              <li>Ability tier upgrades with AMP points</li>
+              <li>Swap loadouts between encounters</li>
+              <li>Four action sets to switch between</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Interrupt Armor -->
+        <article class="feat rev" id="interrupt-armor">
+          <div class="lasplate plate">
+            <.picture slot="feature-interrupt-armor" alt="An enemy's Interrupt Armor pips" />
+          </div>
+          <div>
+            <h2 class="display">Interrupt Armor</h2>
+            <.status_badge item="combat.interrupt_armor" />
+            <p>
+              Many enemies have Interrupt Armor - a shield that must be broken before they can be
+              stunned or interrupted. Coordinate with your team to break IA and stop deadly attacks!
+            </p>
+            <p>Not every creature has its proper amount yet.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <div class="pagefoot">
+      <div class="wrap">
+        <a href="/features" class="btn-gaming">Back to Features</a>
+        <a href="/register" class="btn-gaming btn-gaming-primary">Start Fighting</a>
       </div>
     </div>
-  </section>
-
-  <!-- CTA -->
-  <section class="section-gaming gaming-bg-hero relative" style="padding: 5rem 2rem;">
-    <div class="gaming-mesh"></div>
-    <div class="max-w-3xl mx-auto text-center relative z-10">
-      <a href="/features" class="btn-gaming mr-4">Back to Features</a>
-      <a href="/register" class="btn-gaming btn-gaming-primary btn-shimmer">Start Fighting</a>
-    </div>
-  </section>
+  </div>
 </Layouts.gaming>

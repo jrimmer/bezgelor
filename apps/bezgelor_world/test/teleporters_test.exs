@@ -226,37 +226,6 @@ defmodule BezgelorWorld.TeleportersTest do
       assert {%{id: "wl19318-wl20473:in"}, _} = Teleporters.step(pads, marker.position, state)
     end
 
-    # Reports 650 and 651 ("Deciphering the Unknown", 6878): with the escort done and the five panels used, the step
-    # "Enter the Recombination Complex" (EnterZone 406) waited at the "Ellevar Teleporter" pad at the excavation
-    # (Creature2 32630, under the step's marker 25080) and nothing carried the player in. The zone's exit marker
-    # 25081 stands on the pad inside the Bio-Mech AH47 Complex, 107 units below.
-    test "the Ellevar Teleporter at Calidor's excavation carries a player into the Recombination Complex" do
-      pads = Teleporters.for_world(22)
-      door = Teleporters.get("wl25080-wl25081:in")
-      assert door, "no pad from WorldLocation2 25080 to 25081"
-      assert door.rule == "enter_zone_pads" and door.provenance == "derived"
-      assert 6878 in door.quests
-      assert door.to.world_zone == 1696
-
-      assert 406 in zone_chain(door.to.world_zone),
-             "the arrival is not in zone 406 (the step's EnterZone)"
-
-      {:ok, marker} = BezgelorProtocol.Teleport.world_location(25_080)
-      {:ok, inside} = BezgelorProtocol.Teleport.world_location(25_081)
-      assert close?(door.to.position, inside.position, 0.01)
-
-      # where Gar Gar stood when filing report 651, beside the pad, then onto the pad's marker
-      {nil, state} = Teleporters.step(pads, {-2914.7, -748.0, -2485.6}, nil)
-      assert {%{id: "wl25080-wl25081:in"}, _} = Teleporters.step(pads, marker.position, state)
-
-      # and the pad inside leads back out, once the player has walked off the arrival spot
-      back = Teleporters.get(door.reverse)
-      assert back.to_marker == 25_080
-      {nil, state} = Teleporters.step(pads, door.to.position, nil)
-      {nil, state} = Teleporters.step(pads, offset(door.to.position, 10.0), state)
-      assert {%{id: "wl25080-wl25081:out"}, _} = Teleporters.step(pads, door.to.position, state)
-    end
-
     # Report 678: "The Megadroids" (7768) says "Enter Primal Kinesis Lab 9 from the cave portal under the Battlemound",
     # and nothing carried the player down. Its directions end with the cave marker (WorldLocation2 30508, Overgrown
     # Passage) after the lab's entry hall (WorldZone 2162, exit marker 32466), as the Exo-Lab doors do; the lab is not
@@ -291,6 +260,37 @@ defmodule BezgelorWorld.TeleportersTest do
                Teleporters.step(pads, hall.position, state)
 
       assert close?(out.to.position, cave.position, 0.01)
+    end
+
+    # Reports 650 and 651 ("Deciphering the Unknown", 6878): with the escort done and the five panels used, the step
+    # "Enter the Recombination Complex" (EnterZone 406) waited at the "Ellevar Teleporter" pad at the excavation
+    # (Creature2 32630, under the step's marker 25080) and nothing carried the player in. The zone's exit marker
+    # 25081 stands on the pad inside the Bio-Mech AH47 Complex, 107 units below.
+    test "the Ellevar Teleporter at Calidor's excavation carries a player into the Recombination Complex" do
+      pads = Teleporters.for_world(22)
+      door = Teleporters.get("wl25080-wl25081:in")
+      assert door, "no pad from WorldLocation2 25080 to 25081"
+      assert door.rule == "enter_zone_pads" and door.provenance == "derived"
+      assert 6878 in door.quests
+      assert door.to.world_zone == 1696
+
+      assert 406 in zone_chain(door.to.world_zone),
+             "the arrival is not in zone 406 (the step's EnterZone)"
+
+      {:ok, marker} = BezgelorProtocol.Teleport.world_location(25_080)
+      {:ok, inside} = BezgelorProtocol.Teleport.world_location(25_081)
+      assert close?(door.to.position, inside.position, 0.01)
+
+      # where Gar Gar stood when filing report 651, beside the pad, then onto the pad's marker
+      {nil, state} = Teleporters.step(pads, {-2914.7, -748.0, -2485.6}, nil)
+      assert {%{id: "wl25080-wl25081:in"}, _} = Teleporters.step(pads, marker.position, state)
+
+      # and the pad inside leads back out, once the player has walked off the arrival spot
+      back = Teleporters.get(door.reverse)
+      assert back.to_marker == 25_080
+      {nil, state} = Teleporters.step(pads, door.to.position, nil)
+      {nil, state} = Teleporters.step(pads, offset(door.to.position, 10.0), state)
+      assert {%{id: "wl25080-wl25081:out"}, _} = Teleporters.step(pads, door.to.position, state)
     end
 
     test "a quest names its doors" do

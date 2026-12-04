@@ -24,6 +24,12 @@ defmodule BezgelorPortalWeb.Router do
     plug :accepts, ["json"]
   end
 
+  # The public website's pictures, from a folder outside the repository (BezgelorPortalWeb.SiteImages):
+  # no session, no layout.
+  scope "/media", BezgelorPortalWeb do
+    get "/:file", SiteImageController, :show
+  end
+
   # Public routes (no auth required)
   scope "/", BezgelorPortalWeb do
     pipe_through :browser

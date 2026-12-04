@@ -23,6 +23,17 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   have one) and works out, for a player's quest log, which of its units that player does
   not see (`hidden/3`). A gated unit the player needs now, whose copy for the player's step
   the zone does not have, stays in view (`stand_ins/3`).
+
+  A few units have no visibility prerequisite in their Creature2 row but are shown only past a
+  quest step all the same (`@designed`): the unit stands for a state of the world the player has
+  brought about. Each names a Prerequisite.tbl entry of quest conditions, applied as above.
+
+    * 26859, the Levian Bay gate in front of the Exile transport ship (`BezgelorWorld.Zone.Creatures`,
+      `@open_state_props`: the unit is the gate open). Prerequisite 19516 (any of): "A Daring Escape"
+      (5866) completed, its objective 1 ("Use the Navigation Controls") active, or 5866 achieved:
+      the player has destroyed the Exile Warbot (objective 0). No client table names 19516, so it
+      is a condition of retail's server; that it gated this gate is our reading (the controls behind
+      the gate are the step it opens on). Production reports 304, 532 and 739: the gate stayed shut.
   """
 
   alias BezgelorData.Store
@@ -37,6 +48,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @per_unit 94
   @nested 11
   @max_depth 4
+  @designed %{26_859 => 19_516}
+
+  @doc """
+  Is `creature_id` a unit with a designed gate (`@designed` in the moduledoc)? Each is a prop whose
+  unit is its open look, so `/c why` says it stays shut (`BezgelorWorld.Why.Hidden`).
+  """
+  @spec designed?(non_neg_integer() | nil) :: boolean()
+  def designed?(creature_id), do: Map.has_key?(@designed, creature_id)
 
   @doc "The gate of each creature id of `zone_creatures` that has one the server applies: `%{creature_id => prerequisite_id}`."
   @spec index(map()) :: %{non_neg_integer() => non_neg_integer()}
@@ -58,6 +77,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
 
   @doc "The visibility prerequisite of Creature2 `creature_id` when the server applies it (see the moduledoc), else nil."
   @spec gate(non_neg_integer() | nil) :: non_neg_integer() | nil
+  def gate(creature_id) when is_map_key(@designed, creature_id),
+    do: Map.fetch!(@designed, creature_id)
+
   def gate(creature_id) when is_integer(creature_id) do
     with {:ok, row} <- Store.get_creature_full(creature_id),
          id when is_integer(id) and id > 0 <- Map.get(row, :prerequisiteIdVisibility),

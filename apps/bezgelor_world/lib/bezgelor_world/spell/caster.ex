@@ -666,6 +666,72 @@ defmodule BezgelorWorld.Spell.Caster do
       end)
   end
 
+  @effect_spell_force_remove 0x50
+
+  @doc """
+  Is the pressed spell (`spell4_base_id` at its `tier`, or `spell4_id`) a toggle, one
+  press turning it on and the next one off? The zone does not repeat a toggle's held key
+  (`Zone.Instance`, `:held_cast`): a repeat after the cooldown would turn it off again.
+
+  No table names toggles; they are told by their rows (designed): every row but a
+  SpellForceRemove runs under a prerequisite, and a row under a caster prerequisite
+  removes, itself or through the spell it proxies, what the rows under another caster
+  prerequisite put on: the spell's own Spell4Base, a spell they proxy, or a spell group
+  of one. Among the player abilities that is Augmented Blade and Power Link (Warrior,
+  the Spell4Base and its proxy "Spell Remove"), Spell Surge (Spellslinger, group 615,
+  its buff) and the three Stealths (Stalker, "Stealth - Cancel" takes "Stealth - On"),
+  at every tier. A spell that also does something unconditionally (Smackdown's counter,
+  Quick Draw's refresh) is no toggle.
+  """
+  @spec toggle?(request()) :: boolean()
+  def toggle?(request) do
+    case fetch_spell4(request, Map.get(request, :tier, 1)) do
+      {:ok, spell4} -> toggle_rows?(spell4, Store.get_spell4_effects(spell4.id))
+      :error -> false
+    end
+  end
+
+  defp toggle_rows?(spell4, rows) do
+    Enum.all?(rows, &(effect_type(&1) == @effect_spell_force_remove or gated?(&1))) and
+      Enum.any?(rows, fn row ->
+        p = caster_prerequisite(row)
+
+        p > 0 and
+          (turns_off?(row, spell4, rows, p) or
+             (effect_type(row) == @effect_proxy and
+                Enum.any?(
+                  Store.get_spell4_effects(Map.get(row, :dataBits00, 0)),
+                  &turns_off?(&1, spell4, rows, p)
+                )))
+      end)
+  end
+
+  # A SpellForceRemove row under caster prerequisite `p` that takes what the rows under
+  # another caster prerequisite put on (dataBits00 1 a group, 2 a Spell4, 3 a Spell4Base).
+  defp turns_off?(row, spell4, rows, p) do
+    on = Enum.filter(rows, &(caster_prerequisite(&1) not in [0, p]))
+    off = Enum.filter(rows, &(caster_prerequisite(&1) == p))
+    put_on = MapSet.difference(MapSet.new([spell4.id | proxied(on)]), MapSet.new(proxied(off)))
+    object = Map.get(row, :dataBits01, 0)
+
+    effect_type(row) == @effect_spell_force_remove and on != [] and
+      case Map.get(row, :dataBits00, 0) do
+        3 -> object == Map.get(spell4, :base_spell_id)
+        2 -> object in put_on
+        1 -> Enum.any?(put_on, &(object in Store.get_spell4_groups(&1)))
+        _ -> false
+      end
+  end
+
+  defp proxied(rows),
+    do: for(row <- rows, effect_type(row) == @effect_proxy, do: Map.get(row, :dataBits00, 0))
+
+  defp effect_type(row), do: Map.get(row, :effectType, 0)
+  defp caster_prerequisite(row), do: Map.get(row, :prerequisiteIdCasterApply, 0) || 0
+
+  defp gated?(row),
+    do: caster_prerequisite(row) > 0 or (Map.get(row, :prerequisiteIdTargetApply, 0) || 0) > 0
+
   @doc "An ability charge's recharge timer fired (`{:schedule_recharge, ...}`)."
   @spec recharge(t(), non_neg_integer(), integer()) :: {t(), [action()]}
   def recharge(%__MODULE__{} = caster, spell4_id, _now) do
@@ -1345,6 +1411,20 @@ defmodule BezgelorWorld.Spell.Caster do
 
         log_zero_targets(spell4, unit, targets, step.phase, emm, {telegraphs, world})
 
+        # A player whose execution strikes a hostile unit is in combat from that hit on
+        # (`strikes?/5`), and so are the casts it sets off, whenever they execute.
+        engaged? =
+          Map.get(cast, :engaged, false) or strikes?(unit, spell4, targets, step.phase, emm)
+
+        unit = if engaged?, do: Map.put(unit, :in_combat?, true), else: unit
+
+        # ... and the cast's later executions too (Pulse Blast's last hit reaches 13 m, its
+        # first 29 m).
+        caster =
+          if engaged? and not last?,
+            do: update_in(caster.pending[cast_id], &Map.put(&1, :engaged, true)),
+            else: caster
+
         params = %{
           taxi_node: Map.get(cast, :taxi_node),
           phase: step.phase,
@@ -1449,6 +1529,7 @@ defmodule BezgelorWorld.Spell.Caster do
               |> with_target_position(unit, world)
               |> with_ground_position(cast, unit)
               |> with_origin_unit(cast)
+              |> then(&if(engaged?, do: Map.put(&1, :engaged, true), else: &1))
 
             if delay > 0 and delays_proxies?(unit) do
               {caster, acc ++ [{:delayed_cast, delay, request}], children + 1}
@@ -2311,11 +2392,12 @@ defmodule BezgelorWorld.Spell.Caster do
 
     # A player's cast goes off (ServerSpellGo, on which the client plays the swing's weapon
     # trail and sound) without waiting for the effect delay; its effects still land when they
-    # did when the Go waited (`go_shift`, `go_timing/3`). A creature's cast still waits.
+    # did when the Go waited (`go_shift`, `go_timing/3`). A creature's cast still waits, and so
+    # does a spell the player's press did not start itself (`early_go?/2`).
     held = effect_delay(spell4)
 
     early =
-      if early_go?(unit) and not csi? and early_go_spell?(spell4), do: held, else: 0
+      if early_go?(unit, request) and not csi? and early_go_spell?(spell4), do: held, else: 0
 
     schedule = CastMethod.schedule(spell4, spell4.cast_time + held - early)
     go_shift = if schedule.kind == :single, do: early, else: 0
@@ -2373,6 +2455,8 @@ defmodule BezgelorWorld.Spell.Caster do
       # The most its lasting effects may last, in ms (nil: their durationTime): a buff put
       # back with the time it had left (BezgelorWorld.Zone.RentalMountHooks).
       aura_duration_ms: Map.get(request, :aura_duration_ms),
+      # Set off by an execution that struck a hostile unit: its caster is in combat (`strikes?/5`).
+      engaged: Map.get(request, :engaged, false),
       # A default attack paced by its builder (`paces_builder?/2`): the channel the builders
       # it proxies hold.
       paces_channel: if(paces_builder?(spell4, request), do: @gcd_own)
@@ -2593,7 +2677,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # the effects, waits for the earliest effect's delay; effects with later
   # delays aren't staggered further.
   #
-  # A player's ServerSpellGo no longer waits (`early_go?/1`): the client plays
+  # A player's ServerSpellGo no longer waits (`early_go?/2`): the client plays
   # the spell's Go visuals (the weapon trail, the swing sound) when the Go
   # arrives, so a Go held for the delay put them a quarter second behind the
   # swing animation the ServerSpellConfirmCast had already started. The cast
@@ -2608,12 +2692,22 @@ defmodule BezgelorWorld.Spell.Caster do
     |> Enum.min(fn -> 0 end)
   end
 
-  # Does this caster's ServerSpellGo go out at once rather than after the effect delay? Players
-  # only; `config :bezgelor_world, player_go_waits_for_effect_delay: true` restores the wait.
-  defp early_go?(%{type: :player}),
-    do: Application.get_env(:bezgelor_world, :player_go_waits_for_effect_delay, false) != true
+  # Does this cast's ServerSpellGo go out at once rather than after the effect delay? Only a
+  # player's own press (an ability the client animates from its ServerSpellConfirmCast, whose
+  # delay is the swing's time to its blow: Kick 166 ms, Smackdown 433 ms). A spell a press, an
+  # aura, a proc or the server sets off for the player (`user_initiated: false`: proxies, periodic
+  # proxies, procs, designed links) has no swing of its own, and its delay is when it is due:
+  # Core Decay 3 s, the Series C heals 5 s, Insight's suit power removal 5 s. Only its hits and
+  # heals and its proxies were held back for the shift, so an early Go put every other row (a
+  # vital change, an aura removed, crowd control) the whole delay early. Such a cast waits, as
+  # before 1.1.1. `config :bezgelor_world, player_go_waits_for_effect_delay: true` makes a press
+  # wait too.
+  defp early_go?(%{type: :player}, request),
+    do:
+      user_initiated?(request) and
+        Application.get_env(:bezgelor_world, :player_go_waits_for_effect_delay, false) != true
 
-  defp early_go?(_unit), do: false
+  defp early_go?(_unit, _request), do: false
 
   # A spell with a delayed Transference row (Nano Virus: 300 ms) keeps its Go at the delay: the
   # client is only known to hold back the results of `go_delayed_row?/1`'s types by their
@@ -2977,6 +3071,44 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp fmt(n), do: :erlang.float_to_binary(n / 1, decimals: 1)
+
+  # Does a player's execution strike a hostile unit: a damage, transference or proxy row of its
+  # phase reaching a selected unit the player can damage? The zone puts a player in combat on its
+  # next creature tick (up to 250 ms) after a creature takes it on, so the execution that opened a
+  # fight saw its caster out of combat, and so did the casts it set off: an Engineer's first Pulse
+  # Blast at a new creature, and a Flak Cannon's first shot, built no Volatility ("Add N
+  # Volatility", InCombat 903).
+  # One that strikes nothing (a blast at the air) leaves the caster as the zone has it.
+  @striking_effects [@effect_damage, 0x0C, @effect_transference, @effect_proxy]
+
+  defp strikes?(%{type: :player, in_combat?: true}, _spell4, _targets, _phase, _emm), do: false
+
+  defp strikes?(%{type: :player} = unit, spell4, targets, phase, emm) do
+    rows =
+      spell4.id
+      |> Store.get_spell4_effects()
+      |> Enum.filter(fn row ->
+        Map.get(row, :effectType) in @striking_effects and CastMethod.in_phase?(row, phase) and
+          Vital.emm_applies?(row, emm)
+      end)
+
+    hostile = if rows == [], do: [], else: for(t <- targets, strikable?(t.unit, unit), do: t.flags)
+
+    Enum.any?(rows, fn row ->
+      Enum.any?(hostile, &(Bitwise.band(Map.get(row, :targetFlags, 0) || 0, &1) != 0))
+    end)
+  end
+
+  defp strikes?(_unit, _spell4, _targets, _phase, _emm), do: false
+
+  # A unit other than the caster that it can damage. A unit without the fields that tells (an
+  # activation target the caller only gave a position) is not.
+  defp strikable?(%{guid: guid}, %{guid: guid}), do: false
+
+  defp strikable?(%{entity_type: _, alive?: _, health: _} = target, unit),
+    do: can_damage?(target, unit)
+
+  defp strikable?(_target, _unit), do: false
 
   # Run every effect row on its targets. Returns the targets with their effect
   # results, the actions (combat logs, damage) and the spells proxied to the caster.

@@ -10,7 +10,9 @@ defmodule BezgelorWorld.Rewards.DailyLogin do
   or Milestone (35 days). The Lua window lists them, marks the days up to `nLoginDaysTotal`
   as taken, offers a Claim button when `nRewardsAvailable > 0`, and sends
   `ClientDailyLoginRewardsRequest`; the server answers with `ServerDailyLoginUpdate` (and
-  the new items in the account inventory). It shows one reward per day.
+  the new items in the account inventory). It shows one reward per day. The client counts
+  `nRewardsAvailable` itself, from the days logged in and the days already claimed that the
+  update carries (`BezgelorProtocol.Packets.World.ServerDailyLoginUpdate`).
 
   ## Rules (designed, no retail record of them)
 
@@ -107,11 +109,14 @@ defmodule BezgelorWorld.Rewards.DailyLogin do
 
   defp update(nil), do: %World.ServerDailyLoginUpdate{next_notify_ms: ms_until_reset(), key_status: @key_disabled}
 
+  # The client works out what is waiting itself: the reward days after `claimed_days` up to
+  # `login_days_total` (see ServerDailyLoginUpdate). Its Claim button sends nothing when that
+  # range is empty, so the claimed count goes here, never the waiting count.
   defp update(row) do
     %World.ServerDailyLoginUpdate{
       login_days_total: row.total_days,
       streak_days: row.streak_days,
-      rewards_available: available(row),
+      claimed_days: min(row.claimed_through, @max_day),
       next_notify_ms: ms_until_reset(),
       key_status: @key_disabled
     }

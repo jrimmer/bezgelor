@@ -15,10 +15,14 @@ defmodule BezgelorData.VendorInventoriesTest do
 
   defp facts, do: load("ground_truth/jabbithole_vendors.json")["creatures"]
 
+  # A client table: BEZGELOR_DATA_DIR first, then priv/data (BezgelorData.DataDir).
+  defp load_extracted(name),
+    do: name |> BezgelorData.DataDir.resolve() |> File.read!() |> Jason.decode!()
+
   setup_all do
     inventories = load("vendor_stock.json")["vendor_stock"]
-    items = load("items.json")["items"]
-    texts = load("texts.json")["texts"]
+    items = load_extracted("items.json")["items"]
+    texts = load_extracted("texts.json")["texts"]
     {:ok, inventories: inventories, items: items, texts: texts}
   end
 

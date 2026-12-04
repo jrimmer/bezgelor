@@ -166,8 +166,8 @@ defmodule BezgelorWorld.E2E.StoreSessionTest do
     assert :server_daily_login_update in ops
 
     {_, update} = List.keyfind(packets, :server_daily_login_update, 0)
-    # total days 1, streak 1, 1 reward waiting (first u32s)
-    assert fields(update, [32, 32, 32]) == [1, 1, 1]
+    # total days 1, streak 1, 0 days claimed (first u32s): the client counts day 1 as waiting
+    assert fields(update, [32, 32, 32]) == [1, 1, 0]
     assert DailyLogins.get(ctx.account.id).total_days == 1
     TestClient.close(client)
   end
@@ -246,8 +246,8 @@ defmodule BezgelorWorld.E2E.StoreSessionTest do
     client = TestClient.send_packet(client, :client_daily_login_rewards_request, <<>>)
     {client, _} = TestClient.expect(client, :server_account_item_add)
     {client, update} = TestClient.expect(client, :server_daily_login_update)
-    # login days 1, streak 1, no reward waiting
-    assert fields(update, [32, 32, 32]) == [1, 1, 0]
+    # login days 1, streak 1, 1 day claimed: nothing left for the client to count as waiting
+    assert fields(update, [32, 32, 32]) == [1, 1, 1]
     {client, result} = TestClient.expect(client, :server_account_operation_result)
     assert fields(result, [32, 32]) == [16, 0]
 

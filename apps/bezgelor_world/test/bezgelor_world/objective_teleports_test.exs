@@ -74,6 +74,34 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     assert entry.to.world_zone == 484
   end
 
+  # Reports 344, 533 and 567: "After interacting with the ship's console, the cutscene does not play, and the
+  # player is not brought to Ellevar." The Navigation Controls (46980) cast 'Leave Levian Bay for Ellevar
+  # Confirmation' (Spell4 45616), an Activate effect only, so the step completed and nobody moved.
+  test "using the Navigation Controls (8999) of A Daring Escape takes the player out of Levian Bay to Ellevar" do
+    assert [entry] = ObjectiveTeleports.completed(log([{5866, [1, 0]}]), log([{5866, [1, 1]}]))
+    assert entry.objective == 8999
+
+    # The arrival of the client's 'Teleport to Ellevar from Skymap' (Spell4 39105): world 22, zone 1901
+    # (Eastern Highlands, Western Ellevar), not Levian Bay (world 1387).
+    assert entry.to.world_id == 22
+    assert entry.to.world_zone == 1901
+    {:ok, arrival} = BezgelorData.Store.get_world_location(24957)
+
+    assert dist(entry.to.position, {arrival.position0, arrival.position1, arrival.position2}) <
+             1.0
+
+    # The quest is handed in to Artemis Zin at Lightreach Mission (WorldLocation2 45329), a short walk away.
+    {:ok, receiver} = BezgelorData.Store.get_world_location(45329)
+    assert receiver.worldId == 22
+
+    assert dist(entry.to.position, {receiver.position0, receiver.position1, receiver.position2}) <
+             250.0
+
+    # Killing the warbot (8998) moves nobody; the controls move a player once.
+    assert ObjectiveTeleports.completed(log([{5866, [0, 0]}]), log([{5866, [1, 0]}])) == []
+    assert ObjectiveTeleports.completed(log([{5866, [1, 1]}]), log([{5866, [1, 1]}])) == []
+  end
+
   test "the Portal to Celestion moves a player on The Path to Celestion into Greenbough Glen, and nobody else" do
     entry = ObjectiveTeleports.exit_unit(32269, log([{6844, [0]}]))
     assert entry.to.world_id == 51
@@ -141,17 +169,21 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     table = ObjectiveTeleports.all()
     entries = Enum.flat_map(table.by_quest, &elem(&1, 1)) ++ Map.values(table.units)
 
-    # The six hand-written entries with a destination (Enter the Station's two, Last Resistance, Camp
-    # Icefury's ship controls, the Celestion portal, the whirlwind of 5515) and the two generated ones
-    # (13949, the panel 33443), and five doors with their ways back (ten units: four Eastern, Deadrock
+    # The eight hand-written entries with a destination (Enter the Station's two, Last Resistance, A Daring
+    # Escape, Camp Icefury's ship controls, the Celestion portal, the whirlwind of 5515, the Woodhaven
+    # hoverbike) and the two generated
+    # ones (13949, the panel 33443), and five doors with their ways back (ten units: four Eastern, Deadrock
     # Prison's trap door), five more doors with theirs (ten units: the Slave Den, the Whitevale Geyser,
     # the Spider Burrow, the Exile War Room's levers, Viscera Enclave's vending machine) and the
     # Ikthian Expressway's two teleporters home, and Psychic Rescue's five (each faction's dynamo in,
     # the portal out for each quest and for anyone else), and Solid Gold Gangster's way onto Lady
     # Lugwrench (15134; its way back is the ship's own unit), and two Explorer doors with their ways
     # back from the generator's `explorer_door` rule (four units: Fortune's Fool, Snow Sprout Farm into
-    # Flurry's Pass). The way back from Celestion (37049) is a known gap.
-    assert length(entries) == 40
+    # Flurry's Pass), and the Abandoned Protostar Tunnel into Prosperity Caverns with its way back, and the
+    # capital ships to Whitevale (Thayd's and Illium's terminals). The way back from Celestion (37049) is a
+    # known gap.
+    assert length(entries) == 46
+    assert Enum.any?(entries, &(&1.creature == 60_247 and &1.quest == nil and &1.to.world_zone == 1577))
     refute Enum.any?(entries, &(&1.creature == 37049))
     refute Enum.any?(entries, &(&1.objective == 11_518))
     for e <- entries, do: assert(is_integer(e.to.world_id) and tuple_size(e.to.position) == 3)

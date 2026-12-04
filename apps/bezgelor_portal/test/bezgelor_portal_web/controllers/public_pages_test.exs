@@ -45,11 +45,12 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       end
     end
 
-    test "the home page says plainly what release 1.0 opens and links the roadmap; no status boxes elsewhere", %{conn: conn} do
+    test "the home page says plainly what the release opens and links the roadmap; no status boxes elsewhere", %{conn: conn} do
       html = conn |> get("/") |> html_response(200)
       [_, note] = String.split(html, ~s(id="release-note"), parts: 2)
       [note | _] = String.split(note, "</p>", parts: 2)
-      assert note =~ "Release 1.0"
+      # the current release from the release notes, not a fixed label
+      assert note =~ "Release #{SiteComponents.current_release().version}<"
       assert note =~ "Every level and instance is open to play."
       assert note =~ ~s(href="/community/docs/roadmap")
       assert note =~ "says how well each part is tested."
@@ -111,30 +112,27 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
     end
   end
 
-  describe "server status component" do
+  describe "server status line" do
     test "shows the count the server reports" do
-      html =
-        render_component(&SiteComponents.server_status/1, status: {:ok, %{online_players: 12}}, class: "")
+      html = render_component(&SiteComponents.status_line/1, status: {:ok, %{online_players: 12}})
 
       assert html =~ "Server online"
       assert html =~ "12"
-      assert html =~ "players online"
+      assert html =~ "players"
     end
 
     test "says one player in the singular" do
-      html =
-        render_component(&SiteComponents.server_status/1, status: {:ok, %{online_players: 1}}, class: "")
+      html = render_component(&SiteComponents.status_line/1, status: {:ok, %{online_players: 1}})
 
-      assert html =~ "player online"
-      refute html =~ "players online"
+      assert html =~ "player"
+      refute html =~ "players"
     end
 
     test "says plainly when the status is unavailable, never zero players" do
-      html =
-        render_component(&SiteComponents.server_status/1, status: :unavailable, class: "")
+      html = render_component(&SiteComponents.status_line/1, status: :unavailable)
 
       assert html =~ "Server status unavailable"
-      refute html =~ "players online"
+      refute html =~ "players"
       refute html =~ "Server online"
     end
 
@@ -511,17 +509,16 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       assert html =~ ~s(aria-hidden="true")
     end
 
-    test "the page marks itself as JavaScript-enabled and the CSS hides animated content only then" do
+    test "the CSS hides no content until a scroll, with or without JavaScript" do
       layout =
         Path.expand("../../../lib/bezgelor_portal_web/components/layouts/root.html.heex", __DIR__) |> File.read!()
 
       assert layout =~ ~S|document.documentElement.classList.add("js")|
 
       css = Path.expand("../../../assets/css/app.css", __DIR__) |> File.read!()
-      assert css =~ ".js .animate-on-scroll {"
-      assert css =~ ".js .stagger-children > * {"
-      refute css =~ ~r/^\.animate-on-scroll \{/m
-      refute css =~ ~r/^\.stagger-children > \* \{/m
+      refute css =~ "animate-on-scroll"
+      refute css =~ "stagger-children"
+      refute css =~ ~r/\.js [^{]*\{[^}]*opacity: 0/
       assert css =~ "prefers-reduced-motion: reduce"
     end
 

@@ -563,16 +563,17 @@ defmodule BezgelorWorld.Challenge do
   @doc """
   Something happened that may count: `{:kill, creature_id, groups}`,
   `{:cast, spell4_id}`, `{:activate, creature_id, groups}`. Combat challenges
-  with flag 0x20 start on a qualifying kill in their area (`ctx`).
+  with flag 0x20 start on a qualifying kill in their area (`ctx`). The running
+  challenges in `except` are left alone (a unit that already counted for them).
   """
-  def event(%__MODULE__{} = s, what, now, ctx \\ %{}) do
+  def event(%__MODULE__{} = s, what, now, ctx \\ %{}, except \\ []) do
     {s, out} = maybe_auto_start(s, what, now, ctx)
 
     {s, out, counted} =
       Enum.reduce(Map.values(s.active), {s, out, []}, fn run, {s, out, counted} ->
         info = info(run.id)
 
-        if counts?(info, what) do
+        if run.id not in except and counts?(info, what) do
           {s, more} = progress(s, run.id, 1, now)
           {s, out ++ more, [run.id | counted]}
         else
@@ -582,6 +583,10 @@ defmodule BezgelorWorld.Challenge do
 
     {s, out ++ use_log(s, what, Enum.sort(counted))}
   end
+
+  @doc "The ids of the running challenges that `what` (as for `event/5`) would advance."
+  def crediting(%__MODULE__{} = s, what),
+    do: for(run <- Map.values(s.active), counts?(info(run.id), what), do: run.id)
 
   # A used unit that a challenge of the player's takes is logged, counted or not, so that "the
   # clams do nothing" (Pilfering Pearls, 2026-11-30) can be told from "never reached the server":

@@ -298,6 +298,30 @@ defmodule BezgelorWorld.WhyTest do
       assert Enum.join(lines, "\n") =~ "are at peace with you"
     end
 
+    test "a unit the player's quest ability is for says so first, before its peace (Rowsdower at Stake 7000)" do
+      # Retest r12 N6: an Exile at 0/3 on QuestObjective 12751 targeted a Rowsdower and read only
+      # "at peace with you, so you cannot attack it". Rowsdower Roundup (36312, 15 m) is the step's
+      # tool: it works on 32882 (faction 367) and on 33385 and 33411 (faction 368).
+      open = QuestLog.new([%{id: 7000, state: 1, flags: 2, objectives: [0, 0, 0], reset: nil}])
+
+      for {creature_id, faction} <- [{32_882, 367}, {33_385, 368}, {33_411, 368}] do
+        target = creature(%{creature_id: creature_id, name: "Rowsdower", faction: faction, level: 9})
+        {lines, _, _} = Why.run("", snap(%{level: 9, log: open, target: target}))
+        text = Enum.join(lines, "\n")
+        # The first line after the heading, ahead of whatever it says about attacking or clicking it.
+        assert [_heading, first | _] = lines, "#{creature_id}: #{text}"
+        assert first =~ "Your quest ability for"
+        assert first =~ "within 15 m, press the button beside that step on the quest tracker"
+        refute first =~ "<text"
+      end
+
+      # Rounded up (3/3): the button is gone, and so is the line.
+      done = QuestLog.new([%{id: 7000, state: 1, flags: 2, objectives: [3, 0, 0], reset: nil}])
+      target = creature(%{creature_id: 32_882, name: "Rowsdower", faction: 367, level: 9})
+      {lines, _, _} = Why.run("", snap(%{level: 9, log: done, target: target}))
+      refute Enum.join(lines, "\n") =~ "Your quest ability for"
+    end
+
     test "a Friendly To All creature no content asks to kill is at peace (report 26)" do
       # 11172 Crash Survivor, Northern Wilds.
       {lines, _, meta} = Why.run("", snap(%{target: creature(%{creature_id: 11_172, faction: 219})}))

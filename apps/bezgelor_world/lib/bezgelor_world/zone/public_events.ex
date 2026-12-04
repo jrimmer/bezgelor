@@ -611,8 +611,13 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end
   end
 
-  @doc "A player activated (`:activate`) or interacted with (`:interact`) a creature."
-  def creature_used(state, guid, kind, creature_id, effect) when kind in [:activate, :interact] do
+  @doc """
+  A player activated (`:activate`) or interacted with (`:interact`) a creature. The
+  objectives in `except` are not advanced: the unit already counted for them for this
+  player (`Zone.Instance`, one count per unit per player and objective).
+  """
+  def creature_used(state, guid, kind, creature_id, effect, except \\ [])
+      when kind in [:activate, :interact] do
     pe = get(state)
 
     if map_size(pe.events) == 0 do
@@ -622,7 +627,9 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       depot = depot_for(creature_id)
 
       Enum.reduce(Map.keys(pe.events), state, fn id, state ->
-        state = with_event(state, id, effect, &PublicEvent.credit(&1, guid, {kind, creature_id, groups}, &2))
+        state =
+          with_event(state, id, effect, &PublicEvent.credit(&1, guid, {kind, creature_id, groups}, &2, except))
+
         if depot, do: with_event(state, id, effect, &PublicEvent.credit(&1, guid, {:depot, depot}, &2)), else: state
       end)
     end
@@ -642,6 +649,23 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
       _ ->
         state
+    end
+  end
+
+  @doc """
+  The objectives of the running events that using (`:activate`, `:interact`) a unit of
+  `creature_id` would advance: ids of PublicEventObjective. (The depot credit is not
+  among them: it counts each use.)
+  """
+  @spec crediting(map(), :activate | :interact, non_neg_integer()) :: [non_neg_integer()]
+  def crediting(state, kind, creature_id) when kind in [:activate, :interact] do
+    pe = get(state)
+
+    if map_size(pe.events) == 0 do
+      []
+    else
+      what = {kind, creature_id, Relations.target_groups(creature_id)}
+      Enum.flat_map(Map.values(pe.events), &PublicEvent.crediting(&1, what))
     end
   end
 

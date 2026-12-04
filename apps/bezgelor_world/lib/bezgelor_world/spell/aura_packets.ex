@@ -35,8 +35,26 @@ defmodule BezgelorWorld.Spell.AuraPackets do
 
   @type outbound :: [{atom(), binary()}]
 
-  # The CCStateApplyRulesResult of an application the stacking rules turned away.
-  @result_does_not_stack 5
+  # CCStateApplyRulesResult, the result of a crowd control combat log entry. 0-9 are the game's enum. 10, for a
+  # removal, is ours: the enum has no value for it, the client's Lua ignores the result of a
+  # removal on oneself, and only 0 would float text for another unit (designed-values.md).
+  @cc_results %{
+    ok: 0,
+    invalid_cc_state: 1,
+    no_target_specified: 2,
+    target_immune: 3,
+    target_infinite_interrupt_armor: 4,
+    target_interrupt_armor_reduced: 5,
+    target_interrupt_armor_blocked: 6,
+    stacking_does_not_stack: 7,
+    stacking_shorter_duration: 8,
+    diminishing_returns_trigger_cap: 9,
+    removed: 10
+  }
+
+  @doc "The CCStateApplyRulesResult value of `name` (see `@cc_results`)."
+  @spec cc_result(atom()) :: non_neg_integer()
+  def cc_result(name), do: Map.fetch!(@cc_results, name)
 
   @doc """
   Packets for `events` on unit `guid`; `auras` is its container after them
@@ -63,7 +81,7 @@ defmodule BezgelorWorld.Spell.AuraPackets do
 
         # An application the stacking rules turned away (Stacking_DoesNotStack).
         {:refused, %{cc_state: cc} = aura}, {acc, gone} when is_integer(cc) ->
-          {[cc_log(guid, Map.get(aura, :caster_guid) || 0, Map.get(aura, :spell4_id) || 0, cc, result: @result_does_not_stack) | acc], gone}
+          {[cc_log(guid, Map.get(aura, :caster_guid) || 0, Map.get(aura, :spell4_id) || 0, cc, result: cc_result(:stacking_does_not_stack)) | acc], gone}
 
         {:stacks, aura, count}, {acc, gone} ->
           {[stacks(guid, aura, count) | acc], gone}

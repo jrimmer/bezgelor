@@ -277,6 +277,44 @@ defmodule BezgelorWorld.Travel.TrustChecksTest do
       assert log =~ "ignored"
     end
 
+    # A teleport whose location names its zone (a recall to a bind point, `/c tp`, `/stuck`) set the session's
+    # zone to it before the position was applied: where that is the map's zone the move read as no change,
+    # and the player was never entered into it (no EnterZone credit; the zone instance kept the zone it came
+    # from). "Helping Hamhorn" (7118): its call reaches players in Belabog Containment Camp (1756), and
+    # `/c tp quest 7118` names Mayor Hamhorn's spawn zone, District Falls (1805), which the map gives there.
+    test "a teleport within the world to a location that names the map's zone enters that zone", %{
+      state: state
+    } do
+      assert state.session_data.zone_id == @west
+      guid = state.session_data.entity_guid
+
+      capture_log(fn ->
+        {:ok, _packets, state} =
+          Teleport.teleport_to(state, %{
+            world_id: @world,
+            zone_id: @east,
+            position: {40.0, 20.0, 30.0}
+          })
+
+        assert state.session_data.zone_id == @east
+        assert state.session_data.previous_zone_id == @west
+
+        assert state.session_data.zone_triggers ==
+                 BezgelorWorld.TriggerManager.load_zone_triggers(@east)
+
+        # The zone instance was told: the player's entity is in the east zone there too.
+        BezgelorWorld.TestHelpers.wait_until(fn ->
+          match?({:ok, %{zone_id: @east}}, Instance.get_entity({@world, 1}, guid)) or
+            match?(%{zone_id: @east}, Instance.get_entity({@world, 1}, guid))
+        end)
+
+        # The client's report of the zone it arrived in agrees and changes nothing.
+        {:ok, state} = MovementControlAckHandler.handle(<<1::little-32>>, state)
+        {:ok, state} = ZoneChangeHandler.handle(Wire.zone_change(@west, @east), state)
+        assert state.session_data.zone_id == @east
+      end)
+    end
+
     test "source :client trusts the report, as before", %{state: state} do
       trust(movement: [mode: :off], zone: [source: :client])
 

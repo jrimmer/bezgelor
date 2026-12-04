@@ -101,6 +101,8 @@ defmodule BezgelorWorld.E2E.GuildSessionTest do
 
   defp opcodes(client), do: Enum.map(client.inbox, &elem(&1, 0))
 
+  defp guild_inits(client), do: for({:server_guild_init, payload} <- client.inbox, do: payload)
+
   ## Client messages (the layouts of the client's own senders)
 
   defp wstr(w, s), do: PacketWriter.write_wide_string(w, s)
@@ -248,8 +250,11 @@ defmodule BezgelorWorld.E2E.GuildSessionTest do
     a = enter(ctx.port, ctx.alpha)
     b = enter(ctx.port, ctx.beta)
 
-    # Nobody has a guild: no guild init at login.
-    refute :server_guild_init in opcodes(a)
+    # Nobody has a guild: one empty guild init each at login (no guilds, nameplate index 0), which
+    # ends the client's "loading" guild list (Guild.Core.login/3).
+    empty_init = <<0::little-32, 0::little-32>>
+    assert guild_inits(a) == [empty_init]
+    assert guild_inits(b) == [empty_init]
     a = TestClient.clear(a)
     b = TestClient.clear(b)
 

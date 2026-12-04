@@ -148,6 +148,34 @@ defmodule BezgelorWorld.Zone.CommandHooksTest do
       assert Cooldowns.left_ms(ctx.character_id) == 0
     end
 
+    test "at the start of an expedition the timer leads out of the instance; away from it, to the start (reports 600, 606)", ctx do
+      subscribe([:player_unstuck])
+      # They Came from Fragment Zero! (world 3180): its start, WorldLocation2 48725.
+      start = {9856.21, -765.84, -5838.07}
+      at_start = state(ctx, %{zone_id: 3180, instance_id: 7})
+      at_start = put_in(at_start.entities[ctx.guid].position, {9860.0, -765.8, -5840.0})
+
+      {{:ok, _}, started} = CommandHooks.stuck_start(at_start, ctx.guid, %{bind: nil})
+      assert_receive {:stuck_fire, guid, token}, 500
+      CommandHooks.stuck_fire(started, guid, token)
+
+      # The connection is asked to leave the instance (it alone knows the return location).
+      assert_receive {:run, _zone, _ref, fun} when is_function(fun, 1)
+      refute_received {:teleport_to, _}
+      assert_receive {:event, :player_unstuck, %{destination: :instance_exit, from_world_id: 3180}}
+      assert Cooldowns.left_ms(ctx.character_id) > 250_000
+      assert_receive {:"$gen_cast", {:send_packet, :server_chat, _}}
+
+      # Far inside (report 606 was 130 m away): first to the start, with the way out named.
+      Cooldowns.clear(ctx.character_id)
+      far = put_in(at_start.entities[ctx.guid].position, {9913.2, -750.6, -5960.7})
+      {{:ok, _}, started} = CommandHooks.stuck_start(far, ctx.guid, %{bind: nil})
+      assert_receive {:stuck_fire, guid, token}, 500
+      CommandHooks.stuck_fire(started, guid, token)
+      assert_receive {:teleport_to, %{world_id: 3180, position: ^start}}
+      assert_receive {:event, :player_unstuck, %{destination: :instance_start}}
+    end
+
     test "a stale token does nothing", ctx do
       {{:ok, _}, started} = CommandHooks.stuck_start(state(ctx), ctx.guid, %{})
       assert CommandHooks.stuck_fire(started, ctx.guid, make_ref()) == started

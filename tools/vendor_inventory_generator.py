@@ -42,17 +42,28 @@ from collections import defaultdict
 
 # Paths
 DATA_DIR = os.path.join(os.path.dirname(__file__), '..', 'apps', 'bezgelor_data', 'priv', 'data')
-ITEMS_FILE = os.path.join(DATA_DIR, 'items.json')
+
+
+def extracted_table(name):
+    """An extracted client table: BEZGELOR_DATA_DIR when it holds the file, else priv/data (as
+    BezgelorData.DataDir.resolve/1)."""
+    extracted = os.environ.get('BEZGELOR_DATA_DIR')
+    if extracted and os.path.isfile(os.path.join(extracted, name)):
+        return os.path.join(extracted, name)
+    return os.path.join(DATA_DIR, name)
+
+
+ITEMS_FILE = extracted_table('items.json')
 VENDORS_FILE = os.path.join(DATA_DIR, 'npc_vendors.json')
 STOCK_FILE = os.path.join(DATA_DIR, 'vendor_stock.json')
 ENTITY_VENDORS_FILE = os.path.join(DATA_DIR, 'entity_vendors.json')
 FACTS_FILE = os.path.join(DATA_DIR, 'ground_truth', 'jabbithole_vendors.json')
-PRICES_FILE = os.path.join(DATA_DIR, 'Item2VendorPrice.json')
-TEXTS_FILE = os.path.join(DATA_DIR, 'texts.json')
-FAMILIES_FILE = os.path.join(DATA_DIR, 'Item2Family.json')
-CATEGORIES_FILE = os.path.join(DATA_DIR, 'Item2Category.json')
-TYPES_FILE = os.path.join(DATA_DIR, 'Item2Type.json')
-FORMULAS_FILE = os.path.join(DATA_DIR, 'GameFormula.json')
+PRICES_FILE = extracted_table('Item2VendorPrice.json')
+TEXTS_FILE = extracted_table('texts.json')
+FAMILIES_FILE = extracted_table('Item2Family.json')
+CATEGORIES_FILE = extracted_table('Item2Category.json')
+TYPES_FILE = extracted_table('Item2Type.json')
+FORMULAS_FILE = extracted_table('GameFormula.json')
 
 # WildStar item family IDs (from item database)
 FAMILY_ARMOR = 1

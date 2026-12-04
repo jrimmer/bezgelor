@@ -447,7 +447,7 @@ defmodule BezgelorWorld.Instances do
 
     with {:ok, unit} <- BezgelorWorld.Interaction.unit(session, unit_id),
          true <- BezgelorWorld.Interaction.in_range?(session, unit.position) || {:error, :too_far},
-         {:ok, portal} <- portal(unit.creature_id) do
+         {:ok, portal} <- portal_or_exit_unit(unit.creature_id) do
       use_portal(state, unit_id, portal)
     else
       {:error, reason} ->
@@ -503,6 +503,26 @@ defmodule BezgelorWorld.Instances do
       true ->
         {:error, :unknown_destination}
     end
+  end
+
+  # A portal row that names no world (the capital ships' transport terminals), with an exit unit of
+  # objective_teleports.json for anyone: the exit unit's landing, not "instance not found".
+  defp portal_or_exit_unit(creature_id) do
+    case portal(creature_id) do
+      {:error, :unknown_destination} = refused ->
+        case BezgelorWorld.ObjectiveTeleports.exit_unit(creature_id, nil) do
+          %{quest: nil, to: to} -> {:ok, %{creature_id: creature_id, direction: :exit_unit, to: to}}
+          _ -> refused
+        end
+
+      result ->
+        result
+    end
+  end
+
+  defp use_portal(state, _unit_id, %{direction: :exit_unit, to: to}) do
+    send(self(), {:teleport_to, Map.put(to, :source, :objective)})
+    {[], state}
   end
 
   defp use_portal(state, _unit_id, %{direction: :exit}) do

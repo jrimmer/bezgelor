@@ -89,6 +89,7 @@ defmodule BezgelorWorld.Progress do
 
     case DynamicSupervisor.start_child(@supervisor, {Tracker, args}) do
       {:ok, pid} ->
+        initial_tiers(character.id)
         {:ok, pid}
 
       {:error, {:already_started, pid}} ->
@@ -98,6 +99,17 @@ defmodule BezgelorWorld.Progress do
         Logger.error("[Progress] Could not start tracker for character #{character.id}: #{inspect(reason)}")
         error
     end
+  end
+
+  # The tradeskill tiers Prerequisite type 19 reads (BezgelorWorld.Tradeskills.refresh_tiers/1), from
+  # the character's saved tradeskills: without them a quest that needs a tradeskill tier ("Beginner
+  # Tailor Materials", 10296) is refused until something else sends them.
+  defp initial_tiers(character_id) do
+    BezgelorWorld.Tradeskills.refresh_tiers(character_id)
+  rescue
+    error ->
+      Logger.warning("[Progress] No tradeskill tiers for character #{character_id}: #{Exception.message(error)}")
+      :ok
   end
 
   @doc "Stop a character's tracker (the player left the world)."

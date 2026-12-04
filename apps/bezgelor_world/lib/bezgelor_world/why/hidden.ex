@@ -71,7 +71,7 @@ defmodule BezgelorWorld.Why.Hidden do
         snap.nearby
         |> Enum.filter(
           &(MapSet.member?(hidden, &1.guid) and &1.guid != target_guid and
-              quest_unit?(&1.creature_id))
+              (quest_unit?(&1.creature_id) or VisibilityGates.designed?(&1.creature_id)))
         )
         |> Enum.uniq_by(& &1.creature_id)
         |> Enum.flat_map(fn c ->
@@ -103,7 +103,10 @@ defmodule BezgelorWorld.Why.Hidden do
     with gate when is_integer(gate) <- VisibilityGates.gate(creature_id),
          false <- VisibilityGates.shown?(gate, log),
          {_, [_ | _]} = needs <- needed(gate, log, 0) do
-      "#{name || "It"} is hidden from you #{render(needs)}."
+      # A prop whose unit is its open look (the Levian Bay gate): hidden means shut.
+      if VisibilityGates.designed?(creature_id),
+        do: "The #{name || "way"} stays shut for you #{render(needs)}.",
+        else: "#{name || "It"} is hidden from you #{render(needs)}."
     else
       _ -> nil
     end

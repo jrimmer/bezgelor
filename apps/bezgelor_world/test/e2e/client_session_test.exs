@@ -612,17 +612,43 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
       |> PacketWriter.write_bits(590, 15)
       |> PacketWriter.to_binary()
 
-    client = TestClient.send_packet(client, :client_zone_change, zone_change)
-    {client, packets} = TestClient.collect(client, 2_000)
+    back =
+      PacketWriter.new()
+      |> PacketWriter.write_bits(590, 15)
+      |> PacketWriter.write_bits(597, 15)
+      |> PacketWriter.to_binary()
 
-    calls =
+    decode = fn packets ->
       for {:server_communicator_message, data} <- packets do
-        {:ok, id, r} = BezgelorProtocol.PacketReader.read_bits(BezgelorProtocol.PacketReader.new(data), 15)
+        {:ok, id, r} =
+          BezgelorProtocol.PacketReader.read_bits(BezgelorProtocol.PacketReader.new(data), 15)
+
         {:ok, check, _} = BezgelorProtocol.PacketReader.read_bit(r)
         {id, check}
       end
+    end
 
-    # (Call 5020, Scientist Pristan's, may come too.)
+    # One call at a time (calls sent together hide each other in the Datachron): call 5020,
+    # Scientist Pristan's, may ring first, 7057 at a following change (here with no gap between
+    # calls).
+    saved = Application.get_env(:bezgelor_world, :communicator_call_gap_ms)
+    Application.put_env(:bezgelor_world, :communicator_call_gap_ms, 0)
+
+    on_exit(fn ->
+      if saved == nil,
+        do: Application.delete_env(:bezgelor_world, :communicator_call_gap_ms),
+        else: Application.put_env(:bezgelor_world, :communicator_call_gap_ms, saved)
+    end)
+
+    changes = [zone_change, back, zone_change, back]
+
+    {client, calls} =
+      Enum.reduce(changes, {client, []}, fn packet, {client, calls} ->
+        client = TestClient.send_packet(client, :client_zone_change, packet)
+        {client, packets} = TestClient.collect(client, 1_000)
+        {client, calls ++ decode.(packets)}
+      end)
+
     assert {7057, 1} in calls
     client = TestClient.clear(client)
 
@@ -756,10 +782,11 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     client = TestClient.clear(client)
     client = TestClient.send_packet(client, :client_zone_change, zone_change.(647, 596))
     {client, packets} = TestClient.collect(client, 1_500)
-    assert calls.(packets) != []
+    # One call at a time: calls sent together hide each other in the Datachron.
+    assert [_] = calls.(packets)
 
     # The client did not engage on the call (no ClientCommunicatorAction): the
-    # next zone changes in Northern Wilds don't ring it again.
+    # next zone changes in Northern Wilds don't ring it again, nor another call while it plays.
     client = TestClient.clear(client)
     client = TestClient.send_packet(client, :client_zone_change, zone_change.(596, 647))
     client = TestClient.send_packet(client, :client_zone_change, zone_change.(647, 596))
@@ -846,8 +873,17 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     assert near?(entity.position, destination)
 
     # Get off (ClientVehicleDisembark).
-    client = TestClient.send_packet(client, :client_vehicle_disembark, <<>>)
+    {client, _} = TestClient.collect(client, 300)
+    client = TestClient.send_packet(TestClient.clear(client), :client_vehicle_disembark, <<>>)
     {client, _} = TestClient.expect(client, :server_vehicle_passenger_remove)
+
+    # Its own client is told it is off the mount (SetPlatform 0, where the mount
+    # was) before the passenger and the mount go, else it stays unseen.
+    assert Enum.any?(
+             client.inbox,
+             &match?({:server_entity_command, <<^player::little-32, _::bits>>}, &1)
+           )
+
     # (A wandering creature leaving view can be destroyed first: wait for the mount's.)
     {client, _destroy} = expect_destroy(client, mount)
     TestClient.close(client)

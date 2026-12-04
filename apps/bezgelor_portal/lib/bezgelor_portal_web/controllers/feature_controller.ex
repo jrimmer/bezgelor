@@ -73,7 +73,7 @@ defmodule BezgelorPortalWeb.FeatureController do
       conn,
       :paths,
       "Paths · Features",
-      "Explorer, Soldier, Scientist and Settler: the mission kinds that work in Bezgelor."
+      "Explorer, Soldier, Scientist and Settler: the mission kinds built in Bezgelor."
     )
   end
 
@@ -85,7 +85,7 @@ defmodule BezgelorPortalWeb.FeatureController do
       conn,
       :dungeons,
       "Dungeons and raids · Features",
-      "The dungeons, adventures, expeditions, raids and world bosses you can play so far.",
+      "The dungeons, adventures, expeditions, raids and world bosses in the game so far.",
       dungeons: InstanceCatalog.dungeons(),
       adventures: InstanceCatalog.adventures(),
       expeditions: InstanceCatalog.expeditions(),

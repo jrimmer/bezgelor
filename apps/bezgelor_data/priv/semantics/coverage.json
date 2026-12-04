@@ -5759,7 +5759,8 @@
       "errors": [],
       "handled": 89,
       "routes": {
-        "event": 81,
+        "event": 80,
+        "quest_ability": 1,
         "spell_effect": 8
       },
       "rows": 96,
@@ -6160,9 +6161,9 @@
       "routes": {
         "equip": 12,
         "escort": 9,
-        "event": 547,
+        "event": 540,
         "follows_previous": 2,
-        "location": 323,
+        "location": 330,
         "redeem": 1,
         "reputation": 3,
         "ride": 9,
@@ -7556,9 +7557,9 @@
       "handled": 16898,
       "routes": {
         "action": 1433,
-        "gated": 1647,
-        "listed": 340,
-        "proxy": 13478
+        "gated": 2009,
+        "listed": 346,
+        "proxy": 13110
       },
       "rows": 16929,
       "static_handled": 16929,
@@ -8859,8 +8860,8 @@
       "errors": [],
       "handled": 5262,
       "routes": {
-        "gated": 245,
-        "listed": 5017
+        "gated": 243,
+        "listed": 5019
       },
       "rows": 5262,
       "static_handled": 5262,

@@ -27,6 +27,15 @@ defmodule BezgelorWorld.Stuck do
   3. The **zone's entry**: the nearest start location of the game in this world (where new
      characters appear), else the first WorldLocation2 of the world, else the faction's
      starting zone.
+
+  **A way out of an instance.** In an instance a player may leave (`Instances.Rules.leavable?/1`:
+  not a battleground, warplot or tutorial), a player who already stands within
+  `instance_exit_radius/0` (15 m) of its start, or is in one with no start, is taken **out of
+  the instance** to where they came in (`BezgelorWorld.Instances.exit_instance/2`; kind
+  `:instance_exit`, no location: the zone has the player's connection do it). So the start is
+  never a trap: a second `/c stuck` there, or the Stuck window's resurrect, leads out (players
+  were locked inside the Fragment Zero expedition, whose steps could not be done). `/c leave`
+  does the same at once (`BezgelorWorld.Instances.Leave`).
   """
 
   alias BezgelorData.Instances, as: InstanceData
@@ -36,8 +45,9 @@ defmodule BezgelorWorld.Stuck do
   @default_wait_ms 10_000
   @default_cooldown_ms 300_000
   @default_tolerance 1.5
+  @default_exit_radius 15.0
 
-  @type kind :: :resurrection_point | :instance_start | :bind_point | :zone_entry | :faction_start
+  @type kind :: :resurrection_point | :instance_start | :instance_exit | :bind_point | :zone_entry | :faction_start
   @type reason :: :dead | :already_waiting | :combat | :encounter | :pvp | {:cooldown, pos_integer()}
 
   defp config, do: Application.get_env(:bezgelor_world, :stuck, [])
@@ -53,6 +63,10 @@ defmodule BezgelorWorld.Stuck do
   @doc "How far from where they asked a waiting player may drift before it counts as moving (units)."
   @spec move_tolerance() :: float()
   def move_tolerance, do: Keyword.get(config(), :move_tolerance, @default_tolerance)
+
+  @doc "Within this distance of an instance's start (units), `/c stuck` leads out of the instance."
+  @spec instance_exit_radius() :: float()
+  def instance_exit_radius, do: Keyword.get(config(), :instance_exit_radius, @default_exit_radius)
 
   @doc """
   May the player start? `s`: `dead?`, `waiting?`, `in_combat?`, `world_id`, `any_combat?`
@@ -89,21 +103,37 @@ defmodule BezgelorWorld.Stuck do
   (the instance data document or nil) instead of the real data.
 
   Returns `{:ok, location, kind, label}`; `location` is a teleport location with
-  `source: :stuck`, `label` a short place for the player to read.
+  `source: :stuck`, `label` a short place for the player to read. Kind `:instance_exit` has
+  `location` nil: the player leaves the instance for its return location, which only the
+  player's connection knows (`BezgelorWorld.Instances.exit_instance/2`).
   """
-  @spec destination(map()) :: {:ok, map(), kind(), String.t()}
+  @spec destination(map()) :: {:ok, map() | nil, kind(), String.t()}
   def destination(ctx) do
     tiers =
-      if Rules.instanced?(ctx.world_id),
-        do: [&instance_start_tier/1, &bind_tier/1, &entry_tier/1],
-        else: [&terminal_tier/1, &bind_tier/1, &entry_tier/1]
+      cond do
+        Rules.leavable?(ctx.world_id) -> [&far_instance_start_tier/1, &instance_exit_tier/1]
+        Rules.instanced?(ctx.world_id) -> [&instance_start_tier/1, &bind_tier/1, &entry_tier/1]
+        true -> [&terminal_tier/1, &bind_tier/1, &entry_tier/1]
+      end
 
-    {location, kind, label} =
-      Enum.find_value(tiers, fn tier -> tier.(ctx) end) ||
-        {fallback_start(ctx.faction_id), :faction_start, "the starting area of your faction"}
-
-    {:ok, Map.put(location, :source, :stuck), kind, label}
+    case Enum.find_value(tiers, fn tier -> tier.(ctx) end) ||
+           {fallback_start(ctx.faction_id), :faction_start, "the starting area of your faction"} do
+      {nil, :instance_exit, label} -> {:ok, nil, :instance_exit, label}
+      {location, kind, label} -> {:ok, Map.put(location, :source, :stuck), kind, label}
+    end
   end
+
+  # The instance's start, unless the player already stands there: then it is no help.
+  defp far_instance_start_tier(ctx) do
+    with {location, _, _} = tier <- instance_start_tier(ctx),
+         true <- distance(location.position, ctx.position) > instance_exit_radius() do
+      tier
+    else
+      _ -> nil
+    end
+  end
+
+  defp instance_exit_tier(_ctx), do: {nil, :instance_exit, "where you entered this place"}
 
   defp instance_start_tier(ctx) do
     if location = instance_start(ctx), do: {location, :instance_start, "the start of this place"}

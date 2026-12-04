@@ -1,115 +1,101 @@
 <Layouts.gaming flash={@flash} current_account={@current_account}>
-  <!-- Hero -->
-  <section class="hero-gaming hero-sub gaming-bg-hero">
-    <div class="gaming-starfield"></div>
-    <div class="gaming-mesh"></div>
-    <div class="hero-gaming-content">
-      <h1 class="hero-gaming-title text-4xl md:text-5xl">
-        <span class="text-glow-purple text-glow-pulse">Player Housing</span>
-      </h1>
-      <p class="hero-gaming-subtitle">
-        Build your dream home on your own personal sky plot.
-      </p>
-    </div>
-  </section>
+  <div class="fx">
+    <header class="fhero right" style={bg("feature-skyplot")}>
+      <div class="wrap">
+        <div class="kicker hud">Sky plots</div>
+        <h1 class="display">Player Housing</h1>
+        <p>Build your dream home on your own personal sky plot.</p>
+      </div>
+    </header>
+    <.feature_nav current="/features/housing" />
+    <.status_banner page="housing" />
 
-  <!-- Content -->
-  <section class="section-gaming" style="background: var(--gaming-bg-dark);">
-    <div class="max-w-5xl mx-auto">
-
-      <!-- Sky Plots -->
-      <div class="mb-16 animate-on-scroll">
-        <div class="max-w-3xl mx-auto">
+    <section class="plain">
+      <div class="wrap featlist">
+        <!-- Sky Plots -->
+        <article class="feat" id="sky-plot">
+          <.shot slot="feature-skyplot" caption="A sky plot" />
           <div>
-            <h2 class="text-3xl font-bold text-white mb-4">
-              Your Personal <span class="text-glow-cyan">Sky Plot</span>
-            </h2>
-            <p class="text-white/70 mb-4">
+            <h2 class="display">Your Personal Sky Plot</h2>
+            <.status_badge item="housing.sky_plot" />
+            <p>
               Every character can have their own floating island in the sky, a blank canvas for decorating.
             </p>
-            <ul class="space-y-2 text-white/70">
-              <li class="flex items-center gap-2">
-                <span class="text-[var(--gaming-purple)]" aria-hidden="true">▸</span>
-                A plot you can decorate
-              </li>
-              <li class="flex items-center gap-2">
-                <span class="text-[var(--gaming-purple)]" aria-hidden="true">▸</span>
-                Interior and exterior decorating
-              </li>
-              <li class="flex items-center gap-2">
-                <span class="text-[var(--gaming-purple)]" aria-hidden="true">▸</span>
-                House and wallpaper options from the client's tables
-              </li>
-              <li class="flex items-center gap-2">
-                <span class="text-[var(--gaming-purple)]" aria-hidden="true">▸</span>
-                Invite friends to visit
-              </li>
+            <ul class="ticks">
+              <li>A plot you can decorate</li>
+              <li>Interior and exterior decorating</li>
+              <li>House and wallpaper options from the client's tables</li>
+              <li>Invite friends to visit</li>
             </ul>
           </div>
-        </div>
-      </div>
+        </article>
 
-      <!-- Decor Items -->
-      <div class="mb-16 animate-on-scroll">
-        <h2 class="text-3xl font-bold text-white mb-6 text-center">
-          <span class="text-glow-magenta">Decor</span>
-        </h2>
-        <p class="text-center text-white/60">
-          The client's tables hold over 3,000 decor items. Items can be moved, rotated and scaled.
-        </p>
-      </div>
+        <!-- Decor Items -->
+        <article class="feat rev" id="decor">
+          <.shot slot="feature-decor" wanted="a decorated house interior" />
+          <div>
+            <div class="eyebrow">3,000+ items</div>
+            <h2 class="display">Decor</h2>
+            <.status_badge item="housing.decor" />
+            <p>
+              The client's tables hold over 3,000 decor items. Items can be moved, rotated and scaled.
+            </p>
+          </div>
+        </article>
 
-      <!-- Plugs -->
-      <div class="mb-16 animate-on-scroll">
-        <h2 class="text-3xl font-bold text-white mb-6 text-center">
-          <span class="text-gradient-fire">Functional plugs</span>
-        </h2>
-        <div class="card-gaming p-8">
-          <p class="text-white/70 mb-6 text-center">
-            Plugs are special items that add working elements to your plot.
-          </p>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="p-4 rounded bg-white/5 md:col-span-3">
-              <h4 class="font-bold text-[var(--gaming-cyan)] mb-2">Harvest plugs</h4>
-              <p class="text-white/60 text-sm">
-                Plugs that provide gathering resources, shared with neighbours. Other plug kinds, such as
-                challenge portals, are not built.
-              </p>
+        <!-- Plugs -->
+        <article class="feat" id="plugs">
+          <.shot slot="feature-plugs" wanted="a harvest plug on a plot" />
+          <div>
+            <h2 class="display">Functional plugs</h2>
+            <.status_badge item="housing.plugs" />
+            <p>
+              Plugs are special items that add working elements to your plot.
+            </p>
+            <h3 class="hud subhead">Harvest plugs</h3>
+            <.status_badge item="housing.harvest_plugs" />
+            <p>
+              Plugs that provide gathering resources, shared with neighbours. Other plug kinds, such as
+              challenge portals, are not built.
+            </p>
+          </div>
+        </article>
+
+        <!-- Community Features -->
+        <div class="share" id="share">
+          <h2 class="display h2">Share Your Creation</h2>
+          <div class="duo">
+            <div class="plate">
+              <.shot slot="feature-neighbours" wanted="visiting a neighbour's plot" />
+              <div class="body">
+                <h3>Neighbours</h3>
+                <.status_badge item="housing.neighbours" />
+                <p>
+                  Add friends as neighbors and visit each other's plots. Visit their plots and harvest
+                  from their plugs.
+                </p>
+              </div>
+            </div>
+            <div class="plate">
+              <.shot slot="feature-privacy" wanted="the plot privacy setting" />
+              <div class="body">
+                <h3>Privacy Controls</h3>
+                <.status_badge item="housing.privacy" />
+                <p>
+                  Set your plot to public, neighbours only, roommates only or private to control who can visit.
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </div>
+    </section>
 
-      <!-- Community Features -->
-      <div class="animate-on-scroll">
-        <h2 class="text-3xl font-bold text-white mb-6 text-center">
-          <span class="text-glow-cyan">Share Your Creation</span>
-        </h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="card-gaming p-6">
-            <h3 class="text-xl font-bold text-white mb-3"><span aria-hidden="true">🏘️</span> Neighbours</h3>
-            <p class="text-white/70">
-              Add friends as neighbors and visit each other's plots. Visit their plots and harvest
-              from their plugs.
-            </p>
-          </div>
-          <div class="card-gaming p-6">
-            <h3 class="text-xl font-bold text-white mb-3"><span aria-hidden="true">🔓</span> Privacy Controls</h3>
-            <p class="text-white/70">
-              Set your plot to public, neighbours only, roommates only or private to control who can visit.
-            </p>
-          </div>
-        </div>
+    <div class="pagefoot">
+      <div class="wrap">
+        <a href="/features" class="btn-gaming">Back to Features</a>
+        <a href="/register" class="btn-gaming btn-gaming-primary">Build Your Home</a>
       </div>
     </div>
-  </section>
-
-  <!-- CTA -->
-  <section class="section-gaming gaming-bg-hero relative" style="padding: 5rem 2rem;">
-    <div class="gaming-mesh"></div>
-    <div class="max-w-3xl mx-auto text-center relative z-10">
-      <a href="/features" class="btn-gaming mr-4">Back to Features</a>
-      <a href="/register" class="btn-gaming btn-gaming-primary btn-shimmer">Build Your Home</a>
-    </div>
-  </section>
+  </div>
 </Layouts.gaming>

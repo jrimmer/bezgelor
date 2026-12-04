@@ -138,6 +138,43 @@ defmodule BezgelorWorld.Instances.FlowTest do
     wait_until(fn -> WorldSupervisor.whereis(@efte) == nil end)
   end
 
+  test "/c leave takes a player out of Fragment Zero at once; /c stuck at its start does too (reports 600, 606)",
+       %{character: character, state: state} do
+    {_, state} = log_in(state, character)
+
+    {packets, state} = Commands.run(["enter", "3180"], state)
+    assert world_of(packets) == 3180
+    state = enter_world(state)
+    assert {3180, _} = state.session_data.zone_key
+
+    {packets, state} = BezgelorWorld.Instances.Leave.run([], state)
+    assert world_of(packets) == @open
+    state = enter_world(state)
+    assert state.session_data.zone_key == {@open, 1}
+    {:ok, back} = Instance.get_entity({@open, 1}, EntityId.player(character.id))
+    assert back.position == {10.0, 20.0, 30.0}
+
+    # In the open world it refuses and moves nobody.
+    {packets, state} = BezgelorWorld.Instances.Leave.run([], state)
+    assert [{:server_chat, _}] = packets
+
+    # Back in, standing at the start: /c stuck leads out (the zone has the connection leave).
+    previous = Application.get_env(:bezgelor_world, :stuck)
+    Application.put_env(:bezgelor_world, :stuck, wait_ms: 50)
+    on_exit(fn -> Application.put_env(:bezgelor_world, :stuck, previous || []) end)
+    BezgelorWorld.Stuck.Cooldowns.clear(character.id)
+
+    {_packets, state} = Commands.run(["enter", "3180"], state)
+    state = enter_world(state)
+    key = state.session_data.zone_key
+    assert {:ok, _} = Instance.stuck_start(key, EntityId.player(character.id), %{bind: nil})
+    assert_receive {:run, _zone, _ref, fun}, 2_000
+    {:ok, packets, state} = fun.(state)
+    assert world_of(packets) == @open
+    state = enter_world(state)
+    assert state.session_data.zone_key == {@open, 1}
+  end
+
   test "log out inside, log back in inside; after a GM reset, log in at the return location",
        %{character: character, state: state} do
     {_, state} = log_in(state, character)

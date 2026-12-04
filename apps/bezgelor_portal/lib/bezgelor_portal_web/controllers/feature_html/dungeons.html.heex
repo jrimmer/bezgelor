@@ -1,112 +1,51 @@
 <Layouts.gaming flash={@flash} current_account={@current_account}>
-  <!-- Hero -->
-  <section class="hero-gaming hero-sub gaming-bg-hero">
-    <div class="gaming-starfield"></div>
-    <div class="gaming-mesh"></div>
-    <div class="hero-gaming-content">
-      <h1 class="hero-gaming-title text-4xl md:text-5xl">
-        <span class="text-glow-cyan text-glow-pulse">Dungeons & Raids</span>
-      </h1>
-      <p class="hero-gaming-subtitle">
-        The group content you can play so far.
-      </p>
-    </div>
-  </section>
-
-  <!-- Content -->
-  <section class="section-gaming" style="background: var(--gaming-bg-dark);">
-    <div class="max-w-5xl mx-auto">
-
-      <!-- Adventures -->
-      <div class="mb-16 animate-on-scroll">
-        <h2 class="text-3xl font-bold text-white mb-6 text-center">
-          <span class="text-glow-cyan">Adventures</span>
-          <span class="text-lg text-white/50 ml-2">5 Players</span>
-        </h2>
-        <div class="card-gaming p-8">
-          <p class="text-white/70 mb-6 text-center">
-            Story-driven instances with votes and branches. Your choices change the encounters.
-          </p>
-          <.instance_grid instances={@adventures} />
-        </div>
+  <div class="fx">
+    <header class="fhero" style={bg("card-dungeons")}>
+      <div class="wrap">
+        <div class="kicker hud">Adventures / Dungeons / Expeditions / Raids / World bosses</div>
+        <h1 class="display">Dungeons & Raids</h1>
+        <p>The group content in the game so far. Much of it has not yet been played through by people.</p>
       </div>
+    </header>
+    <.feature_nav current="/features/dungeons" />
+    <.status_banner page="dungeons" />
 
-      <!-- Dungeons -->
-      <div class="mb-16 animate-on-scroll">
-        <h2 class="text-3xl font-bold text-white mb-6 text-center">
-          <span class="text-glow-magenta">Dungeons</span>
-          <span class="text-lg text-white/50 ml-2">5 Players</span>
-        </h2>
-        <div class="card-gaming p-8">
-          <p class="text-white/70 mb-6 text-center">
-            Traditional 5-player dungeons with boss fights.
-          </p>
-          <.instance_grid instances={@dungeons} />
-        </div>
-      </div>
+    <section class="plain">
+      <div class="wrap dlist">
+        <.instance_section id="adventures" title="Adventures" players="5 Players" kind="adventure" instances={@adventures}>
+          Story-driven instances with votes and branches. Your choices change the encounters.
+        </.instance_section>
 
-      <!-- Expeditions -->
-      <div class="mb-16 animate-on-scroll">
-        <h2 class="text-3xl font-bold text-white mb-6 text-center">
-          <span class="text-glow-orange">Expeditions</span>
-          <span class="text-lg text-white/50 ml-2">5 Players</span>
-        </h2>
-        <div class="card-gaming p-8">
-          <.instance_grid instances={@expeditions} />
-        </div>
-      </div>
+        <.instance_section id="dungeons" title="Dungeons" players="5 Players" kind="dungeon" instances={@dungeons}>
+          Traditional 5-player dungeons with boss fights.
+        </.instance_section>
 
-      <!-- Raids -->
-      <div class="mb-16 animate-on-scroll">
-        <h2 class="text-3xl font-bold text-white mb-6 text-center">
-          <span class="text-gradient-fire">Raids</span>
-          <span class="text-lg text-white/50 ml-2">20 Players</span>
-        </h2>
-        <div class="space-y-6">
-          <div :for={raid <- @raids} id={"instance-#{raid.slug}"} class="card-gaming overflow-hidden">
-            <div class="p-6 border-b border-white/10" style="background: linear-gradient(135deg, rgba(255, 107, 0, 0.2), transparent);">
-              <h3 class="text-2xl font-bold text-[var(--gaming-orange)]">{raid.name}</h3>
-              <p class="text-white/60">
-                {raid.players} Players
-              </p>
-            </div>
-            <div class="p-6">
-              <p class="text-white/70">{raid.notes}</p>
-            </div>
+        <.instance_section id="expeditions" title="Expeditions" players="5 Players" kind="expedition" instances={@expeditions} />
+
+        <.instance_section id="raids" title="Raids" players="20 Players" kind="raid" instances={@raids} />
+
+        <!-- World bosses -->
+        <div class="dsec last" id="world-bosses">
+          <div class="dhead"><h2 class="display h2">World bosses</h2></div>
+          <.status_line item="dungeons.world_bosses" />
+          <ul class="bosses">
+            <li :for={boss <- @world_bosses} class="chip">{boss.name}</li>
+          </ul>
+
+          <!-- Not built -->
+          <div id="not-built" class="notbuilt">
+            <h2><.status_badge item="dungeons.not_built" /></h2>
+            <p>{Enum.join(@not_built, ", ")}. Anything not named on this page isn't built yet.</p>
           </div>
         </div>
       </div>
+    </section>
 
-      <!-- World bosses -->
-      <div class="mb-16 animate-on-scroll">
-        <h2 class="text-3xl font-bold text-white mb-6 text-center">
-          <span class="text-glow-purple">World bosses</span>
-        </h2>
-        <div class="card-gaming p-8">
-          <ul class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <li :for={boss <- @world_bosses} class="p-3 rounded bg-white/5">
-              <span class="font-bold text-white">{boss.name}</span>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- Not built -->
-      <div id="not-built" class="card-gaming p-6 mb-12">
-        <h2 class="text-lg font-bold text-white mb-2">Not built yet</h2>
-        <p class="text-white/70 text-sm">
-          {Enum.join(@not_built, ", ")}. Anything not named on this page isn't built yet.
-        </p>
+    <div class="pagefoot">
+      <div class="wrap">
+        <a href="/features" class="btn-gaming">Back to Features</a>
+        <a href="/register" class="btn-gaming btn-gaming-primary">Start Your Adventure</a>
       </div>
     </div>
-  </section>
-
-  <!-- CTA -->
-  <section class="section-gaming gaming-bg-hero relative" style="padding: 5rem 2rem;">
-    <div class="gaming-mesh"></div>
-    <div class="max-w-3xl mx-auto text-center relative z-10">
-      <a href="/features" class="btn-gaming mr-4">Back to Features</a>
-      <a href="/register" class="btn-gaming btn-gaming-primary btn-shimmer">Start Your Adventure</a>
-    </div>
-  </section>
+  </div>
 </Layouts.gaming>

@@ -144,9 +144,11 @@ defmodule BezgelorWorld.BugReport.News do
   name the commands that answer them (the retest queue's own).
   """
   @spec chat_lines(map() | nil, keyword()) :: [String.t()]
-  def chat_lines(session, opts \\ []) do
-    %{fixes: fixes, notes: notes} = data(session, opts)
+  def chat_lines(session, opts \\ []), do: session |> data(opts) |> lines()
 
+  @doc "The chat lines of the given news data (`data/2`, or the part of it `fit/2` keeps)."
+  @spec lines(%{fixes: [map()], notes: [map()]}) :: [String.t()]
+  def lines(%{fixes: fixes, notes: notes}) do
     fix_lines =
       case fixes do
         [] ->
@@ -174,6 +176,62 @@ defmodule BezgelorWorld.BugReport.News do
       end
 
     fix_lines ++ note_lines
+  end
+
+  @doc """
+  The news cut to fit one Field Kit message: `fits?.(data, lines)` says whether a reply with this
+  data and these lines can be sent. Returns `{data, lines}`, the whole news when it fits.
+
+  Otherwise a shipped entry first loses its `body`, which repeats its `server` and `field_kit`
+  items: the add-on draws an entry from those parts (since 1.1.9) and reads neither the body nor
+  the lines, so the card is unchanged and the lines keep the entry's heading only (`/c news` still
+  prints it all). While that is still too long, the oldest release note is left out (the newest
+  stays longest), then the last fix, then the newest note. When notes are left out, a last note says
+  how many and where to read them (the website's release notes page), so nothing is cut silently;
+  the add-on shows it as a card with a heading only.
+  """
+  @spec fit(%{fixes: [map()], notes: [map()]}, (map(), [String.t()] -> boolean())) ::
+          {%{fixes: [map()], notes: [map()]}, [String.t()]}
+  def fit(%{notes: notes} = data, fits?) do
+    lines = lines(data)
+
+    if fits?.(data, lines),
+      do: {data, lines},
+      else: fit(%{data | notes: Enum.map(notes, &without_body/1)}, fits?, length(notes), 0)
+  end
+
+  defp without_body(%{server: [], field_kit: []} = note), do: note
+  defp without_body(note), do: %{note | body: ""}
+
+  defp fit(data, fits?, kept, left_out) do
+    shown = %{data | notes: Enum.take(data.notes, kept) ++ left_out_note(left_out)}
+    lines = lines(shown)
+
+    cond do
+      fits?.(shown, lines) -> {shown, lines}
+      kept > 1 -> fit(data, fits?, kept - 1, left_out + 1)
+      data.fixes != [] -> fit(%{data | fixes: Enum.drop(data.fixes, -1)}, fits?, kept, left_out)
+      kept == 1 -> fit(data, fits?, 0, left_out + 1)
+      true -> {shown, lines}
+    end
+  end
+
+  defp left_out_note(0), do: []
+
+  defp left_out_note(n) do
+    what = if n == 1, do: "1 older release note is", else: "#{n} older release notes are"
+
+    [
+      %{
+        id: "left-out",
+        title: "#{what} on the website: Community, Release notes.",
+        body: "",
+        date: nil,
+        server: [],
+        field_kit: [],
+        field_kit_version: nil
+      }
+    ]
   end
 
   # A one-line body follows the title; a body of sections (a shipped entry) goes under it, indented.

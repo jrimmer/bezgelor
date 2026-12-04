@@ -52,6 +52,10 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
     # The unit a player uses for a step a script credits (`used_unit`: the Ship Controls of 8366).
     used = Map.new(table["teleports"], &{&1["objective"], &1["used_unit"]})
 
+    # Where a player stood to use the unit, for a unit on a floor the captures do not show (`used_from`: the deck
+    # of the Exile Transport Ship of 8999, from the positions of players who used its controls).
+    used_from = Map.new(table["teleports"], &{&1["objective"], &1["used_from"]})
+
     # An exit unit that serves no step (the way back from Celestion, 37049) is tested on its own
     # (Zone.ExitUnitsTest): the drill plays steps.
     entries =
@@ -64,7 +68,8 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
           quest: e.quest,
           kind: kind,
           entry: e,
-          used_unit: used[e.objective]
+          used_unit: used[e.objective],
+          used_from: used_from[e.objective]
         }
       end
 
@@ -131,7 +136,6 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
       after
         stop_zones()
         MemoryStore.reset(id)
-        stop_case_zones()
       end
     else
       _ -> {:error, "quest #{c.quest} has no objective #{c.objective}"}
@@ -238,9 +242,6 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
     (o.locations ++ Map.get(o, :direction, [])) |> Enum.map(&location/1) |> Enum.reject(&is_nil/1)
   end
 
-  # A zone a case starts is stopped when the case ends. Kept alive, the zones of the whole drill add up
-  # (each world 22 zone loads its spawns and terrain), and the later steps' zones miss their 10 s
-  # start-up call under that load (19175 and 19177 of quest 10073/10074 failed that way in full runs).
   # Quest2 questPlayerFactionEnum: 0 Exile, 1 Dominion, anything else for both (faction 167 and 166).
   defp quest_faction(info) do
     case Info.field(info, :questPlayerFactionEnum) do
@@ -251,7 +252,6 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
 
   defp zone_for(world) do
     zone = start_zone(world_id: world, instance_id: 800_000 + System.unique_integer([:positive]))
-    Process.put(:drill_zones, [zone | Process.get(:drill_zones, [])])
     _ = Instance.info(zone)
     Process.put(:drill_zones, [zone | Process.get(:drill_zones, [])])
     zone
@@ -266,7 +266,7 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
         pid = BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, zone),
         is_pid(pid) do
       ref = Process.monitor(pid)
-      BezgelorWorld.Zone.InstanceSupervisor.stop_instance(world, instance)
+      InstanceSupervisor.stop_instance(world, instance)
 
       receive do
         {:DOWN, ^ref, :process, ^pid, _} -> :ok
@@ -276,13 +276,6 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
     end
 
     :ok
-  end
-
-  defp stop_case_zones do
-    for {world_id, instance_id} <- Process.get(:drill_zones, []),
-        do: InstanceSupervisor.stop_instance(world_id, instance_id)
-
-    Process.put(:drill_zones, [])
   end
 
   # The player enters with a connection; what the client is shown is what the connection's view sync
@@ -393,7 +386,7 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
 
     # The unit as the zone has it (designed moves applied), and the floor beside it.
     with {:ok, unit, unit_at} <- live_unit(zone, creature_id, near_at),
-         {:ok, stand} <- standing_spot(world, unit_at, creature_id),
+         {:ok, stand} <- standing_spot(c, world, unit_at, creature_id),
          :ok <- in_reach(creature_id, stand, unit_at) do
       plan(c, index, %{
         action: "use",
@@ -633,6 +626,12 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
       |> Enum.filter(&(elem(&1, 0) == w))
       |> Enum.map(&dist(elem(&1, 1), p))
       |> Enum.min(fn -> 1.0e9 end)
+
+  # The entry's own standing spot (`used_from`), where it has one.
+  defp standing_spot(%{used_from: [x, y, z]}, _world, _at, _creature_id),
+    do: {:ok, {x / 1, y / 1, z / 1}}
+
+  defp standing_spot(_c, world, at, creature_id), do: standing_spot(world, at, creature_id)
 
   # Where a player stands to use a unit at `at`: beside it, on the floor the captured standing creatures
   # within 20 m share (at or below the unit), else on the terrain, else at the unit's own height.

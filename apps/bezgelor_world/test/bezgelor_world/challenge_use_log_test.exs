@@ -33,6 +33,19 @@ defmodule BezgelorWorld.ChallengeUseLogTest do
     assert message =~ "used creature #{@mollusk}: not counted, [#{@pearls}] unlocked but not started"
   end
 
+  test "a mollusk that already counted for the run (`except`) counts no more; crediting names the run" do
+    {s, _} = Challenge.unlock(%Challenge{}, @pearls, 0)
+    {s, _} = Challenge.activate(s, @pearls, 1_000, %{force: true})
+    assert Challenge.crediting(s, {:activate, @mollusk, groups()}) == [@pearls]
+    assert Challenge.crediting(s, {:activate, 1, []}) == []
+
+    {s, _} = Challenge.event(s, {:activate, @mollusk, groups()}, 2_000)
+    {s, out} = Challenge.event(s, {:activate, @mollusk, groups()}, 3_000, %{}, [@pearls])
+
+    assert s.active[@pearls].count == 1
+    assert logs(out) == []
+  end
+
   test "a unit no challenge of the player's takes is not logged" do
     {s, _} = Challenge.unlock(%Challenge{}, @pearls, 0)
     {_s, out} = Challenge.event(s, {:activate, 1, []}, 2_000)

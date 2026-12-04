@@ -153,6 +153,70 @@ defmodule BezgelorWorld.Zone.MountTest do
     {mount_guid, sent}
   end
 
+  @dismount_ops [
+    :server_entity_command,
+    :server_vehicle_passenger_remove,
+    :server_movement_control,
+    :server_entity_destroy
+  ]
+
+  # The pilot's own client is taken off the mount first (its commands, as a taxi
+  # landing's), then the passenger goes, control comes back, and the mount goes
+  # last: off the platform before the platform goes. Without its own commands
+  # the pilot's client unlinked it with the mount and it stayed unseen.
+  defp assert_off_mount_first(sent, mount) do
+    order =
+      for {op, data} = packet <- sent,
+          op in @dismount_ops,
+          op != :server_entity_command or unit_of(packet) == @rider,
+          op != :server_entity_destroy or unit_of(packet) == mount,
+          do: {op, data}
+
+    assert ops(order) == @dismount_ops
+  end
+
+  test "dismounting takes the pilot off the mount for everyone, the pilot included" do
+    alias BezgelorProtocol.Packets.World.{ServerEntityCommand, ServerEntityDestroy}
+
+    mount = %{
+      guid: 5_000_001,
+      owner: @rider,
+      position: {1.0, 2.0, 3.0},
+      rotation: {0.5, 0.0, 0.0}
+    }
+
+    assert [
+             {:all, %ServerEntityCommand{guid: @rider, server_controlled: true, commands: cmds}},
+             {:all, %ServerVehiclePassengerRemove{self: 5_000_001, passenger: @rider}},
+             {:player, %ServerMovementControl{ticket: 1, immediate: true, unit_id: @rider}},
+             {:all, %ServerEntityDestroy{guid: 5_000_001}}
+           ] = BezgelorWorld.Zone.Mounts.dismount(mount)
+
+    assert cmds ==
+             BezgelorProtocol.TaxiFlight.off_vehicle_commands({1.0, 2.0, 3.0}, {0.5, 0.0, 0.0})
+  end
+
+  test "recasting the mount from the bar dismounts the pilot for its own client", %{zone: zone} do
+    rider = connection(:rider)
+    enter(zone, rider, @rider, 81)
+    {mount, _} = mount_up(zone)
+    collect_until(:rider, &mount_speed?/1)
+    collect_until(:rider, &mount_speed?/1)
+
+    # The mount's button on the bar casts its spell again: a user cast dismounts first.
+    Instance.cast_spell(zone, @rider, %{spell4_id: @equivar})
+
+    sent =
+      collect_until(
+        :rider,
+        &match?({:server_entity_destroy, <<^mount::little-32, _::binary>>}, &1)
+      )
+
+    assert_off_mount_first(sent, mount)
+    assert_receive {:control, :rider, nil}, 1_000
+    assert mount_of(zone, @rider) == nil
+  end
+
   test "casting the mount spell summons the mount and seats the pilot", %{zone: zone} do
     rider = connection(:rider)
     watcher = connection(:watcher)
@@ -281,6 +345,30 @@ defmodule BezgelorWorld.Zone.MountTest do
     assert %{} = mount_of(zone, @rider)
   end
 
+  test "an equipment change while riding keeps the mount speed", %{zone: zone} do
+    enter(zone, connection(:rider), @rider, 81)
+    mount_up(zone)
+
+    Instance.refresh_equipment(zone, @rider)
+
+    {:server_entity_properties_update, <<_unit::32, _count, entries::binary>>} =
+      collect_until(
+        :rider,
+        &match?(
+          {:server_entity_properties_update, <<_::32, count, _::binary>>} when count > 1,
+          &1
+        )
+      )
+      |> List.last()
+
+    values =
+      for <<property, _base::little-float-32, value::little-float-32 <- entries>>,
+        into: %{},
+        do: {property, value}
+
+    assert values[191] == 1.5
+  end
+
   test "riding moves the mount and the pilot; disembarking removes it", %{zone: zone} do
     rider = connection(:rider)
     watcher = connection(:watcher)
@@ -310,13 +398,7 @@ defmodule BezgelorWorld.Zone.MountTest do
     Instance.dismount(zone, @rider)
     sent = collect_until(:rider, &mount_speed?/1)
 
-    dismount_ops = [
-      :server_movement_control,
-      :server_vehicle_passenger_remove,
-      :server_entity_destroy
-    ]
-
-    assert Enum.filter(ops(sent), &(&1 in dismount_ops)) == dismount_ops
+    assert_off_mount_first(sent, mount)
 
     assert {:server_movement_control,
             encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: @rider})} in sent
@@ -449,7 +531,6 @@ defmodule BezgelorWorld.Zone.MountTest do
 
     CreatureViewers.add(guid, rider)
     sent = collect_until(:rider, :server_vehicle_passenger_remove, 10_000)
-    assert {:server_movement_control, _} = List.keyfind(sent, :server_movement_control, 0)
     assert mount_of(zone, @rider) == nil
 
     # The mount goes and the combat log says so (CombatLogMount, type 25 in
@@ -464,6 +545,8 @@ defmodule BezgelorWorld.Zone.MountTest do
              rest,
              &match?({:server_entity_destroy, <<^mount::little-32, _::binary>>}, &1)
            )
+
+    assert_off_mount_first(sent ++ rest, mount)
 
     CreatureViewers.remove(guid, rider)
   end

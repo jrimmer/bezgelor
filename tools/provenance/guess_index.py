@@ -42,6 +42,7 @@ import fidelity_scale as fs  # noqa: E402
 import instance_results as ir  # noqa: E402
 import report  # noqa: E402
 from scope import Ours  # noqa: E402
+from gt_common import jload  # noqa: E402
 
 DATA = os.path.join(ROOT, 'apps', 'bezgelor_data', 'priv', 'data')
 OUT = os.path.join(DATA, 'guess_index.json')
@@ -72,7 +73,7 @@ _TEXT_IDS = None
 def texts():
     global _TEXTS
     if _TEXTS is None:
-        _TEXTS = load(os.path.join(DATA, 'texts.json'))['texts']
+        _TEXTS = jload('texts.json')['texts']  # the extracted table, from BEZGELOR_DATA_DIR when it is set
     return _TEXTS
 
 

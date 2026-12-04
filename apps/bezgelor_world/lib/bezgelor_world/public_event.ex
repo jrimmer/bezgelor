@@ -468,17 +468,32 @@ defmodule BezgelorWorld.PublicEvent do
   A member did something that may count: `{:activate, creature_id, groups}`
   (activated a unit), `{:interact, creature_id, groups}` (talked to or
   interacted with it), `{:collect, item_id, count}` (looted an item),
-  `{:depot, creature_id}` (used a depot).
+  `{:depot, creature_id}` (used a depot). The objectives in `except` are left
+  alone (a unit that already counted for them, `Zone.Instance`).
   """
-  @spec credit(t(), non_neg_integer() | nil, tuple(), integer()) :: {t(), out()}
-  def credit(%__MODULE__{status: :active} = e, guid, what, now) do
+  @spec credit(t(), non_neg_integer() | nil, tuple(), integer(), [non_neg_integer()]) :: {t(), out()}
+  def credit(e, guid, what, now, except \\ [])
+
+  def credit(%__MODULE__{status: :active} = e, guid, what, now, except) do
     matches =
-      for {id, o} <- e.objectives, o.status == :active, n = credit_amount(e, o.def, what), n > 0, do: {id, n}
+      for {id, o} <- e.objectives,
+          o.status == :active,
+          id not in except,
+          n = credit_amount(e, o.def, what),
+          n > 0,
+          do: {id, n}
 
     Enum.reduce(matches, {e, []}, fn {id, n}, acc -> then_progress(acc, id, n, guid, now) end)
   end
 
-  def credit(e, _guid, _what, _now), do: {e, []}
+  def credit(e, _guid, _what, _now, _except), do: {e, []}
+
+  @doc "The ids of the active objectives that `what` (as for `credit/5`) would advance."
+  @spec crediting(t(), tuple()) :: [non_neg_integer()]
+  def crediting(%__MODULE__{status: :active} = e, what),
+    do: for({id, o} <- e.objectives, o.status == :active, credit_amount(e, o.def, what) > 0, do: id)
+
+  def crediting(_e, _what), do: []
 
   defp credit_amount(e, d, {:activate, creature_id, groups}) do
     cond do

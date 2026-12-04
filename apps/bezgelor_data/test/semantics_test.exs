@@ -26,7 +26,12 @@ defmodule BezgelorData.SemanticsTest do
           {"public_event_objectives.json", "public_event_objectives.json", "publiceventobjective", ["publicEventObjectiveTypeEnum"]}
         ] do
       registry = @semantics |> Path.join(file) |> File.read!() |> Jason.decode!()
-      rows = Path.expand("../priv/data/#{data}", __DIR__) |> File.read!() |> Jason.decode!() |> Map.fetch!(key)
+      rows =
+        data
+        |> BezgelorData.DataDir.resolve()
+        |> File.read!()
+        |> Jason.decode!()
+        |> Map.fetch!(key)
 
       used =
         for row <- rows, c <- columns, (t = row[c]) not in [0, nil], into: MapSet.new(), do: Integer.to_string(t)

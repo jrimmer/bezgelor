@@ -1,5 +1,5 @@
 {
- "_comment": "Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, 'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in the log; one entry per unit and quest, and a unit's entry with `quest` null serves a player with none of its quests; `used_unit` names the unit a player uses for a step a script credits, for the drill). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.",
+ "_comment": "Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, 'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in the log; one entry per unit and quest, and a unit's entry with `quest` null serves a player with none of its quests; `used_unit` names the unit a player uses for a step a script credits, for the drill; `used_from` the spot a player stands on to use it where the captures show no floor, for the drill). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.",
  "teleports": [
   {
    "objective": 9206,
@@ -38,6 +38,21 @@
    "provenance": "derived",
    "derived": "the Deradune arrival of the client's own 'Teleport to Deradune from Skymap' spell (Spell4 39106, its Teleport effect's WorldLocation2 20092, Bloodfire Village); the controls' name says the ship goes to Deradune. Production reports 7 and 9, bez-in1x.",
    "used_unit": 39962
+  },
+  {
+   "objective": 8999,
+   "quest": 5866,
+   "label": "A Daring Escape: 'Use the Navigation Controls aboard the Exile Transport Ship in Greyshore' (Navigation Controls 46980, 'Leave Levian Bay for Ellevar Confirmation')",
+   "to": {
+    "world_location": 24957
+   },
+   "provenance": "derived",
+   "derived": "the Ellevar arrival of the client's own 'Teleport to Ellevar from Skymap' spell (Spell4 39105, its Teleport effect's WorldLocation2 24957, world 22 zone 1901 in Western Ellevar), the pair of the Deradune spell Last Resistance uses; the controls' activate spell is 'Leave Levian Bay for Ellevar Confirmation' (Spell4 45616), a yes/no with an Activate effect only, so nothing in the client data moves the player, and the quest is handed in to Artemis Zin (30240) at Lightreach Mission in Ellevar (WorldLocation2 45329, 210 m from the arrival). Without this entry the step completes and the player stays in Levian Bay (production reports 344, 533, 567).",
+   "used_from": [
+    -2541.8,
+    -952.0,
+    -4963.4
+   ]
   },
   {
    "objective": 5201,
@@ -292,6 +307,46 @@
    "derived": "WorldLocation2 16478, the map marker of 5373's 'Enter the Black Hoods enclave through the Abandoned Lodge' (7981) in the lodge, 4.4 m from the vending machine (Creature2 22832). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
   },
   {
+   "creature": 47912,
+   "quest": null,
+   "label": "Undermining Operation (8785): the 'Abandoned Protostar Tunnel' (Explorer Door (Alternate)) in Ellevar into Prosperity Caverns",
+   "to": {
+    "world_location": 37695
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 37695, the client's exit marker of WorldZone 2519 (Prosperity Caverns), 517 m under the tunnel; the caverns' exit unit 'Tunnel' (Creature2 45987, the inside unit PathExplorerDoorEntrance 132 pairs with the Explorer's Mining Drill 47856) stands 3.9 m from it, and so does the quest's giver and receiver, Protostar Junior SRAC (45745). 8785's QuestDirections (2268 to 2271) point at the tunnel's marker (WorldLocation2 47590) from outside the caverns and at markers in zone 2519 inside. The tunnel's activate spell (Spell4 1817) is Activate only, and no PathExplorerDoorEntrance row names this alternate door, so neither the client data nor the explorer_door rule moves the player. No quest gate."
+  },
+  {
+   "creature": 45987,
+   "quest": null,
+   "label": "Prosperity Caverns, the way back: the 'Tunnel' (the Explorer door's inside unit)",
+   "to": {
+    "world_location": 47590
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 47590, the marker 8785's directions give for anywhere outside the caverns (QuestDirectionEntry 3606) and its receiver location, 0.7 m from the tunnel (Creature2 47912). The unit has no activate spell but an activation prompt, so the client uses it with ClientActivateUnit, which runs exit units for such a unit. No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 67490,
+   "quest": null,
+   "label": "Thayd: the 'Ship to Whitevale' transport terminal, to the Exile Settler Depot in Prosperity Junction",
+   "to": {
+    "world_location": 19839
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 19839, the landing of the client's own 'Portal to Whitevale' for Exiles (Creature2 53980, 'Scientist - Portal to Whitevale - Exile'; Spell4 59275, a Teleport effect), which stands on the captured Exile Settler Depot of Prosperity Junction (Creature2 26526, 0.0 m; WorldZone 1312, Whitevale). The terminal's own activate spells (Spell4 76131, 76132) are Activate only, and its InstancePortal row (159) names no world, so the server answered 'Unable to transfer character to instance'. Thayd is the Exile capital. No quest gate: the ships are for everyone."
+  },
+  {
+   "creature": 67494,
+   "quest": null,
+   "label": "Illium: the 'Ship to Whitevale' transport terminal, to the Dominion Settler Depot in Prosperity Junction",
+   "to": {
+    "world_location": 19854
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 19854, the landing of the client's own 'Portal to Whitevale' for the Dominion (Creature2 53981, 'Scientist - Portal to Whitevale - Dominion'; Spell4 59277, a Teleport effect), which stands on the captured Dominion Settler Depot of Prosperity Junction (Creature2 26538, 0.0 m; WorldZone 1312, Whitevale). The terminal's own activate spells (Spell4 76133, 76134) are Activate only, and its InstancePortal row (165) names no world, so the server answered 'Unable to transfer character to instance' (a player report on 1.1.1). Illium is the Dominion capital. No quest gate: the ships are for everyone."
+  },
+  {
    "objective": 14597,
    "quest": 8003,
    "label": "Ikthian Expressway: 'Use the Teleporter to return to Nightwatch Enclave' (Halon Ring)",
@@ -310,6 +365,99 @@
    },
    "provenance": "derived",
    "derived": "the quest's next and last objective, 14600 'Return to Mimicry Junction' (EnterArea 4802), has its map marker at WorldLocation2 32272 (world 1068, zone 2059 Mimicry Junction): the step leads there, and arriving credits it (the generator's next_enter_zone reading, for a next step that is an EnterArea). The step is credited by walking into the teleporter's area (EnterArea 4798, marker WorldLocation2 32270, the same as the Exile quest 8003's); the teleporter (Creature2 40279) has no activate spell and no capture."
+  },
+  {
+   "objective": 16364,
+   "creature": 60192,
+   "quest": 9063,
+   "label": "Psychic Rescue in Progress (9063): the Psionic Portal Dynamo in the Perilous Annex opens the Psionic Portal into the Mind of the Globellum",
+   "to": {
+    "world_location": 41631
+   },
+   "provenance": "derived",
+   "derived": "The dynamo (Creature2 60192, Spell4 56247 'Open Portal', Activate only) is the step's unit (16355) and stands 3.9 m from the portal step's marker (16364, WorldLocation2 41667), where the portal it opens stands; that portal is not captured, so the dynamo is the unit the way in is keyed on (16355 is credited by the same activation). WorldLocation2 41631 is the first marker of the way out's direction inside the Mind (16623: zone 2890), a zone-2890 marker where one of the three captured exit portals (52961) stands: arriving there puts the player in zone 2890 (BezgelorProtocol.WorldZone takes an interior from its own marker), which credits the EnterZone step 16364. The zone's exit marker (WorldZone 2890 worldLocation2IdExit 42117) is tagged zone 2889 and stands 29 m from the Absolute Terror; not used. Only while 9063 is in the log."
+  },
+  {
+   "objective": 16478,
+   "creature": 60193,
+   "quest": 9122,
+   "label": "Psychic Rescue in Progress (9122): the Psionic Portal Dynamo in the Uncanny Advance opens the Psionic Portal into the Mind of the Globellum",
+   "to": {
+    "world_location": 41631
+   },
+   "provenance": "derived",
+   "derived": "As 16364, for the Exile quest: the dynamo (Creature2 60193, Spell4 56247) stands 5.3 m from the portal step's marker (16478, WorldLocation2 42126) and its activation credits 16477. Lands on the same zone-2890 marker inside the Mind (WorldLocation2 41631, the first of 16579's directions there), crediting the EnterZone step 16478. Only while 9122 is in the log."
+  },
+  {
+   "objective": 16623,
+   "creature": 52961,
+   "quest": 9063,
+   "label": "Psychic Rescue in Progress (9063): the Psionic Portal out of the Mind of the Globellum, back to the Perilous Annex",
+   "to": {
+    "world_location": 41667
+   },
+   "provenance": "derived",
+   "derived": "The Psionic Portal (Creature2 52961, Spell4 1817, Activate only) stands at each of the three markers 16623's direction points at inside the Mind (WorldLocation2 41631, 42113, 42117). WorldLocation2 41667 is the step's own marker (EnterArea 7021) beside the Dominion dynamo, so arriving credits it. One creature serves both factions: this entry is the Dominion quest's."
+  },
+  {
+   "objective": 16579,
+   "creature": 52961,
+   "quest": 9122,
+   "label": "Psychic Rescue in Progress (9122): the Psionic Portal out of the Mind of the Globellum, back to the Uncanny Advance",
+   "to": {
+    "world_location": 42126
+   },
+   "provenance": "derived",
+   "derived": "The same portal as 16623 (Creature2 52961). WorldLocation2 42126 is the Exile step's own marker (16579, EnterArea 7021) beside the Exile dynamo (60193, 5.3 m), so arriving credits it."
+  },
+  {
+   "creature": 52961,
+   "quest": null,
+   "label": "The Mind of the Globellum, the way back for anyone else: the Psionic Portal",
+   "to": {
+    "world_location": 41667
+   },
+   "provenance": "derived",
+   "derived": "For a player with neither Psychic Rescue quest in the log (one dropped inside the Mind): WorldLocation2 41667, the place both quests' way-out steps (16623, 16579) direct a player to outside the Mind (their QuestDirection entry for zone 2227, Blighthaven). No quest gate, so nobody is kept inside."
+  },
+  {
+   "objective": 15134,
+   "quest": 8173,
+   "label": "Solid Gold Gangster: 'Take the transport ship in the Lugwrench Loading Bay to Lady Lugwrench in orbit.'",
+   "to": {
+    "world_location": 34086
+   },
+   "provenance": "derived",
+   "derived": "The client's own spell for this trip, Spell4 42795 'To the Alternator's Ship' (the activate spell of 'Enter the Transport Ship', Creature2 42432, which has no capture and no marker), teleports to WorldLocation2 34086 in Lady Lugwrench's Main Corridor (zone 2315). The step is credited by walking into the loading bay (EnterArea 5058 at WorldLocation2 34159, 5.9 m from where the way back lands, 34085). The way back is the designed spawn of 'Enter the Transport Ship' 42433 at WorldLocation2 34087, 7.2 m from this landing, whose own Spell4 42796 teleports to 34085."
+  },
+  {
+   "creature": 60247,
+   "quest": null,
+   "note": "no quest gate: the hoverbike is usable (prerequisiteIdAnimState 29911, OR) by a player who has taken 6659 or completed Preyfinder's Demise 6622, and the client offers it only then",
+   "label": "A Visit to the Doctor: the Exile Hoverbike from Woodhaven to Grimveil (Celestion; its activation, Spell4 70672, is a ClientSideInteraction whose only effect is Activate)",
+   "to": {
+    "world_id": 51,
+    "zone_id": 1577,
+    "position": [
+     1656.851,
+     -908.621,
+     -1845.818
+    ],
+    "yaw": -44.2
+   },
+   "provenance": "derived",
+   "derived": "the end of Spline2 20065, which nothing else uses (no TaxiRoute, no captured creature, no vehicle route): it starts 5 m from the hoverbike's spawn (6021, 1260.1 -948.0 -2344.8) and ends 13 m from the quest's receiver (WorldLocation2 23404, Grimveil Enclave, zone 1577) after 808 m, the ride of the quest's Taxi hoverbike (Creature2 60248, no spawn); the yaw is the spline's last heading (atan2(-dx, -dz) of its last two nodes). The ride itself is not flown: the player is moved to its end. Production report 830."
+  },
+  {
+   "objective": 8051,
+   "quest": 5398,
+   "label": "The Ascendant Champion: 'Use the Eldan Teleporter in the Truthbound Encampment to find Settler Cyros - Q5478 Flavor - Whitevale Tract 2.5 - BB1 and the Truthbound Harbinger'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 59861 (Q5398 - PE105 - W1318 - Instance Portal (Map Marker) - Truthbound Ascendancy - Whitevale Tract 2.5) is an instance portal (InstancePortal 136) the server knows no destination for."
   },
   {
    "objective": 9621,
@@ -393,17 +541,6 @@
    "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
   },
   {
-   "objective": 14382,
-   "quest": 7768,
-   "label": "The Megadroids: 'Enter Primal Kinesis Lab 9 from the cave portal under the Battlemound'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 32474 in zone 2162, WorldLocation2 30508 in zone 0."
-  },
-  {
    "objective": 14210,
    "quest": 7856,
    "label": "Glimmers of Life: 'Use the teleporter to travel to Beryl Forest'",
@@ -448,61 +585,6 @@
    "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
   },
   {
-   "objective": 16347,
-   "quest": 9068,
-   "label": "Occasionally, Power Uncorrupts: 'Enter the Harmonious Portal to get to the Keeper's Sanctuary'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
-  },
-  {
-   "objective": 18150,
-   "quest": 9229,
-   "label": "Scorched Wings [GROUP 20+]: 'Use the teleporter in the Nursery Tower'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 45553 in zone 0, WorldLocation2 43477 in zone 0."
-  },
-  {
-   "objective": 18219,
-   "quest": 9501,
-   "label": "The Arkship Heist: 'Enter the teleporter in the Enigma Chamber to travel to the Gambler's Ruin'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 46038 in zone 4367, WorldLocation2 46292 in zone 4366, WorldLocation2 46289 in zone 2191."
-  },
-  {
-   "objective": 18220,
-   "quest": 9502,
-   "label": "The Arkship Heist: 'Enter the teleporter in the Secret Ops Center to travel to the Destiny'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 46010 in zone 4368, WorldLocation2 46290 in zone 4235, WorldLocation2 46288 in zone 122."
-  },
-  {
-   "objective": 8051,
-   "quest": 5398,
-   "label": "The Ascendant Champion: 'Use the Eldan Teleporter in the Truthbound Encampment to find Settler Cyros - Q5478 Flavor - Whitevale Tract 2.5 - BB1 and the Truthbound Harbinger'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 59861 (Q5398 - PE105 - W1318 - Instance Portal (Map Marker) - Truthbound Ascendancy - Whitevale Tract 2.5) is an instance portal (InstancePortal 136) the server knows no destination for."
-  },
-  {
    "objective": 15935,
    "quest": 8869,
    "label": "Opening Doors: 'Enter the Mysterious Portal in Thayd'",
@@ -545,6 +627,17 @@
    "rule": "unknown",
    "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
    "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is an instance portal (InstancePortal 236) the server knows no destination for and shown only under prerequisite 39035, not to a player on this quest; Creature2 50431 (Mysterious Portal - Drusera Instance 2 - w2189 (Exile)), shown on this quest (prerequisite 20645), has no spawn and no destination the server knows (InstancePortal 80); Creature2 50439 (Mysterious Portal - Drusera Instance 2 - w2189 (Dominion)), shown on this quest (prerequisite 20645), has no spawn and no destination the server knows (InstancePortal 81)."
+  },
+  {
+   "objective": 16347,
+   "quest": 9068,
+   "label": "Occasionally, Power Uncorrupts: 'Enter the Harmonious Portal to get to the Keeper's Sanctuary'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
   },
   {
    "objective": 16410,
@@ -613,6 +706,39 @@
    "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is an instance portal (InstancePortal 236) the server knows no destination for and shown only under prerequisite 39035, not to a player on this quest; Creature2 56260 (Mysterious Portal - Drusera Instance 5 - w2988 (Dominion)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 109); Creature2 56261 (Mysterious Portal - Drusera Instance 5 - w2988 (Exile)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 110)."
   },
   {
+   "objective": 18150,
+   "quest": 9229,
+   "label": "Scorched Wings [GROUP 20+]: 'Use the teleporter in the Nursery Tower'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 45553 in zone 0, WorldLocation2 43477 in zone 0."
+  },
+  {
+   "objective": 18219,
+   "quest": 9501,
+   "label": "The Arkship Heist: 'Enter the teleporter in the Enigma Chamber to travel to the Gambler's Ruin'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 46038 in zone 4367, WorldLocation2 46292 in zone 4366, WorldLocation2 46289 in zone 2191."
+  },
+  {
+   "objective": 18220,
+   "quest": 9502,
+   "label": "The Arkship Heist: 'Enter the teleporter in the Secret Ops Center to travel to the Destiny'",
+   "generated": true,
+   "to": null,
+   "provenance": "guess",
+   "rule": "unknown",
+   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 46010 in zone 4368, WorldLocation2 46290 in zone 4235, WorldLocation2 46288 in zone 122."
+  },
+  {
    "objective": 21196,
    "quest": 10491,
    "label": "Just the Beginning: 'Take the Transport Ship in Thayd to Crimson Badlands or Northern Wastes'",
@@ -633,70 +759,6 @@
    "rule": "unknown",
    "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
    "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 47505 (Illium - Ship to Wilderrun - NPC Transport Terminal to Wilderrun - LM) is an instance portal (InstancePortal 166) the server knows no destination for; Creature2 67491 (Illium - Ship to Crimson Badlands - NPC Transport Terminal to Crimson Badlands - CM1) is an instance portal (InstancePortal 161) the server knows no destination for; Creature2 67501 (Illium - Ship to Northern Wastes - NPC Transport Terminal to Northern Wastes - CM1) is an instance portal (InstancePortal 168) the server knows no destination for; Creature2 70678 (Illium - Transport to Star-Comm Basin - Console) is an instance portal (InstancePortal 177) the server knows no destination for; Creature2 70783 (Illium - Ship to Arcterra - NPC Transport Terminal to Arcterra - KMS) is an instance portal (InstancePortal 225) the server knows no destination for."
-  },
-  {
-   "objective": 16364,
-   "creature": 60192,
-   "quest": 9063,
-   "label": "Psychic Rescue in Progress (9063): the Psionic Portal Dynamo in the Perilous Annex opens the Psionic Portal into the Mind of the Globellum",
-   "to": {
-    "world_location": 41631
-   },
-   "provenance": "derived",
-   "derived": "The dynamo (Creature2 60192, Spell4 56247 'Open Portal', Activate only) is the step's unit (16355) and stands 3.9 m from the portal step's marker (16364, WorldLocation2 41667), where the portal it opens stands; that portal is not captured, so the dynamo is the unit the way in is keyed on (16355 is credited by the same activation). WorldLocation2 41631 is the first marker of the way out's direction inside the Mind (16623: zone 2890), a zone-2890 marker where one of the three captured exit portals (52961) stands: arriving there puts the player in zone 2890 (BezgelorProtocol.WorldZone takes an interior from its own marker), which credits the EnterZone step 16364. The zone's exit marker (WorldZone 2890 worldLocation2IdExit 42117) is tagged zone 2889 and stands 29 m from the Absolute Terror; not used. Only while 9063 is in the log."
-  },
-  {
-   "objective": 16478,
-   "creature": 60193,
-   "quest": 9122,
-   "label": "Psychic Rescue in Progress (9122): the Psionic Portal Dynamo in the Uncanny Advance opens the Psionic Portal into the Mind of the Globellum",
-   "to": {
-    "world_location": 41631
-   },
-   "provenance": "derived",
-   "derived": "As 16364, for the Exile quest: the dynamo (Creature2 60193, Spell4 56247) stands 5.3 m from the portal step's marker (16478, WorldLocation2 42126) and its activation credits 16477. Lands on the same zone-2890 marker inside the Mind (WorldLocation2 41631, the first of 16579's directions there), crediting the EnterZone step 16478. Only while 9122 is in the log."
-  },
-  {
-   "objective": 16623,
-   "creature": 52961,
-   "quest": 9063,
-   "label": "Psychic Rescue in Progress (9063): the Psionic Portal out of the Mind of the Globellum, back to the Perilous Annex",
-   "to": {
-    "world_location": 41667
-   },
-   "provenance": "derived",
-   "derived": "The Psionic Portal (Creature2 52961, Spell4 1817, Activate only) stands at each of the three markers 16623's direction points at inside the Mind (WorldLocation2 41631, 42113, 42117). WorldLocation2 41667 is the step's own marker (EnterArea 7021) beside the Dominion dynamo, so arriving credits it. One creature serves both factions: this entry is the Dominion quest's."
-  },
-  {
-   "objective": 16579,
-   "creature": 52961,
-   "quest": 9122,
-   "label": "Psychic Rescue in Progress (9122): the Psionic Portal out of the Mind of the Globellum, back to the Uncanny Advance",
-   "to": {
-    "world_location": 42126
-   },
-   "provenance": "derived",
-   "derived": "The same portal as 16623 (Creature2 52961). WorldLocation2 42126 is the Exile step's own marker (16579, EnterArea 7021) beside the Exile dynamo (60193, 5.3 m), so arriving credits it."
-  },
-  {
-   "creature": 52961,
-   "quest": null,
-   "label": "The Mind of the Globellum, the way back for anyone else: the Psionic Portal",
-   "to": {
-    "world_location": 41667
-   },
-   "provenance": "derived",
-   "derived": "For a player with neither Psychic Rescue quest in the log (one dropped inside the Mind): WorldLocation2 41667, the place both quests' way-out steps (16623, 16579) direct a player to outside the Mind (their QuestDirection entry for zone 2227, Blighthaven). No quest gate, so nobody is kept inside."
-  },
-  {
-   "objective": 15134,
-   "quest": 8173,
-   "label": "Solid Gold Gangster: 'Take the transport ship in the Lugwrench Loading Bay to Lady Lugwrench in orbit.'",
-   "to": {
-    "world_location": 34086
-   },
-   "provenance": "derived",
-   "derived": "The client's own spell for this trip, Spell4 42795 'To the Alternator's Ship' (the activate spell of 'Enter the Transport Ship', Creature2 42432, which has no capture and no marker), teleports to WorldLocation2 34086 in Lady Lugwrench's Main Corridor (zone 2315). The step is credited by walking into the loading bay (EnterArea 5058 at WorldLocation2 34159, 5.9 m from where the way back lands, 34085). The way back is the designed spawn of 'Enter the Transport Ship' 42433 at WorldLocation2 34087, 7.2 m from this landing, whose own Spell4 42796 teleports to 34085."
   },
   {
    "creature": 24827,
@@ -892,6 +954,14 @@
    ]
   },
   {
+   "objective": 11518,
+   "quest": 6794,
+   "by": "eldan",
+   "ids": [
+    "cr31897-wl24444-wl24445:out"
+   ]
+  },
+  {
    "objective": 12544,
    "quest": 6836,
    "by": "unit",
@@ -922,6 +992,14 @@
    ]
   },
   {
+   "objective": 14382,
+   "quest": 7768,
+   "by": "eldan",
+   "ids": [
+    "wl30508-wl32466:in"
+   ]
+  },
+  {
    "objective": 14597,
    "quest": 8003,
    "by": "objective_teleports"
@@ -930,6 +1008,19 @@
    "objective": 14599,
    "quest": 8080,
    "by": "objective_teleports"
+  },
+  {
+   "objective": 15134,
+   "quest": 8173,
+   "by": "objective_teleports"
+  },
+  {
+   "objective": 15323,
+   "quest": 8173,
+   "by": "unit",
+   "creatures": [
+    42433
+   ]
   },
   {
    "objective": 16199,
@@ -947,6 +1038,42 @@
    "creatures": [
     51805
    ]
+  },
+  {
+   "objective": 16355,
+   "quest": 9063,
+   "by": "own_unit",
+   "creatures": [
+    60192
+   ]
+  },
+  {
+   "objective": 16364,
+   "quest": 9063,
+   "by": "objective_teleports"
+  },
+  {
+   "objective": 16623,
+   "quest": 9063,
+   "by": "objective_teleports"
+  },
+  {
+   "objective": 16477,
+   "quest": 9122,
+   "by": "own_unit",
+   "creatures": [
+    60193
+   ]
+  },
+  {
+   "objective": 16478,
+   "quest": 9122,
+   "by": "objective_teleports"
+  },
+  {
+   "objective": 16579,
+   "quest": 9122,
+   "by": "objective_teleports"
   },
   {
    "objective": 19137,
@@ -1003,23 +1130,6 @@
    ]
   },
   {
-   "objective": 19328,
-   "quest": 10112,
-   "by": "unit",
-   "creatures": [
-    70993
-   ]
-  },
-  {
-   "objective": 19330,
-   "quest": 10113,
-   "by": "portal",
-   "creatures": [
-    70993
-   ],
-   "world": 3404
-  },
-  {
    "objective": 19175,
    "quest": 10073,
    "by": "unit",
@@ -1036,61 +1146,21 @@
    ]
   },
   {
-   "objective": 11518,
-   "quest": 6794,
-   "by": "eldan",
-   "ids": [
-    "cr31897-wl24444-wl24445:out"
-   ]
-  },
-  {
-   "objective": 15134,
-   "quest": 8173,
-   "by": "objective_teleports"
-  },
-  {
-   "objective": 15323,
-   "quest": 8173,
+   "objective": 19328,
+   "quest": 10112,
    "by": "unit",
    "creatures": [
-    42433
+    70993
    ]
   },
   {
-   "objective": 16355,
-   "quest": 9063,
-   "by": "own_unit",
+   "objective": 19330,
+   "quest": 10113,
+   "by": "portal",
    "creatures": [
-    60192
-   ]
-  },
-  {
-   "objective": 16364,
-   "quest": 9063,
-   "by": "objective_teleports"
-  },
-  {
-   "objective": 16623,
-   "quest": 9063,
-   "by": "objective_teleports"
-  },
-  {
-   "objective": 16477,
-   "quest": 9122,
-   "by": "own_unit",
-   "creatures": [
-    60193
-   ]
-  },
-  {
-   "objective": 16478,
-   "quest": 9122,
-   "by": "objective_teleports"
-  },
-  {
-   "objective": 16579,
-   "quest": 9122,
-   "by": "objective_teleports"
+    70993
+   ],
+   "world": 3404
   }
  ]
 }

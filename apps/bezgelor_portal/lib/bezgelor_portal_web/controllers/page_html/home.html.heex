@@ -1,362 +1,219 @@
-<Layouts.gaming flash={@flash} current_account={@current_account}>
-  <!-- ============================================
-       HERO SECTION
-       ============================================ -->
-  <section class="hero-gaming gaming-bg-hero">
-    <!-- Animated background layers -->
-    <div class="gaming-starfield"></div>
-    <div class="gaming-mesh"></div>
+<Layouts.gaming flash={@flash} current_account={@current_account} server_status={@server_status}>
+  <!-- HERO: the picture of this page load (SiteImages.hero/0), or the gradient when there is none.
+       Wider screens: the words low on the left, on the header's edge. Phones: the whole picture, then
+       the words in a band under it. -->
+  <section
+    id="hero"
+    class="site-hero"
+    style={hero_style(@hero)}
+    data-hero={@hero && @hero.url}
+    aria-labelledby="hero-title"
+  >
+    <div class="wrap">
+      <div class="hero-inner">
+        <div class="hero-head">
+          <span class="hud hero-kicker">{hero_kicker()}</span>
+          <h1 id="hero-title"><span class="l1">Return to</span><span class="l2">Planet Nexus</span></h1>
+        </div>
+        <div class="hero-act">
+          <p class="hero-sub-text">{hero_subtitle()}</p>
+          <div class="cta-row">
+            <a href="/register" class="btn-gaming btn-gaming-primary btn-big">Play Free Now</a>
+            <a href="#features" class="btn-gaming btn-big">Learn More</a>
+          </div>
+        </div>
 
-    <!-- Floating parallax elements -->
-    <div class="hero-float hero-float-1"></div>
-    <div class="hero-float hero-float-2"></div>
-    <div class="hero-float hero-float-3"></div>
-
-    <!-- Hero content -->
-    <div class="hero-gaming-content">
-      <h1 class="hero-gaming-title">
-        <span class="text-white">Return to</span>
-        <br />
-        <span class="text-gradient-cyan text-glow-pulse">Planet Nexus</span>
-      </h1>
-      <p class="hero-gaming-subtitle">
-        A community server growing out of WildStar's surviving data: as close as the evidence allows,
-        labelled where it differs, and built to be played together.
-      </p>
-      <div class="hero-gaming-cta">
-        <a href="/register" class="btn-gaming btn-gaming-primary btn-shimmer text-lg px-8 py-4">
-          Play Free Now
-        </a>
-        <a href="#features" class="btn-gaming btn-gaming-magenta text-lg px-8 py-4">
-          Learn More
-        </a>
+        <!-- Release: one plain note; the header carries the live server status -->
+        <div id="release-note" class="dispatch">
+          <a :if={@release} href={@release.href} class="hud tag">Release {@release.version}</a>
+          <p>
+            Every level and instance is open to play. The
+            <a href="/community/docs/roadmap">roadmap</a>
+            says how well each part is tested. To report a problem, type <SiteComponents.game_command>/c bug</SiteComponents.game_command> in the game.
+            <a href="/news">Development news</a>
+          </p>
+        </div>
       </div>
-
-      <!-- Release: one plain note, instead of status boxes on every page -->
-      <p id="release-note" class="max-w-2xl mx-auto mt-6 text-sm text-white/70">
-        <span class="inline-block mr-2 px-3 py-1 rounded-full bg-[var(--gaming-orange)]/20 text-[var(--gaming-orange)] font-semibold uppercase tracking-wide text-xs">
-          Release 1.0
-        </span>
-        Every level and instance is open to play. The
-        <a href="/community/docs/roadmap" class="text-[var(--gaming-cyan)] underline">roadmap</a>
-        says how well each part is tested. To report a problem, type <SiteComponents.game_command>/c bug</SiteComponents.game_command> in the game.
-        <a href="/news" class="text-[var(--gaming-cyan)] underline">Development news →</a>
-      </p>
-
-      <!-- Server status: what the world server reports -->
-      <SiteComponents.server_status status={@server_status} />
-    </div>
-
-    <!-- Scroll indicator -->
-    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
-      <a href="#features" class="text-white/50 hover:text-[var(--gaming-cyan)] transition-colors">
-        <svg aria-hidden="true" class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
-        </svg>
-      </a>
     </div>
   </section>
 
-  <!-- ============================================
-       FEATURES SECTION
-       ============================================ -->
-  <section id="features" class="section-gaming" style="background: var(--gaming-bg-dark);">
-    <div class="max-w-7xl mx-auto">
-      <div class="section-header animate-on-scroll">
-        <h2 class="section-title text-white">
-          Discover <span class="text-glow-cyan">Nexus</span>
-        </h2>
-        <div class="section-divider"></div>
-        <p class="section-subtitle">
+  <!-- FEATURES -->
+  <section id="features" class="band" aria-labelledby="features-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="hud eyebrow">Field guide</span>
+        <h2 class="sec-title" id="features-title">Discover <em>Nexus</em></h2>
+        <p class="sec-sub">
           Explore a world of adventure with unique races, powerful classes, and endless possibilities.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 stagger-children">
-        <!-- Races Card -->
-        <a href="/features/races" class="card-gaming card-feature group">
-          <div class="card-feature-image" style="background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(157, 0, 255, 0.2));">
-            <span class="text-6xl" aria-hidden="true">👽</span>
-          </div>
-          <div class="card-feature-content">
-            <h3 class="text-xl font-bold text-white mb-2 group-hover:text-[var(--gaming-cyan)] transition-colors">
-              Playable Races
-            </h3>
-            <p class="text-white/60 text-sm">
-              Choose from 8 unique races across two warring factions: the Exiles and the Dominion.
-            </p>
-          </div>
-        </a>
-
-        <!-- Classes Card -->
-        <a href="/features/classes" class="card-gaming card-feature group">
-          <div class="card-feature-image" style="background: linear-gradient(135deg, rgba(255, 0, 170, 0.2), rgba(255, 107, 0, 0.2));">
-            <span class="text-6xl" aria-hidden="true">⚔️</span>
-          </div>
-          <div class="card-feature-content">
-            <h3 class="text-xl font-bold text-white mb-2 group-hover:text-[var(--gaming-cyan)] transition-colors">
-              Combat Classes
-            </h3>
-            <p class="text-white/60 text-sm">
-              Master one of 6 classes, each with unique abilities and playstyles for any role.
-            </p>
-          </div>
-        </a>
-
-        <!-- Combat Card -->
-        <a href="/features/combat" class="card-gaming card-feature group">
-          <div class="card-feature-image" style="background: linear-gradient(135deg, rgba(255, 107, 0, 0.2), rgba(255, 230, 0, 0.2));">
-            <span class="text-6xl" aria-hidden="true">💥</span>
-          </div>
-          <div class="card-feature-content">
-            <h3 class="text-xl font-bold text-white mb-2 group-hover:text-[var(--gaming-cyan)] transition-colors">
-              Action Combat
-            </h3>
-            <p class="text-white/60 text-sm">
-              Experience skill-based telegraph combat where positioning and timing matter.
-            </p>
-          </div>
-        </a>
-
-        <!-- Housing Card -->
-        <a href="/features/housing" class="card-gaming card-feature group">
-          <div class="card-feature-image" style="background: linear-gradient(135deg, rgba(0, 255, 136, 0.2), rgba(0, 240, 255, 0.2));">
-            <span class="text-6xl" aria-hidden="true">🏠</span>
-          </div>
-          <div class="card-feature-content">
-            <h3 class="text-xl font-bold text-white mb-2 group-hover:text-[var(--gaming-cyan)] transition-colors">
-              Player Housing
-            </h3>
-            <p class="text-white/60 text-sm">
-              Build your own home on a sky plot, with thousands of decor items to place.
-            </p>
-          </div>
-        </a>
-
-        <!-- Paths Card -->
-        <a href="/features/paths" class="card-gaming card-feature group">
-          <div class="card-feature-image" style="background: linear-gradient(135deg, rgba(157, 0, 255, 0.2), rgba(255, 0, 170, 0.2));">
-            <span class="text-6xl" aria-hidden="true">🧭</span>
-          </div>
-          <div class="card-feature-content">
-            <h3 class="text-xl font-bold text-white mb-2 group-hover:text-[var(--gaming-cyan)] transition-colors">
-              Path System
-            </h3>
-            <p class="text-white/60 text-sm">
-              Choose your playstyle: Explorer, Soldier, Scientist, or Settler. Each offers unique content.
-            </p>
-          </div>
-        </a>
-
-        <!-- Dungeons Card -->
-        <a href="/features/dungeons" class="card-gaming card-feature group">
-          <div class="card-feature-image" style="background: linear-gradient(135deg, rgba(255, 0, 0, 0.2), rgba(255, 107, 0, 0.2));">
-            <span class="text-6xl" aria-hidden="true">🐉</span>
-          </div>
-          <div class="card-feature-content">
-            <h3 class="text-xl font-bold text-white mb-2 group-hover:text-[var(--gaming-cyan)] transition-colors">
-              Dungeons & Raids
-            </h3>
-            <p class="text-white/60 text-sm">
-              Dungeons, adventures, 20-player raids and world bosses.
-            </p>
+      <div class="feature-cards">
+        <a
+          :for={{href, slot, tag, title, text} <- [
+            {"/features/races", "card-races", "8 races · 2 factions", "Playable Races",
+             "Choose from 8 unique races across two warring factions: the Exiles and the Dominion."},
+            {"/features/classes", "card-classes", "6 classes · every role", "Combat Classes",
+             "Master one of 6 classes, each with unique abilities and playstyles for any role."},
+            {"/features/combat", "card-combat", "Telegraphs", "Action Combat",
+             "Experience skill-based telegraph combat where positioning and timing matter."},
+            {"/features/housing", "card-housing", "Sky plots", "Player Housing",
+             "Build your own home on a sky plot, with thousands of decor items to place."},
+            {"/features/paths", "card-paths", "4 paths", "Path System",
+             "Choose your playstyle: Explorer, Soldier, Scientist, or Settler. Each offers unique content."},
+            {"/features/dungeons", "card-dungeons", "20-player raids", "Dungeons & Raids",
+             "Dungeons, adventures, 20-player raids and world bosses."}
+          ]}
+          href={href}
+          class="feature-card"
+        >
+          <div class="feature-card-img" style={image_style("--card-img", slot)} aria-hidden="true"></div>
+          <div class="feature-card-body">
+            <span class="hud feature-card-tag">{tag}</span>
+            <h3>{title}</h3>
+            <p>{text}</p>
           </div>
         </a>
       </div>
 
-      <div class="text-center mt-12 animate-on-scroll">
-        <a href="/features" class="btn-gaming text-base">
-          View All Features
-        </a>
+      <div class="after-grid">
+        <a href="/features" class="btn-gaming">View All Features</a>
       </div>
     </div>
   </section>
 
-  <!-- ============================================
-       NEWS SECTION
-       ============================================ -->
-  <section class="section-gaming" style="background: var(--gaming-gradient-bg);">
-    <div class="max-w-7xl mx-auto">
-      <div class="section-header animate-on-scroll">
-        <h2 class="section-title text-white">
-          Latest <span class="text-glow-magenta">News</span>
-        </h2>
-        <div class="section-divider" style="background: var(--gaming-gradient-magenta);"></div>
-        <p class="section-subtitle">
-          What has been built, what has been tested, and what is still an estimate.
-        </p>
+  <!-- NEWS -->
+  <section class="band band-hull" aria-labelledby="news-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="hud eyebrow">Dispatches</span>
+        <h2 class="sec-title" id="news-title">Latest <em>News</em></h2>
+        <p class="sec-sub">What has been built, what has been tested, and what is still an estimate.</p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 stagger-children">
-        <article :for={post <- @news} class="card-gaming overflow-hidden group">
-          <div class="p-6">
-            <div class="flex items-center gap-2 text-xs text-white/50 mb-3">
-              <SiteComponents.news_badge post={post} />
-              <SiteComponents.news_date post={post} />
+      <div class="news">
+        <%= case @news do %>
+          <% [lead | rest] -> %>
+            <article class="post lead" style={post_border(lead.tone)}>
+              <div class="post-meta hud">
+                <span class={["stamp", stamp_class(lead.tone)]}>{lead.category}</span>
+                <SiteComponents.news_date post={lead} />
+              </div>
+              <h3><a href={"/news#post-#{lead.id}"}>{lead.title}</a></h3>
+              <%!-- The newest post is the large one: it shows its first two paragraphs. --%>
+              <SiteComponents.news_body post={%{lead | paragraphs: Enum.take(lead.paragraphs, 2)}} class="" />
+              <a href={"/news#post-#{lead.id}"} class="more">Read the post</a>
+            </article>
+            <div class="news-side">
+              <article :for={post <- rest} class="post" style={post_border(post.tone)}>
+                <div class="post-meta hud">
+                  <span class={["stamp", stamp_class(post.tone)]}>{post.category}</span>
+                  <SiteComponents.news_date post={post} />
+                </div>
+                <h3><a href={"/news#post-#{post.id}"}>{post.title}</a></h3>
+                <SiteComponents.news_body post={%{post | paragraphs: Enum.take(post.paragraphs, 1)}} class="" />
+              </article>
             </div>
-            <h3 class="text-lg font-bold text-white mb-2 group-hover:text-[var(--gaming-cyan)] transition-colors">
-              <a href={"/news#post-#{post.id}"}>{post.title}</a>
-            </h3>
-            <SiteComponents.news_body post={%{post | paragraphs: Enum.take(post.paragraphs, 1)}} class="text-white/60 text-sm" />
-          </div>
-        </article>
+          <% [] -> %>
+        <% end %>
       </div>
 
-      <div class="text-center mt-12 animate-on-scroll">
-        <a href="/news" class="btn-gaming btn-gaming-magenta text-base">
-          View All News
-        </a>
+      <div class="after-grid">
+        <a href="/news" class="btn-gaming">View All News</a>
       </div>
     </div>
   </section>
 
-  <!-- ============================================
-       COMMUNITY SECTION
-       ============================================ -->
-  <section class="section-gaming" style="background: var(--gaming-bg-dark);">
-    <div class="max-w-7xl mx-auto">
-      <div class="section-header animate-on-scroll">
-        <h2 class="section-title text-white">
-          Join the <span class="text-glow-purple">Community</span>
-        </h2>
-        <div class="section-divider" style="background: var(--gaming-gradient-magenta);"></div>
-        <p class="section-subtitle">
-          Talk with other players and testers, and help us get it right.
-        </p>
+  <!-- COMMUNITY -->
+  <section class="band" aria-labelledby="community-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="hud eyebrow">Frontier comms</span>
+        <h2 class="sec-title" id="community-title">Join the <em>Community</em></h2>
+        <p class="sec-sub">Talk with other players and testers, and help us get it right.</p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 stagger-children">
-        <!-- Discord -->
-        <a :if={Community.discord?()} href={Community.discord_url()} target="_blank" rel="noopener"
-           class="card-gaming p-8 text-center group hover:border-[#5865F2]">
-          <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-[#5865F2]/20 flex items-center justify-center group-hover:bg-[#5865F2]/30 transition-colors">
-            <svg aria-hidden="true" class="w-8 h-8 text-[#5865F2]" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
-            </svg>
-          </div>
-          <h3 class="text-lg font-bold text-white mb-2">Discord</h3>
-          <p class="text-white/60 text-sm">Chat with players and testers, and ask for help.</p>
+      <div class="channels">
+        <a :if={Community.discord?()} href={Community.discord_url()} target="_blank" rel="noopener" class="channel">
+          <svg aria-hidden="true" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+          </svg>
+          <h3>Discord</h3>
+          <p>Chat with players and testers, and ask for help.</p>
         </a>
 
-        <!-- GitHub -->
-        <a href="https://github.com/jrimmer/bezgelor" target="_blank" rel="noopener"
-           class="card-gaming p-8 text-center group hover:border-white/50">
-          <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-white/20 transition-colors">
-            <svg aria-hidden="true" class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
-              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
-            </svg>
-          </div>
-          <h3 class="text-lg font-bold text-white mb-2">GitHub</h3>
-          <p class="text-white/60 text-sm">Read the code, report bugs and follow development.</p>
+        <a href="https://github.com/jrimmer/bezgelor" target="_blank" rel="noopener" class="channel">
+          <svg aria-hidden="true" fill="currentColor" viewBox="0 0 24 24">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+          </svg>
+          <h3>GitHub</h3>
+          <p>Read the code, report bugs and follow development.</p>
         </a>
 
-        <!-- Workshop -->
-        <a href="/community/docs"
-           class="card-gaming p-8 text-center group hover:border-[var(--gaming-cyan)]">
-          <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-[var(--gaming-cyan)]/20 flex items-center justify-center group-hover:bg-[var(--gaming-cyan)]/30 transition-colors">
-            <svg class="w-8 h-8 text-[var(--gaming-cyan)]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-            </svg>
-          </div>
-          <h3 class="text-lg font-bold text-white mb-2">Workshop</h3>
-          <p class="text-white/60 text-sm">How Bezgelor is built and tested, and where we differ from WildStar.</p>
+        <a href="/community/docs" class="channel">
+          <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          <h3>Workshop</h3>
+          <p>How Bezgelor is built and tested, and where we differ from WildStar.</p>
         </a>
       </div>
-      <p class="text-white/60 text-center mt-8">
-        See what has been tested for release 1.0, what has not, and how to help: <a href="/community/docs/testing-status" class="text-[var(--gaming-cyan)] underline">testing status</a>.
+      <p class="footnote">
+        See what has been tested, what has not, and how to help: <a href="/community/docs/testing-status">testing status</a>.
       </p>
     </div>
   </section>
 
-  <!-- ============================================
-       DOWNLOAD SECTION
-       ============================================ -->
-  <section class="section-gaming" style="background: var(--gaming-gradient-hero);">
-    <div class="max-w-4xl mx-auto text-center">
-      <div class="animate-on-scroll">
-        <h2 class="section-title text-white mb-4">
-          Ready to <span class="text-glow-orange">Play?</span>
-        </h2>
-        <div class="section-divider" style="background: linear-gradient(135deg, var(--gaming-orange), var(--gaming-magenta));"></div>
-        <p class="section-subtitle mb-8">
+  <!-- READY TO PLAY -->
+  <section class="band photo-band launch" style={image_style("--band-img", "band-play")} aria-labelledby="play-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="hud eyebrow">Launch checklist</span>
+        <h2 class="sec-title" id="play-title">Ready to <em>Play?</em></h2>
+        <p class="sec-sub">
           You need your own copy of the WildStar client. Then create an account and launch the game with the Bezgelor launcher for your system: Windows, Linux, Steam Deck or Mac.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12 stagger-children">
-        <!-- Step 1 -->
-        <div class="card-gaming p-8 text-center">
-          <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-[var(--gaming-cyan)]/20 flex items-center justify-center text-3xl font-bold text-[var(--gaming-cyan)]">
-            1
-          </div>
-          <h3 class="text-lg font-bold text-white mb-2">Install the Client</h3>
-          <p class="text-white/60 text-sm">
-            Install your own copy of the client (about 30 GB).
-          </p>
-        </div>
+      <ol class="launch-steps">
+        <li class="launch-step">
+          <span class="launch-step-no" aria-hidden="true">1</span>
+          <h3>Install the Client</h3>
+          <p>Install your own copy of the client (about 30 GB).</p>
+        </li>
+        <li class="launch-step">
+          <span class="launch-step-no" aria-hidden="true">2</span>
+          <h3>Create Account</h3>
+          <p>Register on this website and verify your email address to get your game login.</p>
+        </li>
+        <li class="launch-step">
+          <span class="launch-step-no" aria-hidden="true">3</span>
+          <h3>Launch & Play</h3>
+          <p>Start the game with the launcher for your system, log in, and explore Nexus.</p>
+        </li>
+      </ol>
 
-        <!-- Step 2 -->
-        <div class="card-gaming p-8 text-center">
-          <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-[var(--gaming-magenta)]/20 flex items-center justify-center text-3xl font-bold text-[var(--gaming-magenta)]">
-            2
-          </div>
-          <h3 class="text-lg font-bold text-white mb-2">Create Account</h3>
-          <p class="text-white/60 text-sm">
-            Register on this website and verify your email address to get your game login.
-          </p>
-        </div>
-
-        <!-- Step 3 -->
-        <div class="card-gaming p-8 text-center">
-          <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-[var(--gaming-orange)]/20 flex items-center justify-center text-3xl font-bold text-[var(--gaming-orange)]">
-            3
-          </div>
-          <h3 class="text-lg font-bold text-white mb-2">Launch & Play</h3>
-          <p class="text-white/60 text-sm">
-            Start the game with the launcher for your system, log in, and explore Nexus.
-          </p>
-        </div>
+      <div class="cta-row">
+        <a href="/download" class="btn-gaming btn-gaming-primary btn-big">How to Connect</a>
+        <a href="/download#setup" class="btn-gaming btn-big">Setup Guide</a>
       </div>
 
-      <div class="flex flex-col sm:flex-row gap-4 justify-center animate-on-scroll">
-        <a href="/download" class="btn-gaming btn-gaming-primary btn-shimmer text-lg px-10 py-4">
-          How to Connect
-        </a>
-        <a href="/download#setup" class="btn-gaming text-lg px-10 py-4">
-          Setup Guide
-        </a>
-      </div>
-
-      <!-- System Requirements Preview -->
-      <div class="mt-12 text-sm text-white/50 animate-on-scroll">
-        <p>
-          <strong class="text-white/70">Requirements:</strong> those of the original Windows client. The download page has the steps for Linux, Steam Deck and Mac, and says which ones are tested.
-        </p>
-      </div>
+      <p class="reqs">
+        <b>Requirements:</b> those of the original Windows client. The download page has the steps for Linux, Steam Deck and Mac, and says which ones are tested.
+      </p>
     </div>
   </section>
 
-  <!-- ============================================
-       FINAL CTA SECTION
-       ============================================ -->
-  <section class="section-gaming gaming-bg-hero relative overflow-hidden" style="padding: 8rem 2rem;">
-    <div class="gaming-mesh"></div>
-
-    <div class="max-w-3xl mx-auto text-center relative z-10">
-      <div class="animate-on-scroll">
-        <h2 class="text-4xl md:text-5xl font-black text-white mb-6">
-          Your Adventure
-          <span class="text-gradient-fire">Awaits</span>
-        </h2>
-        <p class="text-xl text-white/80 mb-10">
-          Create an account, make a character and start on Nexus.
-        </p>
-        <a href="/register" class="btn-gaming btn-gaming-primary btn-shimmer text-xl px-12 py-5 inline-block">
-          Start Playing Free
-        </a>
-        <p class="mt-6 text-white/50 text-sm">
-          Free. No subscription, no real-money shop.
-        </p>
+  <!-- FINAL CALL -->
+  <section class="photo-band final" style={image_style("--band-img", "band-final")} aria-labelledby="final-title">
+    <div class="wrap">
+      <div class="final-inner">
+        <h2 id="final-title">Your Adventure <span>Awaits</span></h2>
+        <p>Create an account, make a character and start on Nexus.</p>
+        <div class="cta-row">
+          <a href="/register" class="btn-gaming btn-gaming-primary btn-big">Start Playing Free</a>
+        </div>
+        <p class="fine">Free. No subscription, no real-money shop.</p>
       </div>
     </div>
   </section>

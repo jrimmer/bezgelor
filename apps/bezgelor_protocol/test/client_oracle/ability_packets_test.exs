@@ -151,4 +151,36 @@ defmodule BezgelorProtocol.ClientOracle.AbilityPacketsTest do
     # Nothing new without a level gained.
     assert {[], []} = BezgelorProtocol.AbilityPackets.level_up_packets(character, 5)
   end
+
+  test "ServerAbilityRemove: the client reads the Ability location and the slot it empties" do
+    packet = %BezgelorProtocol.Packets.World.ServerAbilityRemove{bag_index: 37}
+    payload = ClientOracle.encode(BezgelorProtocol.Packets.World.ServerAbilityRemove, packet)
+
+    # 9 + 32 bits
+    assert byte_size(payload) == 6
+    assert :ok = ClientOracle.accepts?(:server_ability_remove, payload)
+    assert {:error, _} = ClientOracle.accepts?(:server_ability_remove, binary_part(payload, 0, 5))
+
+    # The handler (0x1403b7e80) empties the Ability slot at the struct's offset 4.
+    {:ok, %{struct: struct}} = ClientOracle.unpack(:server_ability_remove, payload)
+    <<location::little-32, index::little-32, _::binary>> = Base.decode16!(struct, case: :mixed)
+    assert {location, index} == {4, 37}
+  end
+
+  test "the abilities an AMP takes away leave their Ability slot and are unlearned in every set" do
+    character = %{id: 1, class: 1, level: 25}
+    packets = BezgelorProtocol.AbilityPackets.removal_packets(character, [{12, 21806}])
+    assert [{:server_ability_remove, remove}, {:server_spell_update, update}] = packets
+    assert :ok = ClientOracle.accepts?(:server_ability_remove, remove)
+    assert :ok = ClientOracle.accepts?(:server_spell_update, update)
+
+    # The handler (0x1403b9410) reads the base at offset 0, the set index at 5 and the activated
+    # flag at 8: not activated, set index 4 unlearns the ability in every set (0x1403baea0).
+    {:ok, %{struct: struct}} = ClientOracle.unpack(:server_spell_update, update)
+
+    <<base::little-32, _tier, spec, _pad::binary-size(2), activated::little-32, _::binary>> =
+      Base.decode16!(struct, case: :mixed)
+
+    assert {base, spec, activated} == {21806, 4, 0}
+  end
 end

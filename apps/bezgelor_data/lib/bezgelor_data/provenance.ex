@@ -38,12 +38,20 @@ defmodule BezgelorData.Provenance do
   @doc "Absolute path of the data directory."
   def data_dir, do: :bezgelor_data |> :code.priv_dir() |> Path.join("data")
 
-  @doc "Every JSON file under the data directory, relative to it."
+  @doc """
+  Every JSON file under the data directories, relative to them: the committed `priv/data` and the
+  extracted client tables (`BezgelorData.DataDir.extracted/0`, when that directory is there).
+  """
   def data_files do
-    data_dir()
-    |> Path.join("**/*.json")
-    |> Path.wildcard()
-    |> Enum.map(&Path.relative_to(&1, data_dir()))
+    [data_dir(), BezgelorData.DataDir.extracted()]
+    |> Enum.filter(&File.dir?/1)
+    |> Enum.flat_map(fn dir ->
+      dir
+      |> Path.join("**/*.json")
+      |> Path.wildcard()
+      |> Enum.map(&Path.relative_to(&1, dir))
+    end)
+    |> Enum.uniq()
     |> Enum.sort()
   end
 
@@ -94,9 +102,14 @@ defmodule BezgelorData.Provenance do
           not pascal_case?(f),
           do: "#{f}: not classified in priv/provenance.json (add it to records, files or excluded)"
 
+    # The archived third-party pages (ground_truth/) are not in the public repository: without them
+    # there is nothing to check their entries against (the :ground_truth tests skip the same way).
+    ground_truth_absent? = not BezgelorData.DataDir.ground_truth?()
+
     stale =
       for f <- Map.keys(reg["records"]) ++ Map.keys(reg["files"]) ++ excluded,
           f not in files,
+          not (ground_truth_absent? and String.starts_with?(f, "ground_truth/")),
           do: "#{f}: listed in priv/provenance.json but missing"
 
     both =
@@ -114,7 +127,7 @@ defmodule BezgelorData.Provenance do
 
   defp pascal_case?(file), do: not String.contains?(file, "/") and String.match?(file, ~r/^[A-Z]/)
 
-  defp read(file), do: data_dir() |> Path.join(file) |> File.read!() |> Jason.decode!()
+  defp read(file), do: file |> BezgelorData.DataDir.resolve() |> File.read!() |> Jason.decode!()
 
   defp area_of(file, doc, reg) do
     case reg["records"][file] do

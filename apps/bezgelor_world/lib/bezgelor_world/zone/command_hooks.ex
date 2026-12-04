@@ -195,20 +195,72 @@ defmodule BezgelorWorld.Zone.CommandHooks do
         state
 
       true ->
-        {:ok, location, kind, label} =
-          Stuck.destination(%{
-            world_id: state.zone_id,
-            position: entity.position,
-            faction_id: Map.get(info.character, :faction_id),
-            bind: entry.bind
-          })
+        case Stuck.destination(%{
+               world_id: state.zone_id,
+               position: entity.position,
+               faction_id: Map.get(info.character, :faction_id),
+               bind: entry.bind
+             }) do
+          {:ok, nil, :instance_exit, label} ->
+            # Out of the instance: only the connection knows where the player came in.
+            Cooldowns.start(entry.character_id)
 
-        Cooldowns.start(entry.character_id)
-        send(info.connection, {:teleport_to, location})
-        say(state, guid, "You are being moved to #{label}.")
-        report_move(state, entry, entity, location, kind)
-        state
+            send(
+              info.connection,
+              {:run, self(), make_ref(), &BezgelorWorld.Instances.exit_instance(&1, :stuck)}
+            )
+
+            say(state, guid, "You are leaving this place for #{label}.")
+            report_exit(state, entry, entity)
+            state
+
+          {:ok, location, kind, label} ->
+            Cooldowns.start(entry.character_id)
+            send(info.connection, {:teleport_to, location})
+
+            say(
+              state,
+              guid,
+              "You are being moved to #{label}." <> leave_hint(state.zone_id, kind)
+            )
+
+            report_move(state, entry, entity, location, kind)
+            state
+        end
     end
+  end
+
+  # At an instance's start, say how to leave it (a start that is a trap is no help).
+  defp leave_hint(world_id, :instance_start) do
+    if BezgelorWorld.Instances.Rules.leavable?(world_id),
+      do: " To leave this place, type /c leave.",
+      else: ""
+  end
+
+  defp leave_hint(_world_id, _kind), do: ""
+
+  defp report_exit(state, entry, entity) do
+    {fx, fy, fz} = entity.position
+
+    Logger.info(
+      "[Stuck] character #{entry.character_id} leaves world #{state.zone_id} from #{inspect(rounded(entity.position))} " <>
+        "(zone #{entity.zone_id}, instance_exit)"
+    )
+
+    :telemetry.execute([:bezgelor, :stuck, :moved], %{count: 1}, %{
+      kind: :instance_exit,
+      world_id: state.zone_id
+    })
+
+    Bezgelor.Events.emit(:player_unstuck, %{
+      character_id: entry.character_id,
+      from_world_id: state.zone_id,
+      from_zone_id: entity.zone_id,
+      from_x: round1(fx),
+      from_y: round1(fy),
+      from_z: round1(fz),
+      destination: :instance_exit
+    })
   end
 
   defp emit_cancelled(state, entry, reason) do

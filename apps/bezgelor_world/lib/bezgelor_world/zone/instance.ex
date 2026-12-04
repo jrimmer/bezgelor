@@ -103,6 +103,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.ClientSideInteractions
 
   alias BezgelorWorld.Spell.{
+    AuraPackets,
     Caster,
     DefaultAttack,
     FieldUnit,
@@ -146,6 +147,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # one before it goes on. Designed values.
   @held_first_ms 250
   @held_repeat_ms 100
+
   # The mount key's press that comes this soon after the player left the mount
   # (ClientVehicleDisembark) is the same toggle, not a new summon. Designed value.
   @mount_key_toggle_ms 1_000
@@ -2083,7 +2085,7 @@ defmodule BezgelorWorld.Zone.Instance do
            )
        end
      end)
-     |> ActivityHooks.used(guid, :interact, unit_id, &script_effect/2)
+     |> activity_used(guid, :interact, unit_id)
      |> ScriptHooks.unit_used(guid, :interact, unit_id, &script_effect/2)
      |> path_unit(guid, unit_id)
      |> BezgelorWorld.Zone.Harvest.used(guid, unit_id, &unit_activated/3)}
@@ -2232,7 +2234,8 @@ defmodule BezgelorWorld.Zone.Instance do
      |> path_unit(guid, unit_id)
      |> ScriptHooks.unit_used(guid, :plain, unit_id, &script_effect/2)
      |> BezgelorWorld.Zone.Harvest.used(guid, unit_id, &plain_harvest_credit/3)
-     |> portal_activated(guid, unit_id)}
+     |> portal_activated(guid, unit_id)
+     |> plain_exit_unit(guid, unit_id)}
   end
 
   # ClientActivateUnitCast. The unit's activate spell is cast as the player's own cast and the
@@ -3041,8 +3044,11 @@ defmodule BezgelorWorld.Zone.Instance do
               do: state,
               else:
                 update_caster(state, guid, fn caster, unit, info ->
-                  {caster, actions} = traced_cast(caster, SpecHooks.with_tier(request, info), unit, now)
-                  {caster, Enum.reject(actions, &match?({:to_caster, :server_spell_cast_result, _}, &1))}
+                  {caster, actions} =
+                    traced_cast(caster, SpecHooks.with_tier(request, info), unit, now)
+
+                  {caster,
+                   Enum.reject(actions, &match?({:to_caster, :server_spell_cast_result, _}, &1))}
                 end)
 
           Process.send_after(self(), {:held_cast, guid, token}, @held_repeat_ms)
@@ -3504,16 +3510,22 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A held key goes down: it is the one repeated from now (its first repeat after
   # `@held_first_ms`), ahead of the keys already held, whose repeats still queued behind
-  # the global cooldown are dropped. A new token stops the old timer.
+  # the global cooldown are dropped. A new token stops the old timer. A toggle's key
+  # (`Caster.toggle?/1`: Augmented Blade, Spell Surge, Stealth) is not repeated: its
+  # repeat after the cooldown would turn it off again. Keys held before it go on.
   defp hold_cast(state, guid, request) do
     case Map.get(state.player_info, guid) do
       %{caster: caster} = info ->
-        token = make_ref()
-        base_id = request.spell4_base_id
-        held = for %{spell4_base_id: id} = r <- held_keys(info), id != base_id, do: r
-        caster = Enum.reduce(held, caster, &Caster.drop_held_resends(&2, &1.spell4_base_id))
-        Process.send_after(self(), {:held_cast, guid, token}, @held_first_ms)
-        put_held(state, guid, Map.put(info, :caster, caster), [request | held], token)
+        if Caster.toggle?(SpecHooks.with_tier(request, info)) do
+          state
+        else
+          token = make_ref()
+          base_id = request.spell4_base_id
+          held = for %{spell4_base_id: id} = r <- held_keys(info), id != base_id, do: r
+          caster = Enum.reduce(held, caster, &Caster.drop_held_resends(&2, &1.spell4_base_id))
+          Process.send_after(self(), {:held_cast, guid, token}, @held_first_ms)
+          put_held(state, guid, Map.put(info, :caster, caster), [request | held], token)
+        end
 
       _ ->
         state
@@ -3552,10 +3564,16 @@ defmodule BezgelorWorld.Zone.Instance do
     do: %{state | player_info: Map.put(state.player_info, guid, Map.delete(info, :held_cast))}
 
   defp put_held(state, guid, info, keys, token),
-    do: %{state | player_info: Map.put(state.player_info, guid, Map.put(info, :held_cast, %{token: token, keys: keys}))}
+    do: %{
+      state
+      | player_info:
+          Map.put(state.player_info, guid, Map.put(info, :held_cast, %{token: token, keys: keys}))
+    }
 
   defp riding_or_dead?(info),
-    do: Map.get(info, :mount) != nil or Map.get(info, :taxi) != nil or Map.get(info, :vehicle) != nil or Map.get(info, :ghost) != nil
+    do:
+      Map.get(info, :mount) != nil or Map.get(info, :taxi) != nil or
+        Map.get(info, :vehicle) != nil or Map.get(info, :ghost) != nil
 
   # Run a Caster function for a player (given its caster, and optionally its
   # spell unit and player info) and perform the resulting actions.
@@ -4144,7 +4162,7 @@ defmodule BezgelorWorld.Zone.Instance do
       health = if entity.health == 0, do: 0, else: min(entity.health || max_health, max_health)
       entity = %{entity | max_health: max_health, health: health}
 
-      send_player_stats(entity, character, effective, connection)
+      send_player_stats(entity, character, shown_properties(entity, info), connection)
 
       send_packet_to_players(
         state,
@@ -4161,6 +4179,12 @@ defmodule BezgelorWorld.Zone.Instance do
       _ -> state
     end
   end
+
+  # The properties the client is shown: the player's own with its auras' modifiers (a
+  # sprint's MoveSpeedMultiplier, the riding spells' MountSpeedMultiplier), as
+  # `send_modified_property/3` sends each one. A full update without them would put the
+  # client back at its base speed while the auras last.
+  defp shown_properties(entity, info), do: player_unit(entity, info).properties
 
   defp send_player_stats(entity, character, properties, connection, entering? \\ false) do
     base = PlayerProperties.base(Map.get(character, :class), entity.level || 1)
@@ -4330,8 +4354,8 @@ defmodule BezgelorWorld.Zone.Instance do
          connection: info.connection,
          target: info.target,
          stealthed?: PlayerAuras.stealthed?(info),
-         aggro_immune?: PlayerAuras.aggro_immune?(info),
          arriving?: Arrival.arriving?(info),
+         aggro_immune?: PlayerAuras.aggro_immune?(info),
          # What its client is not shown, and the world for line of sight (BezgelorWorld.Sight).
          unseen: unseen_units(info),
          world_id: state.zone_id
@@ -4964,18 +4988,33 @@ defmodule BezgelorWorld.Zone.Instance do
 
     :telemetry.execute([:bezgelor, :spell, :interrupt_armor], %{count: 1}, %{cc: cc})
 
-    # The combat log: blocked by armor (Target_InterruptArmorReduced, 7), or by infinite armor
-    # (Target_InfiniteInterruptArmor, 4), the armor taking a point.
+    # The combat log: blocked by infinite armor (Target_InfiniteInterruptArmor, no point taken),
+    # or by armor that took a point (Target_InterruptArmorReduced, 1: the server takes one per
+    # hit). Sent where the unit's CC packets go: a player's to all, a creature's to its viewers.
+    player? = Map.has_key?(state.player_info, target)
+
     infinite? =
-      not Map.has_key?(state.player_info, target) and elem(Creatures.interrupt_armor(state.zone_creatures, target), 0) < 0
+      not player? and elem(Creatures.interrupt_armor(state.zone_creatures, target), 0) < 0
 
     {opcode, data} =
-      BezgelorWorld.Spell.AuraPackets.cc_log(target, caster, spell4_id, cc,
-        result: if(infinite?, do: 4, else: 7),
-        interrupt_armor: 1
+      AuraPackets.cc_log(target, caster, spell4_id, cc,
+        result:
+          AuraPackets.cc_result(
+            if(infinite?,
+              do: :target_infinite_interrupt_armor,
+              else: :target_interrupt_armor_reduced
+            )
+          ),
+        interrupt_armor: if(infinite?, do: 0, else: 1)
       )
 
-    send_to_players(state, opcode, data, nil)
+    if player?,
+      do: send_to_players(state, opcode, data, nil),
+      else:
+        for(
+          c <- BezgelorWorld.CreatureViewers.viewers(target),
+          do: Connection.send_packet(c, opcode, data)
+        )
 
     if Map.has_key?(state.player_info, target) do
       case PlayerAuras.interrupt_armor_hit(state.player_info[target], target) do
@@ -5159,27 +5198,6 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # A property a modifier aura changed: its base and current value, to the player.
-  # An aura changed Max Health (property 7: Back in Action's x1.03): the player's maximum is the
-  # value with its auras, which regeneration and heals fill up to; health above a lowered maximum
-  # comes down to it.
-  defp aura_max_health(state, guid) do
-    with %{} = info <- state.player_info[guid],
-         %Entity{health: health} = entity when is_integer(health) <- state.entities[guid] do
-      max_health = PlayerProperties.max_health(PlayerResources.effective_properties(info), entity.max_health || 100)
-      entity = %{entity | max_health: max_health, health: min(health, max_health)}
-      state = put_in(state.entities[guid], entity)
-
-      if entity.health < health do
-        send_packet_to_player(state, guid, %ServerPlayerHealthUpdate{unit_id: guid, health: entity.health})
-        send_packet_to_players(state, %ServerEntityHealthUpdate{unit_id: guid, health: entity.health}, guid)
-      end
-
-      state
-    else
-      _ -> state
-    end
-  end
-
   defp send_modified_property(state, guid, property) do
     with %{} = info <- state.player_info[guid],
          %Entity{} = entity <- state.entities[guid] do
@@ -6449,7 +6467,12 @@ defmodule BezgelorWorld.Zone.Instance do
           player_info: Map.put(state.player_info, guid, %{info | properties: properties})
       }
 
-      send_player_stats(entity, character, effective, connection)
+      send_player_stats(
+        entity,
+        character,
+        shown_properties(entity, %{info | properties: properties}),
+        connection
+      )
 
       send_packet_to_players(
         state,
@@ -6686,7 +6709,7 @@ defmodule BezgelorWorld.Zone.Instance do
       guid,
       activated.(&PlayerPaths.activated(&1, &2, unit_key(state, unit_id, &2)))
     )
-    |> ActivityHooks.used(guid, :activate, unit_id, &script_effect/2)
+    |> activity_used(guid, :activate, unit_id)
     |> ScriptHooks.unit_used(guid, :activate, unit_id, &script_effect/2)
     |> start_quest_holdout(guid, unit_id)
     # (After the scripts: a unit its script set casting, such as an armed mine going off, stays.)
@@ -6765,6 +6788,19 @@ defmodule BezgelorWorld.Zone.Instance do
          creature_id when is_integer(creature_id) <- creature_id_of(creature),
          %{} = entry <- ObjectiveTeleports.exit_unit(creature_id, info[:quests]) do
       carry_to(state, guid, entry)
+    else
+      _ -> state
+    end
+  end
+
+  # An exit unit with no activate spell but an activation prompt (the Prosperity Caverns 'Tunnel',
+  # Creature2 45987): the client uses it with ClientActivateUnit, so its move runs here. A unit with
+  # an activate spell moves the player from exit_unit_activated/3 on its cast, never twice.
+  defp plain_exit_unit(state, guid, unit_id) do
+    with %Entity{} = entity <- state.entities[guid],
+         creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id),
+         true <- BezgelorWorld.Quest.ObjectiveRules.spell_less?(creature_id) do
+      exit_unit_activated(state, guid, unit_id)
     else
       _ -> state
     end
@@ -6969,9 +7005,17 @@ defmodule BezgelorWorld.Zone.Instance do
           "[Quest] #{guid}'s quest ability #{spell4_id} is for unit #{unit_id} (creature #{creature_id})"
         )
 
-        if ScriptHooks.spell_scripted?(state, spell4_id),
-          do: ScriptHooks.spell_cast(state, guid, spell4_id, [unit_id], &script_effect/2),
-          else: state |> use_unit(guid, unit_id) |> hide_spent_unit(guid, unit_id)
+        cond do
+          ScriptHooks.spell_scripted?(state, spell4_id) ->
+            ScriptHooks.spell_cast(state, guid, spell4_id, [unit_id], &script_effect/2)
+
+          # Aimed at, not used up (the ball of Hearts To Grow 6594): the unit stays in view.
+          not BezgelorWorld.Quest.ZoneAbilities.spends_unit?(spell4_id) ->
+            use_unit(state, guid, unit_id)
+
+          true ->
+            state |> use_unit(guid, unit_id) |> hide_spent_unit(guid, unit_id)
+        end
 
       nil ->
         ScriptHooks.spell_cast(state, guid, spell4_id, hit, &script_effect/2)
@@ -7244,9 +7288,10 @@ defmodule BezgelorWorld.Zone.Instance do
       |> update_quests(guid, fn info, _entity ->
         PlayerPaths.activated(info, creature_id, unit_key(state, unit_id, creature_id))
       end)
+      # (public events and challenges count it too, as for an activation by spell: Zone.PublicEvents;
+      # before the hiding, which weighs what the events counted)
+      |> activity_used(guid, :activate, unit_id)
       |> hide_spent_unit(guid, unit_id)
-      # (public events and challenges count it too, as for an activation by spell: Zone.PublicEvents)
-      |> ActivityHooks.used(guid, :activate, unit_id, &script_effect/2)
     else
       _ -> state
     end
@@ -7277,10 +7322,17 @@ defmodule BezgelorWorld.Zone.Instance do
       end
 
       send(connection, {:hide_creature, unit_id})
-      # (Shown again when its earliest record runs out: used_at + the respawn period.)
+      # (Shown again when its earliest quest record runs out: used_at + the respawn period; with a
+      # public event's record as well, when the later of the two does.)
+      ref = unit_key(state, unit_id, creature_id)
+
       expires =
-        PlayerQuests.unit_expires_in(info, unit_key(state, unit_id, creature_id)) ||
-          ms_to_next_life(state, unit_id)
+        case {PlayerQuests.unit_expires_in(info, ref), event_unit_expires_in(state, guid, ref)} do
+          {nil, nil} -> ms_to_next_life(state, unit_id)
+          {quest, nil} -> quest
+          {nil, event} -> event
+          {quest, event} -> max(quest, event)
+        end
 
       Process.send_after(self(), {:recheck_hidden, guid}, expires + 100)
       hidden = info |> Map.get(:hidden_units, MapSet.new()) |> MapSet.put(unit_id)
@@ -7292,6 +7344,64 @@ defmodule BezgelorWorld.Zone.Instance do
     else
       _ -> state
     end
+  end
+
+  # A player used a unit for the open-world activities (public events, challenges:
+  # `ActivityHooks.used/6`). A public event objective or a challenge counts a unit once per
+  # player, as a quest objective does (`quest.used_units`): one Cargo Crate of They Came from
+  # Fragment Zero! is one of the ten of "Collect Cargo Crates" (4431), not ten. The zone keeps
+  # `{what, key, expires_at}` (`what`: an objective id or `{:challenge, id}`, as
+  # `ActivityHooks.crediting/4` gives them) per player guid in `state.event_units` until the unit's
+  # next life (`unit_key/3`: its respawn period after the use, or a new incarnation); a guid
+  # is the character's, so leaving and coming back keeps them. Such a unit is then spent for
+  # the player (`unit_done?/4`) and an activation takes it out of their view.
+  defp activity_used(state, guid, kind, unit_id) do
+    with %{} = creature <- Creatures.get(state.zone_creatures, unit_id, now()),
+         creature_id when is_integer(creature_id) <- creature_id_of(creature),
+         {key, period} <- unit_key(state, unit_id, creature_id) do
+      counted = event_unit_objectives(state, guid, key)
+      fresh = ActivityHooks.crediting(state, guid, kind, creature_id) -- counted
+
+      state
+      |> ActivityHooks.used(guid, kind, unit_id, &script_effect/2, counted)
+      |> record_event_unit(guid, fresh, key, period)
+    else
+      _ -> ActivityHooks.used(state, guid, kind, unit_id, &script_effect/2)
+    end
+  end
+
+  defp event_unit_records(state, guid) do
+    t = now()
+
+    for {_objective, _key, expires_at} = record <-
+          Map.get(Map.get(state, :event_units, %{}), guid, []),
+        expires_at > t,
+        do: record
+  end
+
+  # The public event objectives the unit (`key`, its `unit_key/3` without the period) has
+  # counted for, for this player, in its present life.
+  defp event_unit_objectives(state, guid, key),
+    do: for({objective, ^key, _} <- event_unit_records(state, guid), do: objective)
+
+  # ms until the player's latest event record of the unit runs out (nil: none).
+  defp event_unit_expires_in(state, guid, {key, _period}) do
+    t = now()
+
+    case for({_o, ^key, expires_at} <- event_unit_records(state, guid), do: expires_at - t) do
+      [] -> nil
+      left -> Enum.max(left)
+    end
+  end
+
+  defp event_unit_expires_in(_state, _guid, nil), do: nil
+
+  defp record_event_unit(state, _guid, [], _key, _period), do: state
+
+  defp record_event_unit(state, guid, objectives, key, period) do
+    expires_at = now() + period
+    records = event_unit_records(state, guid) ++ for(o <- objectives, do: {o, key, expires_at})
+    Map.put(state, :event_units, Map.put(Map.get(state, :event_units, %{}), guid, records))
   end
 
   # A script takes a unit out of one player's view (`{:hide_from, ...}`: the world's Calidor while the
@@ -7352,10 +7462,22 @@ defmodule BezgelorWorld.Zone.Instance do
   # the lit Signal Flare of "Lighting the Way"). Nor is a door: a unit that still moves the
   # player (`ObjectiveTeleports.exit_unit/2`) is the way back in after they left before the
   # quest was done (the Deadrock trap door of 5387, whose "Enter the Hideout" it credits).
+  # A unit counted for a public event objective is used as one a quest recorded
+  # (`event_unit_objectives/3`), and a running event objective it has not counted for keeps
+  # it, as a quest objective does: a Cargo Crate of They Came from Fragment Zero!, counted
+  # for "Collect Cargo Crates" (4431), goes.
   defp unit_done?(state, guid, unit_id, creature_id) do
     with %{} = info <- Map.get(state.player_info, guid),
-         key when key != nil <- unit_key(state, unit_id, creature_id) do
-      PlayerQuests.unit_spent?(info, creature_id, key) and
+         {event_key, _period} = key <- unit_key(state, unit_id, creature_id) do
+      counted = event_unit_objectives(state, guid, event_key)
+
+      used? = PlayerQuests.unit_recorded?(info, key) or counted != []
+
+      usable? =
+        PlayerQuests.unit_usable?(info, creature_id, key) or
+          ActivityHooks.crediting(state, guid, :activate, creature_id) -- counted != []
+
+      used? and not usable? and
         not PlayerPaths.uses_unit?(info, creature_id) and
         not gives_quest?(info, creature_id) and
         not PlayerQuests.checklist_shown?(info, creature_id, checklist_bit(state, unit_id)) and

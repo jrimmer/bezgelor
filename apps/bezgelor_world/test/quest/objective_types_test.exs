@@ -304,9 +304,24 @@ defmodule BezgelorWorld.Quest.ObjectiveTypesTest do
     refute_receive {:sent, :server_communicator_message, _}, 200
 
     # The Landing Site (647) is in Northern Wilds (35): CommunicatorMessages 7057
-    # (server started, Flags 1) delivers "Reporting for Duty" while it's unknown.
+    # (server started, Flags 1) delivers "Reporting for Duty" while it's unknown. One call rings
+    # per zone entry (calls sent together hide each other in the Datachron): the sub-zone's own
+    # 5020 first, 7057 at a later entry (here with no gap between calls).
+    saved = Application.get_env(:bezgelor_world, :communicator_call_gap_ms)
+    Application.put_env(:bezgelor_world, :communicator_call_gap_ms, 0)
+
+    on_exit(fn ->
+      if saved == nil,
+        do: Application.delete_env(:bezgelor_world, :communicator_call_gap_ms),
+        else: Application.put_env(:bezgelor_world, :communicator_call_gap_ms, saved)
+    end)
+
     Instance.zone_entered(zone, guid, 647)
-    assert %{id: 7057, check_conditions: true} in communicator_calls()
+    assert %{id: 5020} = receive_packet(:server_communicator_message, 3_000)
+    assert [] = communicator_calls()
+    Instance.zone_entered(zone, guid, 647)
+    assert %{id: 7057, check_conditions: true} =
+             receive_packet(:server_communicator_message, 3_000)
 
     drain_and_check()
   end

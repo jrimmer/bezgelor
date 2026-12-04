@@ -421,6 +421,10 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
            &system/1
          ), state}
 
+      # Out of the instance you are in, at once (BezgelorWorld.Instances.Leave).
+      ["leave" | args] ->
+        BezgelorWorld.Instances.Leave.run(args, state)
+
       ["why" | args] ->
         why(Enum.join(args, " "), state)
 
@@ -593,7 +597,7 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
         reply(
           state,
           server_line() <>
-            "For everyone (each answers help): /c bug | /c remember | /c stuck | /c why | /c known | /c news | /c progress. " <>
+            "For everyone (each answers help): /c bug | /c remember | /c stuck | /c leave | /c why | /c known | /c news | /c progress. " <>
             "Commands: /c teleport coordinates <x> <y> <z> [world] | /c teleport location <id> | " <>
             "/c teleport transmat <name> | /c tp npc <name or id> | /c tp quest <id or title> | /c tp next [id or title] | /c tp challenge <id or title> | " <>
             "/c quest add|prep|complete|finish|reset|info <id or title> | /c quest step <id or title> <step> | /c quest list | /c quest setup <id or title> [reset] [level [n]] [prep|add] [go|next] | " <>

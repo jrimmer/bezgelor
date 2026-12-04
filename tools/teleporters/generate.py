@@ -20,17 +20,17 @@ client tables and the retail captures do hold is both ends of each door:
   * Rule `paired_spawns` (guess): two captured pad units whose Creature2 descriptions differ only in
     one word of a pair (Outside / Inside, Entrance / Exit, Top / Bottom, Upper / Lower), one spawn each
     in the same world: one is the other's pad. Consoles and panels (units you use) are left out.
-  * Rule `enter_zone_pads` (derived): an EnterZone objective whose map marker stands on a captured
-    teleporter pad (a creature or an object spawn), into a zone whose exit marker stands on a captured pad
-    too: the marker is the door and the exit marker the pad inside ("Deciphering the Unknown", 6878, the
-    Ellevar Teleporter into the Bio-Mech AH47 Complex; reports 650 and 651).
-  * Rule `twin_quest_pads` (guess): one teleporter unit captured twice in a world, each spawn on a marker the
-    directions of one quest point at: a pad pair between those places (the Water Temple of "The Sunken Temple").
-    Its trigger (`radius`) is the pad's own size, the pad display's hitRadius times the unit's modelScale.
   * Rule `pad_controller` (derived): an EnterZone objective whose map marker stands on a captured
     "Q<quest> - Teleport Pad Controller" unit leads into the objective's zone: the marker is the pad outside,
     the zone's exit marker (WorldZone.worldLocation2IdExit) the pad inside ("Making Contact", 6969, into the
     Augmentation Chamber below Camp Viridian, and the Celestion quests after it).
+  * Rule `twin_quest_pads` (guess): one teleporter unit captured twice in a world, each spawn on a marker the
+    directions of one quest point at: a pad pair between those places (the Water Temple of "The Sunken Temple").
+    Its trigger (`radius`) is the pad's own size, the pad display's hitRadius times the unit's modelScale.
+  * Rule `enter_zone_pads` (derived): an EnterZone objective whose map marker stands on a captured
+    teleporter pad (a creature or an object spawn), into a zone whose exit marker stands on a captured pad
+    too: the marker is the door and the exit marker the pad inside ("Deciphering the Unknown", 6878, the
+    Ellevar Teleporter into the Bio-Mech AH47 Complex; reports 650 and 651).
 
 Where a player lands (the `arrival` of a record's `to` end) is not the pad end itself: a captured
 pad unit stands at the foot of the pad, about 4.7 units under the pad's top where the map marker

@@ -231,7 +231,10 @@ oracle for that one packet and `oracle_test` checks 15-group slices of the real 
    client picks, and the GM must grant that one.
 3. Is **0x098C** really the purchase result, **0x098A** the error, **0x082E** the history request and **0x098E**
    the history? A purchase that never completes (spinner) points at 0x098C.
-4. `ServerDailyLoginUpdate`: which of the two middle values is `nRewardsAvailable`? We put it third.
+4. `ServerDailyLoginUpdate`: which of the two middle values is `nRewardsAvailable`? Answered: neither. The
+   client counts it itself, as the reward days from the third value plus one to the first, so the third value
+   is the number of days already claimed (functions 0x140005540, 0x1403e0840, 0x1400070f0). Sending the waiting
+   count there left the client nothing to claim, and its Claim button sent no request.
 5. Do the Cosmic Rewards tiers show the right progress bar with `Unlocked` = the mask of costs reached, and does
    a Challenge track list the right rewards with `RewardTrackRewardsIds` = one row per cost?
 6. Does the character list show the new "Store" content with the Featured category absent

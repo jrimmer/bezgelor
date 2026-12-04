@@ -46,6 +46,21 @@ the `data` TargetGroup of an ActivateTargetGroup objective of that quest is that
 ability, whether or not a member of the group can also be pressed (the designers made the spell for
 the group); the reach is the spell's `targetMaxRange`. It finds this one link in all quests.
 
+A fourth rule links a spell to the units its sibling Proxy flies at. "Kick Ball at Stormseeker Totem"
+(Hearts To Grow 6594, QuestObjectives 10326, 10259, 10547, 10549: ActivateEntity, data 0, the
+TargetGroups of the Darkwood Festers, the Stormseeker Totem, the Primal Water Vessel and the Elder
+Brood-Mother) names units with nothing to press: the totem has no activate spell. The quest's spells
+are Spell4 34698 "Kick Ball - Q6594 - ..." (tooltip "Kick the Ball!", only a RavelSignal, no cast
+prerequisite, granted by no table) and Spell4 34445 "Kick Ball Proxy - Q6594 - ..." (no tooltip, a
+missile, targetMaxRange 20 m), whose Spell4Base `targetGroupIdAoeGroup` is TargetGroup 3498: the
+Broodlings, the Brood-Mother, the vessel, the Festers and the totem. Retail's script fired the Proxy
+at a unit of that group near the player. The rule: a tooltip-bearing, ungranted Spell4 tagged with a
+quest anywhere in its description ("... - Q6594 - ...") whose effects are all RavelSignals, with a
+sibling spell of the same tag and no tooltip whose AoE group holds the creatures of one of that
+quest's objectives (its own TargetGroup's, or its `data` creature), is the ability of that objective;
+the reach is the sibling's targetMaxRange. The units are only aimed at, not used up
+(`spends_unit: false`): the server leaves them in the player's view.
+
 The server then puts it on the quest tracker for that objective while the objective is unfinished,
 as for SpellSuccess objectives (`BezgelorWorld.Quest.Abilities`); what a cast does is designed there.
 
@@ -81,6 +96,8 @@ from tbl_extractor import TblExtractor  # noqa: E402
 
 # "Q6672- Summoning Witchgiant", "[TEST] Q123 ...": the quest a spell was made for.
 QUEST_TAG = re.compile(r'^\s*Q(\d{3,5})(?!\d)')
+# "Kick Ball - Q6594 - Ellevar Tract 1.2 - BB5": the tag between dashes (the fourth rule).
+QUEST_TAG_INNER = re.compile(r'\s-\s*Q(\d{3,5})\s*-\s')
 RAVEL_SIGNAL = 0x51
 # Effects that give a spell to the player or cast it from another: AddSpell, the Proxy family.
 GRANTING_EFFECTS = {0x39, 0x13, 0x19, 0x1A, 0x5E, 0x60}
@@ -202,6 +219,59 @@ def cast_group_abilities(spell, base, quest, objectives, groups, with_activate):
     return [{k: v for k, v in a.items() if v is not None} for a in found]
 
 
+def quest_tag(spell):
+    """The quest a spell is tagged with, at the start or between dashes, or None."""
+    description = spell.get('description') or ''
+    m = QUEST_TAG.match(description) or QUEST_TAG_INNER.search(description)
+    return int(m.group(1)) if m else None
+
+
+def proxy_group_abilities(spells, bases, effects_of, granted, quests, objectives, groups):
+    """Ability entries for a spell whose sibling Proxy flies at an objective's units (the fourth rule)."""
+    tagged = {}
+    for spell in spells:
+        quest_id = quest_tag(spell)
+        if quest_id in quests:
+            tagged.setdefault(quest_id, []).append(spell)
+    found = []
+    for quest_id, siblings in sorted(tagged.items()):
+        quest = quests[quest_id]
+        for spell in siblings:
+            own = effects_of.get(spell['ID'], [])
+            base = bases.get(spell.get('spell4BaseIdBaseSpell') or 0) or {}
+            if (not spell.get('localizedTextIdActionBarTooltip') or spell['ID'] in granted or not own
+                    or any(e['effectType'] != RAVEL_SIGNAL for e in own) or spell.get('prerequisiteIdCasterCast')
+                    or base.get('targetGroupIdCastGroup')):
+                continue
+            for proxy in siblings:
+                proxy_base = bases.get(proxy.get('spell4BaseIdBaseSpell') or 0) or {}
+                aoe = group_creatures(groups, proxy_base.get('targetGroupIdAoeGroup'))
+                if proxy is spell or proxy.get('localizedTextIdActionBarTooltip') or not aoe:
+                    continue
+                for key in OBJECTIVE_KEYS:
+                    objective = objectives.get(quest[key] or 0)
+                    if not objective:
+                        continue
+                    units = (group_creatures(groups, objective.get('targetGroupIdRewardPane'))
+                             or ({objective['data']} if objective['data'] else set()))
+                    if units and units <= aoe:
+                        found.append({
+                            'quest_id': quest_id,
+                            'objective_id': objective['ID'],
+                            'spell4_id': spell['ID'],
+                            'provenance': 'derived',
+                            'basis': ('Spell4 %d is tagged Q%d, has a player tooltip, is granted by no table and only '
+                                      'sends RavelSignals; its sibling Spell4 %d (Q%d, no tooltip) aims at '
+                                      'TargetGroup %d, which holds the units of objective %d'
+                                      % (spell['ID'], quest_id, proxy['ID'], quest_id,
+                                         proxy_base['targetGroupIdAoeGroup'], objective['ID'])),
+                            'radius': float(proxy.get('targetMaxRange') or 0) or None,
+                            'radius_basis': 'Spell4 %d targetMaxRange' % proxy['ID'],
+                            'spends_unit': False,
+                        })
+    return [{k: v for k, v in a.items() if v is not None} for a in found]
+
+
 def build(db):
     effects = load(db, 'Spell4Effects')
     creatures = by_id(load(db, 'Creature2'))
@@ -272,6 +342,10 @@ def build(db):
                     ability['radius_basis'] = ring[1]
                 abilities.append(ability)
 
+    linked = {a['objective_id'] for a in abilities}
+    abilities.extend(a for a in proxy_group_abilities(load(db, 'Spell4'), bases, effects_of, granted, quests,
+                                                      objectives, groups)
+                     if a['objective_id'] not in linked)
     abilities.sort(key=lambda a: (a['quest_id'], a['objective_id'], a['spell4_id']))
     return {
         '_comment': ('Quest abilities a zone calls for: generated by tools/quest_zone_abilities.py from the '

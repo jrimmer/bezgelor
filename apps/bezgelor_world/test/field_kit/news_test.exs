@@ -293,10 +293,111 @@ defmodule BezgelorWorld.FieldKit.NewsTest do
 
     {%{"ok" => true, "data" => data, "lines" => lines}, _} = ask(state, "news")
     assert [%{"state" => "check", "about" => "'Reporting for Duty'"}] = data["fixes"]
-    assert lines == News.chat_lines(state.session_data)
+
+    # The chat command's lines whenever the whole news fits one message; else as News.fit/2 cuts
+    # them (the shipped notes are already more than one message holds).
+    full = News.data(state.session_data)
+    chat = News.chat_lines(state.session_data)
+    assert {_data, ^lines} = News.fit(full, &fits?/2)
+    if fits?(full, chat), do: assert(lines == chat)
 
     {%{"data" => hello}, _} = ask(state, "hello")
     assert Map.has_key?(hello["ops"], "news")
     assert hello["ops"]["news"] == true
+  end
+
+  # -- one message: ServerICCommDirectedMessage carries at most 32767 bytes ------------------------
+
+  @max_bytes BezgelorProtocol.Packets.World.ICComm.ServerDirectedMessage.max_bytes()
+
+  defp fits?(data, lines),
+    do: byte_size(BezgelorWorld.FieldKit.Protocol.ok(2_147_483_647, data, lines)) <= @max_bytes
+
+  # Release entries of `count` items each (about 80 bytes an item, so 60 items are about 5 KB in
+  # each of the body, the parts and the lines), newest first. The 1.1.2 entry of batch 1.1.2e has
+  # about 110 items and made the reply about 74 KB in all.
+  defp big_entries(entries \\ 8, count \\ 60) do
+    for n <- entries..1//-1 do
+      items =
+        for i <- 1..count,
+            do: %{
+              text: "Release #{n}, item #{i}: a plain sentence about what was fixed for players.",
+              credit: nil,
+              field_kit: nil
+            }
+
+      %{
+        date: "2026-12-0#{n}",
+        title: "Release #{n}",
+        version: "1.1.#{n}",
+        sections: [%{key: :fixed, label: "Fixes", items: items}],
+        server: Enum.map(items, & &1.text),
+        field_kit: ["Field Kit line #{n}."],
+        field_kit_version: "1.1.#{n}"
+      }
+    end
+  end
+
+  test "the news op's reply fits one message, whatever its request id", %{state: state} do
+    {messages, _packets, _state} =
+      Requests.handle(%{v: 1, id: 2_147_483_647, op: "news", args: %{}}, state)
+
+    reply = List.last(messages)
+    assert byte_size(reply) <= @max_bytes, "the news reply is #{byte_size(reply)} bytes"
+
+    %{"ok" => true, "data" => %{"notes" => [newest | _]}} = Jason.decode!(reply)
+    assert newest["title"] == News.notes() |> hd() |> Map.fetch!(:title)
+  end
+
+  test "too much news: the newest notes are kept, and a last note says how many are left out", %{
+    account: account,
+    character: character,
+    state: state
+  } do
+    fixed_report(account, character)
+    # Eight releases of 100 items: about 64 KB even sent once each.
+    full = News.data(state.session_data, shipped: big_entries(8, 100))
+    assert length(full.notes) == 8
+    refute fits?(full, News.lines(full)), "the test entries should be too large for one message"
+
+    {data, lines} = News.fit(full, &fits?/2)
+    assert fits?(data, lines)
+    assert lines == News.lines(data)
+
+    {kept, [left_out]} = Enum.split(data.notes, -1)
+    assert kept != []
+
+    # The newest notes, in order, with the parts the add-on draws; only the body (the same items
+    # again) is left out.
+    assert kept == full.notes |> Enum.take(length(kept)) |> Enum.map(&%{&1 | body: ""}),
+           "the newest notes are kept, in order"
+
+    assert Enum.all?(kept, &(length(&1.server) == 100 and &1.field_kit != []))
+    left = 8 - length(kept)
+    assert left > 1
+
+    assert left_out.title ==
+             "#{left} older release notes are on the website: Community, Release notes."
+
+    assert %{date: nil, body: "", server: [], field_kit: []} = left_out
+    assert data.fixes == full.fixes
+    assert List.last(lines) == "  " <> left_out.title
+  end
+
+  test "one release too long to send three times is sent once, as its parts, with nothing left out",
+       %{state: state} do
+    full = News.data(state.session_data, shipped: big_entries(1, 150))
+    refute fits?(full, News.lines(full))
+
+    {data, lines} = News.fit(full, &fits?/2)
+    assert fits?(data, lines)
+    assert [%{body: "", server: server, title: "1.1.1: Release 1"}] = data.notes
+    assert length(server) == 150
+    assert "  2026-12-01 1.1.1: Release 1" in lines
+  end
+
+  test "news that fits is not cut", %{state: state} do
+    full = News.data(state.session_data, shipped: Enum.take(big_entries(), 1))
+    assert News.fit(full, &fits?/2) == {full, News.lines(full)}
   end
 end

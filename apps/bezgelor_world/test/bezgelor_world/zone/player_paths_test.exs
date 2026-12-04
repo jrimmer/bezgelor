@@ -195,6 +195,64 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
     assert Enum.all?([33, 34, 156], &info.path.missions[&1].completed)
   end
 
+  describe "an episode is sent once per path log (client crash in OnPlayerPathRefresh, 2026-12-03)" do
+    # The client deletes the episode it holds before building the one a second
+    # ServerPathEpisodeProgress describes, and its path UI reads the deleted one.
+    defp sent_episodes(out), do: for(data <- payloads(out, :server_path_episode_progress), do: elem(episode_header(data), 0))
+
+    defp current_episode([data]) do
+      {:ok, _unused, r} = PacketReader.read_bits(PacketReader.new(data), 15)
+      {:ok, episode, _} = PacketReader.read_bits(r, 14)
+      episode
+    end
+
+    # Progress in the Algoroc episode 40, made while in Northern Wilds (episode 8).
+    defp with_algoroc_progress do
+      {info, _} = PlayerPaths.entered(info(), @northern_wilds_sub)
+      {info, out} = PlayerPaths.complete_mission(info, @swat)
+      assert sent_episodes(out) == [40]
+      info
+    end
+
+    test "a map entry at zone 0 sends the episodes with progress; the zone found next only makes one current" do
+      # The crash: arrival with world zone 0, the episode with progress sent, then the
+      # zone resolution (0 -> a zone of that episode) sent it again.
+      {info, out} = PlayerPaths.entered(with_algoroc_progress(), 0)
+      assert sent_episodes(out) == [40]
+      assert current_episode(payloads(out, :server_path_set_current_episode)) == 0
+
+      {info, out} = PlayerPaths.zone_changed(info, @algoroc)
+      oracle!(out)
+      assert opcodes(out) == [:server_path_set_current_episode]
+      assert current_episode(payloads(out, :server_path_set_current_episode)) == 40
+      assert info.path.episode == 40
+
+      # Northern Wilds' episode, not held yet, is sent; back in Algoroc nothing is sent again.
+      {info, out} = PlayerPaths.zone_changed(info, @northern_wilds_sub)
+      assert sent_episodes(out) == [8]
+      {info, out} = PlayerPaths.zone_changed(info, @algoroc)
+      assert opcodes(out) == [:server_path_set_current_episode]
+      {_info, out} = PlayerPaths.zone_changed(info, @northern_wilds_sub)
+      assert opcodes(out) == [:server_path_set_current_episode]
+    end
+
+    test "the GM command doesn't send an episode the client holds" do
+      info = with_algoroc_progress()
+      {info, out} = PlayerPaths.complete_mission(info, @rescue_mission)
+      assert [%{id: @rescue_mission, completed: true}] = mission_updates(out)
+      assert sent_episodes(out) == []
+
+      {_info, out} = PlayerPaths.zone_changed(info, @algoroc)
+      assert opcodes(out) == [:server_path_set_current_episode]
+    end
+
+    test "a new path log (map entry) sends them again" do
+      {info, _} = PlayerPaths.entered(with_algoroc_progress(), @algoroc)
+      {_info, out} = PlayerPaths.entered(info, @algoroc)
+      assert sent_episodes(out) == [40]
+    end
+  end
+
   describe "path XP and levels" do
     test "XP up to a level with an ability adds it to the spell book" do
       # Soldier level 3 (120 XP); level 4 (270) grants "Back into the Fray" (69661).

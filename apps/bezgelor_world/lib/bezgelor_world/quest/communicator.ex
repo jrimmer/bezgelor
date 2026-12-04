@@ -223,10 +223,12 @@ defmodule BezgelorWorld.Quest.Communicator do
 
   @doc """
   The WorldZone whose entry rings server-started row `m` (`server_calls/3`), or nil: its own
-  `worldZoneId`; for a row with none that delivers a quest, the quest's Quest2 `worldZoneId`
-  (designed, docs/design/designed-values.md, Quests: "Communicator calls with no WorldZone"). A
-  client-started row, a row of neither, a quest with no zone and a test or deleted quest (its title
-  starts with "[") have none.
+  `worldZoneId`; for a row with none that delivers a quest whose giver waits for a call (Quest2
+  flag 0x400, `Info.needs_mention?/1`), the quest's Quest2 `worldZoneId` (designed,
+  docs/design/designed-values.md, Quests: "Communicator calls with no WorldZone"). A client-started
+  row, a row of neither, a quest its giver offers without a call (e.g. "Deadstar Annihilation" 3780:
+  its call 2220 is not needed, and ringing it with the needed ones hid them), a quest with no zone
+  and a test or deleted quest (its title starts with "[") have none.
   """
   @spec call_zone(map()) :: non_neg_integer() | nil
   def call_zone(m) do
@@ -240,6 +242,8 @@ defmodule BezgelorWorld.Quest.Communicator do
 
   defp quest_zone(quest_id) do
     with {:ok, quest} <- Store.get_quest(quest_id),
+         {:ok, info} <- Info.get(quest_id),
+         true <- Info.needs_mention?(info),
          zone when is_integer(zone) and zone > 0 <- Map.get(quest, :worldZoneId),
          false <- test_quest?(quest) do
       zone

@@ -140,6 +140,8 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
             zone_triggers: triggers,
             active_triggers: MapSet.new(),
             zone_id: zone_id,
+            # The zone is the spawn's, not a client report (BezgelorProtocol.WorldZone).
+            zone_reported: false,
             world_id: world_id,
             instance_id: instance_id,
             zone_key: zone_key,

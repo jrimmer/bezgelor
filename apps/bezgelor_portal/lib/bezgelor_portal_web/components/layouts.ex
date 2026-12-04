@@ -375,8 +375,8 @@ defmodule BezgelorPortalWeb.Layouts do
   @doc """
   Renders the gaming auth layout for login/register pages.
 
-  Features the bombastic WildStar-inspired gaming aesthetic with animated
-  backgrounds, glowing effects, and gaming-styled forms.
+  It has the public pages' look (the `site` class, `assets/css/site.css`): nothing moves, and the
+  unofficial-project notice ends the page.
 
   Can be used either as a LiveView layout (receives @inner_content) or
   as a component (receives @inner_block slot).
@@ -400,13 +400,7 @@ defmodule BezgelorPortalWeb.Layouts do
     # Ensure flash has a default value
     assigns = assign_new(assigns, :flash, fn -> %{} end)
     ~H"""
-    <div class="gaming-bg min-h-screen flex flex-col">
-      <!-- Animated background elements -->
-      <div class="fixed inset-0 overflow-hidden pointer-events-none">
-        <div class="gaming-starfield"></div>
-        <div class="gaming-mesh"></div>
-      </div>
-
+    <div class="site gaming-bg min-h-screen flex flex-col">
       <!-- Navigation back to home -->
       <nav class="relative z-10 p-4" aria-label="Back to home">
         <a href="/" class="inline-flex items-center gap-2 text-white/70 hover:text-[var(--gaming-cyan)] transition-colors">
@@ -421,12 +415,12 @@ defmodule BezgelorPortalWeb.Layouts do
           <!-- Logo and title -->
           <div class="text-center mb-8">
             <a href="/" class="inline-block">
-              <h1 class="text-4xl font-bold text-glow-cyan text-glow-pulse">BEZGELOR</h1>
+              <h1 class="auth-title text-4xl font-bold text-glow-cyan">BEZGELOR</h1>
             </a>
             <p class="text-white/60 mt-2">Your gateway to Nexus awaits</p>
           </div>
 
-          <!-- Auth card - no animate-on-scroll to prevent LiveView patch issues -->
+          <!-- Auth card -->
           <div class="card-gaming auth-card">
             <div class="p-8">
               <%= if @inner_content do %>
@@ -452,6 +446,7 @@ defmodule BezgelorPortalWeb.Layouts do
                 Support
               </a>
             </div>
+            <SiteComponents.unofficial_notice class="footer-disclaimer max-w-md mx-auto" />
           </div>
         </div>
       </main>
@@ -546,21 +541,36 @@ defmodule BezgelorPortalWeb.Layouts do
   # ============================================
 
   @doc """
-  Renders the gaming layout for public-facing pages.
+  Renders the layout of the public pages: the header with the live server status and the current
+  release, the page, and the footer with the unofficial-project notice.
 
-  This layout features the bombastic WildStar-inspired gaming aesthetic
-  with animated backgrounds, glowing effects, and full gaming footer.
+  Its outer element carries the `site` class, under which the whole public look is scoped
+  (`assets/css/site.css`); the signed-in and admin layouts never have it. The page headers' picture
+  comes from the site's picture folder (`BezgelorPortalWeb.SiteImages`), with a gradient when there
+  is none. Nothing on these pages moves.
   """
   attr :flash, :map, default: %{}, doc: "the map of flash messages"
   attr :current_account, :map, default: nil, doc: "the currently logged-in account"
+
+  attr :server_status, :any,
+    default: nil,
+    doc: "`{:ok, status}` or `:unavailable` when the page has it already; fetched when nil"
+
   attr :inner_content, :any, default: nil, doc: "content when used as a layout"
   slot :inner_block, doc: "content when used as a component"
 
   def gaming(assigns) do
-    assigns = assign_new(assigns, :flash, fn -> %{} end)
+    assigns =
+      assigns
+      |> assign_new(:flash, fn -> %{} end)
+      |> assign(:header_img, BezgelorPortalWeb.SiteImages.url("header"))
+
     ~H"""
-    <div class="gaming-bg min-h-screen flex flex-col">
-      <.gaming_navbar current_account={@current_account} />
+    <div
+      class="site gaming-bg min-h-screen flex flex-col"
+      style={@header_img && "--site-header-img: url(#{@header_img})"}
+    >
+      <.gaming_navbar current_account={@current_account} server_status={@server_status} />
 
       <main class="flex-1">
         <%= if @inner_content do %>
@@ -574,62 +584,74 @@ defmodule BezgelorPortalWeb.Layouts do
 
       <!-- Back to top button -->
       <button id="back-to-top" aria-label="Back to top"></button>
-    </div>
 
-    <.flash_group flash={@flash} />
+      <.flash_group flash={@flash} />
+    </div>
     """
   end
 
   @doc """
-  Renders the gaming navbar with transparent-to-solid scroll effect.
+  The header of the public pages: the logo (it hangs below the bar on wider screens, and the page
+  scrolls under it), the main links, the live status line and the account links.
   """
   attr :current_account, :map, default: nil
+  attr :server_status, :any, default: nil, doc: "`{:ok, status}`, `:unavailable`, or nil to fetch it"
 
   def gaming_navbar(assigns) do
+    assigns =
+      assign(assigns,
+        server_status: assigns.server_status || BezgelorPortalWeb.ServerStatus.fetch(),
+        release: SiteComponents.current_release()
+      )
+
     ~H"""
-    <nav class="navbar-gaming flex items-center justify-between" aria-label="Main">
-      <a href="/" class="navbar-gaming-logo-link">
-        <img src={~p"/images/bezgelor_logotype_b_squash.png"} alt="Bezgelor" class="navbar-gaming-logo-img" />
-      </a>
-
-      <div class="hidden md:flex items-center gap-2">
-        <a href="/features" class="navbar-gaming-link">Features</a>
-        <a href="/news" class="navbar-gaming-link">News</a>
-        <a href="/download" class="navbar-gaming-link">Download</a>
-        <.community_menu />
-      </div>
-
-      <div class="flex items-center gap-4">
-        <%= if @current_account do %>
-          <a href="/dashboard" class="btn-gaming btn-gaming-primary btn-shimmer text-sm">
-            Dashboard
-          </a>
-        <% else %>
-          <a href="/login" class="navbar-gaming-link hidden sm:block">Login</a>
-          <a href="/register" class="btn-gaming btn-gaming-primary btn-shimmer text-sm">
-            Play Now
-          </a>
-        <% end %>
-
-        <!-- Mobile menu button: an anchor, so that the menu also opens without JavaScript (:target) -->
-        <a
-          href="#mobile-menu"
-          class="md:hidden text-white"
-          aria-label="Open menu"
-          aria-controls="mobile-menu"
-          aria-expanded="false"
-          data-menu-open
-        >
-          <.icon name="hero-bars-3" class="size-6" />
+    <header class="navbar-gaming">
+      <div class="site-bar">
+        <a href="/" class="site-logo" aria-label="Bezgelor home">
+          <span class="site-logo-mark">
+            <img src={~p"/images/bezgelor_logotype_b_squash.png"} alt="Bezgelor" width="1024" height="1024" />
+          </span>
         </a>
+
+        <nav class="site-links" aria-label="Main">
+          <a href="/features" class="navbar-gaming-link">Features</a>
+          <a href="/news" class="navbar-gaming-link">News</a>
+          <a href="/download" class="navbar-gaming-link">Download</a>
+          <.community_menu />
+        </nav>
+
+        <SiteComponents.status_line status={@server_status} release={@release} />
+
+        <div class="site-actions">
+          <%= if @current_account do %>
+            <a href="/dashboard" class="btn-gaming btn-gaming-primary">Dashboard</a>
+          <% else %>
+            <a href="/login" class="navbar-gaming-link hidden sm:block">Login</a>
+            <a href="/register" class="btn-gaming btn-gaming-primary">Play Now</a>
+          <% end %>
+
+          <!-- Mobile menu button: an anchor, so that the menu also opens without JavaScript (:target) -->
+          <a
+            href="#mobile-menu"
+            class="site-menu-button"
+            aria-label="Open menu"
+            aria-controls="mobile-menu"
+            aria-expanded="false"
+            data-menu-open
+          >
+            <.icon name="hero-bars-3" class="size-6" />
+          </a>
+        </div>
       </div>
-    </nav>
+    </header>
 
     <!-- Mobile menu -->
     <div id="mobile-menu" class="mobile-menu fixed inset-0 z-50 bg-[var(--gaming-bg-dark)] md:hidden overflow-y-auto">
       <div class="flex flex-col min-h-full p-6">
         <div class="flex justify-between items-center mb-8">
-          <img src={~p"/images/bezgelor_logotype_b_squash.png"} alt="Bezgelor" class="h-10 w-auto" />
+          <span class="site-logo-mark">
+            <img src={~p"/images/bezgelor_logotype_b_squash.png"} alt="Bezgelor" width="1024" height="1024" />
+          </span>
           <a href="#" aria-label="Close menu" data-menu-close>
             <.icon name="hero-x-mark" class="size-6 text-white" />
           </a>
@@ -767,18 +789,14 @@ defmodule BezgelorPortalWeb.Layouts do
 
         <!-- Logo and Copyright -->
         <div class="mb-4">
-          <span class="text-xl font-bold text-[var(--gaming-cyan)]">BEZGELOR</span>
+          <span class="footer-mark">BEZGELOR</span>
         </div>
         <p class="mb-2">
           A fan-made WildStar server. Free to play, and open source under the AGPL-3.0:
           <a href="https://github.com/jrimmer/bezgelor" target="_blank" rel="noopener" class="underline">repository</a>,
           <a href="https://github.com/jrimmer/bezgelor/blob/main/LICENSE" target="_blank" rel="noopener" class="underline">licence</a>.
         </p>
-        <p class="text-xs opacity-60">
-          Bezgelor is an unofficial fan project, not affiliated with or endorsed by NCSOFT or Carbine Studios.
-          <br />
-          WildStar is a trademark of NCSOFT.
-        </p>
+        <SiteComponents.unofficial_notice />
       </div>
     </footer>
     """

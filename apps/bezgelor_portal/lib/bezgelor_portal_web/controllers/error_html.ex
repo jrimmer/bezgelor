@@ -53,8 +53,6 @@ defmodule BezgelorPortalWeb.ErrorHTML do
     ~H"""
     <Layouts.gaming flash={@flash} current_account={@current_account}>
       <section class="hero-gaming hero-sub gaming-bg-hero">
-        <div class="gaming-starfield"></div>
-        <div class="gaming-mesh"></div>
         <div class="hero-gaming-content">
           <p class={["text-7xl font-black", @info.tone]} aria-hidden="true">{@info.status}</p>
           <h1 class="hero-gaming-title text-3xl md:text-4xl mt-4">

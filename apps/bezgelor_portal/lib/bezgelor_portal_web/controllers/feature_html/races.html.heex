@@ -1,64 +1,46 @@
 <Layouts.gaming flash={@flash} current_account={@current_account}>
-  <!-- Hero -->
-  <section class="hero-gaming hero-sub gaming-bg-hero">
-    <div class="gaming-starfield"></div>
-    <div class="gaming-mesh"></div>
-    <div class="hero-gaming-content">
-      <h1 class="hero-gaming-title text-4xl md:text-5xl">
-        <span class="text-gradient-cyan text-glow-pulse">Playable Races</span>
-      </h1>
-      <p class="hero-gaming-subtitle">
-        Eight races across two factions battle for control of Nexus.
-      </p>
-    </div>
-  </section>
+  <div class="fx">
+    <header class="fhero" style={bg("card-races")}>
+      <div class="wrap">
+        <div class="kicker hud">8 races / 2 factions</div>
+        <h1 class="display">Playable Races</h1>
+        <p>Eight races across two factions battle for control of Nexus.</p>
+      </div>
+    </header>
+    <.feature_nav current="/features/races" />
+    <.status_banner page="races" />
 
-  <!-- Factions -->
-  <section class="section-gaming" style="background: var(--gaming-bg-dark);">
-    <div class="max-w-6xl mx-auto">
-
-      <!-- Exiles -->
-      <div class="mb-20">
-        <div class="section-header animate-on-scroll">
-          <h2 class="section-title text-white">
-            The <span class="text-blue-400">Exiles</span>
-          </h2>
-          <div class="section-divider" style="background: linear-gradient(90deg, #3B82F6, #60A5FA);"></div>
-          <p class="section-subtitle">
-            Scrappy survivors and rebels fighting to make Nexus their new home.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 stagger-children">
+    <!-- Exiles -->
+    <section class="faction ex" id="exiles" style={bg("band-exiles")}>
+      <div class="wrap">
+        <div class="eyebrow">Faction</div>
+        <h2 class="display">The <em>Exiles</em></h2>
+        <div class="rule"></div>
+        <p class="lede">Scrappy survivors and rebels fighting to make Nexus their new home.</p>
+        <div class="racecards">
           <.race_card :for={race <- @exiles} race={race} />
         </div>
       </div>
+    </section>
 
-      <!-- Dominion -->
-      <div>
-        <div class="section-header animate-on-scroll">
-          <h2 class="section-title text-white">
-            The <span class="text-red-400">Dominion</span>
-          </h2>
-          <div class="section-divider" style="background: linear-gradient(90deg, #EF4444, #F87171);"></div>
-          <p class="section-subtitle">
-            A galactic empire claiming Nexus as their divine birthright.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 stagger-children">
+    <!-- Dominion -->
+    <section class="faction dom" id="dominion" style={bg("band-dominion")}>
+      <div class="wrap">
+        <div class="eyebrow">Faction</div>
+        <h2 class="display">The <em>Dominion</em></h2>
+        <div class="rule"></div>
+        <p class="lede">A galactic empire claiming Nexus as their divine birthright.</p>
+        <div class="racecards">
           <.race_card :for={race <- @dominion} race={race} />
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- CTA -->
-  <section class="section-gaming gaming-bg-hero relative" style="padding: 5rem 2rem;">
-    <div class="gaming-mesh"></div>
-    <div class="max-w-3xl mx-auto text-center relative z-10">
-      <a href="/features" class="btn-gaming mr-4">Back to Features</a>
-      <a href="/register" class="btn-gaming btn-gaming-primary btn-shimmer">Choose Your Race</a>
+    <div class="pagefoot">
+      <div class="wrap">
+        <a href="/features" class="btn-gaming">Back to Features</a>
+        <a href="/register" class="btn-gaming btn-gaming-primary">Choose Your Race</a>
+      </div>
     </div>
-  </section>
+  </div>
 </Layouts.gaming>

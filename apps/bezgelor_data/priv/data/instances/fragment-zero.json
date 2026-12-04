@@ -3561,6 +3561,32 @@
     "basis": "Objective 4416 asks for 20 (and 4584-4586 for 50, 100 and 200, 4686 for 250 experimental Skeech: derived): the surface keeps refilling while the hordes are the group's optional goal; a pack of three on one of the six surface sites every 25 s while fewer than twelve stand, until the objective is done, is a guess"
    }
   ],
+  "guide": {
+   "creature": 67991,
+   "faction": 219,
+   "adopt": true,
+   "stay": true,
+   "path": [
+    48709,
+    49225
+   ],
+   "near": 45.0,
+   "arrive": 2.0,
+   "tick_ms": 2000,
+   "speed": 7.0,
+   "start": {
+    "event": 680,
+    "objective": 4422,
+    "status": "active"
+   },
+   "stop": {
+    "event": 680,
+    "objective": 4422,
+    "status": "succeeded"
+   },
+   "provenance": "guess",
+   "basis": "Objective 4422 (the friendly Skeech step; derived: a participants-in-trigger-volume objective at WorldLocation2 49225, radius 1 m, which counts every member within 5 m; the ambush 4425 starts after it, derived); the friendly Skeech E-754 (Creature2 67991, phase 1, derived) stands at WorldLocation2 48709 (4397's anchor) and is the one that walks: the phase 1 spawn is adopted, not spawned again. It walks the group from 48709 to 49225 while a member is within 45 m, waits when nobody is, and stays at the ambush once the objective is done. The route is a straight line and the pace is ours (guess)"
+  },
   "escort": {
    "creature": {
     "normal": 68860,

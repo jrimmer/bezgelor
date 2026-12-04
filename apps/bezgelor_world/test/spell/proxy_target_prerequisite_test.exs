@@ -20,7 +20,14 @@ defmodule BezgelorWorld.Spell.ProxyTargetPrerequisiteTest do
   defp proxied(target_auras) do
     {:ok, spell4} = BezgelorData.get_spell(@fissure)
     row = Enum.find(Store.get_spell4_effects(@fissure), &(&1.id == @row))
-    target = %{guid: 1, position: {0.0, 0.0, 5.0}, rotation: {0.0, 0.0, 0.0}, aura_casters: target_auras}
+
+    target = %{
+      guid: 1,
+      position: {0.0, 0.0, 5.0},
+      rotation: {0.0, 0.0, 0.0},
+      aura_casters: target_auras
+    }
+
     targets = [%{flags: row.targetFlags, unit: target, effects: []}]
 
     {_targets, _actions, proxies} = Caster.run_effect(row, spell4, @medic, {targets, [], []}, %{})

@@ -5,28 +5,125 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
-## 2026-12-03: 1.1.2: Casting on the move, the global cooldown, the way off Crimson Isle, challenges and the Megatech Warbot
+## 2026-12-04: 1.1.2: A way out of instances, Daily Rewards, more doors and teleporters, and quest fixes
+
+### ✨ New Features
+
+- The /c leave chat command takes you out of the dungeon, adventure or expedition you are in, back to where you entered it. (Reported by players)
+- Features pages on the website are rebuilt, one each for races, classes, combat, housing, paths and dungeons, with a picture for every race, class, path and instance and a label on every part that says honestly how far it has been tested.
+
+### ⬆️ Improvements
+
+- Many quests of levels 31 to 50 in Wilderrun, Murkmire, Malgrave and Grimvault now have the characters and objects they need where the marker points. Some inside caves and buildings cannot be reached yet. (Reported by players)
+- A Healing Hand: the Injured Radiant Guards, and other quest characters set around a marker, now stand on the ground instead of floating above it or sinking into it, so you can click them. (Reported by players)
+- Northern Wilds: the Granok mercenaries now arrive in drop pods at the Landing Site and run to the camp. The pods' fall is not shown yet. (Community contribution)
+- The combat log now shows crowd control: when a stun or knockdown lands, when it ends, and when interrupt armor, stacking or too many recent Taunts or Pacifies stop it. (Community contribution)
+- /c why on a character or object the game offers you no use of now says so and gives the reason.
+- /c why on a creature your quest ability works on, such as a Rowsdower in Rowsdower at Stake, now first tells you to target it and press the button beside the quest step.
+- The website has a new look: the top of every page shows whether the server is online, how many players are on and the current release, and the home page has a new layout that opens on a different picture of Nexus each time.
 
 ### 🔧 Fixes
 
+- No one stays locked inside They Came from Fragment Zero or another instance: at the start of an instance, /c stuck and the Stuck window now take you out of it. (Reported by players)
+- Daily Rewards: the Claim button now works; every day you have logged in so far can be claimed, and the rewards go to your Account Inventory. (Reported by players)
+- Levian Bay: the Navigation Controls aboard the transport ship now take you to Ellevar. (Reported by players)
+- Levian Bay: Automated Repairs is offered again when you arrive in Security Hub Sigma. If you finished Seizing Control without it, take the teleporter into Security Hub Sigma again. (Reported by players)
+- A Daring Escape: the gate to the Exile ship now opens once the Warbot is destroyed, so you can reach the Navigation Controls and leave Levian Bay. (Reported by players)
+- Lost in the Fog: the Eldan Teleporter in the Elder Vault now takes you to the cave that leads up to the surface, instead of back to Star-Comm Station. (Reported by players)
+- Making Contact: the pad at Camp Viridian now takes you into the Augmentation Chamber and back. (Reported by players)
+- Making Contact: the N22 Extractors now attack in the Augmentation Chamber once you have met the Augmentation Avatar, so you can finish the step and go on with the story. (Reported by players)
+- The doors and ladders of The New Plague, The Truth Comes Out, The Ground Beneath Your Feet, Put Him Down and Underground now take you inside and back out. (Reported by players)
+- Underground: the trap door into the Deadrock hideout stays there after you go through it, so you can get back in if you climb out or die before defeating McManus. (Reported by players)
+- The Slave Den door in the Toiling Fields takes you inside and back out.
+- The Spider Burrow in the Verdant Vale takes you into Shadow Queen's Den and back.
+- The vending machine in the Abandoned Lodge takes you into Viscera Enclave and back.
+- The geyser in Whitevale's Blasted Fields takes you down into Flurry's Pass and back up.
+- The lever on Pilgrim's Promenade takes you to the Exile War Room and back.
+- The Ikthian Expressway teleporter returns you to Nightwatch Enclave or Mimicry Junction.
+- The Psionic Portal of Psychic Rescue in Progress takes you into the Mind of the Globellum and back to your own side.
+- The transport ship in the Lugwrench Loading Bay takes you to Lady Lugwrench and back.
+- The Water Temple's transporter in The Sunken Temple carries you to the Augmented Bohemoth and back, from anywhere on its pad.
+- The Fortune's Fool hull door and the Snow Sprout Farm door into Flurry's Pass take you in and back out.
+- The Megadroids: the cave portal under the Battlemound now takes you into Primal Kinesis Lab 9 and back out. (Reported by players)
+- Exo-Lab A37: the door from Leviathan's Rest now puts you on the pad inside, not in the wall. (Reported by players)
+- Deciphering the Unknown: the Ellevar Teleporter at Calidor's excavation now takes you into the Bio-Mech Complex. (Reported by players)
+- Last Resistance: the Ship Controls on the Megatech Station dock can now be used, so you can leave Crimson Isle for Deradune. If you already destroyed the Megatech Warbot, they work once you next enter another area of the island. (Reported by players)
+- Crimson Isle: the Megatech Warbot that returns during The Last Resistance is level 6 again, like the first one, instead of a random level as high as 50. (Reported by players)
+- Invisible units, such as the Falling Rock in Crimson Isle, no longer attack players. (Reported by players)
+- Challenges such as Arachnicide and Egg Smasher on Crimson Isle and Pilfering Pearls in Levian Bay now start by themselves when you walk into their area, unless they are on cooldown. (Reported by players)
+- Firestorm Fighter and other challenges that ask you to defeat a faction's forces now count your kills. (Reported by players)
+- Provisionary mount licences keep working for their full time after you log out or change zones. (Reported by players)
+- Getting off your mount no longer leaves your character invisible on your own screen until you move.
+- Learning Your Trades, the tradeskill introduction in Deradune, Ellevar, Celestion and Algoroc, is offered again to characters of level 10 and above who have not yet learned a tradeskill. (Reported by players)
+- Store purchases now tell you in chat that the item is waiting in your Account Inventory and how to claim it, which is what completes Learning to Shop. (Reported by players)
+- Flush the Ambush: a Suspicious Bush counts once for the Decloaking Grenade and disappears after it is searched. (Reported by players)
+- Vigilance: walking up to the two brawling cadets in The Emperor's Blessing now breaks up the fight. (Reported by players)
+- The Amenities of Lightreach: the mailbox, taxi kiosk and Transmat Terminal steps now count, and two creatures that did not belong there are gone. (Reported by players)
+- Getting a Head: Analyst Spector now waits at every place the quest marker can point to, including inside the Elder Vault. (Reported by players)
+- Rowsdower at Stake: the Rowsdowers you round up are now in Tanglewood Grove. (Reported by players)
+- Algoroc: jumping through a Loftite Crystal on the Loftite Cliffs now lets you jump much higher for ten seconds, so you can scale the cliffs for Troublesome Tremors. (Reported by players)
+- Celestion: landing on a Jumpshroom, on any part of its cap, now makes you lighter and faster for a few seconds, so you can bounce high into the air. (Reported by players)
+- Delayed effects set off by your abilities and passives happen when they should again, not at once.
+- The game no longer crashes at character select when it runs in French and the server shows a login notice there. (Community contribution)
+- Opening a vendor no longer disconnects you when you sold items more than 30 minutes earlier and went back to character select in between. Each character now starts with an empty buyback list when it enters the world from character select. (Community contribution)
+- Your new guild shows in the Guild window straight away. (Community contribution)
+- Registering a guild updates your money at once. (Community contribution)
+- Guild leaders can add ranks again. (Community contribution)
+- Abilities that depend on where you stand, such as the Stalker's Impale from behind, and effects that count your own stacks on a target now follow those rules. (Community contribution)
+- Impale and other abilities used from behind now work from behind a creature that has wandered or patrolled away from where it started. (Reported by players)
+- Fissure only sets off your own Devastator Probes. (Community contribution)
+- Corpses lying in the world, such as the Fallen Soldiers and the Dead Crash Victims, no longer attack you. (Community contribution)
+- Corpses such as the Dead Crash Victim at the Landing Site lie on the ground again instead of floating above it. (Reported by players)
+- The avalanche sound that never stopped in Northern Wilds and Whitevale is gone. (Community contribution)
+- Gear that binds when equipped now binds the first time you put it on, and the game no longer asks again every time. (Community contribution)
+- Your sprint meter now refills in about 4 seconds, as in the original game, instead of 44. (Community contribution)
+- Holding down an ability key now casts the ability again as soon as it is ready, and steps through multi-tap abilities such as Relentless Strikes, until you let go of the key. (Community contribution)
+- The mount key binding now summons your mount, and pressing it again while mounted dismounts you. Before, the key only dismounted, and the mount had to be summoned by clicking its button. (Community contribution)
+- Abilities that are off the global cooldown no longer hold up your next ability by up to a second and a half. This covers every class's innate ability, such as Stance: Onslaught, and abilities such as Kick, Grapple, Crush and Urgency. (Community contribution)
 - Abilities the game calls Mobile, such as Discharge, Electrocute, Flak Cannon and Quantum Cascade, keep going while you move instead of stopping at your first step. (Community contribution)
 - Casts the game calls Stationary, such as Gather Focus, Meditate, mount summons and many quest actions, stop when you walk away during them, as their tooltips say. Started on the run, they still go off if you stop within a second. (Community contribution)
-- Abilities that are off the global cooldown no longer hold up your next ability by up to a second and a half. This covers every class's innate ability, such as Stance: Onslaught, and abilities such as Kick, Grapple, Crush and Urgency. (Community contribution)
-- Last Resistance: the Ship Controls on the Megatech Station dock can now be used, so you can leave Crimson Isle for Deradune. If you already destroyed the Megatech Warbot, they work once you next enter another area of the island. (Reported by players)
-- Challenges such as Arachnicide and Egg Smasher on Crimson Isle and Pilfering Pearls in Levian Bay now start by themselves when you walk into their area, unless they are on cooldown. (Reported by players)
-- Crimson Isle: the Megatech Warbot that returns during The Last Resistance is level 6 again, like the first one, instead of a random level as high as 50. (Reported by players)
-
-## 2026-12-02: 1.1.2: The mount key, held ability keys, Jumpshrooms, Max Health buffs, vendor buyback and character select in French
-
-### 🔧 Fixes
-
-- The mount key binding now summons your mount. Before, the key only dismounted, and the mount had to be summoned by clicking its button.
-- Holding down an ability key now casts the ability again as soon as it is ready, and steps through multi-tap abilities such as Relentless Strikes, until you let go of the key.
-- Algoroc: jumping through a Loftite Crystal on the Loftite Cliffs now lets you jump much higher for ten seconds, so you can scale the cliffs for Troublesome Tremors. (Reported by players)
-- Celestion: landing on a Jumpshroom now makes you lighter and faster for a few seconds, so you can bounce high into the air. (Reported by players)
-- Buffs that raise Max Health, such as tank stances and the Settler campfire buff, now let your health regenerate and heal to the full maximum on your character sheet, also after you change equipment or gain a level. (Community contribution)
-- Opening a vendor no longer disconnects you when you sold items more than 30 minutes earlier and went back to character select in between. Each character now starts with an empty buyback list when it enters the world from character select. (Community contribution)
-- The game no longer crashes at character select when it runs in French and the server shows a login notice there. (Community contribution)
+- Warriors: Breaching Strikes can be used. A critical hit makes it available for a few seconds, as its tooltip says; before, it could never be cast. (Community contribution)
+- A creature or player put to sleep now wakes up as soon as it takes damage, from a hit or from damage over time, as the ability's tooltip says. A hit that a shield absorbs completely does not wake it. (Community contribution)
+- Effects that keep creatures off you, such as the Holoring speed boosts and the quests' No Aggro effects, now stop idle creatures from starting a fight with you while they last. A fight already under way goes on. (Community contribution)
+- Abilities that fire in several phases, such as the Engineer's Bolt Caster and a surged Wild Barrage, now pay their cost once per cast instead of once per phase. (Reported by players)
+- Engineer: the first Pulse Blast at an enemy now builds Volatility, like the ones after it, and a Medic's first Discharge at an enemy builds Power Charge.
+- AMP Power Upgrade items now give the extra AMP power they promise.
+- Taking an item from your Account Inventory into full bags now tells you your bags are full, and the item stays in your Account Inventory.
+- For a few seconds after you enter a zone or teleport, while your loading screen is up, creatures no longer start a fight with you and public events no longer start.
+- Revealing the Source and other quest steps that move you when you walk into an area now move you also when you arrive in that area by teleport.
+- Quest steps up to level 15 that ask you to listen to someone or look at something, such as Listen to Elderoot and Investigate the Ancient Tower, now count when you come up to them or reach the marked place. (Reported by players)
+- Quests that a call on your communicator offers, such as Yeti Extermination, The Watcher's Way, Protostar SOS and Research, Interrupted, are offered again: the call comes when you are in the quest's zone.
+- Communicator calls no longer arrive all at once when you enter a zone, where only the last could be heard: one rings, and the others ring as you go on into the zone's other areas.
+- A Narrow Escape: using the Ikthian Transport Controls now counts your escape from the Diluvian Depths, so you can go on to Illium.
+- Capture the Mercenary: the hidden step now completes when you win the fight, so the quest can be handed in and the next one taken. (Reported by players)
+- Touring Woodhaven and Bloodfire Village Amenities: the Transmat Terminal step now counts when you were bound there already. If you hold the quest with that step undone, it counts at your next login. (Reported by players)
+- They Came from Fragment Zero: the Cargo Crates can be collected, so the expedition's optional objective counts toward silver and gold. (Reported by players)
+- They Came from Fragment Zero: a Cargo Crate counts once and then disappears, instead of staying and counting again. Other objects used for a public event or a challenge, such as the Seaspine Mollusks of Pilfering Pearls, do the same.
+- They Came from Fragment Zero: the friendly Skeech now walks ahead of the group to the ambush, so following it there counts toward the step. Before, it stayed where it spawned. (Reported by players)
+- Arriving in an expedition now counts for the quest that sends you there, such as Expedition: Lost in the Ring for Fragment Zero. (Reported by players)
+- Characters no longer come out of character creation with a missing face, skin or ears when an appearance option their race cannot wear was chosen. Characters made before are repaired at character select. (Reported by players)
+- Bankers, auctioneers and commodity brokers now open the bank, auction house and commodities exchange instead of an empty vendor window. (Reported by players)
+- The contract board opens the Contracts window without an error. (Reported by players)
+- Indigenous Mapping: the ability to release a mapjabbit now appears in your quest tracker, so the quest can be finished. (Reported by players)
+- Group members are no longer shown as being in another phase. (Reported by players)
+- You can now inspect another player and see their gear. (Reported by players)
+- Rapid Transport now charges the fare the taxi map shows. (Reported by players)
+- Rowsdower at Stake: Exiles can round up the rowsdowers with the quest ability. (Reported by players)
+- The Field Kit's News tab loads again. When the news is long, the oldest release notes are left out and the tab says how many more are on the website.
+- The game no longer crashes when you arrive by teleport or portal in a zone where your path has progress.
+- Grave Robbery: entering Darkloam Hole now counts when you are in the cave. A recall or other teleport into a zone now puts you in that zone for its quests and calls, such as Helping Hamhorn in Celestion.
+- Changing gear or gaining a level no longer slows you to running speed while you sprint, or slows your mount. Before, the sprint only came back after you switched the movement mode or mounted again. (Community contribution)
+- Risky Riches: each of the three dig areas the map marks now has a Loose Rock, the middle one too. Quest objects the server adds to a step are now spread over every area the step marks. (Reported by players)
+- Hearts To Grow: the Kick the Ball! ability now appears in your quest tracker, so you can kick the ball and finish the quest. (Reported by players)
+- A Visit to the Doctor: the Exile Hoverbike outside Woodhaven now takes you to Grimveil Enclave. (Reported by players)
+- Beginner Tailor Materials, Beginner Weaponsmith Materials and the other beginner materials quests of the tradeskill trainers are no longer refused once you have learned the tradeskill, so you get the materials. (Reported by players)
+- Holding down the key of a toggle ability, such as Augmented Blade, Power Link, Spell Surge or Stealth, now turns it on once and leaves it on, instead of switching it off and on again while the key is down.
+- Undermining Operation: the Abandoned Protostar Tunnel in Ellevar now takes you into Prosperity Caverns, and the Tunnel inside takes you back out. (Reported by players)
+- The Ship to Whitevale terminals in Thayd and Illium now take you to Prosperity Junction instead of saying they are unable to transfer your character. (Reported by players)
+- Taking an ability with tier points off your action set, or swapping it for another, now saves at once, instead of the old bar coming back unless you first set the ability to tier 1. (Reported by players)
+- Abilities an AMP gives you, such as Spectral Swarm, can be cast again after you switch action sets and back, without logging out. (Reported by players)
+- An ability an AMP gives you stays on the action set that has the AMP, with its tier points, while you switch to another set and back, and when you log in. (Reported by players)
+- Earning Credits past 50 gold no longer shows the warning that you cannot earn any more. (Reported by players)
 
 ## 2026-12-01: 1.1.1: Dice rolls, the Arboretum lift, the Camp Icefury fence door, and class and quest fixes
 

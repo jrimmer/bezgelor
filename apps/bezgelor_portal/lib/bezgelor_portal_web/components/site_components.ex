@@ -1,8 +1,8 @@
 defmodule BezgelorPortalWeb.SiteComponents do
   @moduledoc """
-  Pieces shared by the public pages: the live server status, the "what works
-  today" box, per-feature status lines, news posts and the draft banner of the
-  legal pages.
+  Pieces shared by the public pages: the header's status line (live server
+  status and current release), news posts, chat commands, platform badges and
+  the draft banner of the legal pages.
   """
   use Phoenix.Component
 
@@ -10,41 +10,74 @@ defmodule BezgelorPortalWeb.SiteComponents do
   alias BezgelorPortalWeb.CommunityDocs.Markdown
 
   @doc """
-  The server status line: what the world server reports, or "status
-  unavailable" when it does not answer. Never a hard-coded count.
+  The status line in the header of every public page: `Server online · 12 players · Release 1.1.1,
+  1 December 2026`, the release linking to its release notes. The count is what the world server
+  reports, never a fixed number; when it does not answer the line says "Server status unavailable"
+  (never "0 players"). The release is the newest numbered one in the release notes
+  (`current_release/1`).
   """
   attr :status, :any, required: true, doc: "`{:ok, status}` or `:unavailable`"
-  attr :class, :string, default: "mt-12"
+  attr :release, :map, default: nil, doc: "`current_release/1`, or nil to leave the release out"
 
-  def server_status(%{status: {:ok, status}} = assigns) do
-    assigns = assign(assigns, :players, status.online_players)
-
+  def status_line(assigns) do
     ~H"""
-    <div id="server-status" class={["flex items-center justify-center gap-4 text-sm", @class]}>
-      <div class="flex items-center gap-2">
-        <span class="w-3 h-3 rounded-full bg-[var(--gaming-green)] animate-pulse" aria-hidden="true">
-        </span>
-        <span class="text-white/70">Server online</span>
-      </div>
-      <span class="text-white/30" aria-hidden="true">|</span>
-      <span class="text-white/70">
-        <span class="text-[var(--gaming-cyan)] font-bold">{@players}</span>
-        {if @players == 1, do: "player online", else: "players online"}
-      </span>
-    </div>
+    <p id="server-status" class="site-status">
+      <%= case @status do %>
+        <% {:ok, %{online_players: players}} -> %>
+          <span><span class="live-dot" aria-hidden="true"></span><b>Server online</b></span>
+          <span class="sep" aria-hidden="true">·</span>
+          <span><span class="num">{players}</span> {if players == 1, do: "player", else: "players"}</span>
+        <% _ -> %>
+          <span><span class="live-dot off" aria-hidden="true"></span>Server status unavailable</span>
+      <% end %>
+      <%= if @release do %>
+        <span class="sep sep-release" aria-hidden="true">·</span>
+        <a id="current-release" href={@release.href}>Release {@release.version}, {@release.date_label}</a>
+      <% end %>
+    </p>
     """
   end
 
-  def server_status(assigns) do
+  @doc """
+  The unofficial-project notice, the last line of every public page (the footer, and the sign-in
+  pages). The owner's words; keep them in this one place.
+  """
+  attr :class, :string, default: "footer-disclaimer"
+
+  def unofficial_notice(assigns) do
     ~H"""
-    <div id="server-status" class={["flex items-center justify-center gap-4 text-sm", @class]}>
-      <div class="flex items-center gap-2">
-        <span class="w-3 h-3 rounded-full bg-white/30" aria-hidden="true"></span>
-        <span class="text-white/70">Server status unavailable</span>
-      </div>
-    </div>
+    <p id="unofficial" class={@class}>
+      Bezgelor is an unofficial fan project, not associated with, endorsed by or sponsored by NCSOFT or
+      Carbine Studios. WildStar and its artwork, trademarks and copyrights are the property of NCSOFT
+      Corporation and their respective owners.
+    </p>
     """
   end
+
+  @doc """
+  The newest release that has a version number in the release notes the server ships
+  (`BezgelorWorld.BugReport.ReleaseNotes`), as `%{version, date, date_label, href}`, the link going
+  to that release on the release notes page; nil when none has a number.
+  """
+  @spec current_release([map()]) :: map() | nil
+  def current_release(entries \\ BezgelorWorld.BugReport.ReleaseNotes.entries()) do
+    case Enum.find(entries, & &1.version) do
+      nil ->
+        nil
+
+      entry ->
+        %{
+          version: entry.version,
+          date: entry.date,
+          date_label: release_date(entry.date),
+          href: "/community/release-notes#release-#{entry.date}"
+        }
+    end
+  end
+
+  @doc ~S|A release date as shown: `"2026-11-30"` as `"30 November 2026"`.|
+  @spec release_date(String.t()) :: String.t()
+  def release_date(date), do: date |> Date.from_iso8601!() |> Calendar.strftime("%-d %B %Y")
 
   @doc "The paragraphs of a news post."
   attr :post, :map, required: true

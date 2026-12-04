@@ -6,7 +6,7 @@ defmodule BezgelorPortalWeb.PageControllerTest do
   # page needs no login. Account and admin pages are behind it.
   test "GET / shows the public home page without logging in", %{conn: conn} do
     conn = get(conn, ~p"/")
-    assert html_response(conn, 200) =~ "A community server growing out of WildStar"
+    assert html_response(conn, 200) =~ "a free community project rebuilding WildStar&#39;s server"
   end
 
   test "the dashboard redirects an anonymous visitor to the login", %{conn: conn} do

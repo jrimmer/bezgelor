@@ -12,7 +12,8 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
       %{active, entries: %{path => %{path, unlocked, total_xp, level_rewarded}},
         activated_at, missions: %{mission_id => progress}, episode, zone_id,
         checked_units: %{mission_id => [{unit key, checked_at_ms}]},
-        shortcuts: MapSet of {spell4_id, mission_id} tool spells the client was sent}
+        shortcuts: MapSet of {spell4_id, mission_id} tool spells the client was sent,
+        sent_episodes: MapSet of episode ids the client holds since the last path log}
 
   ## Episodes (designed from the client's handlers)
 
@@ -22,6 +23,18 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   the player gets ServerPathEpisodeProgress for the episode of its active path
   in that zone (PathEpisode.worldZoneId, through parent zones) and for every
   other episode it has progress in, then ServerPathSetCurrentEpisode.
+
+  Each episode is sent at most once per path log (`sent_episodes`). The
+  client's ServerPathEpisodeProgress handler (`0x14056e520`) deletes the
+  episode object it already holds for that id, builds the new one and fires
+  PlayerPathRefresh from inside that constructor (`0x14056da50`), and only
+  then puts the new object in its episode map: during the event the map still
+  points at the deleted object. The path UI's handler walks that map, and the
+  client crashed reading the freed episode's missions (`0x1406edc4f`,
+  "OnPlayerPathRefresh", 2026-12-02 and 2026-12-03, both on a map entry at
+  zone 0 whose zone resolution then sent the episode again). An episode the
+  client already holds is made current with ServerPathSetCurrentEpisode
+  alone; its missions' later changes go by ServerPathMissionUpdate.
 
   Every mission of the current episode that the player's faction can do is
   given (unlocked) on arrival - live WildStar unlocked most of them as the
@@ -108,7 +121,8 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
       episode: nil,
       zone_id: nil,
       checked_units: %{},
-      shortcuts: MapSet.new()
+      shortcuts: MapSet.new(),
+      sent_episodes: MapSet.new()
     }
   end
 
@@ -147,6 +161,9 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     episode_id = if current, do: current.id, else: 0
     info = put_in(info.path.episode, episode_id)
     info = put_in(info.path.zone_id, zone_id)
+    # Called after every path log (map entry, path change, unlock), which emptied the client's episodes.
+    sent = if current, do: [current.id | episode_ids], else: episode_ids
+    info = %{info | path: Map.put(info.path, :sent_episodes, MapSet.new(sent))}
     # The started missions' tool spells after the missions (the client's GetSpell
     # needs the mission known); a repeated add is harmless.
     {info, removals, additions} = sync_shortcuts(info, :all)
@@ -158,6 +175,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   @doc """
   The player crossed into WorldZone `zone_id` (ClientZoneChange): when that
   zone has another episode of the active path, it becomes the current one.
+  An episode the client already holds isn't sent again (see the moduledoc).
   """
   @spec zone_changed(map(), non_neg_integer()) :: {map(), outbound()}
   def zone_changed(info, zone_id) do
@@ -165,14 +183,17 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
     case PathData.episode_for_zone(info.path.active, zone_id) do
       %{id: id} = episode when id != info.path.episode ->
-        {info, missions} = give_episode_missions(info, episode)
-        info = info |> put_in([:path, :episode], id) |> put_in([:path, :zone_id], zone_id)
+        {info, progress_out} =
+          if episode_sent?(info, id) do
+            {info, []}
+          else
+            {info, missions} = give_episode_missions(info, episode)
+            {mark_episode_sent(info, id),
+             [player(%ServerPathEpisodeProgress{episode_id: id, missions: Enum.map(missions, &wire/1)})]}
+          end
 
-        {info,
-         [
-           player(%ServerPathEpisodeProgress{episode_id: id, missions: Enum.map(missions, &wire/1)}),
-           player(%ServerPathSetCurrentEpisode{episode_id: id})
-         ]}
+        info = info |> put_in([:path, :episode], id) |> put_in([:path, :zone_id], zone_id)
+        {info, progress_out ++ [player(%ServerPathSetCurrentEpisode{episode_id: id})]}
 
       _ ->
         {put_in(info.path.zone_id, zone_id), []}
@@ -191,6 +212,13 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
     {info, missions}
   end
+
+  # Has the client got episode `id` since the last path log? (A second
+  # ServerPathEpisodeProgress for it can crash the client: see the moduledoc.)
+  defp episode_sent?(info, id), do: MapSet.member?(Map.get(info.path, :sent_episodes, MapSet.new()), id)
+
+  defp mark_episode_sent(info, id),
+    do: %{info | path: Map.update(info.path, :sent_episodes, MapSet.new([id]), &MapSet.put(&1, id))}
 
   # An episode the player has progress in but isn't in: its missions for the
   # player's faction, with saved progress.
@@ -480,9 +508,10 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   end
 
   @doc """
-  Complete a mission outright (GM command). For a mission outside the current
-  episode the client is sent that episode afterwards (it ignores updates for
-  missions it doesn't know).
+  Complete a mission outright (GM command). For a mission of an episode the
+  client doesn't hold the client is sent that episode afterwards (it ignores
+  updates for missions it doesn't know); one it holds already isn't sent
+  again (see the moduledoc).
   """
   @spec complete_mission(map(), non_neg_integer()) :: {map(), outbound()}
   def complete_mission(info, mission_id) do
@@ -492,13 +521,13 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
          progress = Map.get(info.path.missions, mission_id) || Missions.new(row),
          false <- progress.completed do
       {info, out} = save_progress(info, row, progress, Missions.complete(progress, row))
+      episode_id = row.pathEpisodeId
 
-      episode_out =
-        if row.pathEpisodeId == info.path.episode,
-          do: [],
-          else: [player(episode_progress(info, row.pathEpisodeId))]
-
-      {info, out ++ episode_out}
+      if episode_id == info.path.episode or episode_sent?(info, episode_id) do
+        {info, out}
+      else
+        {mark_episode_sent(info, episode_id), out ++ [player(episode_progress(info, episode_id))]}
+      end
     else
       _ -> {info, []}
     end

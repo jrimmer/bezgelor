@@ -159,10 +159,12 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           player.alive?,
           # Stealthed players aren't seen (designed; see Spell.AuraEffects Stealth).
           not Map.get(player, :stealthed?, false),
-          # Nor are those an AggroImmune aura covers (Spell.AuraEffects).
-          not Map.get(player, :aggro_immune?, false),
           # Still behind its loading screen (Zone.Arrival).
           not Map.get(player, :arriving?, false),
+          # Nor are those an AggroImmune aura covers (Spell.AuraEffects): no new fight with them,
+          # but one under way goes on (`live_players/3` keeps them), as the spells that mean to
+          # end a fight say so with a ThreatModification row of their own.
+          not Map.get(player, :aggro_immune?, false),
           d = distance(position, player.position),
           d <= aggro_range + player.hit_radius + 2.0,
           # Its client must be shown the creature (BezgelorWorld.Sight).

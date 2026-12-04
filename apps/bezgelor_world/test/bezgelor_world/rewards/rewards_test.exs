@@ -146,6 +146,27 @@ defmodule BezgelorWorld.Rewards.RewardsTest do
       assert %{reward_ids: [276, _, _, _, _, _]} = Enum.find(tracks, &(&1.track_id == 9))
     end
 
+    # Report 780: the Contracts window indexes RewardTrackLib.GetActiveRewardTrackByType(type)
+    # for ContractPvP (0) and ContractPvE (1) without a nil check.
+    test "the login packet has both contract tracks, active, with no progress", %{ctx: ctx} do
+      %World.ServerRewardTracksReload{tracks: tracks} = Tracks.login_packet(ctx)
+      by_id = Map.new(tracks, &{&1.track_id, &1})
+
+      assert %{type: 0} = TrackRules.get(4)
+      assert %{type: 1} = TrackRules.get(5)
+      assert %{active: true, points: 0, claimed: 0} = by_id[4]
+      assert %{active: true, points: 0, claimed: 0} = by_id[5]
+      # Challenge tracks are not made active by it.
+      refute by_id[17].active
+    end
+
+    test "points given to a contract track keep it active", %{ctx: ctx} do
+      %{points: 250} = RewardTracks.add_points(ctx.account_id, ctx.character_id, 5, 250)
+      %World.ServerRewardTracksReload{tracks: tracks} = Tracks.login_packet(ctx)
+
+      assert %{active: true, points: 250} = Enum.find(tracks, &(&1.track_id == 5))
+    end
+
     test "a purchase's points are told to the client as track updates", %{ctx: ctx} do
       packets = Tracks.loyalty_changed(ctx.account_id, 3_900, 4_100, ctx)
       by_id = Map.new(packets, &{&1.track_id, &1})
@@ -175,18 +196,45 @@ defmodule BezgelorWorld.Rewards.RewardsTest do
 
     test "a world entry counts the day once", %{ctx: ctx} do
       day = ~D[2026-10-12]
-      assert %World.ServerDailyLoginUpdate{login_days_total: 1, streak_days: 1, rewards_available: 1} =
+      assert %World.ServerDailyLoginUpdate{login_days_total: 1, streak_days: 1, claimed_days: 0} =
                DailyLogin.world_entry(ctx.account_id, ctx.character_id, day)
 
-      assert %World.ServerDailyLoginUpdate{login_days_total: 1, rewards_available: 1} =
+      assert %World.ServerDailyLoginUpdate{login_days_total: 1, claimed_days: 0} =
                DailyLogin.world_entry(ctx.account_id, ctx.character_id, day)
 
-      assert %World.ServerDailyLoginUpdate{login_days_total: 2, streak_days: 2, rewards_available: 2} =
+      assert %World.ServerDailyLoginUpdate{login_days_total: 2, streak_days: 2, claimed_days: 0} =
                DailyLogin.world_entry(ctx.account_id, ctx.character_id, Date.add(day, 1))
 
       # a day missed: the total goes on, the streak starts again
       assert %World.ServerDailyLoginUpdate{login_days_total: 3, streak_days: 1} =
                DailyLogin.world_entry(ctx.account_id, ctx.character_id, Date.add(day, 5))
+    end
+
+    # What the client counts as waiting from an update (0x1403e0840 over DailyLoginReward rows):
+    # the days after the claimed ones, up to the days logged in. Its Claim button sends nothing
+    # when this is 0 (0x1400070f0), so it must equal what the server would hand over.
+    defp client_waiting(%World.ServerDailyLoginUpdate{claimed_days: claimed, login_days_total: total}) do
+      Enum.count((claimed + 1)..total//1, &DailyLogin.reward/1)
+    end
+
+    test "the update lets the client see the waiting days, so its Claim button sends the request", %{ctx: ctx} do
+      day = ~D[2026-10-12]
+
+      first = DailyLogin.world_entry(ctx.account_id, ctx.character_id, day)
+      assert client_waiting(first) == 1
+
+      for d <- 1..2, do: DailyLogin.world_entry(ctx.account_id, ctx.character_id, Date.add(day, d))
+      before = DailyLogin.packet(ctx.account_id)
+      assert client_waiting(before) == 3
+      assert client_waiting(before) == DailyLogin.available(DailyLogins.get(ctx.account_id))
+
+      {packets, _} = DailyLogin.claim(ctx)
+      assert [after_claim] = Enum.filter(packets, &match?(%World.ServerDailyLoginUpdate{}, &1))
+      assert client_waiting(after_claim) == 0
+
+      next = DailyLogin.world_entry(ctx.account_id, ctx.character_id, Date.add(day, 3))
+      assert %World.ServerDailyLoginUpdate{login_days_total: 4, claimed_days: 3} = next
+      assert client_waiting(next) == 1
     end
 
     test "a claim hands over every waiting day to the account inventory, once", %{ctx: ctx} do
@@ -195,7 +243,7 @@ defmodule BezgelorWorld.Rewards.RewardsTest do
       {packets, _} = DailyLogin.claim(ctx)
 
       assert Enum.count(packets, &match?(%World.ServerAccountItemAdd{}, &1)) == 3
-      assert Enum.any?(packets, &match?(%World.ServerDailyLoginUpdate{login_days_total: 3, rewards_available: 0}, &1))
+      assert Enum.any?(packets, &match?(%World.ServerDailyLoginUpdate{login_days_total: 3, claimed_days: 3}, &1))
       assert Enum.any?(packets, &match?(%World.ServerAccountOperationResult{operation: 16, result: 0}, &1))
       assert Enum.map(AccountItems.list(ctx.account_id), & &1.account_item_id) == [180, 612, 607]
 

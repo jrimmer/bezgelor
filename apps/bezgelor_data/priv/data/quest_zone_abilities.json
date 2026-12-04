@@ -29,6 +29,46 @@
    "radius_basis": "Spell4 33665 targetMaxRange"
   },
   {
+   "quest_id": 6594,
+   "objective_id": 10259,
+   "spell4_id": 34698,
+   "provenance": "derived",
+   "basis": "Spell4 34698 is tagged Q6594, has a player tooltip, is granted by no table and only sends RavelSignals; its sibling Spell4 34445 (Q6594, no tooltip) aims at TargetGroup 3498, which holds the units of objective 10259",
+   "radius": 20.0,
+   "radius_basis": "Spell4 34445 targetMaxRange",
+   "spends_unit": false
+  },
+  {
+   "quest_id": 6594,
+   "objective_id": 10326,
+   "spell4_id": 34698,
+   "provenance": "derived",
+   "basis": "Spell4 34698 is tagged Q6594, has a player tooltip, is granted by no table and only sends RavelSignals; its sibling Spell4 34445 (Q6594, no tooltip) aims at TargetGroup 3498, which holds the units of objective 10326",
+   "radius": 20.0,
+   "radius_basis": "Spell4 34445 targetMaxRange",
+   "spends_unit": false
+  },
+  {
+   "quest_id": 6594,
+   "objective_id": 10547,
+   "spell4_id": 34698,
+   "provenance": "derived",
+   "basis": "Spell4 34698 is tagged Q6594, has a player tooltip, is granted by no table and only sends RavelSignals; its sibling Spell4 34445 (Q6594, no tooltip) aims at TargetGroup 3498, which holds the units of objective 10547",
+   "radius": 20.0,
+   "radius_basis": "Spell4 34445 targetMaxRange",
+   "spends_unit": false
+  },
+  {
+   "quest_id": 6594,
+   "objective_id": 10549,
+   "spell4_id": 34698,
+   "provenance": "derived",
+   "basis": "Spell4 34698 is tagged Q6594, has a player tooltip, is granted by no table and only sends RavelSignals; its sibling Spell4 34445 (Q6594, no tooltip) aims at TargetGroup 3498, which holds the units of objective 10549",
+   "radius": 20.0,
+   "radius_basis": "Spell4 34445 targetMaxRange",
+   "spends_unit": false
+  },
+  {
    "quest_id": 6672,
    "objective_id": 10392,
    "spell4_id": 34493,

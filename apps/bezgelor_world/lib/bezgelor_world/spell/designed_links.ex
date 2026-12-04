@@ -9,8 +9,12 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       "[Hidden] Engineer - Add 15 Volatility" (Spell4 42148: VitalModifier +15
       to Resource1, only in combat), which nothing references. Without it an
       Engineer's level 1 builder builds nothing and Electrocute (8 Volatility a
-      pulse) can't be cast. Cast on the caster when Pulse Blast's last phase
-      (the blast, at 1250 ms) executes.
+      pulse) can't be cast. Cast on the caster when the last of the blast's
+      three hits executes (its damage spell, Spell4Base 22522, which only
+      Pulse Blast casts): an Engineer is in combat from the blast's hit on
+      (`Spell.Caster`), so the first blast at a creature builds too. Cast when
+      Pulse Blast's own last phase executed, before its damage spell had hit
+      anything, it built nothing until the zone had put the Engineer in combat.
 
     * Volatile Injection (Spell4Base 25951, Engineer, level 5): its tooltip
       says "Generate `$(eff=95324.data01rawint)` Volatility every
@@ -30,7 +34,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   alias BezgelorWorld.Spell.FoodBuffs
 
   @links %{
-    26468 => [42148],
+    22522 => [42148],
     25951 => [78061]
   }
 
