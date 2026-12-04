@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_aura_both 279
   @type_in_guild 183
   @type_not_only 295
   @type_self_crafted_weapon 145
@@ -1913,6 +1914,18 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       end
 
     equal_only(comparison, member?)
+  end
+
+  # 279 aura on both: the unit and the other unit both carry an aura of Spell4 `value` (an AoE's target
+  # check). Without the other unit nothing holds.
+  defp condition_met?({@type_aura_both, comparison, _object_id, spell4_id}, unit) do
+    case Map.get(unit, :prerequisite_other_unit) do
+      %{} = other ->
+        equal_only(comparison, spell4_id in (Map.get(unit, :auras) || []) and spell4_id in (Map.get(other, :auras) || []))
+
+      _ ->
+        false
+    end
   end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
