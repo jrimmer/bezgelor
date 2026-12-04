@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_loyalty 270
   @type_rating_warplot 255
   @type_rating_battleground 254
   @type_rating_arena_5v5 253
@@ -372,6 +373,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_loyalty,
                    @type_rating_warplot,
                    @type_rating_battleground,
                    @type_rating_arena_5v5,
@@ -627,6 +629,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :loyalty,
         :pvp_ratings,
         :entitlements,
         :live_events,
@@ -1712,6 +1715,22 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # compared with `value`.
   defp condition_met?({@type_rating_warplot, comparison, _object_id, value}, unit),
     do: compare_value(comparison, Map.get(Map.get(unit, :pvp_ratings) || %{}, 4, 0), value)
+
+  # 270 loyalty: a player's Cosmic Reward Points (account currency 8; `:loyalty` when the unit
+  # carries it, else its account's balance) compared with `value`. Another kind of unit: nothing holds.
+  defp condition_met?({@type_loyalty, comparison, _object_id, value}, unit)
+       when not is_map_key(unit, :type) or :erlang.map_get(:type, unit) == :player do
+    points =
+      case {Map.get(unit, :loyalty), Map.get(unit, :account_id)} do
+        {n, _} when is_integer(n) -> n
+        {_, id} when is_integer(id) -> BezgelorDb.AccountCurrencies.balance(id, BezgelorWorld.Rewards.Tracks.loyalty_currency())
+        _ -> 0
+      end
+
+    compare_value(comparison, points, value)
+  end
+
+  defp condition_met?({@type_loyalty, _comparison, _object_id, _value}, _unit), do: false
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

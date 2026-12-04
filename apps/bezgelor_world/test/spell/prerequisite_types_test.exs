@@ -1063,4 +1063,14 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(29302, %{pvp_ratings: %{4 => 1400}})
     refute Prerequisite.met?(29302, %{pvp_ratings: %{4 => 1399}})
   end
+
+
+
+  # 270: row 39240 (GreaterOrEqual: 800 loyalty points).
+  test "270: loyalty points" do
+    assert Prerequisite.met?(39240, %{type: :player, loyalty: 800})
+    refute Prerequisite.met?(39240, %{type: :player, loyalty: 799})
+    assert Prerequisite.met?(39240, %{loyalty: 800})
+    refute Prerequisite.met?(39240, %{type: :creature, loyalty: 800})
+  end
 end
