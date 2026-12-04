@@ -8649,7 +8649,9 @@
    "tests": []
   },
   "293": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -8676,15 +8678,22 @@
      "kind": "client-decompile",
      "note": "objectId (< 0x13) indexes an array of 19 values in a per-player structure (+0x15d0, +0xd0); the value is compared with `value`",
      "source": "WildStar64.exe 1.7.8.16042 FUN_14049d3a0 (type 293, manager vtable +0x148)"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "the array holds the 19 account currency balances, the same one read for an account currency in the UI; row 44322 is Crimson Essence (15) < 5000 and gates Quest2 10604 and 10605",
+     "source": "AccountCurrencyType.tbl, Quest2.tbl"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text '').",
-   "name": "Unknown293",
-   "next_experiment": "One row (44322: objectId 15, \"<\" 5000); identify the array (a statistic).",
+   "meaning": "The player's balance of AccountCurrencyType objectId, compared with value.",
+   "name": "AccountCurrency",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "decoded",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
+   ]
   },
   "294": {
    "consumers": [],

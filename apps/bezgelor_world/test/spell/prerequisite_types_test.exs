@@ -1074,6 +1074,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(39240, %{type: :creature, loyalty: 800})
   end
 
+  # 293: row 44322 (Less: under 5000 of account currency 15).
+  test "293: an account currency balance" do
+    assert Prerequisite.met?(44322, %{type: :player, account_currencies: %{15 => 4999}})
+    refute Prerequisite.met?(44322, %{type: :player, account_currencies: %{15 => 5000}})
+    refute Prerequisite.met?(44322, %{type: :creature, account_currencies: %{15 => 0}})
+  end
+
 
 
   # 49: row 18274 (Equal: schedule 45).

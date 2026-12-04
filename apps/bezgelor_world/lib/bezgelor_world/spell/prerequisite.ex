@@ -157,12 +157,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       where `value` is set it is the effect's own spell (row 5671: objectId 45137, a Spell4Effects
       row of Spell4 27173, `value` 27173). The server reads "the unit is under the effect's
       Spell4" (`:auras`), so an instant effect is never active.
-    * 27 InTriggerVolume, 69 ChallengeRequirement, 160 Challenge160 and 293 Unknown293
+    * 27 InTriggerVolume, 69 ChallengeRequirement and 160 Challenge160
       stay unhandled (see the registry entries): 27's slot in the client's manager is an
       empty stub that returns 0 (0x140001ba0) and 224 of the 318 distinct values name no
       WorldLocation2 row, so there is no volume table to test; 69 and 160 read fields of the
       client's challenge objects (+0x30 and +0x14, FUN_14048d530 / FUN_14049fbe0) whose meaning
-      is not known; 293 reads a player statistic array by `objectId` (15 in the one row).
+      is not known.
     * 40 Health ("Incorrect health") - the unit's health as a percentage of its maximum,
       compared with `value` by any comparison (`objectId` is 0 in all 406 rows). The client's
       function (FUN_1404a4d90, case 0x28 of the switch) calls the unit's vtable slots +0x40
@@ -247,6 +247,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_holdout_mode 126
   @type_schedule 49
   @type_loyalty 270
+  @type_account_currency 293
   @type_rating_warplot 255
   @type_rating_battleground 254
   @type_rating_arena_5v5 253
@@ -1747,6 +1748,23 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   defp condition_met?({@type_loyalty, _comparison, _object_id, _value}, _unit), do: false
+
+  # 293 account currency: the player's balance of AccountCurrencyType `objectId` (`:account_currencies`
+  # when the unit carries it, else its account's) compared with `value`. Row 44322, Crimson Essence (15)
+  # under 5000, gates "The Primal Matrix" quests (10604, 10605). Another kind of unit: nothing holds.
+  defp condition_met?({@type_account_currency, comparison, currency, value}, unit)
+       when not is_map_key(unit, :type) or :erlang.map_get(:type, unit) == :player do
+    amount =
+      case {Map.get(Map.get(unit, :account_currencies) || %{}, currency), Map.get(unit, :account_id)} do
+        {n, _} when is_integer(n) -> n
+        {_, id} when is_integer(id) -> BezgelorDb.AccountCurrencies.balance(id, currency)
+        _ -> 0
+      end
+
+    compare_value(comparison, amount, value)
+  end
+
+  defp condition_met?({@type_account_currency, _comparison, _object_id, _value}, _unit), do: false
 
   # 49 schedule: schedule `value` is running for the unit. Schedules share their ids with the world
   # events (ServerWorldEventState), so it reads the same set as type 18.
