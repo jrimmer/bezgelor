@@ -280,6 +280,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_warplot_plug_tier 187
   @type_ground_mount_allowed 194
   @type_hoverboard_allowed 195
+  @type_account_mode 268
   @type_entitlement_count 273
   @type_live_event 167
   @type_time_of_day 29
@@ -1853,6 +1854,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({type, comparison, _object_id, _value}, _unit)
        when type in [@type_ground_mount_allowed, @type_hoverboard_allowed],
        do: equal_only(comparison, false)
+
+  # 268 account mode: the game's launch mode ("amode", 0..2) equals `objectId`. Mode 1 hides the CREDD
+  # exchange managers and shows the Protostar Store Consultant. The server's mode is
+  # `config :bezgelor_world, :account_mode` (0 by default; designed).
+  defp condition_met?({@type_account_mode, comparison, mode, _value}, _unit),
+    do: equal_only(comparison, Application.get_env(:bezgelor_world, :account_mode, 0) == mode)
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.
