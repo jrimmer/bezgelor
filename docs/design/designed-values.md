@@ -3308,7 +3308,14 @@ and why.
   radius, between 3 and 12 units**. A talk objective without a marker places its
   creature at the **first location of its QuestDirection** in the world (the
   client's arrow for the objective: "Meet with the Augmentation Avatar inside the
-  Augmentation Chamber", 6969, 2026-12-02). Any other objective without a marker places its
+  Augmentation Chamber", 6969, 2026-12-02). So does an objective named in the generator's
+  `DIRECTION_OBJECTIVES`, reviewed one by one (2026-12-04): "Reload the Identity Module in the
+  Identity Core Chamber" (Follow the Data 6970, objective 12794) puts the Identity Module (33948) at
+  QuestDirection 171's first location, WorldLocation2 26368 in the chamber, where three production
+  reports filed at the step stood (two of them 2 and 5 m from it); guessed round the quest giver it
+  stood on the surface 1.37 km away and the step could not be done. The same rule for every
+  marker-less activation of levels 1-30 would move ten more 1.1 placements (quests 5694, 6640 (two),
+  6641, 9092, 9129, 9143, 3770, 4516 and 5111): not done without a review of each. Any other objective without a marker places its
   creatures **around the quest giver** (ring of 20 units; labelled guess), only
   if the markered objectives of the quest haven't placed them already. Basis:
   the markers are where the quest log draws the objective; nothing says

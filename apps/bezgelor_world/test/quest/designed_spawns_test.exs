@@ -593,6 +593,32 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     end
   end
 
+  test "Follow the Data (6970): the Identity Module stands in the Identity Core Chamber, where its QuestDirection leads" do
+    # "Reload the Identity Module in the Identity Core Chamber" (12794) has no map marker. The module (33948) was
+    # guessed round the quest giver on the surface, about 1.37 km from the chamber, and players found nothing to use
+    # there (production reports 997, 999, 1007). QuestDirection 171's first location is in the chamber (zone 1755).
+    {:ok, row} = Store.get_quest_objective(12_794)
+    assert row.worldLocationsIdIndicator00 == 0
+    [first | _] = Store.quest_direction_locations(row.questDirectionId)
+    {:ok, place} = Store.get_world_location(first)
+    assert place.worldZoneId == 1755
+
+    [module] = Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == 33_948))
+    assert module.quest_id == 6970
+    refute module.label =~ ": guess"
+    assert module.label =~ "objective 12794 has no marker: QuestDirection 171"
+
+    # within the module's 6 m activation range of the place (the player reports stood 2 and 5 m from it)
+    [x, y, z] = module.position
+    dx = x - place.position0
+    dy = y - place.position1
+    dz = z - place.position2
+    assert :math.sqrt(dx * dx + dy * dy + dz * dz) < 1.0
+
+    # one unit to use, and only this one
+    assert length(Scope.places(33_948)) == 1
+  end
+
   test "kill targets that hide in other units stand beside them, apart (6625: the Bonerazer Ambushers in the Suspicious Bushes)" do
     # "Kill $m(creature=30600) hiding in $m(creature=31054)": the objective's targetGroupIdRewardPane
     # (3570) names the bushes. On the marker's ring the five ambushers stood within 12 units of each

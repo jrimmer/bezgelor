@@ -22517,16 +22517,16 @@
    "creature_id": 33948,
    "entity_type": 10,
    "position": [
-    2665.272,
-    -931.555,
-    -2507.95
+    2701.064,
+    -1494.86,
+    -1256.45
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 1755,
    "display_info": 24340,
    "faction1": 219,
    "faction2": 219,
@@ -22534,8 +22534,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 6970,
    "role": "activate",
-   "basis": "objective 12794 has no marker: around the quest giver 32878: guess",
-   "provenance": "guess"
+   "basis": "objective 12794 has no marker: QuestDirection 171 entry 276, WorldLocation2 26368 (activate of 1)",
+   "provenance": "derived"
   },
   {
    "world_id": 51,

@@ -115,6 +115,16 @@ _zone_family = lambda zid: None   # set in main() once the zone tables are read
 # levelling zone, so a quest above UNGATED_LEVEL was never placed; its receiver 61415 had no spawn although its objective
 # markers (WorldLocation2 40027) are in world 22.
 EXTRA_QUESTS = {8873: 22}
+# Objectives at or below BAND_1_1_LEVEL with no map marker whose unit stands at the first location of the
+# objective's QuestDirection (the client's direction arrow), as above the band, instead of guessed round the quest
+# giver. Each is named after a review, since the rule for the whole band would move ten more 1.1 placements
+# (docs/design/designed-values.md, "Designed spawns"). Objective -> why.
+DIRECTION_OBJECTIVES = {
+    # "Follow the Data" (6970, level 10): "Reload the Identity Module in the Identity Core Chamber". The module
+    # (33948) stood beside the quest giver on the surface, 1.37 km from the chamber; QuestDirection 171's first entry,
+    # WorldLocation2 26368, is in the chamber (zone 1755), and the player reports filed there stood within 6 m of it.
+    12794: 'Follow the Data (6970): the Identity Module in the Identity Core Chamber',
+}
 # Repeatable (daily and periodic) quests are left out of the rules by default: there are 650 of them
 # in the band and none was ever placed. These are placed anyway, each with the reason. The audit
 # (docs/design/quest-gear-audit-16-20.md) found "Chomping at the Roots" (Galeras level 20, Oakby Farm
@@ -741,7 +751,7 @@ def main():
                     # A talk target without a marker stands where its QuestDirection points first ("Meet with
                     # the Augmentation Avatar inside the Augmentation Chamber", 6969: in the chamber, not by the
                     # quest giver 800 m away).
-                    if not mk and role == 'talk':
+                    if not mk and (role == 'talk' or o['ID'] in DIRECTION_OBJECTIVES):
                         mk = direction_markers(o, {world})
                     if not mk and q['conLevel'] > BAND_1_1_LEVEL:
                         # No marker: the client's own direction arrow for the objective, before a guess.
