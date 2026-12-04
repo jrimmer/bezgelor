@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_residence_owner 182
   @type_hub_economy 150
   @type_hub_quality_of_life 151
   @type_hub_security 152
@@ -552,7 +553,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   def met?(id, unit, %{guid: guid} = other) do
     unit
     |> Map.put(:prerequisite_other, guid)
-    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi, :challenges, :scannable, :scan_reward_flags, :auras, :aura_stacks]))
+    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi, :challenges, :scannable, :scan_reward_flags, :auras, :aura_stacks, :residence_id]))
     |> then(&met?(id, &1))
   end
   def met?(id, unit, _other), do: met?(id, unit)
@@ -2004,6 +2005,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
+  # 182 housing ownership: the player owns the residence of the other unit (a house or plug of a
+  # residence). Not a player, or no residence: nothing holds.
+  defp condition_met?({@type_residence_owner, comparison, _object_id, _value}, unit) do
+    case other_residence(unit) do
+      {%{owner_id: owner}, cid} -> equal_only(comparison, owner == cid)
+      _ -> false
+    end
+  end
+
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.
   defp condition_met?({@type_is_self, comparison, _object_id, _value}, unit) do
@@ -2578,6 +2588,19 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     BezgelorDb.Inventory.get_currency(character_id, BezgelorDb.Inventory.currency_field(currency_type))
   rescue
     _ -> 0
+  end
+
+  # The residence of the other unit (a housing plug or house) with the player's character id, or nil.
+  defp other_residence(unit) do
+    with cid when is_integer(cid) <- Map.get(unit, :character_id),
+         rid when is_integer(rid) <- get_in(unit, [Access.key(:prerequisite_other_unit, %{}), Access.key(:residence_id)]),
+         %{} = residence <- BezgelorDb.Housing.get(rid) do
+      {residence, cid}
+    else
+      _ -> nil
+    end
+  rescue
+    _ -> nil
   end
 
   # Band 4 alone: a full meter. Otherwise the first threshold the percent doesn't pass gives the

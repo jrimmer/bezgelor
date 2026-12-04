@@ -217,6 +217,8 @@ defmodule BezgelorWorld.Spell.Unit do
         creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.effect_immunities(),
       # A class pet's owner (Zone.Pets; Zone.Duels counts pets for their owners).
       owner_guid: get_in(spawn_def, [:pet, :owner]),
+      # The residence a housing plug or house belongs to (prerequisites 182, 186, 260).
+      residence_id: get_in(spawn_def, [:housing, :residence_id]),
       # Base interrupt armor (spawn stat 21, see Zone.Creatures) plus auras'.
       interrupt_armor:
         (Map.get(creature_state, :interrupt_armor) || spawn_stat(spawn_def, 21)) +
