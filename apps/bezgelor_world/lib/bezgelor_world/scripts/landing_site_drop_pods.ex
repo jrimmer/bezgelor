@@ -83,7 +83,7 @@ defmodule BezgelorWorld.Scripts.LandingSiteDropPods do
   def on_load(_ctx), do: {[{:timer, :cycle, 2_000}, {:timer, :sweep, @sweep_ms}], %{}}
 
   @impl true
-  # ponytail: a 2 s poll; a hook on area-loaded spawns would remove them as they come.
+  # A 2 s poll; a hook on area-loaded spawns would remove them as they come.
   def on_timer(:sweep, _data, ctx), do: [{:timer, :sweep, @sweep_ms} | for(guid <- fixed_copies(ctx), do: {:despawn, guid})]
 
   def on_timer(:cycle, _data, _ctx) do

@@ -407,7 +407,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # Spell4Base (3), dataBits01, stop (Quantum Cascade rank 2 ends the target's earlier Quantum
   # Cascade). The spell carrying the effect is left out: Locus of Power names its own base and
   # runs its full duration.
-  # ponytail: left out by Spell4 id, so an earlier cast of that very Spell4 also goes on; pass the
+  # Left out by Spell4 id, so an earlier cast of that very Spell4 also goes on; pass the
   # cast id if a spell needs its own older casts stopped.
   defp run(@effect_spell_force_remove_channeled, effect, effect_id, t, index, spell4, _caster, acc) do
     case Map.fetch(@force_remove_selectors, Map.get(effect, :dataBits00, 0)) do

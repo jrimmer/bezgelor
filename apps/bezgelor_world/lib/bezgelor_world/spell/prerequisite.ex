@@ -777,7 +777,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   types 143 and 290, in the zone process (they belong to the world, not to a
   unit). A unit's own `:world_difficulty` / `:prime_level` win (tests).
   """
-  # ponytail: process dictionary, one zone per process; pass the zone state if casts leave it.
+  # Process dictionary: one zone per process; pass the zone state if casts leave it.
   @spec put_world(map() | nil) :: :ok
   def put_world(instance) do
     instance = instance || %{}
