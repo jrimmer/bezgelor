@@ -2640,13 +2640,22 @@ defmodule BezgelorWorld.Zone.Instance do
      end)}
   end
 
-  # An ability charge's recharge timer.
+  # An ability charge's recharge timer. A player who can't take it now (a ghost) gets it again a second
+  # later: dropped, the charge stayed "recharging" with no timer left and never came back.
+  @recharge_retry_ms 1000
+
   @impl true
-  def handle_info({:spell_recharge, guid, spell4_id}, state) do
+  def handle_info({:spell_recharge, guid, spell4_id} = message, state) do
     now = System.monotonic_time(:millisecond)
 
-    {:noreply,
-     update_caster(state, guid, fn caster -> Caster.recharge(caster, spell4_id, now) end)}
+    case Map.get(state.player_info, guid) do
+      %{ghost: ghost} when ghost != nil ->
+        Process.send_after(self(), message, @recharge_retry_ms)
+        {:noreply, state}
+
+      _ ->
+        {:noreply, update_caster(state, guid, fn caster -> Caster.recharge(caster, spell4_id, now) end)}
+    end
   end
 
   # A cast's cast time elapsed.
