@@ -234,6 +234,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_spell_stack_by_other 60
   @type_positional 108
   @type_eldan_augmentation 227
+  @type_group_leader 42
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -533,6 +534,24 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # active AMPs (`:amp_ids`); see the moduledoc for the client's function.
   defp condition_met?({@type_eldan_augmentation, comparison, amp_id, _value}, unit),
     do: compare_membership(comparison, amp_id, Map.get(unit, :amp_ids) || [])
+
+  # 42 group leader: the player leads its group; a player with no group counts as its own leader.
+  # `objectId` and `value` are not read.
+  defp condition_met?({@type_group_leader, comparison, _object_id, _value}, unit) do
+    leader? =
+      case Map.get(unit, :character_id) do
+        cid when is_integer(cid) ->
+          case BezgelorWorld.Group.Manager.group_id(cid) do
+            nil -> true
+            gid -> match?(%{leader: ^cid}, BezgelorWorld.Group.Manager.loot_settings(gid))
+          end
+
+        _ ->
+          false
+      end
+
+    compare_value(comparison, leader?, true)
+  end
 
   # Spell59: the unit's stack count of the aura Spell4 `objectId` compared
   # with `value` (the moduledoc's evidence: Discharge's 33154 / 32921 on
