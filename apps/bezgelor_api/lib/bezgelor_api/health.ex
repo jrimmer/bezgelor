@@ -70,6 +70,33 @@ defmodule BezgelorApi.Health do
       write_behind: write_behind,
       alerts: alerts
     }
+    |> Map.merge(handoff())
+  end
+
+  @doc """
+  The realm handoff (docs/design/test-world.md), only on a server that has it configured: on
+  live `%{handoff: %{role: "live", realms: [2]}}`; on a test world the gate's state,
+  `%{handoff: %{role: "test", status: "open" | "starting" | "incompatible" | "unavailable"}}`
+  (the world port is closed unless "open").
+  """
+  @spec handoff() :: map()
+  def handoff do
+    cond do
+      BezgelorProtocol.Handoff.client?() -> %{handoff: Map.put(gate_status(), :role, "test")}
+      BezgelorProtocol.Handoff.serving?() -> %{handoff: %{role: "live", realms: BezgelorProtocol.Handoff.trusted_realms()}}
+      true -> %{}
+    end
+  end
+
+  defp gate_status do
+    case BezgelorWorld.Handoff.Gate.status() do
+      :open -> %{status: "open"}
+      :starting -> %{status: "starting"}
+      {:closed, {:unavailable, reason}} -> %{status: "unavailable", detail: inspect(reason, limit: 5)}
+      {:closed, reason} -> %{status: "incompatible", detail: inspect(reason, limit: 5)}
+    end
+  catch
+    :exit, _ -> %{status: "down"}
   end
 
   @doc "HTTP status for a report."

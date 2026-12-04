@@ -132,6 +132,68 @@ if salt = System.get_env("EVENTS_IP_SALT") do
   config :bezgelor_events, ip_salt: salt
 end
 
+# The realm handoff (docs/design/test-world.md): one login for live and a disposable test world.
+# Off unless REALM_HANDOFF_SECRET is set (never in tests, which configure it themselves).
+#   live:       REALM_HANDOFF_SECRET, HANDOFF_REALMS (trusted test realm ids, comma separated) and
+#               HANDOFF_LISTEN (the private listener, default 127.0.0.1:4003)
+#   test world: REALM_HANDOFF_SECRET (the same) and HANDOFF_URL (live's listener, http://host:port)
+handoff_secret = System.get_env("REALM_HANDOFF_SECRET", "") |> String.trim()
+
+if config_env() != :test and handoff_secret != "" do
+  if byte_size(handoff_secret) < 32,
+    do: raise("REALM_HANDOFF_SECRET must be at least 32 characters (openssl rand -hex 32)")
+
+  realms =
+    System.get_env("HANDOFF_REALMS", "")
+    |> String.split(",", trim: true)
+    |> Enum.map(fn id ->
+      case Integer.parse(String.trim(id)) do
+        {n, ""} when n > 0 -> n
+        _ -> raise "HANDOFF_REALMS holds realm ids separated by commas: #{inspect(id)}"
+      end
+    end)
+
+  listen =
+    with [ip, port] <- System.get_env("HANDOFF_LISTEN", "127.0.0.1:4003") |> String.trim() |> String.split(":"),
+         {:ok, ip} <- :inet.parse_address(String.to_charlist(ip)),
+         {port, ""} when port in 1..65_535 <- Integer.parse(port) do
+      {ip, port}
+    else
+      _ -> raise "HANDOFF_LISTEN is ADDRESS:PORT (for example 127.0.0.1:4003)"
+    end
+
+  url =
+    case System.get_env("HANDOFF_URL", "") |> String.trim() do
+      "" ->
+        nil
+
+      url ->
+        case URI.parse(url) do
+          %URI{scheme: scheme, host: host, path: path}
+          when scheme in ["http", "https"] and is_binary(host) and path in [nil, "", "/"] ->
+            String.trim_trailing(url, "/")
+
+          _ ->
+            raise "HANDOFF_URL is http://host:port with no path: #{inspect(url)}"
+        end
+    end
+
+  # Live's return tickets are signed with a key the test world never sees, derived from this
+  # node's SECRET_KEY_BASE (a random key per start when it is unset, as in development).
+  ticket_key =
+    case System.get_env("SECRET_KEY_BASE", "") do
+      "" -> nil
+      base -> :crypto.mac(:hmac, :sha256, base, "bezgelor realm handoff return ticket v1")
+    end
+
+  config :bezgelor_protocol, :handoff,
+    secret: handoff_secret,
+    realms: realms,
+    listen: listen,
+    url: url,
+    ticket_key: ticket_key
+end
+
 if config_env() == :prod and System.get_env("LOG_LEVEL") in ~w(debug info notice warning error) do
   config :logger, level: String.to_existing_atom(System.get_env("LOG_LEVEL"))
 end

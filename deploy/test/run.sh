@@ -551,6 +551,35 @@ before="$(cat "$P")"
 assert_eq "an existing env file is kept" "$before" "$(cat "$P")"
 assert_contains "list shows both" "$("$INST" list 2>&1)" "testing"
 
+# wipe: only a disposable instance without login servers, only with --yes, on its current release.
+cat >"$T/bin/fake-release" <<'EOF'
+#!/bin/sh
+echo "release $*" >>"$FAKE_LOG"
+EOF
+chmod +x "$T/bin/fake-release"
+export RELEASE_CMD="$T/bin/fake-release"
+assert_fails "wipe refuses an instance not marked disposable" "$INST" wipe testing --yes
+echo INSTANCE_DISPOSABLE=1 >>"$TST"
+echo INSTANCE_DISPOSABLE=1 >>"$P"
+assert_fails "wipe refuses the instance with the login servers" "$INST" wipe production --yes
+assert_fails "wipe refuses an instance with no current release" "$INST" wipe testing --yes
+mkdir -p "$INSTALL_ROOT/testing/releases/r7"
+ln -sfn "$INSTALL_ROOT/testing/releases/r7" "$INSTALL_ROOT/testing/current"
+: >"$FAKE_LOG"
+assert_fails "wipe wants --yes" "$INST" wipe testing
+out="$("$INST" wipe testing --dry-run 2>&1)" && ok || fail "wipe dry run: $out"
+assert_contains "wipe dry run names the database" "$out" "drop and create database bezgelor_testing"
+assert_eq "wipe dry run changes nothing" "" "$(cat "$FAKE_LOG")"
+out="$("$INST" wipe testing --yes 2>&1)" && ok || fail "wipe: $out"
+log_text="$(cat "$FAKE_LOG")"
+assert_contains "wipe stops the instance" "$log_text" "systemctl stop bezgelor@testing.service"
+assert_contains "wipe drops the database" "$log_text" "DROP DATABASE IF EXISTS %I WITH (FORCE)"
+assert_contains "wipe creates it again" "$log_text" "CREATE DATABASE %I OWNER %I"
+assert_contains "wipe activates the current release" "$log_text" "release --instance testing activate r7"
+assert_not_contains "wipe leaves the other instance alone" "$log_text" "production"
+sed -i '/^INSTANCE_DISPOSABLE=1$/d' "$P"
+unset RELEASE_CMD
+
 # --- bezgelor-backup -------------------------------------------------------------------------
 
 section "bezgelor-backup"
