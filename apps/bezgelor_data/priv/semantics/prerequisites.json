@@ -3891,7 +3891,7 @@
   },
   "177": {
    "consumers": [
-    "BezgelorData.Abilities.slot_unlock/1 (reads value0 directly)"
+    "BezgelorWorld.Spell.Prerequisite"
    ],
    "evidence": [
     {
@@ -3913,21 +3913,17 @@
      "kind": "data-correlation",
      "note": "220 conditions; comparisons {1: 45, 3: 4, 4: 108, 6: 63}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 177"
-     ],
-     "statement": "The condition tests what the failure text names ('True level requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "values are levels 1-50; ActionSlotPrereq unlock rows (slots at levels 1, 1, 4, 5); type 1 reads the brought-to level first, this one the own level only",
+     "source": "Prerequisite.tbl, ActionSlotPrereq.tbl"
     }
    ],
-   "meaning": "LAS slot unlock: `value` is the level a slot opens at.",
-   "name": "TrueLevel",
-   "next_experiment": "Read the client's case 177 and route slot unlocks through the evaluator.",
+   "hypotheses": [],
+   "meaning": "The unit's own level (not the level an instance brings it to) compared with value; objectId is not read.",
+   "name": "BaseLevel",
+   "next_experiment": "",
    "special_cases": [
     {
      "ids": [],
@@ -3937,8 +3933,10 @@
      "where": "apps/bezgelor_data/lib/bezgelor_data/abilities.ex"
     }
    ],
-   "status": "probable",
-   "tests": []
+   "status": "decoded",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
+   ]
   },
   "178": {
    "consumers": [],

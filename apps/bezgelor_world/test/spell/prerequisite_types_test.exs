@@ -1143,6 +1143,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(5489, %{aura_stacks: %{6554 => 2}})
   end
 
+  # 177: row 8237 (GreaterOrEqual 4: the third action bar slot).
+  test "177: the unit's own level" do
+    assert Prerequisite.met?(8237, %{level: 4})
+    refute Prerequisite.met?(8237, %{level: 3})
+    refute Prerequisite.met?(8237, %{level: 10, base_level: 3})
+  end
+
 
 
   # 49: row 18274 (Equal: schedule 45).
