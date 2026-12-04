@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_self_crafted_weapon 145
   @type_entity_type 82
   @type_effect_group 104
   @type_entitlement_count 273
@@ -1893,6 +1894,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 82 entity type: the unit's entity type equals `value`.
   defp condition_met?({@type_entity_type, comparison, _object_id, value}, unit),
     do: equal_only(comparison, Map.get(unit, :entity_type) == value)
+
+  # 145 self-crafted weapon: the game holds Equal without reading anything (NotEqual never holds).
+  defp condition_met?({@type_self_crafted_weapon, comparison, _object_id, _value}, _unit), do: comparison == @equal
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.
