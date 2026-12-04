@@ -4214,6 +4214,32 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   (hand-written entry), `ObjectiveTeleports`. Status: derived (the destination), designed (that the step moves the
   player). The gate before the ship (the object "Q5866 - Gate - Levian Bay - ACT III", 26859; reports 304 and 532)
   is not changed by this entry.
+- **Transport ships: the capitals' "Ship to ..." terminals** (2026-12-03, a player report). Illium's Ship to
+  Whitevale (Creature2 67494) is an InstancePortal object whose InstancePortal row (165) is of type 1, so the client
+  offers the click, but the row names no map and the unit's activate spells (Spell4 76133 and 76134) have an
+  Activate effect only: nothing in the client data moves the player, and the click was refused with GenericError
+  InstanceNotFound ("Unable to transfer character to instance"). One table, `transport_ships.json`, gives such a
+  unit its place in the open world, a WorldLocation2 or an explicit world, zone, position and yaw, and says how it
+  was found. The first entry: 67494 lands on WorldLocation2 32543 (world 51, zone 1151, Palerock Post, 1779.948
+  -998.343 -734.381), the arrival of the client's own "Transportation - Illium to Whitevale" spell (Spell4 42153),
+  4.5 m from Captain Visia (Creature2 40715), whose "Whitevale to Illium" spell (42154) arrives where the ship
+  stands in Illium. Provenance derived: the destination is the older spell's; that the later ship kept it is an
+  assumption, checked in the client on 2026-12-03. No level gate: the two activate spells differ by a level
+  prerequisite (22) and both are offered. The other ships of Illium's Spaceport Alpha and Thayd's Spaceport Horizon followed the same day, each on a
+  marker chosen among candidates in a client test: the arrival of an older "Transportation" spell where the client
+  has one (Whitevale from Thayd 37803, Farside 36743 and 36742, Grimvault's first hubs 44957 and 44999), the
+  marker beside the return ship where one stands at the landing (Malgrave 40705 and 40707, Blighthaven 49902 and
+  49901, the Defile 49899 and 49900), a marker in the place the quest text names (Wilderrun 21660 and 21659,
+  Arcterra 49948 for both factions), and a guess from the camps' names for Northern Wastes (49748, 49747) and
+  Crimson Badlands (53011, 53009); each entry's `basis` says which. Farside, Northern Wastes, Crimson Badlands and
+  Arcterra have no captured units and no ship back, so their eight entries are held back (`held_back` in the file,
+  which the server does not read) and those panels stay refused until the zones have a way back. The return ships are entries too: those of Malgrave, Grimvault, Blighthaven and the Defile arrive on a raised
+  platform of Spaceport Alpha (WorldLocation2 49914) or, for Thayd, in Spaceport Horizon (49939, with Wilderrun's),
+  the markers that follow the Blighthaven and Defile panels' own in their block. Wilderrun's ship to Illium arrives
+  on the north platform, which has no marker: -3575.2 -862.3 -538.0, facing as computed from the two platforms
+  that have one (the marker is 13.2 m from the platform's ship marker, 7.8 m below it, at the same angle to the
+  ship's heading). The Transport to Star-Comm Basin (70678, 70681) has no entry and stays refused. Where:
+  `BezgelorWorld.TransportShips`, `Instances.portal/1` (`direction: :travel`).
 - **Objective teleports: the way back from Celestion to Everstar Grove** (2026-12-01, a player report after 1.1.0,
   world 51 zone 2447). The portal beside the Celestion arrival (Creature2 37049, the same model as the Portal to
   Celestion 32269) casts Spell4 44214, a yes/no whose effects are Activate and a RavelSignal for retail's script, so
@@ -4319,19 +4345,16 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   activate spell only (a unit with one moves the player on its cast, never twice). No quest gate. Provenance
   derived. Where: `objective_teleports.json` (hand-written entries), `Zone.Instance` (`plain_exit_unit/3`),
   `Zone.ProsperityCavernsTunnelTest`. Status: designed.
-- **Objective teleports: the capital ships to Whitevale** (2026-12-03). A player report on 1.1.1: Illium's "Ship to
-  Whitevale" answered "Unable to transfer character to instance". The transport terminals (Thayd's Creature2 67490,
-  Illium's 67494) are instance portals whose InstancePortal rows (159, 165) name no world, and their activate spells
-  (Spell4 76131-76134, a yes/no prompt) are Activate only. The client's own "Portal to Whitevale" spells name the
-  landing per faction: Spell4 59275 (Creature2 53980, Exile) to WorldLocation2 19839 and 59277 (53981, Dominion) to
-  19854, each on its faction's captured Settler Depot in Prosperity Junction (26526, 26538). Thayd's terminal (the
-  Exile capital) lands on 19839, Illium's (the Dominion capital) on 19854: exit units for anyone, used on the
-  prompt's yes; a clicked portal row with an exit unit for anyone moves the player through the exit unit instead of
-  answering "instance not found" (`Zone.PortalPads.activated/6`, `Instances.portal_interact/2`). The other capital
-  ships (Crimson Badlands, Northern Wastes, Farside, Grimvault, Malgrave, Wilderrun, Star-Comm Basin, Arcterra) are
-  not written: their destinations have no captured spawns or no client spell that names a landing. Provenance
-  derived (the retail landing of the ships themselves is not recorded). Where: `objective_teleports.json`
-  (hand-written entries), `Zone.WhitevaleShipsTest`. Status: designed; not yet tried in a client.
+- **Objective teleports: the capital ships to Whitevale** (2026-12-03, superseded 2026-12-04). In 1.1.2 the two
+  "Ship to Whitevale" terminals (Thayd's Creature2 67490, Illium's 67494) were exit units that landed on the
+  faction's Settler Depot in Prosperity Junction (WorldLocation2 19839 and 19854, the landings of the client's
+  "Portal to Whitevale" spells 59275 and 59277). They are transport ships now (the entry "Transport ships") and
+  land where the client's older "Transportation" spells for the same ships arrive: Thermock Hold (37803) from
+  Thayd, Palerock Post (32543) from Illium. One table holds every capital ship, so a terminal has one destination
+  whichever way the click arrives. The rule stays: a clicked portal row with an exit unit for anyone moves the
+  player through the exit unit instead of answering "instance not found" (`Zone.PortalPads.activated/6`,
+  `Instances.portal_interact/2`); no entry uses it for a capital ship. Where: `transport_ships.json`,
+  `Zone.WhitevaleShipsTest`. Status: designed.
 - **Objective teleports: the Ikthian Expressway's teleporter home** (2026-12-02). "Use the Teleporter to return to
   Nightwatch Enclave" (8003 / 14597) and "... to Mimicry Junction" (8080 / 14599), both credited by walking into
   the teleporter's area (EnterArea 4798 at WorldLocation2 32270; the teleporter, Creature2 40279, has no activate
