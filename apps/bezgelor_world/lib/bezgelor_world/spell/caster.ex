@@ -227,6 +227,7 @@ defmodule BezgelorWorld.Spell.Caster do
   @effect_transference 0x05
   @effect_proxy 0x1A
   @effect_proxy_linear_ae 0x13
+  @effect_proxy_channel_variable_time 0x5E
   # SpellForceRemove (Spell.AuraEffects): a toggle's turn-off removes its own base (`toggle_off?/2`).
   @effect_spell_force_remove 0x50
   # Resurrect (NexusForever HandleEffectResurrect): the dead player it hits is
@@ -3334,6 +3335,7 @@ defmodule BezgelorWorld.Spell.Caster do
         @effect_damage,
         @effect_proxy,
         @effect_proxy_linear_ae,
+        @effect_proxy_channel_variable_time,
         @effect_transference,
         @effect_distributed_damage
       ] and
@@ -3646,6 +3648,30 @@ defmodule BezgelorWorld.Spell.Caster do
       end
 
     {targets, actions, proxies}
+  end
+
+  # ProxyChannelVariableTime (94): a channel of up to five spells at their own pace. The row's dataBits
+  # alternate a Spell4 and a wait in ms (00 spell, 01 wait, 02 spell, 03 wait, ... 08 spell): the first
+  # spell goes off with the row, each next one after the waits before it (Vortex Slash 35137: 28440 at
+  # 0, 2, 7, 9 and 10 s of its 10.5 s). Cast at the unit the row hits, nothing when that is the caster.
+  defp apply_effect(@effect_proxy_channel_variable_time, effect, effect_id, t, index, spell4, caster_unit, _opts, acc) do
+    {targets, actions, proxies} = acc
+    info = %{entry: effect, effect_unique_id: effect_id, proxy: true}
+    targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
+    target = if t.unit.guid != caster_unit.guid, do: %{target_id: t.unit.guid}, else: %{}
+    start = proxy_delay(effect, spell4)
+
+    {shots, _wait} =
+      Enum.reduce([0, 2, 4, 6, 8], {[], 0}, fn i, {shots, at} ->
+        spell = Map.get(effect, :"dataBits0#{i}", 0) || 0
+        next = at + (Map.get(effect, :"dataBits0#{i + 1}", 0) || 0)
+
+        if spell > 0,
+          do: {shots ++ [Map.merge(%{spell4_id: spell, proxy_effect_id: effect_id, proxy_delay_ms: start + at}, target)], next},
+          else: {shots, next}
+      end)
+
+    {targets, actions, proxies ++ shots}
   end
 
   # ProxyLinearAE (19): the unit the row hits (its caster, targetFlags 1, on almost every row) casts Spell4
