@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_level_tier_points 224
   @type_level_amp_points 225
   @type_falling 281
   @type_pet_of 88
@@ -1951,6 +1952,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       end
 
     equal_only(comparison, first <= (Map.get(unit, :level) || 1))
+  end
+
+  # 224 level grants ability tier points: the unit's level row (XpPerLevel) has abilityPointsPerLevel.
+  # No row: nothing holds.
+  defp condition_met?({@type_level_tier_points, comparison, _object_id, _value}, unit) do
+    case Store.get_xp_per_level(Map.get(unit, :level) || 1) do
+      {:ok, row} -> equal_only(comparison, (Map.get(row, :abilityPointsPerLevel) || 0) != 0)
+      _ -> false
+    end
   end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only

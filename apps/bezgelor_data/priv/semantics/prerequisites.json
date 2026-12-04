@@ -5981,7 +5981,9 @@
    "tests": []
   },
   "224": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -6002,23 +6004,19 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {1: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 224"
-     ],
-     "statement": "The condition tests what the failure text names ('Level does not grant any ability tier points'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "LevelUpUnlock row; XpPerLevel abilityPointsPerLevel is 1 from level 10",
+     "source": "Prerequisite.tbl, LevelUpUnlock.tbl, XpPerLevel.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Level does not grant any ability tier points'.",
-   "name": "LevelGrantAbilityTierPoints",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "The level's XpPerLevel row has abilityPointsPerLevel.",
+   "name": "LevelGrantsTierPoints",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "225": {
