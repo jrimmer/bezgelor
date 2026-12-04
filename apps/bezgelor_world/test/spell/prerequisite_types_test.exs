@@ -1047,4 +1047,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
   test "253: the 5v5 rating" do
     assert is_list(BezgelorWorld.Spell.Prerequisite.read_keys())
   end
+
+
+
+  # 254: row 29285 (GreaterOrEqual: battleground rating 1400).
+  test "254: the battleground rating" do
+    assert Prerequisite.met?(29285, %{pvp_ratings: %{3 => 1400}})
+    refute Prerequisite.met?(29285, %{pvp_ratings: %{3 => 1399}})
+  end
 end
