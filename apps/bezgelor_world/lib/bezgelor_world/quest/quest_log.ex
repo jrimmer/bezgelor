@@ -839,7 +839,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   @doc """
-  Whether objective `index` can progress: a sequential objective waits for the
+  Whether objective `index` can progress (the objective flags 0x2 and 0x1): a sequential objective waits for the
   required objectives before it. NexusForever waits for every earlier one, but an
   optional objective is one the player may skip ("Join Rogum as he gives you a
   tour" ahead of "Use the Woodhaven Taxi Stand", Touring Woodhaven 9087), so an
@@ -847,15 +847,28 @@ defmodule BezgelorWorld.Quest.QuestLog do
   docs/design/designed-values.md, Quests).
   """
   def can_update?(quest, info, objective, index) do
-    if Info.sequential?(objective) do
-      info.objectives
-      |> Enum.take(index)
-      |> Enum.with_index()
-      |> Enum.all?(fn {o, i} ->
-        Info.optional?(o) or complete?(o, Enum.at(quest.objectives, i))
-      end)
-    else
-      true
+    cond do
+      Info.sequential?(objective) ->
+        info.objectives
+        |> Enum.take(index)
+        |> Enum.with_index()
+        |> Enum.all?(fn {o, i} ->
+          Info.optional?(o) or complete?(o, Enum.at(quest.objectives, i))
+        end)
+
+      # Objective flag 0x1: it follows the chain before it. It waits only while an earlier objective
+      # is neither complete nor able to progress itself (so a step behind a blocked sequential step
+      # waits too); 2156 objectives carry it.
+      Info.follows_chain?(objective) ->
+        info.objectives
+        |> Enum.take(index)
+        |> Enum.with_index()
+        |> Enum.all?(fn {o, i} ->
+          complete?(o, Enum.at(quest.objectives, i)) or can_update?(quest, info, o, i)
+        end)
+
+      true ->
+        true
     end
   end
 
