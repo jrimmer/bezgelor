@@ -500,6 +500,16 @@ defmodule BezgelorWorld.Spell.Caster do
         log_refused(unit, request, "already casting spell4 #{spell4_id}")
         {caster, []}
 
+      # A press of another ability while a ChargeRelease spell is held (`check_not_casting/5`):
+      # refused like a press mid-cast; a held key's resend (no client id) is dropped without a word.
+      {:charging, spell4_id} when client_cast_id > 0 ->
+        result = cast_result(client_cast_id, spell4_id, @cast_result_spell_already_casting)
+        release_parents(caster, [request], [result])
+
+      {:charging, spell4_id} ->
+        log_refused(unit, request, "charging another spell, refused spell4 #{spell4_id}")
+        {caster, []}
+
       :error ->
         log_refused(unit, request, "unknown spell")
 
@@ -1184,6 +1194,12 @@ defmodule BezgelorWorld.Spell.Caster do
   # (`CastMethod.repress_belongs_to_cast?/1`: RapidTap's next tap, ChargeRelease's
   # held key), a press that threshold_step/4 turned into a threshold step, or
   # casts the player didn't start (proxies, procs, activations).
+  #
+  # While a ChargeRelease spell is held (its window open and not yet let go), a press of
+  # any other ability is refused (`{:charging, spell4_id}`): charging is a cast under way,
+  # and the client refuses a press while its current cast has time left (0x1403afb10).
+  # Before, a Spellslinger could fire Quick Draw while Charged Shot charged. Item uses and
+  # casts the player didn't start are not held back.
   defp check_not_casting(caster, spell4, request, threshold, now) do
     base = Map.get(spell4, :base_spell_id)
 
@@ -1195,7 +1211,22 @@ defmodule BezgelorWorld.Spell.Caster do
             Map.get(cast, :started_at, now) + CastMethod.duration(cast.spell4) > now
         end)
 
-    if casting?, do: {:already_casting, spell4.id}, else: :ok
+    cond do
+      casting? -> {:already_casting, spell4.id}
+      charging_other?(caster, spell4, request, threshold, now) -> {:charging, spell4.id}
+      true -> :ok
+    end
+  end
+
+  # Is a ChargeRelease spell other than this press's held (open, not let go, not run out)?
+  defp charging_other?(caster, spell4, request, threshold, now) do
+    pressed_base = Map.get(request, :spell4_base_id) || Map.get(spell4, :base_spell_id)
+
+    user_initiated?(request) and is_nil(threshold) and is_nil(Map.get(request, :item_use)) and
+      Enum.any?(caster.thresholds, fn {_id, open} ->
+        Map.get(open, :kind) == :charge and charge_base(open) != pressed_base and
+          is_nil(Map.get(open, :release_at)) and Map.get(open, :expires_at, now) > now
+      end)
   end
 
   # A new activation replaces the activation cast still in flight (or CSI window open),
