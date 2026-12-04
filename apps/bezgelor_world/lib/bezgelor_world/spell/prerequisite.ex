@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_achievement_object 223
   @type_resource_value 55
   @type_recent_event 92
   @type_positional_other 159
@@ -565,7 +566,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   def met?(id, unit, %{guid: guid} = other) do
     unit
     |> Map.put(:prerequisite_other, guid)
-    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi, :challenges, :scannable, :scan_reward_flags, :auras, :aura_stacks, :residence_id]))
+    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi, :challenges, :scannable, :scan_reward_flags, :auras, :aura_stacks, :residence_id, :achievement_bits]))
     |> then(&met?(id, &1))
   end
   def met?(id, unit, _other), do: met?(id, unit)
@@ -2160,6 +2161,28 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_resource_value, comparison, slot, value}, unit) do
     actual = if slot in 0..10, do: Vital.value(unit, 5 + slot) || 0, else: 0
     compare_value(comparison, actual, value)
+  end
+
+  # 223 achievement object: the checklist bit of a non-player unit (its QuestChecklistIdx, 0-63)
+  # is set in the progress of Achievement `objectId`. The unit checked is the unit, or, when it is
+  # a player, the other unit; with no non-player unit Equal fails and NotEqual holds. The bits are
+  # the viewing player's (`:achievement_bits` of the unit or of the other unit).
+  defp condition_met?({@type_achievement_object, comparison, achievement_id, _value}, unit) do
+    other = Map.get(unit, :prerequisite_other_unit) || %{}
+    subject = if Map.get(unit, :type) == :player, do: other, else: unit
+    bits_of = fn u -> Map.get(Map.get(u, :achievement_bits) || %{}, achievement_id) end
+    bits = bits_of.(unit) || bits_of.(other) || 0
+
+    checked? =
+      case subject do
+        %{type: type, checklist_index: bit} when type != :player and is_integer(bit) and bit in 0..63 ->
+          Bitwise.band(bits, Bitwise.bsl(1, bit)) != 0
+
+        _ ->
+          false
+      end
+
+    equal_only(comparison, checked?)
   end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
