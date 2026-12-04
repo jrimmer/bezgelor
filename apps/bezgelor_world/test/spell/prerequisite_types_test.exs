@@ -965,4 +965,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
   test "61: completed path missions of an episode" do
     refute Prerequisite.met?(3535, %{path_missions: %{}})
   end
+
+
+
+  # 113: row 8055 (GreaterOrEqual: hazard 62 at 100).
+  test "113: a hazard's meter" do
+    assert Prerequisite.met?(8055, %{hazards: %{62 => %{shown: true, meter: 100.0}}})
+    refute Prerequisite.met?(8055, %{hazards: %{62 => %{shown: true, meter: 99.5}}})
+    refute Prerequisite.met?(8055, %{})
+  end
 end

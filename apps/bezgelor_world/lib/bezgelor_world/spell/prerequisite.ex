@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_hazard_meter 113
   @type_path_missions_done 61
   @type_challenge_count 160
   @type_episode 9
@@ -360,6 +361,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_hazard_meter,
                    @type_path_missions_done,
                    @type_challenge_count,
                    @type_episode,
@@ -1585,6 +1587,18 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   defp condition_met?({@type_path_missions_done, comparison, _episode_id, value}, _unit),
     do: compare_value(comparison, 0, value)
+
+  # 113 hazard meter: the meter of hazard `objectId` in the unit's hazard list (-1.0 when the
+  # hazard isn't there) compared with `value`.
+  defp condition_met?({@type_hazard_meter, comparison, hazard_id, value}, unit) do
+    meter =
+      case Map.get(Map.get(unit, :hazards) || %{}, hazard_id) do
+        %{meter: m} -> m
+        _ -> -1.0
+      end
+
+    compare_value(comparison, meter, value)
+  end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
