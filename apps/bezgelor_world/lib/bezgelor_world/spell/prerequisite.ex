@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_evading 48
   @type_threat_rank 285
   @type_live_event_count 168
   @type_all_guild_group 203
@@ -2361,6 +2362,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
     compare_value(comparison, rank, value)
   end
+
+  # 48 evading: the unit is a creature going back after giving up a fight (resetting). The 500 %
+  # damage of the dungeon wipe timer lasts while its caster is not; read as "you can't do that
+  # right now" next to crowd control (77). Players never are.
+  defp condition_met?({@type_evading, comparison, _object_id, _value}, unit),
+    do: equal_only(comparison, Map.get(unit, :evading?) == true)
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.

@@ -9633,7 +9633,9 @@
    ]
   },
   "48": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -9654,14 +9656,19 @@
      "kind": "data-correlation",
      "note": "2 conditions; comparisons {1: 1, 2: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "Server-only type, not seen in recorded play. The dungeon wipe timer's 500% damage aura (47945, no duration) persists while its caster is NOT in this state, so the state ends a boss's enrage when it resets; row 10846 pairs it with any crowd control as 'You cannot do that right now'. Combat state is type 149, a separate check.",
+     "source": "Prerequisite rows 10846, 20451; Spell4Effects.prerequisiteIdCasterPersistence (47945)"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text 'You cannot do that right now'). The client always fails it: a server-side condition.",
-   "name": "Unknown48",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "meaning": "The unit is a creature resetting after giving up a fight.",
+   "name": "Evading",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
+   "status": "probable",
    "tests": []
   },
   "49": {
