@@ -10704,6 +10704,20 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   length of "Opening Door" (`Scripts.BlightedTunnelPuzzle`, `open_ms/0`). The lit panels are kept per player while
   they are in the zone. Status: designed (the rule, the start range, the open time), derived (the units, the
   spells, the achievements and their conditions).
+- **Dawngrazer stampede** (2026-12-04). A herd of Mysthoof Dawngrazers (Creature2 36165) runs along a path of the
+  Everstar Grove's Mystwood Forest; a player it runs over gets achievement 3500 "Hoofing It" (type 12). From the client
+  data: the runner's aura Spell4 33658 (60 s, +0.5 move speed, so 12 units/s, with the knockdown 33659 as a proxy every
+  1.5 s and the camera shake 34052 every 2.5 s); the knockdown's area has no range (a collision) and its Ravel signal
+  17998 goes to players without 3500; the client's splines 8004, 8005, 8006, 10831, 10832 (from the grazing herd to the
+  north east) and 13732-13734 (through the pass by Tender Choshi, where a walkthrough video of the zone's achievements
+  says a stampede is sure to pass), used by nothing else. Our choices: each group of lanes is one herd's run (the data
+  links no lane to the creature); 15 and 9 runners, one every 350 ms, spread over the lanes; a run 15-45 s after the
+  zone loads, then every 75-135 s, only while a player is within 100 units of a point of the path (else checked again
+  every 10 s); runners are new units that despawn at the end of their lane, passive; a player within 2.5 units
+  horizontally (centres) and 4 units vertically of a runner has been run over, checked at most every 4 s per player.
+  Where: `Scripts.DawngrazerStampede`. Not done: the knockdown does not reach players (its effects take telegraph
+  targets and the spell has neither telegraph nor AoE constraints). Status: designed (the herds, timings, watch range,
+  collision), derived (the lanes, the spells, the speed, the achievement).
 
 ## Arrival grace
 
