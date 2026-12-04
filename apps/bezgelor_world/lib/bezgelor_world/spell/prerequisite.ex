@@ -253,6 +253,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_effect_type 105
   @type_any_player 147
   @type_combat_result 142
+  @type_rallied 193
   @effect_stealth 83
   @type_rating_warplot 255
   @type_rating_battleground 254
@@ -1819,6 +1820,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # (36000) and Snake Eyes (83620) have a row for a critical hit (Equal 1) and one for the others (NotEqual 1).
   defp condition_met?({@type_combat_result, comparison, _object_id, value}, unit),
     do: compare_value(comparison, Map.get(unit, :combat_result, 8), value)
+
+  # 193 rallied: the instance the player is in brings it to its level (a veteran run, or a rallied normal
+  # run), Equal; or does not, NotEqual. Only the comparison is read. The dungeon boss achievements take it
+  # OR the dungeon's level band (18938: Stormtalon (Normal) for levels 17-23 or a rallied player).
+  defp condition_met?({@type_rallied, comparison, _object_id, _value}, unit),
+    do: equal_only(comparison, Map.get(unit, :rallied?, false) == true)
 
 
   # 49 schedule: schedule `value` is running for the unit. Schedules share their ids with the world

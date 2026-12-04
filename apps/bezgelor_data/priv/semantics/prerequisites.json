@@ -4602,7 +4602,9 @@
    "tests": []
   },
   "193": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4623,6 +4625,11 @@
      "kind": "data-correlation",
      "note": "12 conditions; comparisons {1: 12}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "every row is OR'd with the dungeon's level band (18939 levels 17-23 for Stormtalon's Lair, 22266, 29103, 35370-35376) on the dungeon boss achievements, and with 143 on the 'Rallied Veteran' gold medals",
+     "source": "Prerequisite.tbl, Achievement.tbl"
     }
    ],
    "hypotheses": [
@@ -4635,12 +4642,14 @@
      "statement": "The condition tests what the failure text names ('Requirement not met'); which field (objectId or value) it compares, and how, is not known"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Requirement not met'. The client always fails it: a server-side condition.",
-   "name": "Unknown193",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "meaning": "The instance the player is in brings it to its level (veteran, or a rallied normal run), Equal; or not, NotEqual. Only the comparison is read.",
+   "name": "Rallied",
+   "next_experiment": "Confirm with a record of an over-level player earning a normal dungeon boss achievement.",
    "special_cases": [],
    "status": "hypothesis",
-   "tests": []
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
+   ]
   },
   "194": {
    "consumers": [],

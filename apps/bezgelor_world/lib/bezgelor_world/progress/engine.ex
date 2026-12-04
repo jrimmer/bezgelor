@@ -102,6 +102,10 @@ defmodule BezgelorWorld.Progress.Engine do
     count(state, event, now)
   end
 
+  # whether the instance the character is in brings it to its level (Prerequisite type 193)
+  defp core_event(state, {:rallied, rallied?}, _now),
+    do: {put_character(state, :rallied?, rallied?), [], []}
+
   defp core_event(state, {:path_changed, path}, _now),
     do: {put_character(state, :active_path, path), [], []}
 

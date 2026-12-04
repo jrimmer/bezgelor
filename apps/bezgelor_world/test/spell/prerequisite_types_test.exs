@@ -1117,6 +1117,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(11843, %{combat_result: 2})
   end
 
+  # 193: row 18244 (Equal: the instance brings the player to its level).
+  test "193: rallied" do
+    assert Prerequisite.met?(18244, %{rallied?: true})
+    refute Prerequisite.met?(18244, %{rallied?: false})
+    refute Prerequisite.met?(18244, %{})
+  end
+
 
 
   # 49: row 18274 (Equal: schedule 45).

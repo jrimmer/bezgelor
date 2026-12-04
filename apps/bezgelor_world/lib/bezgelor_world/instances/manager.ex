@@ -252,6 +252,9 @@ defmodule BezgelorWorld.Instances.Manager do
       ref = Process.monitor(connection)
       dir = Directory.entered(state.dir, key, character_id, connection)
       Logger.info("[Instance] character #{character_id} entered #{inspect(key)}")
+      # Achievement prerequisite 193 reads whether the instance brings the player to its level.
+      instance = Map.get(state.dir.instances, key) || %{}
+      BezgelorWorld.Progress.publish(character_id, {:rallied, BezgelorWorld.Instances.Rules.settings(instance).flags != 0})
       Bezgelor.Events.emit(:instance_entered, %{
         character_id: character_id,
         world_id: elem(key, 0),
@@ -391,6 +394,7 @@ defmodule BezgelorWorld.Instances.Manager do
   defp player_left(state, key, character_id, reason) do
     if Directory.alive?(state.dir, key) do
       Logger.info("[Instance] character #{character_id} left #{inspect(key)} (#{reason})")
+      BezgelorWorld.Progress.publish(character_id, {:rallied, false})
       Bezgelor.Events.emit(:instance_left, %{
         character_id: character_id,
         world_id: elem(key, 0),

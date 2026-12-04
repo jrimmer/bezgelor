@@ -146,6 +146,7 @@ defmodule BezgelorWorld.Spell.Unit do
       tradeskills: Map.get(character, :tradeskills) || facts.tradeskills,
       world_id: Map.get(character, :world_id),
       world_zone_id: Map.get(character, :world_zone_id),
+      rallied?: Map.get(character, :rallied?, false),
       character_id: Map.get(character, :id)
     }
     |> Map.merge(extra)
