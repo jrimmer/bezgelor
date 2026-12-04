@@ -32,6 +32,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### 🔧 Fixes
 
+- Northern Wilds: the Coldburrow Xenobreeder now waits at the back of Coldburrow Cavern, so her head can be looted and Off with Her Head! can be started. (Community contribution)
 - No one stays locked inside They Came from Fragment Zero or another instance: at the start of an instance, /c stuck and the Stuck window now take you out of it. (Reported by players)
 - Daily Rewards: the Claim button now works; every day you have logged in so far can be claimed, and the rewards go to your Account Inventory. (Reported by players)
 - Levian Bay: the Navigation Controls aboard the transport ship now take you to Ellevar. (Reported by players)

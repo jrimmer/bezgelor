@@ -51,6 +51,10 @@
     ],
     "fixed": [
       {
+        "text": "Northern Wilds: the Coldburrow Xenobreeder now waits at the back of Coldburrow Cavern, so her head can be looted and Off with Her Head! can be started.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "No one stays locked inside They Came from Fragment Zero or another instance: at the start of an instance, /c stuck and the Stuck window now take you out of it.",
         "credit": "Reported by players"
       },
