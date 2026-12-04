@@ -279,7 +279,13 @@ defmodule BezgelorWorld.Account.Items do
   defp unit(ctx) do
     character = ctx[:character] || %{}
 
-    Unit.player_facts(character, %{abilities: abilities(character)})
+    # The entitlement counts, account and character together (prerequisite 273).
+    counts = Entitlements.counts(ctx)
+
+    Unit.player_facts(character, %{
+      abilities: abilities(character),
+      entitlements: Map.merge(counts.account, counts.character)
+    })
   end
 
   defp abilities(%{id: _} = character) do
