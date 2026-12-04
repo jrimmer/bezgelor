@@ -3066,6 +3066,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   leave when no live player is in the chamber, and a new wave comes for the next player at the step there (a relog,
   a death, a trip out, a character already stuck). Status: guess until checked in a client.
 
+## Primal Matrix
+
+- **Drusera's essences** (`BezgelorWorld.PrimalMatrix.Welcome`): accepting "The Primal Matrix" (10604, 10605) brings
+  the character's Crimson Essence (CurrencyType 11) up to 5000, the starting node's cost. The quest text says she
+  gives "some primal essences"; the amount was not observed. 5000 lets the player take the starting node the
+  objective asks for, and the quest is only offered below 5000 (Prerequisite 44322), so it cannot be farmed.
+  Status: guess until checked against a record of the quest.
+
 ## Designed spawns (#102)
 
 Quest creatures that the NexusForever world data (retail captures) doesn't

@@ -1281,6 +1281,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         # Learning to Shop: the account's first OmniBit, if it never had one (designed).
         out = out ++ learning_to_shop(info, quest_id)
 
+        # The Primal Matrix: Drusera's essences for the starting node.
+        out = out ++ Enum.map(BezgelorWorld.PrimalMatrix.Welcome.accepted(character_id(info), quest_id), &player/1)
+
         # CompleteQuest objectives are credited by `credit_completed_quests/1`
         # once the accept is in the log, as for every other change.
         {info, out}
