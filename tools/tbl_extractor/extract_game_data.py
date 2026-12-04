@@ -1382,6 +1382,16 @@ TABLE_CONFIG = {
         'key': 'prerequisite',
         'raw': True
     },
+    'PrimalMatrixNode.tbl': {
+        'output': 'primal_matrix_nodes.json',
+        'key': 'primalmatrixnode',
+        'raw': True
+    },
+    'PrimalMatrixReward.tbl': {
+        'output': 'primal_matrix_rewards.json',
+        'key': 'primalmatrixreward',
+        'raw': True
+    },
     'EpisodeQuest.tbl': {
         'output': 'episode_quests.json',
         'key': 'episodequest',

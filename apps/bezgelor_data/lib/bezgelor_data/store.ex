@@ -131,6 +131,9 @@ defmodule BezgelorData.Store do
     :quest_categories,
     # Quest episodes: the quests of each Episode (EpisodeQuest)
     :episode_quests,
+    # The Primal Matrix: its nodes and what each node gives (PrimalMatrixNode, PrimalMatrixReward)
+    :primal_matrix_nodes,
+    :primal_matrix_rewards,
     :quest_hubs,
     # Quest-gated items nothing supplies, by the quest that makes them usable
     :quest_activation_items,
@@ -3002,6 +3005,8 @@ defmodule BezgelorData.Store do
       end,
       fn -> load_client_table(:quest_categories, "quest_categories.json", "questcategory") end,
       fn -> load_client_table(:episode_quests, "episode_quests.json", "episodequest") end,
+      fn -> load_client_table(:primal_matrix_nodes, "primal_matrix_nodes.json", "primalmatrixnode") end,
+      fn -> load_client_table(:primal_matrix_rewards, "primal_matrix_rewards.json", "primalmatrixreward") end,
       fn -> load_client_table(:quest_hubs, "quest_hubs.json", "questhub") end,
       # NPC/Vendor data
       fn -> load_table(:npc_vendors, "npc_vendors.json", "npc_vendors") end,
