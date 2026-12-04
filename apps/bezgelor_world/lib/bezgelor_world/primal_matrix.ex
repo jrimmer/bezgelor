@@ -8,8 +8,8 @@ defmodule BezgelorWorld.PrimalMatrix do
       starter is the node whose `flags` has bit 0.
     * A node takes allocations when it is the starter or touches a node that has some (already, or
       added in the same request), up to its `maxAllocations`.
-    * Each added allocation costs the node's essences: Crimson, Cobalt, Viridian and Violet are the
-      account currencies 15, 16, 17 and 18.
+    * Each added allocation costs the node's essences, the character's own: Crimson, Cobalt, Viridian
+      and Violet are its currencies (CurrencyType) 11, 12, 13 and 14.
     * A node gives its reward for the player's class (PrimalMatrixReward, four slots of type,
       objectId and value). Type 3 adds AMP points, value x allocations; their sum is what
       ServerPrimalMatrix carries; type 5 adds `value` x allocations to UnitProperty2 `objectId`
@@ -19,7 +19,7 @@ defmodule BezgelorWorld.PrimalMatrix do
   alias BezgelorData.Store
 
   @neighbours [{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, -1}, {-1, 1}]
-  @essences [costRedEssence: 15, costBlueEssence: 16, costGreenEssence: 17, costPurpleEssence: 18]
+  @essences [costRedEssence: 11, costBlueEssence: 12, costGreenEssence: 13, costPurpleEssence: 14]
   @reward_column %{
     1 => :primalMatrixRewardIdWarrior,
     2 => :primalMatrixRewardIdEngineer,
