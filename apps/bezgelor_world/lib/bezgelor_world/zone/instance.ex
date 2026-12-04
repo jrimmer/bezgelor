@@ -3632,6 +3632,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:npc_hold, _, _}), do: true
   defp state_action?({:dealt_crit, _, _}), do: true
   defp state_action?({:dealt_multi_hit, _, _}), do: true
+  defp state_action?({:hit_landed, _}), do: true
   defp state_action?({:sap_vital, _, _, _}), do: true
   defp state_action?({:damage, _, _}), do: true
   defp state_action?({:apply_aura, _, _}), do: true
@@ -3966,6 +3967,14 @@ defmodule BezgelorWorld.Zone.Instance do
   # A critical hit: the attacker's procs on a critical hit (Spell.Procs).
   defp apply_state_action(state, _guid, {:dealt_crit, attacker, victim}),
     do: fire_unit_procs(state, attacker, :dealt_crit, victim)
+
+  # A player's hit landed: the time is kept for spell prerequisite 92.
+  defp apply_state_action(state, _guid, {:hit_landed, guid}) do
+    case state.player_info do
+      %{^guid => info} -> put_in(state.player_info[guid], Map.put(info, :hit_landed_at, System.monotonic_time(:millisecond)))
+      _ -> state
+    end
+  end
 
   # A Multi-Hit: the attacker's procs on a Multi-Hit (Spell.Procs).
   defp apply_state_action(state, _guid, {:dealt_multi_hit, attacker, victim}),
@@ -5790,6 +5799,7 @@ defmodule BezgelorWorld.Zone.Instance do
     extra =
       %{
         quests: Map.get(info, :quests) || QuestLog.new(),
+        hit_landed_at: info[:hit_landed_at],
         world_zone_id: info[:world_zone_id] || Map.get(info.character, :world_zone_id),
         # Path missions (PathMission prerequisite, 54): the player's missions and current episode.
         path_missions: get_in(info, [Access.key(:path, %{}), Access.key(:missions, %{})]) || %{},

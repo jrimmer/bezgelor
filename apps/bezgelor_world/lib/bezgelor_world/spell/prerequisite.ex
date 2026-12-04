@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_recent_event 92
   @type_positional_other 159
   @type_item_in_slot 178
   @type_group_leader 42
@@ -2133,6 +2134,24 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     other = Map.get(unit, :prerequisite_other_unit)
     inside? = is_map(other) and positioned?(other, unit, object_id) == true
     equal_only(comparison, inside?)
+  end
+
+  # Spell4Prerequisites (id => flags), the rows prerequisite 92 names.
+  @spell4_prerequisite_flags %{1 => 0, 2 => 32, 3 => 96, 4 => 1024, 5 => 64, 6 => 96, 9 => 2048, 10 => 256, 11 => 352, 12 => 1, 13 => 8}
+
+  # 92 recent event: an event the Spell4Prerequisites row `objectId` lists (flags 0x20, 0x40, 0x80,
+  # 0x100, 0xc00) happened to the player within `value` ms. Only 0x100, a hit of the player's
+  # landing, is kept (`:hit_landed_at`); it is the one the prerequisite rows use.
+  defp condition_met?({@type_recent_event, comparison, row_id, value}, unit) do
+    flags = Map.get(@spell4_prerequisite_flags, row_id, 0)
+
+    at = Map.get(unit, :hit_landed_at)
+
+    recent? =
+      Bitwise.band(flags, 0x100) != 0 and is_integer(at) and
+        System.monotonic_time(:millisecond) - at <= value
+
+    equal_only(comparison, recent?)
   end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only

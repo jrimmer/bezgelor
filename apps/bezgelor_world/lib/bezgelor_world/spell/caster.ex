@@ -4217,10 +4217,12 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # A critical hit (combat result 1): the attacker's procs on a critical hit (Spell.Procs trigger 145).
   # A Multi-Hit: the attacker's procs on a Multi-Hit (trigger 251; Atomize becomes usable).
+  # A player's hit landing: when it last hit something (spell prerequisite 92).
   defp crit_procs(d, caster_unit, victim) do
     crit = if d.combat_result == 1, do: [{:dealt_crit, caster_unit.guid, victim.guid}], else: []
     multi = if Map.get(d, :multi_hit), do: [{:dealt_multi_hit, caster_unit.guid, victim.guid}], else: []
-    crit ++ multi
+    landed = if caster_unit[:type] == :player, do: [{:hit_landed, caster_unit.guid}], else: []
+    crit ++ multi ++ landed
   end
 
   # A creature's hit on a player, at debug: the numbers the combat log carries (dealt after the

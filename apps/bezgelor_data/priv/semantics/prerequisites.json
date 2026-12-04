@@ -11495,7 +11495,9 @@
    "tests": []
   },
   "92": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -11516,23 +11518,19 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {1: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 92"
-     ],
-     "statement": "The condition tests what the failure text names ('Spell conditions not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "Spell4Prerequisites flags pick the event kinds; the player's recent events are kept with their time and compared with value (row 23947: row 10, flags 0x100, 5000 ms). Bez keeps the time the player's last hit landed.",
+     "source": "Prerequisite row 23947; Spell4Prerequisites; Spell4.prerequisiteIdRunner01 (9 spells)"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Spell conditions not met'.",
-   "name": "SpellCondition92",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "An event listed by Spell4Prerequisites objectId happened to the player within value ms; 0x100 is a hit of the player's landing.",
+   "name": "RecentEvent",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "93": {
