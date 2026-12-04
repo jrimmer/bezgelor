@@ -19,8 +19,8 @@ end
 defmodule BezgelorProtocol.Packets.World.ServerUnitPvpStateChange do
   @moduledoc """
   ServerUnitPvpStateChange (0x08BD): a unit's PvP flags, `unit_id` 32 bits then `flags` 3 bits.
-  Bit 0 is "flagged for PvP" (Lua `Unit:IsPvpFlagged`, prerequisite 217); the meaning of bits 1
-  and 2 is not settled.
+  Bit 0 is "flagged for PvP" (Lua `Unit:IsPvpFlagged`, prerequisite 217), bit 1 "forced" (a zone
+  forces PvP: `GetPvpFlagInfo().bIsForced`); bit 2 is still to decode.
   """
   @behaviour BezgelorProtocol.Packet.Writable
 
@@ -35,4 +35,23 @@ defmodule BezgelorProtocol.Packets.World.ServerUnitPvpStateChange do
   def write(%__MODULE__{unit_id: unit_id, flags: flags}, writer) do
     {:ok, writer |> PacketWriter.write_bits(unit_id, 32) |> PacketWriter.write_bits(flags, 3)}
   end
+end
+
+defmodule BezgelorProtocol.Packets.World.ServerPvpCooldownUpdate do
+  @moduledoc """
+  ServerPvpCooldownUpdate (0x013E): how long (ms, uint32) the player stays flagged for PvP after
+  turning the flag off or leaving a zone that forced it (Lua `GetPvpFlagInfo().nCooldown`).
+  ServerPvpCooldownClear (0x013D, no payload) ends it early.
+  """
+  @behaviour BezgelorProtocol.Packet.Writable
+
+  alias BezgelorProtocol.PacketWriter
+
+  defstruct ms: 0
+
+  @impl true
+  def opcode, do: :server_pvp_cooldown_update
+
+  @impl true
+  def write(%__MODULE__{ms: ms}, writer), do: {:ok, PacketWriter.write_bits(writer, ms, 32)}
 end
