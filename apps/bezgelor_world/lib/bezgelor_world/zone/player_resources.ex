@@ -237,6 +237,39 @@ defmodule BezgelorWorld.Zone.PlayerResources do
     end
   end
 
+  # -- heal absorb ------------------------------------------------------------------
+  #
+  # HealingAbsorption (144): heals the player receives fill this pool before they give health back, until
+  # it is used up or its time ends (Laveka's Absorb Healing Debuff: 200000).
+
+  @doc "Give the player a heal absorb of `amount` for `duration_ms` (0: until removed); the larger one stays."
+  @spec add_heal_absorb(map(), non_neg_integer(), non_neg_integer(), integer()) :: map()
+  def add_heal_absorb(info, amount, duration_ms, now) do
+    if heal_absorb_left(info, now) >= amount,
+      do: info,
+      else: Map.put(info, :heal_absorb, %{amount: amount, expires_at: if(duration_ms > 0, do: now + duration_ms)})
+  end
+
+  @doc "A heal of `amount` meets the pool: `{healed, info}` (what still heals, the pool after)."
+  @spec absorb_heal(map(), non_neg_integer(), integer()) :: {non_neg_integer(), map()}
+  def absorb_heal(info, amount, now) do
+    case heal_absorb_left(info, now) do
+      0 -> {amount, Map.put(info, :heal_absorb, nil)}
+      left when left >= amount -> {0, Map.put(info, :heal_absorb, %{info.heal_absorb | amount: left - amount})}
+      left -> {amount - left, Map.put(info, :heal_absorb, nil)}
+    end
+  end
+
+  @doc "What the heal absorb can still take."
+  @spec heal_absorb_left(map(), integer()) :: non_neg_integer()
+  def heal_absorb_left(info, now) do
+    case Map.get(info, :heal_absorb) do
+      %{amount: amount, expires_at: nil} -> amount
+      %{amount: amount, expires_at: at} when at > now -> amount
+      _ -> 0
+    end
+  end
+
   # -- shields --------------------------------------------------------------------
   #
   # A player's shield (Stat 20 Shield): up to ShieldCapacityMax (property 41,

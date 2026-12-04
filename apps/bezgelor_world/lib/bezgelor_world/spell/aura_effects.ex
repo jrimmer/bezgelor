@@ -95,6 +95,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_spell_immunity 0x20
   # GrantXP: the player gains dataBits00 experience
   @effect_grant_xp 0x65
+  # HealingAbsorption: heals to the target fill a pool of dataBits01 first
+  @effect_healing_absorption 0x90
   # ExpReason Spell (CodeEnumExpReason from Load 0: Cheat 1, KillCreature 2, Quest 3, ClusterBonus 4, Spell 5)
   @exp_reason_spell 5
 
@@ -132,7 +134,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_threat_modification,
     @effect_summon_pet,
     @effect_kill,
-    @effect_grant_xp
+    @effect_grant_xp,
+    @effect_healing_absorption
   ]
 
   @doc "Effect types whose visuals are all the server sends (listed in ServerSpellGo)."
@@ -405,6 +408,19 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   defp run(@effect_grant_xp, _effect, _effect_id, _t, _index, _spell4, _caster, acc), do: acc
+
+  # HealingAbsorption (144): a player target's received heals fill a pool of dataBits01 (a float:
+  # 50000 to 200000) before giving health back, for durationTime (0: until removed, flag 0x2).
+  # dataBits00 (1.0) and dataBits02 (1) are not read.
+  defp run(@effect_healing_absorption, effect, effect_id, %{unit: %{type: :player}} = t, index, _spell4, _caster, acc) do
+    <<amount::float-32>> = <<Map.get(effect, :dataBits01, 0)::32>>
+
+    if amount > 0,
+      do: acc |> listed(t, index, effect, effect_id) |> add_action({:heal_absorb, t.unit.guid, round(amount), Map.get(effect, :durationTime) || 0}),
+      else: acc
+  end
+
+  defp run(@effect_healing_absorption, effect, effect_id, t, index, _spell4, _caster, acc), do: listed(acc, t, index, effect, effect_id)
 
   defp run(@effect_kill, effect, effect_id, t, index, _spell4, _caster, acc) do
     case Map.get(t.unit, :health) || 0 do

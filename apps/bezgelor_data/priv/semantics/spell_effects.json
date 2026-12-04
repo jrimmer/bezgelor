@@ -17212,8 +17212,8 @@
     },
     "144": {
       "name": "HealingAbsorption",
-      "meaning": "Named HealingAbsorption by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "Heals a player target receives fill a pool of dataBits01 (float) first, for durationTime (0 until removed); dataBits00 1.0 and dataBits02 not read.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -17231,14 +17231,22 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "7 rows in 7 spells; 5 with a duration, 0 with a tickTime, 1 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 144 (7 rows: Absorb Healing Debuff 200000, 150000, 100000, 50000; Heal Absorb Debuff)",
+          "note": "Heals a player target receives fill a pool of dataBits01 (float) first, for durationTime (0 until removed); dataBits00 1.0 and dataBits02 not read."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Zone.PlayerResources"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "Read the 4 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",

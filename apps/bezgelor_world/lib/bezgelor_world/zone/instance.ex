@@ -3634,6 +3634,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:dealt_multi_hit, _, _}), do: true
   defp state_action?({:hit_landed, _}), do: true
   defp state_action?({:spell_reward, _, _}), do: true
+  defp state_action?({:heal_absorb, _, _, _}), do: true
   defp state_action?({:sap_vital, _, _, _}), do: true
   defp state_action?({:damage, _, _}), do: true
   defp state_action?({:apply_aura, _, _}), do: true
@@ -3813,6 +3814,9 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(state, _guid, {:absorb, target, amount, duration}),
     do:
       update_player_info(state, target, &PlayerResources.add_absorb(&1, amount, duration, now()))
+
+  defp apply_state_action(state, _guid, {:heal_absorb, target, amount, duration}),
+    do: update_player_info(state, target, &PlayerResources.add_heal_absorb(&1, amount, duration, now()))
 
   defp apply_state_action(state, _guid, {:consume_absorb, target, amount}) do
     state = update_player_info(state, target, &PlayerResources.consume_absorb(&1, amount, now()))
@@ -6131,6 +6135,17 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A heal on a player: its health goes up and everyone is told (as damage_player).
   defp heal_player(state, guid, amount, healer) do
+    # A heal absorb (HealingAbsorption) takes the heal first.
+    {amount, state} =
+      case state.player_info[guid] do
+        %{} = info ->
+          {left, info} = PlayerResources.absorb_heal(info, amount, now())
+          {left, put_in(state.player_info[guid], info)}
+
+        _ ->
+          {amount, state}
+      end
+
     case Map.get(state.entities, guid) do
       %Entity{health: health, max_health: max} = entity
       when is_integer(health) and health > 0 and is_integer(max) ->
