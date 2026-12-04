@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_level_amp_points 225
   @type_falling 281
   @type_pet_of 88
   @type_aura_both 279
@@ -1939,6 +1940,18 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 281 falling: the unit is falling (its movement state's falling flag).
   defp condition_met?({@type_falling, comparison, _object_id, _value}, unit),
     do: equal_only(comparison, Map.get(unit, :falling?, false) == true)
+
+  # 225 level grants AMP points: the level is at least the first that grants them (GameFormula 942
+  # dataint0, 10; 6 without the row). Read with the unit's level.
+  defp condition_met?({@type_level_amp_points, comparison, _object_id, _value}, unit) do
+    first =
+      case Store.get_game_formula(942) do
+        {:ok, %{dataint0: n}} when is_integer(n) -> n
+        _ -> 6
+      end
+
+    equal_only(comparison, first <= (Map.get(unit, :level) || 1))
+  end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.

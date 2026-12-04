@@ -6022,7 +6022,9 @@
    "tests": []
   },
   "225": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -6043,23 +6045,19 @@
      "kind": "data-correlation",
      "note": "2 conditions; comparisons {1: 2}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 225"
-     ],
-     "statement": "The condition tests what the failure text names ('Level does not grant any AMP points'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "LevelUpUnlock rows; GameFormula 942 dataint0 is 10",
+     "source": "Prerequisite.tbl, LevelUpUnlock.tbl, GameFormula.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Level does not grant any AMP points'.",
-   "name": "LevelGrantAmpPoints",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "The level is at least the first that grants AMP points (GameFormula 942 dataint0).",
+   "name": "LevelGrantsAmpPoints",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "226": {
