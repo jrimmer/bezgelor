@@ -1114,4 +1114,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(8343, %{guid: 7, holdouts: %{172 => %{mode: 3, wave: 0, participants: MapSet.new([7])}}})
     refute Prerequisite.met?(8343, %{guid: 8, holdouts: %{172 => %{mode: 3, wave: 0, participants: MapSet.new([7])}}})
   end
+
+
+
+  # 30: row 301 (Equal: a creature of TargetGroup 1250 within 100 m).
+  test "30: a creature of a group near" do
+    near = fn id, _at, range -> id == 13_812 and range >= 100 end
+    assert Prerequisite.met?(301, %{creature_near: near, position: {0.0, 0.0, 0.0}})
+    refute Prerequisite.met?(301, %{creature_near: fn _, _, _ -> false end, position: {0.0, 0.0, 0.0}})
+  end
 end

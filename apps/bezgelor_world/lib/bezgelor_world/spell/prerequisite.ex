@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_group_near 30
   @type_holdout_participant 127
   @type_holdout_running 154
   @type_holdout_wave 153
@@ -378,6 +379,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_group_near,
                    @type_holdout_participant,
                    @type_holdout_running,
                    @type_holdout_wave,
@@ -1781,6 +1783,17 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
     equal_only(comparison, taking_part)
   end
+
+  # 30 group near: a unit of a creature of TargetGroup `objectId` (its Creature2 list) stands within
+  # `value` m of the unit (`:creature_near`, as type 31).
+  defp condition_met?({@type_group_near, comparison, group_id, range}, %{creature_near: near, position: at})
+       when is_function(near, 3) do
+    held? = Enum.any?(BezgelorData.Paths.target_group_creatures(group_id), &near.(&1, at, range))
+    equal_only(comparison, held?)
+  end
+
+  defp condition_met?({@type_group_near, comparison, _group_id, _range}, _unit),
+    do: equal_only(comparison, false)
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
