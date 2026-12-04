@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
   @moduledoc """
-  Every walk-in portal (`BezgelorWorld.Zone.PortalPads`) of the level 1-15 worlds, of both
+  Every walk-in portal (`BezgelorWorld.Zone.PortalPads`) of the designed-spawn worlds, of both
   factions, over the data: each world is loaded as a zone, and each pad it indexes must lead
   somewhere a portal can take a player, at the portal's own minimum level, and must be used by
   a player who steps onto it.
@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
   @training_room 3406
 
   setup_all do
-    worlds = level_1_15_worlds()
+    worlds = covered_worlds()
 
     pads =
       for world <- worlds, into: %{} do
@@ -62,15 +62,19 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
     {:ok, worlds: worlds, pads: pads}
   end
 
-  # The worlds the designed spawns cover: those of levels 1-15 (designed_spawns.json `worlds`,
-  # `max_level` 15), the Exile and Dominion starting worlds and continents among them.
-  defp level_1_15_worlds do
+  # The worlds the designed spawns cover (designed_spawns.json `worlds`), the Exile and
+  # Dominion starting worlds and continents among them. The file's `max_level` is not matched:
+  # it rises as the generator covers more quests, and every covered world's pads are held to
+  # this rule.
+  defp covered_worlds do
     path = Path.join(:code.priv_dir(:bezgelor_data), "data/designed_spawns.json")
-    %{"worlds" => worlds, "max_level" => 15} = path |> File.read!() |> Jason.decode!()
+    %{"worlds" => worlds} = path |> File.read!() |> Jason.decode!()
+    # The starting worlds and both continents: a shorter list would check nothing.
+    for world <- [22, 51, 870], do: true = world in worlds
     worlds
   end
 
-  test "every spawn of a training teleporter in the level 1-15 worlds is a walk-in pad", %{
+  test "every spawn of a training teleporter in the covered worlds is a walk-in pad", %{
     pads: pads
   } do
     spawned =
@@ -95,7 +99,7 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
     end
   end
 
-  test "every walk-in pad of the level 1-15 worlds leads into another world, with an arrival, at its minimum level",
+  test "every walk-in pad of the covered worlds leads into another world, with an arrival, at its minimum level",
        %{pads: pads} do
     all = for {world, %{pads: list}} <- pads, pad <- list, do: {world, pad}
     assert all != []
@@ -126,7 +130,7 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
     end
   end
 
-  test "stepping onto each walk-in pad of the level 1-15 worlds uses that pad, and walking beside it does not",
+  test "stepping onto each walk-in pad of the covered worlds uses that pad, and walking beside it does not",
        %{pads: pads} do
     # The Support Training quests taken, so the pads they show (71103: Creature2
     # prerequisiteIdVisibility 38061, 10037 or 10069) are in view.
