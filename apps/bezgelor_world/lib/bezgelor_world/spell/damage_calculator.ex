@@ -176,11 +176,6 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       base =
         round(base_with_fallback(attacker, victim, effect) * Keyword.get(opts, :share, 1.0))
         |> creature_scaled(attacker, victim)
-      base =
-        attacker
-        |> base_damage(victim, effect)
-        # A DistributedDamage row's share for this unit (`opts[:share]`, Spell.Caster).
-        |> then(&round(&1 * Keyword.get(opts, :share, 1.0)))
 
       damage = trunc(base * (random.(95, 103) / 100))
       # Strikethrough beyond the victim's deflect pierces armor.
