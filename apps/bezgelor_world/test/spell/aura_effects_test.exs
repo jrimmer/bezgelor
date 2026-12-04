@@ -126,8 +126,13 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     assert guid == medic.guid
 
     hurt = %{medic | health: 100}
-    [{:to_all, :server_combat_log, log}, {:heal, ^guid, amount}, {:heal_threat, ^guid, ^guid, threat}] =
-      Caster.periodic_tick(aura, hurt)
+    # The tick also gives the healer's procs on a heal their turn (Spell.Procs trigger 20).
+    [
+      {:to_all, :server_combat_log, log},
+      {:heal, ^guid, amount},
+      {:heal_threat, ^guid, ^guid, threat},
+      {:dealt_heal, ^guid, ^guid, %{spell4_id: 41334}}
+    ] = Caster.periodic_tick(aura, hurt)
 
     assert amount > 0
     if ClientOracle.available?(), do: assert(:ok = ClientOracle.accepts?(:server_combat_log, log))
@@ -140,11 +145,12 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     [{_, aura}] = auras(run(%{spell4_id: 41334}, medic))
     full = %{medic | health: medic.max_health}
 
-    assert [{:to_all, :server_combat_log, _}] = Caster.periodic_tick(aura, full)
+    # No heal and no threat at full health; the heal still landed (Spell.Procs trigger 20).
+    assert [{:to_all, :server_combat_log, _}, {:dealt_heal, _, _, _}] = Caster.periodic_tick(aura, full)
 
     nearly = %{medic | health: medic.max_health - 1}
     ticks = Caster.periodic_tick(aura, nearly)
-    assert [{:heal, _, 1}, {:heal_threat, _, _, threat}] = Enum.drop(ticks, 1)
+    assert [{:heal, _, 1}, {:heal_threat, _, _, threat}, {:dealt_heal, _, _, _}] = Enum.drop(ticks, 1)
     assert threat <= 4
   end
 
@@ -326,7 +332,7 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     # Juggernaut's ThreatMultiplier (property 132) x2.75: extra threat on top of the damage.
     warrior = %{player(1, vitals: %{6 => 1000.0}) | properties: Map.put(player(1).properties, 132, 2.75)}
     actions = run(%{spell4_base_id: 38017}, warrior, [creature(1)]) |> landed()
-    [{:damage, _, dealt}] = for {:damage, _, _} = d <- actions, do: d
+    [{:damage, _, dealt, _}] = for {:damage, _, _, _} = d <- actions, do: d
     assert [{:threat, 0x4000_0001, _, {:add, extra}}] = for({:threat, _, _, _} = t <- actions, do: t)
     assert extra == round(dealt * 2.75) - dealt
   end
@@ -386,13 +392,6 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
   test "the Stuck unstuck (SupportStuck) kills its caster: 52577 free, 53455 costing durability" do
     unit = player(1)
 
-    assert Enum.any?(run(%{spell4_id: 52_577}, unit), &match?({:support_stuck, 0x2000_0001, true}, &1))
-    assert Enum.any?(run(%{spell4_id: 53_455}, unit), &match?({:support_stuck, 0x2000_0001, false}, &1))
-  end
-
-  test "the Stuck unstuck (SupportStuck) kills its caster: 52577 free, 53455 costing durability" do
-    unit = player(1)
-
     assert Enum.any?(
              run(%{spell4_id: 52_577}, unit),
              &match?({:support_stuck, 0x2000_0001, true}, &1)
@@ -402,5 +401,48 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
              run(%{spell4_id: 53_455}, unit),
              &match?({:support_stuck, 0x2000_0001, false}, &1)
            )
+  end
+
+  describe "Sleep breaks on damage" do
+    # Spell4 20 "[TEST] Basic DoT instant spell": damage every 1.5 s, 10 Kinetic Energy.
+    defp dot_on(mob) do
+      warrior = player(1, vitals: %{6 => 100.0, 15 => 1000.0})
+      actions = run(%{spell4_id: 20, target_id: mob.guid}, warrior, [mob])
+      assert [{guid, %{periodic: _} = aura}] = auras(actions)
+      assert guid == mob.guid
+      aura
+    end
+
+    defp wakes(actions), do: for({:remove_auras, guid, selector, :removed, opts} <- actions, do: {guid, selector, opts})
+
+    test "a tick on a sleeper removes the Sleep effect alone; an awake or stunned unit is left be" do
+      mob = creature(1)
+      aura = dot_on(mob)
+
+      assert [{guid, {:cc_mask, 0b10}, [whole_application: false]}] =
+               wakes(Caster.periodic_tick(aura, Map.put(mob, :cc_states, [0, 1])))
+
+      assert guid == mob.guid
+      assert wakes(Caster.periodic_tick(aura, Map.put(mob, :cc_states, []))) == []
+      assert wakes(Caster.periodic_tick(aura, Map.put(mob, :cc_states, [0]))) == []
+    end
+
+    test "a sleeping player wakes the same way" do
+      mob = creature(1)
+      aura = dot_on(mob)
+      sleeper = player(2, guid: 0x2000_0009) |> Map.put(:cc_states, [1]) |> Map.put(:faction, 171)
+
+      assert [{0x2000_0009, {:cc_mask, 0b10}, _}] = wakes(Caster.periodic_tick(aura, sleeper))
+    end
+
+    test "a tick an absorb takes whole wakes no one (designed)" do
+      mob = creature(1)
+      aura = dot_on(mob)
+      shielded = mob |> Map.put(:cc_states, [1]) |> Map.put(:absorb, 1_000_000)
+
+      actions = Caster.periodic_tick(aura, shielded)
+      assert [{:damage, _, 0, _}] = for({:damage, _, _, _} = d <- actions, do: d)
+      assert wakes(actions) == []
+    end
   end
 end

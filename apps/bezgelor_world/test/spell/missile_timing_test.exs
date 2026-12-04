@@ -130,13 +130,13 @@ defmodule BezgelorWorld.Spell.MissileTimingTest do
       assert at == 0
       assert Enum.any?(actions, &match?({:to_all, :server_spell_go, _}, &1))
       # Nothing lands at the Go: no damage (and with it no threat), no combat log.
-      assert for({:damage, _, _} <- actions, do: 1) == []
+      assert for({:damage, _, _, _} <- actions, do: 1) == []
       refute Enum.any?(actions, &match?({:to_all, :server_combat_log, _}, &1))
 
       assert [{ms, guid, landed}] = impacts(actions)
       assert guid == target.guid
       assert ms == mind_burst_ms(10.0)
-      assert [{:damage, ^guid, amount}] = for({:damage, _, _} = d <- landed, do: d)
+      assert [{:damage, ^guid, amount, _}] = for({:damage, _, _, _} = d <- landed, do: d)
       assert amount > 0
       assert Enum.any?(landed, &match?({:to_all, :server_combat_log, _}, &1))
 
@@ -175,10 +175,10 @@ defmodule BezgelorWorld.Spell.MissileTimingTest do
     # animation; the hit waits for Kick's delayTime (166 ms) as it did when the Go waited, and the
     # Go's EffectInfo DelayTime tells the client to hold the number back as long.
     assert at == 0
-    assert for({:damage, _, _} = d <- actions, do: d) == []
+    assert for({:damage, _, _, _} = d <- actions, do: d) == []
     assert [{166, guid, landed}] = impacts(actions)
     assert guid == target.guid
-    assert [{:damage, ^guid, amount}] = for({:damage, _, _} = d <- landed, do: d)
+    assert [{:damage, ^guid, amount, _}] = for({:damage, _, _, _} = d <- landed, do: d)
     assert amount > 0
     assert Enum.max(go_delays(actions)) == 166
     check_packets(actions)
@@ -191,12 +191,12 @@ defmodule BezgelorWorld.Spell.MissileTimingTest do
     {at, actions} = go(%{spell4_id: @probebot_attack, target_id: victim.guid}, probebot, [victim])
 
     assert Enum.any?(actions, &match?({:to_all, :server_spell_go, _}, &1))
-    assert for({:damage, _, _} <- actions, do: 1) == []
+    assert for({:damage, _, _, _} <- actions, do: 1) == []
     assert [{ms, guid, landed}] = impacts(actions)
     assert guid == victim.guid
     # clientDelay 66, no birth, 10 m at 200 m/s.
     assert ms == 66 + trunc(10.0 / 200 * 1000)
-    assert [{:damage, ^guid, _}] = for({:damage, _, _} = d <- landed, do: d)
+    assert [{:damage, ^guid, _, _}] = for({:damage, _, _, _} = d <- landed, do: d)
     assert at >= 0
     check_packets(landed)
   end

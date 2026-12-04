@@ -312,7 +312,7 @@ defmodule BezgelorWorld.Spell.FieldUnitTest do
       {_caster, actions} =
         Caster.execute(caster, pulse.server_unique_id, player(), 3_000, world(units))
 
-      damaged = for {:damage, guid, _} <- actions, uniq: true, do: guid
+      damaged = for {:damage, guid, _, _} <- actions, uniq: true, do: guid
       cc = for {:apply_aura, guid, %{cc_state: 9}} <- actions, uniq: true, do: guid
       nearest = Enum.map(Enum.take(foes, 3), & &1.guid)
 

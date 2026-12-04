@@ -402,28 +402,38 @@ defmodule BezgelorWorld.Spell.Auras do
   def procs(auras, trigger),
     do: for(%{proc: %{trigger: ^trigger}} = a <- Map.values(auras), do: a)
 
+  # A proc's dataBits04 of 0xFFFFFFFF: no window, so no limit (`Spell.Procs`).
+  @no_window 0xFFFF_FFFF
+
   @doc """
-  A proc fired at `now`: start its internal cooldown and use a charge (an
-  aura with charges left 0 goes; `{:removed, aura, :consumed}`).
+  A proc fired at `now`: it counts in its window (dataBits04 ms from the first
+  firing of the window, `Spell.Procs`). A proc is never used up.
   """
   @spec proc_fired(t(), aura(), integer()) :: {t(), [event()]}
   def proc_fired(auras, %{effect_unique_id: id, proc: proc} = aura, now) do
-    proc = %{proc | ready_at: now + (proc.cooldown_ms || 0)}
+    proc =
+      if window_open?(proc, now),
+        do: Map.put(proc, :fired, Map.get(proc, :fired, 0) + 1),
+        else: proc |> Map.put(:window_at, now) |> Map.put(:fired, 1)
 
-    case proc.charges do
-      n when is_integer(n) and n > 1 ->
-        {Map.put(auras, id, %{aura | proc: %{proc | charges: n - 1}}), []}
-
-      1 ->
-        remove(auras, &(&1.effect_unique_id == id), :consumed, whole_application: false)
-
-      _ ->
-        {Map.put(auras, id, %{aura | proc: proc}), []}
-    end
+    {Map.put(auras, id, %{aura | proc: proc}), []}
   end
 
-  @doc "Can a proc aura fire at `now` (its internal cooldown over)?"
+  @doc """
+  Can a proc aura fire at `now`? Up to its dataBits05 times (at least once)
+  in each window of dataBits04 ms; with no window (0 or 0xFFFFFFFF), always.
+  """
   @spec proc_ready?(aura(), integer()) :: boolean()
-  def proc_ready?(%{proc: %{ready_at: at}}, now), do: is_nil(at) or at <= now
+  def proc_ready?(%{proc: proc}, now),
+    do: not window_open?(proc, now) or Map.get(proc, :fired, 0) < max(Map.get(proc, :times) || 1, 1)
+
   def proc_ready?(_aura, _now), do: false
+
+  defp window_open?(proc, now) do
+    case {Map.get(proc, :window_at), Map.get(proc, :cooldown_ms) || 0} do
+      {nil, _} -> false
+      {_at, ms} when ms <= 0 or ms >= @no_window -> false
+      {at, ms} -> now < at + ms
+    end
+  end
 end

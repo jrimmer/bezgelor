@@ -1080,14 +1080,14 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   @doc """
   Fire a creature's procs for `trigger` (`Spell.Procs`; e.g. a player's
-  debuff on it that procs when it dies): `{cs, casts}`.
+  debuff on it that procs when it dies; `opts` passed on): `{cs, casts}`.
   """
-  @spec fire_procs(t(), non_neg_integer(), atom(), non_neg_integer() | nil, integer()) ::
+  @spec fire_procs(t(), non_neg_integer(), atom(), non_neg_integer() | nil, integer(), keyword()) ::
           {t(), [{non_neg_integer(), map()}]}
-  def fire_procs(%__MODULE__{} = cs, guid, trigger, other, now) do
+  def fire_procs(%__MODULE__{} = cs, guid, trigger, other, now, opts \\ []) do
     case Map.get(cs.creatures, guid) do
       %{auras: auras} = c when map_size(auras) > 0 ->
-        {auras, events, casts} = BezgelorWorld.Spell.Procs.fire(auras, trigger, guid, other, now)
+        {auras, events, casts} = BezgelorWorld.Spell.Procs.fire(auras, trigger, guid, other, now, opts)
         announce(guid, events, auras)
         {put(cs, Map.put(c, :auras, auras)), casts}
 

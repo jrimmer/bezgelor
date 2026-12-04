@@ -126,23 +126,15 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   def aggro_immune?(info), do: Auras.aggro_immune?(auras(info))
 
   @doc """
-  Fire the player's procs for `trigger` (`Spell.Procs`): `{info, outbound,
-  changes, casts}`. `unit` (the player as `Spell.Unit` sees them) checks the procs' own
-  conditions.
+  Fire the player's procs for `trigger` (`Spell.Procs`, `opts` passed on): `{info, outbound,
+  changes, casts}`.
   """
-  @spec fire_procs(
-          map(),
-          non_neg_integer(),
-          atom(),
-          non_neg_integer() | nil,
-          integer(),
-          map() | nil
-        ) ::
+  @spec fire_procs(map(), non_neg_integer(), atom(), non_neg_integer() | nil, integer(), keyword()) ::
           {map(), outbound(), map(), [{non_neg_integer(), map()}]}
-  def fire_procs(info, guid, trigger, other, now, unit \\ nil) do
+  def fire_procs(info, guid, trigger, other, now, opts \\ []) do
     before = auras(info)
 
-    case BezgelorWorld.Spell.Procs.fire(before, trigger, guid, other, now, unit: unit) do
+    case BezgelorWorld.Spell.Procs.fire(before, trigger, guid, other, now, opts) do
       {_auras, [], []} ->
         {info, [], %{}, []}
 

@@ -111,7 +111,7 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
   end
 
   defp damage_actions(actions),
-    do: for({:damage, guid, amount} <- landed(actions), do: {guid, amount})
+    do: for({:damage, guid, amount, _} <- landed(actions), do: {guid, amount})
 
   defp payload(actions, opcode), do: for({_, ^opcode, bin} <- landed(actions), do: bin)
 
@@ -213,7 +213,7 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
              :schedule_finish
            ]
 
-    assert [{:impact, 166, _, [{:to_all, :server_combat_log, _}, {:damage, _, _}], _}] =
+    assert [{:impact, 166, _, [{:to_all, :server_combat_log, _}, {:damage, _, _, _}], _}] =
              for({:impact, _, _, _, _} = impact <- actions, do: impact)
 
     assert {:apply_aura, _, %{cc_state: 8, duration: 3000, cast_id: ^cast_id}} =

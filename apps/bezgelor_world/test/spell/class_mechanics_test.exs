@@ -275,7 +275,7 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       # Three damage rows (79090, 79092, 79093), one per phase 1-3, each hitting
       # the target once per telegraph it stands in (NexusForever selects a unit
       # once per telegraph): the same count in every phase, smaller each time.
-      damage = for {t, {:damage, _, amount}} <- timed, do: {t, amount}
+      damage = for {t, {:damage, _, amount, _}} <- timed, do: {t, amount}
       per_phase = damage |> Enum.group_by(&elem(&1, 0), &elem(&1, 1)) |> Enum.sort() |> Enum.map(&elem(&1, 1))
       assert length(per_phase) == 3
       assert per_phase |> Enum.map(&length/1) |> Enum.uniq() |> length() == 1
@@ -640,14 +640,14 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert unit.vitals[6] == 0.0
       # One damage row, 61995 (3 Psi Points), hitting once per telegraph the
       # target is in; 61995 at 100% variance is 0.7788 AP + 41.54 per level.
-      amounts = for {_t, {:damage, _, amount}} <- timed, do: amount
+      amounts = for {_t, {:damage, _, amount, _}} <- timed, do: amount
       assert amounts != [] and Enum.uniq(amounts) |> length() == 1
 
       {_c, _unit, five} =
         run(Caster.new(), %{spell4_base_id: @mind_burst}, player(3, %{6 => 5.0}), 0, world([target]))
 
       assert vital_changes(five) == [{6, -5}]
-      [five_amount | _] = for {_t, {:damage, _, amount}} <- five, do: amount
+      [five_amount | _] = for {_t, {:damage, _, amount, _}} <- five, do: amount
       assert five_amount > hd(amounts)
     end
 
@@ -755,7 +755,7 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       {_c, actions} = Caster.execute(c, id, yeti, delay, world([victim]))
       Enum.each(actions, &check/1)
       assert [{_, absorbed}] = for {:consume_absorb, g, a} <- actions, do: {g, a}
-      assert [{_, 0}] = for {:damage, g, a} <- actions, do: {g, a}
+      assert [{_, 0}] = for {:damage, g, a, _} <- actions, do: {g, a}
       assert absorbed > 0
     end
   end

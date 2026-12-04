@@ -13,9 +13,12 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:schedule, delay_ms, cast_id}` - call `execute/5` for `cast_id` after the delay
     * `{:schedule_finish, delay_ms, cast_id}` - call `finish_due/4` for `cast_id` after the
       delay (ServerSpellFinish once the cast's effects, auras and proxied casts are done)
-    * `{:damage, target_guid, amount}` - take `amount` health from a unit (a
+    * `{:damage, target_guid, amount, source}` - take `amount` health from a unit (a
       creature, or a player hit by a creature); the zone applies it and tells
-      whoever sees it (health update, death)
+      whoever sees it (health update, death). `source` is the hit's spell
+      (`%{spell4_id, root_spell4_id}`, the root 0 when not known), which procs
+      that name spells check (`Spell.Procs`); `{:dealt_crit, attacker, victim,
+      source}` and `{:avoided, victim, attacker, source}` carry it too
     * `{:schedule_queued, delay_ms, channel}` - call `cast_queued/4` for that
       global cooldown channel after the delay
     * `{:schedule_threshold, delay_ms, spell4_id}` - call `threshold_expired/4` after the delay
@@ -356,6 +359,9 @@ defmodule BezgelorWorld.Spell.Caster do
           }
         }
 
+  @typedoc "The spell of a hit: the Spell4 whose effect landed and the cast its chain began with (0: not known)."
+  @type source :: %{spell4_id: non_neg_integer(), root_spell4_id: non_neg_integer()}
+
   @type action ::
           {:to_caster, atom(), binary()}
           | {:to_all, atom(), binary()}
@@ -363,7 +369,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:schedule, non_neg_integer(), pos_integer()}
           | {:schedule_finish, non_neg_integer(), pos_integer()}
           | {:hold_facing, float()}
-          | {:damage, non_neg_integer(), non_neg_integer()}
+          | {:damage, non_neg_integer(), non_neg_integer(), source()}
           | {:modify_vital, non_neg_integer(), non_neg_integer(), integer()}
           | {:sap_vital, non_neg_integer(), non_neg_integer(), float()}
           | {:schedule_queued, non_neg_integer(), channel()}
@@ -3308,7 +3314,11 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp dispatch_effect(effect, spell4, caster_unit, {targets, actions, proxies}, world, params) do
     random = Map.get(world, :random)
-    calc_opts = if random, do: [random: random], else: []
+    # The cast its chain began with names a hit's spell for the procs (`source()`).
+    calc_opts =
+      [root_spell4_id: Map.get(params, :root_spell4_id, 0)] ++
+        if(random, do: [random: random], else: [])
+
     support_effects = SupportEffects.types()
     flags = Map.get(effect, :targetFlags, 0)
     type = Map.get(effect, :effectType, 0)
@@ -4063,7 +4073,7 @@ defmodule BezgelorWorld.Spell.Caster do
       actions
       |> Enum.drop(length(before))
       |> Enum.map(fn
-        {:damage, _, n} -> n
+        {:damage, _, n, _} -> n
         _ -> 0
       end)
       |> Enum.sum()
@@ -4238,6 +4248,9 @@ defmodule BezgelorWorld.Spell.Caster do
       }
     end
 
+    # The hit's spell, for the procs that name the spells setting them off (Spell.Procs).
+    source = %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)}
+
     case DamageCalculator.calculate(attacker(caster_unit), victim, effect, opts) do
       :deflect ->
         log =
@@ -4246,7 +4259,7 @@ defmodule BezgelorWorld.Spell.Caster do
           })
 
         {Map.put(info, :dropped, true),
-         [{:to_all, :server_combat_log, log}, {:avoided, victim.guid, caster_unit.guid}]}
+         [{:to_all, :server_combat_log, log}, {:avoided, victim.guid, caster_unit.guid, source}]}
 
       {:hit, d} ->
         # PvP Power and Defense between players of a battleground (Pvp.Combat).
@@ -4290,16 +4303,19 @@ defmodule BezgelorWorld.Spell.Caster do
 
         {Map.put(info, :damage, d),
          [{:to_all, :server_combat_log, log} | consumed] ++
-           [{:damage, victim.guid, dealt}] ++
+           [{:damage, victim.guid, dealt, source}] ++
            threat(victim, caster_unit, effect, dealt) ++
            lifesteal_heal(caster_unit, dealt + d.shield_absorb_amount) ++
-           crit_procs(d, caster_unit, victim) ++ cc_breaks(victim, dealt)}
+           crit_procs(d, caster_unit, victim, source) ++ cc_breaks(victim, dealt)}
     end
   end
 
-  # Crowd control that a hit breaks: CCStates.defaultBreakProbability is 1.0 for Sleep (1) and 0 for every
-  # other state, so a sleeping unit wakes when it takes damage. A creature's snapshot lists its states; a
-  # player's does not, so the removal is asked for and finds nothing when the player is not asleep.
+  # Crowd control that a hit breaks: CCStates.defaultBreakProbability is 1.0 for Sleep (CCState 1) and 0
+  # for the other 27 states, and the client's tooltips for Sleep say damage wakes (texts 14341, 77509, 192082).
+  # So a hit, or a damage-over-time tick, that takes health off a sleeping unit (player or creature: both
+  # snapshots carry `cc_states`) removes the Sleep effect, and only it: the cast's other lasting effects
+  # stay. A hit an absorb takes whole deals 0 and wakes no one (designed). Script damage
+  # (`Zone.Instance` `script_effect({:damage, ...})`) does not go through here and wakes no one either.
   @cc_sleep 1
   # (the CCState bit mask of those states)
   @breaks_on_damage 0b10
@@ -4312,11 +4328,12 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp cc_breaks(_victim, _dealt), do: []
 
-  # A critical hit (combat result 1): the attacker's procs on a critical hit (Spell.Procs trigger 145).
+  # A critical hit (combat result 1): the attacker's procs on a critical hit (Spell.Procs trigger 145),
+  # with the event's source (the hit's spell) for the procs that name their abilities.
   # A Multi-Hit: the attacker's procs on a Multi-Hit (trigger 251; Atomize becomes usable).
   # A player's hit landing: when it last hit something (spell prerequisite 92).
-  defp crit_procs(d, caster_unit, victim) do
-    crit = if d.combat_result == 1, do: [{:dealt_crit, caster_unit.guid, victim.guid}], else: []
+  defp crit_procs(d, caster_unit, victim, source) do
+    crit = if d.combat_result == 1, do: [{:dealt_crit, caster_unit.guid, victim.guid, source}], else: []
     multi = if Map.get(d, :multi_hit), do: [{:dealt_multi_hit, caster_unit.guid, victim.guid}], else: []
     landed = if caster_unit[:type] == :player, do: [{:hit_landed, caster_unit.guid}], else: []
     crit ++ multi ++ landed
@@ -4452,10 +4469,8 @@ defmodule BezgelorWorld.Spell.Caster do
   One tick of a periodic aura on `victim` (a unit map), from the caster as it
   was when the aura landed (`periodic.caster`):
 
-    * damage over time (kind `:damage`, the default): the combat log (marked
-      periodic) and `{:damage, guid, amount}`; with `caster_present: true`, a
-      tick the client can attach to its cast goes as
-      ServerSpellEffectResultAnnounce instead of the log (`announced?/2`);
+    * damage over time (kind `:damage`, the default): the combat log and
+      `{:damage, guid, amount, source}`;
     * heal over time (`:heal`, Mending Probes): the combat log and
       `{:heal, guid, amount}` (`SupportEffects.heal_target/6`);
     * periodic proxy (`:proxy`): `{:proxy_tick, caster_guid, request}`, the
@@ -4542,7 +4557,7 @@ defmodule BezgelorWorld.Spell.Caster do
         dealt =
           actions
           |> Enum.map(fn
-            {:damage, _, n} -> n
+            {:damage, _, n, _} -> n
             _ -> 0
           end)
           |> Enum.sum()

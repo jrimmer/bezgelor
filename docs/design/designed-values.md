@@ -564,6 +564,66 @@ Within each area the most gameplay-relevant entries come first.
   the event's other unit, else the holder; dataBits02 chance, 04 internal
   cooldown, 05 charges (0 unlimited). Basis: proc and target spell names (see
   `spell/procs.ex`). Where: `spell/procs.ex`. Status: designed.
+  damage, 16 took damage, 20 landed a heal (on itself or another, a heal over
+  time's ticks too, even at full health: designed), 44 left combat, 51 avoided an attack, 145 landed a
+  critical hit or heal (direct ones: periodic ticks do not fire it), 217 / 218
+  entered / left stealth; other triggers never fire. Target dataBits03 4 and
+  12 are the event's other unit, else the holder; dataBits02 chance. Basis:
+  proc and target spell names (see `spell/procs.ex`; for 12 the AMP tooltips,
+  Debilitative Armor's "apply an Expose to your attacker"); for 145, the
+  tooltips of the 117 rows that use it (Pyropulse, Probing Strike, Reactive
+  Armor: "critical hit or heal"). Where: `spell/procs.ex`. Status: designed.
+- **How often a proc fires**: at most dataBits05 times (at least once) in a
+  window of dataBits04 ms that opens at its first firing; 0xFFFFFFFF is no
+  window and no limit; a proc is never used up. Basis: the client's tooltips
+  ("This can only occur $(eff=91364.data05rawint) times every
+  $(eff=91364.data04ms)s", "Can occur ... data05 times every ... data04"; 334
+  print dataBits04 alone as "Can only occur every Ns"); no row has a dataBits05
+  of 0, so it is not "charges, 0 unlimited"; 0xFFFFFFFF rows say "Whenever you
+  kill an enemy". That the window opens at the first firing (not a sliding
+  one) is designed. Where: `spell/auras.ex` `proc_ready?/2`, `proc_fired/3`.
+  Status: derived.
+- **Proc conditions**: dataBits06 is a Prerequisite tested on the proc's
+  target, dataBits09 one tested on the holder, each with the event's other
+  unit as the other side; a type with no rule here is not met, so the proc
+  does not fire. Basis: the AMP tooltips (Bloodlust "a foe below 20% health"
+  44179 in 06; Cornered "Dropping below 30% health" 24618 in 09; Strike Me
+  Once... "while Sprinting" 24723 in 09; Debilitative Armor "from a player"
+  1050 in 06, its target the attacker). Where: `spell/procs.ex`. Status:
+  derived.
+- **The spells that set a proc off** (dataBits07 a selector, dataBits08 an
+  id): 0 a Spell4Base, 1 a Spell4, 2 a spell group, as ModifySpellCooldown's
+  selector (read from the client's code, `spell/cooldown_modifier.ex`); 0 and
+  0 is any spell. A hit matches when the Spell4 that landed or the cast its
+  chain began with (the ability a proxy came from) matches; an event without a
+  spell (death, stealth, leaving combat) sets off only procs that name none.
+  Basis: the ids under each selector are rows of that table, and the groups
+  fit the AMP tooltips (Trigger Fingers' "Quick Draw or Rapid Fire" is group
+  558, Laceration's "sword attacks" 300, The Humanity's "Finisher" 236;
+  "When you take direct damage" is group 333 in 129693). Where:
+  `spell/procs.ex` `set_off?/2`. Status: derived.
+- **Procs do not set off procs**: a hit from a spell one of the attacker's own
+  procs cast (the proc's spell, or one with it as root) fires no procs, the
+  attacker's or the victim's (dealt, took, critical, avoided). Basis: none in
+  the client or NexusForever; without it Entrapment's damage proc (79864, no
+  spells named) and Precision's (70985, in its own group 463) would set
+  themselves off, and two damage procs could set each other off. Where:
+  `spell/procs.ex` `from_proc?/2`, `zone/instance.ex` `damage_procs/4`. Status:
+  designed.
+- **Class On Start passives: only the Warrior's (46707) is cast**, on world
+  entry with the AMP and stance passives (its procs, as every proc, are never
+  used up). Its
+  trigger-145 row gives Breaching Strikes' Fluff 54378, which the ability's
+  cast prerequisite 22726 asks for; nothing else grants 54378. The other
+  five (Engineer 58450, Esper 75261, Medic 52081, Stalker 70634,
+  Spellslinger 69704) are not cast: their rows on triggers the server fires
+  (12, 51, 145) would give every character a tier-8 effect (Gamma Rays'
+  tier-8 actuator names only its spells and no condition on the holder).
+  Basis: Spell4 "<Class> - On Start" and Spell4Base
+  spellClass 40; that retail cast them on entry is not shown by any table or
+  capture (first proposed in #460, "retail packet data", not supplied).
+  Where: `zone/spec_hooks.ex` `@class_start`, `class_start_passive?/1`,
+  `spell/procs.ex`. Status: designed.
 - **ForcedMove kinds (dataBits00):** 0, 1, 3 along the caster's facing; 4, 12
   away (the caster backwards, others away from the caster); 9, 10 to the
   primary target (the caster) or pulled to the caster (others); 8, 13 pulled;

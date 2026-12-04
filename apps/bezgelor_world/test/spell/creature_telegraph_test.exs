@@ -119,7 +119,7 @@ defmodule BezgelorWorld.Spell.CreatureTelegraphTest do
     # The boss turned meanwhile; the telegraphs stay where they were placed.
     turned = %{@boss | rotation: {:math.pi(), 0.0, 0.0}}
     actions = execute_all(caster, turned, world([turned, inside]))
-    assert Enum.any?(actions, &match?({:damage, 0x2000_0001, _}, &1))
+    assert Enum.any?(actions, &match?({:damage, 0x2000_0001, _, _}, &1))
 
     # The same cast, but the player walked 30 m behind the boss.
     {caster, _} =
@@ -132,7 +132,7 @@ defmodule BezgelorWorld.Spell.CreatureTelegraphTest do
 
     behind = %{inside | position: Telegraph.point_for_telegraph(@pos, -:math.pi() / 2, 30.0)}
     actions = execute_all(caster, @boss, world([@boss, behind]))
-    refute Enum.any?(actions, &match?({:damage, 0x2000_0001, _}, &1))
+    refute Enum.any?(actions, &match?({:damage, 0x2000_0001, _, _}, &1))
   end
 
   # Pulverize is multiphase (SpellPhase rows): its damage lands in the second

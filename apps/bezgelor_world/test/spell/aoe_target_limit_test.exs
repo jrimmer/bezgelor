@@ -196,7 +196,7 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
     ally = player(0x2000_0002, 4, at(1.5))
 
     damaged =
-      for {:damage, guid, _} <- execute(@atomic_surge, warrior, [ally | foes]),
+      for {:damage, guid, _, _} <- execute(@atomic_surge, warrior, [ally | foes]),
           uniq: true,
           do: guid
 

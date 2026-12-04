@@ -145,12 +145,12 @@ defmodule BezgelorWorld.Spell.HitTimingTest do
       assert at == 0
       assert Enum.any?(actions, &match?({:to_all, :server_spell_go, _}, &1))
       # Nothing lands at the Go: no damage, no combat log.
-      assert for({:damage, _, _} <- actions, do: 1) == []
+      assert for({:damage, _, _, _} <- actions, do: 1) == []
       refute Enum.any?(actions, &match?({:to_all, :server_combat_log, _}, &1))
 
       assert [{533, guid, landed} | _] = impacts(actions)
       assert guid == victim.guid
-      assert [{:damage, ^guid, amount} | _] = for({:damage, _, _} = d <- landed, do: d)
+      assert [{:damage, ^guid, amount, _} | _] = for({:damage, _, _, _} = d <- landed, do: d)
       assert amount > 0
       assert Enum.any?(landed, &match?({:to_all, :server_combat_log, _}, &1))
       # The cast's ServerSpellFinish waits for the blow.
@@ -175,7 +175,7 @@ defmodule BezgelorWorld.Spell.HitTimingTest do
         unit = attacker(%{display_info: display})
         {_at, actions} = go(%{spell4_id: @yeti_attack, target_id: victim.guid}, unit, [victim])
         assert impacts(actions) == []
-        assert [{:damage, _, _} | _] = for({:damage, _, _} = d <- actions, do: d)
+        assert [{:damage, _, _, _} | _] = for({:damage, _, _, _} = d <- actions, do: d)
       end
     end
   end
@@ -192,7 +192,7 @@ defmodule BezgelorWorld.Spell.HitTimingTest do
       assert at == 0
       assert [{333, guid, landed}] = impacts(actions)
       assert guid == target.guid
-      assert [{:damage, ^guid, amount}] = for({:damage, _, _} = d <- landed, do: d)
+      assert [{:damage, ^guid, amount, _}] = for({:damage, _, _, _} = d <- landed, do: d)
       assert amount > 0
       check_packets(actions)
       check_packets(landed)

@@ -80,10 +80,16 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     Enum.uniq(class_start(Map.get(character, :class)) ++ amps ++ stance_passives(character, spec, level))
   end
 
-  # Each class's "On Start" spell, a lasting passive every character of the class carries from its
-  # entry into the world: it holds the class's procs (the Warrior's 46707 gives Breaching Strikes'
-  # Fluff 54378 on a critical hit, trigger 145).
-  @class_start %{1 => 46_707, 2 => 58_450, 3 => 75_261, 4 => 52_081, 5 => 70_634, 7 => 69_704}
+  # A class's "On Start" spell (Spell4 "<Class> - On Start", Spell4Base spellClass 40), a lasting
+  # passive the character carries from its entry into the world: it holds the class's procs. The
+  # Warrior's 46707 gives Breaching Strikes' Fluff 54378 on a critical hit (trigger 145), which
+  # the ability's cast prerequisite (22726) asks for. Only the Warrior's is cast: the other five
+  # (Engineer 58450, Esper 75261, Medic 52081, Stalker 70634, Spellslinger 69704) carry rows on
+  # triggers the server fires (12, 51, 145) that would hand out tier and AMP effects to every
+  # character: Gamma Rays' tier-8 actuator (52081's trigger-12 row) names only its spells
+  # (dataBits07/08) and no condition on the holder, so a tier-1 Gamma Rays would get it.
+  # Designed values: "Class On Start passives".
+  @class_start %{1 => 46_707}
 
   defp class_start(class) do
     case Map.get(@class_start, class) do
@@ -91,6 +97,13 @@ defmodule BezgelorWorld.Zone.SpecHooks do
       spell -> [spell]
     end
   end
+
+  @doc """
+  Is `spell4_id` a class "On Start" passive this server casts? (Like every proc, its procs
+  are never used up: `Spell.Procs`.)
+  """
+  @spec class_start_passive?(non_neg_integer()) :: boolean()
+  def class_start_passive?(spell4_id), do: spell4_id in Map.values(@class_start)
 
   defp granted_by_amp(class, level) when is_integer(class) do
     for entry <- Store.get_class_spell_levels(class),

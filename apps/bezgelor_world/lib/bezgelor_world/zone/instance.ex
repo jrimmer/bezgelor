@@ -3645,6 +3645,9 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:heal_absorb, _, _, _}), do: true
   defp state_action?({:sap_vital, _, _, _}), do: true
   defp state_action?({:damage, _, _}), do: true
+  defp state_action?({:dealt_crit, _, _, _}), do: true
+  defp state_action?({:dealt_heal, _, _, _}), do: true
+  defp state_action?({:damage, _, _, _}), do: true
   defp state_action?({:apply_aura, _, _}), do: true
   defp state_action?({:spell_success, _, _}), do: true
   defp state_action?({:quest_advance_step, _, _, _, _}), do: true
@@ -3982,8 +3985,12 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # A critical hit: the attacker's procs on a critical hit (Spell.Procs).
-  defp apply_state_action(state, _guid, {:dealt_crit, attacker, victim}),
-    do: fire_unit_procs(state, attacker, :dealt_crit, victim)
+  defp apply_state_action(state, _guid, {:dealt_crit, attacker, victim, source}),
+    do: attacker_procs(state, attacker, :dealt_crit, victim, source)
+
+  # A heal landed: the healer's procs on a heal (Spell.Procs trigger 20).
+  defp apply_state_action(state, _guid, {:dealt_heal, healer, target, source}),
+    do: attacker_procs(state, healer, :dealt_heal, target, source)
 
   # A reward a spell pays a player (GrantXP): as the other systems' rewards.
   defp apply_state_action(state, _guid, {:spell_reward, guid, actions}), do: script_effect(state, {:reward, guid, actions})
@@ -3998,7 +4005,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A Multi-Hit: the attacker's procs on a Multi-Hit (Spell.Procs).
   defp apply_state_action(state, _guid, {:dealt_multi_hit, attacker, victim}),
-    do: fire_unit_procs(state, attacker, :dealt_multi_hit, victim)
+    do: fire_unit_procs(state, attacker, :dealt_multi_hit, victim, [])
 
   # NpcExecutionDelay: the creature holds still until the time is up (as a script's hold).
   defp apply_state_action(state, _guid, {:npc_hold, creature, ms}) do
@@ -4016,10 +4023,10 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(state, _guid, {:forced_move, target, position}),
     do: forced_move(state, target, position)
 
-  defp apply_state_action(state, guid, {:damage, target_guid, amount})
+  defp apply_state_action(state, guid, {:damage, target_guid, amount, source})
        when is_map_key(state.player_info, target_guid) do
     state = damage_player(state, target_guid, amount, guid)
-    if amount > 0, do: damage_procs(state, guid, target_guid), else: state
+    if amount > 0, do: damage_procs(state, guid, target_guid, source), else: state
   end
 
   # A lasting effect on a player: kept in its info until it expires; crowd
@@ -4050,7 +4057,7 @@ defmodule BezgelorWorld.Zone.Instance do
     do: aura_action(state, guid, action)
 
   # Damage to a creature: health, threat, combat and death, told to its viewers.
-  defp apply_state_action(state, guid, {:damage, target_guid, amount}) do
+  defp apply_state_action(state, guid, {:damage, target_guid, amount, source}) do
     case damage_creature_in_zone(state, target_guid, guid, amount) do
       {{:error, reason}, state} ->
         Logger.debug("Spell damage to #{target_guid} not applied: #{inspect(reason)}")
@@ -4063,10 +4070,10 @@ defmodule BezgelorWorld.Zone.Instance do
             cast_for(state, caster, request, now())
           end)
 
-        fire_unit_procs(state, guid, :dealt_damage, target_guid)
+        attacker_procs(state, guid, :dealt_damage, target_guid, source)
 
       {_result, state} ->
-        state = damage_procs(state, guid, target_guid)
+        state = damage_procs(state, guid, target_guid, source)
         ServiceHooks.dealt_hit(state, guid)
     end
   end
@@ -4514,7 +4521,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
         state
 
-      {:damage, _target, _amount} = action, state ->
+      {:damage, _target, _amount, _source} = action, state ->
         # A pet's damage is its owner's (threat, kill credit; Zone.Pets).
         apply_state_action(state, Pets.owner(state, guid) || guid, action)
 
@@ -4619,12 +4626,16 @@ defmodule BezgelorWorld.Zone.Instance do
               send_to_players(state, opcode, data, nil)
               state
 
-            {:damage, _target, _amount} = damage, state ->
+            {:damage, _target, _amount, _source} = damage, state ->
               apply_state_action(state, aura.caster_guid, damage)
 
             # A player or a friendly creature (a HoT on M.A.C. of the Combat Training Room).
             {:heal, _target, _amount} = heal, state ->
               apply_state_action(state, aura.caster_guid, heal)
+
+            # The healer's procs on a heal (a tick lands as a heal too).
+            {:dealt_heal, _healer, _target, _source} = landed, state ->
+              apply_state_action(state, aura.caster_guid, landed)
 
             {:heal_threat, healer, target, threat}, state ->
               HealThreat.apply(state, healer, target, threat)
@@ -4801,31 +4812,9 @@ defmodule BezgelorWorld.Zone.Instance do
       else: state
   end
 
-  # Fire a player's procs for `trigger` (Spell.Procs) and run their casts.
-  defp with_proc_other(unit, state, other, now) when is_integer(other) do
-    position =
-      case Map.get(state.entities, other) do
-        %Entity{position: position} ->
-          position
-
-        _ ->
-          case Creatures.get(state.zone_creatures, other, now) do
-            %{entity: %{position: position}} -> position
-            _ -> nil
-          end
-      end
-
-    if position,
-      do:
-        unit
-        |> Map.put(:prerequisite_other, other)
-        |> Map.put(:prerequisite_other_position, position),
-      else: unit
-  end
-
-  defp with_proc_other(unit, _state, _other, _now), do: unit
-
-  defp fire_player_procs(state, guid, trigger, other) do
+  # Fire a player's procs for `trigger` (Spell.Procs, `opts` passed on: the event's `:source`)
+  # and run their casts.
+  defp fire_player_procs(state, guid, trigger, other, opts \\ []) do
     case Map.get(state.player_info, guid) do
       nil ->
         state
@@ -4833,19 +4822,8 @@ defmodule BezgelorWorld.Zone.Instance do
       info ->
         now = now()
 
-        # The player as spells see them: the procs' own conditions (Spell.Procs) read it, with
-        # the other unit of the event where it stands (a positional condition, Spell.Prerequisite).
-        unit =
-          case Map.get(state.entities, guid) do
-            %Entity{} = entity ->
-              state |> spell_unit(entity, info) |> with_proc_other(state, other, now)
-
-            _ ->
-              nil
-          end
-
         {info, outbound, changes, casts} =
-          PlayerAuras.fire_procs(info, guid, trigger, other, now, unit)
+          PlayerAuras.fire_procs(info, guid, trigger, other, now, proc_opts(state, opts))
 
         state = put_in(state.player_info[guid], info)
         deliver(state, guid, outbound)
@@ -4857,14 +4835,14 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  defp fire_unit_procs(state, guid, trigger, other) do
+  defp fire_unit_procs(state, guid, trigger, other, opts) do
     if Map.has_key?(state.player_info, guid) do
-      fire_player_procs(state, guid, trigger, other)
+      fire_player_procs(state, guid, trigger, other, opts)
     else
       now = now()
 
       {zone_creatures, casts} =
-        Creatures.fire_procs(state.zone_creatures, guid, trigger, other, now)
+        Creatures.fire_procs(state.zone_creatures, guid, trigger, other, now, proc_opts(state, opts))
 
       state = %{state | zone_creatures: zone_creatures}
 
@@ -4874,11 +4852,56 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # Damage landed (`attacker` hit `victim`): their procs (dealt / took damage).
-  defp damage_procs(state, attacker, victim) do
-    state
-    |> fire_unit_procs(attacker, :dealt_damage, victim)
-    |> fire_unit_procs(victim, :took_damage, attacker)
+  # The procs' conditions (Spell.Procs `:met?`): a Prerequisite row tested on a unit of the zone,
+  # with the event's other unit as the other side. A unit no longer here meets none.
+  defp proc_opts(state, opts) do
+    Keyword.put_new_lazy(opts, :met?, fn ->
+      now = now()
+
+      fn prerequisite, guid, other ->
+        case proc_unit(state, guid, now) do
+          nil -> false
+          unit -> BezgelorWorld.Spell.Prerequisite.met?(prerequisite, unit, other && proc_unit(state, other, now))
+        end
+      end
+    end)
+  end
+
+  defp proc_unit(state, guid, now) do
+    case {Map.get(state.player_info, guid), state.entities[guid]} do
+      {%{} = info, %Entity{} = entity} -> spell_unit(state, entity, info)
+      {nil, _} -> unit_of(state, guid, now)
+      _ -> nil
+    end
+  end
+
+  # Damage landed (`attacker` hit `victim` with the spell `source`): their procs (dealt / took
+  # damage). A hit from one of the attacker's own procs sets off none (Spell.Procs).
+  defp damage_procs(state, attacker, victim, source) do
+    if hit_from_proc?(state, attacker, source),
+      do: state,
+      else:
+        state
+        |> fire_unit_procs(attacker, :dealt_damage, victim, source: source)
+        |> fire_unit_procs(victim, :took_damage, attacker, source: source)
+  end
+
+  # The attacker's procs on a hit it landed (`trigger` :dealt_damage or :dealt_crit) unless one of
+  # its procs cast the hit's spell.
+  defp attacker_procs(state, attacker, trigger, victim, source) do
+    if hit_from_proc?(state, attacker, source),
+      do: state,
+      else: fire_unit_procs(state, attacker, trigger, victim, source: source)
+  end
+
+  defp hit_from_proc?(state, attacker, source) do
+    auras =
+      case Map.get(state.player_info, attacker) do
+        %{} = info -> Map.get(info, :auras) || %{}
+        nil -> Map.get(Map.get(state.zone_creatures.creatures, attacker) || %{}, :auras) || %{}
+      end
+
+    BezgelorWorld.Spell.Procs.from_proc?(auras, source)
   end
 
   # ServerSpellInterrupted1 (CastResult CCInterrupt 0x101) for every cast a
@@ -5195,7 +5218,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # out of combat turns on the player it deflected (designed: a deflected
   # opener still starts the fight; before, the creature ignored it and the
   # player stayed out of combat, its builder resource decaying).
-  defp aura_action(state, _guid, {:avoided, victim, attacker}) do
+  defp aura_action(state, _guid, {:avoided, victim, attacker, source}) do
     state =
       with true <- Map.has_key?(state.player_info, attacker),
            %{ai: %{state: ai_state}} when ai_state in [:idle, :patrol, :wandering, :combat] <-
@@ -5217,7 +5240,9 @@ defmodule BezgelorWorld.Zone.Instance do
         _ -> state
       end
 
-    fire_unit_procs(state, victim, :avoided, attacker)
+    if hit_from_proc?(state, attacker, source),
+      do: state,
+      else: fire_unit_procs(state, victim, :avoided, attacker, source: source)
   end
 
   # A player started a cast: stealth breaks unless the spell keeps it

@@ -70,7 +70,7 @@ defmodule BezgelorWorld.Spell.ConePointBlankTest do
 
     {caster, actions} = Caster.cast(Caster.new(), request, player, 0)
     {_caster, executed} = run(caster, actions, player, world, 0)
-    Enum.sum(for {:damage, guid, amount} <- executed, guid == target.guid, do: amount)
+    Enum.sum(for {:damage, guid, amount, _} <- executed, guid == target.guid, do: amount)
   end
 
   # Execute each scheduled execution of the cast, in order, at its time.

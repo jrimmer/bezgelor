@@ -1,0 +1,179 @@
+defmodule BezgelorWorld.Spell.CritProcsTest do
+  @moduledoc """
+  Procs on a critical (Spell.Procs trigger 145) and the Warrior's Breaching Strikes, which
+  needs the Fluff 54378 that the Warrior's "On Start" passive 46707 gives on a critical hit
+  (Spell4Effects 112765) and that nothing else grants (cast prerequisite 22726, type 15).
+  """
+  use ExUnit.Case, async: true
+
+  alias BezgelorCore.Telegraph
+  alias BezgelorData.Store
+  alias BezgelorWorld.Spell.{Auras, Caster, PlayerProperties, Prerequisite, Procs}
+  alias BezgelorWorld.Zone.SpecHooks
+
+  @pos {100.0, 0.0, 100.0}
+  @yaw 1.5
+
+  # Warrior: Kick (its own damage row, no missile).
+  @kick 38_017
+  @on_start 46_707
+  @breaching_fluff 54_378
+
+  defp warrior(auras, crit_rating \\ 100_000.0) do
+    %{
+      guid: 0x2000_0001,
+      type: :player,
+      entity_type: 20,
+      position: @pos,
+      rotation: {@yaw, 0.0, 0.0},
+      hit_radius: 1.0,
+      faction: 166,
+      level: 10,
+      health: 600,
+      max_health: 600,
+      shield: 0,
+      max_shield: 0,
+      # A crit chance rating far above the cap by default: every roll is a crit.
+      properties: PlayerProperties.base(1, 10) |> Map.put(34, crit_rating),
+      alive?: true,
+      class: 1,
+      vitals: %{},
+      abilities: [],
+      action_set: [],
+      auras: auras
+    }
+  end
+
+  # No deflect, glance or crit avoidance (as `CombatCase.spawn_creature/3`'s luck: false).
+  defp enemy do
+    %{
+      guid: 0x4000_0001,
+      type: :creature,
+      entity_type: 0,
+      position: Telegraph.point_for_telegraph(@pos, @yaw + :math.pi() / 2, 2.0),
+      rotation: {0.0, 0.0, 0.0},
+      hit_radius: 1.0,
+      faction: 171,
+      level: 3,
+      health: 50_000,
+      max_health: 50_000,
+      shield: 0,
+      max_shield: 0,
+      properties: %{33 => 0.0, 101 => 0.0, 58 => 0.0, 164 => 0.0, 34 => 0.0, 102 => 0.0},
+      alive?: true,
+      vitals: %{}
+    }
+  end
+
+  # Variance 100%; every 1-in-10,000 roll gives `roll` (1: crits land, 10,000: none do).
+  defp world(units, roll) do
+    counter = :counters.new(1, [])
+
+    %{
+      units_near: fn _position, _radius -> units end,
+      unit: fn guid -> Enum.find(units, &(&1.guid == guid)) end,
+      random: fn
+        95, 103 -> 100
+        1, 10_000 -> roll
+        0, _total -> 0
+      end,
+      effect_id: fn ->
+        :counters.add(counter, 1, 1)
+        :counters.get(counter, 1)
+      end
+    }
+  end
+
+  # Cast and run every execution; the actions of the cast and of them.
+  defp cast_and_execute(unit, request, foe, roll) do
+    {c, actions} = Caster.cast(Caster.new(), request, unit, 0)
+    run(c, actions, unit, world([foe], roll), actions)
+  end
+
+  defp run(c, [], _unit, _world, acc), do: {c, acc}
+
+  defp run(c, [{:schedule, delay, id} | rest], unit, world, acc) do
+    {c, more} = Caster.execute(c, id, unit, delay, world)
+    run(c, rest ++ more, unit, world, acc ++ more)
+  end
+
+  defp run(c, [_ | rest], unit, world, acc), do: run(c, rest, unit, world, acc)
+
+  # A timed hit's actions wait in `{:impact, ms, unit, landed, blocked}` until it lands.
+  defp landed(actions),
+    do: Enum.flat_map(actions, fn {:impact, _ms, _unit, landed, _blocked} -> landed; action -> [action] end)
+
+  defp crits(actions), do: for({:dealt_crit, _, _, _} = a <- landed(actions), do: a)
+
+  test "a critical hit fires the attacker's procs on a critical; a normal hit does not" do
+    foe = enemy()
+    me = warrior([])
+    request = %{spell4_base_id: @kick, target_id: foe.guid}
+
+    {_c, actions} = cast_and_execute(me, request, foe, 1)
+    assert [{:dealt_crit, attacker, victim, _} | _] = crits(actions)
+    assert {attacker, victim} == {me.guid, foe.guid}
+
+    # No crit rating: the base chance, and the roll is the highest.
+    {_c, actions} = cast_and_execute(warrior([], 0.0), request, foe, 10_000)
+    assert Enum.any?(landed(actions), &match?({:damage, _, _, _}, &1))
+    assert crits(actions) == []
+  end
+
+  # The client checks Breaching Strikes' cast prerequisite 22726 (type 15, under spell 54378)
+  # itself and only lights the ability while the Fluff is on the player; the server does not.
+  test "Breaching Strikes asks for the Fluff; the proc's cast puts it on the Warrior for 6 s" do
+    {:ok, %{prerequisiteTypeId0: 15, value0: @breaching_fluff}} = Store.get_prerequisite(22_726)
+    {:ok, %{base_spell_id: _}} = Store.get(:spells, 32_353)
+    refute Prerequisite.met?(22_726, warrior([]))
+    assert Prerequisite.met?(22_726, warrior([@breaching_fluff]))
+
+    me = warrior([])
+    {c, actions} = Caster.cast(Caster.new(), %{spell4_id: @breaching_fluff, user_initiated: false}, me, 0)
+    {_c, actions} = run(c, actions, me, world([], 10_000), actions)
+    assert [%{spell4_id: @breaching_fluff, duration: 6_000}] = for({:apply_aura, guid, aura} <- actions, guid == me.guid, do: aura)
+  end
+
+  describe "the Warrior's On Start passive" do
+    # Its Proc row: trigger 145, 54378 on the holder, 250 ms internal cooldown, dataBits05 60.
+    defp passive_proc(spell4_id, times) do
+      %{
+        effect_unique_id: 1,
+        effect_id: 112_765,
+        spell4_id: spell4_id,
+        type: 14,
+        caster_guid: 7,
+        cast_id: 1,
+        duration: 0,
+        proc: %{trigger: 145, spell4_id: @breaching_fluff, chance: 1.0, target: 1, cooldown_ms: 250, times: times, window_at: nil}
+      }
+    end
+
+    test "only the Warrior's is cast" do
+      assert SpecHooks.class_start_passive?(@on_start)
+      for other <- [58_450, 75_261, 52_081, 70_634, 69_704], do: refute(SpecHooks.class_start_passive?(other))
+    end
+
+    test "its crit proc gives the Fluff on every critical, past its 60 'charges'" do
+      {auras, _} = Auras.add(%{}, passive_proc(@on_start, 60), 0)
+
+      auras =
+        Enum.reduce(0..69, auras, fn i, auras ->
+          {auras, events, casts} = Procs.fire(auras, :dealt_crit, 7, 9, i * 250)
+          assert events == []
+          assert [{7, %{spell4_id: @breaching_fluff, user_initiated: false}}] = casts
+          auras
+        end)
+
+      assert [_] = Auras.procs(auras, 145)
+    end
+
+    test "another lasting proc is not used up either: dataBits05 1 is once per window" do
+      {auras, _} = Auras.add(%{}, passive_proc(38_784, 1), 0)
+      assert {auras, [], [_]} = Procs.fire(auras, :dealt_crit, 7, 9, 0)
+      assert {_, [], []} = Procs.fire(auras, :dealt_crit, 7, 9, 100)
+      assert {left, [], [_]} = Procs.fire(auras, :dealt_crit, 7, 9, 250)
+      assert [_] = Auras.procs(left, 145)
+    end
+  end
+end
