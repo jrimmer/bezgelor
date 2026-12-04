@@ -1073,4 +1073,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(39240, %{loyalty: 800})
     refute Prerequisite.met?(39240, %{type: :creature, loyalty: 800})
   end
+
+
+
+  # 49: row 18274 (Equal: schedule 45).
+  test "49: a schedule running" do
+    assert Prerequisite.met?(18274, %{world_events: MapSet.new([45])})
+    refute Prerequisite.met?(18274, %{})
+  end
 end
