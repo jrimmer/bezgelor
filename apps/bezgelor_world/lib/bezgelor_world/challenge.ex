@@ -307,6 +307,9 @@ defmodule BezgelorWorld.Challenge do
   @doc "The tier of a challenge's run (0 when it is not running), as its `current_tier` entry is sent."
   def current_tier(%__MODULE__{active: a}, id), do: (Map.get(a, id) || %{}) |> Map.get(:tier, 0)
 
+  @doc "How many times the player completed a challenge (its record's `completion_count`)."
+  def completion_count(%__MODULE__{} = s, id), do: record(s, id).completion_count
+
   @doc "A challenge's current count (its `current_count` entry): 0 when it isn't running."
   def current_count(%__MODULE__{active: a}, id), do: (Map.get(a, id) || %{}) |> Map.get(:count, 0)
 

@@ -260,6 +260,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_base_level 177
   @type_entitlement_held 226
   @type_spell_type_active 93
+  @type_challenge_completions 124
   @effect_stealth 83
   @type_rating_warplot 255
   @type_rating_battleground 254
@@ -1699,6 +1700,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
        do: equal_only(comparison, Map.get(counts, entitlement_id, 0) > 0)
 
   defp condition_met?({@type_entitlement_held, _comparison, _entitlement_id, _value}, _unit), do: false
+
+  # 124 challenge completions: how many times the player completed challenge `objectId` compared with `value`
+  # ("Invalid challenge completion count"), from the player's challenges (`:challenges`); without them it fails.
+  defp condition_met?({@type_challenge_completions, comparison, challenge_id, value}, %{challenges: %BezgelorWorld.Challenge{} = s}),
+    do: compare_value(comparison, BezgelorWorld.Challenge.completion_count(s, challenge_id), value)
+
+  defp condition_met?({@type_challenge_completions, _comparison, _challenge_id, _value}, _unit), do: false
 
   # 93 spell type active: a spell acting on the unit (`:auras`) is of Spell4SpellTypes `objectId` (its
   # Spell4Base's spell4SpellTypesIdSpellType: 36 Adventure, 38 Path - Explorer), Equal; `value` isn't read.

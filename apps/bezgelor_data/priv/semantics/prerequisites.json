@@ -1717,7 +1717,9 @@
    "tests": []
   },
   "124": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -1738,23 +1740,19 @@
      "kind": "data-correlation",
      "note": "7 conditions; comparisons {1: 3, 2: 3, 5: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 124"
-     ],
-     "statement": "The condition tests what the failure text names ('Invalid challenge completion count'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "failure text 'Invalid challenge completion count'; objectIds are Challenge rows",
+     "source": "Prerequisite.tbl, Challenge.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Invalid challenge completion count'.",
-   "name": "ChallengeCompletionCount",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "How many times the player completed challenge objectId, compared with value.",
+   "name": "ChallengeCompletions",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "125": {
