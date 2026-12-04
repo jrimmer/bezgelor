@@ -16142,8 +16142,8 @@
     },
     "126": {
       "name": "SetMatchingEligibility",
-      "meaning": "Named SetMatchingEligibility by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "Sets a matching eligibility flag (dataBits00) on the player for durationTime: 0 on PVP Deserter (10 min), 1 on PVE Deserter (15 min), 15 on the PVP Invisible Queue Debuff (2 h). Which queues a flag closes is in MatchingMapPrerequisite (matchingGameMapId -> matchingEligibilityFlagEnum), a table shipped empty; Bez closes deserters out of the queue its own way (Matching.Pvp).",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -16161,6 +16161,11 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "8 rows in 8 spells; 8 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 126 (8 rows) with their spell names; MatchingMapPrerequisite schema (matchingGameMapId, matchingEligibilityFlagEnum), 0 rows",
+          "note": "flag per deserter kind"
         }
       ],
       "consumers": [],
@@ -16168,7 +16173,7 @@
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 8 spells.",
+      "next_experiment": "The MatchingMapPrerequisite rows (map -> flag) are needed to code it without guessing.",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
