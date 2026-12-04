@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_holdout_participant 127
   @type_holdout_running 154
   @type_holdout_wave 153
   @type_holdout_mode 126
@@ -377,6 +378,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_holdout_participant,
                    @type_holdout_running,
                    @type_holdout_wave,
                    @type_holdout_mode,
@@ -1766,6 +1768,18 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_holdout_running, comparison, event_id, value}, unit) do
     running = if Map.has_key?(Map.get(unit, :holdouts) || %{}, event_id), do: 1, else: 0
     equal_only(comparison, running == value)
+  end
+
+  # 127 holdout participant: the player takes part in the holdout of PathSoldierEvent `objectId`
+  # running in its instance; `value` is not read.
+  defp condition_met?({@type_holdout_participant, comparison, event_id, _value}, unit) do
+    taking_part =
+      case get_in(Map.get(unit, :holdouts) || %{}, [event_id, :participants]) do
+        %MapSet{} = ps -> MapSet.member?(ps, Map.get(unit, :guid))
+        _ -> false
+      end
+
+    equal_only(comparison, taking_part)
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`

@@ -1106,4 +1106,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(8694, %{holdouts: %{12 => %{mode: 3, wave: 0}}})
     refute Prerequisite.met?(8694, %{})
   end
+
+
+
+  # 127: row 8343 (Equal: taking part in holdout 172).
+  test "127: taking part in a holdout" do
+    assert Prerequisite.met?(8343, %{guid: 7, holdouts: %{172 => %{mode: 3, wave: 0, participants: MapSet.new([7])}}})
+    refute Prerequisite.met?(8343, %{guid: 8, holdouts: %{172 => %{mode: 3, wave: 0, participants: MapSet.new([7])}}})
+  end
 end
