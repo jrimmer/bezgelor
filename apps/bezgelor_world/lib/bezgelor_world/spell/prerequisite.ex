@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_countdown_state 269
   @type_has_bind_point 244
   @type_world_prime_level 291
   @type_residence_plug_use 260
@@ -2053,6 +2054,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     do: equal_only(comparison, (Map.get(unit, :bind_point_id) || 0) > 0)
 
   defp condition_met?({@type_has_bind_point, _comparison, _object_id, _value}, _unit), do: false
+
+  # 269 countdown state: the player's countdown state (0, 1 or 2: GameFormula 1208's 60, 30 and 15
+  # minute cycles) compared with `objectId`; the teleports (recall, house, capitals, Rapid Transport)
+  # need it not to be 2. From `:countdown_state` (0 when unknown). Not a player: nothing holds.
+  defp condition_met?({@type_countdown_state, comparison, state, _value}, %{character_id: cid} = unit) when is_integer(cid),
+    do: compare_value(comparison, Map.get(unit, :countdown_state) || 0, state)
+
+  defp condition_met?({@type_countdown_state, _comparison, _state, _value}, _unit), do: false
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.

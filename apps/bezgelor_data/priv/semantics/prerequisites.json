@@ -7765,7 +7765,9 @@
    "tests": []
   },
   "269": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -7786,14 +7788,19 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {2: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "teleport spells (recall, house, capitals, Rapid Transport) need it not 2",
+     "source": "Prerequisite.tbl, Spell4.tbl, GameFormula.tbl"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text '').",
-   "name": "Unknown269",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "meaning": "The player's countdown state (0..2, GameFormula 1208 cycles) compared with objectId.",
+   "name": "CountdownState",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
+   "status": "decoded",
    "tests": []
   },
   "27": {
