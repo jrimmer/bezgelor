@@ -2429,7 +2429,9 @@ defmodule BezgelorWorld.Zone.Instance do
       # The quest log (NexusForever QuestManager), from the quest store.
       quests: PlayerQuests.load(character),
       # Paths, path XP and path missions (PlayerPaths), from the path store.
-      path: PlayerPaths.load(character)
+      path: PlayerPaths.load(character),
+      # Personal PvP ratings, every season and type (ServerPvpRatingUpdate, prerequisites 251-255).
+      pvp_ratings: load_pvp_ratings(character)
     }
 
     # A client that just loaded the world (`:arriving`, from the world entry) is left alone
@@ -2520,6 +2522,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # The player's phases: the common phase 1, in and visible, until a ChangePhase effect.
     state = set_phases(state, entity.guid, 1, 1)
+    # The personal PvP ratings.
+    ratings = %BezgelorProtocol.Packets.World.ServerPvpRatingUpdate{ratings: Map.get(info, :pvp_ratings, [])}
+    {:ok, rw} = ratings.__struct__.write(ratings, BezgelorProtocol.PacketWriter.new())
+    deliver(state, entity.guid, [{:to_player, ratings.__struct__.opcode(), BezgelorProtocol.PacketWriter.to_binary(rw)}])
     # The game's time of day.
     time = BezgelorWorld.GameTime.packet()
     {:ok, w} = time.__struct__.write(time, BezgelorProtocol.PacketWriter.new())
@@ -5674,6 +5680,8 @@ defmodule BezgelorWorld.Zone.Instance do
         pvp_flags: Map.get(info, :pvp_flags, 0),
         # The unit the player stands on, a moving platform (prerequisite 90), or nil.
         platform: Map.get(info, :platform),
+        # Rating type => the personal PvP rating of its latest season (prerequisites 251-255).
+        pvp_ratings: current_pvp_ratings(Map.get(info, :pvp_ratings, [])),
         # The account (prerequisite 245: its dyes).
         account_id: Map.get(info.character, :account_id),
         # The active path's level (prerequisite 91).
@@ -5793,6 +5801,23 @@ defmodule BezgelorWorld.Zone.Instance do
     end
 
     state
+  end
+
+  defp load_pvp_ratings(%{id: id}) when is_integer(id) do
+    for r <- BezgelorDb.PvpRatings.list(id),
+        do: Map.take(r, [:season, :rating_type, :rating, :wins, :losses, :draws])
+  rescue
+    _ -> []
+  end
+
+  defp load_pvp_ratings(_character), do: []
+
+  # ponytail: "current season" = the latest season the character has a row for; the game's own
+  # season pick per rating type is still to decode.
+  defp current_pvp_ratings(rows) do
+    rows
+    |> Enum.group_by(& &1.rating_type)
+    |> Map.new(fn {type, rs} -> {type, Enum.max_by(rs, & &1.season).rating} end)
   end
 
   # One world event on or off for a player: kept in its info and sent.
