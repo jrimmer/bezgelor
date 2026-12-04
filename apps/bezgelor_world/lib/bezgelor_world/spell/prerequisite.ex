@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_in_guild 183
   @type_not_only 295
   @type_self_crafted_weapon 145
   @type_entity_type 82
@@ -1901,6 +1902,18 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   # 295: the game holds only NotEqual (with a unit); Equal never holds.
   defp condition_met?({@type_not_only, comparison, _object_id, _value}, _unit), do: comparison == @not_equal
+
+  # 183 in a guild: the player belongs to any guild group (a guild, circle, war party...). Not a
+  # player: only "not" holds.
+  defp condition_met?({@type_in_guild, comparison, _object_id, _value}, unit) do
+    member? =
+      case Map.get(unit, :character_id) do
+        cid when is_integer(cid) -> BezgelorWorld.Guild.Manager.guild_ids(cid) != []
+        _ -> false
+      end
+
+    equal_only(comparison, member?)
+  end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.

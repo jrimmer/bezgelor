@@ -4144,7 +4144,9 @@
    "tests": []
   },
   "183": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4165,23 +4167,19 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {1: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 183"
-     ],
-     "statement": "The condition tests what the failure text names ('Guild requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "Spell4 caster cast; the player's guild list is not empty",
+     "source": "Prerequisite.tbl, Spell4.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Guild requirement not met'.",
-   "name": "Guild",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "The player belongs to any guild group.",
+   "name": "InGuild",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "184": {
