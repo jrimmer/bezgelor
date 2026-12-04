@@ -8581,7 +8581,9 @@
    "tests": []
   },
   "291": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -8602,14 +8604,19 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {3: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "objectId 382 (a prime level dungeon); capped by World.primeLevelMax",
+     "source": "Prerequisite.tbl, World.tbl"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text '').",
-   "name": "Unknown291",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "meaning": "The highest prime level the player may pick in world objectId, compared with value.",
+   "name": "WorldPrimeLevel",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
+   "status": "decoded",
    "tests": []
   },
   "292": {

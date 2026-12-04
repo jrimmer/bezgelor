@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_world_prime_level 291
   @type_residence_plug_use 260
   @type_residence_neighbour 186
   @type_residence_owner 182
@@ -2034,6 +2035,16 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       _ -> false
     end
   end
+
+  # 291 prime level: the highest prime level the player may pick in world `objectId` (its unlocked one
+  # from `:prime_levels`, 1 by default, capped by World.primeLevelMax) compared with `value`. Only the
+  # player itself holds it.
+  defp condition_met?({@type_world_prime_level, comparison, world_id, value}, %{character_id: cid} = unit) when is_integer(cid) do
+    unlocked = Map.get(Map.get(unit, :prime_levels) || %{}, world_id, 1)
+    compare_value(comparison, min(unlocked, BezgelorWorld.Instances.Rules.max_prime_level(world_id)), value)
+  end
+
+  defp condition_met?({@type_world_prime_level, _comparison, _world_id, _value}, _unit), do: false
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.

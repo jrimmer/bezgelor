@@ -147,6 +147,8 @@ defmodule BezgelorWorld.Spell.Unit do
       world_id: Map.get(character, :world_id),
       world_zone_id: Map.get(character, :world_zone_id),
       rallied?: Map.get(character, :rallied?, false),
+      # The bound Transmat (prerequisite 244).
+      bind_point_id: Map.get(character, :bind_point_id),
       character_id: Map.get(character, :id)
     }
     |> Map.merge(extra)
