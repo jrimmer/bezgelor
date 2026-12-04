@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_under_spell_both 277
   @type_shield_value 216
   @type_login_days 286
   @type_warplot_upgrade 234
@@ -2297,6 +2298,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # maximum shield, this one doesn't.
   defp condition_met?({@type_shield_value, comparison, _object_id, value}, unit),
     do: compare_value(comparison, Map.get(unit, :shield) || 0, value)
+
+  # 277 both under spell: type 47 holds for the unit and for the other unit (an AoE's target check).
+  defp condition_met?({@type_under_spell_both, comparison, object_id, value}, unit) do
+    other = Map.get(unit, :prerequisite_other_unit)
+
+    other != nil and
+      condition_met?({@type_under_spell_hidden, comparison, object_id, value}, unit) == true and
+      condition_met?({@type_under_spell_hidden, comparison, object_id, value}, other) == true
+  end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.

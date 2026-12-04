@@ -8064,7 +8064,9 @@
    "tests": []
   },
   "277": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -8085,14 +8087,19 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {2: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "The prerequisite switch runs the type-47 check on the unit, then on the other unit, and holds when both pass (case 0x115).",
+     "source": "Prerequisite row 40530; Spell4.prerequisiteIdAoeTarget 84202"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text 'You cannot do that right now'). The client always fails it: a server-side condition.",
-   "name": "Unknown277",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "meaning": "Type 47 (under spell objectId) holds for both the unit and the other unit.",
+   "name": "UnderSpellBoth",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
+   "status": "decoded",
    "tests": []
   },
   "278": {
