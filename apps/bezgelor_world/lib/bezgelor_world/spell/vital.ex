@@ -273,6 +273,13 @@ defmodule BezgelorWorld.Spell.Vital do
   Change `vital` by `delta`, clamped to 0..its max property. Returns
   `{:changed, vitals, stat, value}` or `:unchanged` (no change, or not a
   resource of the class).
+
+  The new value is kept as the client receives it (`as_sent/1`): the stat
+  update carries a float32, and the client's own checks and displays read that.
+  Kept at full precision, a Medic's Actuators refilled by 2/3 a second could
+  stop at 1.9999999999999996, which the client is sent as 2.0 and shows as two
+  full cubes (ClassResources.lua: cube n is full when GetResource(1) >= n),
+  while the server refused a 2-Actuator cast.
   """
   @spec modify(map(), map(), non_neg_integer(), number(), non_neg_integer() | nil) ::
           {:changed, map(), non_neg_integer(), float()} | :unchanged
@@ -280,7 +287,7 @@ defmodule BezgelorWorld.Spell.Vital do
     with {:ok, v, stat, max_property} <- resource(vital, class_id) do
       max = Map.get(properties, max_property, 0.0) / 1
       old = Map.get(vitals, v, 0.0)
-      new = (old + delta) |> max(0.0) |> min(max)
+      new = (old + delta) |> max(0.0) |> min(max) |> as_sent()
 
       if new == old,
         do: :unchanged,
@@ -470,6 +477,16 @@ defmodule BezgelorWorld.Spell.Vital do
       {:ok, _v, stat, _max} -> stat
       :error -> nil
     end
+  end
+
+  @doc """
+  `value` as the client receives it in a stat update (ServerEntityStatUpdateFloat
+  writes a float32): the nearest float32, as a float.
+  """
+  @spec as_sent(number()) :: float()
+  def as_sent(value) do
+    <<sent::float-32>> = <<value::float-32>>
+    sent
   end
 
   @doc "A VitalModifier amount: a uint32 data field read as signed."

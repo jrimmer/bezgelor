@@ -1,5 +1,15 @@
 [
   {
+    "date": "2026-12-05",
+    "title": "Medic Actuators",
+    "fixed": [
+      {
+        "text": "Medic: Gamma Rays and the other abilities that cost Actuators no longer fail with Not enough Actuators now and then while the cubes show enough.",
+        "credit": "Reported by players"
+      }
+    ]
+  },
+  {
     "date": "2026-12-04",
     "title": "A way out of instances, Daily Rewards, more doors and teleporters, and quest fixes",
     "version": "1.1.2",

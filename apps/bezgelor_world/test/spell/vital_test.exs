@@ -141,4 +141,32 @@ defmodule BezgelorWorld.Spell.VitalTest do
     warrior = BezgelorWorld.Spell.PlayerProperties.base(1, 1)
     assert [] = for({6, delta} <- Vital.regen(%{6 => 1.0}, warrior, false, 1_500, [], 1), do: delta)
   end
+
+  # The zone regenerates once a second, so a Medic gets 2/3 of an Actuator per
+  # tick. Refilling to 2.67, casting Gamma Rays (2 Actuators) and refilling two
+  # more ticks left 1.9999999999999996 on the server, which the float32 stat
+  # update shows the client as 2.0: two full cubes (the client's
+  # ClassResources.lua lights cube n when GetResource(1) >= n), yet the cast
+  # failed with "Not enough Actuators".
+  test "a resource is kept as the client is sent it, so full cubes can be spent" do
+    medic = BezgelorWorld.Spell.PlayerProperties.base(4, 1)
+
+    # One zone tick of the Actuators alone, as `PlayerResources.regen/5` applies it.
+    tick = fn vitals ->
+      regen = Vital.regen(vitals, medic, false, 1_000, [], 4)
+      {6, delta} = List.keyfind(regen, 6, 0)
+      {:changed, vitals, _stat, _value} = Vital.modify(vitals, medic, 6, delta, 4)
+      vitals
+    end
+
+    vitals = Enum.reduce(1..4, %{6 => 0.0}, fn _, vitals -> tick.(vitals) end)
+    {:changed, vitals, _stat, _value} = Vital.modify(vitals, medic, 18, -2, 4)
+    vitals = vitals |> tick.() |> tick.()
+
+    # What the server holds is what the client was sent: two full cubes...
+    assert vitals[6] == Vital.as_sent(vitals[6])
+    assert vitals[6] == 2.0
+    # ...which pay for Gamma Rays.
+    assert Vital.check_costs(%{class: 4, vitals: vitals}, Vital.costs(29874)) == :ok
+  end
 end
