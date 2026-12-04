@@ -286,9 +286,14 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
       assert dealt == 10
     end
 
-    test "its adjusted damage is what is left when the hit went into the shield, else 0" do
-      {d, _} = DamageCalculator.land(%{absorb: 0, health: 1_000}, hit(50, 30))
+    test "its adjusted damage is what is left while the target's shield is still up after the hit, else 0" do
+      # the shield took its part and holds: the Multi-Hit's adjusted damage is what is left
+      {d, _} = DamageCalculator.land(%{absorb: 0, health: 1_000, shield: 200}, hit(50, 30))
       assert d.multi_hit.adjusted_damage == 30
+      # the hit emptied the shield (it took what was left, 50 of 50): 0
+      {d, _} = DamageCalculator.land(%{absorb: 0, health: 1_000, shield: 50}, hit(50, 30))
+      assert d.multi_hit.adjusted_damage == 0
+      # no shield: 0
       {d, _} = DamageCalculator.land(%{absorb: 0, health: 1_000}, hit(0, 30))
       assert d.multi_hit.adjusted_damage == 0
     end
