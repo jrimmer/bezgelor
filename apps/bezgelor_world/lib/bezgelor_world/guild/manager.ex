@@ -145,7 +145,7 @@ defmodule BezgelorWorld.Guild.Manager do
 
   ## Reads (ETS)
 
-  @doc "A guild's mirror: `%{id, type, name, leader_id, members, chat, officer}` or nil."
+  @doc "A guild's mirror: `%{id, type, name, leader_id, members, chat, officer, permissions}` or nil."
   @spec guild(integer()) :: map() | nil
   def guild(gid) do
     case :ets.lookup(@table, {:guild, gid}) do
@@ -957,7 +957,9 @@ defmodule BezgelorWorld.Guild.Manager do
       flags: guild.flags,
       members: members,
       chat: for(cid <- members, Core.can?(guild, cid, :member_chat), do: cid),
-      officer: for(cid <- members, Core.can?(guild, cid, :officer_chat), do: cid)
+      officer: for(cid <- members, Core.can?(guild, cid, :officer_chat), do: cid),
+      # Each member's rank permission mask (spell prerequisites read it).
+      permissions: Map.new(members, &{&1, Map.get(Core.rank_of(guild, &1) || %{}, :permissions, 0)})
     }
   end
 end
