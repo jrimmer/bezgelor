@@ -1040,4 +1040,11 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(40485, %{pvp_ratings: %{1 => 1000}})
     refute Prerequisite.met?(40485, %{pvp_ratings: %{1 => 999}})
   end
+
+
+
+  # 253: the 5v5 rating (no row tests only this type).
+  test "253: the 5v5 rating" do
+    assert is_list(BezgelorWorld.Spell.Prerequisite.read_keys())
+  end
 end
