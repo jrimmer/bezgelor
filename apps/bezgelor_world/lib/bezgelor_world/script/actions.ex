@@ -90,6 +90,9 @@ defmodule BezgelorWorld.Script.Actions do
       progress (like the QuestAdvanceObjective spell effect)
     * `{:quest_objective, player, objective_type, data, amount}` - progress
       objectives by QuestObjectiveType and data (like NF's `quest objective`)
+    * `{:touch, player, who}` - the player touched the units of `who` (caught a challenge NPC):
+      the challenges whose NPCs they are count it (`Challenge.touch_creatures/1`), and so do the
+      scripted counters it steps (`Progress.ScriptedAwards.for_touch/1`)
     * `{:use_unit, player, unit}` - the player used the unit as an activation of it
       would: the objectives that count its activation count it, once per unit (a quest's
       zone ability: `BezgelorWorld.Scripts.CallOfTheGuardian` uses the Flingatron its
@@ -185,7 +188,7 @@ defmodule BezgelorWorld.Script.Actions do
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish quest_push quest_finish tutorial match lua_event remove_aura pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit stand_state award)a
+            set_max_health set_damage_scale talking_head use_unit stand_state award touch)a
 
   @doc "Every action verb."
   def verbs, do: @verbs

@@ -1024,6 +1024,13 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  # `{:touch, player, who}`: the player touched each unit of `who` (a caught challenge NPC).
+  defp apply_action(state, key, {:touch, player, who}, effect) do
+    for p <- units(state, key, player), unit <- units(state, key, who), reduce: state do
+      state -> effect.(state, {:unit_touched, p, unit})
+    end
+  end
+
   defp apply_action(state, key, {:emote, who, emote_id}, _e) do
     for guid <- units(state, key, who),
         do: to_viewers(guid, %World.ServerEmote{emotes_id: emote_id, source_unit_id: guid})

@@ -26,8 +26,9 @@ defmodule BezgelorWorld.Challenge do
       must remain for silver and gold in tiers 1 and 2;
     * what counts, by type: Combat (0) kills of the TargetGroup `target`;
       Ability (1) casts of Spell4 `target`; General (2) a Spell4 or TargetGroup
-      target like the others, or with target 0 reaching its indicator
-      location; Item (4) and Collect (5) kills or uses (activations) of the
+      target like the others, or with target 0 the touches of its challenge
+      NPCs (`touch_creatures/1`: Flitterfly Chaser's flitterflies) when it has
+      some, else reaching its indicator location; Item (4) and Collect (5) kills or uses (activations) of the
       units in `targetGroupIdRewardPane` (designed: a drop each). The panes say
       which: of the 75 Collect challenges, 36 panes hold only challenge objects
       (Creature2 creation type 8, such as Pilfering Pearls' Seaspine Mollusk, used
@@ -123,12 +124,54 @@ defmodule BezgelorWorld.Challenge do
           reward_track: c.rewardTrackId,
           reward_pane: c.targetGroupIdRewardPane,
           name_text_id: c.localizedTextIdName,
-          time_tiered: (c.challengeFlags &&& @flag_time_tiered) != 0
+          time_tiered: (c.challengeFlags &&& @flag_time_tiered) != 0,
+          touch:
+            if(c.challengeTypeEnum == @type_general and c.target == 0,
+              do: touch_creatures(id),
+              else: []
+            )
         }
 
       :error ->
         nil
     end
+  end
+
+  @doc """
+  The challenge NPCs of challenge `id`: the Creature2 rows the designers labelled with it, a
+  description that opens with `CH<id>` and says "Challenge NPC" ("CH410 - Everstar Butterfly -
+  Everstar Grove - Challenge NPC", the flitterflies of Flitterfly Chaser). A General challenge with
+  no target and such NPCs counts their touches (`{:touch, creature_id}`) instead of reaching its
+  indicator: Flitterfly Chaser's tier is 6 (ChallengeTier 929) and its achievement, 3505 "Flitter
+  Flyin'", is "You smacked 6 flitterflies". Of the General challenges with no target, only 410 has
+  such a label; the other `CH<id>` units are auras, beacons or quest targets (derived from the
+  client tables).
+  """
+  @spec touch_creatures(non_neg_integer()) :: [non_neg_integer()]
+  def touch_creatures(id) do
+    index =
+      case :persistent_term.get({__MODULE__, :touch}, nil) do
+        nil ->
+          index = build_touch_index()
+          if map_size(index) > 0, do: :persistent_term.put({__MODULE__, :touch}, index)
+          index
+
+        index ->
+          index
+      end
+
+    Map.get(index, id, [])
+  end
+
+  defp build_touch_index do
+    for c <- Store.list(:creatures_full),
+        description = Map.get(c, :description) || "",
+        String.contains?(String.downcase(description), "challenge npc"),
+        [_, ch] <- [Regex.run(~r/\A\s*CH ?(\d+)\b/, description)],
+        reduce: %{} do
+      acc -> Map.update(acc, String.to_integer(ch), [c[:ID]], &[c[:ID] | &1])
+    end
+    |> Map.new(fn {k, v} -> {k, Enum.sort(v)} end)
   end
 
   @doc "Challenge ids unlocked by being in an area (`worldZoneIdRestriction`, else `worldZoneId`)."
@@ -475,7 +518,7 @@ defmodule BezgelorWorld.Challenge do
            {:log, :warning, "activate #{id} refused: completed #{r.completion_count} times"}
          ]}
 
-      not force and not at_start?(info, ctx) ->
+      not force and not Map.get(ctx, :touched, false) and not at_start?(info, ctx) ->
         {s,
          [
            result(id, :area_restriction),
@@ -639,6 +682,9 @@ defmodule BezgelorWorld.Challenge do
   defp counts?(%{type: @type_ability, target: spell}, {:cast, spell}), do: true
   defp counts?(%{type: @type_general, target: t}, {:cast, t}) when t > 0, do: true
 
+  defp counts?(%{type: @type_general, target: 0, touch: [_ | _] = creatures}, {:touch, cid}),
+    do: cid in creatures
+
   defp counts?(%{type: @type_general, target: t}, {:kill, _cid, groups}) when t > 0,
     do: t in groups
 
@@ -671,7 +717,41 @@ defmodule BezgelorWorld.Challenge do
     end
   end
 
+  # Touching a challenge NPC starts its unlocked challenge (Flitterfly Chaser: catching a flitterfly
+  # starts it, a walkthrough video of the challenge), as a log Activate would; the touch then counts.
+  defp maybe_auto_start(s, {:touch, cid}, now, ctx) do
+    candidates =
+      for {id, %{unlocked: true}} <- s.records,
+          not Map.has_key?(s.active, id),
+          info = info(id),
+          info != nil,
+          cid in Map.get(info, :touch, []),
+          active_of_type(s, info.type) == nil,
+          in_area?(info, Map.get(ctx, :zones)),
+          off_cooldown?(s, id, now),
+          under_limit?(s, id, info),
+          do: id
+
+    case candidates do
+      # Anywhere in its area: the challenge NPCs are spread over it, not at its start place.
+      [id | _] -> activate(s, id, now, ctx |> Map.put(:auto, true) |> Map.put(:touched, true))
+      [] -> {s, []}
+    end
+  end
+
   defp maybe_auto_start(s, _what, _now, _ctx), do: {s, []}
+
+  defp off_cooldown?(s, id, now) do
+    case record(s, id) do
+      %{cooldown_until: until} when is_integer(until) -> until <= now
+      _ -> true
+    end
+  end
+
+  defp under_limit?(s, id, info),
+    do:
+      info.completion_limit == @unlimited or
+        record(s, id).completion_count < info.completion_limit
 
   @doc """
   Once a second for every player in the zone: an unlocked challenge of the player's zones starts
@@ -902,6 +982,8 @@ defmodule BezgelorWorld.Challenge do
   end
 
   # A General challenge with no target is reaching its indicator location (races, vistas).
+  defp reached?(%{touch: [_ | _]}, _position), do: false
+
   defp reached?(%{type: @type_general, target: 0, indicator: loc}, {_, _, _} = p) when loc > 0 do
     case BezgelorData.get_world_location(loc) do
       {:ok, wl} ->

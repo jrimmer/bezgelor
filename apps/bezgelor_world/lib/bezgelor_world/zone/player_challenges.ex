@@ -177,6 +177,20 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   def activated(state, _guid, _creature_id, _effect, _except), do: state
 
+  @doc """
+  A player touched a unit (caught a challenge NPC, `{:touch, player, unit}` from a script): a
+  General challenge whose challenge NPCs include `creature_id` counts it, and starts on it
+  (`Challenge.touch_creatures/1`).
+  """
+  def touched(state, guid, creature_id, effect) when is_integer(creature_id) do
+    update(state, guid, effect, fn p, now ->
+      {s, out} = Challenge.event(p.challenges, {:touch, creature_id}, now, ctx(state, guid, p))
+      {%{p | challenges: s}, out}
+    end)
+  end
+
+  def touched(state, _guid, _creature_id, _effect), do: state
+
   @doc "The ids of the player's running challenges that activating a unit of `creature_id` would advance."
   @spec crediting(map(), non_neg_integer(), non_neg_integer()) :: [non_neg_integer()]
   def crediting(state, guid, creature_id) do

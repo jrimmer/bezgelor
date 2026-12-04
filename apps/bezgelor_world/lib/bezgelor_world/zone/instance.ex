@@ -7907,6 +7907,21 @@ defmodule BezgelorWorld.Zone.Instance do
   # A Scientist's scanbot finished a scan of `unit_id` (`PathHooks`): the unit's scripts hear it.
   defp script_effect(state, {:unit_scanned, player, unit_id}),
     do: ScriptHooks.unit_used(state, player, :scan, unit_id, &script_effect/2)
+  # A player touched a unit (`{:touch, player, who}` of a script, a caught flitterfly): its
+  # challenges count it (`PlayerChallenges.touched/4`) and so do the scripted counters it steps
+  # (`Progress.ScriptedAwards.for_touch/1`).
+  defp script_effect(state, {:unit_touched, player, unit_id}) do
+    case state.zone_creatures.creatures[unit_id] do
+      %{entity: %{creature_id: cid}} when is_integer(cid) ->
+        for id <- BezgelorWorld.Progress.ScriptedAwards.for_touch(cid),
+            do: publish_progress(state, player, {:scripted_step, id})
+
+        BezgelorWorld.Zone.PlayerChallenges.touched(state, player, cid, &script_effect/2)
+
+      _ ->
+        state
+    end
+  end
 
   defp script_effect(state, {:hide_unit, player, unit_id}),
     do: hide_unit_for(state, player, unit_id)

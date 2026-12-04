@@ -38,6 +38,11 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
   729 (world 426) awards 5459 and 3363 ("ARCHIVE - SciCA15 - Stratospire", type 12, zone 590, "You
   found a Scientist Caretaker Archive"): the archive is named for that lab's Stratospire.
 
+  Everstar Grove, Flitterfly Chaser (challenge 410): each Everstar Flitterfly (Creature2 28977, "CH410 -
+  Everstar Butterfly - Challenge NPC") a player catches is one step of achievement 3505 ("Flitter Flyin'",
+  "You smacked 6 flitterflies", type 12, `value` 6, zone 1414), with or without the challenge running
+  (`for_touch/1`, `BezgelorWorld.Scripts.EverstarFlitterfly`).
+
   A character whose quest log already shows the step that awards an achievement done keeps it too
   (`for_quest_log/1`): the characters who killed the Warbot before 1730 existed, and those who took
   3963 before 1296 did, get it at their next quest change or zone change.
@@ -70,6 +75,11 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
     {426, 25_040} => [5459, 3363]
   }
 
+  # creature id => scripted counters (type 12 with a `value`) one step of which a player's touch of that unit is
+  @touch_steps %{
+    28_977 => [3505]
+  }
+
   # {quest id, objective index} => achievements a character holding that quest step done has; index
   # nil: holding the quest (Accepted or Achieved).
   @held %{
@@ -100,6 +110,10 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
   @spec for_scan(non_neg_integer() | nil, non_neg_integer()) :: [non_neg_integer()]
   def for_scan(world_id, creature_id), do: Map.get(@scan_awards, {world_id, creature_id}, [])
 
+  @doc "The scripted counters a player's touch of a unit of `creature_id` advances by one."
+  @spec for_touch(non_neg_integer()) :: [non_neg_integer()]
+  def for_touch(creature_id), do: Map.get(@touch_steps, creature_id, [])
+
   @doc "The achievement ids a character with quest log `log` holds by the steps it shows done."
   @spec for_quest_log(QuestLog.t()) :: [non_neg_integer()]
   def for_quest_log(%QuestLog{} = log) do
@@ -116,7 +130,7 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
   def achievement_ids,
     do:
       Enum.uniq(
-        List.flatten(Map.values(@awards) ++ Map.values(@held) ++ Map.values(@scan_awards))
+        List.flatten(Map.values(@awards) ++ Map.values(@held) ++ Map.values(@scan_awards) ++ Map.values(@touch_steps))
       )
 
   defp held?(log, quest_id, nil),
