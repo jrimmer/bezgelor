@@ -5302,7 +5302,9 @@
    "tests": []
   },
   "21": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -5323,23 +5325,19 @@
      "kind": "data-correlation",
      "note": "2 conditions; comparisons {1: 1, 4: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 21"
-     ],
-     "statement": "The condition tests what the failure text names ('Incorrect schematic level'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "Type 21 has no case in the prerequisite switch, which then returns false for any comparison (rows 1061 NotEqual, 8285 Equal).",
+     "source": "Prerequisite rows 1061, 8285"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Incorrect schematic level'.",
-   "name": "TradeSkillSchematicLevel",
-   "next_experiment": "None on the client; infer from the rows that use it.",
+   "hypotheses": [],
+   "meaning": "No rule: the condition never holds, whatever the comparison.",
+   "name": "SchematicLevel",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "210": {

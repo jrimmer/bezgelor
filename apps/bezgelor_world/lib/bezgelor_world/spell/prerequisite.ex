@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_schematic_level 21
   @type_tradeskill_known 228
   @type_group_raid 267
   @type_event_objective_spawn 122
@@ -2244,6 +2245,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   rescue
     _ -> equal_only(comparison, false)
   end
+
+  # 21 schematic level: the check has no rule, so it never holds, whatever the comparison.
+  defp condition_met?({@type_schematic_level, _comparison, _object_id, _value}, _unit), do: false
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.
