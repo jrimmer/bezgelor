@@ -3352,7 +3352,7 @@ defmodule BezgelorWorld.Spell.Caster do
         targets
         |> Enum.with_index()
         |> Enum.reduce({targets, actions, proxies}, fn {t, index}, acc ->
-          if Bitwise.band(t.flags, flags) != 0 and target_apply?(effect, hit_so_far(t, elem(acc, 0), index), caster_unit),
+          if Bitwise.band(t.flags, flags) != 0 and target_apply?(effect, hit_so_far(t, elem(acc, 0), index, spell4.id), caster_unit),
             do:
               on_impact(
                 acc,
@@ -3822,16 +3822,12 @@ defmodule BezgelorWorld.Spell.Caster do
   defp delays_proxies?(%{type: :player}), do: true
   defp delays_proxies?(unit), do: Map.get(unit, :delay_proxies, false)
 
-  # A damage, transference or proxy row's prerequisite on its target (prerequisiteIdTargetApply),
-  # checked with the caster as the other unit (`Prerequisite.met?/3`: a positional row asks where
-  # the caster stands). Only a prerequisite whose every condition has a rule is checked; one with
-  # a condition this server can't evaluate leaves the row applied, as before. Designed
-  # (2026-12-02): these rows didn't check it at all, so both rows of a pair landed (Stalker
-  # Stagger's "in front" 5734 and "not in front" 5735, a bonus under 30% health with the plain hit).
   # The target as the cast's earlier rows left it, its unit carrying `:combat_result`, the CombatResult
   # of its hits so far (Critical 1 or Hit 2; 8 before any): spell prerequisite 142 reads it (True Shot's
-  # and Snake Eyes' rows for a critical hit).
-  defp hit_so_far(t, targets, index) do
+  # and Snake Eyes' rows for a critical hit). The spell being cast counts among its `:auras` while its rows
+  # apply to it: a unit a spell is acting on is under that spell (prerequisites 15 and 47; Maul's ranks
+  # read their own rank on the unit they hit).
+  defp hit_so_far(t, targets, index, spell4_id) do
     current = Enum.at(targets, index) || t
 
     result =
@@ -3839,9 +3835,16 @@ defmodule BezgelorWorld.Spell.Caster do
         do: target_combat_result(current.effects),
         else: @combat_result_none
 
-    %{t | unit: Map.put(t.unit, :combat_result, result)}
+    auras = Enum.uniq([spell4_id | Map.get(t.unit, :auras) || []])
+    %{t | unit: t.unit |> Map.put(:combat_result, result) |> Map.put(:auras, auras)}
   end
 
+  # A damage, transference or proxy row's prerequisite on its target (prerequisiteIdTargetApply),
+  # checked with the caster as the other unit (`Prerequisite.met?/3`: a positional row asks where
+  # the caster stands). Only a prerequisite whose every condition has a rule is checked; one with
+  # a condition this server can't evaluate leaves the row applied, as before. Designed
+  # (2026-12-02): these rows didn't check it at all, so both rows of a pair landed (Stalker
+  # Stagger's "in front" 5734 and "not in front" 5735, a bonus under 30% health with the plain hit).
   defp target_apply?(effect, t, caster_unit) do
     id = Map.get(effect, :prerequisiteIdTargetApply, 0)
 
