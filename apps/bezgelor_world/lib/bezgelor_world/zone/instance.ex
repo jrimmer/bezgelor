@@ -1524,8 +1524,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:world_event, id, active?}, state), do: {:noreply, world_event(state, id, active?)}
 
+  # The matrix's stat rewards (PlayerProperties) change with it: the stats are worked out again and
+  # sent, as on an equipment change.
   def handle_cast({:primal_matrix, guid, nodes}, state),
-    do: {:noreply, update_player_info(state, guid, &Map.put(&1, :primal_matrix, nodes))}
+    do: handle_cast({:refresh_equipment, guid}, update_player_info(state, guid, &Map.put(&1, :primal_matrix, nodes)))
 
   def handle_cast({:broadcast, message}, state) do
     case message do

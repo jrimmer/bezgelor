@@ -12,7 +12,8 @@ defmodule BezgelorWorld.PrimalMatrix do
       account currencies 15, 16, 17 and 18.
     * A node gives its reward for the player's class (PrimalMatrixReward, four slots of type,
       objectId and value). Type 3 adds AMP points, value x allocations; their sum is what
-      ServerPrimalMatrix carries.
+      ServerPrimalMatrix carries; type 5 adds `value` x allocations to UnitProperty2 `objectId`
+      (`properties/2`).
   """
 
   alias BezgelorData.Store
@@ -28,6 +29,7 @@ defmodule BezgelorWorld.PrimalMatrix do
     7 => :primalMatrixRewardIdSpellslinger
   }
   @amp_points 3
+  @unit_property 5
 
   @doc """
   Check `adds` (`[{node_id, added}]`) against a player's allocations `current` (`%{node_id => n}`):
@@ -86,6 +88,14 @@ defmodule BezgelorWorld.PrimalMatrix do
     |> Enum.flat_map(fn {id, n} -> for {@amp_points, _object, value} <- rewards(id, class), do: value * n end)
     |> Enum.sum()
     |> trunc()
+  end
+
+  @doc "The unit properties a player of `class` gets from its allocations: `%{property_id => sum}` (type-5 rewards)."
+  @spec properties(map(), integer() | nil) :: %{non_neg_integer() => float()}
+  def properties(allocations, class) do
+    for {id, n} <- allocations, {@unit_property, property, value} <- rewards(id, class), reduce: %{} do
+      acc -> Map.update(acc, property, value * n, &(&1 + value * n))
+    end
   end
 
   @doc "The rewards of node `id` for `class`: `[{type, object_id, value}]`, empty slots left out."
