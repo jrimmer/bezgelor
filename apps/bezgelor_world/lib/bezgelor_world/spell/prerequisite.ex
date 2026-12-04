@@ -234,6 +234,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_spell_stack_by_other 60
   @type_positional 108
   @type_eldan_augmentation 227
+  @type_recent_event 92
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -533,6 +534,23 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # active AMPs (`:amp_ids`); see the moduledoc for the client's function.
   defp condition_met?({@type_eldan_augmentation, comparison, amp_id, _value}, unit),
     do: compare_membership(comparison, amp_id, Map.get(unit, :amp_ids) || [])
+
+  # Spell4Prerequisites (id => flags), the rows prerequisite 92 names.
+  @spell4_prerequisite_flags %{1 => 0, 2 => 32, 3 => 96, 4 => 1024, 5 => 64, 6 => 96, 9 => 2048, 10 => 256, 11 => 352, 12 => 1, 13 => 8}
+
+  # 92 recent event: an event the Spell4Prerequisites row `objectId` lists (flags 0x20, 0x40, 0x80,
+  # 0x100, 0xc00) happened to the player within `value` ms. Only 0x100, a hit of the player's
+  # landing, is kept (`:hit_landed_at`); it is the one the prerequisite rows use.
+  defp condition_met?({@type_recent_event, comparison, row_id, value}, unit) do
+    flags = Map.get(@spell4_prerequisite_flags, row_id, 0)
+    at = Map.get(unit, :hit_landed_at)
+
+    recent? =
+      Bitwise.band(flags, 0x100) != 0 and is_integer(at) and
+        System.monotonic_time(:millisecond) - at <= value
+
+    compare_value(comparison, recent?, true)
+  end
 
   # Spell59: the unit's stack count of the aura Spell4 `objectId` compared
   # with `value` (the moduledoc's evidence: Discharge's 33154 / 32921 on
