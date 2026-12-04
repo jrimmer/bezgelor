@@ -4,7 +4,9 @@ defmodule BezgelorWorld.Spell.Modifications do
   are changed for it. The row names its spells by `dataBits00` (a Spell4Base: its tiers) or, when that is 0,
   `dataBits01` (a Spell4Group). What changes is in Spell4Modification, by `spell4EffectsId`:
 
-    * `modificationParameterEnum`: 0 cast time, 3 cooldown, 8 cost (the others are not applied);
+    * `modificationParameterEnum`: 0 cast time, 3 cooldown, 8 the first cost (innateCost0), 9 the second cost
+      (innateCost1), 13 the threat multiplier (the others are not applied: 2, 11 and 12 belong to rows whose
+      effect no longer exists, 5, 6 and 17 to one spell each);
     * `modificationTypeEnum`: 0 value x `data00` + `data01`, 1 value x `data00`, 2 the value becomes `data00`;
     * rows apply in `priority` order, the result never under 0.
 
@@ -18,6 +20,7 @@ defmodule BezgelorWorld.Spell.Modifications do
   @cast_time 0
   @cooldown 3
   @cost 8
+  @threat 13
 
   @doc "Spell4 `spell4` (a map with `:id`, `:base_spell_id`, `:cast_time`) with the cast time `unit`'s auras give it."
   @spec apply_cast_time(map(), map()) :: map()
@@ -30,9 +33,20 @@ defmodule BezgelorWorld.Spell.Modifications do
   @spec cooldown(non_neg_integer(), map(), map()) :: non_neg_integer()
   def cooldown(ms, spell4, unit), do: modified(@cooldown, ms, spell4, unit)
 
-  @doc "A cost of `spell4` for `unit`, with its ModifySpell changes."
-  @spec cost(number(), map(), map()) :: number()
-  def cost(amount, spell4, unit), do: modified(@cost, amount, spell4, unit)
+  @doc "Cost `slot` (0 or 1, innateCost0 / innateCost1) of `spell4` for `unit`, with its ModifySpell changes."
+  @spec cost(number(), 0 | 1, map(), map()) :: number()
+  def cost(amount, slot, spell4, unit), do: modified(@cost + slot, amount, spell4, unit)
+
+  @doc "The threat multiplier of effect row `effect` for `unit` (its `threatMultiplier`, changed by ModifySpell)."
+  @spec threat_multiplier(map(), map()) :: float()
+  def threat_multiplier(effect, unit) do
+    base = (Map.get(effect, :threatMultiplier, 1.0) || 1.0) * 1.0
+
+    case Store.get(:spells, Map.get(effect, :spellId, 0)) do
+      {:ok, spell4} -> modified(@threat, base, spell4, unit)
+      _ -> base
+    end
+  end
 
   @doc "`value` of parameter `parameter` for `spell4`, changed by the ModifySpell rows `unit` is under."
   @spec modified(non_neg_integer(), number(), map(), map()) :: number()

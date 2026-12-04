@@ -14,7 +14,13 @@ defmodule BezgelorWorld.Spell.ModificationsTest do
   # "Nano Field - T4 Free Cost" (73025) takes 20 off the cost of Nano Field (Spell4Base 23531).
   test "a ModifySpell aura changes the cost of the spells of its base" do
     nano = %{id: 0, base_spell_id: 23_531}
-    assert Modifications.cost(20, nano, %{auras: [73_025]}) == 0
-    assert Modifications.cost(20, nano, %{auras: []}) == 20
+    assert Modifications.cost(20, 0, nano, %{auras: [73_025]}) == 0
+    assert Modifications.cost(20, 0, nano, %{auras: []}) == 20
+  end
+
+  # "Nano Field - T4 Free Cost" changes the first cost only (parameter 8); the second (9) stays.
+  test "a cost change reaches its own cost slot" do
+    nano = %{id: 0, base_spell_id: 23_531}
+    assert Modifications.cost(20, 1, nano, %{auras: [73_025]}) == 20
   end
 end

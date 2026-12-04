@@ -4119,7 +4119,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp threat(%{type: :creature} = victim, caster, effect, dealt) when dealt > 0 do
     multiplier =
-      (Map.get(effect, :threatMultiplier, 1.0) || 1.0) *
+      BezgelorWorld.Spell.Modifications.threat_multiplier(effect, caster) *
         (Map.get(Map.get(caster, :properties, %{}), @property_threat_multiplier, 1.0) || 1.0)
 
     total = dealt * multiplier
@@ -4696,8 +4696,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # The spell's costs with the ModifySpell (55) rows the caster is under (Spell.Modifications).
   defp modified_costs(spell4, unit) do
-    for %{amount: amount} = cost <- Vital.costs(spell4),
-        do: %{cost | amount: BezgelorWorld.Spell.Modifications.cost(amount, spell4, unit)}
+    for {%{amount: amount} = cost, slot} <- Enum.with_index(Vital.costs(spell4)),
+        do: %{cost | amount: BezgelorWorld.Spell.Modifications.cost(amount, slot, spell4, unit)}
   end
 
   # A Spell4Effects dataBits field read as the float it holds.
