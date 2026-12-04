@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_residence_plug_use 260
   @type_residence_neighbour 186
   @type_residence_owner 182
   @type_hub_economy 150
@@ -2020,6 +2021,16 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_residence_neighbour, comparison, _object_id, _value}, unit) do
     case other_residence(unit) do
       {%{id: rid}, cid} -> equal_only(comparison, BezgelorDb.Housing.neighbour(rid, cid) != nil)
+      _ -> false
+    end
+  end
+
+  # 260 residence plug use: the player owns the residence of the other unit. (The game also lets others
+  # use some plugs, by the plug's flags and the house's privacy; not followed here.) Not a player, or no
+  # residence: nothing holds.
+  defp condition_met?({@type_residence_plug_use, comparison, _object_id, _value}, unit) do
+    case other_residence(unit) do
+      {%{owner_id: owner}, cid} -> equal_only(comparison, owner == cid)
       _ -> false
     end
   end
