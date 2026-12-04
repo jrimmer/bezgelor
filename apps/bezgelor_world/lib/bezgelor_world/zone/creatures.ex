@@ -416,7 +416,9 @@ defmodule BezgelorWorld.Zone.Creatures do
     case Map.get(cs.creatures, guid) do
       %{entity: %{health: health, max_health: max}, ai: %{state: state}} = creature
       when state != :dead and is_integer(health) and health > 0 and is_integer(max) ->
-        new = min(health + max(amount, 0), max)
+        # (A unit there to be healed stays wounded for the next player: `WoundedUnits`.)
+        new =
+          min(health + max(amount, 0), BezgelorWorld.Zone.WoundedUnits.heal_cap(creature) || max)
 
         if new != health, do: broadcast_to_viewers(guid, health_update(guid, new))
         {new, put(cs, put_in(creature.entity.health, new))}
@@ -548,7 +550,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       creature_state ->
         new_entity = %{
           creature_state.entity
-          | health: creature_state.entity.max_health || creature_state.template.max_health,
+          | health: BezgelorWorld.Zone.WoundedUnits.rest_health(creature_state),
             position: creature_state.spawn_position
         }
 
@@ -1533,6 +1535,9 @@ defmodule BezgelorWorld.Zone.Creatures do
         level = spawn_level(spawn_def, template.level)
         max_health = BezgelorWorld.CreatureProperties.max_health(creature_id, level)
         max_health = if max_health > 0, do: max_health, else: template.max_health
+        # A unit there to be healed (A Healing Hand's Injured Radiant Guards) stands wounded.
+        wounded_health =
+          BezgelorWorld.Zone.WoundedUnits.health(creature_id, max_health, spawn_def)
 
         entity = %Entity{
           guid: guid,
@@ -1547,7 +1552,7 @@ defmodule BezgelorWorld.Zone.Creatures do
           position: position,
           rotation: spawn_rotation(spawn_def[:rotation]),
           creature_id: creature_id,
-          health: max_health,
+          health: wounded_health || max_health,
           max_health: max_health
         }
 
@@ -1566,6 +1571,7 @@ defmodule BezgelorWorld.Zone.Creatures do
            spawn_position: position,
            incarnation: System.unique_integer([:positive, :monotonic]),
            respawn_timer: nil,
+           wounded_health: wounded_health,
            spawn_def:
              spawn_def
              |> Map.put(:vendor, vendor?(creature_id))

@@ -3709,6 +3709,23 @@ and why.
   Brightland (16622). Where: `objective_teleports.json` (objective 5201). Status: derived (the destination), guess (that
   the player lands on the receiver).
 
+## Wounded quest units
+
+- **A unit there to be healed stands wounded** (2026-12-04, production report 1008, `Zone.WoundedUnits`). A unit
+  whose own activate spell (Creature2 `spell4IdActivate00-03`) needs its target below a share of its health (Spell4
+  `targetBeginInnateRequirement` 1, Health; eval 8, "below N%": the Repair Bot's repair has 100, the Warrior
+  finishers 25) spawns, respawns and returns from an evade at **half that share** of its maximum (100% -> 50%), and a
+  heal never takes it above that, so it stays usable by the next player; the heal still credits the player who cast
+  it (the activation counts when the spell executes). The client checks the requirement before it sends the cast and
+  shows "Target requirements not met" (Spell4CastResult 0x62) itself; the server never sends that result. A Healing
+  Hand (6575): the medkit 34519 needs each Injured Radiant Guard (30616, 30617, 30619, 30621) below 100% health, and
+  the guards, which no capture saw, stood at full. A spawn with a captured health (stat 0) keeps it: the Illium and
+  Wilderrun Radiant Legionnaires and Messhall Bouncers (40611, 40637, 41268, 48893) whose activate spells carry the same
+  requirement were captured at the full health of the other units of their kind and level. The requirement comes from
+  `Spell4Casting.json` (`extract_game_data.py --only Spell4Casting`); a data directory extracted before it has none, and
+  the units stand at full health as before. Status: designed (the share; no capture shows how wounded retail made
+  them), reference (the requirement, Spell4.tbl).
+
 ## The Dust Stalker (quest 4516, "Boss Xagg's Due")
 
 The Exile quest "Boss Xagg's Due" (Galeras, level 14 to 18) sends the player
