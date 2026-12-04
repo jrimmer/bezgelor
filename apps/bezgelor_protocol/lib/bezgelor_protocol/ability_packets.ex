@@ -63,7 +63,8 @@ defmodule BezgelorProtocol.AbilityPackets do
 
   @max_action_sets 4
   # Prerequisite type 227 (EldanAugmentation): the AMP gate of the level 16 class abilities.
-  @amp_gate_type 227
+  @gate_types [227, 292]
+  @nested_gate 11
   # Spell.Prerequisite is in the world app, which depends on this one: called at run time.
   @compile {:no_warn_undefined, BezgelorWorld.Spell.Prerequisite}
   @prerequisite BezgelorWorld.Spell.Prerequisite
@@ -98,21 +99,23 @@ defmodule BezgelorProtocol.AbilityPackets do
   @doc """
   Spell4Base ids the character knows, in grant order.
 
-  A SpellLevel row with a prerequisite is granted only when that prerequisite is an AMP
-  gate (Prerequisite type 227, `BezgelorWorld.Spell.Prerequisite`) and `amp_ids`, the ids
-  of the AMPs active in the character's action set, meet it. Rows gated by anything else
-  (types 11 and 292, the levels 31-50 rows) are not granted. `amp_ids` defaults to the
-  saved active set's AMPs, read only when a gated row is within the character's level.
+  A SpellLevel row with a prerequisite is granted only when the character meets it
+  (`BezgelorWorld.Spell.Prerequisite`). The gates are AMPs (type 227: `amp_ids`, the ids of
+  the AMPs active in the character's action set) and Primal Matrix allocations (type 292,
+  alone or nested by type 11: the level-50 abilities the matrix unlocks). `amp_ids` defaults
+  to the saved active set's AMPs and the allocations to the character's (`:primal_matrix`, else
+  its database rows), read only when a gated row is within the character's level.
   """
   @spec abilities(map(), [non_neg_integer()] | nil) :: [non_neg_integer()]
   def abilities(%{class: class_id} = character, amp_ids \\ nil) do
     level = Map.get(character, :level) || 1
     amps = if amp_ids == nil, do: fn -> saved_amp_ids(character) end, else: fn -> amp_ids end
+    matrix = fn -> matrix_allocations(character) end
 
     from_levels =
       for entry <- Store.get_class_spell_levels(class_id),
           entry.characterLevel <= level,
-          gate_met?(entry.prerequisiteId, amps),
+          gate_met?(entry.prerequisiteId, amps, matrix),
           base = spell4_base_id(entry.spell4Id),
           do: base
 
@@ -140,22 +143,49 @@ defmodule BezgelorProtocol.AbilityPackets do
   # No prerequisite grants; an AMP gate (every condition of type 227) grants when it is met
   # by the character's active AMPs; anything else does not. `amps` is a thunk so a character
   # with no gated row in reach never reads the saved action sets.
-  defp gate_met?(prerequisite_id, _amps) when prerequisite_id in [0, nil], do: true
+  defp gate_met?(prerequisite_id, _amps, _matrix) when prerequisite_id in [0, nil], do: true
 
-  defp gate_met?(prerequisite_id, amps) do
-    with {:ok, entry} <- Store.get_prerequisite(prerequisite_id),
-         true <- amp_gate?(entry),
+  defp gate_met?(prerequisite_id, amps, matrix) do
+    with true <- served_gate?(prerequisite_id, 4),
          true <- Code.ensure_loaded?(@prerequisite) do
-      @prerequisite.met?(prerequisite_id, %{amp_ids: amps.()})
+      @prerequisite.met?(prerequisite_id, %{type: :player, amp_ids: amps.(), primal_matrix: matrix.()})
     else
       _ -> false
     end
   end
 
-  defp amp_gate?(entry) do
-    types = for i <- 0..2, type = Map.get(entry, :"prerequisiteTypeId#{i}", 0), type != 0, do: type
-    types != [] and Enum.all?(types, &(&1 == @amp_gate_type))
+  # Every condition is an AMP (227) or a Primal Matrix node (292), or another prerequisite (11) made of them.
+  defp served_gate?(_id, 0), do: false
+
+  defp served_gate?(id, depth) do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        conditions =
+          for i <- 0..2, type = Map.get(entry, :"prerequisiteTypeId#{i}", 0), type != 0, do: {type, Map.get(entry, :"objectId#{i}", 0)}
+
+        conditions != [] and
+          Enum.all?(conditions, fn
+            {type, _object} when type in @gate_types -> true
+            {@nested_gate, nested} -> served_gate?(nested, depth - 1)
+            _ -> false
+          end)
+
+      :error ->
+        false
+    end
   end
+
+  defp matrix_allocations(%{primal_matrix: nodes}) when is_map(nodes), do: nodes
+
+  defp matrix_allocations(%{id: id}) when is_integer(id) do
+    BezgelorDb.PrimalMatrix.nodes(id)
+  rescue
+    _ -> %{}
+  catch
+    :exit, _ -> %{}
+  end
+
+  defp matrix_allocations(_character), do: %{}
 
   defp saved_amp_ids(character), do: active_amp_ids(load_state(character))
 
