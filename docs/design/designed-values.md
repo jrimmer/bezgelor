@@ -3096,6 +3096,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `tools/designed_spawns/generate.py`. Status: designed.
   client table link (derived). **Our choice:** a kill of the Webwood Cocoon 32512 counts for 12584. No client
   data says so. Where: `quest/objective_rules.ex`, `faction.ex`. Status: designed.
+- **A "Defeat" step on its own unit counts that unit's kill** (2026-12-04, reports 358, 536, 919). An
+  ActivateEntity step whose `data` is the unit it names, and whose short text begins with "Defeat" or "Challenge
+  and Defeat", is done by killing that unit: "The Root of Treachery" (6047) step 9252, Mercenary Arkos 33767 (data
+  and TargetGroup 7021, a fighter with no activate spell); also Deathbringer Kala (9618, 9774), Augmented Kevo
+  (13670, 13899) and Elder Gorganoth (17908). Other ActivateEntity steps on their own unit (a ride, a scan, a
+  conversation) still do not count its kill. Basis: the step's text; no client field marks the step as a fight.
+  Where: `quest/objective_rules.ex` `defeat_step?/1`. Status: designed.
 - **"Vigilance" (6604): the brawl is broken up by coming within 5 m of Cadet Catian** (2026-12-02, reports 434,
   444, 619, 620). Objective 11553 is an ActivateEntity over TargetGroup 7574, Catian 31007 alone, whom a live
   client can neither use (no activate spell, prompt or gossip), talk to, nor attack (Dominion NPC 170 is

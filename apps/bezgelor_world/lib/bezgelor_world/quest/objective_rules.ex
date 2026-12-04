@@ -791,9 +791,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       {:kill, @virtual_collect} ->
         in_group?.(tg)
 
-      # data 0 + TargetGroup: escort/kill/talk targets as often as objects.
+      # data 0 + TargetGroup: escort/kill/talk targets as often as objects. A step that says to
+      # defeat its own unit counts that unit's kill (`defeat_step?/1`).
       {:kill, @activate_entity} ->
-        data != creature_id and activate_names?
+        (data != creature_id and activate_names?) or
+          (data == creature_id and defeat_step?(Map.get(objective, :id)))
 
       {:kill, @gather_resource} ->
         data == creature_id
@@ -1047,6 +1049,34 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         false
     end
   end
+
+  # -- defeating the step's own unit -------------------------------------------------
+
+  # The short text of an ActivateEntity step that is a fight: "Defeat <its unit>", or "Challenge and
+  # Defeat <its unit>".
+  @defeat ~r/^\s*(?:challenge and\s+)?defeat\b/i
+
+  @doc """
+  Does QuestObjective `objective_id`'s short text begin with "Defeat" ("Challenge and Defeat")? Such
+  an ActivateEntity step names, as its `data` and in its TargetGroup, a fighter with nothing to use
+  (no activate spell): "The Root of Treachery" (6047) step 9252, Mercenary Arkos 33767; Deathbringer
+  Kala 28167 (9618, 9774); Augmented Kevo 36265 (13670, 13899); Elder Gorganoth 56948 (17908). The
+  kill is the only way to do it, so the kill of that unit counts (designed; player reports 358, 536,
+  919: Arkos killed, no credit). Other ActivateEntity steps on their own unit (a ride, a scan, a
+  conversation) keep the rule that the unit's kill does not count.
+  """
+  @spec defeat_step?(non_neg_integer() | nil) :: boolean()
+  def defeat_step?(objective_id) when is_integer(objective_id) do
+    with {:ok, row} <- Store.get_quest_objective(objective_id),
+         {:ok, text} when is_binary(text) <-
+           BezgelorData.get_text(Map.get(row, :localizedTextIdShort) || 0) do
+      Regex.match?(@defeat, text)
+    else
+      _ -> false
+    end
+  end
+
+  def defeat_step?(_objective_id), do: false
 
   # -- passing through ------------------------------------------------------------
 

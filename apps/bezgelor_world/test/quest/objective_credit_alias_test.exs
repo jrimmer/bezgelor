@@ -17,6 +17,10 @@ defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
       (`ObjectiveRules.approach_radius/1`, the zone's side in `VigilanceBrawlTest`). Designed.
     * "Out For Lunch" (6887), 12584: "Rescue ... from Webwood Cocoons", ActivateEntity with `data` the
       cocoon 32512, which nothing can use: a kill of it counts.
+    * "The Root of Treachery" (6047), 9252: ActivateEntity with `data` and TargetGroup 7021 both
+      Mercenary Arkos 33767, a fighter with nothing to use; the step's short text says to defeat him,
+      so his kill counts (player reports 358, 536, 919: killed twice, no credit). The same holds for
+      every ActivateEntity step whose short text begins with "Defeat" and names its own unit.
 
   Negatives check that nothing else starts counting.
   """
@@ -298,6 +302,32 @@ defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
     test "a TalkTo target of another quest does not count for 11553" do
       {o, _} = objective(6604, 11_553)
       refute matches?(o, :interact, 30_240)
+    end
+  end
+
+  describe "The Root of Treachery (6047), objective 9252" do
+    test "the data is as described" do
+      {o, 1} = objective(6047, 9252)
+      assert {o.type, o.data, o.target_group, o.count} == {5, 33_767, 7021, 1}
+    end
+
+    test "killing Mercenary Arkos (33767) counts" do
+      {o, _} = objective(6047, 9252)
+      assert matches?(o, :kill, 33_767)
+      # Another unit's kill does not.
+      refute matches?(o, :kill, 33_768)
+    end
+
+    test "the kill completes the step in the quest log" do
+      {info, _out} = PlayerQuests.creature_killed(info(6047, [1, 0]), 33_767)
+      assert progress(info, 6047) == [1, 1]
+    end
+
+    test "the rule is the step's own unit and its words: other ActivateEntity steps on a unit keep the old rule" do
+      # Krag's Hoverbike (8727, "Take ..."): a ride, not a fight; its unit's kill does not count.
+      {o, _} = objective(5529, 8727)
+      assert {o.type, o.data} == {5, 25_119}
+      refute matches?(o, :kill, 25_119)
     end
   end
 end
