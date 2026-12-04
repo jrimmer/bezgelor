@@ -5659,6 +5659,8 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.put(:in_combat?, MapSet.member?(state.players_in_combat, entity.guid))
     |> Map.put(:world_id, state.zone_id)
     |> Map.put(:creature_near, creature_near(state))
+    # The Soldier holdouts running here, by PathSoldierEvent (prerequisites 126, 127, 153, 154).
+    |> Map.put(:holdouts, PathHooks.holdout_states(state))
     # The client-side interaction the player has open (prerequisite 170).
     |> Map.put(:active_csi, info[:caster] && Caster.active_csi(info.caster))
     # The player's challenges (prerequisites 69 and 74).

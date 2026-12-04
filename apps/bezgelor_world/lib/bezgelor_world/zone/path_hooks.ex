@@ -1329,6 +1329,20 @@ defmodule BezgelorWorld.Zone.PathHooks do
     }
   end
 
+  @doc """
+  The holdouts running in the instance, by PathSoldierEvent id: `%{mode, wave, participants}`, `mode`
+  the PlayerPathSoldierEventMode code (Inactive 0, Setup 1, InitialDelay 2, Active 3), `wave` the waves
+  released so far. An event that isn't running is absent (mode 0).
+  """
+  @spec holdout_states(map()) :: %{non_neg_integer() => map()}
+  def holdout_states(state) do
+    for %{key: {:path_holdout, _}, state: %{plan: %{event: event}, mode: mode, wave: wave} = s} <-
+          Map.values(ScriptHooks.scripts(state).instances),
+        is_integer(event),
+        into: %{},
+        do: {event, %{mode: BezgelorWorld.Path.Holdout.mode(mode), wave: wave, participants: Map.get(s, :participants, MapSet.new())}}
+  end
+
   # ---------------------------------------------------------------------------
 
   defp spawn(state, creature_id, {x, y, z}, effect) do
