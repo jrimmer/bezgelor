@@ -12,7 +12,10 @@ defmodule BezgelorWorld.Zone.Pets do
       the owner gets ServerPetSpawned (the pet frame). A pet with a duration
       (the Geist's 15 s, durationTime) goes when it runs out; one without
       (flag 0x2, the bots) stays until dismissed. Summoning the same spell
-      again replaces its pet.
+      again replaces its pet, except the pets of the same cast: Spectral
+      Swarm (55666) has three Proxy rows that each cast its summon (55674),
+      and its tooltip manifests three Phantoms ("All 3 Spectral Swarms",
+      patch notes 2014-07-01). Those stand side by side behind the owner.
     * **AI** (`Zone.CreatureCombat.pet_tick/4`, every creature tick): attack
       the owner's target when it is a living creature hostile to the owner,
       with the pet's auto-attack (its model's, as creatures); otherwise follow
@@ -37,21 +40,43 @@ defmodule BezgelorWorld.Zone.Pets do
 
   @view_range 200.0
   @behind 2.0
+  # Designed: the pets of one cast stand this far apart, side by side.
+  @spread 1.5
 
-  @doc "A SummonPet effect from `owner` (`%{effect, spell4_id}`)."
+  @doc """
+  A SummonPet effect from `owner` (`%{effect, spell4_id}`, and `cast_root`, the
+  cast it came from, when a spell cast it).
+  """
   @spec summon(map(), non_neg_integer(), map()) :: map()
-  def summon(state, owner, %{effect: effect, spell4_id: spell4_id}) do
-    with %{} = info <- Map.get(state.player_info, owner),
+  def summon(state, owner, %{effect: effect, spell4_id: spell4_id} = spec) do
+    cast_root = Map.get(spec, :cast_root)
+
+    with %{} <- Map.get(state.player_info, owner),
          %Entity{} = entity <- Map.get(state.entities, owner) do
       now = System.monotonic_time(:millisecond)
-      state = dismiss_where(state, owner, fn _guid, pet -> pet.spell4_id == spell4_id end)
+
+      state =
+        dismiss_where(state, owner, fn _guid, pet ->
+          pet.spell4_id == spell4_id and not sibling?(pet, cast_root)
+        end)
+
+      # Read after the dismissal: the pets it left are the ones to keep.
+      info = Map.get(state.player_info, owner)
+      siblings = Enum.count(Map.get(info, :pets, %{}), fn {_guid, pet} -> pet.spell4_id == spell4_id end)
       creature_id = Map.get(effect, :dataBits00, 0)
       duration = Map.get(effect, :durationTime) || 0
       expires_at = if duration > 0, do: now + duration
       faction = Map.get(info.character, :faction_id) || 166
-      position = behind(entity)
+      position = behind(entity, siblings)
+
       # A passive pet (the Scientist's scanbot) only follows.
-      pet = %{owner: owner, spell4_id: spell4_id, expires_at: expires_at, passive: Map.get(effect, :passive, false)}
+      pet = %{
+        owner: owner,
+        spell4_id: spell4_id,
+        cast_root: cast_root,
+        expires_at: expires_at,
+        passive: Map.get(effect, :passive, false)
+      }
 
       case Creatures.spawn_pet(state.zone_creatures, creature_id, position, entity.level || 1, faction, pet) do
         {{:ok, guid}, zone_creatures} ->
@@ -240,15 +265,24 @@ defmodule BezgelorWorld.Zone.Pets do
     :ok
   end
 
-  defp behind(%Entity{position: {x, y, z}} = entity) do
+  # A pet of the cast being summoned (`cast_root`, not nil) is kept.
+  defp sibling?(pet, cast_root), do: cast_root != nil and Map.get(pet, :cast_root) == cast_root
+
+  # The `index`th pet of a cast: the first straight behind the owner, the next ones
+  # alternately to one side and the other of it, @spread apart.
+  defp behind(%Entity{position: {x, y, z}} = entity, index) do
     yaw =
       case entity.rotation do
         {yaw, _, _} when is_number(yaw) -> yaw
         _ -> 0.0
       end
 
-    # Forward is (-sin yaw, -cos yaw); behind is the opposite.
-    {x + :math.sin(yaw) * @behind, y, z + :math.cos(yaw) * @behind}
+    side = div(index + 1, 2) * @spread * if(rem(index, 2) == 1, do: 1, else: -1)
+
+    # Forward is (-sin yaw, -cos yaw); behind is the opposite, and (cos yaw, -sin yaw)
+    # is square to both.
+    {x + :math.sin(yaw) * @behind + :math.cos(yaw) * side, y,
+     z + :math.cos(yaw) * @behind - :math.sin(yaw) * side}
   end
 
   defp send_to(%{connection: connection}, %module{} = packet) do

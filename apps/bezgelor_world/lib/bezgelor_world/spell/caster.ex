@@ -1450,6 +1450,12 @@ defmodule BezgelorWorld.Spell.Caster do
               {:apply_aura, target,
                aura |> Map.put(:cast_id, cast_id) |> Tether.anchored(Map.get(cast, :origin_unit))}
 
+            # The cast a pet came from (its root, through the proxies): Spectral Swarm's
+            # three Proxy rows each cast the summon, and those pets stand together
+            # (Zone.Pets.summon/3).
+            {:summon_pet, owner, spec} ->
+              {:summon_pet, owner, Map.put(spec, :cast_root, Map.get(cast, :activate_root) || cast_id)}
+
             action ->
               action
           end)

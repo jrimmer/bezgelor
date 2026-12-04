@@ -341,6 +341,20 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     assert Enum.all?(periodic, &(&1.duration == 6_000))
   end
 
+  test "Spectral Swarm (tier 2) summons three Phantoms, each named with the cast they came from" do
+    actions = run(%{spell4_id: 55666}, player(3))
+    pets = for {:summon_pet, _, spec} <- actions, do: spec
+
+    assert [55674, 55674, 55674] = Enum.map(pets, & &1.spell4_id)
+    assert [52772, 52772, 52772] = Enum.map(pets, & &1.effect.dataBits00)
+    assert [root] = pets |> Enum.map(& &1.cast_root) |> Enum.uniq()
+    assert is_integer(root)
+
+    # Cast again: another cast.
+    again = for {:summon_pet, _, spec} <- run(%{spell4_id: 55666}, player(3)), do: spec.cast_root
+    refute root in again
+  end
+
   test "the Geist lasts its 15 s" do
     actions = run(%{spell4_id: 36155}, player(3))
     assert [%{effect: %{dataBits00: 32944, durationTime: 15_000}}] = for({:summon_pet, _, spec} <- actions, do: spec)
