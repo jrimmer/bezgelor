@@ -275,6 +275,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_is_self 63
   @type_can_scan 62
   @type_dueling 204
+  @type_is_pet 266
   @type_entitlement_count 273
   @type_live_event 167
   @type_time_of_day 29
@@ -1808,6 +1809,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     do: equal_only(comparison, Map.get(unit, :dueling?, false))
 
   defp condition_met?({@type_dueling, _comparison, _object_id, _value}, _unit), do: false
+
+  # 266 is pet: the unit is a pet (entity type 24 or 25).
+  defp condition_met?({@type_is_pet, comparison, _object_id, _value}, unit),
+    do: equal_only(comparison, Map.get(unit, :entity_type) in [24, 25])
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.

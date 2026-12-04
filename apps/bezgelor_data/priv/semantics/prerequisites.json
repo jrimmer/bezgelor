@@ -7678,7 +7678,9 @@
    "tests": []
   },
   "266": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -7699,14 +7701,19 @@
      "kind": "data-correlation",
      "note": "4 conditions; comparisons {1: 3, 2: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "4 conditions, objectId and value 0",
+     "source": "Prerequisite.tbl"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text '').",
-   "name": "Unknown266",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "meaning": "The unit is a pet (entity type 24 or 25).",
+   "name": "IsPet",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
+   "status": "decoded",
    "tests": []
   },
   "267": {
