@@ -948,4 +948,14 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(12944, %{quests: open})
     assert Prerequisite.met?(16787, %{quests: done})
   end
+
+
+
+  # 160: row 15293 (Equal: Challenge 649 at count 20).
+  test "160: a challenge's current count" do
+    at = fn n -> %{challenges: %BezgelorWorld.Challenge{active: %{649 => %{count: n}}}} end
+    assert Prerequisite.met?(15293, at.(20))
+    refute Prerequisite.met?(15293, at.(19))
+    refute Prerequisite.met?(15293, %{})
+  end
 end

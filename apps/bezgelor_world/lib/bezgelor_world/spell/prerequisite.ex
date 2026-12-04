@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_challenge_count 160
   @type_episode 9
   @type_item_tradeskill_tier 146
   @type_item_type 135
@@ -358,6 +359,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_challenge_count,
                    @type_episode,
                    @type_item_tradeskill_tier,
                    @type_item_type,
@@ -463,7 +465,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   def met?(id, unit, %{guid: guid} = other) do
     unit
     |> Map.put(:prerequisite_other, guid)
-    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi]))
+    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi, :challenges]))
     |> then(&met?(id, &1))
   end
   def met?(id, unit, _other), do: met?(id, unit)
@@ -1557,6 +1559,18 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # Active 2, Complete 3; BezgelorWorld.Quest.Episodes) is `value`.
   defp condition_met?({@type_episode, comparison, episode_id, value}, unit),
     do: equal_only(comparison, BezgelorWorld.Quest.Episodes.state(Map.get(unit, :quests), episode_id) == value)
+
+  # 160 challenge count: the current count of Challenge `objectId` (0 when it isn't running) compared
+  # with `value`; the player's challenges, or the player's when a creature is checked for it.
+  defp condition_met?({@type_challenge_count, comparison, challenge_id, value}, unit) do
+    count =
+      case Map.get(unit, :challenges) || get_in(unit, [Access.key(:prerequisite_other_unit, %{}), Access.key(:challenges)]) do
+        %BezgelorWorld.Challenge{} = s -> BezgelorWorld.Challenge.current_count(s, challenge_id)
+        _ -> 0
+      end
+
+    compare_value(comparison, count, value)
+  end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
