@@ -1542,6 +1542,11 @@ defmodule BezgelorWorld.Zone.Instance do
 
           Enum.each(packets, fn {opcode, data} -> Connection.send_packet(connection, opcode, data) end)
           if added != [], do: send(connection, {:abilities_added, added})
+
+          # Its ability points (type-2 rewards) count in the total: the points are sent again.
+          level = (state.entities[guid] && state.entities[guid].level) || Map.get(character, :level) || 1
+          spec = BezgelorWorld.Ability.Persistence.load(Map.put(character, :primal_matrix, nodes))
+          send_packet_to_player(state, guid, AbilityPackets.ability_points_packet(spec, level))
           info = update_in(info.spells.abilities, &(&1 ++ added))
           put_in(state.player_info[guid], Map.put(info, :primal_matrix, nodes))
 

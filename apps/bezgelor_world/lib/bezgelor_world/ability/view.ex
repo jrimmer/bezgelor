@@ -16,7 +16,7 @@ defmodule BezgelorWorld.Ability.View do
   @spec summary(ActionSets.state(), map()) :: map()
   def summary(state, %{level: level, class: class}) do
     sets = for spec <- 0..(Abilities.max_specs() - 1), do: set_view(state, spec, level)
-    tier_total = Abilities.tier_points(level) + state.bonus_tier_points
+    tier_total = Abilities.tier_points(level) + BezgelorProtocol.AbilityPackets.bonus_tier_points(state)
     amp_total = Abilities.amp_power(level, state.bonus_power)
 
     %{
@@ -64,7 +64,7 @@ defmodule BezgelorWorld.Ability.View do
       abilities: abilities,
       amps: amps,
       tier_spent: tier_spent,
-      tier_available: Abilities.tier_points(level) + state.bonus_tier_points - tier_spent,
+      tier_available: Abilities.tier_points(level) + BezgelorProtocol.AbilityPackets.bonus_tier_points(state) - tier_spent,
       amp_used: Amps.power_used(set.amps),
       amp_available: Abilities.amp_power(level, state.bonus_power) - Amps.power_used(set.amps),
       shortcuts:

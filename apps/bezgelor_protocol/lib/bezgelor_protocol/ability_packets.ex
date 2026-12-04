@@ -68,6 +68,7 @@ defmodule BezgelorProtocol.AbilityPackets do
   # Spell.Prerequisite is in the world app, which depends on this one: called at run time.
   @compile {:no_warn_undefined, BezgelorWorld.Spell.Prerequisite}
   @prerequisite BezgelorWorld.Spell.Prerequisite
+  @matrix BezgelorWorld.PrimalMatrix
   # Spell4SpellTypes id for class abilities (one ability-book entry per spec).
   @spell_type_class_ability 5
   # Ability items are client-side spellbook entries, not database items; keep their
@@ -408,7 +409,18 @@ defmodule BezgelorProtocol.AbilityPackets do
         {spec, %{set | slots: slots, tiers: Map.filter(set.tiers, fn {base, _} -> base in placed end)}}
       end)
 
-    %{state | sets: sets}
+    # The ability points the Primal Matrix gives (not saved: read from the allocations each time).
+    Map.put(%{state | sets: sets}, :matrix_tier_points, matrix_tier_points(character))
+  end
+
+  @doc "The tier points a state's character has on top of its level's: its bonus and its Primal Matrix's."
+  @spec bonus_tier_points(map()) :: non_neg_integer()
+  def bonus_tier_points(state), do: Map.get(state, :bonus_tier_points, 0) + Map.get(state, :matrix_tier_points, 0)
+
+  defp matrix_tier_points(character) do
+    if Code.ensure_loaded?(@matrix),
+      do: @matrix.ability_points(matrix_allocations(character), Map.get(character, :class)),
+      else: 0
   end
 
   defp load_state(%{id: id}) when is_integer(id) do
@@ -459,8 +471,8 @@ defmodule BezgelorProtocol.AbilityPackets do
     tiers = get_in(state, [:sets, state.active, :tiers]) || %{}
 
     %ServerAbilityPoints{
-      ability_points: max(Abilities.available_tier_points(level, state.bonus_tier_points, tiers), 0),
-      total_ability_points: Abilities.tier_points(level) + state.bonus_tier_points
+      ability_points: max(Abilities.available_tier_points(level, bonus_tier_points(state), tiers), 0),
+      total_ability_points: Abilities.tier_points(level) + bonus_tier_points(state)
     }
   end
 

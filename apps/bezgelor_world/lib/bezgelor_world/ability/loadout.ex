@@ -83,7 +83,7 @@ defmodule BezgelorWorld.Ability.Loadout do
   @doc "Ability tier points left in a set."
   @spec available_tier_points(ActionSets.state(), non_neg_integer(), pos_integer()) :: integer()
   def available_tier_points(state, spec, level),
-    do: Abilities.available_tier_points(level, state.bonus_tier_points, set(state, spec).tiers)
+    do: Abilities.available_tier_points(level, BezgelorProtocol.AbilityPackets.bonus_tier_points(state), set(state, spec).tiers)
 
   @doc "AMP power left in a set."
   @spec available_power(ActionSets.state(), non_neg_integer(), pos_integer()) :: integer()
@@ -192,7 +192,7 @@ defmodule BezgelorWorld.Ability.Loadout do
       end)
 
     with {:ok, tiers} <- result do
-      if Abilities.spent_tier_points(tiers) > Abilities.tier_points(ctx.level) + state.bonus_tier_points,
+      if Abilities.spent_tier_points(tiers) > Abilities.tier_points(ctx.level) + BezgelorProtocol.AbilityPackets.bonus_tier_points(state),
         do: {:error, :spell_action_set_prereq_false},
         else: {:ok, tiers}
     end

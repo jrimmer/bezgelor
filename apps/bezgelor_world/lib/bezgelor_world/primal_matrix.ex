@@ -11,7 +11,10 @@ defmodule BezgelorWorld.PrimalMatrix do
     * Each added allocation costs the node's essences, the character's own: Crimson, Cobalt, Viridian
       and Violet are its currencies (CurrencyType) 11, 12, 13 and 14.
     * A node gives its reward for the player's class (PrimalMatrixReward, four slots of type,
-      objectId and value). Type 3 adds AMP points, value x allocations; their sum is what
+      objectId and value; PrimalMatrixRewardType 1 RewardProperty, 2 AbilityPoint, 3 AMPPoint,
+      4 AbilityUnlock, 5 UnitProperty). Type 2 adds ability (tier) points, value x allocations
+      (`ability_points/2`); type 4 is the ability whose SpellLevel row the node's allocations gate.
+      Type 3 adds AMP points, value x allocations; their sum is what
       ServerPrimalMatrix carries; type 5 adds `value` x allocations to UnitProperty2 `objectId`
       (`properties/2`).
   """
@@ -28,6 +31,7 @@ defmodule BezgelorWorld.PrimalMatrix do
     5 => :primalMatrixRewardIdStalker,
     7 => :primalMatrixRewardIdSpellslinger
   }
+  @ability_points 2
   @amp_points 3
   @unit_property 5
 
@@ -79,6 +83,15 @@ defmodule BezgelorWorld.PrimalMatrix do
         amount > 0,
         into: %{},
         do: {currency, amount}
+  end
+
+  @doc "The ability (tier) points a player of `class` gets from its allocations (type-2 rewards, value x allocations)."
+  @spec ability_points(map(), integer() | nil) :: non_neg_integer()
+  def ability_points(allocations, class) do
+    allocations
+    |> Enum.flat_map(fn {id, n} -> for {@ability_points, _object, value} <- rewards(id, class), do: value * n end)
+    |> Enum.sum()
+    |> trunc()
   end
 
   @doc "The AMP points a player of `class` gets from its allocations (type-3 rewards, value x allocations)."
