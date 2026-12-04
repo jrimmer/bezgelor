@@ -226,6 +226,7 @@ defmodule BezgelorWorld.Spell.Caster do
   @effect_heal 0x0A
   @effect_transference 0x05
   @effect_proxy 0x1A
+  @effect_proxy_linear_ae 0x13
   # SpellForceRemove (Spell.AuraEffects): a toggle's turn-off removes its own base (`toggle_off?/2`).
   @effect_spell_force_remove 0x50
   # Resurrect (NexusForever HandleEffectResurrect): the dead player it hits is
@@ -3332,6 +3333,7 @@ defmodule BezgelorWorld.Spell.Caster do
         @effect_sap_vital,
         @effect_damage,
         @effect_proxy,
+        @effect_proxy_linear_ae,
         @effect_transference,
         @effect_distributed_damage
       ] and
@@ -3644,6 +3646,36 @@ defmodule BezgelorWorld.Spell.Caster do
       end
 
     {targets, actions, proxies}
+  end
+
+  # ProxyLinearAE (19): the unit the row hits (its caster, targetFlags 1, on almost every row) casts Spell4
+  # `dataBits00` at the point `dataBits02` metres from it in the direction it faces turned by `dataBits01`
+  # degrees, `dataBits03` times (at least once), `dataBits04` ms apart, after the row's delay. A boss's
+  # spread of bombs is one row per point (38253: -40 deg 6 m at 200 ms, +50 deg 7 m at 600 ms, ...); Bullet
+  # Sprinkler's rows fire 8 shots 25 ms apart each.
+  defp apply_effect(@effect_proxy_linear_ae, effect, effect_id, t, index, spell4, _caster_unit, _opts, acc) do
+    {targets, actions, proxies} = acc
+    info = %{entry: effect, effect_unique_id: effect_id, proxy: true}
+    targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
+
+    case Map.get(t.unit, :position) do
+      {_, _, _} = position ->
+        yaw = elem(Map.get(t.unit, :rotation) || {0.0, 0.0, 0.0}, 0) + float_bits(Map.get(effect, :dataBits01, 0)) * :math.pi() / 180
+        distance = float_bits(Map.get(effect, :dataBits02, 0))
+        {x, y, z} = position
+        point = {x - :math.sin(yaw) * distance, y, z - :math.cos(yaw) * distance}
+        delay = proxy_delay(effect, spell4)
+        step = Map.get(effect, :dataBits04, 0) || 0
+
+        shots =
+          for i <- 0..(max(Map.get(effect, :dataBits03, 1) || 1, 1) - 1),
+              do: %{spell4_id: Map.get(effect, :dataBits00, 0), ground_position: point, proxy_effect_id: effect_id, proxy_delay_ms: delay + i * step}
+
+        {targets, actions, proxies ++ shots}
+
+      _ ->
+        {targets, actions, proxies}
+    end
   end
 
   # DistributedDamage: a Damage whose amount the units it hits share (`opts[:share]`, set in
@@ -4594,6 +4626,9 @@ defmodule BezgelorWorld.Spell.Caster do
        when :erlang.map_get(:target_id, request) == guid,
        do: Map.merge(request, %{ground_position: field.position, field_unit: field})
 
+  # A proxy that brings its own point (ProxyLinearAE) keeps it.
+  defp with_ground_position(%{ground_position: {_, _, _}} = request, _cast, _unit), do: request
+
   defp with_ground_position(request, %{ground_position: {_, _, _} = point}, unit) do
     if Map.get(request, :target_id, 0) in [0, unit.guid],
       do: Map.put(request, :ground_position, point),
@@ -4625,4 +4660,9 @@ defmodule BezgelorWorld.Spell.Caster do
     {:ok, writer} = module.write(packet, PacketWriter.new())
     PacketWriter.to_binary(writer)
   end
+
+  # A Spell4Effects dataBits field read as the float it holds.
+  defp float_bits(v) when is_integer(v), do: <<v::32-unsigned-little>> |> then(fn <<f::float-32-little>> -> f end)
+  defp float_bits(v) when is_float(v), do: v
+  defp float_bits(_), do: 0.0
 end
