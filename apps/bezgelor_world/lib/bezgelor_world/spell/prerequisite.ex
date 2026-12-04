@@ -234,6 +234,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_spell_stack_by_other 60
   @type_positional 108
   @type_eldan_augmentation 227
+  @type_tradeskill_talent 175
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -533,6 +534,23 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # active AMPs (`:amp_ids`); see the moduledoc for the client's function.
   defp condition_met?({@type_eldan_augmentation, comparison, amp_id, _value}, unit),
     do: compare_membership(comparison, amp_id, Map.get(unit, :amp_ids) || [])
+
+  # 175 tradeskill talent: TradeskillBonus `objectId` is among the talents picked in one of the
+  # player's active tradeskills; `value` is not read.
+  defp condition_met?({@type_tradeskill_talent, comparison, bonus_id, _value}, unit) do
+    picked? =
+      with cid when is_integer(cid) <- Map.get(unit, :character_id) do
+        cid
+        |> BezgelorDb.Tradeskills.list_tradeskills()
+        |> Enum.any?(&(&1.active and bonus_id in (&1.talents || [])))
+      else
+        _ -> false
+      end
+
+    compare_value(comparison, picked?, true)
+  rescue
+    _ -> compare_value(comparison, false, true)
+  end
 
   # Spell59: the unit's stack count of the aura Spell4 `objectId` compared
   # with `value` (the moduledoc's evidence: Discharge's 33154 / 32921 on
