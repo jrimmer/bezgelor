@@ -1650,8 +1650,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_warparty_permission, comparison, _object_id, bit}, %{character_id: cid})
        when is_integer(cid) and bit in 0..31 do
     held? =
-      with %{} = party <- BezgelorWorld.Guild.Manager.guild_of_type(cid, 3),
-           %{permissions: mask} <- BezgelorWorld.Guild.Core.rank_of(party, cid) do
+      with %{permissions: %{^cid => mask}} <- BezgelorWorld.Guild.Manager.guild_of_type(cid, 3) do
         Bitwise.band(mask, Bitwise.bsl(1, bit)) != 0
       else
         _ -> false
