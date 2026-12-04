@@ -89,6 +89,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_modify_spell 0x37
   # FactionSet: the target takes Faction2 dataBits00 while it lasts
   @effect_faction_set 0x09
+  # Kill: the target dies at once
+  @effect_kill 0x95
 
   @flag_until_removed 0x2
   # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
@@ -121,7 +123,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_cc_state_break,
     @effect_remove_stealth,
     @effect_threat_modification,
-    @effect_summon_pet
+    @effect_summon_pet,
+    @effect_kill
   ]
 
   @doc "Effect types whose visuals are all the server sends (listed in ServerSpellGo)."
@@ -374,6 +377,15 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # faction it had back when it ends (AuraPackets). The faction before is kept on the aura for that.
   defp run(@effect_faction_set, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{faction_set: Map.get(effect, :dataBits00, 0), faction_before: Map.get(t.unit, :faction)})
+
+  # Kill (149): the target loses all its health at once (Generic Kill Self Immediately, a boss's own death
+  # step, an add's despawn by death). No data columns.
+  defp run(@effect_kill, effect, effect_id, t, index, _spell4, _caster, acc) do
+    case Map.get(t.unit, :health) || 0 do
+      health when health > 0 -> acc |> listed(t, index, effect, effect_id) |> add_action({:damage, t.unit.guid, health})
+      _ -> acc
+    end
+  end
 
   defp run(@effect_stealth, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{stealth: true})
