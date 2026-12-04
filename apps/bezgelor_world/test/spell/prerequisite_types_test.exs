@@ -974,4 +974,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(8055, %{hazards: %{62 => %{shown: true, meter: 99.5}}})
     refute Prerequisite.met?(8055, %{})
   end
+
+
+
+  # 115: row 6411 (GreaterOrEqual: property 0 at 2).
+  test "115: a unit property" do
+    assert Prerequisite.met?(6411, %{properties: %{0 => 2.0}})
+    refute Prerequisite.met?(6411, %{properties: %{0 => 1.5}})
+  end
 end

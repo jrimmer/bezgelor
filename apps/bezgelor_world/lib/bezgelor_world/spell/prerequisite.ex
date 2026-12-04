@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_unit_property 115
   @type_hazard_meter 113
   @type_path_missions_done 61
   @type_challenge_count 160
@@ -361,6 +362,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_unit_property,
                    @type_hazard_meter,
                    @type_path_missions_done,
                    @type_challenge_count,
@@ -605,6 +607,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :properties,
         :platform,
         :active_csi,
         :public_event_objective_percents,
@@ -1599,6 +1602,16 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
     compare_value(comparison, meter, value)
   end
+
+  # 115 unit property: the unit's UnitProperty2 `objectId` (its UnitProperty2 default when the unit
+  # doesn't carry it; nothing past property 196) compared with `value`.
+  defp condition_met?({@type_unit_property, comparison, property, value}, unit) when property <= 196 do
+    actual = Map.get(Map.get(unit, :properties) || %{}, property) || BezgelorData.Store.unit_property_default(property)
+    compare_value(comparison, actual, value)
+  end
+
+  defp condition_met?({@type_unit_property, comparison, _property, value}, _unit),
+    do: compare_value(comparison, 0.0, value)
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
