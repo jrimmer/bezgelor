@@ -421,6 +421,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_casting 191
   @type_prime_level 290
 
+  # Types with a rule below that the list of names does not hold (a damage or proxy row's target
+  # prerequisite is only checked for a handled type, `handled?/1`).
+  @handled_by_number [21, 42, 47, 48, 55, 62, 63, 76, 82, 88, 92, 93, 104, 105, 112, 122, 124, 128, 139, 142, 145, 147,
+                      159, 171, 175, 177, 178, 182, 183, 185, 186, 187, 189, 193, 203, 204, 216, 219, 223, 224, 225,
+                      226, 228, 234, 235, 237, 239, 241, 244, 248, 260, 266, 267, 268, 269, 271, 276, 277, 278, 279,
+                      280, 281, 285, 286, 288, 289, 291, 293, 295]
+
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
   @handled_types Enum.sort([
@@ -561,7 +568,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_difficulty,
                    @type_casting,
                    @type_prime_level
-                 ] ++ @type_quest_objective_progress)
+                 ] ++ @type_quest_objective_progress ++ @handled_by_number)
 
   # PrerequisiteComparison as the client's evaluator reads it (WildStar64.exe
   # 1.7.8.16042, FUN_1404a2090 and its float twin FUN_1404a2010, called as
