@@ -94,6 +94,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Iruki do
         mechanic(ctx, "annihilate", "cast")
 
         {[
+           # Phineas: "Find a safe spot contestants - and soon!"
+           BezgelorWorld.Scripts.ProtogamesAcademy.say(636_222),
            {:spawn, cfg["anchor"], position, opts},
            {:set_flags, {:spawned, :donut}, %{passive: true, stationary: true, invulnerable: true}},
            {:auto_attack, {:spawned, :donut}, false},

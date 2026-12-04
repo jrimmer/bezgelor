@@ -25,9 +25,20 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
 
   Signals to the map script: `shield_failed` (`%{"boss" => id}`). Events: `encounter.mechanic`
   (`shield` up / interrupted / failed).
+
+  Phineas comments on it (`ProtogamesAcademy.say/1`): the shield ("invulnerable... What a twist!"), the
+  variant by its cast (76101 Knockdown: "use Dash to get up"; 76109 Tether: "destroy the tether anchor";
+  76111 Disarm: "find your weapon"), the interrupt ("your foe is vulnerable", the Moment of Opportunity)
+  and the cast that completes ("interrupt that lethal attack next time").
   """
 
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.ProtogamesAcademy
+
+  @shield_lines [636_172, 642_524]
+  @variant_lines %{76_101 => 636_095, 76_109 => 636_099, 76_111 => 636_101}
+  @interrupt_lines [642_476, 636_097]
+  @failed_lines [636_169, 636_170]
 
   @slack_ms 300
 
@@ -81,7 +92,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
         start ++ [{:timer, :cycle_end, (v["cast_ms"] || 30_000) + @slack_ms}]
 
     mechanic(ctx, "shield", "up")
-    {actions, %{s | cycle: %{variant: variant(s), spell: v["spell"], aura: aura}, started: s.phase, pending: false, retry: nil}}
+    talk = [ProtogamesAcademy.say(@shield_lines) | for(l <- [@variant_lines[v["spell"]]], l != nil, do: ProtogamesAcademy.say(l))]
+    {actions ++ talk, %{s | cycle: %{variant: variant(s), spell: v["spell"], aura: aura}, started: s.phase, pending: false, retry: nil}}
   end
 
   @doc "`:cycle_release`: the tether or the disarm ends."
@@ -105,7 +117,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
           mechanic(ctx, "shield", "interrupted")
 
           {[{:cancel_timer, :cycle_end}, {:cancel_timer, :cycle_release}] ++ clear_aura(ctx, cycle) ++
-             [{:set_interrupt_armor, :self, -1}, {:set_flags, :self, %{invulnerable: false}}], %{s | cycle: nil, retry: nil}}
+             [{:set_interrupt_armor, :self, -1}, {:set_flags, :self, %{invulnerable: false}}, ProtogamesAcademy.say(@interrupt_lines)], %{s | cycle: nil, retry: nil}}
         else
           :ok
         end
@@ -137,7 +149,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
 
         boss = Context.args(ctx).encounter_id
 
-        {clear_aura(ctx, cycle) ++ hurt ++ [{:signal, :map, "shield_failed", %{"boss" => boss}}, {:timer, :cycle_begin, cfg["retry_ms"] || 5000}],
+        {clear_aura(ctx, cycle) ++ hurt ++ [ProtogamesAcademy.say(@failed_lines), {:signal, :map, "shield_failed", %{"boss" => boss}}, {:timer, :cycle_begin, cfg["retry_ms"] || 5000}],
          %{s | cycle: nil, fails: s.fails + 1, retry: variant, pending: true}}
     end
   end

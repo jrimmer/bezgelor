@@ -17,6 +17,12 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
       rides it: both are moved node to node, each leg at the speed that keeps the node's time. The platform
       starts at 21594's first node; in the Seminar and the Review Zone it is put at that zone's spline start.
       The button stands at WorldLocation2 50312, a point of the start no table uses (guess);
+    * **Phineas's commentary**: his lines no table refers to (the server's to send), matched to what they
+      describe: the shield cycle (`Cycle`: the shield, its variant's knockdown / tether / disarm, the interrupt
+      and its Moment of Opportunity, the failed cast), Iruki's Annihilate (find a safe spot), the Seminar's
+      arrival (the role test, 640598 then 640601) and its three fights (Seek-N-Slaughter's bombs: burst
+      damage from the DPS, 642037; Icebox's dangerous areas, 642038; Super-Invulnotron's shield, 642043),
+      and the final review (642575 then 642577);
     * the **gauntlet**: seven bosses, one at a time. The rooms overlap and bosses 4-6 share an arena, so the
       first boss stands at the start and each next one is spawned (`Scripts.Expedition.phase_actions/3`, the
       spawns' `phase`) after the one before it is down. The group takes a "teleporter" between assessments
@@ -127,6 +133,14 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     review: [21_992, 22_002]
   }
   @button_at 50_312
+  # Phineas's lines at a moment of the run (said 9 s apart): a transfer, or the boss of that index appearing
+  @lines %{
+    :seminar => [640_598, 640_601],
+    :review => [642_575, 642_577],
+    3 => [642_037],
+    4 => [642_038],
+    5 => [642_043]
+  }
   # Phineas's welcome; each line carries his talk visual 45378, 9 s long
   @welcome [635_784, 635_960, 635_961, 635_962]
   @line_ms 9_000
@@ -286,7 +300,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
 
         place ->
           [{:push, :players, position(place)}, {:timer, {:appear, index}, @arrive_ms}] ++
-            platform(place)
+            platform(place) ++ lines(Map.get(@lines, String.to_atom(place), []))
       end
     end
   end
@@ -294,6 +308,9 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   def on_timer({:appear, index}, _data, ctx), do: spawn_boss(index, ctx)
 
   def on_timer({:fly, splines, i}, _data, _ctx), do: leg(splines, i)
+
+  def on_timer({:line, [text | rest]}, _data, _ctx),
+    do: [say(text) | if(rest == [], do: [], else: [{:timer, {:line, rest}, @line_ms}])]
 
   def on_timer({:welcome, n}, _data, _ctx) do
     case Enum.at(@welcome, n) do
@@ -321,8 +338,15 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     difficulty = if state(ctx).difficulty == 1, do: :veteran, else: :normal
     {id, _} = Enum.at(@order, index)
     Logger.info("[Dungeon] Protogames Academy: #{id} appears", zone_id: @world)
-    Expedition.phase_actions(@world, index, difficulty)
+    Expedition.phase_actions(@world, index, difficulty) ++ lines(Map.get(@lines, index, []))
   end
+
+  defp lines([]), do: []
+  defp lines(texts), do: [{:timer, {:line, texts}, 0}]
+
+  @doc "Phineas says text `text` (an id, or a list of ids: one at random)."
+  def say(text) when is_list(text), do: say(Enum.random(text))
+  def say(text), do: {:say, {:creature_id, @phineas}, {:text_id, text}}
 
   defp position(place) do
     case Instances.for_world(@world) do
