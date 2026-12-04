@@ -3655,7 +3655,9 @@
    "tests": []
   },
   "171": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -3676,23 +3678,19 @@
      "kind": "data-correlation",
      "note": "6 conditions; comparisons {1: 6}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 171"
-     ],
-     "statement": "The condition tests what the failure text names ('Requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "all 51 Creature2 rows using it are Explorer scavenger hunt targets (prerequisiteIdAnimState)",
+     "source": "Prerequisite.tbl, Creature2.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Requirement not met'.",
-   "name": "Unknown171",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "The other unit is a clue unit of one of the player's started scavenger hunts.",
+   "name": "ScavengerHuntUnit",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "172": {

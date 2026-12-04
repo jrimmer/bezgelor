@@ -270,6 +270,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_warparty_rating 230
   @type_warparty_permission 188
   @type_guild_perk 185
+  @type_scavenger_hunt_unit 171
   @type_entitlement_count 273
   @type_live_event 167
   @type_time_of_day 29
@@ -1751,6 +1752,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         _ -> false
       end
 
+    equal_only(comparison, held?)
+  end
+
+  # 171 scavenger hunt unit: the other unit is one of the clue units of the player's started
+  # Explorer scavenger hunts (the ServerPathExplorerScavengerHuntClueAddUnitList lists, until the clue
+  # is removed). Its Creature2 rows (all hunt targets) use it for their highlighted anim state.
+  defp condition_met?({@type_scavenger_hunt_unit, comparison, _object_id, _value}, unit) do
+    held? = MapSet.member?(Map.get(unit, :hunt_units) || MapSet.new(), Map.get(unit, :prerequisite_other))
     equal_only(comparison, held?)
   end
 
