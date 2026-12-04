@@ -272,6 +272,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_guild_perk 185
   @type_scavenger_hunt_unit 171
   @type_has_residence 241
+  @type_is_self 63
   @type_entitlement_count 273
   @type_live_event 167
   @type_time_of_day 29
@@ -1770,6 +1771,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     do: equal_only(comparison, BezgelorWorld.Housing.residence_of(cid) != nil)
 
   defp condition_met?({@type_has_residence, _comparison, _object_id, _value}, _unit), do: false
+
+  # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
+  # to its owner. Without a viewer only the "not" comparison holds.
+  defp condition_met?({@type_is_self, comparison, _object_id, _value}, unit) do
+    other = Map.get(unit, :prerequisite_other)
+    equal_only(comparison, other != nil and other == Map.get(unit, :guid))
+  end
 
   # 230 war party rating: the rating of the player's war party (guild type 3) against the rating of
   # tier `value`, (value + 28) * 50 (tier 0 is 1400, each tier 50 more). Without a war party nothing
