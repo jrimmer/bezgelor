@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_has_bind_point 244
   @type_world_prime_level 291
   @type_residence_plug_use 260
   @type_residence_neighbour 186
@@ -2045,6 +2046,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   defp condition_met?({@type_world_prime_level, _comparison, _world_id, _value}, _unit), do: false
+
+  # 244 has a bind point: the player has bound a Transmat (its BindPoint exists). Not a player: nothing
+  # holds.
+  defp condition_met?({@type_has_bind_point, comparison, _object_id, _value}, %{character_id: cid} = unit) when is_integer(cid),
+    do: equal_only(comparison, (Map.get(unit, :bind_point_id) || 0) > 0)
+
+  defp condition_met?({@type_has_bind_point, _comparison, _object_id, _value}, _unit), do: false
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.
