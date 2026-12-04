@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_group_raid 267
   @type_event_objective_spawn 122
   @type_event_virtual_items 248
   @type_achievement_object 223
@@ -2212,6 +2213,21 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
     spawned? = objective_id in (Map.get(unit, :event_objective_spawns) || [])
     equal_only(comparison, status == 1 and spawned?)
+  end
+
+  # 267 raid: the player's group is a raid (GroupFlags 0x2); no group fails Equal. `objectId` and
+  # `value` are not read.
+  defp condition_met?({@type_group_raid, comparison, _object_id, _value}, unit) do
+    raid? =
+      with cid when is_integer(cid) <- Map.get(unit, :character_id),
+           gid when gid != nil <- BezgelorWorld.Group.Manager.group_id(cid),
+           %{flags: flags} when is_integer(flags) <- BezgelorWorld.Group.Manager.loot_settings(gid) do
+        Bitwise.band(flags, 0x2) != 0
+      else
+        _ -> false
+      end
+
+    equal_only(comparison, raid?)
   end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
