@@ -1097,6 +1097,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(6505, %{faction: 166})
   end
 
+  # 105: row 7405 (Equal: a Stealth effect, type 83).
+  test "105: under an effect of a type" do
+    assert Prerequisite.met?(7405, %{stealthed?: true})
+    refute Prerequisite.met?(7405, %{auras: []})
+  end
+
 
 
   # 49: row 18274 (Equal: schedule 45).

@@ -710,7 +710,9 @@
    "tests": []
   },
   "105": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -731,24 +733,22 @@
      "kind": "data-correlation",
      "note": "7 conditions; comparisons {1: 2, 2: 5}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 105"
-     ],
-     "statement": "The condition tests what the failure text names ('Spell effect requirements not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "objectIds 3 ForcedMove, 31 Disguise, 83 Stealth, 100 MimicDisguise, 112 DisguiseOutfit; row 37231's failure text 'you are wearing a disguise'",
+     "source": "Prerequisite.tbl, Spell4EffectType"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Spell effect requirements not met'.",
+   "hypotheses": [],
+   "meaning": "The unit is under an effect of Spell4EffectType objectId (Equal) or is not (NotEqual); value is not read.",
    "name": "SpellEffect105",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "decoded",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
+   ]
   },
   "106": {
    "consumers": [

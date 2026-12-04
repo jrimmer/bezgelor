@@ -250,6 +250,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_currency 293
   @type_action_set 239
   @type_faction_within 128
+  @type_effect_type 105
+  @effect_stealth 83
   @type_rating_warplot 255
   @type_rating_battleground 254
   @type_rating_arena_5v5 253
@@ -1785,6 +1787,20 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # and 174) keeps an effect off the units of two faction families.
   defp condition_met?({@type_faction_within, comparison, _object_id, value}, unit),
     do: equal_only(comparison, BezgelorWorld.Faction.within?(Map.get(unit, :faction), value))
+
+  # 105 spell effect type: the unit is under an effect of Spell4EffectType `objectId` (Equal) or is not
+  # (NotEqual); `value` isn't read and any other comparison is false. Read from the effects of the unit's
+  # auras (`:auras`); Stealth (83) also from `:stealthed?`. Row 37231 (not Disguise 31, MimicDisguise 100
+  # nor DisguiseOutfit 112): "You can't use that; you are wearing a disguise."
+  defp condition_met?({@type_effect_type, comparison, effect_type, _value}, unit) do
+    active? =
+      (effect_type == @effect_stealth and Map.get(unit, :stealthed?, false) == true) or
+        Enum.any?(Map.get(unit, :auras) || [], fn spell4_id ->
+          Enum.any?(Store.get_spell4_effects(spell4_id), &(Map.get(&1, :effectType, 0) == effect_type))
+        end)
+
+    equal_only(comparison, active?)
+  end
 
 
   # 49 schedule: schedule `value` is running for the unit. Schedules share their ids with the world
