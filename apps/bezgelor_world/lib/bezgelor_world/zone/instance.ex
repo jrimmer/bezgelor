@@ -2520,6 +2520,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # The player's phases: the common phase 1, in and visible, until a ChangePhase effect.
     state = set_phases(state, entity.guid, 1, 1)
+    # The game's time of day.
+    time = BezgelorWorld.GameTime.packet()
+    {:ok, w} = time.__struct__.write(time, BezgelorProtocol.PacketWriter.new())
+    deliver(state, entity.guid, [{:to_player, time.__struct__.opcode(), BezgelorProtocol.PacketWriter.to_binary(w)}])
     # The world events running here.
     state = Enum.reduce(state.world_events, state, &send_world_event(&2, entity.guid, &1, true))
 
