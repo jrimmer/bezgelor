@@ -7892,6 +7892,11 @@ defmodule BezgelorWorld.Zone.Instance do
     state
   end
 
+  defp script_effect(state, {:award, guid, achievement_id, bit}) do
+    publish_progress(state, guid, {:scripted_bit, achievement_id, bit})
+    state
+  end
+
   defp script_effect(state, {:introduce_creature, guid}) do
     introduce_creature(state, guid)
     state

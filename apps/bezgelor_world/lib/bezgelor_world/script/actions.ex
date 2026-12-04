@@ -154,7 +154,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:remove_aura, who, spell4_id}` - take an aura off a player
     * `{:award, player, achievement_id}` - award a scripted achievement (Achievement type 12,
       which nothing in the event stream completes) to the players of `player`; one already
-      completed is left as it is
+      completed is left as it is; `{:award, player, achievement_id, bit}` sets one row (`bit`, 0-31)
+      of a scripted checklist achievement, which completes when its rows are all set
     * `{:pvp, :stat, who, stat, amount}` - add to a scoreboard stat (`:objectives`,
       or a stat of `PublicEventData`)
     * `{:pvp, :objective, who, kind, team, score}` - an objective event for the

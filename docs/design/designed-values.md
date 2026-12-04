@@ -10771,6 +10771,25 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   Where: `Scripts.DawngrazerStampede`. Not done: the knockdown does not reach players (its effects take telegraph
   targets and the spell has neither telegraph nor AoE constraints). Status: designed (the herds, timings, watch range,
   collision), derived (the lanes, the spells, the speed, the achievement).
+- **Exo-Lab 729** (2026-12-04). The Northern Wilds' Exo-Lab 729 for a Scientist, in three parts, after a walkthrough
+  video of the zone's Scientist missions and the client data.
+  The Ancient Tower's three Tower Control Panels (Creature2 11181, 11188, 11189) are lore targets (`Path.LoreScans`,
+  scan info 506, a raw scan with no buff, loot or mission: a NexusForever-based server marked them with it and the
+  client showed the scan icon); each scan ticks a row of 3362 "Tower Control Panels" (three checklist rows that no table
+  ties to an object; `{:scripted_bit, id, bit}`) and the Scientist Scanbot (115679) says its hint (460149-460151) in the
+  chat. Our choices: which hint and row go with which console (the centre one, 11181, first), and the line sent with no
+  unit id. `Scripts.AncientTowerConsoles`.
+  The lab's entrance (11276, a door with no activation spell and no prerequisite) opens when a player who has 3362
+  comes within 15 units, and shuts 40 s after the latest opening (`Scripts.ExoLab729Entrance`). That the consoles unlock
+  it is a reading of their hints (a portal system's locking mechanism, "the cables outside the tower lead to the locked
+  portal"); the video does not show it open; range and time are our choices.
+  The puzzle: the three panels (18662, 18669, 18670), not in the capture, stand on the lab's crystal consoles (props
+  929294-929296, `designed_scenery.json`); the rule is the Blighted Tunnel's (`Scripts.PanelPuzzle`); a Scientist
+  without 1249 who enters the lab (WorldZone 729) sees the middle panel lit, as the video does, and from there middle,
+  right, left, middle lights all three, as on the video's run; three lit award 1249 "Scientific Theory"; either
+  security panel (18677, 18678) opens the Scientist door (18671), which shuts after 15 s (`Scripts.ExoLab729Puzzle`).
+  Status: designed (the hint order, the entrance's condition, range and time, the first state shown on entering),
+  derived (the units, props, spells, achievements and texts).
 
 ## Arrival grace
 

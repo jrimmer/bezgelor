@@ -32,9 +32,9 @@ defmodule BezgelorWorld.Scripts.BlightedTunnelPuzzle do
   require Logger
 
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.PanelPuzzle
 
   @panels [52_888, 52_889, 52_890]
-  @panel_spells [27_233, 27_234, 27_235]
   @outer_control 59_084
   @inner_control 59_085
   @door 59_086
@@ -46,7 +46,7 @@ defmodule BezgelorWorld.Scripts.BlightedTunnelPuzzle do
   def panels, do: @panels
 
   @doc "The spell that draws each panel lit, left to right."
-  def panel_spells, do: @panel_spells
+  def panel_spells, do: PanelPuzzle.panel_spells()
 
   @doc "How long the door stays open (ms)."
   def open_ms, do: @open_ms
@@ -55,11 +55,7 @@ defmodule BezgelorWorld.Scripts.BlightedTunnelPuzzle do
   def solved_achievement, do: @solved
 
   @doc "The lit panels after using panel `index` (0-2): it and its neighbours switch."
-  def switch(lit, index) do
-    lit
-    |> Enum.with_index()
-    |> Enum.map(fn {on?, i} -> if abs(i - index) <= 1, do: not on?, else: on? end)
-  end
+  def switch(lit, index), do: PanelPuzzle.switch(lit, index)
 
   @impl true
   def on_load(_ctx), do: {[], %{lit: %{}, opened: 0}}
@@ -71,12 +67,9 @@ defmodule BezgelorWorld.Scripts.BlightedTunnelPuzzle do
     before = Map.get(s.lit, guid, [false, false, false])
     lit = switch(before, Enum.find_index(@panels, &(&1 == cid)))
 
-    shown =
-      for {{was, now}, spell} <- Enum.zip(Enum.zip(before, lit), @panel_spells), was != now do
-        if now, do: {:apply_aura, guid, spell}, else: {:remove_aura, guid, spell}
-      end
+    shown = PanelPuzzle.show(guid, before, lit)
 
-    if Enum.all?(lit) do
+    if PanelPuzzle.solved?(lit) do
       Logger.info("[BlightedTunnel] #{Map.get(player, :name)} solves the panels")
       {shown ++ [{:award, guid, @solved}], %{s | lit: Map.delete(s.lit, guid)}}
     else

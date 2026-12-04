@@ -187,8 +187,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   # (31974, "Information Extraction" 6660), opened by their own activation
   # (BezgelorWorld.Scripts.GrimveilCageDoors), and the Barkblight Scientist Door of the Everstar
   # Grove's Blighted Tunnel (59086), opened by its two Eldan Security Panels
-  # (BezgelorWorld.Scripts.BlightedTunnelPuzzle).
-  @scripted_doors [16_799, 31_974, 59_086]
+  # (BezgelorWorld.Scripts.BlightedTunnelPuzzle), and the two doors of the Northern Wilds'
+  # Exo-Lab 729: its entrance (11276, BezgelorWorld.Scripts.ExoLab729Entrance) and the Scientist
+  # door (18671, BezgelorWorld.Scripts.ExoLab729Puzzle).
+  @scripted_doors [11_276, 16_799, 18_671, 31_974, 59_086]
   @platform 11
   # Platform units that are a world prop's open look: Creature2 26859 "Q5866 - Gate - Levian Bay -
   # ACT III", the gate in front of the Exile transport ship of "A Daring Escape" (5866). The unit

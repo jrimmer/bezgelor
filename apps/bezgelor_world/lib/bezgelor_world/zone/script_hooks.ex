@@ -1520,6 +1520,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
+  defp apply_action(state, key, {:award, who, achievement_id, bit}, effect) do
+    Enum.reduce(units(state, key, who), state, fn guid, state ->
+      if Map.has_key?(state.player_info, guid),
+        do: effect.(state, {:award, guid, achievement_id, bit}),
+        else: state
+    end)
+  end
+
   defp apply_action(state, key, {:award, who, achievement_id}, effect) do
     Enum.reduce(units(state, key, who), state, fn guid, state ->
       if Map.has_key?(state.player_info, guid),
