@@ -21,7 +21,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   (applied at once, in order): `{:creature_cast, guid, request}`,
   `{:player_cast, guid, request}`, `{:introduce_creature, guid}`,
   `{:quest_advance, player, objective_id, amount}`, `{:quest_objective,
-  player, type, data, amount}`, `{:damage, target, amount, source}`.
+  player, type, data, amount}`, `{:damage, target, amount, source}`,
+  `{:award, player, achievement_id}`.
   Everything else (creature state, packets, timers, cinematics, public event
   records) is done here.
 
@@ -1515,6 +1516,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     Enum.reduce(units(state, key, who), state, fn guid, state ->
       if Map.has_key?(state.player_info, guid),
         do: effect.(state, {:remove_aura, guid, spell4_id}),
+        else: state
+    end)
+  end
+
+  defp apply_action(state, key, {:award, who, achievement_id}, effect) do
+    Enum.reduce(units(state, key, who), state, fn guid, state ->
+      if Map.has_key?(state.player_info, guid),
+        do: effect.(state, {:award, guid, achievement_id}),
         else: state
     end)
   end

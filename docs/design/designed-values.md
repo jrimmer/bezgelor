@@ -10689,6 +10689,21 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   10 minutes (`open_ms/0`), renewed by every use, then shuts, and opens again the same way. Status: designed; that the
   door's own activation opens it is read from its Creature2 row, and that State1 lets the client through is derived
   from NexusForever's door entity, not tried in a client.
+- **The Blighted Tunnel puzzle** (2026-12-04). The Scientist puzzle of the Everstar Grove's Blighted Tunnel (world
+  990, area 1416): three Exo-Lab Security Panels (Creature2 52888-52890, activate spell 1817), the Outer and Inner
+  Eldan Security Panels (59084, 59085, activate spell 49876 "Opening Door") and the Barkblight Scientist Door (59086,
+  entity type 4). All are in the captured data and nothing used them. From the client data: a panel is drawn lit
+  for a player under Spell4 27233 / 27234 / 27235 (priority prerequisites 5685-5687); the panels are active for a
+  Scientist (path 2) who has achievement 5282 and not 5269 (prerequisite 28979); the outer panel is active for a
+  player who has 5269 or all three lit (28980). A walkthrough video of the zone's Scientist missions shows the
+  Scientist scan the outer panel to start the puzzle, light the three panels with one use of the center one, and go
+  through the door. Our choices: a panel switches itself and its neighbours, from all three dark (a guess that makes
+  the center panel the one-use solution); three lit award 5269 "Scientific Theory" (type 12) and stay lit; a
+  Scientist within 10 units of the outer panel is awarded 5282, the puzzle started (`Scripts.BlightedTunnelControl`,
+  `start_range/0`), in place of the scan; using either security panel opens the door, which shuts after 15 s, the
+  length of "Opening Door" (`Scripts.BlightedTunnelPuzzle`, `open_ms/0`). The lit panels are kept per player while
+  they are in the zone. Status: designed (the rule, the start range, the open time), derived (the units, the
+  spells, the achievements and their conditions).
 
 ## Arrival grace
 

@@ -7861,6 +7861,12 @@ defmodule BezgelorWorld.Zone.Instance do
         &PlayerAuras.remove(&1, guid, {:spell4, spell4_id}, :script)
       )
 
+  # A scripted achievement a script awards (`{:award, player, id}`).
+  defp script_effect(state, {:award, guid, achievement_id}) do
+    publish_progress(state, guid, {:scripted_grant, achievement_id})
+    state
+  end
+
   defp script_effect(state, {:introduce_creature, guid}) do
     introduce_creature(state, guid)
     state

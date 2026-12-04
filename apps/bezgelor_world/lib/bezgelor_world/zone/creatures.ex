@@ -185,8 +185,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Door units a script opens: the Icefury Fence Door (16799), opened by the Barrier Control
   # Panel (BezgelorWorld.Scripts.CampIcefuryBarrier), and the Cage Doors of Grimveil Enclave
   # (31974, "Information Extraction" 6660), opened by their own activation
-  # (BezgelorWorld.Scripts.GrimveilCageDoors).
-  @scripted_doors [16_799, 31_974]
+  # (BezgelorWorld.Scripts.GrimveilCageDoors), and the Barkblight Scientist Door of the Everstar
+  # Grove's Blighted Tunnel (59086), opened by its two Eldan Security Panels
+  # (BezgelorWorld.Scripts.BlightedTunnelPuzzle).
+  @scripted_doors [16_799, 31_974, 59_086]
   @platform 11
   # Platform units that are a world prop's open look: Creature2 26859 "Q5866 - Gate - Levian Bay -
   # ACT III", the gate in front of the Exile transport ship of "A Daring Escape" (5866). The unit

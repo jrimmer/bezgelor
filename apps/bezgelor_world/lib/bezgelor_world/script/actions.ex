@@ -152,6 +152,9 @@ defmodule BezgelorWorld.Script.Actions do
       (`LuaEvent.tbl`; `ServerQuestLuaEvent`); `args` is a list of ints, bools or
       `{type, value}`
     * `{:remove_aura, who, spell4_id}` - take an aura off a player
+    * `{:award, player, achievement_id}` - award a scripted achievement (Achievement type 12,
+      which nothing in the event stream completes) to the players of `player`; one already
+      completed is left as it is
     * `{:pvp, :stat, who, stat, amount}` - add to a scoreboard stat (`:objectives`,
       or a stat of `PublicEventData`)
     * `{:pvp, :objective, who, kind, team, score}` - an objective event for the
@@ -181,7 +184,7 @@ defmodule BezgelorWorld.Script.Actions do
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish quest_push quest_finish tutorial match lua_event remove_aura pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit stand_state)a
+            set_max_health set_damage_scale talking_head use_unit stand_state award)a
 
   @doc "Every action verb."
   def verbs, do: @verbs
