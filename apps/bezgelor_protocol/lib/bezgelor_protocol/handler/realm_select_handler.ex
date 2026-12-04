@@ -15,6 +15,10 @@ defmodule BezgelorProtocol.Handler.RealmSelectHandler do
   1. If same realm selected → ignore (client crashes otherwise)
   2. If target realm offline → ignore with warning
   3. If target realm online → generate new session key, send ServerNewRealm
+
+  On a test world (`BezgelorProtocol.Handoff.client?/0`) the live realm is the exception: its
+  key can only come from live, so live issues it (`BezgelorProtocol.Handoff.Entry.return/1`)
+  and the player goes back exactly as after any switch.
   """
 
   @behaviour BezgelorProtocol.Handler
@@ -24,6 +28,7 @@ defmodule BezgelorProtocol.Handler.RealmSelectHandler do
   alias BezgelorProtocol.Packets.World.ServerNewRealm
   alias BezgelorDb.Accounts
   alias BezgelorDb.Realms
+  alias BezgelorProtocol.Handoff
 
   require Logger
 
@@ -68,18 +73,38 @@ defmodule BezgelorProtocol.Handler.RealmSelectHandler do
     if realm.online do
       account_id = get_in(state.session_data, [:account_id])
 
-      # A fresh session key for the target realm, stored in the form the world checks.
-      case issue_session_key(account_id) do
-        {:ok, session_key} ->
-          send_new_realm(realm, session_key, state)
+      if Handoff.home_realm?(realm.id) do
+        return_to_live(realm, account_id, state)
+      else
+        # A fresh session key for the target realm, stored in the form the world checks.
+        case issue_session_key(account_id) do
+          {:ok, session_key} ->
+            send_new_realm(realm, session_key, state)
 
-        {:error, reason} ->
-          Logger.error("RealmSelectHandler: failed to update session key - #{inspect(reason)}")
-          {:ok, state}
+          {:error, reason} ->
+            Logger.error("RealmSelectHandler: failed to update session key - #{inspect(reason)}")
+            {:ok, state}
+        end
       end
     else
       Logger.warning("RealmSelectHandler: realm '#{realm.name}' (#{realm.id}) is offline")
       {:ok, state}
+    end
+  end
+
+  # A test world sends the player back to live: live issues the key (handoff `return`).
+  defp return_to_live(realm, account_id, state) do
+    case Handoff.Entry.return(account_id) do
+      {:ok, live_realm, session_key} ->
+        send_new_realm(live_realm, session_key, state)
+
+      {:error, reason} ->
+        Logger.warning(
+          "RealmSelectHandler: return to '#{realm.name}' (#{realm.id}) refused for account " <>
+            "#{account_id}: #{inspect(reason)}"
+        )
+
+        {:ok, state}
     end
   end
 

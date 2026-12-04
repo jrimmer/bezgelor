@@ -364,6 +364,120 @@ defmodule BezgelorDb.Accounts do
     |> Repo.update()
   end
 
+  # --- Realm handoff (docs/design/test-world.md) ----------------------------------------------
+
+  # The salt and verifier of an account copied from live onto a test world. Not hex, so no SRP
+  # proof (STS) and no website password check can ever use them: the test world has no login.
+  @handoff_credential "handoff:no-password"
+
+  @doc """
+  Live: spends a session key for a switch to a test world, in one `UPDATE`. The key must match
+  the email (any case) and the account id, and be younger than the session lifetime (30
+  minutes), as for `validate_session_key_with_account/3`. It is cleared, so the same key can be
+  redeemed once and can no longer enter live's own world.
+
+  Returns the account (with the key already cleared) or `{:error, :not_found}` for any mismatch,
+  without saying which part did not match.
+  """
+  @spec redeem_session_key(String.t(), String.t(), integer()) :: {:ok, Account.t()} | {:error, :not_found}
+  def redeem_session_key(email, session_key, account_id)
+      when is_binary(email) and is_binary(session_key) and is_integer(account_id) do
+    cutoff = DateTime.utc_now() |> DateTime.add(-@session_ttl_seconds, :second) |> DateTime.truncate(:second)
+
+    query =
+      from a in Account,
+        where:
+          a.id == ^account_id and a.email == ^String.downcase(email) and a.session_key == ^session_key and
+            a.session_key_created_at >= ^cutoff,
+        select: a
+
+    case Repo.update_all(query, set: [session_key: nil, session_key_created_at: nil]) do
+      {1, [account]} -> {:ok, account}
+      {0, _} -> {:error, :not_found}
+    end
+  end
+
+  @doc """
+  Test world: the local copy of a live account, with live's `id` and `email`, made or brought up
+  to date at each entry. Its salt and verifier can never pass a login (#{inspect(@handoff_credential)}).
+  A new copy gets the default Player role, as a new account does on live.
+
+  A different local account holding the same email (an account made here, or live's account
+  whose email moved) gives it up first: its email is replaced by a placeholder, its id and rows
+  are kept.
+  """
+  @spec upsert_handoff_account(%{id: pos_integer(), email: String.t(), email_verified: boolean()}) ::
+          {:ok, Account.t()} | {:error, term()}
+  def upsert_handoff_account(%{id: id, email: email, email_verified: verified?})
+      when is_integer(id) and id > 0 and is_binary(email) do
+    email = String.downcase(email)
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    Repo.transaction(fn ->
+      from(a in Account,
+        where: a.email == ^email and a.id != ^id,
+        update: [set: [email: fragment("'superseded-' || ? || '@handoff.invalid'", a.id), updated_at: ^now]]
+      )
+      |> Repo.update_all([])
+
+      case Repo.get(Account, id) do
+        nil ->
+          account =
+            Repo.insert!(%Account{
+              id: id,
+              email: email,
+              salt: @handoff_credential,
+              verifier: @handoff_credential,
+              email_verified_at: if(verified?, do: now)
+            })
+
+          # Keep the id sequence past copied ids, so an account made here never takes one.
+          Repo.query!(
+            "SELECT setval(pg_get_serial_sequence('accounts', 'id'), GREATEST((SELECT max(id) FROM accounts), 1))"
+          )
+
+          assign_default_role(account)
+          account
+
+        existing ->
+          existing
+          |> Ecto.Changeset.change(
+            email: email,
+            email_verified_at: if(verified?, do: existing.email_verified_at || now),
+            deleted_at: nil
+          )
+          |> Repo.update!()
+      end
+    end)
+  rescue
+    error in [Ecto.InvalidChangesetError, Postgrex.Error, Ecto.ConstraintError] ->
+      {:error, Exception.message(error)}
+  end
+
+  @doc """
+  Live: the standing of each of `account_ids` (at most #{@max_query_limit}), as the test world's
+  sweep reads it: `"ok"`, `"banned"`, `"suspended"`, `"deleted"` or `"unknown"`.
+  """
+  @spec standing([integer()]) :: %{integer() => String.t()}
+  def standing(account_ids) when is_list(account_ids) and length(account_ids) <= @max_query_limit do
+    found =
+      from(a in Account, where: a.id in ^account_ids, preload: :suspensions)
+      |> Repo.all()
+      |> Map.new(fn account -> {account.id, standing_of(account)} end)
+
+    Map.new(account_ids, fn id -> {id, Map.get(found, id, "unknown")} end)
+  end
+
+  defp standing_of(%Account{deleted_at: deleted}) when not is_nil(deleted), do: "deleted"
+
+  defp standing_of(account) do
+    case check_suspension(account) do
+      :ok -> "ok"
+      {:error, :account_banned} -> "banned"
+      {:error, {:account_suspended, _}} -> "suspended"
+    end
+  end
+
   @doc """
   Refresh the session timestamp for sliding window expiration.
 

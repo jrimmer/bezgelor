@@ -6,6 +6,7 @@
 #
 #   bezgelor-instance [--dry-run] add NAME --host HOST [options]
 #   bezgelor-instance list
+#   bezgelor-instance [--dry-run] wipe NAME --yes
 #
 # add: lay out and wire up instance NAME. Safe to run again: an existing settings file and
 # database are kept, the rest is brought up to date. It creates
@@ -37,6 +38,12 @@
 #   --no-firewall          do not touch ufw
 #   --dry-run, -n          print what would be done and change nothing
 #
+# wipe: empty a disposable instance's database and start it again on its current release (a test
+# world, docs/design/test-world.md): stop bezgelor@NAME, drop and create its database, then
+# `bezgelor-release --instance NAME activate <current>` (migrate, seed the roles and its realm row,
+# start, wait for /health). Only an instance whose settings file says INSTANCE_DISPOSABLE=1 and that
+# runs no login servers; nothing else on the server is touched. --yes is required.
+#
 # Where things go can be moved with the variables below, which is how the tests run it.
 set -euo pipefail
 
@@ -58,7 +65,7 @@ die() {
 log() { printf '==> %s\n' "$*"; }
 
 usage() {
-  sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,45p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 
@@ -347,6 +354,52 @@ render_caddy() { # name host port www
     "$TEMPLATE_DIR/caddy-site.tmpl"
 }
 
+# --- wipe -----------------------------------------------------------------------------------
+
+cmd_wipe() {
+  local name="${1:-}" yes=0
+  [ -n "$name" ] || usage
+  shift
+  valid_instance "$name"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --yes) yes=1; shift ;;
+      --dry-run | -n) DRY_RUN=1; shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  ENV_FILE="$CONF_DIR/$name.env"
+  [ -f "$ENV_FILE" ] || die "no instance $name ($ENV_FILE does not exist)"
+  grep -qx 'INSTANCE_DISPOSABLE=1' "$ENV_FILE" ||
+    die "$name is not disposable: only an instance whose $ENV_FILE says INSTANCE_DISPOSABLE=1 can be wiped"
+  if grep -qx 'START_AUTH=on' "$ENV_FILE" || grep -qx 'START_REALM=on' "$ENV_FILE"; then
+    die "$name runs the login servers; an instance that holds the accounts is never wiped"
+  fi
+  local url db_name db_user current
+  url="$(sed -n 's/^DATABASE_URL=//p' "$ENV_FILE" | tail -n1)"
+  db_name="$(printf '%s' "$url" | sed -n 's|^ecto://[^/]*/\([a-z][a-z0-9_]*\).*|\1|p')"
+  db_user="$(printf '%s' "$url" | sed -n 's|^ecto://\([^:@]*\)[:@].*|\1|p')"
+  [ -n "$db_name" ] && [ -n "$db_user" ] || die "cannot read the database name and role from DATABASE_URL in $ENV_FILE"
+  current=""
+  if [ -L "$INSTALL_ROOT/$name/current" ]; then current="$(basename "$(readlink "$INSTALL_ROOT/$name/current")")"; fi
+  [ -n "$current" ] || die "$name has no current release to start again after the wipe; deploy one first"
+  [ "$yes" = 1 ] || [ "$DRY_RUN" = 1 ] ||
+    die "this deletes every character and account copy of $name (database $db_name); run again with --yes"
+
+  log "wiping instance $name: database $db_name, then release $current again"
+  act "$SYSTEMCTL" stop "bezgelor@$name.service"
+  if [ "$DRY_RUN" = 1 ]; then
+    printf '[dry-run] drop and create database %s (owner %s) in Postgres (as the postgres user)\n' "$db_name" "$db_user"
+  else
+    run_psql -v ON_ERROR_STOP=1 -q -v role="$db_user" -v db="$db_name" <<'SQL'
+SELECT format('DROP DATABASE IF EXISTS %I WITH (FORCE)', :'db') \gexec
+SELECT format('CREATE DATABASE %I OWNER %I ENCODING ''UTF8'' TEMPLATE template0', :'db', :'role') \gexec
+SQL
+  fi
+  act "${RELEASE_CMD:-$(dirname "$0")/bezgelor-release}" --instance "$name" activate "$current"
+  log "$name is empty and running $current; accounts come back as players enter from live"
+}
+
 # --- list -----------------------------------------------------------------------------------
 
 cmd_list() {
@@ -384,5 +437,6 @@ shift || true
 case "$command" in
   add) cmd_add "$@" ;;
   list) cmd_list ;;
+  wipe) cmd_wipe "$@" ;;
   *) usage ;;
 esac

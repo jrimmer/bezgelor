@@ -153,6 +153,27 @@ defmodule BezgelorDb.Realms do
   end
 
   @doc """
+  Create or update the realm row with id `id` (a realm id is fixed: the server it names runs
+  with `REALM_ID` set to it). The id sequence is moved past it, so a realm created later never
+  collides. Used for another server's row in this database's realm list: live's row for its
+  test world (`BezgelorDb.Release.put_realm/2`) and the test world's row for live
+  (`BezgelorWorld.Handoff.Gate`).
+  """
+  @spec upsert_realm(pos_integer(), map()) :: {:ok, Realm.t()} | {:error, Ecto.Changeset.t()}
+  def upsert_realm(id, attrs) when is_integer(id) and id > 0 do
+    result =
+      (Repo.get(Realm, id) || %Realm{id: id})
+      |> Realm.changeset(attrs)
+      |> Repo.insert_or_update()
+
+    with {:ok, _} <- result do
+      Repo.query!("SELECT setval(pg_get_serial_sequence('realms', 'id'), GREATEST((SELECT max(id) FROM realms), 1))")
+    end
+
+    result
+  end
+
+  @doc """
   Delete a realm.
 
   ## Parameters
