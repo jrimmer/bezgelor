@@ -949,6 +949,16 @@ Within each area the most gameplay-relevant entries come first.
   `Zone.Creatures` (idle tick), `Zone.Instance` (marking at load); `config :bezgelor_world, :sparring, false`
   turns it off. Status: designed.
 
+- **A humanoid creature swings an attack its model can animate (2026-12-02).** Humanoid NPC models get the
+  shared humanoid one-handed sword auto-attack (5960) from the extraction, but many models have no
+  animation for it: the Granok Mercenaries (model 7) and the Crash Survivors (models 8, 9) hit players with no
+  swing on screen (player report). When the sequence the attack plays (`Store.spell_sequence/2`, for the
+  display's model and weapon) has no Hit event in the model (`Store.model_event_ms/3`), the creature takes the
+  first shared humanoid attack that has one, in the order 1H Sword 5960, 2H 32867, Pistol 27545, Rifle 2764,
+  Unarmed 5649, Claws 2605 (both models above: the 2H attack, Hit at 633 / 634 ms). A family's own attack,
+  a model with none of them and an unknown display are left as they were. Where:
+  `Zone.CreatureCombat.auto_attacks/2` (`playable_attack/2`). Status: designed.
+
 - **A creature's threat list is sent to the players who target it** (ServerEntityThreatListUpdate
   0x0909: five unit ids and five values, highest threat first, equal values by unit id). It goes
   on the creature's combat tick (250 ms) when the list or the creature's target differs from the
