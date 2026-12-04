@@ -2267,7 +2267,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp hazards_kept(state, guids, %World.ServerHazardList{hazards: hazards}) do
     entries =
       Map.new(hazards, fn h ->
-        {h.id, %{shown: Enum.at(Map.get(h, :flags, [0, 0, 1, 0, 0]), 2) != 0, meter: Map.get(h, :meter, 0.0)}}
+        {h.id, %{shown: Enum.at(Map.get(h, :flags, [0, 0, 1, 0, 0]), 2) != 0, meter: Map.get(h, :meter, 0.0), max: Map.get(h, :max)}}
       end)
 
     update_hazards(state, guids, &Map.merge(&1, entries))

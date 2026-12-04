@@ -279,6 +279,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_time_of_day 29
   @type_unit_property 115
   @type_hazard_meter 113
+  @type_hazard_band 112
   @type_path_missions_done 61
   @type_challenge_count 160
   @type_episode 9
@@ -1667,6 +1668,22 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     compare_value(comparison, meter, value)
   end
 
+  # 112 hazard band: the unit's meter of hazard `objectId` is in band `value` (0..4). Bands 0..3 are
+  # cut by the Hazard row's meterThreshold00..02 (percent of the max; a 0 threshold ends the list,
+  # past the last one is band 3 or 4); band 4 is also a full meter. No such hazard: only "not" holds.
+  defp condition_met?({@type_hazard_band, comparison, hazard_id, band}, unit) do
+    held? =
+      with %{meter: meter} = entry <- Map.get(Map.get(unit, :hazards) || %{}, hazard_id),
+           {:ok, row} <- BezgelorData.Store.get_hazard(hazard_id),
+           max when is_number(max) and max > 0 <- Map.get(entry, :max) || Map.get(row, :meterMaxValue) do
+        hazard_band?(meter, max, row, band)
+      else
+        _ -> false
+      end
+
+    equal_only(comparison, held?)
+  end
+
   # 115 unit property: the unit's UnitProperty2 `objectId` (its UnitProperty2 default when the unit
   # doesn't carry it; nothing past property 196) compared with `value`.
   defp condition_met?({@type_unit_property, comparison, property, value}, unit) when property <= 196 do
@@ -2359,5 +2376,23 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     BezgelorDb.Inventory.get_currency(character_id, BezgelorDb.Inventory.currency_field(currency_type))
   rescue
     _ -> 0
+  end
+
+  # Band 4 alone: a full meter. Otherwise the first threshold the percent doesn't pass gives the
+  # band (a 0 threshold stops the list and lets every band from there up to 4 hold).
+  defp hazard_band?(meter, max, _row, 4), do: meter == max
+  defp hazard_band?(meter, max, row, band) do
+    percent = meter / max * 100.0
+    thresholds = [row[:meterThreshold00], row[:meterThreshold01], row[:meterThreshold02]]
+
+    {low, high} =
+      thresholds
+      |> Enum.with_index()
+      |> Enum.reduce_while({3, 4}, fn
+        {t, i}, _ when t in [nil, 0, 0.0] -> {:halt, {i, 4}}
+        {t, i}, acc -> if percent <= t, do: {:halt, {i, i}}, else: {:cont, acc}
+      end)
+
+    band >= low and band <= high
   end
 end

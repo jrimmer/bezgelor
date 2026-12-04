@@ -1387,6 +1387,11 @@ TABLE_CONFIG = {
         'key': 'primalmatrixnode',
         'raw': True
     },
+    'Hazard.tbl': {
+        'output': 'hazards.json',
+        'key': 'hazard',
+        'raw': True
+    },
     'Spell4Modification.tbl': {
         'output': 'spell4_modifications.json',
         'key': 'spell4modification',

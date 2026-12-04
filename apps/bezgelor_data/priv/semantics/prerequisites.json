@@ -1063,7 +1063,9 @@
    "tests": []
   },
   "112": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -1084,23 +1086,19 @@
      "kind": "data-correlation",
      "note": "4 conditions; comparisons {1: 4}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 112"
-     ],
-     "statement": "The condition tests what the failure text names ('Hazard property requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "objectIds are Hazard rows; values 0..2 against Hazard 119's three thresholds",
+     "source": "Prerequisite.tbl, Hazard.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Hazard property requirement not met'.",
-   "name": "HazardProperty112",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "The unit's meter of hazard objectId is in band value: 0..3 cut by the Hazard row's three thresholds (percent of max), 4 a full meter.",
+   "name": "HazardBand",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "113": {
