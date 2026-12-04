@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_group_leader 42
   @type_tradeskill_talent 175
   @type_item_microchip 139
   @type_countdown_state 269
@@ -2087,6 +2088,24 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     equal_only(comparison, picked?)
   rescue
     _ -> equal_only(comparison, false)
+  end
+
+  # 42 group leader: the player leads its group; a player with no group counts as its own leader.
+  # `objectId` and `value` are not read.
+  defp condition_met?({@type_group_leader, comparison, _object_id, _value}, unit) do
+    leader? =
+      case Map.get(unit, :character_id) do
+        cid when is_integer(cid) ->
+          case BezgelorWorld.Group.Manager.group_id(cid) do
+            nil -> true
+            gid -> match?(%{leader: ^cid}, BezgelorWorld.Group.Manager.loot_settings(gid))
+          end
+
+        _ ->
+          false
+      end
+
+    equal_only(comparison, leader?)
   end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
