@@ -3143,6 +3143,7 @@ defmodule BezgelorWorld.Zone.Instance do
       end)
 
     state = %{state | zone_creatures: zone_creatures}
+    state = holdout_gates(state)
 
     # Class pets follow or attack (Zone.Pets).
     {state, pet_casts} = Pets.tick(state, now)
@@ -7371,10 +7372,20 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # Units the player's quest state does not show (`Zone.VisibilityGates`): out of their view
-  # while their quest log does not meet the unit's gate, back in it once it does. The first
-  # time (on entry) the set is only kept: the connection reads it before it is sent the
-  # creatures around it (`hidden_units/2`, `BezgelorProtocol.CreatureView.enter_world/3`).
+  # A holdout started, changed mode or ended: the units gated on a holdout's state (prerequisite 126)
+  # come and go for everyone in the instance.
+  defp holdout_gates(state) do
+    modes = Map.new(PathHooks.holdout_states(state), fn {event, h} -> {event, h.mode} end)
+
+    if modes == Map.get(state, :holdout_modes, %{}),
+      do: state,
+      else: Enum.reduce(Map.keys(state.player_info), Map.put(state, :holdout_modes, modes), &refresh_gates(&2, &1))
+  end
+
+  # Units the player's quest state (and the instance's holdouts) does not show
+  # (`Zone.VisibilityGates`): out of their view while the unit's gate is not met, back in it once
+  # it is. The first time (on entry) the set is only kept: the connection reads it before it is
+  # sent the creatures around it (`hidden_units/2`, `BezgelorProtocol.CreatureView.enter_world/3`).
   defp refresh_gates(state, guid) do
     with %{connection: connection} = info <- Map.get(state.player_info, guid) do
       old = Map.get(info, :gated_units)
@@ -7383,7 +7394,8 @@ defmodule BezgelorWorld.Zone.Instance do
         VisibilityGates.hidden(
           state.zone_creatures,
           Map.get(state, :visibility_gates, %{}),
-          Map.get(info, :quests) || QuestLog.new()
+          Map.get(info, :quests) || QuestLog.new(),
+          %{holdouts: PathHooks.holdout_states(state)}
         )
 
       if old != nil and new != old, do: show_gate_changes(state, info, connection, old, new)
