@@ -6396,23 +6396,6 @@ defmodule BezgelorWorld.Zone.Instance do
   defp perform_spell_action(state, _guid, _info, {:house_recall, target}),
     do: BezgelorWorld.Zone.HousingHooks.recall(state, target)
 
-  # The unstuck's SupportStuck effect: the player dies where it stands, to wake at a resurrection
-  # point; the free one spares its equipment the death's durability loss.
-  defp perform_spell_action(state, _guid, _info, {:support_stuck, target, free?}) do
-    case state.entities[target] do
-      %{health: health} when is_integer(health) and health > 0 ->
-        state =
-          if free?,
-            do: update_player_info(state, target, &Map.put(&1, :no_death_loss, true)),
-            else: state
-
-        damage_player(state, target, health, nil)
-
-      _ ->
-        state
-    end
-  end
-
   # EscapeHouse's HousingEscape effect: out of the residence.
   defp perform_spell_action(state, _guid, _info, {:housing_escape, target}),
     do: BezgelorWorld.Zone.HousingHooks.escape(state, target)
