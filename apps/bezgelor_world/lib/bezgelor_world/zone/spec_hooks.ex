@@ -171,6 +171,16 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     }
   end
 
+  defp send_charges(info, tier_changes) do
+    charges = get_in(info, [:caster, Access.key(:charges)]) || %{}
+
+    for {base, _old, tier} <- tier_changes,
+        {:ok, spell4} <- [Store.get_spell4_for_tier(base, tier)],
+        BezgelorWorld.Spell.Charges.max(spell4) > 0,
+        {:to_caster, opcode, bin} = BezgelorWorld.Spell.Charges.packet(spell4, BezgelorWorld.Spell.Charges.count(charges, spell4)),
+        do: Connection.send_packet(info.connection, opcode, bin)
+  end
+
   # ClientRequestActionSetChanges
   defp handle(state, guid, info, spec, ctx, {:changes, %ClientRequestActionSetChanges{} = packet}) do
     request = %{
@@ -192,6 +202,9 @@ defmodule BezgelorWorld.Zone.SpecHooks do
             if(changes.amps_added == [], do: [], else: [AbilityPackets.amp_list_packet(new, index)])
 
         send_all(info, packets)
+        # A tier that brings charges (Gate's top tier, Stalker and Esper abilities): the player is told the
+        # count, or it shows 0 and the ability can't be cast again.
+        send_charges(info, changes.tiers)
 
         Logger.info(
           "[Ability] #{name(info)} saved action set #{index}: #{map_size(Loadout.set(new, index).slots)} abilities, " <>
@@ -225,6 +238,9 @@ defmodule BezgelorWorld.Zone.SpecHooks do
           %ServerSpecChanged{action_set_index: to, spec_error: Result.spec_error(:ok)},
           AbilityPackets.ability_points_packet(new, ctx.level)
         ])
+
+        # The new set's tiers may bring or take charges.
+        send_charges(info, for({base, tier} <- Loadout.active_set(new).tiers, do: {base, nil, tier}))
 
         Logger.info("[Ability] #{name(info)} switched action set #{from} -> #{to}", character_id: info.character.id)
         stream(:ability_spec_switch, info, state, %{spec: to, from: from})

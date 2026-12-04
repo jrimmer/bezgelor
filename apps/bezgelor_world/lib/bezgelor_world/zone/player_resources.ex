@@ -38,9 +38,13 @@ defmodule BezgelorWorld.Zone.PlayerResources do
     vitals = Vital.initial(info.properties, player_class(info))
     stats = for {vital, value} <- vitals, do: stat_update(guid, Vital.stat(vital), value)
 
+    # Each ability at the tier the player has it: charges can come with a higher tier (Gate's top tier has
+    # two, its lower tiers none), and a player never told the count sees 0 and can't cast the ability.
+    spec = BezgelorWorld.Ability.Persistence.load(info.character)
+
     charges =
       for base when is_integer(base) <- get_in(info, [:spells, :abilities]) || [],
-          {:ok, spell4} <- [Store.get_spell4_for_tier(base, 1)],
+          {:ok, spell4} <- [Store.get_spell4_for_tier(base, BezgelorWorld.Ability.Loadout.tier(spec, base))],
           Charges.max(spell4) > 0 do
         {:to_caster, opcode, bin} = Charges.packet(spell4, Charges.max(spell4))
         {:to_player, opcode, bin}
