@@ -1750,14 +1750,17 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_loyalty, _comparison, _object_id, _value}, _unit), do: false
 
   # 293 account currency: the player's balance of AccountCurrencyType `objectId` (`:account_currencies`
-  # when the unit carries it, else its account's) compared with `value`. Row 44322, Crimson Essence (15)
-  # under 5000, gates "The Primal Matrix" quests (10604, 10605). Another kind of unit: nothing holds.
+  # when the unit carries it, else its account's) compared with `value`. The four essences (15-18) hold
+  # what the character holds of its own (CurrencyType 11-14, which the Primal Matrix spends): their
+  # balance is the character's. Row 44322, Crimson Essence (15) under 5000, gates "The Primal Matrix"
+  # quests (10604, 10605). Another kind of unit: nothing holds.
   defp condition_met?({@type_account_currency, comparison, currency, value}, unit)
        when not is_map_key(unit, :type) or :erlang.map_get(:type, unit) == :player do
     amount =
-      case {Map.get(Map.get(unit, :account_currencies) || %{}, currency), Map.get(unit, :account_id)} do
-        {n, _} when is_integer(n) -> n
-        {_, id} when is_integer(id) -> BezgelorDb.AccountCurrencies.balance(id, currency)
+      case {Map.get(Map.get(unit, :account_currencies) || %{}, currency), Map.get(unit, :account_id), Map.get(unit, :character_id)} do
+        {n, _, _} when is_integer(n) -> n
+        {_, _, id} when currency in 15..18 and is_integer(id) -> character_essence(id, currency - 4)
+        {_, id, _} when is_integer(id) -> BezgelorDb.AccountCurrencies.balance(id, currency)
         _ -> 0
       end
 
@@ -1765,6 +1768,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   defp condition_met?({@type_account_currency, _comparison, _object_id, _value}, _unit), do: false
+
+  defp character_essence(character_id, currency_type) do
+    BezgelorDb.Inventory.get_currency(character_id, BezgelorDb.Inventory.currency_field(currency_type))
+  rescue
+    _ -> 0
+  end
 
   # 49 schedule: schedule `value` is running for the unit. Schedules share their ids with the world
   # events (ServerWorldEventState), so it reads the same set as type 18.
