@@ -22,6 +22,10 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.SuperInvulnotron do
 
   @moo 77_002
   @generators [68_062]
+  # The generator's own faction (Creature2 68062: 1230 "Friendly to Players") makes it a unit players can't hit,
+  # so the shield never broke and the boss stopped taking damage (player report). It comes in the encounter's
+  # faction (1322 "Protogames Aggressive") so the group can destroy it (designed).
+  @generator_faction 1322
 
   @impl true
   def on_load(ctx), do: Encounter.chain(super(ctx), ctx, fn ctx -> {[], Map.merge(state(ctx), %{shield: false, wave: 0})} end)
@@ -48,7 +52,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.SuperInvulnotron do
 
         {[
            {:set_flags, :self, %{invulnerable: true}},
-           {:spawn, hd(@generators), {:around, :self, extra["generator_radius"] || 14.0}, opts.(tag: "generators", count: 1, faction: 1230)},
+           {:spawn, hd(@generators), {:around, :self, extra["generator_radius"] || 14.0}, opts.(tag: "generators", count: 1, faction: @generator_faction)},
            {:spawn, bot(ctx), {:around, :self, 14.0}, opts.(tag: "bots", count: 3, faction: 1322, aggro: true)}
          ], %{s | shield: true, wave: s.wave + 1}}
     end
