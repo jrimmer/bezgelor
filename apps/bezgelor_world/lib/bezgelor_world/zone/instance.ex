@@ -7868,6 +7868,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp script_effect(state, {:use_unit, player, unit_id}), do: use_unit(state, player, unit_id)
 
+  # A Scientist's scanbot finished a scan of `unit_id` (`PathHooks`): the unit's scripts hear it.
+  defp script_effect(state, {:unit_scanned, player, unit_id}),
+    do: ScriptHooks.unit_used(state, player, :scan, unit_id, &script_effect/2)
+
   defp script_effect(state, {:hide_unit, player, unit_id}),
     do: hide_unit_for(state, player, unit_id)
 

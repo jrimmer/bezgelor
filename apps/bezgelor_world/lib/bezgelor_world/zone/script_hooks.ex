@@ -616,16 +616,20 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   @doc """
   A player activated (`:activate`: ClientActivateUnitCast, `:plain`:
-  ClientActivateUnit) or interacted with (`:interact`) creature unit
+  ClientActivateUnit), interacted with (`:interact`) or, with a Scientist's
+  scanbot, scanned (`:scan`, `Zone.PathHooks`) creature unit
   `unit_id`: `on_activate(player, unit, kind, ctx)` of the zone's map scripts
   and of the unit's own scripts (an extension of NF: projectors, terminals and
-  other scripted objects).
+  other scripted objects). A scan reaches the unit's own scripts only: a map
+  script's `on_activate` takes every use of its units for a click (an
+  adventure's control points), and a scan is not one.
   """
   def unit_used(state, guid, kind, unit_id, effect) do
     s = scripts(state)
 
     map_keys =
       for {:map, module, _} = key <- Scripts.keys(s, :map),
+          kind != :scan,
           function_exported?(module, :on_activate, 4),
           do: key
 

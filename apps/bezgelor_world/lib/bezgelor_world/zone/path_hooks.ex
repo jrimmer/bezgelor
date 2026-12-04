@@ -27,7 +27,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   alias BezgelorData.Paths, as: PathData
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorProtocol.Packets.World, as: W
-  alias BezgelorWorld.Path.{Explorer, Missions, Scientist, Settler}
+  alias BezgelorWorld.Path.{Explorer, LoreScans, Missions, Scientist, Settler}
   alias BezgelorWorld.Scripts.PathHoldout
   alias BezgelorWorld.Zone.{Creatures, Pets, PlayerPaths, ScriptHooks}
 
@@ -259,6 +259,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         else
           # Not silent: a beacon that does nothing is the first thing a tester reports.
           Logger.info("[Path] #{guid} used the beacon of holdout #{mission} (creature #{creature_id}), but the mission isn't open for them")
+
           state
         end
 
@@ -862,6 +863,18 @@ defmodule BezgelorWorld.Zone.PathHooks do
           path_scientist_creature_info_id: info_id
         })
       end
+
+      # Lore targets (`Path.LoreScans`): no mission names them; not one this visit has scanned.
+      scanned = Map.get(hooks(state).scanned, guid, MapSet.new())
+
+      for c <- Creatures.in_range(state.zone_creatures, pos, 200.0, false, now()),
+          %{creature_info: info_id} <- [LoreScans.target(state.zone_id, c.entity.creature_id)],
+          not MapSet.member?(scanned, c.entity.guid) do
+        send_to(info, %W.ServerPathScientistAddCreatureInfoToCreature{
+          unit_id: c.entity.guid,
+          path_scientist_creature_info_id: info_id
+        })
+      end
     end
 
     state
@@ -885,7 +898,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
            Creatures.get(state.zone_creatures, target, now),
          false <- MapSet.member?(Map.get(hooks(state).scanned, guid, MapSet.new()), target),
          true <- distance(pos, tpos) <= Scientist.seek_distance(bot.profile),
-         [_ | _] <- scan_missions(info, creature_id) do
+         true <-
+           scan_missions(info, creature_id) != [] or LoreScans.target?(state.zone_id, creature_id) do
       h = hooks(state)
 
       scan = %{
@@ -941,20 +955,30 @@ defmodule BezgelorWorld.Zone.PathHooks do
           creature_id: bot.scan.creature
         })
 
-        Enum.reduce(scan_missions(info, bot.scan.creature), state, fn {row, step}, state ->
-          state = effect.(state, {:path_mission, guid, row.id, step})
+        state =
+          Enum.reduce(scan_missions(info, bot.scan.creature), state, fn {row, step}, state ->
+            state = effect.(state, {:path_mission, guid, row.id, step})
 
-          case Scientist.scan_buff(row) do
-            nil ->
-              state
+            case Scientist.scan_buff(row) do
+              nil ->
+                state
 
-            spell ->
-              effect.(
-                state,
-                {:player_cast, guid, %{spell4_id: spell, target_id: guid, user_initiated: false}}
-              )
-          end
-        end)
+              spell ->
+                effect.(
+                  state,
+                  {:player_cast, guid,
+                   %{spell4_id: spell, target_id: guid, user_initiated: false}}
+                )
+            end
+          end)
+
+        # A scripted achievement the scan awards (`Progress.ScriptedAwards.for_scan/2`), then the scanned
+        # unit's scripts (`on_activate(player, unit, :scan, ctx)`): a lore target's report.
+        for id <- BezgelorWorld.Progress.ScriptedAwards.for_scan(state.zone_id, bot.scan.creature),
+            %{character: %{id: cid}} <- [info],
+            do: BezgelorWorld.Progress.publish(cid, {:scripted_grant, id})
+
+        effect.(state, {:unit_scanned, guid, bot.scan.target})
 
       _ ->
         state

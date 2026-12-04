@@ -1,0 +1,43 @@
+defmodule BezgelorWorld.Path.LoreScans do
+  @moduledoc """
+  Units a Scientist's scanbot scans that no open mission asks for: the scan is its own reward (a lab's
+  report, a scripted achievement), not a step of a path mission.
+
+  A scan normally needs an open scan mission that names the creature (`Zone.PathHooks`): the server
+  then marks the unit scannable for the player (ServerPathScientistAddCreatureInfoToCreature with the
+  mission's PathScientistCreatureInfo) and the scanbot scans it. A lore target is scanned the same way
+  without one: the server marks it with the `creature_info` given here, the scanbot scans it once per
+  visit, and the unit's own scripts hear the scan (`on_activate(player, unit, :scan, ctx)`,
+  `Zone.ScriptHooks.unit_used/5`). Which achievements a scan awards is in
+  `BezgelorWorld.Progress.ScriptedAwards.for_scan/2`.
+
+  Targets are keyed by world and creature: the same Creature2 can stand in several worlds with a
+  different report in each (the Eldan Information Construct, 25040, is in most Exo-Labs).
+
+  Designed (docs/design/designed-values.md, "The Eldan Information Construct of Exo-Lab 71"): the
+  client data links no PathScientistCreatureInfo to these units, so the one used to mark them is
+  chosen. The client draws its scan icon over a unit only when the info has a Scientist mission or a
+  spell reward; the Everstar Grove construct uses 762, the info of "DIAGNOSTICS: Sentient Creations"
+  (mission 3269, "Scan the Eldan Information Constructs", the Defile): a NexusForever-based server
+  marked it with 762 and the client showed the scan icon, where infos with no mission or spell
+  (389, 45, 150) did not.
+  """
+
+  # {world_id, creature_id} => %{creature_info: PathScientistCreatureInfo id}
+  @targets %{
+    # The Eldan Information Construct of Exo-Lab 71, the Arboretum (Everstar Grove, world 990)
+    {990, 25_040} => %{creature_info: 762}
+  }
+
+  @doc "The lore target of `creature_id` in world `world_id`, or nil."
+  @spec target(non_neg_integer() | nil, non_neg_integer() | nil) :: map() | nil
+  def target(world_id, creature_id), do: Map.get(@targets, {world_id, creature_id})
+
+  @doc "Is `creature_id` a lore target in world `world_id`?"
+  @spec target?(non_neg_integer() | nil, non_neg_integer() | nil) :: boolean()
+  def target?(world_id, creature_id), do: Map.has_key?(@targets, {world_id, creature_id})
+
+  @doc "Every lore target: `[{world_id, creature_id, target}]`."
+  @spec all() :: [{non_neg_integer(), non_neg_integer(), map()}]
+  def all, do: for({{world, creature}, t} <- @targets, do: {world, creature, t})
+end

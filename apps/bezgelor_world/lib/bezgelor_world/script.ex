@@ -90,8 +90,9 @@ defmodule BezgelorWorld.Script do
   quest_id, index, progress, ctx)`.
 
   Map and creature (an extension of NF): `on_activate(player, unit, kind, ctx)`
-  when a player activates (`:activate` cast, `:plain`) or interacts with
-  (`:interact`) a creature unit (the unit's own scripts, and the map's).
+  when a player activates (`:activate` cast, `:plain`), interacts with
+  (`:interact`) or has the scanbot scan (`:scan`) a creature unit (the unit's own
+  scripts, and the map's for all but a scan).
   Map scripts may also define the quest hooks below: they hear every quest of
   the zone's players (the tutorials).
 
