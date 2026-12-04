@@ -281,6 +281,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_ground_mount_allowed 194
   @type_hoverboard_allowed 195
   @type_account_mode 268
+  @type_test_realm 289
   @type_entitlement_count 273
   @type_live_event 167
   @type_time_of_day 29
@@ -1860,6 +1861,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # `config :bezgelor_world, :account_mode` (0 by default; designed).
   defp condition_met?({@type_account_mode, comparison, mode, _value}, _unit),
     do: equal_only(comparison, Application.get_env(:bezgelor_world, :account_mode, 0) == mode)
+
+  # 289 test realm: the realm's data center is a test one (its flag bit 0: the PTR). The server says so
+  # with `config :bezgelor_world, :test_realm` (false by default; designed).
+  defp condition_met?({@type_test_realm, comparison, _object_id, _value}, _unit),
+    do: equal_only(comparison, Application.get_env(:bezgelor_world, :test_realm, false) == true)
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.
