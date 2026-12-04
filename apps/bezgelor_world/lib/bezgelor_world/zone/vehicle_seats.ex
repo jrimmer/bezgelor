@@ -74,7 +74,8 @@ defmodule BezgelorWorld.Zone.VehicleSeats do
   @seat_counts [{0, :numberPilots}, {1, :numberPassengers}, {2, :numberGunners}]
 
   # The range the client checks before it sends ClientVehicleBoard (0x14039e260): the unit's
-  # activate spell's maximum, else 5 m (0x140b79ff8). Movement updates lag, so a little more.
+  # activate spell's maximum, else 5 m (0x140b79ff8), from the unit's body: the client sent a board
+  # from about 10 m off the Caravan Kurg's centre (hit radius 6.6 m). Movement updates lag, so a little more.
   @board_range 5.0
   @range_slack 2.0
 
@@ -179,8 +180,9 @@ defmodule BezgelorWorld.Zone.VehicleSeats do
   def ride_ms, do: Application.get_env(:bezgelor_world, :world_vehicle_ride_ms, @ride_ms)
 
   @doc """
-  The range within which ClientVehicleBoard is accepted for Creature2 `creature_id`: its
-  activate spell's range (`activateSpellMaxRange`) or 5 m, and a little slack.
+  The range from the vehicle's centre within which ClientVehicleBoard is accepted for Creature2
+  `creature_id`: its hit radius (`BezgelorWorld.Spell.Unit.hit_radius/1`), plus its activate spell's
+  range (`activateSpellMaxRange`) or 5 m, and a little slack.
   """
   @spec board_range(non_neg_integer()) :: float()
   def board_range(creature_id) do
@@ -193,7 +195,7 @@ defmodule BezgelorWorld.Zone.VehicleSeats do
           @board_range
       end
 
-    range + @range_slack
+    BezgelorWorld.Spell.Unit.hit_radius(creature_id) + range + @range_slack
   end
 
   @doc """
