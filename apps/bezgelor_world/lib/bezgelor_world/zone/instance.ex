@@ -1503,20 +1503,9 @@ defmodule BezgelorWorld.Zone.Instance do
         info = Map.delete(info, :pvp_flag_off_at)
         {:noreply, set_pvp_flags(put_in(state.player_info[guid], info), guid, Bitwise.bor(Map.get(info, :pvp_flags, 0), 1))}
 
-      %{pvp_flags: old} = info when Bitwise.band(old, 1) == 1 ->
-        # Turning it off: the player stays flagged for the cooldown (ServerPvpCooldownUpdate),
-        # then the flag drops.
-        token = make_ref()
-        Process.send_after(self(), {:pvp_flag_expire, guid, token}, @pvp_flag_cooldown_ms)
-        state = put_in(state.player_info[guid], Map.put(info, :pvp_flag_off_at, token))
-        cooldown = %BezgelorProtocol.Packets.World.ServerPvpCooldownUpdate{ms: @pvp_flag_cooldown_ms}
-
-        with %{connection: c} <- info,
-             {:ok, w} <- cooldown.__struct__.write(cooldown, BezgelorProtocol.PacketWriter.new()) do
-          Connection.send_packet(c, cooldown.__struct__.opcode(), BezgelorProtocol.PacketWriter.to_binary(w))
-        end
-
-        {:noreply, state}
+      %{pvp_flags: old} when Bitwise.band(old, 1) == 1 and Bitwise.band(old, 2) == 0 ->
+        # Turning it off: the player stays flagged for the cooldown, then the flag drops.
+        {:noreply, start_pvp_cooldown(state, guid)}
 
       _info ->
         {:noreply, state}
@@ -5899,6 +5888,42 @@ defmodule BezgelorWorld.Zone.Instance do
       else: state
   end
 
+  # The player stays flagged for the cooldown (ServerPvpCooldownUpdate), then the flag drops.
+  defp start_pvp_cooldown(state, guid) do
+    token = make_ref()
+    Process.send_after(self(), {:pvp_flag_expire, guid, token}, @pvp_flag_cooldown_ms)
+    state = update_player_info(state, guid, &Map.put(&1, :pvp_flag_off_at, token))
+    cooldown = %BezgelorProtocol.Packets.World.ServerPvpCooldownUpdate{ms: @pvp_flag_cooldown_ms}
+
+    with %{connection: c} <- state.player_info[guid],
+         {:ok, w} <- cooldown.__struct__.write(cooldown, BezgelorProtocol.PacketWriter.new()) do
+      Connection.send_packet(c, cooldown.__struct__.opcode(), BezgelorProtocol.PacketWriter.to_binary(w))
+    end
+
+    state
+  end
+
+  # A zone with PvP rules Pvp (4) forces the flag (bits 0 and 1); leaving it drops "forced" and
+  # starts the cooldown, as turning the flag off does.
+  @zone_pvp_rules_pvp 4
+
+  defp forced_pvp(state, guid, world_zone_id) do
+    flags = get_in(state.player_info, [guid, :pvp_flags]) || 0
+    forced? = Bitwise.band(flags, 2) != 0
+
+    case {DuelHooks.zone_pvp_rules(world_zone_id) == @zone_pvp_rules_pvp, forced?} do
+      {true, false} ->
+        state = update_player_info(state, guid, &Map.delete(&1, :pvp_flag_off_at))
+        set_pvp_flags(state, guid, Bitwise.bor(flags, 3))
+
+      {false, true} ->
+        state |> set_pvp_flags(guid, Bitwise.band(flags, Bitwise.bnot(2))) |> start_pvp_cooldown(guid)
+
+      _ ->
+        state
+    end
+  end
+
   # A player's PvP flags, kept in its info and told to everyone in the instance.
   defp set_pvp_flags(state, guid, flags) do
     state = update_player_info(state, guid, &Map.put(&1, :pvp_flags, flags))
@@ -6370,6 +6395,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
     state
     |> DuelHooks.zone_entered(guid, world_zone_id)
+    |> forced_pvp(guid, world_zone_id)
     |> ScriptHooks.zone_entered(guid, world_zone_id, &script_effect/2)
     |> ActivityHooks.zone_entered(guid, world_zone_id, &script_effect/2)
     |> PathHooks.zone_entered(guid, world_zone_id, &script_effect/2)
