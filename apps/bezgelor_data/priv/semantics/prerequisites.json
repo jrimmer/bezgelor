@@ -5735,7 +5735,9 @@
    "tests": []
   },
   "219": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -5756,23 +5758,19 @@
      "kind": "data-correlation",
      "note": "3 conditions; comparisons {2: 3}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 219"
-     ],
-     "statement": "The condition tests what the failure text names ('Volume requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "unused by any table; the data it reads exists only on worlds 166 (jackworld) and 167 (jack)",
+     "source": "Prerequisite.tbl, World.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Volume requirement not met'.",
-   "name": "Volume",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "A volume count kept only on the developer test worlds 166 and 167; false anywhere else.",
+   "name": "TestMapVolume",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "22": {

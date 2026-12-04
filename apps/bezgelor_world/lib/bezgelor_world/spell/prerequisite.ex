@@ -282,6 +282,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_hoverboard_allowed 195
   @type_account_mode 268
   @type_test_realm 289
+  @type_test_map_volume 219
   @type_entitlement_count 273
   @type_live_event 167
   @type_time_of_day 29
@@ -1866,6 +1867,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # with `config :bezgelor_world, :test_realm` (false by default; designed).
   defp condition_met?({@type_test_realm, comparison, _object_id, _value}, _unit),
     do: equal_only(comparison, Application.get_env(:bezgelor_world, :test_realm, false) == true)
+
+  # 219 volume: a volume count kept only on the two developer test maps (worlds 166 "jackworld" and 167
+  # "jack"). Anywhere else the check is false, so only "not" holds.
+  defp condition_met?({@type_test_map_volume, comparison, _object_id, _value}, _unit),
+    do: equal_only(comparison, false)
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.
