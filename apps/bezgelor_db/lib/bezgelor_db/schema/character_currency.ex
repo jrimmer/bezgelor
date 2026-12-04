@@ -12,6 +12,7 @@ defmodule BezgelorDb.Schema.CharacterCurrency do
   - War Coins: Warplot currency
   - Shade Silver: Shade's Eve event
   - Protostar Promissory Notes: Protostar event
+  - Crimson, Cobalt, Viridian and Violet Essence: the Primal Matrix's (CurrencyType 11-14)
   """
 
   use Ecto.Schema
@@ -30,7 +31,11 @@ defmodule BezgelorDb.Schema.CharacterCurrency do
     :crafting_vouchers,
     :war_coins,
     :shade_silver,
-    :protostar_promissory_notes
+    :protostar_promissory_notes,
+    :crimson_essence,
+    :cobalt_essence,
+    :viridian_essence,
+    :violet_essence
   ]
 
   @currency_info %{
@@ -42,7 +47,11 @@ defmodule BezgelorDb.Schema.CharacterCurrency do
     crafting_vouchers: %{name: "Crafting Vouchers", icon: "hero-wrench", max: nil},
     war_coins: %{name: "War Coins", icon: "hero-shield-exclamation", max: nil},
     shade_silver: %{name: "Shade Silver", icon: "hero-moon", max: nil},
-    protostar_promissory_notes: %{name: "Protostar Notes", icon: "hero-document-text", max: nil}
+    protostar_promissory_notes: %{name: "Protostar Notes", icon: "hero-document-text", max: nil},
+    crimson_essence: %{name: "Crimson Essence", icon: "hero-beaker", max: nil},
+    cobalt_essence: %{name: "Cobalt Essence", icon: "hero-beaker", max: nil},
+    viridian_essence: %{name: "Viridian Essence", icon: "hero-beaker", max: nil},
+    violet_essence: %{name: "Violet Essence", icon: "hero-beaker", max: nil}
   }
 
   schema "character_currencies" do
@@ -57,6 +66,10 @@ defmodule BezgelorDb.Schema.CharacterCurrency do
     field :war_coins, :integer, default: 0
     field :shade_silver, :integer, default: 0
     field :protostar_promissory_notes, :integer, default: 0
+    field :crimson_essence, :integer, default: 0
+    field :cobalt_essence, :integer, default: 0
+    field :viridian_essence, :integer, default: 0
+    field :violet_essence, :integer, default: 0
 
     timestamps(type: :utc_datetime)
   end
