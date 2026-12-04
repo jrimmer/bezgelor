@@ -249,6 +249,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_loyalty 270
   @type_account_currency 293
   @type_action_set 239
+  @type_faction_within 128
   @type_rating_warplot 255
   @type_rating_battleground 254
   @type_rating_arena_5v5 253
@@ -1778,6 +1779,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     do: equal_only(comparison, index in unlocked_specs(unit))
 
   defp condition_met?({@type_action_set, _comparison, _object_id, _value}, _unit), do: false
+
+  # 128 faction: the unit's faction is Faction2 `value` or one below it (its parents, Faction2.faction2IdParent),
+  # Equal, or is not, NotEqual; `objectId` isn't read and any other comparison is false. Row 6505 (NotEqual 365
+  # and 174) keeps an effect off the units of two faction families.
+  defp condition_met?({@type_faction_within, comparison, _object_id, value}, unit),
+    do: equal_only(comparison, BezgelorWorld.Faction.within?(Map.get(unit, :faction), value))
 
 
   # 49 schedule: schedule `value` is running for the unit. Schedules share their ids with the world

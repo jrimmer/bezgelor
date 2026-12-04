@@ -1089,6 +1089,14 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(28563, %{type: :creature, unlocked_specs: [0, 2]})
   end
 
+  # 128: row 6505 (NotEqual 365 and NotEqual 174; 365 and 174 are below 168).
+  test "128: a faction or one below it" do
+    refute Prerequisite.met?(6505, %{faction: 365})
+    refute Prerequisite.met?(6505, %{faction: 174})
+    assert Prerequisite.met?(6505, %{faction: 168})
+    assert Prerequisite.met?(6505, %{faction: 166})
+  end
+
 
 
   # 49: row 18274 (Equal: schedule 45).
