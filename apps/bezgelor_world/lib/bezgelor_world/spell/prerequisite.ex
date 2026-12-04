@@ -274,6 +274,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_has_residence 241
   @type_is_self 63
   @type_can_scan 62
+  @type_dueling 204
   @type_entitlement_count 273
   @type_live_event 167
   @type_time_of_day 29
@@ -1801,6 +1802,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
     equal_only(comparison, held?)
   end
+
+  # 204 dueling: the player is in an active duel (blows land). Not a player: nothing holds.
+  defp condition_met?({@type_dueling, comparison, _object_id, _value}, %{character_id: cid} = unit) when is_integer(cid),
+    do: equal_only(comparison, Map.get(unit, :dueling?, false))
+
+  defp condition_met?({@type_dueling, _comparison, _object_id, _value}, _unit), do: false
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.

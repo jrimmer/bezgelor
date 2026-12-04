@@ -5721,6 +5721,8 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.put(:active_csi, info[:caster] && Caster.active_csi(info.caster))
     # The player's challenges (prerequisites 69 and 74).
     |> Map.put(:challenges, get_in(state, [Access.key(:player_challenges, %{}), entity.guid, :challenges]))
+    # In an active duel (prerequisite 204).
+    |> Map.put(:dueling?, BezgelorWorld.Zone.Duels.opponent(state.duels, entity.guid) != nil)
     |> Map.merge(BezgelorWorld.Zone.PublicEvents.unit_view(state, entity.guid))
   end
 

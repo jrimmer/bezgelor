@@ -5111,7 +5111,9 @@
    "tests": []
   },
   "204": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -5132,23 +5134,19 @@
      "kind": "data-correlation",
      "note": "4 conditions; comparisons {1: 1, 2: 3}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 204"
-     ],
-     "statement": "The condition tests what the failure text names ('Dueling requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "duel spells (Spell4 caster cast/persistence) and duel flag creatures use it",
+     "source": "Prerequisite.tbl, Spell4.tbl, Creature2.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Dueling requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The player is in an active duel.",
    "name": "Dueling",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "205": {
