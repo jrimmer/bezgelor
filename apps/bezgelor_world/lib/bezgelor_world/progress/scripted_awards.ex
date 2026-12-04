@@ -34,6 +34,12 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
   (`for_quest_log/1`): the characters who killed the Warbot before 1730 existed, and those who took
   3963 before 1296 did, get it at their next quest change or zone change.
 
+  Bloodfire Village's Bloodfeast (Western Deradune, zone 483) counts on two scripts the achievements
+  name (type 12, objectId): 4198 "Headhunter" (342, 1897, 1898, 1899, 3563: 1, 10, 20, 40 and 100
+  skulls on pikes at Bloodfeast Spire) is a use of a Bloodfeast Head Pike (Creature2 9993, 10041: spell
+  1817 "Placing"), and 4208 "Bloodfire Revelry" (346: "You initiated the Bloodfeast") a use of the
+  Bloodfeast Altar (10446, quest 3170's step that places Zonaga's head) (`scripts_for_activate/1`).
+
   Designed (docs/design/designed-values.md, "Scripted achievements"): which events award which
   achievement is derived from the achievement's text and the quest data.
   """
@@ -54,6 +60,13 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
     {3963, nil} => [1296],
     {5594, 0} => [1730]
   }
+
+  # Creature2 used => scripts (achievement type 12 objectId) it counts once for
+  @script_activations %{9993 => [4198], 10_041 => [4198], 10_446 => [4208]}
+
+  @doc "The scripts (achievement type 12 `objectId`s) a use of Creature2 `creature_id` counts for."
+  @spec scripts_for_activate(non_neg_integer()) :: [non_neg_integer()]
+  def scripts_for_activate(creature_id), do: Map.get(@script_activations, creature_id, [])
 
   @doc "The achievement ids awarded by the creature `creature_id` dying."
   @spec for_kill(non_neg_integer()) :: [non_neg_integer()]

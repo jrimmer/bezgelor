@@ -3066,6 +3066,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   leave when no live player is in the chamber, and a new wave comes for the next player at the step there (a relog,
   a death, a trip out, a character already stuck). Status: guess until checked in a client.
 
+## Bloodfire Village's Bloodfeast
+
+- **Scripted counters** (`BezgelorWorld.Progress.ScriptedAwards`, 2026-12-04): the Bloodfeast achievements count
+  on scripts no table describes (Achievement type 12, objectId 4198 and 4208). A use of a
+  Bloodfeast Head Pike (Creature2 9993, 10041) counts once for 4198 ("Headhunter": 342, 1897-1899, 3563); a use
+  of the Bloodfeast Altar (10446) counts once for 4208 ("Bloodfire Revelry", 346: "You initiated the
+  Bloodfeast"). Derived from the achievements' texts and the units' names; the original script is unknown.
+  Status: guess until checked against a record of a skull placed.
+- The Bloodsky itself (world event 37, sky 113) is not a designed value: 22 s every 3441 s, measured.
+
 ## Primal Matrix
 
 - **Drusera's essences** (`BezgelorWorld.PrimalMatrix.Welcome`): accepting "The Primal Matrix" (10604, 10605) brings

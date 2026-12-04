@@ -338,7 +338,8 @@ defmodule BezgelorWorld.Progress.Engine do
   def probes({:reputation_level, faction, level}), do: [{:reputation, faction, level, 1}]
   def probes({:title_count, count}), do: [{:title_count, 0, 0, count}]
   # an object used (a lockbox, a datacube, a journal): objectId = its Creature2 id
-  def probes({:activate, creature_id, _idx, _mode}), do: [{:interact, creature_id, 0, 1}]
+  def probes({:activate, creature_id, _idx, _mode}),
+    do: [{:interact, creature_id, 0, 1} | for(script <- ScriptedAwards.scripts_for_activate(creature_id), do: {:script, script, 0, 1})]
   # the whole zone map revealed: objectId = MapZone id
   def probes({:map_complete, map_zone_id}), do: [{:map_complete, map_zone_id, 0, 1}]
   # tradeskills: items crafted (objectId = Item2), a TradeskillTier reached
