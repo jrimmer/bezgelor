@@ -3633,6 +3633,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:dealt_crit, _, _}), do: true
   defp state_action?({:dealt_multi_hit, _, _}), do: true
   defp state_action?({:hit_landed, _}), do: true
+  defp state_action?({:spell_reward, _, _}), do: true
   defp state_action?({:sap_vital, _, _, _}), do: true
   defp state_action?({:damage, _, _}), do: true
   defp state_action?({:apply_aura, _, _}), do: true
@@ -3967,6 +3968,9 @@ defmodule BezgelorWorld.Zone.Instance do
   # A critical hit: the attacker's procs on a critical hit (Spell.Procs).
   defp apply_state_action(state, _guid, {:dealt_crit, attacker, victim}),
     do: fire_unit_procs(state, attacker, :dealt_crit, victim)
+
+  # A reward a spell pays a player (GrantXP): as the other systems' rewards.
+  defp apply_state_action(state, _guid, {:spell_reward, guid, actions}), do: script_effect(state, {:reward, guid, actions})
 
   # A player's hit landed: the time is kept for spell prerequisite 92.
   defp apply_state_action(state, _guid, {:hit_landed, guid}) do

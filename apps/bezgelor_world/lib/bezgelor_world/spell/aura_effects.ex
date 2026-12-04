@@ -93,6 +93,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_kill 0x95
   # SpellImmunity: the holder is immune to a Spell4, a Spell4Base or a spell type
   @effect_spell_immunity 0x20
+  # GrantXP: the player gains dataBits00 experience
+  @effect_grant_xp 0x65
+  # ExpReason Spell (CodeEnumExpReason from Load 0: Cheat 1, KillCreature 2, Quest 3, ClusterBonus 4, Spell 5)
+  @exp_reason_spell 5
 
   @flag_until_removed 0x2
   # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
@@ -127,7 +131,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_remove_stealth,
     @effect_threat_modification,
     @effect_summon_pet,
-    @effect_kill
+    @effect_kill,
+    @effect_grant_xp
   ]
 
   @doc "Effect types whose visuals are all the server sends (listed in ServerSpellGo)."
@@ -389,6 +394,17 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # an immune target out of those spells' rows from other casters.
   defp run(@effect_spell_immunity, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{spell_immunity: {Map.get(effect, :dataBits00, 0), Map.get(effect, :dataBits01, 0)}})
+
+  # GrantXP (101): a player target gains dataBits00 experience (500 to 1500 by tier, "Grant XP - Gives
+  # Experience Points"), ExpReason Spell. dataBits01 (50) and dataBits02 (1) are not read.
+  defp run(@effect_grant_xp, effect, effect_id, %{unit: %{type: :player}} = t, index, _spell4, _caster, acc) do
+    case Map.get(effect, :dataBits00, 0) do
+      xp when xp > 0 -> acc |> listed(t, index, effect, effect_id) |> add_action({:spell_reward, t.unit.guid, [{:xp, xp, @exp_reason_spell}]})
+      _ -> acc
+    end
+  end
+
+  defp run(@effect_grant_xp, _effect, _effect_id, _t, _index, _spell4, _caster, acc), do: acc
 
   defp run(@effect_kill, effect, effect_id, t, index, _spell4, _caster, acc) do
     case Map.get(t.unit, :health) || 0 do
