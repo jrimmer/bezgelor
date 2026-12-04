@@ -91,6 +91,16 @@ defmodule BezgelorWorld.Scripts.DawngrazerStampedeTest do
                &match?({"DawngrazerStampede", {:award, ^guid, @hoofing_it}}, &1)
              )
 
+      # The runner that ran the player over knocks them down (Spell4 33659).
+      assert Enum.any?(
+               actions(zone),
+               &match?(
+                 {"DawngrazerStampede", {:apply_aura, ^guid, 33_659, runner}}
+                 when is_integer(runner),
+                 &1
+               )
+             )
+
       assert Enum.any?(
                actions(zone),
                &match?({"DawngrazerStampede", {:apply_aura, {:spawned, _}, 33_658}}, &1)

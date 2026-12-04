@@ -28,9 +28,9 @@ defmodule BezgelorWorld.Scripts.DawngrazerStampede do
   the server's side of the knockdown's Ravel signal, checked at most every
   `trample_cooldown_ms/0` per player.
 
-  Not done: the knockdown itself does not reach players here. Its effects take the cast's
-  telegraph targets (targetFlags 0x4) and the spell has no telegraph and no AoE constraints, so
-  `Spell.AoeTargets` finds no one, from the aura's proxy as from a script cast.
+  The knockdown's effects take the cast's telegraph targets (targetFlags 0x4) and the spell has no
+  telegraph and no AoE constraints, so the aura's proxy finds no one; the script has the runner
+  cast 33659 at the player it runs over instead.
 
   Designed (docs/design/designed-values.md, "Dawngrazer stampede"): that each group of lanes is
   one herd's run (the data links no lane to the creature), the herd sizes (15 and 9), the timings,
@@ -54,6 +54,7 @@ defmodule BezgelorWorld.Scripts.DawngrazerStampede do
   ]
 
   @run_speed 12.0
+  @knockdown 33659
   @trample_distance 2.5
   @trample_height 4.0
   @watch_range 100.0
@@ -195,11 +196,16 @@ defmodule BezgelorWorld.Scripts.DawngrazerStampede do
   defp player_near_runners(player, runners, now, {actions, s}) do
     guid = player.guid
 
-    if ready?(s.trampled, guid, now) and
-         Enum.any?(runners, &trample?(&1.position, player.position)) do
+    runner =
+      ready?(s.trampled, guid, now) &&
+        Enum.find(runners, &trample?(&1.position, player.position))
+
+    if runner do
       Logger.info("[Stampede] #{player.name} is run over")
 
-      {[{:award, guid, @hoofing_it} | actions],
+      # The runner casts the knockdown at the player: a creature's spell with no telegraph hits
+      # its primary target (Spell.Caster), where the aura's proxy finds no one.
+      {[{:apply_aura, guid, @knockdown, runner.guid}, {:award, guid, @hoofing_it} | actions],
        %{s | trampled: Map.put(s.trampled, guid, now + @trample_cooldown_ms)}}
     else
       {actions, s}
