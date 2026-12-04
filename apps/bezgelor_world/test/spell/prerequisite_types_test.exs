@@ -1081,6 +1081,14 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(44322, %{type: :creature, account_currencies: %{15 => 0}})
   end
 
+  # 239: rows 28563 (Equal: set 2 unlocked) and 36093 (NotEqual: set 2 not unlocked).
+  test "239: an action set unlocked" do
+    assert Prerequisite.met?(28563, %{type: :player, unlocked_specs: [0, 2]})
+    refute Prerequisite.met?(28563, %{type: :player, unlocked_specs: [0, 1]})
+    assert Prerequisite.met?(36093, %{type: :player, unlocked_specs: [0, 1]})
+    refute Prerequisite.met?(28563, %{type: :creature, unlocked_specs: [0, 2]})
+  end
+
 
 
   # 49: row 18274 (Equal: schedule 45).

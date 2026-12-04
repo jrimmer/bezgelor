@@ -6658,7 +6658,9 @@
    "tests": []
   },
   "239": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -6679,24 +6681,22 @@
      "kind": "data-correlation",
      "note": "12 conditions; comparisons {1: 6, 2: 6}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 239"
-     ],
-     "statement": "The condition tests what the failure text names ('Action bar does not meet requirements'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "failure texts 'You must unlock Action Set N first' / 'Action Set N already unlocked'; used by Spell4 67532 'Class - Action Set Unlock - Tier 1'",
+     "source": "Prerequisite.tbl, Spell4.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Action bar does not meet requirements'.",
-   "name": "ActionBar",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "The player has action set `value` (0-3) unlocked (Equal) or not (NotEqual); objectId is not read.",
+   "name": "ActionSetUnlocked",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "decoded",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
+   ]
   },
   "24": {
    "consumers": [

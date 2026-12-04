@@ -248,6 +248,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_schedule 49
   @type_loyalty 270
   @type_account_currency 293
+  @type_action_set 239
   @type_rating_warplot 255
   @type_rating_battleground 254
   @type_rating_arena_5v5 253
@@ -1769,6 +1770,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   defp condition_met?({@type_account_currency, _comparison, _object_id, _value}, _unit), do: false
 
+  # 239 action set: the player's action set `value` (0-3) is unlocked (Equal) or not (NotEqual); `objectId`
+  # isn't read and any other comparison is false. Reads `:unlocked_specs` when the unit carries it, else the
+  # character's saved action sets. Spell4 67532 "Class - Action Set Unlock - Tier 1" (36091: set 1 not yet
+  # unlocked) and rows 36727 / 36728 ("already unlocked Action Set 2 and not Action Set 3").
+  defp condition_met?({@type_action_set, comparison, _object_id, index}, %{type: :player} = unit) when index in 0..3,
+    do: equal_only(comparison, index in unlocked_specs(unit))
+
+  defp condition_met?({@type_action_set, _comparison, _object_id, _value}, _unit), do: false
+
 
   # 49 schedule: schedule `value` is running for the unit. Schedules share their ids with the world
   # events (ServerWorldEventState), so it reads the same set as type 18.
@@ -2169,6 +2179,16 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp compare_value(@less_or_equal, actual, value), do: actual <= value
   defp compare_value(@less, actual, value), do: actual < value
   defp compare_value(_comparison, _actual, _value), do: :unhandled
+
+  defp unlocked_specs(%{unlocked_specs: specs}) when is_list(specs), do: specs
+
+  defp unlocked_specs(%{character_id: id}) when is_integer(id) do
+    BezgelorDb.ActionSets.load(id).unlocked_specs
+  rescue
+    _ -> [0]
+  end
+
+  defp unlocked_specs(_unit), do: [0]
 
   defp character_essence(character_id, currency_type) do
     BezgelorDb.Inventory.get_currency(character_id, BezgelorDb.Inventory.currency_field(currency_type))
