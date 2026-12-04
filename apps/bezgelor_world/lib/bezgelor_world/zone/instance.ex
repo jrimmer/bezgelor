@@ -5812,12 +5812,21 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp load_pvp_ratings(_character), do: []
 
-  # ponytail: "current season" = the latest season the character has a row for; the game's own
-  # season pick per rating type is still to decode.
+  # The rating of each type in its current season: GameFormula 815 `dataint0` for types 0-3,
+  # `dataint01` for the warplot type 4 (1 when missing); a type without a row there reads
+  # GameFormula 816 `dataint0`.
   defp current_pvp_ratings(rows) do
-    rows
-    |> Enum.group_by(& &1.rating_type)
-    |> Map.new(fn {type, rs} -> {type, Enum.max_by(rs, & &1.season).rating} end)
+    {arena, warplot, default} =
+      case {BezgelorData.Store.get_game_formula(815), BezgelorData.Store.get_game_formula(816)} do
+        {{:ok, s}, d} -> {s.dataint0, s.dataint01, (match?({:ok, _}, d) && elem(d, 1).dataint0) || 0}
+        {_, _} -> {1, 1, 0}
+      end
+
+    Map.new(0..4, fn type ->
+      season = if type == 4, do: warplot, else: arena
+      rating = Enum.find_value(rows, default, &(&1.rating_type == type and &1.season == season and &1.rating))
+      {type, rating}
+    end)
   end
 
   # One world event on or off for a player: kept in its info and sent.
