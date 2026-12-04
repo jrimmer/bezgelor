@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_warparty_permission 188
   @type_entitlement_count 273
   @type_live_event 167
   @type_time_of_day 29
@@ -365,6 +366,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_warparty_permission,
                    @type_entitlement_count,
                    @type_live_event,
                    @type_time_of_day,
@@ -1642,6 +1644,24 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     do: compare_value(comparison, Map.get(counts, entitlement_id, 0), value)
 
   defp condition_met?({@type_entitlement_count, _comparison, _entitlement_id, _value}, _unit), do: false
+
+  # 188 war party permission: the player's rank in its war party (guild type 3) has permission bit
+  # `value`. Without a war party nothing holds.
+  defp condition_met?({@type_warparty_permission, comparison, _object_id, bit}, %{character_id: cid})
+       when is_integer(cid) and bit in 0..31 do
+    held? =
+      with %{} = party <- BezgelorWorld.Guild.Manager.guild_of_type(cid, 3),
+           %{permissions: mask} <- BezgelorWorld.Guild.Core.rank_of(party, cid) do
+        Bitwise.band(mask, Bitwise.bsl(1, bit)) != 0
+      else
+        _ -> false
+      end
+
+    equal_only(comparison, held?)
+  end
+
+  defp condition_met?({@type_warparty_permission, comparison, _object_id, _bit}, _unit),
+    do: equal_only(comparison, false)
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

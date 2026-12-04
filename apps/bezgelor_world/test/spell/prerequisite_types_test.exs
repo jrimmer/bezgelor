@@ -1009,4 +1009,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(38988, %{entitlements: %{27 => 8}})
     assert Prerequisite.met?(38988, %{entitlements: %{}})
   end
+
+
+
+  # 188: row 17653 (Equal: war party permission bit 18).
+  test "188: a war party permission" do
+    refute Prerequisite.met?(17653, %{})
+    refute Prerequisite.met?(17653, %{character_id: -1})
+  end
 end
