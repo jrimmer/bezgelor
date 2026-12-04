@@ -1567,11 +1567,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   # 146 item tradeskill tier: the item's tier in the tradeskill of TradeskillTier `objectId` (the
   # highest tier whose itemLevelMin is at most the item's level, at least 1) compared with that
-  # row's tier; `value` is not read.
+  # row's tier; `value` is not read. The item's level is its required level (1 when 0) unless
+  # its flags have bit 0, then its power level.
   defp condition_met?({@type_item_tradeskill_tier, comparison, tier_id, _value}, %{item: item}) do
     case BezgelorData.Tradeskills.tier_row(tier_id) do
       %{tradeSkillId: skill, tier: wanted} ->
-        level = Map.get(item, :power_level) || 0
+        level = item_tradeskill_level(item)
 
         tier =
           BezgelorData.Store.list(:tradeskill_tiers)
@@ -2024,6 +2025,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp compare_membership(@equal, object_id, set), do: object_id in set
   defp compare_membership(@not_equal, object_id, set), do: object_id not in set
   defp compare_membership(_comparison, _object_id, _set), do: :unhandled
+
+  defp item_tradeskill_level(item) do
+    if Bitwise.band(Map.get(item, :flags) || 0, 1) == 1,
+      do: Map.get(item, :power_level) || 0,
+      else: max(Map.get(item, :required_level) || 0, 1)
+  end
 
   # A path mission of `episode` that counts towards its total (pathMissionFlags without 0x40).
   defp counted_mission?(id, episode) do
