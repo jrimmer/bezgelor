@@ -1387,6 +1387,11 @@ TABLE_CONFIG = {
         'key': 'primalmatrixnode',
         'raw': True
     },
+    'Spell4Modification.tbl': {
+        'output': 'spell4_modifications.json',
+        'key': 'spell4modification',
+        'raw': True
+    },
     'PrimalMatrixReward.tbl': {
         'output': 'primal_matrix_rewards.json',
         'key': 'primalmatrixreward',

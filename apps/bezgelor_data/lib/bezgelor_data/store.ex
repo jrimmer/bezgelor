@@ -134,6 +134,8 @@ defmodule BezgelorData.Store do
     # The Primal Matrix: its nodes and what each node gives (PrimalMatrixNode, PrimalMatrixReward)
     :primal_matrix_nodes,
     :primal_matrix_rewards,
+    # Spell modifications a ModifySpell effect row applies (Spell4Modification)
+    :spell4_modifications,
     :quest_hubs,
     # Quest-gated items nothing supplies, by the quest that makes them usable
     :quest_activation_items,
@@ -3007,6 +3009,7 @@ defmodule BezgelorData.Store do
       fn -> load_client_table(:episode_quests, "episode_quests.json", "episodequest") end,
       fn -> load_client_table(:primal_matrix_nodes, "primal_matrix_nodes.json", "primalmatrixnode") end,
       fn -> load_client_table(:primal_matrix_rewards, "primal_matrix_rewards.json", "primalmatrixreward") end,
+      fn -> load_client_table(:spell4_modifications, "spell4_modifications.json", "spell4modification") end,
       fn -> load_client_table(:quest_hubs, "quest_hubs.json", "questhub") end,
       # NPC/Vendor data
       fn -> load_table(:npc_vendors, "npc_vendors.json", "npc_vendors") end,
