@@ -6924,7 +6924,7 @@
     },
     "33": {
       "name": "DistributedDamage",
-      "meaning": "Damage shared among the targets hit (by name); its value uses the client's formula with dataBits00/01. Not dispatched by our caster.",
+      "meaning": "Damage shared among the targets hit (by name); its value uses the client's formula with dataBits00/01. Our caster deals it as a Damage split evenly between the units the row hits (designed split).",
       "status": "probable",
       "hypotheses": [],
       "evidence": [
@@ -6957,10 +6957,12 @@
         }
       ],
       "consumers": [
-        "BezgelorWorld.Spell.DamageCalculator.base_value/3"
+        "BezgelorWorld.Spell.DamageCalculator.base_value/3",
+        "BezgelorWorld.Spell.Caster.dispatch_effect/6"
       ],
       "tests": [
-        "apps/bezgelor_world/test/semantics/effect_differential_test.exs"
+        "apps/bezgelor_world/test/semantics/effect_differential_test.exs",
+        "apps/bezgelor_world/test/spell/distributed_damage_test.exs"
       ],
       "special_cases": [],
       "next_experiment": "Read the 4 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",

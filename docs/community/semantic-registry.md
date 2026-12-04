@@ -12,7 +12,7 @@ Statuses: **established** (the client's code or several independent sources agre
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7754 of 10031 (77%) | 4 |
 | Prerequisites | 273 | 31 | 12 | 180 | 50 | 36095 of 49184 (73%) | 0 |
-| Spell effects | 151 | 15 | 36 | 18 | 82 | 118645 of 131010 (91%) | 2 |
+| Spell effects | 151 | 15 | 36 | 18 | 82 | 118768 of 131010 (91%) | 2 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1248 of 3703 (34%) | 156 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 0 |
 
@@ -442,8 +442,8 @@ Registry: [`apps/bezgelor_data/priv/semantics/spell_effects.json`](../../apps/be
 
 Coverage (data rows our implementation handles generically, from the generalisation test):
 
-* all rows: **118645 of 131010** (91%);
-* rows of established or probable values: **108340 of 111932** (97%);
+* all rows: **118768 of 131010** (91%);
+* rows of established or probable values: **108463 of 111932** (97%);
 * special cases: **2** registered; the lint finds 2 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
@@ -483,7 +483,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 30 | SapVital | unknown | 142 | 0% |  |
 | 31 | Disguise | probable | 544 | 100% | `BezgelorWorld.Spell.AuraEffects.apply/7`, `BezgelorWorld.Spell.EffectCoverage.outcome/1` |
 | 32 | SpellImmunity | unknown | 53 | 0% |  |
-| 33 | DistributedDamage | probable | 123 | 0% | `BezgelorWorld.Spell.DamageCalculator.base_value/3` |
+| 33 | DistributedDamage | probable | 123 | 100% | `BezgelorWorld.Spell.DamageCalculator.base_value/3`, `BezgelorWorld.Spell.Caster.dispatch_effect/6` |
 | 34 | ChangePhase | unknown | 161 | 0% |  |
 | 35 | NpcExecutionDelay | hypothesis | 3288 | 0% |  |
 | 36 | SummonMount | established | 244 | 100% | `BezgelorWorld.Spell.Caster`, `BezgelorWorld.Zone.Mounts` |
@@ -587,7 +587,7 @@ Handled means our code has a generic route that could complete the row; whether 
 
 Types in the client's SpellEffectType enum that no Spell4Effects row uses (17) are in the registry but not in this table.
 
-`EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 118745 of the 131010 rows handled or visual; the dispatch handles 118645. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
+`EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 118868 of the 131010 rows handled or visual; the dispatch handles 118768. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
 
 ### Per-type data columns: established or probable
 
@@ -657,7 +657,6 @@ Every type's used columns have an entry in the registry (with the data's statist
 | 19 | ProxyLinearAE | 521 of 521 | 0 | 45566, 45567, 45605, 45606, 45607, 45628, 45633, 45635 |
 | 26 | Proxy | 31 of 16929 | 0 | 56946, 91343, 91344, 92627, 102265, 102370, 107666, 112387 |
 | 31 | Disguise | 2 of 544 | 0 | 192730, 224745 |
-| 33 | DistributedDamage | 123 of 123 | 0 | 2581, 2600, 4888, 4896, 5921, 6042, 6043, 6044 |
 | 37 | ReputationModify | 70 of 70 | 0 | 5376, 7484, 7654, 44081, 44805, 45016, 46528, 46530 |
 | 43 | GiveItemToPlayer | 38 of 38 | 0 | 7497, 7816, 36844, 37018, 37019, 45698, 66071, 66204 |
 | 47 | ThreatTransfer | 32 of 32 | 0 | 6520, 6521, 6522, 65067, 67420, 67425, 67853, 70782 |
@@ -681,8 +680,8 @@ Every type's used columns have an entry in the registry (with the data's statist
 
 | where | kind | ids | issue |
 |---|---|---|---|
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:32` | id list attribute `@links` | 26468, 42148, 25951, 78061 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:61` | id list attribute `@riding_spells` | 52539, 80530 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:36` | id list attribute `@links` | 22522, 42148, 25951, 78061 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:64` | id list attribute `@riding_spells` | 52539, 80530 | #238 |
 
 ### Client differential
 

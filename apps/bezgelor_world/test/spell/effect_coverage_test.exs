@@ -29,6 +29,9 @@ defmodule BezgelorWorld.Spell.EffectCoverageTest do
     for type <- [0x16, 0x74, 0x42, 0x6E, 0x7B, 0x88, 0x89] do
       assert EffectCoverage.outcome(%{effectType: type, dataBits00: 1}) == :handled, "type #{type}"
     end
+
+    # DistributedDamage (Warrior Rive): Caster.dispatch_effect/6 deals it as a shared Damage.
+    assert EffectCoverage.outcome(%{effectType: 0x21, dataBits00: 1_065_353_216}) == :handled
   end
 
   test "every class's level 1-15 kit: no more than a few unhandled rows" do
