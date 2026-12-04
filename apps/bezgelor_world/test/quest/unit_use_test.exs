@@ -135,28 +135,29 @@ defmodule BezgelorWorld.Quest.UnitUseTest do
   end
 
   describe "credit when the activation succeeds" do
-    # Creature 73419, the Hoverboard Projector: its activate spell 86744 is a 1500 ms cast
-    # without propertyFlags 0x40 ("Mobile"). Quest 10532's third objective (SucceedCSI,
-    # 73419) follows two finished steps.
+    # Creature 39272 (quest 7754, objective 2 of 4): its activate spell 41645 is a 2000 ms cast
+    # without propertyFlags 0x200 ("Stationary"), so it is Mobile, with a 6 m range. The
+    # unit's objective (SucceedCSI, 39272) follows one finished step.
     test "the objective credits after the cast completes; moving during a Mobile cast doesn't stop it",
          %{zone: zone, w: w} do
-      save(10_532, [1, 1, 0, 0, 0])
-      projector = spawn_creature(w, 73_419, @pos)
+      refute BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: 41_645})
+      save(7754, [1, 0, 0, 0])
+      bot = spawn_creature(w, 39_272, @pos)
       guid = enter(zone, connection())
 
-      Instance.activate_unit(zone, guid, projector, :cast, 77)
+      Instance.activate_unit(zone, guid, bot, :cast, 77)
       Process.sleep(300)
       # Nothing yet: the spell is still casting.
-      assert quest(10_532).objectives == [1, 1, 0, 0, 0]
+      assert quest(7754).objectives == [1, 0, 0, 0]
       # A real move after the first second, before the cast ends (bez-i8x: movement cancels
       # only a Stationary cast).
       Process.sleep(850)
       Instance.player_moved(zone, guid, at(3), nil)
-      assert eventually(fn -> Enum.at(quest(10_532).objectives, 2) == 1 end, 2_000)
+      assert eventually(fn -> Enum.at(quest(7754).objectives, 1) == 1 end, 2_000)
     end
 
     # Creature 12537, a Captive Exile of quest 3781 (Northern Wilds, ActivateEntity x3 on
-    # target group 2143): its activate spell 34512 has propertyFlags 0x40 ("Stationary") and
+    # target group 2143): its activate spell 34512 has propertyFlags 0x200 ("Stationary") and
     # the unit's activateSpellCastTime is 1500 ms. A real move after the grace cancels the
     # cast (CasterMovement) and nothing counts; standing still, the next use counts.
     test "a Stationary activate cast that the player's movement cancels credits nothing", %{zone: zone, w: w} do
