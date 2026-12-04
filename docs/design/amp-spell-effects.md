@@ -15,7 +15,7 @@ spell (781). An AMP in the active set has its augment spell on the player as a l
 | UnitPropertyModifier 135 `FocusCostModifier` | 9 (-0.02 per rank) | what spells cost in Focus | **not read** | **applied**: Focus costs times the property |
 | UnitPropertyModifier 162 `HealingMultiplierOutgoing` | 2 (x1.01) | what a Heal restores, by the healer | **not read** | **applied** |
 | UnitPropertyModifier 163 `HealingMultiplierIncoming` | 4 (+0.02, +0.1) | what a Heal restores, to the healed unit | **not read** | **applied** |
-| UnitPropertyModifier 165 `CCDurationModifier` | 18 (-0.05 per rank) | crowd-control duration | not read | not read (needs a decision) |
+| UnitPropertyModifier 165 `CCDurationModifier` | 18 (-0.05 per rank) | crowd-control duration | not read | **applied** (1.1.3): the CC the holder suffers, with CC resilience (`Spell.CCResilience`) |
 | UnitPropertyModifier 117 `SpellMechanicEnergyRegenOrDecayMultiplier` | 1 (-0.2) | a class resource's decay | not read | not read (needs a decision) |
 | UnitPropertyModifier 138, 139, 140 `DamageDealtMultiplier` Melee, Ranged, Spell | 3 | damage dealt, by weapon kind | not read (the calculator reads 141 to 143 only) | not read (needs a decision) |
 | Proc (14) | 63 AMPs hold a handled trigger, 175 an unhandled one (some both) | an extra spell cast when something happens | 63 AMPs: triggers 0, 12, 16, 44, 51, 217, 218 run; 175 AMPs hold triggers nobody has named | unchanged (needs a decision) |
@@ -81,9 +81,9 @@ casts Atomic Surge and is told 17000; without them 20000).
    * Implement it for AMP augment spells only.
 3. **DelayDeath (121).** Six AMPs; each row names a spell (`dataBits01`) and a time (`dataBits02`, 6000 or 3000 or 2000 ms).
    Nothing says the holder is kept at 1 health (or what the named spell does); the semantics need the client or a capture.
-4. **CCDurationModifier (165).** The value is a multiplier near 1.0 and the AMPs lower it by 5% per rank, but the data does
-   not say whether it shortens the crowd control the holder suffers (a defensive stat, as the Character window lists it
-   beside Cooldown Reduction) or the CC the holder applies. The CC code has no duration scaling at all today.
+4. **CCDurationModifier (165).** Settled (1.1.3, #450): it scales the crowd control the holder suffers. The client's own
+   routine (0x140466000, behind `Unit:GetCCDurationModifier` and the Character window) takes CC resilience (GameFormula
+   1274 on property 64, at most 40 %) from property 165 and clamps the result to 0..2.0; `Spell.CCResilience` does the same.
 5. **Proc triggers.** 175 AMPs hold a proc whose trigger (`dataBits00`) the server does not know: 87 (9 AMPs), 10 (14), 145
    (13), 20 (18), 27 (10), 40 (9), 124 (11) and 49 more. No source names them (see `spell/procs.ex`). Evidence from the
    spells each proc casts, or the client, would name them.

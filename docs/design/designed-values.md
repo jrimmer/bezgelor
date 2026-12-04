@@ -359,6 +359,32 @@ Within each area the most gameplay-relevant entries come first.
 
 ## Spells: auras and effects
 
+- **Crowd control lasts the holder's CC duration factor, and none at 0.** A
+  crowd control's duration on a unit is multiplied by its factor: property 165
+  (CC Duration Modifier, 1.0 by default) less its CC resilience (GameFormula
+  1274 on Rating CC Resilience 64, at most 40 %), clamped to 0..2.0, as the
+  client computes it (0x140466000). Designed: a factor that leaves less than
+  1 ms (0: maximum resilience with every modifier that lowers it) puts no state
+  on, because an aura of 0 ms lasts until removed; every CC state is scaled,
+  DisableCinematic (26) and AbilityRestriction (27) included (the client's text
+  531940 says every crowd control; retail is not known for those two); the
+  SpellGo still shows the table's duration as the time remaining. Where:
+  `Spell.CCResilience`, `Spell.AuraEffects` (CCStateSet). Status: client
+  formula; the zero case and states 26 and 27 designed. First proposed in #450.
+- **Sleep breaks on damage, other crowd control does not:** a hit or a
+  damage-over-time tick that takes health off a unit (player or creature)
+  under Sleep (CCState 1) removes that Sleep effect, and only it: the cast's
+  other lasting effects and any other crowd control stay. Basis: CCStates
+  `defaultBreakProbability` is 1.0 for Sleep and 0 for the other 27 states,
+  and the client's tooltips for Sleep, which say any damage wakes the target
+  (texts 14341, 77509 and 192082). Designed: a hit an absorb shield takes whole deals 0 and does not
+  wake (the tooltips can be read either way); script damage
+  (`zone/instance.ex` `script_effect({:damage, ...})`) bypasses the caster and
+  does not wake; the probability is not drawn (only 1.0 and 0 occur) and the
+  rule is coded for Sleep rather than read from CCStates. Where:
+  `spell/caster.ex` `cc_breaks/2`, `zone/instance.ex` `run_periodic_auras/2`.
+  Status: client table and text; absorbed hits and script damage designed.
+  First proposed in #451.
 - **Movement cancels only a Stationary cast:** a cast is cancelled by the
   caster's movement (CastResult CasterMovement) only when its spell has
   Spell4 propertyFlags 0x200, for every cast method: a single cast still in

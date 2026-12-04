@@ -42,8 +42,6 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     * SpellForceRemove (80): dataBits00 1 = a spell group
       (Spell4GroupList), 2 = a Spell4, 3 = a Spell4Base; dataBits01 the id
       (Spell Surge's toggle-off removes group 615, its buff).
-    * SpellForceRemoveChanneled (51, `{:stop_casts, guid, selector, spell4_id}`): the
-      target's casts under way of a Spell4 (dataBits00 2) or Spell4Base (3) stop.
     * SpellDispel (53): up to dataBits01 applications of Spell4Base.spellClass
       dataBits03 (36 BuffDispellable, 38 DebuffDispellable).
     * CCStateBreak (27): the CC states in the dataBits00 mask.
@@ -73,36 +71,14 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_spell_dispel 0x35
   @effect_facility_modification 0x47
   @effect_spell_force_remove 0x50
-  @effect_spell_force_remove_channeled 0x33
   @effect_stealth 0x53
   @effect_aggro_immune 0x4D
-  @effect_delay_death 0x79
-  @effect_threat_transfer 0x2F
   @effect_disguise 0x1F
   @effect_full_screen_effect 0x5F
   @effect_remove_stealth 0x54
   @effect_summon_pet 0x62
   @effect_disguise_outfit 0x70
   @effect_change_plane 0x85
-  @effect_unit_state_set 0x0F
-  # ModifySpell: changes the cast time, cooldown or cost of other spells while it lasts (Spell.Modifications)
-  @effect_modify_spell 0x37
-  # FactionSet: the target takes Faction2 dataBits00 while it lasts
-  @effect_faction_set 0x09
-  # Kill: the target dies at once
-  @effect_kill 0x95
-  # SpellImmunity: the holder is immune to a Spell4, a Spell4Base or a spell type
-  @effect_spell_immunity 0x20
-  # GrantXP: the player gains dataBits00 experience
-  @effect_grant_xp 0x65
-  # HealingAbsorption: heals to the target fill a pool of dataBits01 first
-  @effect_healing_absorption 0x90
-  # Hazards: enable one while it lasts, suspend its meter while it lasts, move its meter
-  @effect_hazard_enable 0x56
-  @effect_hazard_modify 0x57
-  @effect_hazard_suspend 0x58
-  # ExpReason Spell (CodeEnumExpReason from Load 0: Cheat 1, KillCreature 2, Quest 3, ClusterBonus 4, Spell 5)
-  @exp_reason_spell 5
 
   @flag_until_removed 0x2
   # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
@@ -113,8 +89,6 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_unit_property_modifier,
     @effect_fluff,
     @effect_proc,
-    @effect_delay_death,
-    @effect_threat_transfer,
     @effect_modify_interrupt_armor,
     @effect_spell_effect_immunity,
     @effect_stealth,
@@ -122,27 +96,16 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_scale,
     @effect_facility_modification,
     @effect_disguise_outfit,
-    @effect_change_plane,
-    @effect_unit_state_set,
-    @effect_modify_spell,
-    @effect_faction_set,
-    @effect_spell_immunity,
-    @effect_hazard_enable,
-    @effect_hazard_suspend,
-    @effect_hazard_modify
+    @effect_change_plane
   ]
 
   @instant [
     @effect_spell_force_remove,
-    @effect_spell_force_remove_channeled,
     @effect_spell_dispel,
     @effect_cc_state_break,
     @effect_remove_stealth,
     @effect_threat_modification,
-    @effect_summon_pet,
-    @effect_kill,
-    @effect_grant_xp,
-    @effect_healing_absorption
+    @effect_summon_pet
   ]
 
   @doc "Effect types whose visuals are all the server sends (listed in ServerSpellGo)."
@@ -215,15 +178,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
        else: acc
   end
 
-  @doc """
-  An until-removed effect (flag 0x2, no durationTime) of a spell with a
-  duration of its own (Spell4.spellDuration: the Aura cast method's fields,
-  Nullifier's 6 s field) lasts that long; only spells without one (stance
-  passives, toggles) last until removed. The caster bounds the periodic
-  Damage rows of such fields the same way (Telekinetic Storm's 7 s).
-  """
-  @spec bounded(map(), map()) :: map()
-  def bounded(effect, spell4) do
+  # An until-removed effect (flag 0x2, no durationTime) of a spell with a
+  # duration of its own (Spell4.spellDuration: the Aura cast method's fields,
+  # Nullifier's 6 s field) lasts that long; only spells without one (stance
+  # passives, toggles) last until removed.
+  defp bounded(effect, spell4) do
     spell_duration = Map.get(spell4, :duration) || 0
 
     if (Map.get(effect, :durationTime) || 0) == 0 and spell_duration > 0 and
@@ -256,9 +215,12 @@ defmodule BezgelorWorld.Spell.AuraEffects do
             do: %{cc_state: cc, tether: Tether.for_effect(effect, caster)},
             else: %{cc_state: cc}
 
-        # The holder's CC resilience shortens it (Spell.CCResilience).
-        aura = effect |> aura(effect_id, spell4, caster, extra) |> CCResilience.scale(t.unit)
-        acc |> listed(t, index, effect, effect_id) |> add_action({:apply_aura, t.unit.guid, aura})
+        # The holder's CC resilience shortens it and its CC Duration Modifier can lengthen it
+        # (Spell.CCResilience); with nothing of it left the state does not land.
+        case effect |> aura(effect_id, spell4, caster, extra) |> CCResilience.scale(t.unit) do
+          nil -> acc
+          aura -> acc |> listed(t, index, effect, effect_id) |> add_action({:apply_aura, t.unit.guid, aura})
+        end
 
       # An instant CC (no duration: Interrupt 22, the Pull 18 of a grab): it
       # interrupts the target's cast when it is an interrupting state.
@@ -324,54 +286,17 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   defp run(@effect_proc, effect, effect_id, t, index, spell4, caster, acc) do
-    trigger = Map.get(effect, :dataBits00, 0)
-
     proc = %{
-      trigger: trigger,
+      trigger: Map.get(effect, :dataBits00, 0),
       spell4_id: Map.get(effect, :dataBits01, 0),
       chance: float(Map.get(effect, :dataBits02, 0), 1.0),
       target: Map.get(effect, :dataBits03, 0),
       cooldown_ms: Map.get(effect, :dataBits04, 0),
-      # A vital-changed proc (trigger 87, Spell.Procs) watches a state for as long as its aura
-      # lasts (Augmented Blade's turn-off, Kinetic Fury's buffs), so it isn't used up; designed.
-      charges: if(trigger == 87, do: 0, else: Map.get(effect, :dataBits05, 0)),
-      # The condition the holder must meet for it to fire (a Prerequisite id, Spell.Procs).
-      condition: Map.get(effect, :dataBits06, 0),
+      charges: Map.get(effect, :dataBits05, 0),
       ready_at: nil
     }
 
     lasting(effect, effect_id, t, index, spell4, caster, acc, %{proc: proc})
-  end
-
-  # DelayDeath (121): while the aura lasts, a hit that would kill its holder leaves it at 1 health
-  # and nothing kills it for dataBits02 ms; the aura's caster casts dataBits01 on it. dataBits03 is
-  # the Prerequisite the holder must meet (the "once every N s" debuff the cast puts on it).
-  # dataBits00 2 is an "on death" effect, not a save (the client's tooltips: From the Grave "Upon
-  # death, heal all allies", Final Salvo "Taking damage that kills you will grant...", Cheat Death
-  # "Upon dying, enter an immobile spirit form... for 6 s", Self-Destruct "On death, deal..."): its
-  # spell goes off, the holder is held for dataBits02 ms, then it dies. 0 and 1 save it.
-  defp run(@effect_delay_death, effect, effect_id, t, index, spell4, caster, acc),
-    do:
-      lasting(effect, effect_id, t, index, spell4, caster, acc, %{
-        delay_death: %{
-          mode: Map.get(effect, :dataBits00, 0),
-          spell4_id: Map.get(effect, :dataBits01, 0),
-          hold_ms: Map.get(effect, :dataBits02, 0),
-          prerequisite: Map.get(effect, :dataBits03, 0)
-        }
-      })
-
-  # ThreatTransfer (47) mode 0 (dataBits00): while it lasts, dataBits01 (a float) of the threat
-  # its holder generates goes to the aura's caster instead (Engineer Code Red: 25% of the allies'
-  # threat to the Engineer). The other modes are creature and pet ones.
-  defp run(@effect_threat_transfer, effect, effect_id, t, index, spell4, caster, acc) do
-    extra =
-      case Map.get(effect, :dataBits00, 0) do
-        0 -> %{threat_transfer: float(Map.get(effect, :dataBits01, 0), 0.0)}
-        _ -> %{}
-      end
-
-    lasting(effect, effect_id, t, index, spell4, caster, acc, extra)
   end
 
   defp run(@effect_modify_interrupt_armor, effect, effect_id, t, index, spell4, caster, acc),
@@ -388,77 +313,6 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # row with an end counts (`aggro_immune_row?/1`); an endless one is still listed for the client.
   defp run(@effect_aggro_immune, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{aggro_immune: aggro_immune_row?(effect)})
-
-  # UnitStateSet (15): while it lasts, its holder is in the unit state dataBits00 (22: no damage
-  # lands, Into the Stew's pot after its first 2 s).
-  defp run(@effect_unit_state_set, effect, effect_id, t, index, spell4, caster, acc),
-    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{unit_state: Map.get(effect, :dataBits00, 0)})
-
-  # FactionSet (9): while it lasts the target is of Faction2 dataBits00 (170 Dominion NPC, 219 Friendly To
-  # All, 218 Hates Player, a disguise's sub-faction...), sent with ServerEntityFaction when it lands and the
-  # faction it had back when it ends (AuraPackets). The faction before is kept on the aura for that.
-  defp run(@effect_faction_set, effect, effect_id, t, index, spell4, caster, acc),
-    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{faction_set: Map.get(effect, :dataBits00, 0), faction_before: Map.get(t.unit, :faction)})
-
-  # Kill (149): the target loses all its health at once (Generic Kill Self Immediately, a boss's own death
-  # step, an add's despawn by death). No data columns.
-  # SpellImmunity (32): while it lasts the holder is immune to the spells dataBits01 names, by
-  # dataBits00: 0 a Spell4 (the Warplot CC spells, Fire Blast's own proc), 1 a Spell4Base (Sprint 1316 for
-  # the Moodie Mask carrier), 2 a Spell4SpellTypes (2 knockback, 127/128 taunt, 34...). Spell.Caster leaves
-  # an immune target out of those spells' rows from other casters.
-  defp run(@effect_spell_immunity, effect, effect_id, t, index, spell4, caster, acc),
-    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{spell_immunity: {Map.get(effect, :dataBits00, 0), Map.get(effect, :dataBits01, 0)}})
-
-  # GrantXP (101): a player target gains dataBits00 experience (500 to 1500 by tier, "Grant XP - Gives
-  # Experience Points"), ExpReason Spell. dataBits01 (50) and dataBits02 (1) are not read.
-  defp run(@effect_grant_xp, effect, effect_id, %{unit: %{type: :player}} = t, index, _spell4, _caster, acc) do
-    case Map.get(effect, :dataBits00, 0) do
-      xp when xp > 0 -> acc |> listed(t, index, effect, effect_id) |> add_action({:spell_reward, t.unit.guid, [{:xp, xp, @exp_reason_spell}]})
-      _ -> acc
-    end
-  end
-
-  defp run(@effect_grant_xp, _effect, _effect_id, _t, _index, _spell4, _caster, acc), do: acc
-
-  # HealingAbsorption (144): a player target's received heals fill a pool of dataBits01 (a float:
-  # 50000 to 200000) before giving health back, for durationTime (0: until removed, flag 0x2).
-  # dataBits00 (1.0) and dataBits02 (1) are not read.
-  defp run(@effect_healing_absorption, effect, effect_id, %{unit: %{type: :player}} = t, index, _spell4, _caster, acc) do
-    <<amount::float-32>> = <<Map.get(effect, :dataBits01, 0)::32>>
-
-    if amount > 0,
-      do: acc |> listed(t, index, effect, effect_id) |> add_action({:heal_absorb, t.unit.guid, round(amount), Map.get(effect, :durationTime) || 0}),
-      else: acc
-  end
-
-  defp run(@effect_healing_absorption, effect, effect_id, t, index, _spell4, _caster, acc), do: listed(acc, t, index, effect, effect_id)
-
-  # HazardEnable (86) / HazardSuspend (88): while it lasts the holder has hazard dataBits00 / its meter
-  # stops (Zone.PlayerHazards reads them from the auras).
-  defp run(@effect_hazard_enable, effect, effect_id, t, index, spell4, caster, acc),
-    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{hazard_enable: Map.get(effect, :dataBits00, 0)})
-
-  defp run(@effect_hazard_suspend, effect, effect_id, t, index, spell4, caster, acc),
-    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{hazard_suspend: Map.get(effect, :dataBits00, 0)})
-
-  # HazardModify (87): hazard dataBits04's meter moves by dataBits03 (a float: -5.0, +10.0) every tickTime,
-  # or once when the row has no tick.
-  defp run(@effect_hazard_modify, effect, effect_id, t, index, spell4, caster, acc) do
-    if (Map.get(effect, :tickTime) || 0) > 0 do
-      aura = aura(effect, effect_id, spell4, caster, %{periodic: periodic(:hazard, effect, spell4, caster)})
-      acc |> listed(t, index, effect, effect_id) |> add_action({:apply_aura, t.unit.guid, aura})
-    else
-      <<delta::float-32>> = <<Map.get(effect, :dataBits03, 0)::32>>
-      acc |> listed(t, index, effect, effect_id) |> add_action({:hazard_modify, t.unit.guid, Map.get(effect, :dataBits04, 0), delta})
-    end
-  end
-
-  defp run(@effect_kill, effect, effect_id, t, index, _spell4, _caster, acc) do
-    case Map.get(t.unit, :health) || 0 do
-      health when health > 0 -> acc |> listed(t, index, effect, effect_id) |> add_action({:damage, t.unit.guid, health})
-      _ -> acc
-    end
-  end
 
   defp run(@effect_stealth, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{stealth: true})
@@ -493,24 +347,6 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         |> add_action({:remove_auras, t.unit.guid, {kind, Map.get(effect, :dataBits01, 0)}, :removed, []})
 
       :error ->
-        acc
-    end
-  end
-
-  # SpellForceRemoveChanneled (51): the target's casts under way of a Spell4 (dataBits00 2) or a
-  # Spell4Base (3), dataBits01, stop (Quantum Cascade rank 2 ends the target's earlier Quantum
-  # Cascade). The spell carrying the effect is left out: Locus of Power names its own base and
-  # runs its full duration.
-  # Left out by Spell4 id, so an earlier cast of that very Spell4 also goes on; pass the
-  # cast id if a spell needs its own older casts stopped.
-  defp run(@effect_spell_force_remove_channeled, effect, effect_id, t, index, spell4, _caster, acc) do
-    case Map.fetch(@force_remove_selectors, Map.get(effect, :dataBits00, 0)) do
-      {:ok, kind} when kind in [:spell4, :spell4_base] ->
-        acc
-        |> listed(t, index, effect, effect_id)
-        |> add_action({:stop_casts, t.unit.guid, {kind, Map.get(effect, :dataBits01, 0)}, spell4.id})
-
-      _ ->
         acc
     end
   end
