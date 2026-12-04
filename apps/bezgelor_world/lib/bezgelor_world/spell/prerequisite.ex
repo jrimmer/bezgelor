@@ -234,6 +234,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_spell_stack_by_other 60
   @type_positional 108
   @type_eldan_augmentation 227
+  @type_item_in_slot 178
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -533,6 +534,22 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # active AMPs (`:amp_ids`); see the moduledoc for the client's function.
   defp condition_met?({@type_eldan_augmentation, comparison, amp_id, _value}, unit),
     do: compare_membership(comparison, amp_id, Map.get(unit, :amp_ids) || [])
+
+  # 178 item in slot: the player has an item equipped in the slot of ItemSlot `objectId` (the
+  # lowest bit of its equippedSlotFlags; a row with none, or past slot 30, fails Equal and NotEqual
+  # alike). `value` is not read.
+  defp condition_met?({@type_item_in_slot, comparison, slot_id, _value}, unit) do
+    with {:ok, %{equippedSlotFlags: flags}} when is_integer(flags) and flags > 0 <-
+           BezgelorData.Store.get(:item_slots, slot_id),
+         index when index < 31 <- trunc(:math.log2(Bitwise.band(flags, -flags))),
+         cid when is_integer(cid) <- Map.get(unit, :character_id) do
+      model = BezgelorWorld.Inventory.load(cid)
+      equipped? = Enum.any?(model.bags, fn {bag_id, bag} -> bag_id == 0 and Map.has_key?(bag.items, index) end)
+      compare_value(comparison, equipped?, true)
+    else
+      _ -> false
+    end
+  end
 
   # Spell59: the unit's stack count of the aura Spell4 `objectId` compared
   # with `value` (the moduledoc's evidence: Discharge's 33154 / 32921 on

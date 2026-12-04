@@ -3875,7 +3875,9 @@
    "tests": []
   },
   "178": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -3896,23 +3898,19 @@
      "kind": "data-correlation",
      "note": "2 conditions; comparisons {1: 2}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 178"
-     ],
-     "statement": "The condition tests what the failure text names ('Item requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "ItemSlot equippedSlotFlags gives the equipped slot as its lowest bit; the rule looks up that equipped slot. Used by ActionSlotPrereq (gadget and implant slots: ItemSlot 43 and 46).",
+     "source": "Prerequisite rows 8243, 16330; ItemSlot.equippedSlotFlags"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Item requirement not met'.",
-   "name": "Item7",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "An item is equipped in the slot of ItemSlot objectId (lowest bit of its equippedSlotFlags).",
+   "name": "ItemInSlot",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "179": {
