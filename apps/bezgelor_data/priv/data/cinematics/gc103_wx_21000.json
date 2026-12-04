@@ -1,0 +1,236 @@
+{
+ "name": "gc103_wx_21000",
+ "duration": 21000,
+ "world": null,
+ "messages": [
+  {
+   "message": "Notify",
+   "fields": {
+    "flags": 7,
+    "cancel_mode": 2,
+    "cinematic_id": 0,
+    "delay": 21000
+   }
+  },
+  {
+   "message": "Camera",
+   "fields": {
+    "flags": 1,
+    "end_transition": 2,
+    "duration_start": 1500,
+    "duration_mid": 0,
+    "duration_end": 1500,
+    "delay": 0
+   }
+  },
+  {
+   "message": "ActorAdd",
+   "fields": {
+    "create_flags": 6,
+    "texture_lod_bias": 10,
+    "unit_id": 1073742031,
+    "creature2_id": 65423,
+    "movement_mode": 3,
+    "position": [
+     836.8892,
+     -1016.8883,
+     -4842.168
+    ],
+    "active_prop_id": 0,
+    "world_socket_id": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "ActorAngle",
+   "fields": {
+    "unit_id": 1073742031,
+    "angle": 3.1416,
+    "delay": 0
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073742181,
+    "visual_effect_id": 11096,
+    "unit_id": 1073742031,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "Start",
+   "fields": {
+    "show": 1,
+    "animate": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "ActorVisibility",
+   "fields": {
+    "unit_id": 0,
+    "hide": 1,
+    "affect_only_players": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "022B",
+   "fields": {
+    "unknown1": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "TransitionPosition",
+   "fields": {
+    "position": [
+     950.2915,
+     -902.8721,
+     -4997.2935
+    ],
+    "delay": 0
+   }
+  },
+  {
+   "message": "ScaleTransition",
+   "fields": {
+    "type": 2,
+    "duration_start": 1500,
+    "duration_mid": 0,
+    "duration_end": 1500
+   }
+  },
+  {
+   "message": "Text",
+   "fields": {
+    "localized_text_id": 616594,
+    "unused": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "Text",
+   "fields": {
+    "localized_text_id": 0,
+    "unused": 0,
+    "delay": 4500
+   }
+  },
+  {
+   "message": "Text",
+   "fields": {
+    "localized_text_id": 616595,
+    "unused": 0,
+    "delay": 4600
+   }
+  },
+  {
+   "message": "Text",
+   "fields": {
+    "localized_text_id": 0,
+    "unused": 0,
+    "delay": 9100
+   }
+  },
+  {
+   "message": "Text",
+   "fields": {
+    "localized_text_id": 616596,
+    "unused": 0,
+    "delay": 9200
+   }
+  },
+  {
+   "message": "Text",
+   "fields": {
+    "localized_text_id": 0,
+    "unused": 0,
+    "delay": 12300
+   }
+  },
+  {
+   "message": "Text",
+   "fields": {
+    "localized_text_id": 616597,
+    "unused": 0,
+    "delay": 12400
+   }
+  },
+  {
+   "message": "Text",
+   "fields": {
+    "localized_text_id": 0,
+    "unused": 0,
+    "delay": 15100
+   }
+  },
+  {
+   "message": "Text",
+   "fields": {
+    "localized_text_id": 616598,
+    "unused": 0,
+    "delay": 15200
+   }
+  },
+  {
+   "message": "Text",
+   "fields": {
+    "localized_text_id": 0,
+    "unused": 0,
+    "delay": 20600
+   }
+  },
+  {
+   "message": "CameraAttach",
+   "fields": {
+    "attach_type": 0,
+    "attach_id": 7,
+    "parent_unit_id": 1073742031,
+    "use_rotation": 1,
+    "delay": 0
+   }
+  },
+  {
+   "message": "CameraTransition",
+   "fields": {
+    "type": 0,
+    "duration_start": 1500,
+    "duration_mid": 0,
+    "duration_end": 1500,
+    "delay": 0
+   }
+  },
+  {
+   "message": "Camera",
+   "fields": {
+    "flags": 0,
+    "end_transition": 0,
+    "duration_start": 0,
+    "duration_mid": 0,
+    "duration_end": 0,
+    "delay": 19500
+   }
+  },
+  {
+   "message": "Notify",
+   "fields": {
+    "flags": 0,
+    "cancel_mode": 0,
+    "cinematic_id": 0,
+    "delay": 21000
+   }
+  },
+  {
+   "message": "Complete",
+   "fields": {}
+  }
+ ]
+}

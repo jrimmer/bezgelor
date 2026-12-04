@@ -1,0 +1,60 @@
+{
+ "name": "cin0_w2183_4000",
+ "duration": 4000,
+ "world": 2183,
+ "messages": [
+  {
+   "message": "Notify",
+   "fields": {
+    "flags": 5,
+    "cancel_mode": 2,
+    "cinematic_id": 0,
+    "delay": 4000
+   }
+  },
+  {
+   "message": "Camera",
+   "fields": {
+    "flags": 1,
+    "end_transition": 2,
+    "duration_start": 500,
+    "duration_mid": 0,
+    "duration_end": 500,
+    "delay": 0
+   }
+  },
+  {
+   "message": "Start",
+   "fields": {
+    "show": 1,
+    "animate": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "CameraSpline",
+   "fields": {
+    "spline_id": 15069,
+    "spline_mode": 0,
+    "speed": 1,
+    "target": 0,
+    "use_rotation": 1,
+    "delay": 0
+   }
+  },
+  {
+   "message": "CameraTransition",
+   "fields": {
+    "type": 2,
+    "duration_start": 500,
+    "duration_mid": 0,
+    "duration_end": 500,
+    "delay": 0
+   }
+  },
+  {
+   "message": "Complete",
+   "fields": {}
+  }
+ ]
+}
