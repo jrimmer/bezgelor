@@ -3517,9 +3517,7 @@
    "tests": []
   },
   "168": {
-   "consumers": [
-    "BezgelorWorld.Spell.Prerequisite"
-   ],
+   "consumers": [],
    "evidence": [
     {
      "kind": "client-table",
@@ -3543,16 +3541,25 @@
     },
     {
      "kind": "data-correlation",
-     "note": "Server-only type; text 'Live event count requirement not correct'. objectId is a LiveEvent (6, maxValue 200000) and value a threshold (99999, LessThanOrEqual in 24027 next to type 167 'live event running', GreaterThan in 29190). The game's LiveEvent Lua object has no count, so the counter is the server's (PublicEventObjective.liveEventIdCounter feeds such counters).",
-     "source": "Prerequisite rows 24027, 29190; LiveEvent 6; Creature2.prerequisiteIdVisibility (Protostar Builder, Exanite Impact)"
+     "source": "prerequisite switch stub; Creature2.prerequisiteIdVisibility; 16 largest recordings",
+     "note": "No rule: the game's own check for this type is a stub; its rows only gate Creature2 visibility (Protostar Builder, Exanite Impact), which the server decides; the original server's rule (a LiveEvent count against 99999) is not recorded, and none of these units appear in recorded play."
     }
    ],
-   "hypotheses": [],
-   "meaning": "The community counter of LiveEvent objectId compared with value.",
+   "hypotheses": [
+    {
+     "confidence": "low",
+     "counter_evidence": [],
+     "evidence": [
+      "PrerequisiteType.tbl 168"
+     ],
+     "statement": "The condition tests what the failure text names ('Live event count requirement not correct'); which field (objectId or value) it compares, and how, is not known"
+    }
+   ],
+   "meaning": "Probably what the client's failure text says: 'Live event count requirement not correct'. The client always fails it: a server-side condition.",
    "name": "LiveEventCount",
-   "next_experiment": "",
+   "next_experiment": "A recording of these units being shown or hidden.",
    "special_cases": [],
-   "status": "decoded",
+   "status": "unknown",
    "tests": []
   },
   "169": {
@@ -4560,12 +4567,17 @@
      "kind": "data-correlation",
      "note": "3 conditions; comparisons {2: 3}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "prerequisite switch stub; Creature2.prerequisiteIdVisibility; 16 largest recordings",
+     "note": "No rule: the game's own check is a stub; its 3 rows gate the Creature2 visibility of quest objects (Spooky Moodie Totem, Ancient Remains, Protostar Detonating Dough), which the server decides; the original rule is not recorded and the units do not appear in recorded play."
     }
    ],
    "hypotheses": [],
    "meaning": "Unknown (generic failure text ''). The client always fails it: a server-side condition.",
    "name": "Unknown192",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "next_experiment": "A recording of these units being shown or hidden.",
    "special_cases": [],
    "status": "unknown",
    "tests": []

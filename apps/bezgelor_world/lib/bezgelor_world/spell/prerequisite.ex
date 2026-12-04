@@ -286,7 +286,6 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_one_in_three 271
   @type_evading 48
   @type_threat_rank 285
-  @type_live_event_count 168
   @type_all_guild_group 203
   @type_both_in_volume 276
   @type_spell_stack_hidden_both 278
@@ -2342,12 +2341,6 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
     equal_only(comparison, all?)
   end
-
-  # 168 live event count: the community counter of LiveEvent `objectId` (`:live_event_counters`,
-  # 0 when not kept) compared with `value`. The Protostar Builder and the Exanite Impacts show
-  # while LiveEvent 6 is at most 99999 (of its maxValue 200000), another row past it.
-  defp condition_met?({@type_live_event_count, comparison, live_event_id, value}, unit),
-    do: compare_value(comparison, Map.get(Map.get(unit, :live_event_counters) || %{}, live_event_id, 0), value)
 
   # 285 threat rank: the unit's place in the other unit's (the caster's) threat list, 1 the
   # highest threat and 0 not on it, compared with `value`. Boss target selectors pick a "preferred"
