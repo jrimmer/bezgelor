@@ -368,6 +368,10 @@ defmodule BezgelorWorld.Spell.Auras do
   def effect_immunities(auras),
     do: for(%{effect_immunity: type} <- Map.values(auras), is_integer(type), into: MapSet.new(), do: type)
 
+  @doc "Spells the unit is immune to (SpellImmunity auras): `{kind, id}`, kind 0 Spell4, 1 Spell4Base, 2 spell type."
+  @spec spell_immunities(t()) :: [{non_neg_integer(), non_neg_integer()}]
+  def spell_immunities(auras), do: for(%{spell_immunity: {_, _} = s} <- Map.values(auras), uniq: true, do: s)
+
   @doc "Crowd-control states the unit is under (CCStateSet auras)."
   @spec cc_states(t()) :: [non_neg_integer()]
   def cc_states(auras),

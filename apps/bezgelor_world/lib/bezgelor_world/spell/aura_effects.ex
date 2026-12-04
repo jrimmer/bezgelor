@@ -91,6 +91,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_faction_set 0x09
   # Kill: the target dies at once
   @effect_kill 0x95
+  # SpellImmunity: the holder is immune to a Spell4, a Spell4Base or a spell type
+  @effect_spell_immunity 0x20
 
   @flag_until_removed 0x2
   # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
@@ -113,7 +115,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_change_plane,
     @effect_unit_state_set,
     @effect_modify_spell,
-    @effect_faction_set
+    @effect_faction_set,
+    @effect_spell_immunity
   ]
 
   @instant [
@@ -380,6 +383,13 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   # Kill (149): the target loses all its health at once (Generic Kill Self Immediately, a boss's own death
   # step, an add's despawn by death). No data columns.
+  # SpellImmunity (32): while it lasts the holder is immune to the spells dataBits01 names, by
+  # dataBits00: 0 a Spell4 (the Warplot CC spells, Fire Blast's own proc), 1 a Spell4Base (Sprint 1316 for
+  # the Moodie Mask carrier), 2 a Spell4SpellTypes (2 knockback, 127/128 taunt, 34...). Spell.Caster leaves
+  # an immune target out of those spells' rows from other casters.
+  defp run(@effect_spell_immunity, effect, effect_id, t, index, spell4, caster, acc),
+    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{spell_immunity: {Map.get(effect, :dataBits00, 0), Map.get(effect, :dataBits01, 0)}})
+
   defp run(@effect_kill, effect, effect_id, t, index, _spell4, _caster, acc) do
     case Map.get(t.unit, :health) || 0 do
       health when health > 0 -> acc |> listed(t, index, effect, effect_id) |> add_action({:damage, t.unit.guid, health})

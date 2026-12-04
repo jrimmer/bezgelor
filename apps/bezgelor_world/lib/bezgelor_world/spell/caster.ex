@@ -3175,7 +3175,7 @@ defmodule BezgelorWorld.Spell.Caster do
     case for(
            {t, i} <- Enum.with_index(targets),
            Bitwise.band(t.flags, flags) != 0,
-           immune?(t.unit, type, caster_unit),
+           immune?(t.unit, type, caster_unit, spell4),
            do: i
          ) do
       [] ->
@@ -3212,10 +3212,24 @@ defmodule BezgelorWorld.Spell.Caster do
   # Immune to the effect type: an aura of SpellEffectImmunity on the unit (`:effect_immunities`,
   # Spell.Unit), against effects from anyone but the unit itself (designed: a boss's
   # "Immune to CCStates" does not stop its own Moment of Opportunity).
-  defp immune?(unit, type, caster_unit),
+  # Or immune to the spell itself (SpellImmunity: a Spell4, its Spell4Base, or its spell type).
+  defp immune?(unit, type, caster_unit, spell4),
     do:
       unit.guid != caster_unit.guid and
-        MapSet.member?(Map.get(unit, :effect_immunities) || MapSet.new(), type)
+        (MapSet.member?(Map.get(unit, :effect_immunities) || MapSet.new(), type) or
+           Enum.any?(Map.get(unit, :spell_immunities) || [], &immune_to_spell?(&1, spell4)))
+
+  defp immune_to_spell?({0, id}, spell4), do: spell4.id == id
+  defp immune_to_spell?({1, id}, spell4), do: Map.get(spell4, :base_spell_id) == id
+
+  defp immune_to_spell?({2, id}, spell4) do
+    case Store.get_spell4_base(Map.get(spell4, :base_spell_id)) do
+      {:ok, row} -> Map.get(row, :spell4SpellTypesIdSpellType) == id
+      _ -> false
+    end
+  end
+
+  defp immune_to_spell?(_, _spell4), do: false
 
   # CombatLogImmune: the client shows the hit as immune.
   defp immune_log(caster_unit, victim, spell4) do

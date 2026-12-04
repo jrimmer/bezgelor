@@ -218,6 +218,7 @@ defmodule BezgelorWorld.Spell.Unit do
       # UnitStateSet 22 (Spell.Caster refuses its damage).
       invulnerable?: creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.invulnerable?(),
       # SpellEffectTypes it is immune to (SpellEffectImmunity auras: Spell.Caster).
+      spell_immunities: creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.spell_immunities(),
       effect_immunities:
         creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.effect_immunities(),
       # A class pet's owner (Zone.Pets; Zone.Duels counts pets for their owners).

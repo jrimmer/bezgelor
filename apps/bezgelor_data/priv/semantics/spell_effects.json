@@ -6833,8 +6833,8 @@
     },
     "32": {
       "name": "SpellImmunity",
-      "meaning": "Named SpellImmunity by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "While it lasts the holder is immune to the spells dataBits01 names, by dataBits00: 0 a Spell4, 1 a Spell4Base, 2 a spell type.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -6852,14 +6852,22 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "53 rows in 32 spells; 14 with a duration, 0 with a tickTime, 4 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 32 (53 rows): 0 -> Spell4 ids (Warplot CC spells, Fire Blast), 1 -> Spell4Base 1316 Sprint, 2 -> spell types 2 (knockback rows), 127/128 (taunt rows)",
+          "note": "While it lasts the holder is immune to the spells dataBits01 names, by dataBits00: 0 a Spell4, 1 a Spell4Base, 2 a spell type."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 32 spells.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",

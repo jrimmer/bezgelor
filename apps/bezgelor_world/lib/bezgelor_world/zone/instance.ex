@@ -5851,6 +5851,10 @@ defmodule BezgelorWorld.Zone.Instance do
       BezgelorWorld.Spell.Auras.threat_transfers(Map.get(info, :auras, %{}))
     )
     |> Map.put(
+      :spell_immunities,
+      BezgelorWorld.Spell.Auras.spell_immunities(Map.get(info, :auras, %{}))
+    )
+    |> Map.put(
       :effect_immunities,
       BezgelorWorld.Spell.Auras.effect_immunities(Map.get(info, :auras, %{}))
     )
