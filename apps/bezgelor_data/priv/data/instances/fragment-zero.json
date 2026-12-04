@@ -617,14 +617,14 @@
    "creature_id": 67965,
    "name": "Cargo Crate",
    "position": [
-    9873.75,
-    -765.95,
-    -5848.58
+    9868.74,
+    -765.5,
+    -5836.86
    ],
    "yaw": 0.0,
    "phase": 0,
    "provenance": "guess",
-   "basis": "Objective 4431 (10, virtual item 1176, TargetGroup creature 67965) at WorldLocation2 48727 (r400) (derived); a crate on the unreferenced anchor 50722 is a guess",
+   "basis": "Objective 4431 (10, virtual item 1176, TargetGroup creature 67965) at WorldLocation2 48727 (r400) (derived); a crate on the unreferenced anchor 49381 is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -721,6 +721,142 @@
    "phase": 0,
    "provenance": "guess",
    "basis": "Objective 4455 (TargetGroup 12279 = Creature2 67968 \"JRNL - lucent's recording - fragment zero\") (derived); in the Biomatics Chamber on an unreferenced anchor (49233): a guess",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-34",
+   "creature_id": 71762,
+   "name": "Freight Supervisor Lola",
+   "position": [
+    9873.75,
+    -765.95,
+    -5848.58
+   ],
+   "yaw": -59.1,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "Creature2 71762 \"Freight Supervisor Lola - Instance Version - Q10126\" gives 10126 \"Expedition: They Came from Fragment Zero!\" and receives it and the four \"Lost in the Ring\" quests 9837, 9838, 9873, 9874 (derived); Quest2.WorldLocation2IdReceiver of all five is 50722, here beside the arrival (derived); facing the arrival (48725) is a guess",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-35",
+   "creature_id": 65769,
+   "name": "Iris Door",
+   "position": [
+    9696.38,
+    -769.33,
+    -6097.0
+   ],
+   "yaw": 84.3,
+   "phase": 0,
+   "entity_type": 4,
+   "display_info": 24060,
+   "active_prop_id": 16071773869041,
+   "open": true,
+   "provenance": "derived",
+   "basis": "The airlock of the Incubation Complex: the map places the layout STR_NaturalCave_003 (dressing 6) as prop 6247409, and its prop 3742 is a PRP_Door_IrisEldanMicro_000 (derived: the area and layout files). A unit on a layout prop has ActivePropId (prop << 32) | placement, and Creature2 65769 \"Iris Door - Explorer - Global - Eldan Door\" (entity type 4, display 24060) is the unit retail bound to such props: the capture binds six of them so in world 1061 (derived). The client keeps the prop shut until a door unit says open; that these stand open from the start is designed (no door locks a group in, as Scripts.Expedition opens its phase doors)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-36",
+   "creature_id": 65769,
+   "name": "Iris Door",
+   "position": [
+    9665.15,
+    -769.33,
+    -6100.08
+   ],
+   "yaw": -95.7,
+   "phase": 0,
+   "entity_type": 4,
+   "display_info": 24060,
+   "active_prop_id": 16316587004913,
+   "open": true,
+   "provenance": "derived",
+   "basis": "The airlock of the Incubation Complex: the map places the layout STR_NaturalCave_003 (dressing 6) as prop 6247409, and its prop 3799 is a PRP_Door_IrisEldanMicro_000 (derived: the area and layout files). A unit on a layout prop has ActivePropId (prop << 32) | placement, and Creature2 65769 \"Iris Door - Explorer - Global - Eldan Door\" (entity type 4, display 24060) is the unit retail bound to such props: the capture binds six of them so in world 1061 (derived). The client keeps the prop shut until a door unit says open; that these stand open from the start is designed (no door locks a group in, as Scripts.Expedition opens its phase doors)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-37",
+   "creature_id": 65769,
+   "name": "Iris Door",
+   "position": [
+    9827.51,
+    -782.47,
+    -6331.56
+   ],
+   "yaw": -167.4,
+   "phase": 0,
+   "entity_type": 4,
+   "display_info": 24060,
+   "active_prop_id": 46269688927220,
+   "open": true,
+   "provenance": "derived",
+   "basis": "The airlock of the Life-Overseer's Creche: the map places the layout STR_NaturalCave_008 (dressing 7) as prop 6247412, and its prop 10773 is a PRP_Door_IrisEldanMicro_000 (derived: the area and layout files). A unit on a layout prop has ActivePropId (prop << 32) | placement, and Creature2 65769 \"Iris Door - Explorer - Global - Eldan Door\" (entity type 4, display 24060) is the unit retail bound to such props: the capture binds six of them so in world 1061 (derived). The client keeps the prop shut until a door unit says open; that these stand open from the start is designed (no door locks a group in, as Scripts.Expedition opens its phase doors)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-38",
+   "creature_id": 65769,
+   "name": "Iris Door",
+   "position": [
+    9834.37,
+    -782.47,
+    -6300.95
+   ],
+   "yaw": 12.6,
+   "phase": 0,
+   "entity_type": 4,
+   "display_info": 24060,
+   "active_prop_id": 46372768142324,
+   "open": true,
+   "provenance": "derived",
+   "basis": "The airlock of the Life-Overseer's Creche: the map places the layout STR_NaturalCave_008 (dressing 7) as prop 6247412, and its prop 10797 is a PRP_Door_IrisEldanMicro_000 (derived: the area and layout files). A unit on a layout prop has ActivePropId (prop << 32) | placement, and Creature2 65769 \"Iris Door - Explorer - Global - Eldan Door\" (entity type 4, display 24060) is the unit retail bound to such props: the capture binds six of them so in world 1061 (derived). The client keeps the prop shut until a door unit says open; that these stand open from the start is designed (no door locks a group in, as Scripts.Expedition opens its phase doors)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-39",
+   "creature_id": 65769,
+   "name": "Iris Door",
+   "position": [
+    10102.53,
+    -773.93,
+    -6117.73
+   ],
+   "yaw": -90.0,
+   "phase": 0,
+   "entity_type": 4,
+   "display_info": 24060,
+   "active_prop_id": 52694960002010,
+   "open": true,
+   "provenance": "derived",
+   "basis": "The airlock of the Biomatics Chamber: the map places the layout STR_NaturalCave_006 (dressing 11) as prop 6247386, and its prop 12269 is a PRP_Door_IrisEldanMicro_000 (derived: the area and layout files). A unit on a layout prop has ActivePropId (prop << 32) | placement, and Creature2 65769 \"Iris Door - Explorer - Global - Eldan Door\" (entity type 4, display 24060) is the unit retail bound to such props: the capture binds six of them so in world 1061 (derived). The client keeps the prop shut until a door unit says open; that these stand open from the start is designed (no door locks a group in, as Scripts.Expedition opens its phase doors)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-40",
+   "creature_id": 65769,
+   "name": "Iris Door",
+   "position": [
+    10132.88,
+    -781.86,
+    -6117.77
+   ],
+   "yaw": 90.0,
+   "phase": 0,
+   "entity_type": 4,
+   "display_info": 24060,
+   "active_prop_id": 52798039217114,
+   "open": true,
+   "provenance": "derived",
+   "basis": "The airlock of the Biomatics Chamber: the map places the layout STR_NaturalCave_006 (dressing 11) as prop 6247386, and its prop 12293 is a PRP_Door_IrisEldanMicro_000 (derived: the area and layout files). A unit on a layout prop has ActivePropId (prop << 32) | placement, and Creature2 65769 \"Iris Door - Explorer - Global - Eldan Door\" (entity type 4, display 24060) is the unit retail bound to such props: the capture binds six of them so in world 1061 (derived). The client keeps the prop shut until a door unit says open; that these stand open from the start is designed (no door locks a group in, as Scripts.Expedition opens its phase doors)",
    "faction1": 219,
    "faction2": 219
   },
@@ -3196,7 +3332,7 @@
   "provenance": "guess",
   "basis": "Designed rooms (tools/research/fragment_zero.py): see public_event_expeditions.json phase_on",
   "counts": {
-   "0": 33,
+   "0": 40,
    "1": 1,
    "2": 8,
    "3": 46,
@@ -3209,7 +3345,7 @@
  "notes": [
   "Fragment Zero is a shiphand (the 2015 Reloaded patch renamed shiphands expeditions). The matching map ids are 72 (normal), 79 (veteran) and 115 (Prime); the instance is entered through the group finder, the Transport to Fragment Zero doors of Deradune, Algoroc, Ellevar and Celestion, or !instance enter 3180.",
   "The retail spawn list does not survive; creatures stand on the client's anchors (objective anchors and the unreferenced WorldLocation2 rows between them), grouped by wing as the creature descriptions name the wings (Xenobyte = Incubation Complex, Gronyx = Biomatics Chamber, Pell = Life-Overseer's Creche). The positions are guesses.",
-  "Not built: the veteran-only objectives (Black Box 4693, 50/100/200 hordes 4584-4586, experimental Skeech 4686, 100 crates 4684), the Pell cinematics, the forcefield doors, the security beams of the Gronyx wing, Life-Overseer's Boon and the speed, regeneration, absorption and critical buffs (Spell4 79001-79008)."
+  "Not built: the veteran-only objectives (Black Box 4693, 50/100/200 hordes 4584-4586, experimental Skeech 4686, 100 crates 4684), the Pell cinematics, the forcefield doors (the iris doors of the airlocks stand open), the security beams of the Gronyx wing, Life-Overseer's Boon and the speed, regeneration, absorption and critical buffs (Spell4 79001-79008)."
  ],
  "sources": [
   "http://web.archive.org/web/20150317182016/http://www.jabbithole.com/public-events/they-came-from-fragment-zero-680 (event page: objectives and NPCs)",

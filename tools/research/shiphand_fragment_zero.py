@@ -41,7 +41,7 @@ b.portals = open_world_portals({68961, 69012, 69029, 69030}, 'the doors "Transpo
 
 # -- places (anchors of the client; unreferenced ones are named by what is around them) -----------------------------------
 SURFACE_PACKS = [49414, 48526, 48681, 49526, 49395, 48529]        # unreferenced anchors of zones 4619/4620 away from the start
-CRATES = [48719, 49393, 49341, 49298, 48528, 50722, 48526, 48681, 49526, 49395]  # ten Cargo Crates
+CRATES = [48719, 49393, 49341, 49298, 48528, 49381, 48526, 48681, 49526, 49395]  # ten Cargo Crates (50722 is Lola's)
 AMBUSH = [49404, 49405, 49413, 49298, 49393, 48719]
 INCUBATION = [49339, 48722, 49300, 48720, 48721, 49352, 49353, 48714]
 BIOMATICS = [49340, 49351, 49230, 49301, 49348, 49231, 49232, 49345, 49350, 49355, 49354, 49349, 49356, 49419, 49233]
@@ -68,6 +68,34 @@ for a in CRATES:
 # the two lost recordings (objectives 4454 / 4455; creature 67967 "A Private Sanctum", 67968 "To-Do List"): Ohmna's in the Xenobyte wing, Lucent's in the Gronyx wing
 b.add(0, 67967, wl(48714), 0.0, basis='Objective 4454 "Find Ohmna\'s hidden recording" (TargetGroup 12276 = Creature2 67967 "JRNL - ohmna\'s recording - fragment zero") (derived); in the Incubation Complex on an unreferenced anchor (48714): a guess')
 b.add(0, 67968, wl(49233), 0.0, basis='Objective 4455 "Find Lucent\'s hidden recording" (TargetGroup 12279 = Creature2 67968 "JRNL - lucent\'s recording - fragment zero") (derived); in the Biomatics Chamber on an unreferenced anchor (49233): a guess')
+# Freight Supervisor Lola, instance version: the giver of 10126 and the receiver of it and of the four "Lost in the Ring" quests,
+# at their Quest2 receiver location.
+b.add(0, 71762, wl(50722), facing(wl(50722), wl(48725)), name='Freight Supervisor Lola', prov='derived',
+      basis='Creature2 71762 "Freight Supervisor Lola - Instance Version - Q10126" gives 10126 "Expedition: They Came from Fragment Zero!" '
+            'and receives it and the four "Lost in the Ring" quests 9837, 9838, 9873, 9874 (derived); Quest2.WorldLocation2IdReceiver '
+            'of all five is 50722, here beside the arrival (derived); facing the arrival (48725) is a guess')
+# The airlocks' iris doors: each wing's layout (placed by the map as a PROp record) has two PRP_Door_IrisEldanMicro_000 props. The
+# positions and yaws are the layout's props through the placement's rotation (the area and layout files, read as
+# tools/research/npe/prop_bindings.py reads them). (wing, placement prop id, layout, [(layout prop id, position, yaw)]).
+IRIS_DOORS = [
+    ('Incubation Complex', 6247409, 'STR_NaturalCave_003 (dressing 6)', [
+        (3742, [9696.38, -769.33, -6097.0], 84.3), (3799, [9665.15, -769.33, -6100.08], -95.7)]),
+    ('Life-Overseer\'s Creche', 6247412, 'STR_NaturalCave_008 (dressing 7)', [
+        (10773, [9827.51, -782.47, -6331.56], -167.4), (10797, [9834.37, -782.47, -6300.95], 12.6)]),
+    ('Biomatics Chamber', 6247386, 'STR_NaturalCave_006 (dressing 11)', [
+        (12269, [10102.53, -773.93, -6117.73], -90.0), (12293, [10132.88, -781.86, -6117.77], 90.0)]),
+]
+for wing, placement, layout, props in IRIS_DOORS:
+    for uid, pos, yaw in props:
+        s = b.add(0, 65769, pos, yaw, name='Iris Door', prov='derived', entity_type=4, display=24060, faction=219,
+                  basis=('The airlock of the %s: the map places the layout %s as prop %d, and its prop %d is a '
+                         'PRP_Door_IrisEldanMicro_000 (derived: the area and layout files). A unit on a layout prop has ActivePropId '
+                         '(prop << 32) | placement, and Creature2 65769 "Iris Door - Explorer - Global - Eldan Door" (entity type 4, '
+                         'display 24060) is the unit retail bound to such props: the capture binds six of them so in world 1061 '
+                         '(derived). The client keeps the prop shut until a door unit says open; that these stand open from the '
+                         'start is designed (no door locks a group in, as Scripts.Expedition opens its phase doors)') % (wing, layout, placement, uid))
+        s['active_prop_id'] = (uid << 32) | placement
+        s['open'] = True
 
 # Phase 1: the friendly Skeech that leads the way (objective 4422).
 b.add(1, 67991, wl(48709), facing(wl(48709), wl(49225)), basis='Objective 4422 "Follow the friendly Skeech and find out if it knows anything about the missing crew" (trigger volume at WorldLocation2 49225) (derived); '
@@ -196,7 +224,7 @@ b.trash = [
 b.notes = [
     'Fragment Zero is a shiphand (the 2015 Reloaded patch renamed shiphands expeditions). The matching map ids are 72 (normal), 79 (veteran) and 115 (Prime); the instance is entered through the group finder, the Transport to Fragment Zero doors of Deradune, Algoroc, Ellevar and Celestion, or !instance enter 3180.',
     'The retail spawn list does not survive; creatures stand on the client\'s anchors (objective anchors and the unreferenced WorldLocation2 rows between them), grouped by wing as the creature descriptions name the wings (Xenobyte = Incubation Complex, Gronyx = Biomatics Chamber, Pell = Life-Overseer\'s Creche). The positions are guesses.',
-    'Not built: the veteran-only objectives (Black Box 4693, 50/100/200 hordes 4584-4586, experimental Skeech 4686, 100 crates 4684), the Pell cinematics, the forcefield doors, the security beams of the Gronyx wing, Life-Overseer\'s Boon and the speed, regeneration, absorption and critical buffs (Spell4 79001-79008).',
+    'Not built: the veteran-only objectives (Black Box 4693, 50/100/200 hordes 4584-4586, experimental Skeech 4686, 100 crates 4684), the Pell cinematics, the forcefield doors (the iris doors of the airlocks stand open), the security beams of the Gronyx wing, Life-Overseer\'s Boon and the speed, regeneration, absorption and critical buffs (Spell4 79001-79008).',
 ]
 
 if __name__ == '__main__':

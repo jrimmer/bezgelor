@@ -170,7 +170,11 @@ defmodule BezgelorData.Instances do
         outfit_info: s["outfit_info"],
         faction1: s["faction1"],
         faction2: s["faction2"],
-        level: s["level"]
+        level: s["level"],
+        # A unit drawn in place of a world prop of the map (ServerEntityCreate's ActivePropId),
+        # and a door that stands open from the start.
+        active_prop_id: s["active_prop_id"],
+        open: s["open"] == true
       }
     end
   end

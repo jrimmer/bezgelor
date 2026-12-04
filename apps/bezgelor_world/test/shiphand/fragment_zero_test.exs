@@ -57,8 +57,12 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       assert length(crates) == 10
       assert Enum.all?(crates, &(&1.entity_type == 8))
 
+      # (the airlocks' iris doors are doors: entity type 4, given by the data)
+      doors = Enum.filter(spawns, &(&1.creature_id == 65_769))
+      assert length(doors) == 6 and Enum.all?(doors, &(&1.entity_type == 4))
+
       assert spawns
-             |> Enum.reject(&(&1.creature_id == 67_965))
+             |> Enum.reject(&(&1.creature_id in [67_965, 65_769]))
              |> Enum.all?(&(&1.entity_type == nil))
 
       phase0 =

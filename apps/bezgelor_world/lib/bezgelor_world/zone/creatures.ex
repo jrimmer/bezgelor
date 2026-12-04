@@ -1565,21 +1565,28 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         # Movement starts on the AI tick once the zone has players, which keeps
         # server and client timing in sync.
+        creature_state = %{
+          entity: entity,
+          template: template,
+          ai: AI.new(position, ai_opts),
+          spawn_position: position,
+          incarnation: System.unique_integer([:positive, :monotonic]),
+          respawn_timer: nil,
+          wounded_health: wounded_health,
+          spawn_def:
+            spawn_def
+            |> Map.put(:vendor, vendor?(creature_id))
+            |> BezgelorWorld.Zone.SceneProps.mark(creature_id),
+          world_id: world_id
+        }
+
+        # A door spawned open (an instance document's `open`: Fragment Zero's iris doors) is
+        # created with StandState State1, as a script's `{:door, _, :open}` leaves it.
         {:ok,
-         %{
-           entity: entity,
-           template: template,
-           ai: AI.new(position, ai_opts),
-           spawn_position: position,
-           incarnation: System.unique_integer([:positive, :monotonic]),
-           respawn_timer: nil,
-           wounded_health: wounded_health,
-           spawn_def:
-             spawn_def
-             |> Map.put(:vendor, vendor?(creature_id))
-             |> BezgelorWorld.Zone.SceneProps.mark(creature_id),
-           world_id: world_id
-         }}
+         if(spawn_def[:door_open] == true,
+           do: Map.put(creature_state, :door_open, true),
+           else: creature_state
+         )}
     end
   end
 
