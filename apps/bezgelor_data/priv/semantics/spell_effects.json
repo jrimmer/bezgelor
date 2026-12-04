@@ -17060,8 +17060,8 @@
     },
     "142": {
       "name": "VectorSlide",
-      "meaning": "Named VectorSlide by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "The player's own game slides that player each frame while the effect lasts: dataBits00 the mode (0: along the line to a unit, toward it for a positive speed with a slowdown when close, away for a negative one; 1: along that unit's facing), dataBits01 the speed (float, signed), dataBits02 which unit of the spell (0 or 1). Only the player the effect is on moves; the server lists it in ServerSpellGo and changes nothing else.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -17079,19 +17079,26 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "30 rows in 30 spells; 7 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 142 (30 rows); its applying routine keeps dataBits00-02 for the player the effect is on only, and that player's movement update slides it each frame: mode dataBits00 (0: the horizontal line to the unit, toward it for a positive speed and slowed when close, away for a negative one; 1: the unit's facing), speed dataBits01, unit dataBits02",
+          "note": "The player's own game slides that player each frame while the effect lasts: dataBits00 the mode (0: along the line to a unit, toward it for a positive speed with a slowdown when close, away for a negative one; 1: along that unit's facing), dataBits01 the speed (float, signed), dataBits02 which unit of the spell (0 or 1). Only the player the effect is on moves; the server lists it in ServerSpellGo and changes nothing else."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 30 spells.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Mode: 0 along the line to the unit (toward for a positive speed, away for a negative one), 1 along the unit's facing.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -17107,8 +17114,8 @@
         },
         "dataBits01": {
           "name": "dataBits01",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Speed (float, signed).",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -17124,8 +17131,8 @@
         },
         "dataBits02": {
           "name": "dataBits02",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Which unit of the spell the slide is relative to (0 or 1).",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {

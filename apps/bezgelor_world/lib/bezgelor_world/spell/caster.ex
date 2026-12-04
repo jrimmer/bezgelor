@@ -229,8 +229,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # ForcedAction 24, TradeSkillProfession 41, GiveLootTableToPlayer 44, AddSpell 57, ModifyCreatureFlags 60,
   # ChangeIcon 75, ItemVisualSwap 76, ChangeDisplayName 82, PathActionExplorerDig 85, NpcForceFacing 89,
   # PathXpModify 93, MimicDisplayName 99, MimicDisguise 100, SettlerCampfire 105, RestedXpDecorBonus 109,
-  # ModifyRestedXP 134, HousingPlantSeed 135, UnitPropertyConversion 145.
-  @listed_only_types [2, 23, 24, 41, 44, 57, 60, 75, 76, 82, 85, 89, 93, 99, 100, 105, 109, 134, 135, 145]
+  # ModifyRestedXP 134, HousingPlantSeed 135, VectorSlide 142 (the player is slid locally), UnitPropertyConversion 145.
+  @listed_only_types [2, 23, 24, 41, 44, 57, 60, 75, 76, 82, 85, 89, 93, 99, 100, 105, 109, 134, 135, 142, 145]
 
   @effect_proxy 0x1A
   @effect_proxy_linear_ae 0x13
