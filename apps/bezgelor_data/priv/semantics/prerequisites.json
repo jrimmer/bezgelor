@@ -2945,7 +2945,9 @@
    ]
   },
   "150": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -2966,27 +2968,25 @@
      "kind": "data-correlation",
      "note": "2 conditions; comparisons {4: 2}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 150"
-     ],
-     "statement": "The condition tests what the failure text names ('Hub economy progress requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "objectIds 163, 164 are PathSettlerHub rows; value 100 (percent)",
+     "source": "Prerequisite.tbl, PathSettlerHub.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Hub economy progress requirement not met'.",
-   "name": "HubEconomyProgress",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "The hub's economy avenue progress in percent of PathSettlerHub objectId's maximum, compared with value.",
+   "name": "HubEconomy",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "151": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -3007,27 +3007,25 @@
      "kind": "data-correlation",
      "note": "2 conditions; comparisons {4: 2}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 151"
-     ],
-     "statement": "The condition tests what the failure text names ('Hub quality of life progress requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "objectIds 163, 164 are PathSettlerHub rows; value 100 (percent)",
+     "source": "Prerequisite.tbl, PathSettlerHub.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Hub quality of life progress requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The hub's quality of life avenue progress in percent of PathSettlerHub objectId's maximum, compared with value.",
    "name": "HubQualityOfLife",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "152": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -3048,23 +3046,19 @@
      "kind": "data-correlation",
      "note": "2 conditions; comparisons {4: 2}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 152"
-     ],
-     "statement": "The condition tests what the failure text names ('Hub security progress requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "objectIds 163, 164 are PathSettlerHub rows; value 100 (percent)",
+     "source": "Prerequisite.tbl, PathSettlerHub.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Hub security progress requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The hub's security avenue progress in percent of PathSettlerHub objectId's maximum, compared with value.",
    "name": "HubSecurity",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "153": {

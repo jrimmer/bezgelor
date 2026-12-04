@@ -283,6 +283,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_hub_economy 150
+  @type_hub_quality_of_life 151
+  @type_hub_security 152
   @type_bonus_tier_points 235
   @type_bonus_amp_points 237
   @type_level_tier_points 224
@@ -1978,6 +1981,28 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     do: compare_value(comparison, BezgelorWorld.PrimalMatrix.ability_points(Map.get(unit, :primal_matrix) || %{}, Map.get(unit, :class)), value)
 
   defp condition_met?({@type_bonus_tier_points, _comparison, _object_id, _value}, _unit), do: false
+
+  # 150 economy / 151 quality of life / 152 security: the hub's avenue progress, in percent of the
+  # PathSettlerHub `objectId` maximum (maxAvenueEconomy / QualityOfLife / Security), compared with
+  # `value`. Progress comes from `:settler_hubs` (hub id => %{economy, quality_of_life, security}); none
+  # known counts 0.
+  defp condition_met?({type, comparison, hub_id, value}, unit) when type in [@type_hub_economy, @type_hub_quality_of_life, @type_hub_security] do
+    {field, max_key} =
+      case type do
+        @type_hub_economy -> {:economy, :maxAvenueEconomy}
+        @type_hub_quality_of_life -> {:quality_of_life, :maxAvenueQualityOfLife}
+        @type_hub_security -> {:security, :maxAvenueSecurity}
+      end
+
+    case BezgelorData.Paths.row(:settler_hub, hub_id) do
+      %{^max_key => max} when is_integer(max) and max > 0 ->
+        current = get_in(unit, [Access.key(:settler_hubs, %{}), Access.key(hub_id, %{}), Access.key(field, 0)]) || 0
+        compare_value(comparison, current / max * 100.0, value)
+
+      _ ->
+        false
+    end
+  end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.
