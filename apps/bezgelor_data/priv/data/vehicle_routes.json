@@ -26,6 +26,30 @@
    "basis": "Spline2 5470, which nothing else uses, starts 5.0 m from the vehicle and ends 22.9 m from the receiver of 4767 (WorldLocation2 12912), 2080 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 3502 runAir 30 u/s (in the air: its nodes stand a median of 69.6 m above the terrain). Also matching: 4923 (starts 25 m away), 5462 (starts 29 m away)."
   },
   {
+   "creature_id": 27086,
+   "world_id": 22,
+   "quest_id": 3900,
+   "objective_id": 9224,
+   "at": [
+    -1226.052,
+    -927.726,
+    -1598.885
+   ],
+   "spline_ids": [
+    7567
+   ],
+   "destination": [
+    -1519.112,
+    -918.411,
+    -2055.104
+   ],
+   "destination_yaw": 0.3626,
+   "speed": 12.0,
+   "ground": true,
+   "provenance": "derived",
+   "basis": "Spline2 7567, which nothing else uses, starts 0.3 m from the vehicle and ends 11.0 m from the receiver of 3900 (WorldLocation2 10017), 852 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 1446 runLand 12 u/s (on the ground: its nodes stand a median of 0.0 m above the terrain)."
+  },
+  {
    "creature_id": 30875,
    "world_id": 51,
    "quest_id": 6673,
@@ -120,6 +144,30 @@
    "ground": true,
    "provenance": "derived",
    "basis": "Spline2 10209, which nothing else uses, starts 4.8 m from the vehicle and ends 0.6 m from a marker of objective 12986 (WorldLocation2 26432), 448 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 1913 runLand 16 u/s (on the ground: its nodes stand a median of 0.0 m above the terrain)."
+  },
+  {
+   "creature_id": 34531,
+   "world_id": 51,
+   "quest_id": 7006,
+   "objective_id": 12987,
+   "at": [
+    2175.351,
+    -921.62,
+    -1993.167
+   ],
+   "spline_ids": [
+    10473
+   ],
+   "destination": [
+    2711.191,
+    -910.119,
+    -2441.842
+   ],
+   "destination_yaw": -0.67,
+   "speed": 10.0,
+   "ground": true,
+   "provenance": "derived",
+   "basis": "Spline2 10473, which nothing else uses, starts 12.5 m from the vehicle and ends 3.3 m from a marker of objective 16393 (WorldLocation2 49466), 943 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 601 runLand 10 u/s (on the ground: its nodes stand a median of 0.5 m above the terrain)."
   },
   {
    "creature_id": 69653,

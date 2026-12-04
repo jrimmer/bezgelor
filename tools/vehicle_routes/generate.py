@@ -10,9 +10,13 @@ vehicle (no Creature2 field, Spline2 column, Spell4 effect or QuestDirection poi
 client's Spline2 table holds splines no taxi route and no captured creature uses, and some of them
 start at a quest vehicle and end where its quest goes next.
 
-The vehicles: a creature with a spawn (`creature_spawns.json`, `designed_spawns.json`) that is a
-Taxi with a passenger seat (its UnitVehicle's numberPassengers) and that a quest objective names
-(the objective's `data`, or `$(creature=ID)` in its text). Its quest is that objective's quest.
+The vehicles: a creature with a spawn (`creature_spawns.json`, `designed_spawns.json`,
+`designed_scenery.json`) that is a Taxi with a passenger seat (its UnitVehicle's numberPassengers)
+and that a quest objective names (the objective's `data`, or `$(creature=ID)` in its text). Its
+quest is that objective's quest. A Taxi no objective names whose Creature2 questAnimStateId names a
+quest belongs to that quest's objective at questAnimObjectiveIndex: the Caravan Kurg of "On to
+Sylvan Glade" (7006), 34531, questAnimStateId 7006, index 0, the step its "Embark on the Kurg"
+spell (Spell4 56766, QuestAdvanceObjective 7006 index 0) advances too.
 
 Rule `spline` (derived): the route is a Spline2 of the vehicle's world that
 
@@ -144,8 +148,9 @@ class Tables:
         for z in read_json(os.path.join(PRIV, 'creature_spawns.json'))['zone_spawns']:
             for s in z['creature_spawns']:
                 self.spawns.append((z['world_id'], s['creature_id'], tuple(s['position'])))
-        for s in read_json(os.path.join(PRIV, 'designed_spawns.json'))['spawns']:
-            self.spawns.append((s['world_id'], s['creature_id'], tuple(s['position'])))
+        for name in ('designed_spawns.json', 'designed_scenery.json'):
+            for s in read_json(os.path.join(PRIV, name))['spawns']:
+                self.spawns.append((s['world_id'], s['creature_id'], tuple(s['position'])))
         self.next_quests = {}
         for q in self.quests.values():
             for k in ('preq_quest0', 'preq_quest01', 'preq_quest02'):
@@ -186,6 +191,12 @@ class Tables:
                 named = {int(m) for m in CREATURE_LINK.findall(text)}
                 if o.get('data') == cid or cid in named:
                     found.append((qid, oid))
+        if not found:
+            c = self.creatures.get(cid) or {}
+            objectives = self.quest_objectives(c.get('questAnimStateId') or 0)
+            index = c.get('questAnimObjectiveIndex') or 0
+            if index < len(objectives):
+                found.append((c['questAnimStateId'], objectives[index]))
         return found
 
 

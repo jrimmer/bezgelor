@@ -51,6 +51,31 @@
    "role": "scenery",
    "basis": "Camp Icefury's Barrier Control Panel is two map props back to back on the fence line, both PRP_ControlPanel_Imperium_Base_Monitor_000: 1121016 (4488.760, -700.975, -5182.195, facing the ships) and 866696 (4488.677, -700.975, -5182.163, facing away from them, the side the camp's players stand on), read from the area file's PROp records (tools/research/npe/prop_bindings.py area_records). The capture has one unit of 12653, bound to 1121016 (spawn 277, ActivePropId 1121016), so the client drew 866696 as a bare prop no player could select (a tester, in a client test: 'the barrier control panel on this side of the fence isn't selectable, just the one on the opposite side'). This second unit of the same creature stands exactly on 866696, bound to it. Its rotation is the prop's quaternion (-0.1042, -0.669, -0.1132, 0.7272) in the convention that turns 1121016's quaternion into the captured unit's rotation (-1.4937, -0.3078, -0.0265): yaw-pitch-roll about Y, X, Z with yaw turned by pi, fitted to within 1e-4. Respawn as the captured unit. Position and rotation derived from the client map; that retail had a unit here too is inferred (the capture saw only one): derived",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34531,
+   "entity_type": 0,
+   "position": [
+    2175.351,
+    -921.6198,
+    -1993.167
+   ],
+   "rotation": [
+    3.068979,
+    0.0,
+    0.0
+   ],
+   "area_id": 303,
+   "display_info": 21763,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 7006,
+   "role": "vehicle",
+   "basis": "The Caravan Kurg of \"On to Sylvan Glade\" (7006) that a player rides: Creature2 34531 \"Q7006 - Caravan Kurg\", a Taxi (CreationTypeEnum 9) with UnitVehicle 420 (one passenger seat) and questAnimStateId 7006, which no capture has. It stands where the capture has the Kurg of the same name, model and display (34038, display 21763, with no UnitVehicle: the client offers nothing on it, production report 1009), at its position and facing; that unit is retired (designed_spawn_moves.json). Client Spline2 10473, which nothing else uses, starts 13 m from it and ends 3 m from the marker of \"Travel to Sylvan Glade\" (16393): its route (vehicle_routes.json). Which Kurg retail showed before the dealer's talk is not in the data: derived",
+   "provenance": "derived"
   }
  ]
 }

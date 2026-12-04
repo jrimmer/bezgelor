@@ -2377,6 +2377,20 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   7055, 9898) from an activation to boarding. Where: `zone/vehicle_seats.ex`,
   `zone/creatures.ex`, `zone/instance.ex` `seat_on_vehicle/5`, `leave_vehicle/2`,
   `:vehicle_ride_over`. Status: designed, client check pending.
+- **A quest vehicle no objective names belongs to its questAnimStateId** (2026-12-04, production report 1009):
+  `tools/vehicle_routes/generate.py` takes a Taxi with a passenger seat that no objective names (`data` or
+  `$(creature=...)`) as the vehicle of the quest its Creature2 `questAnimStateId` names, at the objective of
+  `questAnimObjectiveIndex`, and reads `designed_scenery.json` spawns too. Two vehicles get a route (rule `spline`,
+  derived): the Caravan Kurg of "On to Sylvan Glade" (7006, 34531, Spline2 10473 from Hijunga Village to Sylvan Glade,
+  943 m, its objective 12987, which the client's own "Embark on the Kurg" spell 56766 advances too) and the Borrowed
+  Speeder of "Honey Troubles" (3900, 27086, Spline2 7567 to the Protostar Honeyworks, 852 m, objective 9224 "Use the
+  borrowed speeder to travel ..."). The Kurg had no spawn: it stands in `designed_scenery.json` at the position and
+  facing of the capture's Caravan Kurg of the same name, model and display (34038, no UnitVehicle, which the client
+  offers nothing on), and that unit is retired (`designed_spawn_moves.json`) so one Kurg stands there (designed).
+  Unknown: whether retail showed the Taxi only after the dealer's talk. Only these two records were added to
+  `vehicle_routes.json`: the committed file predates the 1.1.2 level band, and regenerating it would also add five
+  designed (guess) routes and two more derived ones (26359, 53341), which are left for review. Status: derived (routes), designed
+  (the swap).
 - **Quest vehicles fly a route** (bez-2m8): boarding a Taxi that has a route in
   `vehicle_routes.json` (`BezgelorWorld.VehicleRoutes`) credits the unit as
   boarding does, takes it out of the rider's view (they ride a copy; the world
