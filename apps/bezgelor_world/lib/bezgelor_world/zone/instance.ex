@@ -4398,12 +4398,20 @@ defmodule BezgelorWorld.Zone.Instance do
     case Creatures.get(state.zone_creatures, guid, now()) do
       %{entity: _} = creature ->
         caster = Map.get(state.creature_casters, guid) || Caster.new()
-        {caster, actions} = fun.(caster, Unit.from_creature(creature))
+        {caster, actions} = fun.(caster, creature |> Unit.from_creature() |> with_owner_power(state, guid))
         state = %{state | creature_casters: Map.put(state.creature_casters, guid, caster)}
         perform_creature_actions(state, guid, actions)
 
       nil ->
         state
+    end
+  end
+
+  # A pet casts with its owner's power (Zone.Pets.with_owner_power/2); other creatures with their own.
+  defp with_owner_power(unit, state, guid) do
+    case Pets.owner(state, guid) do
+      nil -> unit
+      owner -> Pets.with_owner_power(unit, unit_of(state, owner, now()))
     end
   end
 

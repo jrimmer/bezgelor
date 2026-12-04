@@ -1187,6 +1187,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
            |> Store.get_creature_auto_attack()
            |> playable_attack(Map.get(c.entity, :display_info)))
 
+    # (Zone.Pets.pet_attack/1).
+    auto_attack = Map.get(c, :pet_attack) || (model_info && Store.get_creature_auto_attack(model_info))
     spell4_id = if is_integer(auto_attack) and auto_attack > 0, do: auto_attack
 
     {range, interval} =

@@ -777,8 +777,22 @@ Within each area the most gameplay-relevant entries come first.
   Creature2ModelInfo, so no model auto-attack; the summoning spell's bot name
   ("Pet Summon - Artillery Bot - ...") finds "Engineer - Pet - Artillery Bot -
   Auto Attack - Tier 1" (34521) or the Bruiser Bot's Crush (35503). Before,
-  Engineer bots never attacked. Where: `zone/pets.ex` `bot_attack/1`,
+  Engineer bots never attacked. Where: `zone/pets.ex` `pet_attack/1`,
   `zone/creature_combat.ex` `profile/1` (`:pet_attack`). Status: designed (link).
+- **Spectral Swarm's Phantoms attack with "Esper - Spectral Swarm - Auto Attack #1 - Tier N"**
+  (and its #2), N the tier of the summon ("Esper - Spectral  Swarm- Summon Pet - Tier N"): the
+  tier's ability tooltip names that spell's damage row (tier 2: 132866 of 55682). Before, the
+  Phantoms swung with their model's attack, Shadow Peep's 4495 (Moxie and Assault Power only),
+  and hit for 0. Where: `zone/pets.ex` `pet_attack/1`. Status: designed (link).
+- **A pet casts with its owner's power:** its unit for its own casts takes the owner's unit
+  properties over its own (`Zone.Pets.with_owner_power/2`), so a pet's hit is what the summoning
+  ability's tooltip prints, which the client computes with the player as the caster. Basis: the
+  tooltips; the pet rows' tiers raise only their Assault Power coefficient (Spectral Swarm
+  0.05316, 0.0579, 0.06264 ...), which a pet without its owner's power would never use; the
+  2016-08-31 patch note "the pet would inherit a 0 base healing multiplier". The pet stays a
+  non-player caster (GameFormula 712). Level 20, base Assault Power: a Phantom hits for about
+  60 before mitigation (57 on its own). Applies to every class pet (bots, Geist). Where:
+  `zone/pets.ex`, `zone/instance.ex` `update_creature_caster/3`. Status: designed (owner's call).
 - **A creature's spell with no telegraph whose effects target "telegraph"
   hits its primary target** (the Bruiser Bot's Crush channel, targetFlags 4,
   no Spell4Telegraph row). NF would hit nothing; players keep the strict

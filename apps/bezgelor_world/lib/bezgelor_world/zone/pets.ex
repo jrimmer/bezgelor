@@ -18,8 +18,9 @@ defmodule BezgelorWorld.Zone.Pets do
       patch notes 2014-07-01). Those stand side by side behind the owner.
     * **AI** (`Zone.CreatureCombat.pet_tick/4`, every creature tick): attack
       the owner's target when it is a living creature hostile to the owner,
-      with the pet's auto-attack (its model's, as creatures); otherwise follow
-      the owner, staying within 5 m.
+      with the pet's auto-attack (`pet_attack/1`, else its model's, as
+      creatures), with its owner's power (`with_owner_power/2`); otherwise
+      follow the owner, staying within 5 m.
     * **Threat and credit:** the pet's damage counts as its owner's (the
       creature fights the owner, the owner gets the kill), so creature AI
       never has to target a pet.
@@ -80,9 +81,9 @@ defmodule BezgelorWorld.Zone.Pets do
 
       case Creatures.spawn_pet(state.zone_creatures, creature_id, position, entity.level || 1, faction, pet) do
         {{:ok, guid}, zone_creatures} ->
-          # A bot without a model auto-attack attacks with its own pet spell.
+          # A pet whose model attack is not its own attacks with its pet spell.
           zone_creatures =
-            case bot_attack(spell4_id) do
+            case pet_attack(spell4_id) do
               nil -> zone_creatures
               attack -> Creatures.update(zone_creatures, guid, &Map.put(&1, :pet_attack, attack))
             end
@@ -105,21 +106,30 @@ defmodule BezgelorWorld.Zone.Pets do
   end
 
   @doc """
-  The auto-attack of the pet a summoning spell makes, when its creature has
-  none of its own: the Engineer's bots have no Creature2ModelInfo (so no
-  model auto-attack), but the tables have "Engineer - Pet - <Bot> - ... Auto
-  Attack - Tier 1" spells (Artillery Bot 34521: 30 m, 0.5 s cast; Bruiser Bot
-  35503: 4 m melee), matched by the bot's name in the summoning spell's
-  description ("Engineer - Pet Summon - Artillery Bot - Summon"). Designed
-  link (no table joins them). Cached.
+  The auto-attack of the pet a summoning spell makes, when its creature's model
+  attack is not the pet's. No table joins them (designed links, by the spells'
+  descriptions); cached.
+
+    * The Engineer's bots have no Creature2ModelInfo (so no model auto-attack),
+      but the tables have "Engineer - Pet - <Bot> - ... Auto Attack - Tier 1"
+      spells (Artillery Bot 34521: 30 m, 0.5 s cast; Bruiser Bot 35503: 4 m
+      melee), matched by the bot's name in the summoning spell's description
+      ("Engineer - Pet Summon - Artillery Bot - Summon").
+    * Spectral Swarm's Phantoms (Creature2 23207, 52772) share the Geist's model,
+      whose attack is Shadow Peep's (4495: Moxie and Assault Power, which a pet
+      has none of, so it hit for 0). "Esper - Spectral  Swarm- Summon Pet - Tier
+      N" attacks with "Esper - Spectral Swarm - Auto Attack #1 - Tier N" (#2 is
+      its second swing, `CreatureCombat`): the Spectral Swarm tooltip of tier N
+      names that spell's damage row (tier 2, 55666: "each deal
+      $(eff=132866.input0pct) magic damage", 132866 the row of 55682).
   """
-  @spec bot_attack(non_neg_integer()) :: non_neg_integer() | nil
-  def bot_attack(summon_spell4_id) do
-    key = {__MODULE__, :bot_attack, summon_spell4_id}
+  @spec pet_attack(non_neg_integer()) :: non_neg_integer() | nil
+  def pet_attack(summon_spell4_id) do
+    key = {__MODULE__, :pet_attack, summon_spell4_id}
 
     case :persistent_term.get(key, :unset) do
       :unset ->
-        attack = find_bot_attack(summon_spell4_id)
+        attack = find_pet_attack(summon_spell4_id)
         :persistent_term.put(key, attack)
         attack
 
@@ -128,21 +138,58 @@ defmodule BezgelorWorld.Zone.Pets do
     end
   end
 
-  defp find_bot_attack(summon_spell4_id) do
+  defp find_pet_attack(summon_spell4_id) do
     with {:ok, %{description: description}} when is_binary(description) <-
-           BezgelorData.Store.get(:spells, summon_spell4_id),
-         [_, name] <- Regex.run(~r/Pet Summon - (.+?) - /, description) do
-      prefix = "Engineer - Pet - #{name} - "
+           BezgelorData.Store.get(:spells, summon_spell4_id) do
+      cond do
+        match = Regex.run(~r/Pet Summon - (.+?) - /, description) ->
+          prefix = "Engineer - Pet - #{Enum.at(match, 1)} - "
+          find_spell(&(String.starts_with?(&1, prefix) and String.ends_with?(&1, "Auto Attack - Tier 1")))
 
-      BezgelorData.Store.list(:spells)
-      |> Enum.find_value(fn spell ->
-        d = Map.get(spell, :description) || ""
-        if String.starts_with?(d, prefix) and String.ends_with?(d, "Auto Attack - Tier 1"), do: spell.id
-      end)
+        match = Regex.run(~r/^Esper - (.+) - Summon Pet - Tier (\d+)$/, spaced(description)) ->
+          [_, name, tier] = match
+          wanted = "Esper - #{name} - Auto Attack #1 - Tier #{tier}"
+          find_spell(&(spaced(&1) == wanted))
+
+        true ->
+          nil
+      end
     else
       _ -> nil
     end
   end
+
+  defp find_spell(fun) do
+    Enum.find_value(BezgelorData.Store.list(:spells), fn spell ->
+      if fun.(Map.get(spell, :description) || ""), do: spell.id
+    end)
+  end
+
+  # A description with its dashes and spaces evened out ("Spectral  Swarm- Summon").
+  defp spaced(description),
+    do: description |> String.replace(~r/\s*-\s*/, " - ") |> String.replace(~r/\s+/, " ") |> String.trim()
+
+  @doc """
+  A pet's unit for its own casts, with its owner's power: the owner's unit
+  properties (Assault and Support Power, ratings, damage and healing
+  multipliers) over the pet's own. Designed from three pieces of evidence:
+  the summoning abilities' tooltips print the pet's damage row with the same
+  token as the player's own hits, computed by the client with the player as
+  the caster (Spectral Swarm, Geist, the Engineer's bots); the pet rows scale
+  with Assault Power and each tier raises only that coefficient (Spectral
+  Swarm 0.05316, 0.0579, 0.06264 ... x Assault Power, 2.838 x level in all), so
+  with a pet's own (none) a higher tier would add nothing; and retail pets did
+  inherit their owner's properties ("Companion: Fixed an issue in which the
+  pet would inherit a 0 base healing multiplier", patch notes 2016-08-31). The
+  pet stays a non-player caster (the client's GameFormula 712 cap), its
+  level is its owner's.
+  """
+  @spec with_owner_power(map(), map() | nil) :: map()
+  def with_owner_power(%{properties: own} = pet_unit, %{properties: owner} = _owner_unit)
+      when is_map(owner),
+      do: %{pet_unit | properties: Map.merge(own || %{}, owner)}
+
+  def with_owner_power(pet_unit, _owner_unit), do: pet_unit
 
   @doc "Dismiss the pets `owner` summoned with `spell4_id` (the scanbot: 0)."
   @spec dismiss_spell(map(), non_neg_integer(), non_neg_integer()) :: map()
