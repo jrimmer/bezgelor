@@ -9198,7 +9198,9 @@
    "tests": []
   },
   "42": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -9219,14 +9221,19 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {1: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "The rule compares the player's own group entry with the leader's entry; with no group both are empty and Equal holds.",
+     "source": "Prerequisite row 5948"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text 'You cannot do that').",
-   "name": "IsGroupLeader",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "meaning": "The player leads its group; a player without a group counts as its own leader.",
+   "name": "GroupLeader",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
+   "status": "decoded",
    "tests": []
   },
   "43": {
