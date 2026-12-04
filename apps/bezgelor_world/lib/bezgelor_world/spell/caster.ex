@@ -3792,8 +3792,12 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # A critical hit (combat result 1): the attacker's procs on a critical hit (Spell.Procs trigger 145).
-  defp crit_procs(%{combat_result: 1}, caster_unit, victim), do: [{:dealt_crit, caster_unit.guid, victim.guid}]
-  defp crit_procs(_d, _caster_unit, _victim), do: []
+  # A player's hit landing: when it last hit something (spell prerequisite 92).
+  defp crit_procs(d, caster_unit, victim) do
+    crit = if Map.get(d, :combat_result) == 1, do: [{:dealt_crit, caster_unit.guid, victim.guid}], else: []
+    landed = if caster_unit[:type] == :player, do: [{:hit_landed, caster_unit.guid}], else: []
+    crit ++ landed
+  end
 
   # Crowd control that a hit breaks: CCStates.defaultBreakProbability is 1.0 for Sleep (CCState 1) and 0
   # for the other 27 states, and the client's tooltips for Sleep say damage wakes (texts 14341, 77509, 192082).

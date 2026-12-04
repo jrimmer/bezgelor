@@ -3355,6 +3355,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # caster is stored) rather than only sending packets or scheduling.
   defp state_action?({:modify_vital, _, _, _}), do: true
   defp state_action?({:dealt_crit, _, _}), do: true
+  defp state_action?({:hit_landed, _}), do: true
   defp state_action?({:damage, _, _}), do: true
   defp state_action?({:apply_aura, _, _}), do: true
   defp state_action?({:spell_success, _, _}), do: true
@@ -3618,6 +3619,14 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # A critical hit: the attacker's procs on a critical hit (Spell.Procs).
+  # A player's hit landed: the time is kept for spell prerequisite 92.
+  defp apply_state_action(state, _guid, {:hit_landed, guid}) do
+    case state.player_info do
+      %{^guid => info} -> put_in(state.player_info[guid], Map.put(info, :hit_landed_at, System.monotonic_time(:millisecond)))
+      _ -> state
+    end
+  end
+
   defp apply_state_action(state, _guid, {:dealt_crit, attacker, victim}),
     do: fire_unit_procs(state, attacker, :dealt_crit, victim)
 
@@ -5190,6 +5199,7 @@ defmodule BezgelorWorld.Zone.Instance do
     extra =
       %{
         quests: Map.get(info, :quests) || QuestLog.new(),
+        hit_landed_at: info[:hit_landed_at],
         world_zone_id: info[:world_zone_id] || Map.get(info.character, :world_zone_id)
       }
 
