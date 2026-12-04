@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_tradeskill_known 228
   @type_group_raid 267
   @type_event_objective_spawn 122
   @type_event_virtual_items 248
@@ -2228,6 +2229,20 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       end
 
     equal_only(comparison, raid?)
+  end
+
+  # 228 tradeskill known: the player has tradeskill `objectId`, active or not. `value` is not read.
+  defp condition_met?({@type_tradeskill_known, comparison, tradeskill_id, _value}, unit) do
+    known? =
+      with cid when is_integer(cid) <- Map.get(unit, :character_id) do
+        cid |> BezgelorDb.Tradeskills.list_tradeskills() |> Enum.any?(&(&1.tradeskill_id == tradeskill_id))
+      else
+        _ -> false
+      end
+
+    equal_only(comparison, known?)
+  rescue
+    _ -> equal_only(comparison, false)
   end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
