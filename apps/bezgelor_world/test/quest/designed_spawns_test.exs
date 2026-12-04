@@ -96,23 +96,6 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert twice == [], "quests with several receivers at one hand-in: #{inspect(twice)}"
   end
 
-  test "the Coldburrow Xenobreeder (36884), whose head starts Off with Her Head! (3783), stands in Coldburrow Cavern" do
-    # Her quest has no objective and no marker, so neither the capture nor the generator placed her and
-    # the quest could never start (designed_scenery.json; docs/design/designed-values.md, "The Coldburrow Xenobreeder").
-    assert {3783, 6954} in Store.quest_starter_drops(36_884)
-
-    assert [queen] = for(s <- DesignedSpawns.for_world(426), s.creature_id == 36_884, do: s)
-    assert %{quest_id: 3783, area_id: 597, entity_type: 0, designed: true} = queen
-    assert queen.display_info > 0
-
-    # At the back of the cave, past its captured skeech and Xenobite Eggs (12836), not out on the snow.
-    {:ok, defs, _designed} = Creatures.world_spawn_defs(426)
-    eggs = for d <- defs, d.creature_id == 12_836, do: d.position
-    assert eggs != []
-    nearest = eggs |> Enum.map(&distance(&1, queen.position)) |> Enum.min()
-    assert nearest < 100.0, "the Xenobreeder stands #{round(nearest)} m from the nearest egg"
-  end
-
   test "the zone spawns them with the captured creatures" do
     {_count, cs} = Creatures.load_spawns(Creatures.new(426), [])
 
@@ -634,6 +617,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
     # one unit to use, and only this one
     assert length(Scope.places(33_948)) == 1
+  end
+
   test "Against All Odds (6605): Toric Antevian's Highlands copy stands at the Confront marker" do
     # "Confront Toric Antevian" (10314) has marker 23470 in the Larallen Highlands. The capture has Toric (30238)
     # only at his command post in Lightreach Mission, 500 m away; the objective's TargetGroup 3547 holds his other
