@@ -277,6 +277,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_dueling 204
   @type_is_pet 266
   @type_warplot_plug_tier 187
+  @type_ground_mount_allowed 194
+  @type_hoverboard_allowed 195
   @type_entitlement_count 273
   @type_live_event 167
   @type_time_of_day 29
@@ -1821,6 +1823,24 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     do: compare_value(comparison, Map.get(unit, :plug_tier) || 0, value)
 
   defp condition_met?({@type_warplot_plug_tier, _comparison, _object_id, _value}, _unit), do: false
+
+  # 194 ground mount / 195 hoverboard allowed here: no zone the player is in (its WorldZone and the
+  # parents) has flag 0x10 (no mounts). Not a player: only "not" holds.
+  defp condition_met?({type, comparison, _object_id, _value}, %{character_id: cid} = unit)
+       when type in [@type_ground_mount_allowed, @type_hoverboard_allowed] and is_integer(cid) do
+    zones = zone_and_parents(Map.get(unit, :world_zone_id) || 0, 0)
+
+    blocked? =
+      Enum.any?(zones, fn id ->
+        match?({:ok, %{flags: f}} when is_integer(f) and Bitwise.band(f, 0x10) != 0, Store.get(:zones, id))
+      end)
+
+    equal_only(comparison, not blocked?)
+  end
+
+  defp condition_met?({type, comparison, _object_id, _value}, _unit)
+       when type in [@type_ground_mount_allowed, @type_hoverboard_allowed],
+       do: equal_only(comparison, false)
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.

@@ -4649,7 +4649,9 @@
    ]
   },
   "194": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4670,27 +4672,25 @@
      "kind": "data-correlation",
      "note": "4 conditions; comparisons {1: 4}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 194"
-     ],
-     "statement": "The condition tests what the failure text names ('Ground mounts cannot be used in this area'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "4 conditions on mount summon checks; the zone chain's flags decide",
+     "source": "Prerequisite.tbl, WorldZone.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Ground mounts cannot be used in this area'.",
-   "name": "MountUsage",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "No zone the player is in (WorldZone and parents) has flag 0x10.",
+   "name": "GroundMountAllowed",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "195": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4711,23 +4711,19 @@
      "kind": "data-correlation",
      "note": "4 conditions; comparisons {1: 4}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 195"
-     ],
-     "statement": "The condition tests what the failure text names ('Hoverboard mounts cannot be used in this area'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "same check as 194: zone flag 0x10 in the zone chain blocks mounts",
+     "source": "Prerequisite.tbl, WorldZone.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Hoverboard mounts cannot be used in this area'.",
-   "name": "HoverboardUsage",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "No zone the player is in (WorldZone and parents) has flag 0x10.",
+   "name": "HoverboardAllowed",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "196": {
