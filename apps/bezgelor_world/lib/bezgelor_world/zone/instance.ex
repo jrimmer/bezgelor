@@ -259,6 +259,11 @@ defmodule BezgelorWorld.Zone.Instance do
     GenServer.call(via_tuple(zone_id, instance_id), {:transfer_out, guid}, @call_timeout)
   end
 
+  @doc "A player's Primal Matrix allocations changed (`%{node_id => allocations}`)."
+  def set_primal_matrix({zone_id, instance_id}, guid, nodes) do
+    GenServer.cast(via_tuple(zone_id, instance_id), {:primal_matrix, guid, nodes})
+  end
+
   @doc "A player turns its PvP flag (bit 0 of its PvP flags) on or off."
   def set_pvp_flag({zone_id, instance_id}, guid, enable?) do
     GenServer.cast(via_tuple(zone_id, instance_id), {:pvp_flag, guid, enable?})
@@ -1519,6 +1524,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:world_event, id, active?}, state), do: {:noreply, world_event(state, id, active?)}
 
+  def handle_cast({:primal_matrix, guid, nodes}, state),
+    do: {:noreply, update_player_info(state, guid, &Map.put(&1, :primal_matrix, nodes))}
+
   def handle_cast({:broadcast, message}, state) do
     case message do
       # Packet broadcast: {opcode, packet_data}
@@ -2432,7 +2440,9 @@ defmodule BezgelorWorld.Zone.Instance do
       # Paths, path XP and path missions (PlayerPaths), from the path store.
       path: PlayerPaths.load(character),
       # Personal PvP ratings, every season and type (ServerPvpRatingUpdate, prerequisites 251-255).
-      pvp_ratings: load_pvp_ratings(character)
+      pvp_ratings: load_pvp_ratings(character),
+      # Primal Matrix allocations (ServerPrimalMatrix, prerequisite 292).
+      primal_matrix: load_primal_matrix(character)
     }
 
     # A client that just loaded the world (`:arriving`, from the world entry) is left alone
@@ -2523,6 +2533,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # The player's phases: the common phase 1, in and visible, until a ChangePhase effect.
     state = set_phases(state, entity.guid, 1, 1)
+    # The Primal Matrix.
+    deliver(state, entity.guid, [
+      {:to_player, :server_primal_matrix,
+       BezgelorWorld.Handler.PrimalMatrixHandler.packet(Map.get(info, :primal_matrix, %{}), Map.get(character, :class))}
+    ])
+
     # The personal PvP ratings.
     ratings = %BezgelorProtocol.Packets.World.ServerPvpRatingUpdate{ratings: Map.get(info, :pvp_ratings, [])}
     {:ok, rw} = ratings.__struct__.write(ratings, BezgelorProtocol.PacketWriter.new())
@@ -5742,6 +5758,8 @@ defmodule BezgelorWorld.Zone.Instance do
         pvp_flags: Map.get(info, :pvp_flags, 0),
         # The unit the player stands on, a moving platform (prerequisite 90), or nil.
         platform: Map.get(info, :platform),
+        # Primal Matrix allocations, node id => allocations (prerequisite 292).
+        primal_matrix: Map.get(info, :primal_matrix, %{}),
         # Rating type => the personal PvP rating of its latest season (prerequisites 251-255).
         pvp_ratings: current_pvp_ratings(Map.get(info, :pvp_ratings, [])),
         # The account (prerequisite 245: its dyes).
@@ -5873,6 +5891,14 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp load_pvp_ratings(_character), do: []
+
+  defp load_primal_matrix(%{id: id}) when is_integer(id) do
+    BezgelorDb.PrimalMatrix.nodes(id)
+  rescue
+    _ -> %{}
+  end
+
+  defp load_primal_matrix(_character), do: %{}
 
   # The rating of each type in its current season: GameFormula 815 `dataint0` for types 0-3,
   # `dataint01` for the warplot type 4 (1 when missing); a type without a row there reads
