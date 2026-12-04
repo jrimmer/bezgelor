@@ -254,6 +254,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_any_player 147
   @type_combat_result 142
   @type_rallied 193
+  @type_realm 189
   @effect_stealth 83
   @type_rating_warplot 255
   @type_rating_battleground 254
@@ -1826,6 +1827,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # OR the dungeon's level band (18938: Stormtalon (Normal) for levels 17-23 or a rallied player).
   defp condition_met?({@type_rallied, comparison, _object_id, _value}, unit),
     do: equal_only(comparison, Map.get(unit, :rallied?, false) == true)
+
+  # 189 realm: the realm's kind compared with `value` (no unit is read). 3 is a test realm: the units
+  # shown only there ("PTR Teleportation Console", "Test Crafting Vendor", the Scarns) have Equal 3, and the
+  # live game hides them; a live realm is not 0 either ("Ladder to Surface", NotEqual 0, is shown). The
+  # realm's kind is `config :bezgelor_world, :realm_kind` (1, a live realm, by default; designed).
+  defp condition_met?({@type_realm, comparison, _object_id, value}, _unit),
+    do: compare_value(comparison, Application.get_env(:bezgelor_world, :realm_kind, 1), value)
 
 
   # 49 schedule: schedule `value` is running for the unit. Schedules share their ids with the world

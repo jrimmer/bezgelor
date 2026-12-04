@@ -1124,6 +1124,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(18244, %{})
   end
 
+  # 189: rows 14474 (Equal 3: a test realm's unit) and 19436 (NotEqual 0).
+  test "189: the realm's kind" do
+    refute Prerequisite.met?(14474, %{})
+    assert Prerequisite.met?(19436, %{})
+  end
+
 
 
   # 49: row 18274 (Equal: schedule 45).

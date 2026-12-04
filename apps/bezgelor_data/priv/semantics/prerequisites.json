@@ -4399,7 +4399,9 @@
    "tests": []
   },
   "189": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4420,15 +4422,22 @@
      "kind": "data-correlation",
      "note": "9 conditions; comparisons {1: 5, 2: 4}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "Equal 3 gates test and development units (PTR Teleportation Console, Test Crafting Vendor, Purifiers Raid Test Access Panel, Michael and Marissa Scarn); the live game sends 'Ladder to Surface' (NotEqual 0) and never the Equal 3 units",
+     "source": "Creature2.tbl, Prerequisite.tbl"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text ''). The client always fails it: a server-side condition.",
-   "name": "Unknown189",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "meaning": "The realm's kind compared with value; 3 is a test realm. No unit is read.",
+   "name": "RealmKind",
+   "next_experiment": "The live value itself (not 0, not 3) is not known.",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "hypothesis",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
+   ]
   },
   "19": {
    "consumers": [
