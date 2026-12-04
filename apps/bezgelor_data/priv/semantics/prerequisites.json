@@ -8366,7 +8366,9 @@
    "tests": []
   },
   "286": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -8387,14 +8389,19 @@
      "kind": "data-correlation",
      "note": "2 conditions; comparisons {4: 1, 6: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "The rule reads the first field of the account's daily login state (the total login days, as ServerDailyLoginUpdate sends it) and compares it with value; non-players fail. Used by six HousingDecorInfo unlocks (row 44085: at least 340 days).",
+     "source": "Prerequisite rows 43207, 44085; HousingDecorInfo.prerequisiteIdUnlock"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text '').",
-   "name": "Unknown286",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "meaning": "The account's total daily login days compared with value; players only.",
+   "name": "LoginDays",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
+   "status": "decoded",
    "tests": []
   },
   "287": {

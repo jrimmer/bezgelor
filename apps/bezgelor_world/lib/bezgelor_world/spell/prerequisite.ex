@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_login_days 286
   @type_warplot_upgrade 234
   @type_schematic_level 21
   @type_tradeskill_known 228
@@ -2267,6 +2268,28 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       _ -> false
     end
   end
+
+  # 286 login days: the account's total daily login days (ServerDailyLoginUpdate's first field)
+  # compared with `value`; players only. Six housing decor unlocks ask for 340 days.
+  defp condition_met?({@type_login_days, comparison, _object_id, value}, %{type: :player} = unit) do
+    days =
+      case Map.get(unit, :login_days_total) do
+        n when is_integer(n) ->
+          n
+
+        _ ->
+          with account when is_integer(account) <- Map.get(unit, :account_id),
+               %{total_days: n} <- BezgelorDb.DailyLogins.get(account),
+               do: n,
+               else: (_ -> 0)
+      end
+
+    compare_value(comparison, days, value)
+  rescue
+    _ -> compare_value(comparison, 0, value)
+  end
+
+  defp condition_met?({@type_login_days, _comparison, _object_id, _value}, _unit), do: false
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.
