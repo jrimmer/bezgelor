@@ -217,7 +217,7 @@ defmodule BezgelorWorld.Ability.Loadout do
     case Amps.validate(amps, %{
            class: ctx.class,
            level: ctx.level,
-           bonus_power: state.bonus_power,
+           bonus_power: state.bonus_power + Map.get(ctx, :matrix_power, 0),
            unlocked: state.unlocked_amps
          }) do
       :ok -> :ok
@@ -274,7 +274,7 @@ defmodule BezgelorWorld.Ability.Loadout do
            Amps.respec(set.amps, type, %{
              class: ctx.class,
              level: ctx.level,
-             bonus_power: state.bonus_power,
+             bonus_power: state.bonus_power + Map.get(ctx, :matrix_power, 0),
              unlocked: state.unlocked_amps
            }) do
       power = Amps.power_used(removed)

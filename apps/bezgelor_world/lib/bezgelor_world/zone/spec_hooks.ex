@@ -176,6 +176,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     %{
       level: entity.level || 1,
       class: Map.get(info.character, :class),
+      matrix_power: BezgelorWorld.PrimalMatrix.amp_points(Map.get(info, :primal_matrix) || %{}, Map.get(info.character, :class)),
       known: info.spells.abilities,
       alive?: info.ghost == nil and (entity.health || 0) > 0,
       in_combat?: MapSet.member?(state.players_in_combat, guid),
