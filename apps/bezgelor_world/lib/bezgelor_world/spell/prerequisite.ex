@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_path_missions_done 61
   @type_challenge_count 160
   @type_episode 9
   @type_item_tradeskill_tier 146
@@ -359,6 +360,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_path_missions_done,
                    @type_challenge_count,
                    @type_episode,
                    @type_item_tradeskill_tier,
@@ -1572,6 +1574,18 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     compare_value(comparison, count, value)
   end
 
+  # 61 path missions done: how many missions of PathEpisode `objectId` (0: the unit's current one)
+  # the unit has completed, leaving out missions with pathMissionFlags 0x40, compared with `value`.
+  defp condition_met?({@type_path_missions_done, comparison, episode_id, value}, %{path_missions: missions} = unit) do
+    episode = if episode_id == 0, do: Map.get(unit, :path_episode), else: episode_id
+
+    count = Enum.count(missions, fn {id, mission} -> match?(%{completed: true}, mission) and counted_mission?(id, episode) end)
+    compare_value(comparison, count, value)
+  end
+
+  defp condition_met?({@type_path_missions_done, comparison, _episode_id, value}, _unit),
+    do: compare_value(comparison, 0, value)
+
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the
   # location's world must be the unit's).
@@ -1884,6 +1898,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp compare_membership(@equal, object_id, set), do: object_id in set
   defp compare_membership(@not_equal, object_id, set), do: object_id not in set
   defp compare_membership(_comparison, _object_id, _set), do: :unhandled
+
+  # A path mission of `episode` that counts towards its total (pathMissionFlags without 0x40).
+  defp counted_mission?(id, episode) do
+    case BezgelorData.Store.get(:path_missions, id) do
+      {:ok, %{pathEpisodeId: ^episode} = row} -> Bitwise.band(Map.get(row, :pathMissionFlags) || 0, 0x40) == 0
+      _ -> false
+    end
+  end
 
   defp equal_only(@equal, held?), do: held?
   defp equal_only(@not_equal, held?), do: not held?

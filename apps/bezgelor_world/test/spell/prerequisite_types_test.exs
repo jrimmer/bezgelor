@@ -958,4 +958,11 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(15293, at.(19))
     refute Prerequisite.met?(15293, %{})
   end
+
+
+
+  # 61: row 3535 (GreaterOrEqual: 10 missions of PathEpisode 13, with quest 2965 done).
+  test "61: completed path missions of an episode" do
+    refute Prerequisite.met?(3535, %{path_missions: %{}})
+  end
 end
