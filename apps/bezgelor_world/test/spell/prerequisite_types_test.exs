@@ -1090,4 +1090,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(6522, %{holdouts: %{92 => %{mode: 3, wave: 1}}})
     refute Prerequisite.met?(7986, %{})
   end
+
+
+
+  # 153: row 8690 (Equal: holdout 2 at wave 1).
+  test "153: a holdout's wave" do
+    assert Prerequisite.met?(8690, %{holdouts: %{2 => %{mode: 3, wave: 1}}})
+    refute Prerequisite.met?(8690, %{holdouts: %{2 => %{mode: 3, wave: 2}}})
+  end
 end
