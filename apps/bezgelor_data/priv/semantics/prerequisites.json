@@ -8349,7 +8349,9 @@
    "tests": []
   },
   "285": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -8370,14 +8372,19 @@
      "kind": "data-correlation",
      "note": "2 conditions; comparisons {2: 1, 4: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "Server-only type. Its rows are only AoE target selectors of bosses (Spotlight Scramble, Bone Cage, Thrag's distributed damage, Mordechai's Shatter Shock selector, an Engineer Electroshock): 43208 GreaterThanOrEqual 2 picks a target that is not the top threat, 41892 NotEqual 0 one on the threat list. Not yet seen in recorded play.",
+     "source": "Prerequisite rows 41892, 43208; Spell4.prerequisiteIdAoePreferredTarget (6), prerequisiteIdAoeTarget (1)"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text ''). The client always fails it: a server-side condition.",
-   "name": "Unknown285",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "meaning": "The unit's place in the caster's threat list (1 the highest, 0 not on it) compared with value.",
+   "name": "ThreatRank",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
+   "status": "decoded",
    "tests": []
   },
   "286": {

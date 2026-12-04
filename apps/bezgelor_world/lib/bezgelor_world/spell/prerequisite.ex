@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_threat_rank 285
   @type_live_event_count 168
   @type_all_guild_group 203
   @type_both_in_volume 276
@@ -579,7 +580,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   def met?(id, unit, %{guid: guid} = other) do
     unit
     |> Map.put(:prerequisite_other, guid)
-    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi, :challenges, :scannable, :scan_reward_flags, :auras, :aura_stacks, :residence_id, :achievement_bits, :public_event_objectives, :warplot_upgrade_cost]))
+    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi, :challenges, :scannable, :scan_reward_flags, :auras, :aura_stacks, :residence_id, :achievement_bits, :public_event_objectives, :warplot_upgrade_cost, :threat_table]))
     |> then(&met?(id, &1))
   end
   def met?(id, unit, _other), do: met?(id, unit)
@@ -2345,6 +2346,21 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # while LiveEvent 6 is at most 99999 (of its maxValue 200000), another row past it.
   defp condition_met?({@type_live_event_count, comparison, live_event_id, value}, unit),
     do: compare_value(comparison, Map.get(Map.get(unit, :live_event_counters) || %{}, live_event_id, 0), value)
+
+  # 285 threat rank: the unit's place in the other unit's (the caster's) threat list, 1 the
+  # highest threat and 0 not on it, compared with `value`. Boss target selectors pick a "preferred"
+  # target this way: Equal-or-more 2 (not the top threat), NotEqual 0 (on the list).
+  defp condition_met?({@type_threat_rank, comparison, _object_id, value}, unit) do
+    table = get_in(unit, [Access.key(:prerequisite_other_unit, %{}), Access.key(:threat_table)]) || %{}
+
+    rank =
+      table
+      |> Enum.sort_by(fn {_guid, threat} -> -threat end)
+      |> Enum.find_index(fn {guid, _} -> guid == Map.get(unit, :guid) end)
+      |> then(&if(&1, do: &1 + 1, else: 0))
+
+    compare_value(comparison, rank, value)
+  end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.

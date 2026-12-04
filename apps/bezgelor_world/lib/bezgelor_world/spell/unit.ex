@@ -180,6 +180,8 @@ defmodule BezgelorWorld.Spell.Unit do
       # A ground cast's invisible unit at its point (Spell.FieldUnit): never a telegraph's target.
       field_unit?: spawn_def[:field_unit] != nil,
       faction: faction,
+      # Its threat table, guid => threat (spell prerequisite 285 ranks a target in it).
+      threat_table: (ai && Map.get(ai, :threat_table)) || %{},
       level: entity.level || 1,
       health: entity.health || 0,
       max_health: entity.max_health || entity.health || 0,
