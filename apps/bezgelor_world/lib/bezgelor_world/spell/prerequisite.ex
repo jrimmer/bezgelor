@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_both_in_volume 276
   @type_spell_stack_hidden_both 278
   @type_under_spell_both 277
   @type_shield_value 216
@@ -2317,6 +2318,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       condition_met?({@type_spell_stack_hidden, comparison, object_id, value}, unit) == true and
       condition_met?({@type_spell_stack_hidden, comparison, object_id, value}, other) == true
   end
+
+  # 276 both in bounds: type 27 (inside trigger volume `value`) for the unit and for the other unit.
+  # The server keeps no trigger volumes, so it never holds.
+  defp condition_met?({@type_both_in_volume, _comparison, _object_id, _value}, _unit), do: false
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.

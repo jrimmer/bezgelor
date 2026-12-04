@@ -8023,7 +8023,9 @@
    "tests": []
   },
   "276": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -8044,23 +8046,19 @@
      "kind": "data-correlation",
      "note": "5 conditions; comparisons {1: 5}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 276"
-     ],
-     "statement": "The condition tests what the failure text names ('You're out of bounds'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "The prerequisite switch runs the type-27 check on the unit, then on the other unit (case 0x114); type 27 has no trigger volume data, so the pair never holds.",
+     "source": "Prerequisite rows 40529, 41879, 41880; Spell4.prerequisiteIdAoeTarget (e4550 Engineers)"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'You're out of bounds'. The client always fails it: a server-side condition.",
-   "name": "OutOfBounds",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "hypotheses": [],
+   "meaning": "Type 27 (inside trigger volume value) for both the unit and the other unit; the server keeps no trigger volumes, so it never holds.",
+   "name": "BothInVolume",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "277": {
