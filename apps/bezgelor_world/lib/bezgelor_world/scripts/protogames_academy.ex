@@ -5,7 +5,13 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   themselves. Runs once per instance. Research and the label of every value:
   `docs/research/2026-10-12-protogames-academy.md`, `docs/dungeons/protogames-academy.md`.
 
-    * starts public event 667 (medals by points) and completes the initiation (objective 4341);
+    * starts public event 667 (medals by points); the **opening**: the Start Button (Creature2 68339) and
+      Phineas A. Rotostar (68342, the announcer) on his floating platform (68372) stand at the start. A player
+      activating the button (its 3 s cast of Spell4 77481, whose RavelSignal 27389 is the server script's cue)
+      completes the initiation (objective 4341), the button goes, and Phineas gives his welcome: four lines
+      (texts 635784, 635960-635962), each with his talk visual 45378 (9 s, Default_Talk), one every 9 s. The
+      platform stands at WorldLocation2 50164, the start's gather point (48842) 3 m higher, one of four such
+      raised points (50164-50167, one per assessment) no table uses; the button at 50312 beside it (guess);
     * the **gauntlet**: seven bosses, one at a time. The rooms overlap and bosses 4-6 share an arena, so the
       first boss stands at the start and each next one is spawned (`Scripts.Expedition.phase_actions/3`, the
       spawns' `phase`) after the one before it is down. The group takes a "teleporter" between assessments
@@ -94,6 +100,15 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   @flameling_window_ms 10_000
 
   @loot_ms 20_000
+
+  @start_button 68_339
+  @phineas 68_342
+  @platform 68_372
+  @platform_at 50_164
+  @button_at 50_312
+  # Phineas's welcome; each line carries his talk visual 45378, 9 s long
+  @welcome [635_784, 635_960, 635_961, 635_962]
+  @line_ms 9_000
   @arrive_ms 6_000
 
   @doc "The public event."
@@ -124,7 +139,36 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
 
     Logger.info("[Dungeon] Protogames Academy started (difficulty #{difficulty}, #{inspect(instance && instance.owner)})", zone_id: @world)
 
-    {[{:public_event, :start, @event}, {:public_event, :advance, @event, @initiation, 1}] ++ for(id <- never, do: {:public_event, :fail, @event, id}), state}
+    opening = [
+      {:spawn, @platform, location(@platform_at), %{}},
+      {:spawn, @phineas, location(@platform_at), %{}},
+      {:spawn, @start_button, location(@button_at), %{}}
+    ]
+
+    {[{:public_event, :start, @event}] ++ opening ++ for(id <- never, do: {:public_event, :fail, @event, id}), state}
+  end
+
+  # -- the opening: the Start Button and Phineas's welcome ----------------------------------------------
+
+  @impl true
+  def on_activate(player, %{creature_id: @start_button}, _kind, ctx) do
+    state = state(ctx)
+
+    if Map.get(state, :initiated) do
+      :ok
+    else
+      Logger.info("[Dungeon] Protogames Academy initiated by #{Map.get(player, :name)}", zone_id: @world)
+
+      {ensure(ctx, @initiation) ++ [{:despawn, {:creature_id, @start_button}}, {:timer, {:welcome, 0}, 0}],
+       Map.put(state, :initiated, true)}
+    end
+  end
+
+  def on_activate(_player, _unit, _kind, _ctx), do: :ok
+
+  defp location(id) do
+    {:ok, w} = BezgelorData.get_world_location(id)
+    {w.position0 / 1, w.position1 / 1, w.position2 / 1}
   end
 
   # -- signals ---------------------------------------------------------------------------------
@@ -176,6 +220,13 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   end
 
   def on_timer({:appear, index}, _data, ctx), do: spawn_boss(index, ctx)
+
+  def on_timer({:welcome, n}, _data, _ctx) do
+    case Enum.at(@welcome, n) do
+      nil -> :ok
+      text -> [{:say, {:creature_id, @phineas}, {:text_id, text}}, {:timer, {:welcome, n + 1}, @line_ms}]
+    end
+  end
   def on_timer(_name, _data, _ctx), do: :ok
 
   defp spawn_boss(index, ctx) do
