@@ -2003,6 +2003,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # -- cinematics --------------------------------------------------------------------------
 
+  # A cinematic module, or a recorded cinematic `{Cinematic.Recorded, name}`.
+  defp build_cinematic({BezgelorWorld.Cinematic.Recorded, name}, _viewer),
+    do: BezgelorWorld.Cinematic.Recorded.cinematic(name) || BezgelorWorld.Cinematic.new(duration: 0)
+  defp build_cinematic(module, viewer), do: module.build(viewer)
+
+  defp cinematic_name({BezgelorWorld.Cinematic.Recorded, name}), do: name
+  defp cinematic_name(module), do: module.name()
+
   defp play_cinematic(state, guid, module) do
     s = scripts(state)
     queue = Map.get(s.cinematics, guid, %{current: nil, queue: []})
@@ -2023,17 +2031,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       case {state.player_info[guid], state.entities[guid]} do
         {%{connection: conn} = info, %Entity{} = e} ->
           viewer = viewer(state, guid, e, info)
-          cinematic = module.build(viewer)
+          cinematic = build_cinematic(module, viewer)
 
           for packet <- Cinematic.packets(cinematic, viewer),
               do: Connection.send_packet(conn, packet.__struct__.opcode(), encode(packet))
 
-          Logger.info("[Script] Playing cinematic #{module.name()} for player #{guid}",
+          Logger.info("[Script] Playing cinematic #{cinematic_name(module)} for player #{guid}",
             zone_id: state.zone_id
           )
 
           :telemetry.execute([:bezgelor, :script, :cinematic], %{count: 1}, %{
-            cinematic: module.name(),
+            cinematic: cinematic_name(module),
             zone_id: state.zone_id
           })
 
