@@ -77,7 +77,9 @@ defmodule BezgelorWorld.Cinematic do
             keyframes: [],
             scale_transition: nil,
             start_transition: nil,
-            end_transition: nil
+            end_transition: nil,
+            # A recorded cinematic's messages (Cinematic.Recorded), played as they are.
+            recorded: nil
 
   @type t :: %__MODULE__{}
 
@@ -325,6 +327,9 @@ defmodule BezgelorWorld.Cinematic do
 
   @doc "The packets (structs, in send order) that play cinematic `c` for `viewer`."
   @spec packets(t(), viewer()) :: [struct()]
+  def packets(%__MODULE__{recorded: [_ | _] = messages}, viewer),
+    do: BezgelorWorld.Cinematic.Recorded.packets(messages, viewer)
+
   def packets(%__MODULE__{} = c, viewer) do
     [
       %World.ServerCinematicNotify{
