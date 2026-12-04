@@ -4305,7 +4305,9 @@
    "tests": []
   },
   "187": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4326,23 +4328,19 @@
      "kind": "data-correlation",
      "note": "3 conditions; comparisons {1: 2, 5: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 187"
-     ],
-     "statement": "The condition tests what the failure text names ('Warplot plug upgrade tier requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "values 1..2 with comparisons 1 and 5; Spell4 target cast of a plug upgrade",
+     "source": "Prerequisite.tbl, Spell4.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Warplot plug upgrade tier requirement not met'.",
-   "name": "WarplotPlugUpgrade",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "The unit is a warplot plug (entity type 17) whose upgrade tier compares with value.",
+   "name": "WarplotPlugTier",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "188": {

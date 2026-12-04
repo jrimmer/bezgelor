@@ -276,6 +276,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_can_scan 62
   @type_dueling 204
   @type_is_pet 266
+  @type_warplot_plug_tier 187
   @type_entitlement_count 273
   @type_live_event 167
   @type_time_of_day 29
@@ -1813,6 +1814,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 266 is pet: the unit is a pet (entity type 24 or 25).
   defp condition_met?({@type_is_pet, comparison, _object_id, _value}, unit),
     do: equal_only(comparison, Map.get(unit, :entity_type) in [24, 25])
+
+  # 187 warplot plug tier: the unit is a warplot plug (entity type 17) whose upgrade tier compares with
+  # `value`. Any other unit: nothing holds.
+  defp condition_met?({@type_warplot_plug_tier, comparison, _object_id, value}, %{entity_type: 17} = unit),
+    do: compare_value(comparison, Map.get(unit, :plug_tier) || 0, value)
+
+  defp condition_met?({@type_warplot_plug_tier, _comparison, _object_id, _value}, _unit), do: false
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.
