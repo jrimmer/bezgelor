@@ -1393,6 +1393,11 @@ defmodule BezgelorWorld.Zone.Instance do
 
   @impl true
   def handle_continue(:load_spawns, state) do
+    # The world events that run here: the permanent ones now, the timed ones on their schedule.
+    {always, starts} = BezgelorWorld.Zone.WorldEventSchedule.start(state.zone_id)
+    state = %{state | world_events: MapSet.union(state.world_events, MapSet.new(always))}
+    for {delay, id} <- starts, do: Process.send_after(self(), {:world_event_start, id}, delay)
+
     # Creatures are this instance's own (a large world takes well under a
     # second).
     {_count, zone_creatures} = BezgelorWorld.Zone.InstanceHooks.load_spawns(state)
@@ -1512,16 +1517,7 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  def handle_cast({:world_event, id, active?}, state) do
-    events = if active?, do: MapSet.put(state.world_events, id), else: MapSet.delete(state.world_events, id)
-
-    state =
-      if events == state.world_events,
-        do: state,
-        else: Enum.reduce(Map.keys(state.player_info), %{state | world_events: events}, &send_world_event(&2, &1, id, active?))
-
-    {:noreply, state}
-  end
+  def handle_cast({:world_event, id, active?}, state), do: {:noreply, world_event(state, id, active?)}
 
   def handle_cast({:broadcast, message}, state) do
     case message do
@@ -2881,6 +2877,22 @@ defmodule BezgelorWorld.Zone.Instance do
   # The global cooldown a queued cast was waiting for ended.
   @impl true
   def handle_info({:recheck_hidden, guid}, state), do: {:noreply, refresh_hidden(state, guid)}
+
+  # A timed world event starts: on for its duration (a pulse goes straight off), back after its period.
+  def handle_info({:world_event_start, id}, state) do
+    case BezgelorWorld.Zone.WorldEventSchedule.timing(state.zone_id, id) do
+      {duration, period} ->
+        Process.send_after(self(), {:world_event_start, id}, period)
+        state = world_event(state, id, true)
+        if duration > 0, do: Process.send_after(self(), {:world_event_end, id}, duration)
+        {:noreply, if(duration > 0, do: state, else: world_event(state, id, false))}
+
+      nil ->
+        {:noreply, state}
+    end
+  end
+
+  def handle_info({:world_event_end, id}, state), do: {:noreply, world_event(state, id, false)}
 
   # A TemporarilyUnflagPvp ended: bit 2 goes, bit 0 comes back unless the flag was turned off.
   def handle_info({:pvp_unflag_end, guid, token}, state) do
@@ -5931,6 +5943,15 @@ defmodule BezgelorWorld.Zone.Instance do
     {:ok, w} = packet.__struct__.write(packet, BezgelorProtocol.PacketWriter.new())
     send_to_players(state, packet.__struct__.opcode(), BezgelorProtocol.PacketWriter.to_binary(w), nil)
     state
+  end
+
+  # A world event on or off for the whole instance: kept and told to everyone there.
+  defp world_event(state, id, active?) do
+    events = if active?, do: MapSet.put(state.world_events, id), else: MapSet.delete(state.world_events, id)
+
+    if events == state.world_events,
+      do: state,
+      else: Enum.reduce(Map.keys(state.player_info), %{state | world_events: events}, &send_world_event(&2, &1, id, active?))
   end
 
   # One world event on or off for a player: kept in its info and sent.
