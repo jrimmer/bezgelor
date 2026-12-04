@@ -419,7 +419,7 @@ defmodule BezgelorProtocol.AbilityPackets do
 
   defp matrix_tier_points(character) do
     if Code.ensure_loaded?(@matrix),
-      do: @matrix.ability_points(matrix_allocations(character), Map.get(character, :class)),
+      do: apply(@matrix, :ability_points, [matrix_allocations(character), Map.get(character, :class)]),
       else: 0
   end
 

@@ -1769,11 +1769,6 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   defp condition_met?({@type_account_currency, _comparison, _object_id, _value}, _unit), do: false
 
-  defp character_essence(character_id, currency_type) do
-    BezgelorDb.Inventory.get_currency(character_id, BezgelorDb.Inventory.currency_field(currency_type))
-  rescue
-    _ -> 0
-  end
 
   # 49 schedule: schedule `value` is running for the unit. Schedules share their ids with the world
   # events (ServerWorldEventState), so it reads the same set as type 18.
@@ -2174,4 +2169,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp compare_value(@less_or_equal, actual, value), do: actual <= value
   defp compare_value(@less, actual, value), do: actual < value
   defp compare_value(_comparison, _actual, _value), do: :unhandled
+
+  defp character_essence(character_id, currency_type) do
+    BezgelorDb.Inventory.get_currency(character_id, BezgelorDb.Inventory.currency_field(currency_type))
+  rescue
+    _ -> 0
+  end
 end
