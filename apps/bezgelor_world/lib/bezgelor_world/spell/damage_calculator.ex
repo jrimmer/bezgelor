@@ -285,7 +285,12 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   end
 
   # The Multi-Hit lands after the hit, on what the absorb and health have left: `dealt`
-  # counts both, the absorb it took goes into the hit's `absorbed_amount`.
+  # counts both. Its own result books what it took (as observed in play, in ServerSpellGo):
+  #   * the absorb it took, in its fourth amount (`shield_absorb_amount`), its third
+  #     (`absorbed_amount`) always 0, and what is left in `raw_scaled_damage`;
+  #   * `adjusted_damage`: what is left when the hit itself went partly into the target's
+  #     shield (`shield_absorb_amount` > 0), else 0.
+  # `absorb_taken` and `dealt` stay on the server (the absorb to consume, the health it took).
   defp land_multi_hit(%{multi_hit: %{raw_scaled_damage: m} = multi} = d, dealt, absorb, health)
        when m > 0 do
     absorbed = min(absorb, m)
@@ -294,17 +299,17 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
     multi =
       Map.merge(multi, %{
-        adjusted_damage: 0,
+        raw_scaled_damage: left,
+        absorbed_amount: 0,
+        shield_absorb_amount: absorbed,
+        adjusted_damage: if(d.shield_absorb_amount > 0, do: left, else: 0),
         overkill_amount: left - multi_dealt,
-        killed_target: health > 0 and left >= health
+        killed_target: health > 0 and left >= health,
+        absorb_taken: absorbed,
+        dealt: multi_dealt
       })
 
-    {%{
-       d
-       | multi_hit: multi,
-         absorbed_amount: d.absorbed_amount + absorbed,
-         killed_target: d.killed_target or multi.killed_target
-     }, dealt + multi_dealt}
+    {%{d | multi_hit: multi, killed_target: d.killed_target or multi.killed_target}, dealt + multi_dealt}
   end
 
   defp land_multi_hit(d, dealt, _absorb, _health), do: {d, dealt}

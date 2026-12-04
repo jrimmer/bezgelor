@@ -273,4 +273,24 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
       assert_in_delta DamageCalculator.base_value(creature, @mob, effect), expected, 1.0e-6
     end
   end
+
+  describe "a Multi-Hit's own result (land/2)" do
+    defp hit(shield, multi),
+      do: %{adjusted_damage: 100, absorbed_amount: 0, shield_absorb_amount: shield, overkill_amount: 0,
+            killed_target: false, multi_hit: %{raw_damage: 40, raw_scaled_damage: multi}}
+
+    test "the absorb it takes is booked on the Multi-Hit, not on the hit" do
+      {d, dealt} = DamageCalculator.land(%{absorb: 120, health: 1_000}, hit(0, 30))
+      assert d.absorbed_amount == 100
+      assert %{absorbed_amount: 0, shield_absorb_amount: 20, absorb_taken: 20, raw_scaled_damage: 10, dealt: 10} = d.multi_hit
+      assert dealt == 10
+    end
+
+    test "its adjusted damage is what is left when the hit went into the shield, else 0" do
+      {d, _} = DamageCalculator.land(%{absorb: 0, health: 1_000}, hit(50, 30))
+      assert d.multi_hit.adjusted_damage == 30
+      {d, _} = DamageCalculator.land(%{absorb: 0, health: 1_000}, hit(0, 30))
+      assert d.multi_hit.adjusted_damage == 0
+    end
+  end
 end

@@ -4299,6 +4299,8 @@ defmodule BezgelorWorld.Spell.Caster do
                }}
           })
 
+        # The absorb the hit and its Multi-Hit took (each books its own part).
+        absorbed = absorbed + (get_in(d, [:multi_hit, :absorb_taken]) || 0)
         consumed = if absorbed > 0, do: [{:consume_absorb, victim.guid, absorbed}], else: []
 
         log_creature_hit(caster_unit, victim, d, dealt)
@@ -4310,7 +4312,7 @@ defmodule BezgelorWorld.Spell.Caster do
             else: consumed
 
         {Map.put(info, :damage, d),
-         [{:to_all, :server_combat_log, log} | consumed] ++
+         [{:to_all, :server_combat_log, log} | multi_hit_log(d, cast_data)] ++ consumed ++
            [{:damage, victim.guid, dealt, source}] ++
            threat(victim, caster_unit, effect, dealt) ++
            lifesteal_heal(caster_unit, dealt + d.shield_absorb_amount) ++
@@ -4335,6 +4337,31 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp cc_breaks(_victim, _dealt), do: []
+
+  # The Multi-Hit's own combat log entry (CombatLogMultiHit, type 6, the damage entry's layout):
+  # what it took off health, its raw amount, the absorb it took, its overkill; the hit's cast data.
+  defp multi_hit_log(%{multi_hit: %{} = m} = d, cast_data) do
+    [
+      {:to_all, :server_combat_log,
+       encode(%ServerCombatLog{
+         entry:
+           {:multi_hit,
+            %{
+              mitigated_damage: Map.get(m, :dealt, 0),
+              raw_damage: Map.get(m, :raw_damage, 0),
+              shield: 0,
+              absorption: Map.get(m, :absorb_taken, 0),
+              overkill: Map.get(m, :overkill_amount, 0),
+              killed: Map.get(m, :killed_target, false),
+              damage_type: d.damage_type,
+              effect_type: @effect_damage,
+              cast_data: cast_data.(d.combat_result)
+            }}
+       })}
+    ]
+  end
+
+  defp multi_hit_log(_d, _cast_data), do: []
 
   # A critical hit (combat result 1): the attacker's procs on a critical hit (Spell.Procs trigger 145),
   # with the event's source (the hit's spell) for the procs that name their abilities.
