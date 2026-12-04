@@ -435,6 +435,16 @@ Within each area the most gameplay-relevant entries come first.
   Nullifier's 6 s field, whose periodic proxy is flagged 0x2). Read
   literally, every field kept damaging forever (found by the level 15 e2e
   run). Where: `spell/aura_effects.ex` `bounded/2`. Status: designed.
+  The periodic Damage and Transference rows of such fields (a tickTime, no
+  durationTime, flag 0x2: 519 rows, 81 of player abilities, all of the Aura
+  cast method, such as Telekinetic Storm's 7 s, Pyrokinetic Flame's 6 s and
+  Unsteady Miasma's 3 s) are bounded the same way and tick as a
+  damage-over-time aura on each unit the field hit when it was cast; read
+  without a durationTime they were taken for an instant hit and struck once.
+  A unit that walks into the field later is not hit (the field does not pick
+  its targets again each tick). A spell of endless duration (0xFFFFFFFF,
+  158 such rows) keeps its single hit. Where: `spell/caster.ex`
+  `bound_periodic_damage/2`. Status: designed.
 - **A player's Proxy waits out its delayTime** (beyond the earliest effect
   delay its spell already waited): the proxied spell is cast that much later,
   from wherever the player then stands; a player who died, left the zone or

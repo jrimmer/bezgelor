@@ -3165,7 +3165,7 @@ defmodule BezgelorWorld.Spell.Caster do
     # A multiphase execution runs its phase's effects; an EMM spend picks
     # among the effects by how much it spent.
     |> Enum.filter(&(CastMethod.in_phase?(&1, phase) and Vital.emm_applies?(&1, emm)))
-    |> Enum.map(&cap_duration(&1, Map.get(params, :aura_duration_ms)))
+    |> Enum.map(&(&1 |> bound_periodic_damage(spell4) |> cap_duration(Map.get(params, :aura_duration_ms))))
     |> Enum.reduce({targets, [], []}, &run_effect(&1, spell4, caster_unit, &2, world, params))
   end
 
@@ -3179,6 +3179,21 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp cap_duration(effect, _ms), do: effect
+
+  # A field's periodic damage lasts the field (`AuraEffects.bounded/2`): the Damage and
+  # Transference rows with a tickTime, no durationTime and flag 0x2 of a spell with a duration
+  # (519 rows, 81 of player abilities, all of the Aura cast method: Telekinetic Storm 7 s,
+  # Pyrokinetic Flame 6 s, Unsteady Miasma 3 s). Without a durationTime the row was taken for an
+  # instant hit and struck once. Designed: a spell of endless duration (0xFFFFFFFF, 158 rows)
+  # keeps its single hit rather than tick for good.
+  @endless_duration 0xFFFF_FFFF
+
+  defp bound_periodic_damage(effect, spell4) do
+    if Map.get(effect, :effectType) in [@effect_damage, @effect_transference] and
+         (Map.get(effect, :tickTime) || 0) > 0 and (Map.get(spell4, :duration) || 0) < @endless_duration,
+       do: AuraEffects.bounded(effect, spell4),
+       else: effect
+  end
 
   # Damage, DistanceDependentDamage and Transference: what a damage immunity (SpellEffectImmunity
   # dataBits00 8, "Immune to Damage") is shown for.

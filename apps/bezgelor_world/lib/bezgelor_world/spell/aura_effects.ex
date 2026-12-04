@@ -215,11 +215,15 @@ defmodule BezgelorWorld.Spell.AuraEffects do
        else: acc
   end
 
-  # An until-removed effect (flag 0x2, no durationTime) of a spell with a
-  # duration of its own (Spell4.spellDuration: the Aura cast method's fields,
-  # Nullifier's 6 s field) lasts that long; only spells without one (stance
-  # passives, toggles) last until removed.
-  defp bounded(effect, spell4) do
+  @doc """
+  An until-removed effect (flag 0x2, no durationTime) of a spell with a
+  duration of its own (Spell4.spellDuration: the Aura cast method's fields,
+  Nullifier's 6 s field) lasts that long; only spells without one (stance
+  passives, toggles) last until removed. The caster bounds the periodic
+  Damage rows of such fields the same way (Telekinetic Storm's 7 s).
+  """
+  @spec bounded(map(), map()) :: map()
+  def bounded(effect, spell4) do
     spell_duration = Map.get(spell4, :duration) || 0
 
     if (Map.get(effect, :durationTime) || 0) == 0 and spell_duration > 0 and
