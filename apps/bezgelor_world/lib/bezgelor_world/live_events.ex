@@ -34,6 +34,16 @@ defmodule BezgelorWorld.LiveEvents do
   @spec active(Date.t()) :: [atom()]
   def active(date \\ Date.utc_today()), do: for({name, _} <- @events, active?(name, date), do: name)
 
+  @doc "The LiveEvent ids running on `date`: each running festival's public event's `liveEventIdLifetime`."
+  @spec active_ids(Date.t()) :: MapSet.t(non_neg_integer())
+  def active_ids(date \\ Date.utc_today()) do
+    for name <- active(date),
+        {:ok, %{liveEventIdLifetime: id}} when is_integer(id) and id > 0 <-
+          [BezgelorData.Store.get(:public_events, @events[name].public_event)],
+        into: MapSet.new(),
+        do: id
+  end
+
   @doc "Whether festival `name` runs on `date`."
   @spec active?(atom(), Date.t()) :: boolean()
   def active?(name, date \\ Date.utc_today()) do
