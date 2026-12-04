@@ -9,9 +9,14 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
       Phineas A. Rotostar (68342, the announcer) on his floating platform (68372) stand at the start. A player
       activating the button (its 3 s cast of Spell4 77481, whose RavelSignal 27389 is the server script's cue)
       completes the initiation (objective 4341), the button goes, and Phineas gives his welcome: four lines
-      (texts 635784, 635960-635962), each with his talk visual 45378 (9 s, Default_Talk), one every 9 s. The
-      platform stands at WorldLocation2 50164, the start's gather point (48842) 3 m higher, one of four such
-      raised points (50164-50167, one per assessment) no table uses; the button at 50312 beside it (guess);
+      (texts 635784, 635960-635962), each with his talk visual 45378 (9 s, Default_Talk), one every 9 s;
+    * **the platform's flights**: the world's timed splines (Spline2 of world 3173, type 1, frameTime in
+      seconds, one orientation per node), 14 m above the assessment floors, chain end to end and follow the
+      gauntlet: 21594 (5.5 s) after the welcome, 21600 (7.6 s) to Gromka's room, 21603 (6.3 s) back for
+      Iruki; in the Seminar 21895 (10.8 s) and in the Review Zone 21992 then 22002 (5.4 + 1.7 s). Phineas
+      rides it: both are moved node to node, each leg at the speed that keeps the node's time. The platform
+      starts at 21594's first node; in the Seminar and the Review Zone it is put at that zone's spline start.
+      The button stands at WorldLocation2 50312, a point of the start no table uses (guess);
     * the **gauntlet**: seven bosses, one at a time. The rooms overlap and bosses 4-6 share an arena, so the
       first boss stands at the start and each next one is spawned (`Scripts.Expedition.phase_actions/3`, the
       spawns' `phase`) after the one before it is down. The group takes a "teleporter" between assessments
@@ -72,7 +77,17 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   @flameling_finisher 4936
   @vet_only [4930, 4931, 4932, 4933, 4934, 4935, 4936]
   @unbuilt [4930, 4931, 4932, 4933]
-  @challenges [@immortal, @deathless, @cant_hold, @dodge, @meteor, @shard, @defuse, @just_right, @bustle]
+  @challenges [
+    @immortal,
+    @deathless,
+    @cant_hold,
+    @dodge,
+    @meteor,
+    @shard,
+    @defuse,
+    @just_right,
+    @bustle
+  ]
 
   # spell -> the challenge a hit on a player loses (the spells of the texts of the challenges, and the field they leave)
   @hits %{
@@ -104,7 +119,13 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   @start_button 68_339
   @phineas 68_342
   @platform 68_372
-  @platform_at 50_164
+  @flights %{
+    start: [21_594],
+    gromka: [21_600],
+    iruki: [21_603],
+    seminar: [21_895],
+    review: [21_992, 22_002]
+  }
   @button_at 50_312
   # Phineas's welcome; each line carries his talk visual 45378, 9 s long
   @welcome [635_784, 635_960, 635_961, 635_962]
@@ -137,15 +158,16 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
       flamelings: []
     }
 
-    Logger.info("[Dungeon] Protogames Academy started (difficulty #{difficulty}, #{inspect(instance && instance.owner)})", zone_id: @world)
+    Logger.info(
+      "[Dungeon] Protogames Academy started (difficulty #{difficulty}, #{inspect(instance && instance.owner)})",
+      zone_id: @world
+    )
 
-    opening = [
-      {:spawn, @platform, location(@platform_at), %{}},
-      {:spawn, @phineas, location(@platform_at), %{}},
-      {:spawn, @start_button, location(@button_at), %{}}
-    ]
+    opening =
+      platform_at(hd(@flights[:start])) ++ [{:spawn, @start_button, location(@button_at), %{}}]
 
-    {[{:public_event, :start, @event}] ++ opening ++ for(id <- never, do: {:public_event, :fail, @event, id}), state}
+    {[{:public_event, :start, @event}] ++
+       opening ++ for(id <- never, do: {:public_event, :fail, @event, id}), state}
   end
 
   # -- the opening: the Start Button and Phineas's welcome ----------------------------------------------
@@ -157,14 +179,59 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     if Map.get(state, :initiated) do
       :ok
     else
-      Logger.info("[Dungeon] Protogames Academy initiated by #{Map.get(player, :name)}", zone_id: @world)
+      Logger.info("[Dungeon] Protogames Academy initiated by #{Map.get(player, :name)}",
+        zone_id: @world
+      )
 
-      {ensure(ctx, @initiation) ++ [{:despawn, {:creature_id, @start_button}}, {:timer, {:welcome, 0}, 0}],
+      {ensure(ctx, @initiation) ++
+         [{:despawn, {:creature_id, @start_button}}, {:timer, {:welcome, 0}, 0}],
        Map.put(state, :initiated, true)}
     end
   end
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
+
+  # Phineas and his platform, put at the first node of `spline`.
+  defp platform_at(spline) do
+    [{pos, yaw, _} | _] = nodes(spline)
+
+    [{:despawn, {:creature_id, @platform}}, {:despawn, {:creature_id, @phineas}}] ++
+      for(id <- [@platform, @phineas], do: {:spawn, id, pos, %{yaw: yaw}})
+  end
+
+  # A spline's nodes: `{position, yaw, seconds}`.
+  defp nodes(spline) do
+    for n <- BezgelorData.Store.get_spline_nodes(spline) do
+      yaw = 2 * :math.atan2(n.facing1, n.facing3)
+
+      {{n.position0 / 1, n.position1 / 1, n.position2 / 1}, yaw,
+       (Map.get(n, :frame_time) || Map.get(n, :frameTime) || 0.0) / 1}
+    end
+  end
+
+  # The platform's flights: its splines one after the other, each leg timed by the node times.
+  defp fly(flight), do: [{:timer, {:fly, @flights[flight], 0}, 0}]
+
+  defp leg([spline | rest], i) do
+    case Enum.drop(nodes(spline), i) do
+      [{a, _, ta}, {b, _, tb} | _] ->
+        ms = max(round((tb - ta) * 1000), 1)
+        speed = max(distance(a, b) / max(tb - ta, 0.001), 0.1)
+
+        moves =
+          if distance(a, b) > 0.01,
+            do: for(id <- [@platform, @phineas], do: {:move_to, {:creature_id, id}, b, speed}),
+            else: []
+
+        moves ++ [{:timer, {:fly, [spline | rest], i + 1}, ms}]
+
+      _ ->
+        if rest == [], do: [], else: [{:timer, {:fly, rest, 0}, 0}]
+    end
+  end
+
+  defp distance({x1, y1, z1}, {x2, y2, z2}),
+    do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
 
   defp location(id) do
     {:ok, w} = BezgelorData.get_world_location(id)
@@ -193,11 +260,15 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
       index ->
         {_, objective} = Enum.at(@order, index)
         Logger.info("[Dungeon] Protogames Academy: #{id} is down", zone_id: @world)
-        {ensure(ctx, objective) ++ [{:timer, {:next, index + 1}, @loot_ms}], %{state | killed: [id | state.killed]}}
+
+        {ensure(ctx, objective) ++ [{:timer, {:next, index + 1}, @loot_ms}],
+         %{state | killed: [id | state.killed]}}
     end
   end
 
-  defp signal("shield_failed", _data, state, ctx), do: fail(state, @cant_hold, "a Shield and Destroy completed", ctx)
+  defp signal("shield_failed", _data, state, ctx),
+    do: fail(state, @cant_hold, "a Shield and Destroy completed", ctx)
+
   defp signal(_name, _data, state, _ctx), do: {[], state}
 
   # -- the gauntlet: the group goes on, the next boss appears -------------------------------------
@@ -214,20 +285,37 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
           spawn_boss(index, ctx)
 
         place ->
-          [{:push, :players, position(place)}, {:timer, {:appear, index}, @arrive_ms}]
+          [{:push, :players, position(place)}, {:timer, {:appear, index}, @arrive_ms}] ++
+            platform(place)
       end
     end
   end
 
   def on_timer({:appear, index}, _data, ctx), do: spawn_boss(index, ctx)
 
+  def on_timer({:fly, splines, i}, _data, _ctx), do: leg(splines, i)
+
   def on_timer({:welcome, n}, _data, _ctx) do
     case Enum.at(@welcome, n) do
-      nil -> :ok
-      text -> [{:say, {:creature_id, @phineas}, {:text_id, text}}, {:timer, {:welcome, n + 1}, @line_ms}]
+      nil ->
+        fly(:start)
+
+      text ->
+        [
+          {:say, {:creature_id, @phineas}, {:text_id, text}},
+          {:timer, {:welcome, n + 1}, @line_ms}
+        ]
     end
   end
+
   def on_timer(_name, _data, _ctx), do: :ok
+
+  # The platform follows the group: it flies inside the first two rooms, and is put at the start of the
+  # Seminar's and the Review Zone's splines.
+  defp platform(place) when place in ["seminar", "review"],
+    do: platform_at(hd(@flights[String.to_atom(place)])) ++ fly(String.to_atom(place))
+
+  defp platform(place), do: fly(String.to_atom(place))
 
   defp spawn_boss(index, ctx) do
     difficulty = if state(ctx).difficulty == 1, do: :veteran, else: :normal
@@ -238,8 +326,11 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
 
   defp position(place) do
     case Instances.for_world(@world) do
-      %{"routes" => %{"transfers" => %{"positions" => %{^place => [x, y, z]}}}} -> {x / 1, y / 1, z / 1}
-      _ -> raise ArgumentError, "no transfer position #{place}"
+      %{"routes" => %{"transfers" => %{"positions" => %{^place => [x, y, z]}}}} ->
+        {x / 1, y / 1, z / 1}
+
+      _ ->
+        raise ArgumentError, "no transfer position #{place}"
     end
   end
 
@@ -248,7 +339,11 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   @impl true
   def on_unit_death(%{type: :player} = player, _killer, ctx) do
     state = %{state(ctx) | deaths: state(ctx).deaths + 1}
-    Logger.info("[Dungeon] Protogames Academy: #{player.name} died (#{state.deaths} deaths)", zone_id: @world)
+
+    Logger.info("[Dungeon] Protogames Academy: #{player.name} died (#{state.deaths} deaths)",
+      zone_id: @world
+    )
+
     {immortal, state} = fail(state, @immortal, "#{player.name} died", ctx)
     {deathless, state} = fail(state, @deathless, "#{player.name} died", ctx)
     {immortal ++ deathless, state}
@@ -260,15 +355,25 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     cond do
       id in @botherbots and state.difficulty == 1 ->
         bots = state.bots + 1
-        {if(bots <= @bot_goal, do: [{:public_event, :advance, @event, @bother_bots, 1}], else: []), %{state | bots: bots}}
+
+        {if(bots <= @bot_goal,
+           do: [{:public_event, :advance, @event, @bother_bots, 1}],
+           else: []
+         ), %{state | bots: bots}}
 
       id in @flamelings and state.difficulty == 1 ->
         t = now(ctx)
         recent = [t | Enum.filter(state.flamelings, &(t - &1 <= @flameling_window_ms))]
 
-        if length(recent) >= @flameling_goal and not MapSet.member?(state.lost, @flameling_finisher) do
-          Logger.info("[Dungeon] Protogames Academy: #{@flameling_goal} Flamelings in ten seconds", zone_id: @world)
-          {[{:public_event, :advance, @event, @flameling_finisher, @flameling_goal}], %{state | flamelings: [], lost: MapSet.put(state.lost, @flameling_finisher)}}
+        if length(recent) >= @flameling_goal and
+             not MapSet.member?(state.lost, @flameling_finisher) do
+          Logger.info(
+            "[Dungeon] Protogames Academy: #{@flameling_goal} Flamelings in ten seconds",
+            zone_id: @world
+          )
+
+          {[{:public_event, :advance, @event, @flameling_finisher, @flameling_goal}],
+           %{state | flamelings: [], lost: MapSet.put(state.lost, @flameling_finisher)}}
         else
           {[], %{state | flamelings: recent}}
         end
@@ -283,8 +388,14 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   # More than six Melee Mechs at once: Scrapyard Cleanup (veteran 4934, the same count on normal for the record).
   @impl true
   def on_add_to_map(%{type: :creature, creature_id: id}, ctx) when id in @mechs do
-    present = Enum.sum(for mech <- @mechs, do: length(Enum.filter(Context.creatures(ctx, mech), & &1.alive?)))
-    if present > @mech_limit, do: fail(state(ctx), @cleanup, "#{present} Melee Mechs at once", ctx), else: :ok
+    present =
+      Enum.sum(
+        for mech <- @mechs, do: length(Enum.filter(Context.creatures(ctx, mech), & &1.alive?))
+      )
+
+    if present > @mech_limit,
+      do: fail(state(ctx), @cleanup, "#{present} Melee Mechs at once", ctx),
+      else: :ok
   end
 
   def on_add_to_map(_entity, _ctx), do: :ok
@@ -307,7 +418,10 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     elapsed = now(ctx) - state.started_at
     in_time? = elapsed <= @bonus_minutes * 60_000
 
-    Logger.info("[Dungeon] Protogames Academy cleared in #{div(elapsed, 1000)} s (timer bonus #{in_time?}, #{state.deaths} deaths)", zone_id: @world)
+    Logger.info(
+      "[Dungeon] Protogames Academy cleared in #{div(elapsed, 1000)} s (timer bonus #{in_time?}, #{state.deaths} deaths)",
+      zone_id: @world
+    )
 
     actions =
       ensure(ctx, 4346) ++
@@ -323,7 +437,10 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     {world, _} = Context.zone(ctx)
     event = BezgelorWorld.Zone.PublicEvents.get(ctx.z).events[@event]
     points = if event, do: BezgelorWorld.PublicEvent.medal_points(event), else: 0
-    medal = if event && result == :success, do: BezgelorWorld.PublicEvent.medal_tier(event, 0), else: 0
+
+    medal =
+      if event && result == :success, do: BezgelorWorld.PublicEvent.medal_tier(event, 0), else: 0
+
     won = MapSet.difference(MapSet.new(@challenges), s.lost) |> MapSet.size()
 
     for p <- Context.players(ctx) do
@@ -340,7 +457,11 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
       })
     end
 
-    Logger.info("[Dungeon] Protogames Academy event finished: #{result}, medal #{medal} (#{points} points), #{s.deaths} deaths", zone_id: world)
+    Logger.info(
+      "[Dungeon] Protogames Academy event finished: #{result}, medal #{medal} (#{points} points), #{s.deaths} deaths",
+      zone_id: world
+    )
+
     [{:cancel_timers}]
   end
 
@@ -351,9 +472,17 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   # A main objective done whatever the order the group took: activated if it wasn't, then completed.
   defp ensure(ctx, objective) do
     case objective_status(ctx, objective) do
-      :succeeded -> []
-      :active -> [{:public_event, :advance, @event, objective, 1}]
-      _ -> [{:public_event, :activate, @event, objective}, {:public_event, :advance, @event, objective, 1}]
+      :succeeded ->
+        []
+
+      :active ->
+        [{:public_event, :advance, @event, objective, 1}]
+
+      _ ->
+        [
+          {:public_event, :activate, @event, objective},
+          {:public_event, :advance, @event, objective, 1}
+        ]
     end
   end
 
@@ -369,7 +498,9 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     if MapSet.member?(state.lost, objective) or state.complete do
       {[], state}
     else
-      Logger.info("[Dungeon] Protogames Academy: challenge #{objective} lost: #{reason}", zone_id: @world)
+      Logger.info("[Dungeon] Protogames Academy: challenge #{objective} lost: #{reason}",
+        zone_id: @world
+      )
 
       Bezgelor.Events.emit(:encounter_mechanic, %{
         character_id: nil,
@@ -378,7 +509,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
         outcome: "failed"
       })
 
-      {[{:public_event, :fail, @event, objective}], %{state | lost: MapSet.put(state.lost, objective)}}
+      {[{:public_event, :fail, @event, objective}],
+       %{state | lost: MapSet.put(state.lost, objective)}}
     end
   end
 end
@@ -401,7 +533,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.FlameWave do
   @impl true
   def on_load(ctx) do
     with %{position: {x, y, z}} <- owner(ctx),
-         %{"routes" => %{"gromka_room" => %{"center" => [cx, _, cz]}}} <- Instances.for_world(3173) do
+         %{"routes" => %{"gromka_room" => %{"center" => [cx, _, cz]}}} <-
+           Instances.for_world(3173) do
       destination = {2 * cx - x, y, 2 * cz - z}
       {dx, _, dz} = destination
       distance = :math.sqrt(:math.pow(x - dx, 2) + :math.pow(z - dz, 2))
@@ -450,7 +583,10 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Shrapnel do
   def on_load(ctx) do
     with %{position: {x, y, z}} <- owner(ctx) do
       {cx, _cy, cz} =
-        case ctx |> Context.creatures(68_086) |> Enum.filter(& &1.alive?) |> Enum.min_by(&Context.distance(&1.position, {x, y, z}), fn -> nil end) do
+        case ctx
+             |> Context.creatures(68_086)
+             |> Enum.filter(& &1.alive?)
+             |> Enum.min_by(&Context.distance(&1.position, {x, y, z}), fn -> nil end) do
           %{position: center} -> center
           nil -> {x, y, z}
         end
@@ -496,10 +632,12 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Flameling do
   @gone_ms 800
 
   @impl true
-  def on_death(_killer, ctx), do: for(id <- @boss, do: {:signal, {:creature_id, id}, :flameling_down, %{guid: ctx.owner}})
+  def on_death(_killer, ctx),
+    do: for(id <- @boss, do: {:signal, {:creature_id, id}, :flameling_down, %{guid: ctx.owner}})
 
   @impl true
-  def on_signal(name, data, ctx) when is_binary(name), do: on_signal(String.to_atom(name), data, ctx)
+  def on_signal(name, data, ctx) when is_binary(name),
+    do: on_signal(String.to_atom(name), data, ctx)
 
   def on_signal(:detonate, _data, ctx) do
     case owner(ctx) do
