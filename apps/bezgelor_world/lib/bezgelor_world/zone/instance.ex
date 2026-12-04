@@ -135,6 +135,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # Creature AI tick: combat every tick; idle movement (patrols, wandering)
   # every @idle_ticks ticks, the 1 s of the old shared tick.
   @creature_tick_ms 250
+  # How long a player stays flagged for PvP after turning the flag off (ServerPvpCooldownUpdate).
+  @pvp_flag_cooldown_ms 299_000
 
   # The client says once that an ability key went down (ClientCastSpellContinuous with
   # ButtonPressed) and once that it came up; it does not resend a held key. So the zone
@@ -1496,13 +1498,27 @@ defmodule BezgelorWorld.Zone.Instance do
       nil ->
         {:noreply, state}
 
-      info ->
-        old = Map.get(info, :pvp_flags, 0)
-        flags = if enable?, do: Bitwise.bor(old, 1), else: Bitwise.band(old, Bitwise.bnot(1))
-        state = put_in(state.player_info[guid], Map.put(info, :pvp_flags, flags))
-        packet = %BezgelorProtocol.Packets.World.ServerUnitPvpStateChange{unit_id: guid, flags: flags}
-        {:ok, w} = packet.__struct__.write(packet, BezgelorProtocol.PacketWriter.new())
-        send_to_players(state, packet.__struct__.opcode(), BezgelorProtocol.PacketWriter.to_binary(w), nil)
+      info when enable? ->
+        # Flagging takes effect at once and ends a running cooldown.
+        info = Map.delete(info, :pvp_flag_off_at)
+        {:noreply, set_pvp_flags(put_in(state.player_info[guid], info), guid, Bitwise.bor(Map.get(info, :pvp_flags, 0), 1))}
+
+      %{pvp_flags: old} = info when Bitwise.band(old, 1) == 1 ->
+        # Turning it off: the player stays flagged for the cooldown (ServerPvpCooldownUpdate),
+        # then the flag drops.
+        token = make_ref()
+        Process.send_after(self(), {:pvp_flag_expire, guid, token}, @pvp_flag_cooldown_ms)
+        state = put_in(state.player_info[guid], Map.put(info, :pvp_flag_off_at, token))
+        cooldown = %BezgelorProtocol.Packets.World.ServerPvpCooldownUpdate{ms: @pvp_flag_cooldown_ms}
+
+        with %{connection: c} <- info,
+             {:ok, w} <- cooldown.__struct__.write(cooldown, BezgelorProtocol.PacketWriter.new()) do
+          Connection.send_packet(c, cooldown.__struct__.opcode(), BezgelorProtocol.PacketWriter.to_binary(w))
+        end
+
+        {:noreply, state}
+
+      _info ->
         {:noreply, state}
     end
   end
@@ -2876,6 +2892,18 @@ defmodule BezgelorWorld.Zone.Instance do
   # The global cooldown a queued cast was waiting for ended.
   @impl true
   def handle_info({:recheck_hidden, guid}, state), do: {:noreply, refresh_hidden(state, guid)}
+
+  # The PvP flag cooldown ran out (unless the player flagged again since): the flag drops.
+  def handle_info({:pvp_flag_expire, guid, token}, state) do
+    case state.player_info[guid] do
+      %{pvp_flag_off_at: ^token} = info ->
+        state = put_in(state.player_info[guid], Map.delete(info, :pvp_flag_off_at))
+        {:noreply, set_pvp_flags(state, guid, Bitwise.band(Map.get(info, :pvp_flags, 0), Bitwise.bnot(1)))}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
 
   # The end of a mode 2 DelayDeath's hold (`delay_death/4`): the player it held dies now.
   def handle_info({:delayed_death, guid}, state) do
@@ -5827,6 +5855,15 @@ defmodule BezgelorWorld.Zone.Instance do
       rating = Enum.find_value(rows, default, &(&1.rating_type == type and &1.season == season and &1.rating))
       {type, rating}
     end)
+  end
+
+  # A player's PvP flags, kept in its info and told to everyone in the instance.
+  defp set_pvp_flags(state, guid, flags) do
+    state = update_player_info(state, guid, &Map.put(&1, :pvp_flags, flags))
+    packet = %BezgelorProtocol.Packets.World.ServerUnitPvpStateChange{unit_id: guid, flags: flags}
+    {:ok, w} = packet.__struct__.write(packet, BezgelorProtocol.PacketWriter.new())
+    send_to_players(state, packet.__struct__.opcode(), BezgelorProtocol.PacketWriter.to_binary(w), nil)
+    state
   end
 
   # One world event on or off for a player: kept in its info and sent.
