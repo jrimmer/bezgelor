@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_holdout_running 154
   @type_holdout_wave 153
   @type_holdout_mode 126
   @type_schedule 49
@@ -376,6 +377,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_holdout_running,
                    @type_holdout_wave,
                    @type_holdout_mode,
                    @type_schedule,
@@ -1757,6 +1759,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_holdout_wave, comparison, event_id, value}, unit) do
     wave = get_in(Map.get(unit, :holdouts) || %{}, [event_id, :wave]) || 0
     compare_value(comparison, wave, value)
+  end
+
+  # 154 holdout running: the holdout of PathSoldierEvent `objectId` is running in the unit's instance
+  # (1) or not (0), compared with `value`.
+  defp condition_met?({@type_holdout_running, comparison, event_id, value}, unit) do
+    running = if Map.has_key?(Map.get(unit, :holdouts) || %{}, event_id), do: 1, else: 0
+    equal_only(comparison, running == value)
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
