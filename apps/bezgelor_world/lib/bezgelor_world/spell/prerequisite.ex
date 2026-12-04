@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_holdout_mode 126
   @type_schedule 49
   @type_loyalty 270
   @type_rating_warplot 255
@@ -374,6 +375,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_holdout_mode,
                    @type_schedule,
                    @type_loyalty,
                    @type_rating_warplot,
@@ -631,6 +633,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :holdouts,
         :loyalty,
         :pvp_ratings,
         :entitlements,
@@ -1738,6 +1741,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # events (ServerWorldEventState), so it reads the same set as type 18.
   defp condition_met?({@type_schedule, comparison, _object_id, value}, unit),
     do: equal_only(comparison, MapSet.member?(Map.get(unit, :world_events) || MapSet.new(), value))
+
+  # 126 holdout state: the mode of the holdout of PathSoldierEvent `objectId` running in the unit's
+  # instance (PlayerPathSoldierEventMode: Inactive 0 when it isn't running, Setup 1, InitialDelay 2,
+  # Active 3) is `value`.
+  defp condition_met?({@type_holdout_mode, comparison, event_id, value}, unit) do
+    mode = get_in(Map.get(unit, :holdouts) || %{}, [event_id, :mode]) || 0
+    equal_only(comparison, mode == value)
+  end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

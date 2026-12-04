@@ -1081,4 +1081,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(18274, %{world_events: MapSet.new([45])})
     refute Prerequisite.met?(18274, %{})
   end
+
+
+
+  # 126: row 6522 (Equal: holdout 92 inactive) and 7986 (NotEqual: holdout 92 inactive, AND a quest).
+  test "126: a holdout's state" do
+    assert Prerequisite.met?(6522, %{})
+    refute Prerequisite.met?(6522, %{holdouts: %{92 => %{mode: 3, wave: 1}}})
+    refute Prerequisite.met?(7986, %{})
+  end
 end
