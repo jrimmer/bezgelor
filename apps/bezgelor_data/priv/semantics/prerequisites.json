@@ -6973,7 +6973,9 @@
    "tests": []
   },
   "248": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -6994,14 +6996,19 @@
      "kind": "data-correlation",
      "note": "2 conditions; comparisons {3: 1, 4: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "The rule sums, over the active objectives of type 28 of the running public events, the count kept for objectId, and compares it with value; non-players fail.",
+     "source": "Prerequisite rows 35664, 36295; PublicEventObjective type 28"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text '').",
-   "name": "Unknown248",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "meaning": "How many of virtual item objectId the player holds for the running events' VirtualItemDeposit objectives (type 28), compared with value; players only.",
+   "name": "EventVirtualItems",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
+   "status": "decoded",
    "tests": []
   },
   "25": {

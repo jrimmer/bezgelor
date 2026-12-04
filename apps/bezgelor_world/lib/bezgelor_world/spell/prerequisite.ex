@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_event_virtual_items 248
   @type_achievement_object 223
   @type_resource_value 55
   @type_recent_event 92
@@ -2183,6 +2184,19 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       end
 
     equal_only(comparison, checked?)
+  end
+
+  # 248 event virtual items: how many of virtual item `objectId` the player holds for the
+  # VirtualItemDeposit objectives (type 28) of the running public events (`:event_virtual_items`,
+  # `%{virtual_item_id => count}`, 0 without it), compared with `value`. Only a player is checked.
+  defp condition_met?({@type_event_virtual_items, comparison, item_id, value}, unit) do
+    case unit do
+      %{type: :player} ->
+        compare_value(comparison, Map.get(Map.get(unit, :event_virtual_items) || %{}, item_id, 0), value)
+
+      _ ->
+        false
+    end
   end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
