@@ -2344,11 +2344,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     equal_only(comparison, all?)
   end
 
-  # 168 live event count: the community counter of LiveEvent `objectId` (`:live_event_counters`,
-  # 0 when not kept) compared with `value`. The Protostar Builder and the Exanite Impacts show
-  # while LiveEvent 6 is at most 99999 (of its maxValue 200000), another row past it.
-  defp condition_met?({@type_live_event_count, comparison, live_event_id, value}, unit),
-    do: compare_value(comparison, Map.get(Map.get(unit, :live_event_counters) || %{}, live_event_id, 0), value)
+  # 168 live event count (a LiveEvent's community counter against `value`): the game answers it with
+  # no rule, false for any comparison, and it is only used by Creature2 visibility, so the Protostar
+  # Builder and the Exanite Impacts it gates are never shown.
+  defp condition_met?({@type_live_event_count, _comparison, _object_id, _value}, _unit), do: false
 
   # 285 threat rank: the unit's place in the other unit's (the caster's) threat list, 1 the
   # highest threat and 0 not on it, compared with `value`. Boss target selectors pick a "preferred"
