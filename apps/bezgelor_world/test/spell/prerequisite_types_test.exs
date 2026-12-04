@@ -991,4 +991,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(719, %{game_hour: 22.5})
     refute Prerequisite.met?(719, %{game_hour: 9.0})
   end
+
+
+
+  # 167: rows 24027 (Equal: LiveEvent 6 running, AND type 168) and 29247 (NotEqual: LiveEvent 6, AND
+  # base faction 167).
+  test "167: a live event running" do
+    refute Prerequisite.met?(24027, %{live_events: MapSet.new()})
+    refute Prerequisite.met?(29247, %{live_events: MapSet.new([6])})
+  end
 end

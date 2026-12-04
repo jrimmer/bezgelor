@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_live_event 167
   @type_time_of_day 29
   @type_unit_property 115
   @type_hazard_meter 113
@@ -363,6 +364,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_live_event,
                    @type_time_of_day,
                    @type_unit_property,
                    @type_hazard_meter,
@@ -609,6 +611,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :live_events,
         :game_hour,
         :properties,
         :platform,
@@ -1621,6 +1624,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_time_of_day, comparison, _object_id, value}, unit) do
     hour = Map.get(unit, :game_hour) || BezgelorWorld.GameTime.hour()
     compare_value(comparison, hour, value)
+  end
+
+  # 167 live event: LiveEvent `objectId` is running (Equal) or not (NotEqual): the unit's
+  # `:live_events` when it carries them, else the festivals running today. `value` is not read.
+  defp condition_met?({@type_live_event, comparison, live_event_id, _value}, unit) do
+    running = Map.get(unit, :live_events) || BezgelorWorld.LiveEvents.active_ids()
+    equal_only(comparison, MapSet.member?(running, live_event_id))
   end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
