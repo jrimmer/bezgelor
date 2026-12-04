@@ -1629,7 +1629,9 @@
    "tests": []
   },
   "122": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -1650,23 +1652,19 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {1: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 122"
-     ],
-     "statement": "The condition tests what the failure text names ('Public event objective not objective spawn'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "The rule looks the objective up among the running events, requires it active, then looks for objectId in the unit's own list of objectives it was spawned for.",
+     "source": "Prerequisite row 11645 (objective 748)"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Public event objective not objective spawn'.",
-   "name": "PublicEventObjective122",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "PublicEventObjective objectId is active and the unit is one of the units spawned for it.",
+   "name": "EventObjectiveSpawn",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "123": {

@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_event_objective_spawn 122
   @type_event_virtual_items 248
   @type_achievement_object 223
   @type_resource_value 55
@@ -567,7 +568,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   def met?(id, unit, %{guid: guid} = other) do
     unit
     |> Map.put(:prerequisite_other, guid)
-    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi, :challenges, :scannable, :scan_reward_flags, :auras, :aura_stacks, :residence_id, :achievement_bits]))
+    |> Map.put(:prerequisite_other_unit, Map.take(other, [:position, :rotation, :type, :checklist_index, :level, :character_id, :active_csi, :challenges, :scannable, :scan_reward_flags, :auras, :aura_stacks, :residence_id, :achievement_bits, :public_event_objectives]))
     |> then(&met?(id, &1))
   end
   def met?(id, unit, _other), do: met?(id, unit)
@@ -2197,6 +2198,20 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       _ ->
         false
     end
+  end
+
+  # 122 objective spawn: PublicEventObjective `objectId` is active (status 1) and the unit is one
+  # of the units spawned for it (`:event_objective_spawns`, the objective ids it was spawned for).
+  # The statuses are the unit's or the other unit's (the viewing player's). `value` is not read.
+  defp condition_met?({@type_event_objective_spawn, comparison, objective_id, _value}, unit) do
+    other = Map.get(unit, :prerequisite_other_unit) || %{}
+
+    status =
+      Map.get(Map.get(unit, :public_event_objectives) || %{}, objective_id) ||
+        Map.get(Map.get(other, :public_event_objectives) || %{}, objective_id)
+
+    spawned? = objective_id in (Map.get(unit, :event_objective_spawns) || [])
+    equal_only(comparison, status == 1 and spawned?)
   end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
