@@ -190,6 +190,39 @@ defmodule BezgelorProtocol.AbilityPackets do
   end
 
   defp matrix_allocations(_character), do: %{}
+  @doc """
+  Spell4Base ids of the AMP abilities within the character's level that are not among
+  `granted` (the abilities/2 of its active AMPs): SpellLevel rows behind an AMP gate
+  (Prerequisite type 227, or 292) whose AMP the active set does not hold.
+
+  They go in the ability book at tier 0 (ability_book/3), which the client keeps as an entry
+  that is not active: the Action Set Builder lists it locked, with the prerequisite's own
+  text, instead of not at all. The client's list (`AbilityBook.GetAbilitiesList`, 0x1403bbb90)
+  holds every book entry, `bIsActive` being the current set's tier (0x1403b92a0 stores it,
+  0 meaning not active), and gives a tier with a SpellLevel prerequisite `bPrereqLocked` and
+  `strPrereqFailure`, which the builder draws on a locked entry (`DrawALockedSpell`). The
+  ability becomes usable when Use Set commits its AMP: the zone then grants it (item,
+  ServerSpellUpdate, book).
+  """
+  @spec locked_abilities(map(), [non_neg_integer()]) :: [non_neg_integer()]
+  def locked_abilities(%{class: class_id} = character, granted) do
+    level = Map.get(character, :level) || 1
+
+    for(
+      entry <- Store.get_class_spell_levels(class_id),
+      entry.characterLevel <= level,
+      entry.prerequisiteId not in [0, nil],
+      amp_gated?(entry.prerequisiteId),
+      base = spell4_base_id(entry.spell4Id),
+      base not in granted,
+      do: base
+    )
+    |> Enum.uniq()
+  end
+
+  def locked_abilities(_character, _granted), do: []
+
+  defp amp_gated?(prerequisite_id), do: served_gate?(prerequisite_id, 4)
 
   defp saved_amp_ids(character), do: active_amp_ids(load_state(character))
 
@@ -551,7 +584,7 @@ defmodule BezgelorProtocol.AbilityPackets do
       |> Enum.with_index()
       |> Enum.map(fn {base, index} -> encode(system_item(character, base, index)) end)
 
-    book = encode(ability_book(abilities ++ mounts ++ pets ++ system, state))
+    book = encode(ability_book(abilities ++ mounts ++ pets ++ system, state, locked_abilities(character, abilities)))
     points = encode(ability_points_packet(state, level))
 
     action_sets = for spec <- 0..(@max_action_sets - 1), do: encode(action_set_packet(state, spec, level))
@@ -585,11 +618,17 @@ defmodule BezgelorProtocol.AbilityPackets do
 
   @doc """
   The ServerAbilityBook of a state: every ability once, class abilities once
-  per action set at the tier that set holds them at.
+  per action set at the tier that set holds them at. The `locked` abilities
+  (locked_abilities/2) are listed at tier 0 in every set: in the book, not active.
   """
-  @spec ability_book([non_neg_integer()], ActionSets.state()) :: %ServerAbilityBook{}
-  def ability_book(bases, state) do
-    %ServerAbilityBook{spells: Enum.flat_map(bases, &book_entries(&1, state))}
+  @spec ability_book([non_neg_integer()], ActionSets.state(), [non_neg_integer()]) ::
+          %ServerAbilityBook{}
+  def ability_book(bases, state, locked \\ []) do
+    %ServerAbilityBook{
+      spells:
+        Enum.flat_map(bases, &book_entries(&1, state)) ++
+          Enum.flat_map(locked, &book_entries(&1, state, 0))
+    }
   end
 
   @doc """
@@ -659,13 +698,14 @@ defmodule BezgelorProtocol.AbilityPackets do
   @doc """
   The ServerAbilityBook for a character whose class abilities are `abilities` (Spell4Base ids,
   without removed slots) in an action set state: the same entries `initial_packets/3` sends,
-  mounts, vanity pets and recall spells included.
+  mounts, vanity pets, recall spells and the locked AMP abilities (locked_abilities/2) included.
   """
   @spec book_packet(map(), [non_neg_integer()], ActionSets.state()) :: %ServerAbilityBook{}
   def book_packet(character, abilities, state) do
     ability_book(
       abilities ++ mount_abilities(character) ++ pet_abilities(character) ++ system_abilities(),
-      state
+      state,
+      locked_abilities(character, abilities)
     )
   end
 
@@ -702,8 +742,9 @@ defmodule BezgelorProtocol.AbilityPackets do
   @spec spell4_base(non_neg_integer()) :: non_neg_integer() | nil
   def spell4_base(spell4_id), do: spell4_base_id(spell4_id)
 
-  # Class abilities appear once per spec, everything else once.
-  defp book_entries(base, state) do
+  # Class abilities appear once per spec, everything else once; `tier` (0 for a locked
+  # ability) stands for the tier the set holds.
+  defp book_entries(base, state, tier \\ nil) do
     specs =
       case Store.get_spell4_base(base) do
         {:ok, %{spell4SpellTypesIdSpellType: @spell_type_class_ability}} ->
@@ -714,7 +755,7 @@ defmodule BezgelorProtocol.AbilityPackets do
       end
 
     for spec <- specs do
-      tier = get_in(state, [:sets, spec, :tiers, base]) || 1
+      tier = tier || get_in(state, [:sets, spec, :tiers, base]) || 1
       %{spell4_base_id: base, tier: tier, spec_index: spec}
     end
   end

@@ -551,7 +551,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     for(index <- 0..(Abilities.max_specs() - 1), do: AbilityPackets.action_set_packet(spec, index, level)) ++
       for(index <- 0..(Abilities.max_specs() - 1), do: AbilityPackets.amp_list_packet(spec, index)) ++
       [
-        AbilityPackets.ability_book(known, spec),
+        AbilityPackets.ability_book(known, spec, AbilityPackets.locked_abilities(character, known)),
         AbilityPackets.ability_points_packet(spec, level),
         %ServerAmpPowerUpdate{bonus_power: spec.bonus_power},
         %ServerUnlockedAmps{amps: Enum.take(spec.unlocked_amps, 54)},

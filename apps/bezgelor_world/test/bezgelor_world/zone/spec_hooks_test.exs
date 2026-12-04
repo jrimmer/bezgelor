@@ -338,6 +338,41 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
              ) == @tremor_base
     end
 
+    test "the builder keeps the ability listed, locked, while the active set's AMPs do not unlock it",
+         %{zone: zone, pid: pid} do
+      save_set_with_tremor()
+      enter(zone, 25)
+      settle(pid)
+      Instance.spec_request(zone, @guid, {:set_spec, 1})
+      settle(pid)
+      # granted: the book lists it active (tier 1) in every set
+      assert [book] = for({:server_ability_book, d} <- sent(), do: book_tiers(d, @tremor_base))
+      assert book == [{0, 1}, {1, 1}, {2, 1}, {3, 1}]
+
+      clear_switch_cooldown(pid)
+      Instance.spec_request(zone, @guid, {:set_spec, 0})
+      settle(pid)
+      # taken away: the book that follows lists it at tier 0 (in the book, not active), so the
+      # Action Set Builder shows it locked instead of not at all
+      assert [book] = for({:server_ability_book, d} <- sent(), do: book_tiers(d, @tremor_base))
+      assert book == [{0, 0}, {1, 0}, {2, 0}, {3, 0}]
+    end
+
+    test "reaching level 16 lists the AMP abilities in the builder, locked", %{zone: zone, pid: pid} do
+      enter(zone, 15)
+      settle(pid)
+      _ = sent()
+
+      Instance.grant_xp_to(zone, @guid, BezgelorDb.Characters.total_xp_for_level(16), 0)
+      settle(pid)
+      packets = sent(200)
+      # the experience table puts this total a few levels past 16: what counts is crossing it
+      assert :sys.get_state(pid).entities[@guid].level >= 16
+      assert [book] = for({:server_ability_book, d} <- packets, do: book_tiers(d, @tremor_base))
+      assert book == [{0, 0}, {1, 0}, {2, 0}, {3, 0}]
+      refute @tremor_base in info(pid).spells.abilities
+    end
+
     test "a level 15 character gets no gated ability with the AMP (levels 1-15 unchanged)", %{
       zone: zone,
       pid: pid
@@ -577,6 +612,23 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
     {:ok, spec, reader} = BezgelorProtocol.PacketReader.read_bits(reader, 3)
     {:ok, activated, _reader} = BezgelorProtocol.PacketReader.read_bits(reader, 1)
     {base, tier, spec, activated == 1}
+  end
+
+  # ServerAbilityBook: a uint32 count, then per entry Spell4Base 18 bits, tier 4, set 3.
+  # The {set, tier} pairs of one ability.
+  defp book_tiers(data, base) do
+    alias BezgelorProtocol.PacketReader
+    {:ok, count, reader} = PacketReader.read_uint32(PacketReader.new(data))
+
+    {entries, _} =
+      Enum.map_reduce(1..count//1, reader, fn _, r ->
+        {:ok, b, r} = PacketReader.read_bits(r, 18)
+        {:ok, tier, r} = PacketReader.read_bits(r, 4)
+        {:ok, spec, r} = PacketReader.read_bits(r, 3)
+        {{b, spec, tier}, r}
+      end)
+
+    for {^base, spec, tier} <- entries, do: {spec, tier}
   end
 
   # ServerAbilityRemove: Location 9 bits, then BagIndex 32 bits (LSB first).

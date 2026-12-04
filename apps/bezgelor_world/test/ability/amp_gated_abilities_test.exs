@@ -164,6 +164,54 @@ defmodule BezgelorWorld.Ability.AmpGatedAbilitiesTest do
     end
   end
 
+  describe "the ability book (what the Action Set Builder lists)" do
+    # The builder lists the client's ability book (AbilityBook.GetAbilitiesList); an entry at
+    # tier 0 is in the book but not active, drawn locked with the prerequisite's text.
+    defp tiers_of(%{spells: spells}, base),
+      do: for(%{spell4_base_id: ^base} = e <- spells, do: {e.spec_index, e.tier})
+
+    defp book(character, amps, state \\ BezgelorDb.ActionSets.new_state()),
+      do: AbilityPackets.book_packet(character, AbilityPackets.abilities(character, amps), state)
+
+    test "an AMP ability within the level that the active AMPs do not unlock is listed at tier 0 in every set" do
+      for {class, _spell4, base, _amp, _level} <- gated_rows() do
+        assert tiers_of(book(%{class: class, level: 25}, []), base) == [{0, 0}, {1, 0}, {2, 0}, {3, 0}]
+      end
+    end
+
+    test "with its AMP it is listed active (tier 1 or the set's), and only once per set" do
+      for {class, _spell4, base, amp, _level} <- gated_rows() do
+        assert tiers_of(book(%{class: class, level: 25}, [amp]), base) == [{0, 1}, {1, 1}, {2, 1}, {3, 1}]
+      end
+    end
+
+    test "below level 16 the gated abilities are not in the book at all" do
+      for {class, _spell4, base, _amp, _level} <- gated_rows() do
+        assert tiers_of(book(%{class: class, level: 15}, []), base) == []
+      end
+    end
+
+    test "rows gated by anything but an AMP (levels 31-50) are not listed" do
+      for class <- @classes,
+          entry <- Store.get_class_spell_levels(class),
+          entry.prerequisiteId != 0,
+          {:ok, %{prerequisiteTypeId0: type}} <- [Store.get_prerequisite(entry.prerequisiteId)],
+          type != 227 do
+        base = AbilityPackets.spell4_base(entry.spell4Id)
+        refute Enum.any?(book(%{class: class, level: 50}, []).spells, &(&1.spell4_base_id == base and &1.tier == 0))
+      end
+    end
+
+    test "the login's book lists them the same way" do
+      {class, _spell4, base, _amp, _level} = hd(gated_rows())
+      character = %{id: 1, class: class, level: 25}
+      expected = book(character, [], AbilityPackets.spec_state(character))
+
+      assert AbilityPackets.encode(expected) in AbilityPackets.initial_packets(character)
+      assert tiers_of(expected, base) == [{0, 0}, {1, 0}, {2, 0}, {3, 0}]
+    end
+  end
+
   describe "level_up_packets/3" do
     test "reaching level 16 with the AMP adds the gated ability; without it, not" do
       for {class, _spell4, base, amp, 16} <- gated_rows() do

@@ -6504,7 +6504,7 @@ defmodule BezgelorWorld.Zone.Instance do
           length(info.spells.abilities)
         )
 
-      Enum.each(ability_packets, fn {opcode, data} ->
+      Enum.each(ability_packets ++ locked_book(info, character, old_level, new_abilities), fn {opcode, data} ->
         Connection.send_packet(connection, opcode, data)
       end)
 
@@ -6551,6 +6551,19 @@ defmodule BezgelorWorld.Zone.Instance do
       _ -> state
     end
   end
+
+  # A level that brings AMP abilities within reach (level 16) lists them in the Action Set
+  # Builder, locked: the book again, with them at tier 0 (AbilityPackets.locked_abilities/2).
+  defp locked_book(%{spec: %{} = spec} = info, character, old_level, new_abilities) do
+    granted = AbilityPackets.present(info.spells.abilities ++ new_abilities)
+    locked = AbilityPackets.locked_abilities(character, granted)
+
+    if locked -- AbilityPackets.locked_abilities(%{character | level: old_level}, granted) == [],
+      do: [],
+      else: [AbilityPackets.encode(AbilityPackets.book_packet(character, granted, spec))]
+  end
+
+  defp locked_book(_info, _character, _old_level, _new_abilities), do: []
 
   # Quest events that only need the player (see the quest_event casts).
   defp quest_event(state, guid, {:moved, position}),
