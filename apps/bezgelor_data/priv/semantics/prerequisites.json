@@ -4539,7 +4539,9 @@
    "tests": []
   },
   "192": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4560,14 +4562,19 @@
      "kind": "data-correlation",
      "note": "3 conditions; comparisons {2: 3}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "The game's check for type 192 returns false for any comparison, so its three rows (7305, 12834, 12907, all AND rows with a quest state check, used by NotEqual) always fail and the Creature2 visibility they gate keeps the units hidden.",
+     "source": "Prerequisite rows 7305, 12834, 12907; Creature2.prerequisiteIdVisibility 34270, 34272, 34364"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text ''). The client always fails it: a server-side condition.",
-   "name": "Unknown192",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "meaning": "Never holds, whatever the comparison (NotEqual included).",
+   "name": "NeverMet",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
+   "status": "decoded",
    "tests": []
   },
   "193": {
