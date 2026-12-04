@@ -129,6 +129,8 @@ defmodule BezgelorData.Store do
     :quest_objectives,
     :quest_rewards,
     :quest_categories,
+    # Quest episodes: the quests of each Episode (EpisodeQuest)
+    :episode_quests,
     :quest_hubs,
     # Quest-gated items nothing supplies, by the quest that makes them usable
     :quest_activation_items,
@@ -2999,6 +3001,7 @@ defmodule BezgelorData.Store do
         load_client_table_with_fk(:quest_rewards, "quest_rewards.json", "quest2reward", :quest2Id)
       end,
       fn -> load_client_table(:quest_categories, "quest_categories.json", "questcategory") end,
+      fn -> load_client_table(:episode_quests, "episode_quests.json", "episodequest") end,
       fn -> load_client_table(:quest_hubs, "quest_hubs.json", "questhub") end,
       # NPC/Vendor data
       fn -> load_table(:npc_vendors, "npc_vendors.json", "npc_vendors") end,

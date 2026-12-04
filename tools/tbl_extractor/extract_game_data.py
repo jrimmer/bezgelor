@@ -1382,6 +1382,11 @@ TABLE_CONFIG = {
         'key': 'prerequisite',
         'raw': True
     },
+    'EpisodeQuest.tbl': {
+        'output': 'episode_quests.json',
+        'key': 'episodequest',
+        'raw': True
+    },
     'QuestCategory.tbl': {
         'output': 'quest_categories.json',
         'key': 'questcategory',
