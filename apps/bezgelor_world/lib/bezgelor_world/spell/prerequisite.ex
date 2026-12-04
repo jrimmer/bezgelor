@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_item_in_slot 178
   @type_group_leader 42
   @type_tradeskill_talent 175
   @type_item_microchip 139
@@ -2106,6 +2107,22 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       end
 
     equal_only(comparison, leader?)
+  end
+
+  # 178 item in slot: the player has an item equipped in the slot of ItemSlot `objectId` (the
+  # lowest bit of its equippedSlotFlags; a row with none, or past slot 30, fails Equal and NotEqual
+  # alike). `value` is not read.
+  defp condition_met?({@type_item_in_slot, comparison, slot_id, _value}, unit) do
+    with {:ok, %{equippedSlotFlags: flags}} when is_integer(flags) and flags > 0 <-
+           BezgelorData.Store.get(:item_slots, slot_id),
+         index when index < 31 <- trunc(:math.log2(Bitwise.band(flags, -flags))),
+         cid when is_integer(cid) <- Map.get(unit, :character_id) do
+      model = BezgelorWorld.Inventory.load(cid)
+      equipped? = Enum.any?(model.bags, fn {bag_id, bag} -> bag_id == 0 and Map.has_key?(bag.items, index) end)
+      equal_only(comparison, equipped?)
+    else
+      _ -> false
+    end
   end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
