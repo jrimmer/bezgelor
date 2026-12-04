@@ -185,6 +185,21 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       `atan2(ref.x - pos.x, ref.z - pos.z) - ref yaw`; it holds within `angleRange / 2`
       of `angleCenter`. Equal holds inside, NotEqual outside; with no other unit or no
       row, Equal fails and NotEqual holds.
+    * 39 IsPlayer ("Incorrect player"), 56 CCState, 77 AnyCCState and 95 Distance, read
+      from the client's switch (WildStar64.exe 0x1404a2100). 39 (case 0x27) compares the
+      unit's type field (+0x80) with 0x14, the Player entity type (NexusForever
+      `EntityType.Player`, 20). 56 (case 0x38) asks whether the unit's slot for CC state
+      `value` (+0x2d8 + value * 16, 28 slots) is set: the unit is under that crowd control.
+      77 (case 0x4d) asks the same of any of the 28 slots. For the three, Equal is the
+      answer, NotEqual its negation, any other comparison false (the shared tail at
+      0x1404a22ec); `objectId` is not read. 95 (case 0x5f) takes the squared distance
+      between the unit and the other unit (`met?/3`; positions at +0x11e0), truncated to
+      an integer, and compares it with `value * value` by any comparison (FUN_1404a2090);
+      with no other unit only NotEqual holds. The AMP tooltips agree: No Remorse's "Snared
+      Foes" is 56 with `value` 21 (Snare), Entrapment's "Snared or Rooted" 21 or 2 (Root),
+      Empowered Attacks' "a Taunted foe" 13; Overpower's "under the effects of any CC" is
+      77; Sunder's "on a player" 39; True Sight's "beyond 15m" and "15-25m" are 95 with
+      ">= 15" and "< 25".
   """
 
   alias BezgelorData.Store
@@ -555,6 +570,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # names 3 and 4 the other way round, and 5 and 6 likewise; the data agrees
   # with the client (116 level conditions "4, 50" would be unreachable at the
   # level cap read as "> 50"). See apps/bezgelor_data/priv/semantics/prerequisites.json.
+  # The CC state slots the game keeps (28), and the unit type of a player (20).
+  @cc_state_slots 28
+  @entity_type_player 20
   @equal 1
   @not_equal 2
   @greater 3
@@ -895,6 +913,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       _ -> :unhandled
     end
   end
+
+  # IsPlayer (39), CCState (56): yes/no answers (the moduledoc).
+  defp condition_met?({@type_is_player, comparison, _object_id, _value}, unit),
+    do: equal_only(comparison, Map.get(unit, :type) == :player or Map.get(unit, :entity_type) == @entity_type_player)
+
+  defp condition_met?({@type_cc_state, comparison, _object_id, state}, unit),
+    do: equal_only(comparison, state in 0..(@cc_state_slots - 1) and state in (Map.get(unit, :cc_states) || []))
 
   defp condition_met?({@type_spell_stack, comparison, spell4_id, value}, unit) do
     stacks = Map.get(unit, :aura_stacks) || stacks_from_auras(unit)

@@ -15,6 +15,10 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     * 68 QuestObjective - rows 8939 (quest 5919 objective 0 complete) and 18511 (quest 4760 objective 0 not)
     * 102 SpellEffect102 - rows 5671 (not effect 45137), 5139 (effect 36886), 23266 (effect 135264, the
       Exile Anti-Air Cannon's activation)
+    * 39 IsPlayer, 56 CCState, 77 AnyCCState, 95 Distance - the AMP proc conditions: 1050 (Sunder's
+      "on a player"), 960 (not a player), 14859 (No Remorse's "Snared Foes", CC state 21), 37425
+      (Entrapment's "Snared or Rooted", 21 OR 2), 11176 (not knocked down, 8), 36905 (Overpower's
+      "any CC"), 36893 and 36895 (True Sight's 15-25 m and 25 m+)
   """
   use ExUnit.Case, async: true
 
@@ -49,6 +53,61 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
 
     test "a unit that carries neither its items nor a character is not evaluated" do
       assert [{{14, 1, 0, 2487}, :unhandled}] = elem(Prerequisite.trace(130, %{}), 2)
+    end
+  end
+
+  describe "39 IsPlayer, 56 CCState, 77 AnyCCState" do
+    test "39: the unit is a player (Equal), or not (NotEqual)" do
+      assert [{39, 1, 0, 0}] = conditions(1050)
+      assert Prerequisite.met?(1050, %{type: :player, entity_type: 20})
+      refute Prerequisite.met?(1050, %{type: :creature, entity_type: 0})
+      assert [{39, 2, _, _}] = conditions(960)
+      assert Prerequisite.met?(960, %{type: :creature, entity_type: 0})
+      refute Prerequisite.met?(960, %{type: :player, entity_type: 20})
+    end
+
+    test "56: the unit is under CC state `value` (21 Snare, 2 Root, 8 Knockdown)" do
+      assert [{56, 1, 0, 21}] = conditions(14859)
+      assert Prerequisite.met?(14859, %{cc_states: [21]})
+      refute Prerequisite.met?(14859, %{cc_states: [2]})
+      refute Prerequisite.met?(14859, %{})
+
+      # Entrapment's 37425 is OR: Snare or Root.
+      assert Prerequisite.met?(37425, %{cc_states: [2]})
+      refute Prerequisite.met?(37425, %{cc_states: [8]})
+
+      assert [{56, 2, 0, 8}] = conditions(11176)
+      assert Prerequisite.met?(11176, %{cc_states: [21]})
+      refute Prerequisite.met?(11176, %{cc_states: [8]})
+    end
+
+    test "77: the unit is under any CC state" do
+      assert [{77, 1, 0, 0}] = conditions(36905)
+      assert Prerequisite.met?(36905, %{cc_states: [0]})
+      refute Prerequisite.met?(36905, %{cc_states: []})
+      refute Prerequisite.met?(36905, %{})
+    end
+  end
+
+  describe "95 Distance" do
+    defp at(distance), do: %{guid: 2, position: {distance, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}}
+
+    test "the distance to the other unit against `value` (True Sight's 15-25 m and 25 m+)" do
+      assert [{95, 4, 0, 15}, {95, 5, 0, 25}] = conditions(36893)
+      me = %{position: {0.0, 0.0, 0.0}}
+
+      assert Prerequisite.met?(36893, me, at(15.0))
+      assert Prerequisite.met?(36893, me, at(24.9))
+      refute Prerequisite.met?(36893, me, at(14.9))
+      refute Prerequisite.met?(36893, me, at(25.0))
+
+      assert Prerequisite.met?(36895, me, at(25.0))
+      refute Prerequisite.met?(36895, me, at(20.0))
+    end
+
+    test "with no other unit only NotEqual holds" do
+      refute Prerequisite.met?(36893, %{position: {0.0, 0.0, 0.0}})
+      refute Prerequisite.met?(36895, %{position: {0.0, 0.0, 0.0}})
     end
   end
 
