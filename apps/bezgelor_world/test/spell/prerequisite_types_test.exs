@@ -1130,6 +1130,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(19436, %{})
   end
 
+  # 47: row 655 (Equal 10014 AND NotEqual 10015: Maul rank 3, not yet rank 4).
+  test "47: under a spell, hidden ones too" do
+    assert Prerequisite.met?(655, %{auras: [10_014]})
+    refute Prerequisite.met?(655, %{auras: [10_014, 10_015]})
+    refute Prerequisite.met?(655, %{auras: []})
+  end
+
 
 
   # 49: row 18274 (Equal: schedule 45).

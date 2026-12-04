@@ -255,6 +255,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_combat_result 142
   @type_rallied 193
   @type_realm 189
+  @type_under_spell_hidden 47
   @effect_stealth 83
   @type_rating_warplot 255
   @type_rating_battleground 254
@@ -1834,6 +1835,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # realm's kind is `config :bezgelor_world, :realm_kind` (1, a live realm, by default; designed).
   defp condition_met?({@type_realm, comparison, _object_id, value}, _unit),
     do: compare_value(comparison, Application.get_env(:bezgelor_world, :realm_kind, 1), value)
+
+  # 47 under a spell, hidden ones too ("You cannot do that right now"): the unit is under Spell4 `value`
+  # (Equal) or not (NotEqual), as type 15, but counting the spells the player is never shown (stack
+  # counters: Maul's ranks 10014-10016 take turns, Equal 10014 AND NotEqual 10015). `objectId` (set on 138
+  # of 1788 conditions) isn't read.
+  defp condition_met?({@type_under_spell_hidden, comparison, _object_id, spell4_id}, unit),
+    do: compare_membership(comparison, spell4_id, Map.get(unit, :auras, []))
 
 
   # 49 schedule: schedule `value` is running for the unit. Schedules share their ids with the world

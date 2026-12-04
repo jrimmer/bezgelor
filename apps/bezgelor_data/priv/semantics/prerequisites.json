@@ -9552,7 +9552,9 @@
    "tests": []
   },
   "47": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -9573,15 +9575,22 @@
      "kind": "data-correlation",
      "note": "1788 conditions; comparisons {1: 847, 2: 941}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "value is a Spell4 id on 1139 of 1315 distinct values; Maul ranks 10014-10016 are chained (Equal one rank AND NotEqual the next); used by Spell4Effects apply and Spell4 cast prerequisites and GossipEntry",
+     "source": "Prerequisite.tbl, Spell4.tbl"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text 'You cannot do that right now'). The client always fails it: a server-side condition.",
-   "name": "Unknown47",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "meaning": "The unit is under Spell4 value (Equal) or not (NotEqual), hidden spells included; objectId is not read.",
+   "name": "UnderSpellHidden",
+   "next_experiment": "What objectId names on the 138 rows that set it.",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "hypothesis",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
+   ]
   },
   "48": {
    "consumers": [],
