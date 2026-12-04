@@ -10675,17 +10675,20 @@
    ],
    "hypotheses": [
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 60"
+     "confidence": "medium",
+     "counter_evidence": [
+      "What sets it apart from type 59, which has the same shape, is not known"
      ],
-     "statement": "The condition tests what the failure text names ('Spell requirements not met'); which field (objectId or value) it compares, and how, is not known"
+     "evidence": [
+      "124 of the 126 conditions name a Spell4Aura id in objectId; the values are small counts and the spells are 'Hit Count' and 'Counter' spells",
+      "Augmented Blade's stack removal 82838 lasts while prerequisite 38758 holds: the toggle is off (type 11 on 37378) and Kinetic Rage 79757 is '> 0' (type 60, comparison 3, value 0); Kinetic Rage's tooltip says 'Removes a stack every 0.5s when Augmented Blade is off'"
+     ],
+     "statement": "The condition compares the unit's stack count of the aura Spell4 objectId with value, as type 59 does"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Spell requirements not met'.",
+   "meaning": "Read as type 59: the unit's stack count of the aura Spell4 objectId, compared with value.",
    "name": "Spell60",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares and how it differs from case 59.",
    "special_cases": [],
    "status": "probable",
    "tests": []

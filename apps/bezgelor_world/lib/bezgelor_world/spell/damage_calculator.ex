@@ -174,7 +174,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     else
       # A DistributedDamage row's share for this unit (`opts[:share]`, Spell.Caster).
       base =
-        round(base_with_fallback(attacker, victim, effect) * Keyword.get(opts, :share, 1.0))
+        round(base_with_fallback(attacker, victim, effect) * school_multiplier(attacker, effect) * Keyword.get(opts, :share, 1.0))
         |> creature_scaled(attacker, victim)
 
       damage = trunc(base * (random.(95, 103) / 100))
@@ -375,6 +375,31 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     if field(effect, :effectType) == @absorption,
       do: max(trunc(bits_to_float(field(effect, :dataBits01))), 0),
       else: 0
+  end
+
+  @doc """
+  The attacker's DamageDealtMultiplier for the school of the effect's spell:
+  UnitProperty2 138 Melee, 139 Ranged, 140 Spell, for Spell4Base.school 1, 2
+  and 3 (137 + school); 1.0 for a spell of no school (0) or of school 4, and
+  for an effect whose spell is not known.
+
+  The pairing is read from the tables: the Warrior's and Stalker's damage
+  spells are school 1, the Medic's and Spellslinger's 2, the Esper's 3, and
+  the buffs follow it (Augmented Blade 46935 and Kinetic Rage 79757 raise 138
+  as "Melee Damage"). The client's effect value does not read these three
+  (`base_value/3`), so the multiplier is applied to the damage dealt, not to
+  the tooltip value. Never below 0. docs/design/designed-values.md.
+  """
+  @spec school_multiplier(unit(), map()) :: float()
+  def school_multiplier(attacker, effect) do
+    with spell4_id when is_integer(spell4_id) and spell4_id > 0 <- field(effect, :spellId),
+         {:ok, %{base_spell_id: base}} <- Store.get(:spells, spell4_id),
+         {:ok, %{school: school}} when school in 1..3 <- Store.get_spell4_base(base),
+         value when is_number(value) <- Map.get(Map.get(attacker, :properties) || %{}, 137 + school) do
+      max(value / 1, 0.0)
+    else
+      _ -> 1.0
+    end
   end
 
   @doc "Base damage before variance and mitigation: `base_value/3`, truncated, never below 0."

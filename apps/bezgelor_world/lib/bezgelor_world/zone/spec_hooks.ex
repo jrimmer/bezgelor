@@ -353,6 +353,8 @@ defmodule BezgelorWorld.Zone.SpecHooks do
       state = put_spec(state, guid, info, new)
       send_money(info, wallet_packets)
       send_all(info, [AbilityPackets.amp_list_packet(new, new.active)])
+      # An ability the AMPs just granted may be one with charges.
+      send_charges(state, guid)
 
       Logger.info(
         "[Ability] #{name(info)} committed AMPs: +#{length(changes.added)} -#{length(changes.removed)} for #{changes.price} credits",
@@ -520,6 +522,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
       state = put_spec(state, guid, info, new)
       info = state.player_info[guid]
       send_all(info, refresh_packets(info.character, new, level))
+      send_charges(state, guid)
       Logger.info("[Ability] admin change #{inspect(action)} on #{name(info)}", character_id: info.character.id)
       telemetry(:admin, %{}, state)
       reconcile(state, guid, info, spec, new, %{level: level}, level)
