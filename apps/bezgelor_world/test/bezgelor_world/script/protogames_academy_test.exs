@@ -129,7 +129,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert {:ok, _} = BezgelorData.Store.get_creature_full(get_in(wrathbone_extra(), ["shards", "creature"]))
 
       transfers = doc()["routes"]["transfers"]["positions"]
-      assert Map.keys(transfers) |> Enum.sort() == ["arena", "review", "seminar"]
+      assert Map.keys(transfers) |> Enum.sort() == ["gromka", "iruki", "review", "seminar"]
       assert [_, _, _] = doc()["routes"]["gromka_room"]["center"]
     end
 
@@ -199,10 +199,9 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       boss_phase = for s <- Instances.spawns(doc(), :normal), s.role == "boss", do: {s.encounter, s.phase}
 
       assert boss_phase ==
-               [{"invulnotron", 1}, {"gromka", 2}, {"iruki", 3}, {"seek_n_slaughter", 4}, {"icebox", 5}, {"super_invulnotron", 6}, {"wrathbone", 7}]
+               [{"invulnotron", 0}, {"gromka", 1}, {"iruki", 2}, {"seek_n_slaughter", 3}, {"icebox", 4}, {"super_invulnotron", 5}, {"wrathbone", 6}]
 
-      assert Instances.phases(doc()) == [0, 1, 2, 3, 4, 5, 6, 7]
-      assert [{:ok, %{worldZoneId: 4509}}] = for(e <- doc()["entrances"], e["kind"] == "start", do: BezgelorData.get_world_location(e["world_location_id"]))
+      assert Instances.phases(doc()) == [0, 1, 2, 3, 4, 5, 6]
       assert Enum.map(Dungeon.order(), &elem(&1, 0)) == Enum.map(doc()["encounters"], & &1["id"])
     end
   end
@@ -267,10 +266,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       d = Definitions.get(667)
       assert d.medal == :points
       assert Enum.sort(d.hold_unless_failed) == Enum.sort([4436, 4437, 4438, 4439, 4487, 4517, 4518, 4519, 4930, 4931, 4933, 4934, 5156])
-      assert d.sequence ==
-               Enum.map([4341, 4490, 4342, 4493, 4496, 4492, 4495, 4501, 4491, 4497, 4494, 4498, 4343, 4499, 4500, 4345, 4346], &[&1])
-
-      assert d.enter == [4501, 4500]
+      assert d.sequence == [[4341], [4342], [4496], [4495], [4497], [4498], [4499], [4346]]
       assert Definitions.get(148).medal == :points and Definitions.get(161).medal == :points
     end
   end
@@ -803,14 +799,11 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
 
   defp boss_down(zone, boss), do: Instance.scripts(zone, {:signal_maps, "boss_down", %{"boss" => boss}})
 
-  defp pushed_to?(zone, {ex, ey, ez}),
-    do: Enum.any?(actions(zone), &match?({_, {:push, :players, {x, y, z}}} when abs(x - ex) < 0.2 and abs(y - ey) < 0.2 and abs(z - ez) < 0.2, &1))
-
   describe "the map script" do
-    test "starts the event: the Start Button waits in the lobby, the initiation opens the sequence, the challenges and the timer bonus are active" do
+    test "starts the event: the initiation is done, Invulnotron's objective opens the sequence, the challenges and the timer bonus are active" do
       zone = dungeon_zone()
-      assert eventually(fn -> status_of(zone, 4341) == :active end, 3_000)
-      assert eventually(fn -> creatures_of(zone, 68_339, {-29_439.26, -776.49, -29_392.18}, 2.0) != [] end, 3_000), "the button at 49626"
+      assert eventually(fn -> status_of(zone, 4341) == :succeeded end, 3_000)
+      assert status_of(zone, 4342) == :active
       for id <- [4436, 4437, 4438, 4439, 4487, 4517, 4518, 4519, 4960, 5156], do: assert(status_of(zone, id) == :active, "objective #{id}")
     end
 
@@ -823,45 +816,37 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       for id <- 4934..4936, do: refute(lost?(zone, id), "#{id} stays on veteran")
     end
 
-    test "the Start Button: the initiation succeeds, the button goes, the group is put at the arena's arrival point and its gather is marked" do
-      zone = dungeon_zone()
-      player = join(zone, position: {0.0, 0.0, 0.0})
-      assert eventually(fn -> creatures_of(zone, 68_339, {-29_439.26, -776.49, -29_392.18}, 2.0) != [] end, 3_000)
-      trigger(zone, "ProtogamesAcademy", :on_activate, [%{guid: player, name: "Tester"}, %{creature_id: 68_339}, :activate])
-      # the welcome now; the group is put in the arena 10 s later
-      trigger(zone, "ProtogamesAcademy", :on_timer, [:initiate, nil])
-      assert eventually(fn -> status_of(zone, 4341) == :succeeded and status_of(zone, 4490) == :active end, 3_000)
-      assert eventually(fn -> pushed_to?(zone, {-24_411.86, -974.06, -28_988.45}) end, 3_000), "arena arrival 48285"
-      assert eventually(fn -> creatures_of(zone, 70_003, {-24_400.12, -974.67, -28_977.07}, 2.0) != [] end, 3_000), "the gather ring"
-      assert creatures_of(zone, 68_339, {-29_439.26, -776.49, -29_392.18}, 2.0) == []
-    end
-
-    test "each boss appears when its gather succeeds: Invulnotron after 4490 and Phineas's welcome, Gromka after 4493" do
+    test "a boss down completes its objective; the group is put at the next gather point after the loot time and the next boss appears 6 s later" do
       zone = dungeon_zone()
       _player = join(zone, position: {0.0, 0.0, 0.0})
-      assert creatures_of(zone, 67_475, {-24_330.6, -974.09, -28_917.8}, 5.0) == [], "nobody waits in the arena"
-      trigger(zone, "ProtogamesAcademy", :on_public_event_objective, [667, 4490, :succeeded, 0])
-      assert creatures_of(zone, 67_475, {-24_330.6, -974.09, -28_917.8}, 5.0) == [], "not before the welcome's last line"
-      trigger(zone, "ProtogamesAcademy", :on_timer, [{:welcome, 4}, nil])
-      assert eventually(fn -> creatures_of(zone, 67_475, {-24_330.6, -974.09, -28_917.8}, 5.0) != [] end, 3_000), "Invulnotron"
-      trigger(zone, "ProtogamesAcademy", :on_public_event_objective, [667, 4493, :succeeded, 0])
-      assert eventually(fn -> creatures_of(zone, @gromka, {-24_424.6, -974.09, -28_788.1}, 5.0) != [] end, 3_000), "Gromka at her anchor"
+      boss_down(zone, "invulnotron")
+      assert eventually(fn -> status_of(zone, 4342) == :succeeded and status_of(zone, 4496) == :active end, 3_000)
+
+      trigger(zone, "ProtogamesAcademy", :on_timer, [{:next, 1}, nil])
+      gather = {-24_504.9, -974.7, -28_857.5}
+      {ex, ey, ez} = gather
+
+      assert eventually(
+               fn -> Enum.any?(actions(zone), &match?({_, {:push, :players, {x, y, z}}} when abs(x - ex) < 0.2 and abs(y - ey) < 0.2 and abs(z - ez) < 0.2, &1)) end,
+               3_000
+             ),
+             "the group is put at Gromka's gather volume"
+      assert creatures_of(zone, @gromka, {-24_424.6, -974.09, -28_788.1}, 5.0) == [], "she has not appeared yet"
+
+      trigger(zone, "ProtogamesAcademy", :on_timer, [{:appear, 1}, nil])
+      assert eventually(fn -> creatures_of(zone, @gromka, {-24_424.6, -974.09, -28_788.1}, 5.0) != [] end, 3_000), "Gromka appears at her anchor"
       assert [boss] = creatures_of(zone, @gromka, {-24_424.6, -974.09, -28_788.1}, 5.0)
       assert boss.entity.level == 10
     end
 
-    test "the turnstiles: a teleporter after Iruki and after Super-Invulnotron; the group is put at the Seminar's, then the Review Zone's arrival" do
+    test "bosses 5 and 6 appear in the Seminar arena at once, without a transfer; Wrathbone after a transfer to the Review Zone" do
       zone = dungeon_zone()
       _player = join(zone, position: {0.0, 0.0, 0.0})
-      trigger(zone, "ProtogamesAcademy", :on_public_event_objective, [667, 4495, :succeeded, 0])
-      assert eventually(fn -> creatures_of(zone, 62_475, {-24_400.12, -974.67, -28_977.07}, 2.0) != [] end, 3_000), "arena teleporter"
-      trigger(zone, "ProtogamesAcademy", :on_public_event_objective, [667, 4501, :succeeded, 0])
-      assert eventually(fn -> pushed_to?(zone, {-19_820.11, -945.4, -29_495.1}) end, 3_000), "Seminar arrival 48292"
-      trigger(zone, "ProtogamesAcademy", :on_public_event_objective, [667, 4494, :succeeded, 0])
+      trigger(zone, "ProtogamesAcademy", :on_timer, [{:next, 4}, nil])
       assert eventually(fn -> creatures_of(zone, @icebox, {-19_777.14, -946.84, -29_457.42}, 5.0) != [] end, 3_000), "Icebox Mk. 2"
-      trigger(zone, "ProtogamesAcademy", :on_public_event_objective, [667, 4500, :succeeded, 0])
-      assert eventually(fn -> pushed_to?(zone, {-15_647.39, -885.17, -29_715.36}) end, 3_000), "Review Zone arrival 48294"
-      assert eventually(fn -> creatures_of(zone, 67_504, {-15_760.7, -901.97, -29_638.6}, 2.0) != [] end, 3_000), "Phineas's stand-in"
+      refute Enum.any?(actions(zone), &match?({_, {:push, :players, _}}, &1))
+      trigger(zone, "ProtogamesAcademy", :on_timer, [{:next, 6}, nil])
+      assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:push, :players, _}}, &1)) end, 3_000)
     end
 
     test "a death loses Immortal (4436) and Deathless in the Dungeon (5156), once" do

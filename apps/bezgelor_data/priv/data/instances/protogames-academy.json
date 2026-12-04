@@ -53,16 +53,16 @@
  "entrances": [
   {
    "position": [
-    -29439.25,
-    -775.67,
-    -29386.15
+    -24400.12,
+    -974.67,
+    -28977.07
    ],
-   "yaw": 0.0,
-   "world_location_id": 48284,
-   "basis": "The lobby (WorldZone 4509, MapZone 470 \"Protogames Academy Lobby\"): its first WorldLocation2 (48284) sits on the teleporter pad of the map (PRP_Quest_Teleporter_000 at the same point); each zone has one such first point (48284, 48285, 48292, 48294), the arrival points of the run.",
+   "yaw": 228.3,
+   "world_location_id": 48842,
+   "basis": "Objective 4490 anchors at WorldLocation2 48842 r15.; instance start (Basic Confrontation Zone gather point)",
    "kind": "start",
    "world_id": 3173,
-   "provenance": "derived"
+   "provenance": "guess"
   },
   {
    "position": [
@@ -85,12 +85,12 @@
    "creature_id": 69790,
    "instance_portal_id": 188,
    "position": [
-    -15755.4,
-    -905.08,
-    -29626.2
+    -15760.69,
+    -904.84,
+    -29638.53
    ],
-   "yaw": 87.0,
-   "basis": "Creature2 69790 (InstancePortal 188, exit). In the Review Zone, the zone point 49041 no table uses, 13.5 m from the last gather (guess: no table gives the portal a place).",
+   "yaw": 136.7,
+   "basis": "Creature2 69790 \"[UPJ] Exit Protogames Academy - Exit Instance Portal\" (InstancePortal 188, portal type 3 = exit); beside the Phineas gather point WL48850 of the last room (guess)",
    "provenance": "guess"
   }
  ],
@@ -1157,9 +1157,9 @@
    "yaw": 50.4,
    "encounter": "invulnotron",
    "role": "boss",
-   "basis": "Objective 4342 anchor WL50173 (derived). Phase 1: the map script spawns it when the group has gathered for its assessment (the gather objective before it, derived)",
+   "basis": "Objective 4342 anchor WL50173 (derived). Phase 0: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess)",
    "provenance": "guess",
-   "phase": 1,
+   "phase": 0,
    "faction1": 1322,
    "faction2": 1322
   },
@@ -1178,9 +1178,9 @@
    "yaw": 47.6,
    "encounter": "gromka",
    "role": "boss",
-   "basis": "Objective 4496 anchor WL48386 (derived). Phase 2: the map script spawns it when the group has gathered for its assessment (the gather objective before it, derived)",
+   "basis": "Objective 4496 anchor WL48386 (derived). Phase 1: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess)",
    "provenance": "guess",
-   "phase": 2,
+   "phase": 1,
    "faction1": 1322,
    "faction2": 1322
   },
@@ -1199,9 +1199,9 @@
    "yaw": 141.3,
    "encounter": "iruki",
    "role": "boss",
-   "basis": "Objective 4495 anchor WL48346 (derived). Phase 3: the map script spawns it when the group has gathered for its assessment (the gather objective before it, derived)",
+   "basis": "Objective 4495 anchor WL48346 (derived). Phase 2: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess)",
    "provenance": "guess",
-   "phase": 3,
+   "phase": 2,
    "faction1": 1322,
    "faction2": 1322
   },
@@ -1220,9 +1220,9 @@
    "yaw": 0.0,
    "encounter": "seek_n_slaughter",
    "role": "boss",
-   "basis": "Objective 4497 arena anchor WL50174 r49 (derived). Phase 4: the map script spawns it when the group has gathered for its assessment (the gather objective before it, derived)",
+   "basis": "Objective 4497 arena anchor WL50174 r49 (derived). Phase 3: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess)",
    "provenance": "guess",
-   "phase": 4,
+   "phase": 3,
    "faction1": 233,
    "faction2": 233
   },
@@ -1241,9 +1241,9 @@
    "yaw": 0.0,
    "encounter": "icebox",
    "role": "boss",
-   "basis": "Objective 4498, same arena (derived). Phase 5: the map script spawns it when the group has gathered for its assessment (the gather objective before it, derived)",
+   "basis": "Objective 4498, same arena (derived). Phase 4: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess)",
    "provenance": "guess",
-   "phase": 5,
+   "phase": 4,
    "faction1": 233,
    "faction2": 233
   },
@@ -1262,9 +1262,9 @@
    "yaw": 0.0,
    "encounter": "super_invulnotron",
    "role": "boss",
-   "basis": "Objective 4499, same arena (derived). Phase 6: the map script spawns it when the group has gathered for its assessment (the gather objective before it, derived)",
+   "basis": "Objective 4499, same arena (derived). Phase 5: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess)",
    "provenance": "guess",
-   "phase": 6,
+   "phase": 5,
    "faction1": 1322,
    "faction2": 1322
   },
@@ -1283,9 +1283,9 @@
    "yaw": 31.9,
    "encounter": "wrathbone",
    "role": "boss",
-   "basis": "Objective 4346 anchor WL50175 r37 (derived). Phase 7: the map script spawns it when the group has gathered for its assessment (the gather objective before it, derived)",
+   "basis": "Objective 4346 anchor WL50175 r37 (derived). Phase 6: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess)",
    "provenance": "guess",
-   "phase": 7,
+   "phase": 6,
    "faction1": 1322,
    "faction2": 1322
   },
@@ -1296,19 +1296,18 @@
    },
    "name": "Exit Protogames Academy",
    "position": [
-    -15755.4,
-    -905.08,
-    -29626.2
+    -15760.69,
+    -904.84,
+    -29638.53
    ],
-   "yaw": 87.0,
+   "yaw": 136.7,
    "role": "portal",
-   "basis": "The exit portal in the Review Zone at point 49041 (guess); the one at the arena arrival point is gone (it stood where the group arrives).",
+   "basis": "Creature2 69790 (InstancePortal 188), by the Phineas gather point WL48850 (guess). Entity type 14 (portal) with the display of the entrance portal of the Ruins of Kel Voreth (guess).",
    "provenance": "guess",
    "entity_type": 14,
    "display_info": 22237,
    "faction1": 219,
-   "faction2": 219,
-   "phase": 0
+   "faction2": 219
   },
   {
    "id": "pa-exit-start",
@@ -1317,12 +1316,12 @@
    },
    "name": "Exit Protogames Academy",
    "position": [
-    -29439.23,
-    -776.49,
-    -29380.13
+    -24413.3,
+    -974.35,
+    -28990.21
    ],
-   "yaw": 223.0,
-   "basis": "Creature2 69790 (InstancePortal 188): an exit in the lobby, where the group arrives, so that it can leave before the run; across the arrival pad (48284) from the Start Button (49626), the lobby being symmetric about the pad (its screens and speakers) (guess). Entity type 14 (portal) with the display of the entrance portal of the Ruins of Kel Voreth (guess).",
+   "yaw": 228.3,
+   "basis": "Creature2 69790 (InstancePortal 188): an exit beside the start (WL49006), so that a group can leave before the first pull (guess). Entity type 14 (portal) with the display of the entrance portal of the Ruins of Kel Voreth (guess).",
    "role": "portal",
    "entity_type": 14,
    "display_info": 22237,
@@ -8296,24 +8295,29 @@
   },
   "transfers": {
    "positions": {
-    "arena": [
-     -24411.86,
-     -974.06,
-     -28988.45
+    "gromka": [
+     -24504.89,
+     -974.75,
+     -28857.48
+    ],
+    "iruki": [
+     -24400.12,
+     -974.67,
+     -28977.07
     ],
     "seminar": [
-     -19820.11,
-     -945.4,
-     -29495.1
+     -19804.34,
+     -945.54,
+     -29483.94
     ],
     "review": [
-     -15647.39,
-     -885.17,
-     -29715.36
+     -15760.69,
+     -904.84,
+     -29638.53
     ]
    },
-   "provenance": "derived",
-   "basis": "The arrival point of each zone (WorldLocation2 48285, 48292, 48294: the first point of each zone, as the lobby pad 48284 is the lobby's). The turnstiles 4501 (arena) and 4500 (Seminar) send the group on; the gathers inside a zone are walked."
+   "provenance": "guess",
+   "basis": "Between assessments the group takes a teleporter (objectives 4500 / 4501). The teleporter creatures are not captured: after a boss falls and the loot has been taken (20 s) the map script puts the group at the gather volume of the next assessment: WL48843 (4493, Gromka), WL48842 (4492, Iruki), WL48846 (4491 / 4494, the Seminar) and WL48850 (4345, Phineas and Wrathbone); positions derived (WorldLocation2), the transfer a guess"
   }
  },
  "notes": [

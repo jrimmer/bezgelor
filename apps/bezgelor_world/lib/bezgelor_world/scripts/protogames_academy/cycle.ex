@@ -25,19 +25,9 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
 
   Signals to the map script: `shield_failed` (`%{"boss" => id}`). Events: `encounter.mechanic`
   (`shield` up / interrupted / failed).
-
-  What the group hears (as observed in play): when the cast begins, the Datachron's tip for Invulnotron
-  (723903) and Iruki (725331) and, with the tether, 725101 (`ProtogamesAcademy.tip/2`); Invulnotron
-  interrupted, Phineas: "The contestants succeeded in interrupting their foe..." (636097).
   """
 
   alias BezgelorWorld.Script.Context
-  alias BezgelorWorld.Scripts.ProtogamesAcademy
-
-  @shield_tips %{"invulnotron" => 723_903, "iruki" => 725_331}
-  @tether_tip 725_101
-  @tether 76_109
-  @interrupt_lines %{"invulnotron" => 636_097}
 
   @slack_ms 300
 
@@ -53,9 +43,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
   """
   def schedule(ctx, :first) do
     s = Context.state(ctx)
-
-    {[{:timer, :cycle_begin, config(ctx)["first_ms"] || 4000}],
-     %{s | pending: true, started: nil, cycle: nil, fails: 0, retry: nil}}
+    {[{:timer, :cycle_begin, config(ctx)["first_ms"] || 4000}], %{s | pending: true, started: nil, cycle: nil, fails: 0, retry: nil}}
   end
 
   def schedule(ctx, :phase) do
@@ -83,51 +71,24 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
 
     start =
       if aura do
-        for(p <- players, do: {:apply_aura, p.guid, aura}) ++
-          [{:timer, :cycle_release, v["for_ms"] || 4000}]
+        for(p <- players, do: {:apply_aura, p.guid, aura}) ++ [{:timer, :cycle_release, v["for_ms"] || 4000}]
       else
         []
       end
 
     actions =
-      [
-        {:set_interrupt_armor, :self, cfg["armor"] || 2},
-        {:set_flags, :self, %{invulnerable: true}},
-        {:cast, :self, v["spell"], :self}
-      ] ++
+      [{:set_interrupt_armor, :self, cfg["armor"] || 2}, {:set_flags, :self, %{invulnerable: true}}, {:cast, :self, v["spell"], :self}] ++
         start ++ [{:timer, :cycle_end, (v["cast_ms"] || 30_000) + @slack_ms}]
 
     mechanic(ctx, "shield", "up")
-    boss = Context.args(ctx).encounter_id
-    name = Context.args(ctx).name
-
-    talk =
-      for(
-        {tip, true} <- [
-          {@shield_tips[boss], Map.has_key?(@shield_tips, boss)},
-          {@tether_tip, v["spell"] == @tether}
-        ],
-        do: ProtogamesAcademy.tip(tip, name)
-      )
-
-    {actions ++ talk,
-     %{
-       s
-       | cycle: %{variant: variant(s), spell: v["spell"], aura: aura},
-         started: s.phase,
-         pending: false,
-         retry: nil
-     }}
+    {actions, %{s | cycle: %{variant: variant(s), spell: v["spell"], aura: aura}, started: s.phase, pending: false, retry: nil}}
   end
 
   @doc "`:cycle_release`: the tether or the disarm ends."
   def release(ctx) do
     case Context.state(ctx).cycle do
-      %{aura: aura} when is_integer(aura) ->
-        for(p <- Context.players(ctx), do: {:remove_aura, p.guid, aura})
-
-      _ ->
-        :ok
+      %{aura: aura} when is_integer(aura) -> for(p <- Context.players(ctx), do: {:remove_aura, p.guid, aura})
+      _ -> :ok
     end
   end
 
@@ -143,14 +104,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
         if spell in spell4_ids do
           mechanic(ctx, "shield", "interrupted")
 
-          {[{:cancel_timer, :cycle_end}, {:cancel_timer, :cycle_release}] ++
-             clear_aura(ctx, cycle) ++
-             [{:set_interrupt_armor, :self, -1}, {:set_flags, :self, %{invulnerable: false}}] ++
-             for(
-               l <- [@interrupt_lines[Context.args(ctx).encounter_id]],
-               l != nil,
-               do: ProtogamesAcademy.say(l)
-             ), %{s | cycle: nil, retry: nil}}
+          {[{:cancel_timer, :cycle_end}, {:cancel_timer, :cycle_release}] ++ clear_aura(ctx, cycle) ++
+             [{:set_interrupt_armor, :self, -1}, {:set_flags, :self, %{invulnerable: false}}], %{s | cycle: nil, retry: nil}}
         else
           :ok
         end
@@ -176,22 +131,14 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
 
         hurt =
           for p <- live_players(ctx), p.max_health do
-            amount =
-              if share >= 1.0,
-                do: max(p.health || p.max_health, 1),
-                else: max(trunc(p.max_health * share), 1)
-
+            amount = if share >= 1.0, do: max(p.health || p.max_health, 1), else: max(trunc(p.max_health * share), 1)
             {:hurt, p.guid, amount, nil}
           end
 
         boss = Context.args(ctx).encounter_id
 
-        {clear_aura(ctx, cycle) ++
-           hurt ++
-           [
-             {:signal, :map, "shield_failed", %{"boss" => boss}},
-             {:timer, :cycle_begin, cfg["retry_ms"] || 5000}
-           ], %{s | cycle: nil, fails: s.fails + 1, retry: variant, pending: true}}
+        {clear_aura(ctx, cycle) ++ hurt ++ [{:signal, :map, "shield_failed", %{"boss" => boss}}, {:timer, :cycle_begin, cfg["retry_ms"] || 5000}],
+         %{s | cycle: nil, fails: s.fails + 1, retry: variant, pending: true}}
     end
   end
 
@@ -202,19 +149,12 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
     {actions, Map.merge(s, fresh())}
   end
 
-  defp clear_aura(ctx, %{aura: aura}) when is_integer(aura),
-    do: for(p <- Context.players(ctx), do: {:remove_aura, p.guid, aura})
-
+  defp clear_aura(ctx, %{aura: aura}) when is_integer(aura), do: for(p <- Context.players(ctx), do: {:remove_aura, p.guid, aura})
   defp clear_aura(_ctx, _cycle), do: []
 
   defp live_players(ctx), do: Enum.filter(Context.players(ctx), & &1.alive?)
 
   defp mechanic(ctx, mechanic, outcome) do
-    Bezgelor.Events.emit(:encounter_mechanic, %{
-      character_id: nil,
-      name: Context.args(ctx).name,
-      mechanic: mechanic,
-      outcome: outcome
-    })
+    Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: Context.args(ctx).name, mechanic: mechanic, outcome: outcome})
   end
 end
