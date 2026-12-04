@@ -536,6 +536,10 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
           )
         )
 
+      # A world event on or off in this instance now, outside its schedule (Deradune's Bloodsky is 37).
+      ["worldevent" | args] ->
+        world_event(args, state)
+
       ["event" | args] ->
         reply(
           state,
@@ -995,6 +999,26 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
       n when n in ["2", "scientist"] -> 2
       n when n in ["3", "explorer"] -> 3
       _ -> nil
+    end
+  end
+
+  defp world_event(args, state) do
+    on? =
+      case args do
+        [_] -> true
+        [_, "on"] -> true
+        [_, "off"] -> false
+        _ -> nil
+      end
+
+    with [id | _] <- args,
+         {event_id, ""} <- Integer.parse(id),
+         true <- is_boolean(on?),
+         key when not is_nil(key) <- zone(state) do
+      BezgelorWorld.Zone.Instance.set_world_event(key, event_id, on?)
+      reply(state, "World event #{event_id} #{if on?, do: "on", else: "off"} in this instance.")
+    else
+      _ -> reply(state, "Usage: /c worldevent <id> [on|off]")
     end
   end
 

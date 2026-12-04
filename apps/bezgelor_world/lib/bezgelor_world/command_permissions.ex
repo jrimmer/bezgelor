@@ -102,6 +102,7 @@ defmodule BezgelorWorld.CommandPermissions do
 
     # World and events
     {"event", "events.manage", [{["list"], "server.view_logs"}]},
+    {"worldevent", "events.manage", []},
     {"challenge", "characters.manage_challenges", [{["list"], "characters.view"}]},
     {"instance", "instances.close",
      [
