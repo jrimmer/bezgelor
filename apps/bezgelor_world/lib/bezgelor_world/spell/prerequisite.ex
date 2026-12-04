@@ -239,6 +239,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_reputation 5
   @type_item_in_inventory 246
   @type_location_distance 16
+  @type_time_of_day 29
   @type_unit_property 115
   @type_hazard_meter 113
   @type_path_missions_done 61
@@ -362,6 +363,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_reputation,
                    @type_item_in_inventory,
                    @type_location_distance,
+                   @type_time_of_day,
                    @type_unit_property,
                    @type_hazard_meter,
                    @type_path_missions_done,
@@ -607,6 +609,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :items,
         :character_id,
         :random_roll,
+        :game_hour,
         :properties,
         :platform,
         :active_csi,
@@ -1612,6 +1615,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   defp condition_met?({@type_unit_property, comparison, _property, value}, _unit),
     do: compare_value(comparison, 0.0, value)
+
+  # 29 time of day: the game hour (BezgelorWorld.GameTime, or `:game_hour` when the unit carries
+  # one) compared with `value`.
+  defp condition_met?({@type_time_of_day, comparison, _object_id, value}, unit) do
+    hour = Map.get(unit, :game_hour) || BezgelorWorld.GameTime.hour()
+    compare_value(comparison, hour, value)
+  end
 
   # 16 ("Distance requirements not met"): the unit's distance (3D) to WorldLocation2 `objectId`
   # against `value`, any comparison; false when the location is unknown or in another world (the

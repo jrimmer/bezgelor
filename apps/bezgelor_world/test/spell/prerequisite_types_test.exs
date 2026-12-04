@@ -982,4 +982,13 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     assert Prerequisite.met?(6411, %{properties: %{0 => 2.0}})
     refute Prerequisite.met?(6411, %{properties: %{0 => 1.5}})
   end
+
+
+
+  # 29: row 719 (Greater 9 AND Less 21: daytime).
+  test "29: the game hour" do
+    assert Prerequisite.met?(719, %{game_hour: 12.0})
+    refute Prerequisite.met?(719, %{game_hour: 22.5})
+    refute Prerequisite.met?(719, %{game_hour: 9.0})
+  end
 end
