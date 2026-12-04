@@ -585,7 +585,7 @@ defmodule BezgelorProtocol.AbilityPackets do
   """
   @spec matrix_packets(map(), map(), map(), [non_neg_integer()] | nil, non_neg_integer() | nil) ::
           {[non_neg_integer()], [{atom(), binary()}]}
-  def matrix_packets(character, old_nodes, new_nodes, amp_ids \ nil, first_index \ nil) do
+  def matrix_packets(character, old_nodes, new_nodes, amp_ids \\ nil, first_index \\ nil) do
     before = abilities(Map.put(character, :primal_matrix, old_nodes), amp_ids)
     new = abilities(Map.put(character, :primal_matrix, new_nodes), amp_ids) -- before
     {new, added_packets(character, first_index || length(before), new)}
