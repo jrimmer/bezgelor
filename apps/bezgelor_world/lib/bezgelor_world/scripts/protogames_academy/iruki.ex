@@ -27,13 +27,19 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Iruki do
   @after_moo_ms 4_000
 
   @impl true
-  def on_load(ctx), do: Encounter.chain(super(ctx), ctx, fn ctx -> {[], Map.merge(state(ctx), Map.merge(Cycle.fresh(), %{donut: nil}))} end)
+  def on_load(ctx),
+    do:
+      Encounter.chain(super(ctx), ctx, fn ctx ->
+        {[], Map.merge(state(ctx), Map.merge(Cycle.fresh(), %{donut: nil}))}
+      end)
 
   @impl true
-  def on_enter_combat(target, ctx), do: Encounter.chain(super(target, ctx), ctx, &Cycle.schedule(&1, :first))
+  def on_enter_combat(target, ctx),
+    do: Encounter.chain(super(target, ctx), ctx, &Cycle.schedule(&1, :first))
 
   @impl true
-  def on_damaged(attacker, amount, ctx), do: Encounter.chain(super(attacker, amount, ctx), ctx, &Cycle.schedule(&1, :phase))
+  def on_damaged(attacker, amount, ctx),
+    do: Encounter.chain(super(attacker, amount, ctx), ctx, &Cycle.schedule(&1, :phase))
 
   @impl true
   def on_timer({:ability, index} = name, data, ctx) do
@@ -76,7 +82,13 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Iruki do
 
   defp reset(ctx) do
     {actions, s} = Cycle.reset(ctx)
-    {actions ++ [{:despawn, {:spawned, :donut}}, {:cancel_timer, :annihilate}, {:cancel_timer, :annihilate_end}], %{s | donut: nil}}
+
+    {actions ++
+       [
+         {:despawn, {:spawned, :donut}},
+         {:cancel_timer, :annihilate},
+         {:cancel_timer, :annihilate_end}
+       ], %{s | donut: nil}}
   end
 
   # The donut of the phase: an anchor 38 m away (a different direction each time) casts the ring.
@@ -89,15 +101,22 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Iruki do
     case Context.owner(ctx) do
       %{position: {x, y, z}, level: level} ->
         angle = Enum.at(cfg["angles"], rem(n - 1, length(cfg["angles"])), 0) * :math.pi() / 180
-        position = {x + cfg["distance"] * :math.cos(angle), y, z + cfg["distance"] * :math.sin(angle)}
-        opts = [tag: :donut, count: 1, faction: @hazard_faction] ++ if(level, do: [level: level], else: [])
+
+        position =
+          {x + cfg["distance"] * :math.cos(angle), y, z + cfg["distance"] * :math.sin(angle)}
+
+        opts =
+          [tag: :donut, count: 1, faction: @hazard_faction] ++
+            if(level, do: [level: level], else: [])
+
         mechanic(ctx, "annihilate", "cast")
 
         {[
-           # Phineas: "Find a safe spot contestants - and soon!"
-           BezgelorWorld.Scripts.ProtogamesAcademy.say(636_222),
+           # the Datachron: "Retreat to the safe zone before Iruki Boldbeard successfully finishes Annihilate!"
+           BezgelorWorld.Scripts.ProtogamesAcademy.tip(725_332),
            {:spawn, cfg["anchor"], position, opts},
-           {:set_flags, {:spawned, :donut}, %{passive: true, stationary: true, invulnerable: true}},
+           {:set_flags, {:spawned, :donut},
+            %{passive: true, stationary: true, invulnerable: true}},
            {:auto_attack, {:spawned, :donut}, false},
            {:cast, {:spawned, :donut}, donut["spell"], {:spawned, :donut}},
            {:set_flags, :self, %{invulnerable: true}},
@@ -114,12 +133,25 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Iruki do
 
     case s.donut do
       %{position: position, radius: radius} ->
-        outside = for p <- Context.players(ctx), p.alive?, p.max_health, Context.distance(p.position, position) > radius, do: p
-        mechanic(ctx, "annihilate", if(outside == [], do: "everyone_safe", else: "wiped_#{length(outside)}"))
+        outside =
+          for p <- Context.players(ctx),
+              p.alive?,
+              p.max_health,
+              Context.distance(p.position, position) > radius,
+              do: p
+
+        mechanic(
+          ctx,
+          "annihilate",
+          if(outside == [], do: "everyone_safe", else: "wiped_#{length(outside)}")
+        )
 
         {for(p <- outside, do: {:hurt, p.guid, max(p.health || p.max_health, 1), nil}) ++
-           [{:set_flags, :self, %{invulnerable: false}}, {:despawn, {:spawned, :donut}}, {:signal, :map, "annihilate_done", %{"outside" => length(outside)}}],
-         %{s | donut: nil}}
+           [
+             {:set_flags, :self, %{invulnerable: false}},
+             {:despawn, {:spawned, :donut}},
+             {:signal, :map, "annihilate_done", %{"outside" => length(outside)}}
+           ], %{s | donut: nil}}
 
       _ ->
         :ok
@@ -127,5 +159,11 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Iruki do
   end
 
   defp mechanic(ctx, mechanic, outcome),
-    do: Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: Context.args(ctx).name, mechanic: mechanic, outcome: outcome})
+    do:
+      Bezgelor.Events.emit(:encounter_mechanic, %{
+        character_id: nil,
+        name: Context.args(ctx).name,
+        mechanic: mechanic,
+        outcome: outcome
+      })
 end

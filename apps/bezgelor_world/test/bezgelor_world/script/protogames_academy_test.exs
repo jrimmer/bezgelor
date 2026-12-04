@@ -828,17 +828,21 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       player = join(zone, position: {0.0, 0.0, 0.0})
       assert eventually(fn -> creatures_of(zone, 68_339, {-29_439.26, -776.49, -29_392.18}, 2.0) != [] end, 3_000)
       trigger(zone, "ProtogamesAcademy", :on_activate, [%{guid: player, name: "Tester"}, %{creature_id: 68_339}, :activate])
+      # the welcome now; the group is put in the arena 10 s later
+      trigger(zone, "ProtogamesAcademy", :on_timer, [:initiate, nil])
       assert eventually(fn -> status_of(zone, 4341) == :succeeded and status_of(zone, 4490) == :active end, 3_000)
       assert eventually(fn -> pushed_to?(zone, {-24_411.86, -974.06, -28_988.45}) end, 3_000), "arena arrival 48285"
       assert eventually(fn -> creatures_of(zone, 70_003, {-24_400.12, -974.67, -28_977.07}, 2.0) != [] end, 3_000), "the gather ring"
       assert creatures_of(zone, 68_339, {-29_439.26, -776.49, -29_392.18}, 2.0) == []
     end
 
-    test "each boss appears when its gather succeeds: Invulnotron after 4490, Gromka after 4493" do
+    test "each boss appears when its gather succeeds: Invulnotron after 4490 and Phineas's welcome, Gromka after 4493" do
       zone = dungeon_zone()
       _player = join(zone, position: {0.0, 0.0, 0.0})
       assert creatures_of(zone, 67_475, {-24_330.6, -974.09, -28_917.8}, 5.0) == [], "nobody waits in the arena"
       trigger(zone, "ProtogamesAcademy", :on_public_event_objective, [667, 4490, :succeeded, 0])
+      assert creatures_of(zone, 67_475, {-24_330.6, -974.09, -28_917.8}, 5.0) == [], "not before the welcome's last line"
+      trigger(zone, "ProtogamesAcademy", :on_timer, [{:welcome, 4}, nil])
       assert eventually(fn -> creatures_of(zone, 67_475, {-24_330.6, -974.09, -28_917.8}, 5.0) != [] end, 3_000), "Invulnotron"
       trigger(zone, "ProtogamesAcademy", :on_public_event_objective, [667, 4493, :succeeded, 0])
       assert eventually(fn -> creatures_of(zone, @gromka, {-24_424.6, -974.09, -28_788.1}, 5.0) != [] end, 3_000), "Gromka at her anchor"

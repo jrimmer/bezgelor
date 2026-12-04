@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
       to where he spawned (the middle of the arena). The Flamelings of the swarm
       (`Scripts.ProtogamesAcademy.Flameling`) end the shield early when they are all dead, and detonate if they live when it
       ends.
-    * **Inevitable Destruction** (12%): an 18 s cast; a Summoned Bomb (68079) falls on every player and goes off
+    * **Inevitable Destruction** (12%; Phineas and the Datachron call it as it begins): an 18 s cast; a Summoned Bomb (68079) falls on every player and goes off
       when the cast ends (Detonate 76994), and he is then Growing Weary (83872: more damage taken).
 
   Signals to the map script: `boss_engaged` / `boss_reset` / `boss_down` (the JSON's).
@@ -29,7 +29,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
   @bomb_faction 1322
 
   @impl true
-  def on_load(ctx), do: Encounter.chain(super(ctx), ctx, fn ctx -> {[], Map.merge(state(ctx), %{gp: false})} end)
+  def on_load(ctx),
+    do: Encounter.chain(super(ctx), ctx, fn ctx -> {[], Map.merge(state(ctx), %{gp: false})} end)
 
   @impl true
   def on_timer({:ability, index} = name, data, ctx) do
@@ -39,12 +40,13 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
     case ability && ability.name do
       "Ground and Pound" -> ground_and_pound(ctx, result)
       "Magma Rock" -> rock(ctx, result)
-      "Inevitable Destruction" -> destruction(ctx, result)
+      "Inevitable Destruction" -> with_talk(destruction(ctx, result))
       _ -> result
     end
   end
 
-  def on_timer(:gp_end, _data, ctx), do: {[{:set_interrupt_armor, :self, -1}], %{state(ctx) | gp: false}}
+  def on_timer(:gp_end, _data, ctx),
+    do: {[{:set_interrupt_armor, :self, -1}], %{state(ctx) | gp: false}}
 
   def on_timer({:shards, {x, y, z}}, _data, ctx) do
     cfg = args(ctx).extra["shards"]
@@ -64,21 +66,45 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
 
     if state(ctx).phase == nil,
       do: :ok,
-      else: [{:cast, {:spawned, "bombs"}, cfg["detonate"], :self}, {:apply_aura, :self, cfg["weary"]}, {:timer, :bombs_gone, 900}]
+      else: [
+        {:cast, {:spawned, "bombs"}, cfg["detonate"], :self},
+        {:apply_aura, :self, cfg["weary"]},
+        {:timer, :bombs_gone, 900}
+      ]
   end
 
   def on_timer(:bombs_gone, _data, _ctx), do: [{:despawn, {:spawned, "bombs"}}]
   def on_timer(name, data, ctx), do: super(name, data, ctx)
 
   # "He jumps to the middle of the combat space" after a phase transition.
+  # Phineas, then the Datachron, as the cast begins: "This should make things more interesting." and "Kill
+  # Wrathbone before the spell Inevitable Destruction finishes!" (as observed in play).
+  defp with_talk(result) do
+    talk = [
+      BezgelorWorld.Scripts.ProtogamesAcademy.say(657_168),
+      BezgelorWorld.Scripts.ProtogamesAcademy.tip(633_491)
+    ]
+
+    case result do
+      {actions, state} -> {actions ++ talk, state}
+      actions when is_list(actions) -> actions ++ talk
+      _ -> talk
+    end
+  end
+
   @impl true
   def on_signal(:phase, id, ctx), do: super(:phase, id, ctx)
-  def on_signal(name, data, ctx) when is_binary(name), do: on_signal(String.to_atom(name), data, ctx)
+
+  def on_signal(name, data, ctx) when is_binary(name),
+    do: on_signal(String.to_atom(name), data, ctx)
 
   def on_signal(:leap, _data, ctx) do
     case Context.owner(ctx) do
-      %{spawn_position: {_, _, _} = middle} -> [{:move_to, :self, middle, args(ctx).extra["leap_speed"] || 60.0}]
-      _ -> :ok
+      %{spawn_position: {_, _, _} = middle} ->
+        [{:move_to, :self, middle, args(ctx).extra["leap_speed"] || 60.0}]
+
+      _ ->
+        :ok
     end
   end
 
@@ -102,7 +128,13 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
   @impl true
   def on_interrupted(spell4_ids, ctx) do
     if state(ctx).gp and Enum.any?(spell4_ids, &(&1 in @gp)) do
-      Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: args(ctx).name, mechanic: "ground_and_pound", outcome: "interrupted"})
+      Bezgelor.Events.emit(:encounter_mechanic, %{
+        character_id: nil,
+        name: args(ctx).name,
+        mechanic: "ground_and_pound",
+        outcome: "interrupted"
+      })
+
       {[{:cancel_timer, :gp_end}, {:set_interrupt_armor, :self, -1}], %{state(ctx) | gp: false}}
     else
       :ok
@@ -120,7 +152,13 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
   defp ground_and_pound(ctx, result) do
     if Enum.any?(actions_of(result), &match?({:cast, :self, id, _} when id in @gp, &1)) do
       cfg = args(ctx).extra["ground_and_pound"]
-      Encounter.chain(result, ctx, fn ctx -> {[{:set_interrupt_armor, :self, cfg["armor"]}, {:timer, :gp_end, cfg["channel_ms"] + 300}], %{state(ctx) | gp: true}} end)
+
+      Encounter.chain(result, ctx, fn ctx ->
+        {[
+           {:set_interrupt_armor, :self, cfg["armor"]},
+           {:timer, :gp_end, cfg["channel_ms"] + 300}
+         ], %{state(ctx) | gp: true}}
+      end)
     else
       result
     end
@@ -128,19 +166,24 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
 
   # Where each rock lands, the shards follow.
   defp rock(ctx, result) do
-    landings = for {:spawn, _creature, {_, _, _} = position, _opts} <- actions_of(result), do: position
+    landings =
+      for {:spawn, _creature, {_, _, _} = position, _opts} <- actions_of(result), do: position
 
     if landings == [] do
       result
     else
-      Encounter.chain(result, ctx, fn _ctx -> for(position <- landings, do: {:timer, {:shards, position}, @rock_ms}) end)
+      Encounter.chain(result, ctx, fn _ctx ->
+        for(position <- landings, do: {:timer, {:shards, position}, @rock_ms})
+      end)
     end
   end
 
   defp destruction(ctx, result) do
     cfg = args(ctx).extra["burn_down"]
     level = (Context.owner(ctx) || %{})[:level]
-    opts = [tag: "bombs", count: 1, faction: @bomb_faction] ++ if(level, do: [level: level], else: [])
+
+    opts =
+      [tag: "bombs", count: 1, faction: @bomb_faction] ++ if(level, do: [level: level], else: [])
 
     bombs =
       for p <- Context.players(ctx), p.alive? do
@@ -151,7 +194,13 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
       result
     else
       Encounter.chain(result, ctx, fn _ctx ->
-        bombs ++ [{:set_flags, {:spawned, "bombs"}, %{passive: true, stationary: true, invulnerable: true}}, {:auto_attack, {:spawned, "bombs"}, false}, {:timer, :detonate, cfg["cast_ms"]}]
+        bombs ++
+          [
+            {:set_flags, {:spawned, "bombs"},
+             %{passive: true, stationary: true, invulnerable: true}},
+            {:auto_attack, {:spawned, "bombs"}, false},
+            {:timer, :detonate, cfg["cast_ms"]}
+          ]
       end)
     end
   end
