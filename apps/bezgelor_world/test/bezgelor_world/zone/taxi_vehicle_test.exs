@@ -461,12 +461,32 @@ defmodule BezgelorWorld.Zone.TaxiVehicleTest do
     collect_for(:rider, 500)
     mount = info(zone, @rider).mount.guid
 
-    {taxi, sent} = board(zone, vehicle)
+    # Two commands to the rider: off the mount (`Mounts.dismount/2`), then onto the taxi.
+    # `board/2` stops at the first, so the second is collected after it.
+    {taxi, getting_off} = board(zone, vehicle)
+    sent = getting_off ++ collect_until(:rider, &rider_command?/1)
     assert info(zone, @rider).mount == nil
 
-    assert {:server_vehicle_passenger_remove,
-            encode(%ServerVehiclePassengerRemove{self: mount, passenger: @rider})} in sent
+    # In this order: the rider's own client gets off, leaves the mount's seat, the mount
+    # goes, and only then the taxi appears and the rider is put on it.
+    off = Enum.find_index(sent, &rider_command?/1)
 
-    assert {taxi, 9} in Enum.map(sent, &created/1)
+    removed =
+      Enum.find_index(
+        sent,
+        &(&1 ==
+            {:server_vehicle_passenger_remove,
+             encode(%ServerVehiclePassengerRemove{self: mount, passenger: @rider})})
+      )
+
+    gone = Enum.find_index(sent, &destroy_of?(&1, mount))
+    appears = Enum.find_index(sent, &(created(&1) == {taxi, 9}))
+    onto = length(sent) - 1
+
+    assert Enum.all?([off, removed, gone, appears], &is_integer/1),
+           "off #{inspect(off)}, removed #{inspect(removed)}, mount gone #{inspect(gone)}, " <>
+             "taxi #{inspect(appears)}: #{inspect(ops(sent))}"
+
+    assert off < removed and removed < gone and gone < appears and appears < onto
   end
 end
