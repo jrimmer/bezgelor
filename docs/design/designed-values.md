@@ -334,6 +334,13 @@ Within each area the most gameplay-relevant entries come first.
   player gets none. Creatures' lifesteal is not applied. No combat-log line is
   sent for it (the client's lifesteal entry, CombatLogLifeSteal, was not
   checked against the client). Before, lifesteal was computed and never
+  player gets none. Creatures' lifesteal is not applied. Each such hit sends
+  the client's own LifeSteal combat log entry (type 9: the unit, the health
+  stolen and an absorption of 0, which the client's parser reads whole) with
+  the whole share, as retail did after every player hit (#473's captures).
+  Whether the client also shows a floating heal number for it was not checked
+  in a client.
+  Before, lifesteal was computed and never
   healed (the Stalker's +5%, a player report). Basis: the stat's meaning is the
   client's; which part of a hit counts, and leaving creatures out, are ours.
   Where: `Spell.Caster` `lifesteal_heal/2`, `Spell.DamageCalculator.lifesteal/1`.

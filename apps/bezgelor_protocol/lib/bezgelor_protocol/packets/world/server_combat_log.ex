@@ -20,6 +20,9 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
       CombatLogHeal (type 12): heal and overheal amounts, absorption (unused
       by the client, NexusForever), effect type (8 bits), cast data.
     * `{:absorption, %{amount, cast_data}}` - CombatLogAbsorption (type 0).
+    * `{:life_steal, %{unit_id, amount, absorption}}` - CombatLogLifeSteal (type 9):
+      the unit healed, the health it stole and an absorption (uint32 each; the
+      client's combat log reads them as unitCaster, nHealthStolen and nAbsorption).
     * `{:cc_state, %{state, removed, interrupt_armor, result, diminishing_returns, cast_data}}` -
       CombatLogCCState (type 1): the CCState (5 bits), removed (1 bit), the interrupt armor it takes
       (uint32), the CCStateApplyRulesResult (4 bits: 0 Ok, 3 Target_Immune, 4 Target_InfiniteInterruptArmor,
@@ -95,14 +98,15 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
      |> write_cast_data(m.cast_data)}
   end
 
-  # The unit that healed from its hit, the health it got back and a third value that is always 0.
+  # The unit that healed from its hit, the health it got back and the absorption (0 unless given):
+  # the CombatLogLifeSteal event's unitCaster, nHealthStolen and nAbsorption (CombatLog.lua).
   def write(%__MODULE__{entry: {:life_steal, l}}, writer) do
     {:ok,
      writer
      |> PacketWriter.write_bits(@type_life_steal, 6)
      |> PacketWriter.write_uint32(l.unit_id)
      |> PacketWriter.write_uint32(l.amount)
-     |> PacketWriter.write_uint32(0)}
+     |> PacketWriter.write_uint32(Map.get(l, :absorption, 0))}
   end
 
   def write(%__MODULE__{entry: {:heal, h}}, writer) do

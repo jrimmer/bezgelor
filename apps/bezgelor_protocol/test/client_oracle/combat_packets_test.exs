@@ -97,6 +97,18 @@ defmodule BezgelorProtocol.ClientOracle.CombatPacketsTest do
     assert {:error, _} = ClientOracle.accepts?(:server_combat_log, binary_part(payload, 0, 8))
   end
 
+  test "ServerCombatLog life steal entry: accepted whole, rejected without its third value" do
+    payload =
+      ClientOracle.encode(ServerCombatLog, %ServerCombatLog{
+        entry: {:life_steal, %{unit_id: @caster, amount: 0x0102_0304}}
+      })
+
+    # Type (6 bits) + unit, health stolen and absorption (uint32 each) = 102 bits.
+    assert byte_size(payload) == 13
+    assert :ok = ClientOracle.accepts?(:server_combat_log, payload)
+    assert {:error, _} = ClientOracle.accepts?(:server_combat_log, binary_part(payload, 0, 12))
+  end
+
   test "ServerCombatLog damage on a vulnerable target (Moment of Opportunity)" do
     entry =
       {:damage,

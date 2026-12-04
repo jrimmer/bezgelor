@@ -116,8 +116,8 @@ defmodule BezgelorWorld.Combat.LifestealTest do
     assert heals(tick(attacker(:creature, 5_000.0), victim())) == []
   end
 
-  # The heal number: the CombatLogHeal a Heal sends, from the player to itself.
-  defp heal_log(amount, spell4_id \\ 100) do
+  # The heal number of a Transference: the CombatLogHeal a Heal sends, from the player to itself.
+  defp heal_log(amount, spell4_id) do
     {:ok, w} =
       ServerCombatLog.write(
         %ServerCombatLog{
@@ -141,19 +141,30 @@ defmodule BezgelorWorld.Combat.LifestealTest do
     PacketWriter.to_binary(w)
   end
 
+  # Lifesteal's entry: the client's CombatLogLifeSteal (type 9), the player and the health it stole.
+  defp life_steal_log(amount) do
+    {:ok, w} =
+      ServerCombatLog.write(%ServerCombatLog{entry: {:life_steal, %{unit_id: @player, amount: amount}}}, PacketWriter.new())
+
+    PacketWriter.to_binary(w)
+  end
+
   defp logs(actions), do: for({:to_all, :server_combat_log, bin} <- actions, do: bin)
 
-  test "a lifesteal heal shows as a heal number; at full health there is no number" do
+  test "a lifesteal heal is logged as the client's LifeSteal entry, at full health too" do
     caster = attacker(:player, 5_000.0)
     actions = tick(caster, victim())
     [healed] = heals(actions)
-    assert heal_log(healed) in logs(actions)
+    assert life_steal_log(healed) in logs(actions)
+    # One entry for the hit, one for the lifesteal: no second heal line in the combat log.
+    assert length(logs(actions)) == 2
 
-    # At full health: the hit's own damage log only, and the heal (which the zone caps).
+    # At full health: the entry still goes out with the whole share (retail logged one after every
+    # player hit); the zone caps the heal itself.
     full = %{caster | health: caster.max_health}
     actions = tick(full, victim())
-    assert length(logs(actions)) == 1
-    assert heals(actions) != []
+    assert life_steal_log(healed) in logs(actions)
+    assert heals(actions) == [healed]
   end
 
   # Nano Virus's damage over time (Spell4 70744): a Transference, dataBits05 the share it heals.
