@@ -256,6 +256,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_rallied 193
   @type_realm 189
   @type_under_spell_hidden 47
+  @type_spell_stack_hidden 76
   @effect_stealth 83
   @type_rating_warplot 255
   @type_rating_battleground 254
@@ -1842,6 +1843,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # of 1788 conditions) isn't read.
   defp condition_met?({@type_under_spell_hidden, comparison, _object_id, spell4_id}, unit),
     do: compare_membership(comparison, spell4_id, Map.get(unit, :auras, []))
+
+  # 76 stacks of a spell, hidden ones too ("Requirements not met"): the unit's stack count of Spell4
+  # `objectId` compared with `value`, as type 59, counting the spells the player is never shown (Weed-No-Grow
+  # Side Effect 6554 against 1 to 9, Nature's Wrath 7174 against 0 and 1).
+  defp condition_met?({@type_spell_stack_hidden, comparison, spell4_id, value}, unit) do
+    stacks = Map.get(unit, :aura_stacks) || stacks_from_auras(unit)
+    compare_value(comparison, Map.get(stacks, spell4_id, 0), value)
+  end
 
 
   # 49 schedule: schedule `value` is running for the unit. Schedules share their ids with the world

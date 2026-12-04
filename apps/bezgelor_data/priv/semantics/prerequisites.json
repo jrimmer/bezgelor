@@ -10774,7 +10774,9 @@
    "tests": []
   },
   "76": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -10795,15 +10797,22 @@
      "kind": "data-correlation",
      "note": "281 conditions; comparisons {1: 220, 2: 25, 3: 1, 4: 17, 5: 10, 6: 8}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "objectId is a Spell4 id on 69 of 80 distinct values and value a small count (0-16 on all but two rows); same shape as type 59 (stacks), which the game itself checks",
+     "source": "Prerequisite.tbl, Spell4.tbl"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text 'Requirements not met'). The client always fails it: a server-side condition.",
-   "name": "Unknown76",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "meaning": "The unit's stack count of Spell4 objectId compared with value, hidden spells included.",
+   "name": "SpellStackHidden",
+   "next_experiment": "The rows whose objectId is not a Spell4 (11 of 80).",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "hypothesis",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
+   ]
   },
   "77": {
    "consumers": [

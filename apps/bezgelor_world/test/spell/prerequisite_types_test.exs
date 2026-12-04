@@ -1137,6 +1137,12 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(655, %{auras: []})
   end
 
+  # 76: row 5489 (NotEqual 2 stacks of 6554).
+  test "76: stacks of a spell, hidden ones too" do
+    assert Prerequisite.met?(5489, %{aura_stacks: %{6554 => 3}})
+    refute Prerequisite.met?(5489, %{aura_stacks: %{6554 => 2}})
+  end
+
 
 
   # 49: row 18274 (Equal: schedule 45).
