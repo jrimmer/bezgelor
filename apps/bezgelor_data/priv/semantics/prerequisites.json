@@ -669,7 +669,9 @@
    "tests": []
   },
   "104": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -690,23 +692,19 @@
      "kind": "data-correlation",
      "note": "3 conditions; comparisons {1: 2, 2: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 104"
-     ],
-     "statement": "The condition tests what the failure text names ('Spell effect requirements not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "objectIds 4, 12, 14 are Spell4EffectGroupList rows; effects carry spell4EffectGroupListId",
+     "source": "Prerequisite.tbl, Spell4EffectGroupList.tbl, Spell4Effects.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Spell effect requirements not met'.",
-   "name": "SpellEffect104",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "hypotheses": [],
+   "meaning": "One of the unit's auras has an effect whose Spell4EffectGroupList shares a group with list objectId.",
+   "name": "EffectGroup",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "105": {

@@ -1387,6 +1387,11 @@ TABLE_CONFIG = {
         'key': 'primalmatrixnode',
         'raw': True
     },
+    'Spell4EffectGroupList.tbl': {
+        'output': 'spell4_effect_group_lists.json',
+        'key': 'spell4effectgrouplist',
+        'raw': True
+    },
     'Hazard.tbl': {
         'output': 'hazards.json',
         'key': 'hazard',

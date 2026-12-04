@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_effect_group 104
   @type_entitlement_count 273
   @type_live_event 167
   @type_time_of_day 29
@@ -1872,6 +1873,21 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # "jack"). Anywhere else the check is false, so only "not" holds.
   defp condition_met?({@type_test_map_volume, comparison, _object_id, _value}, _unit),
     do: equal_only(comparison, false)
+
+  # 104 effect group: one of the unit's auras has an effect whose Spell4EffectGroupList shares a group with
+  # Spell4EffectGroupList `objectId`.
+  defp condition_met?({@type_effect_group, comparison, list_id, _value}, unit) do
+    wanted = MapSet.new(Store.spell4_effect_groups(list_id))
+
+    held? =
+      Enum.any?(Map.get(unit, :auras) || [], fn spell4_id ->
+        Enum.any?(Store.get_spell4_effects(spell4_id), fn effect ->
+          effect |> Map.get(:spell4EffectGroupListId, 0) |> Store.spell4_effect_groups() |> Enum.any?(&MapSet.member?(wanted, &1))
+        end)
+      end)
+
+    equal_only(comparison, held?)
+  end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only
   # to its owner. Without a viewer only the "not" comparison holds.

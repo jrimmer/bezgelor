@@ -138,6 +138,8 @@ defmodule BezgelorData.Store do
     :spell4_modifications,
     # Hazard meters: max value and the three thresholds (Hazard)
     :hazards,
+    # Spell effect group lists (Spell4EffectGroupList)
+    :spell4_effect_group_lists,
     :quest_hubs,
     # Quest-gated items nothing supplies, by the quest that makes them usable
     :quest_activation_items,
@@ -2164,6 +2166,15 @@ defmodule BezgelorData.Store do
   @spec get_reward_rotation_essence(non_neg_integer()) :: {:ok, map()} | :error
   def get_reward_rotation_essence(id), do: get(:reward_rotation_essences, id)
 
+  @doc "The Spell4EffectGroup ids of a Spell4EffectGroupList (empty when unknown)."
+  @spec spell4_effect_groups(non_neg_integer()) :: [pos_integer()]
+  def spell4_effect_groups(id) do
+    case get(:spell4_effect_group_lists, id) do
+      {:ok, row} -> for i <- 0..31, (g = row[:"spell4EffectGroupId#{String.pad_leading(Integer.to_string(i), 2, "0")}"] || 0) > 0, do: g
+      :error -> []
+    end
+  end
+
   @doc "A Hazard row (meter thresholds)."
   @spec get_hazard(non_neg_integer()) :: {:ok, map()} | :error
   def get_hazard(id), do: get(:hazards, id)
@@ -3017,6 +3028,7 @@ defmodule BezgelorData.Store do
       fn -> load_client_table(:primal_matrix_rewards, "primal_matrix_rewards.json", "primalmatrixreward") end,
       fn -> load_client_table(:spell4_modifications, "spell4_modifications.json", "spell4modification") end,
       fn -> load_client_table(:hazards, "hazards.json", "hazard") end,
+      fn -> load_client_table(:spell4_effect_group_lists, "spell4_effect_group_lists.json", "spell4effectgrouplist") end,
       fn -> load_client_table(:quest_hubs, "quest_hubs.json", "questhub") end,
       # NPC/Vendor data
       fn -> load_table(:npc_vendors, "npc_vendors.json", "npc_vendors") end,
