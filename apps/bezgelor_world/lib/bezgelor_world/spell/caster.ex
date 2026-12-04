@@ -4403,6 +4403,12 @@ defmodule BezgelorWorld.Spell.Caster do
       else: []
   end
 
+  # HazardModify (87): the holder's hazard dataBits04 meter moves by dataBits03 (a float) each tick.
+  def periodic_tick(%{periodic: %{kind: :hazard, effect: effect}}, victim, _opts) do
+    <<delta::float-32>> = <<Map.get(effect, :dataBits03, 0)::32>>
+    [{:hazard_modify, victim.guid, Map.get(effect, :dataBits04, 0), delta}]
+  end
+
   def periodic_tick(%{periodic: %{kind: :vital, effect: effect}}, victim, _opts) do
     if Map.get(victim, :alive?, true),
       do: [

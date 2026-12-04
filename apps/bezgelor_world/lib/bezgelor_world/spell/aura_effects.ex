@@ -97,6 +97,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_grant_xp 0x65
   # HealingAbsorption: heals to the target fill a pool of dataBits01 first
   @effect_healing_absorption 0x90
+  # Hazards: enable one while it lasts, suspend its meter while it lasts, move its meter
+  @effect_hazard_enable 0x56
+  @effect_hazard_modify 0x57
+  @effect_hazard_suspend 0x58
   # ExpReason Spell (CodeEnumExpReason from Load 0: Cheat 1, KillCreature 2, Quest 3, ClusterBonus 4, Spell 5)
   @exp_reason_spell 5
 
@@ -122,7 +126,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_unit_state_set,
     @effect_modify_spell,
     @effect_faction_set,
-    @effect_spell_immunity
+    @effect_spell_immunity,
+    @effect_hazard_enable,
+    @effect_hazard_suspend,
+    @effect_hazard_modify
   ]
 
   @instant [
@@ -421,6 +428,26 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   defp run(@effect_healing_absorption, effect, effect_id, t, index, _spell4, _caster, acc), do: listed(acc, t, index, effect, effect_id)
+
+  # HazardEnable (86) / HazardSuspend (88): while it lasts the holder has hazard dataBits00 / its meter
+  # stops (Zone.PlayerHazards reads them from the auras).
+  defp run(@effect_hazard_enable, effect, effect_id, t, index, spell4, caster, acc),
+    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{hazard_enable: Map.get(effect, :dataBits00, 0)})
+
+  defp run(@effect_hazard_suspend, effect, effect_id, t, index, spell4, caster, acc),
+    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{hazard_suspend: Map.get(effect, :dataBits00, 0)})
+
+  # HazardModify (87): hazard dataBits04's meter moves by dataBits03 (a float: -5.0, +10.0) every tickTime,
+  # or once when the row has no tick.
+  defp run(@effect_hazard_modify, effect, effect_id, t, index, spell4, caster, acc) do
+    if (Map.get(effect, :tickTime) || 0) > 0 do
+      aura = aura(effect, effect_id, spell4, caster, %{periodic: periodic(:hazard, effect, spell4, caster)})
+      acc |> listed(t, index, effect, effect_id) |> add_action({:apply_aura, t.unit.guid, aura})
+    else
+      <<delta::float-32>> = <<Map.get(effect, :dataBits03, 0)::32>>
+      acc |> listed(t, index, effect, effect_id) |> add_action({:hazard_modify, t.unit.guid, Map.get(effect, :dataBits04, 0), delta})
+    end
+  end
 
   defp run(@effect_kill, effect, effect_id, t, index, _spell4, _caster, acc) do
     case Map.get(t.unit, :health) || 0 do

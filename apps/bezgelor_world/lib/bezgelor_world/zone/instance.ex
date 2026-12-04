@@ -3243,6 +3243,7 @@ defmodule BezgelorWorld.Zone.Instance do
       |> update_players_in_combat()
       |> regenerate_players()
       |> regenerate_shields(now)
+      |> spell_hazards(now)
 
     if rem(n, @idle_ticks) == 0, do: GroupHooks.report(state)
     state = if rem(n, @idle_ticks) == 0, do: regenerate_resources(state), else: state
@@ -4546,6 +4547,29 @@ defmodule BezgelorWorld.Zone.Instance do
   # proxies): combat logs to the zone, damage and heals through the normal
   # paths (threat, death, kill credit), proxies cast by the aura's caster.
   # O(units holding auras).
+  # Hazards from spells (Zone.PlayerHazards), once a second: meters, their packets, threshold and
+  # damage spells cast on the player.
+  defp spell_hazards(state, now) do
+    if now - Map.get(state, :hazards_at, 0) < 1000 do
+      state
+    else
+      state = Map.put(state, :hazards_at, now)
+
+      Enum.reduce(state.player_info, state, fn {guid, info}, state ->
+        auras = Map.values(Map.get(info, :auras, %{}))
+
+        if auras == [] and Map.get(info, :spell_hazards, %{}) == %{} do
+          state
+        else
+          {info, packets, casts} = BezgelorWorld.Zone.PlayerHazards.tick(info, auras, now)
+          state = put_in(state.player_info[guid], info)
+          Enum.each(packets, &send_packet_to_player(state, guid, &1))
+          Enum.reduce(casts, state, &cast_for(&2, guid, %{spell4_id: &1, user_initiated: false, target_id: guid}, now))
+        end
+      end)
+    end
+  end
+
   defp run_periodic_auras(state, now) do
     {zone_creatures, creature_ticks} = Creatures.due_ticks(state.zone_creatures, now)
     state = %{state | zone_creatures: zone_creatures}
@@ -4584,6 +4608,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
             {:modify_vital, target, vital, delta}, state ->
               modify_vital(state, target, vital, delta)
+
+            {:hazard_modify, target, hazard, delta}, state ->
+              update_player_info(state, target, &BezgelorWorld.Zone.PlayerHazards.modify(&1, hazard, delta))
 
             {:heal_shield, _target, _amount} = action, state ->
               aura_action(state, aura.caster_guid, action)

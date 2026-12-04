@@ -12347,8 +12347,8 @@
     },
     "86": {
       "name": "HazardEnable",
-      "meaning": "Named HazardEnable by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "While it lasts the player has hazard dataBits00 (Zone.PlayerHazards: meter at meterChangeRate per second, thresholds in percent cast their procs, spell4IdDamage each second at the harmful end).",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -12366,14 +12366,22 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "20 rows in 20 spells; 13 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 86 (20 rows: Poison Gas 101, Fire! 121, Choking Gas! 129, Flashlight Battery 99...); Hazard rows: meterChangeRate per second (Molten Heat 2.0 to 100), type 4 rate from GameFormula 442 x 0.001",
+          "note": "While it lasts the player has hazard dataBits00 (Zone.PlayerHazards: meter at meterChangeRate per second, thresholds in percent cast their procs, spell4IdDamage each second at the harmful end)."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Zone.PlayerHazards"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 20 spells.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
@@ -12396,8 +12404,8 @@
     },
     "87": {
       "name": "HazardModify",
-      "meaning": "Named HazardModify by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "Hazard dataBits04's meter moves by dataBits03 (float) every tickTime, or once without a tick.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -12415,14 +12423,22 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "49 rows in 45 spells; 7 with a duration, 25 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 87 (49 rows: dataBits04 hazard 65/119/162, dataBits03 -5.0/+10.0, tickTime 500/1000)",
+          "note": "Hazard dataBits04's meter moves by dataBits03 (float) every tickTime, or once without a tick."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "Read the 1 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
@@ -12535,8 +12551,8 @@
     },
     "88": {
       "name": "HazardSuspend",
-      "meaning": "Named HazardSuspend by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "While it lasts hazard dataBits00's meter stops.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -12554,14 +12570,22 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "20 rows in 19 spells; 2 with a duration, 5 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 88 (20 rows: Toxic Atmosphere 214 under a Hazmat suit, Molten Heat 65 in the Heat Dissipation Field, Fire Room protection 171)",
+          "note": "While it lasts hazard dataBits00's meter stops."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Zone.PlayerHazards"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 19 spells.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
