@@ -4683,7 +4683,9 @@
    "meaning": "No zone the player is in (WorldZone and parents) has flag 0x10.",
    "name": "GroundMountAllowed",
    "next_experiment": "",
-   "special_cases": [],
+   "special_cases": [
+    "The player's model can report a restricting place (deduced: indoors); then a zone of the chain needs flag 0x100 (6 zones) to allow it. Not seen by the server."
+   ],
    "status": "decoded",
    "tests": []
   },
@@ -4722,7 +4724,9 @@
    "meaning": "No zone the player is in (WorldZone and parents) has flag 0x10.",
    "name": "HoverboardAllowed",
    "next_experiment": "",
-   "special_cases": [],
+   "special_cases": [
+    "The player's model can report a restricting place (deduced: indoors); then a zone of the chain needs flag 0x100 (6 zones) to allow it. Not seen by the server."
+   ],
    "status": "decoded",
    "tests": []
   },

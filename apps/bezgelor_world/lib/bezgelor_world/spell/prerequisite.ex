@@ -1835,7 +1835,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_warplot_plug_tier, _comparison, _object_id, _value}, _unit), do: false
 
   # 194 ground mount / 195 hoverboard allowed here: no zone the player is in (its WorldZone and the
-  # parents) has flag 0x10 (no mounts). Not a player: only "not" holds.
+  # parents) has flag 0x10 (no mounts). The game also refuses where the player's model reports a
+  # restricting place (deduced: indoors) unless a zone of the chain has flag 0x100 (6 zones); the
+  # server can't see that place, so only the zone flags count here. Not a player: only "not" holds.
   defp condition_met?({type, comparison, _object_id, _value}, %{character_id: cid} = unit)
        when type in [@type_ground_mount_allowed, @type_hoverboard_allowed] and is_integer(cid) do
     zones = zone_and_parents(Map.get(unit, :world_zone_id) || 0, 0)
