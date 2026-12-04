@@ -959,7 +959,12 @@ defmodule BezgelorWorld.Guild.Manager do
       chat: for(cid <- members, Core.can?(guild, cid, :member_chat), do: cid),
       officer: for(cid <- members, Core.can?(guild, cid, :officer_chat), do: cid),
       # Each member's rank permission mask (spell prerequisites read it).
-      permissions: Map.new(members, &{&1, Map.get(Core.rank_of(guild, &1) || %{}, :permissions, 0)})
+      permissions: Map.new(members, &{&1, Map.get(Core.rank_of(guild, &1) || %{}, :permissions, 0)}),
+      # The team's PvP rating (a war party's, for its plugs).
+      rating: pvp_rating(guild)
     }
   end
+
+  defp pvp_rating(%{pvp: {_wins, _losses, _draws, rating}}) when is_integer(rating), do: rating
+  defp pvp_rating(_guild), do: 0
 end
