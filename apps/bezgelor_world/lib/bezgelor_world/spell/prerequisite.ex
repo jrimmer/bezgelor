@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_account_mode 268
   @type_test_realm 289
   @type_test_map_volume 219
+  @type_pet_of 88
   @type_aura_both 279
   @type_in_guild 183
   @type_not_only 295
@@ -1926,6 +1927,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       _ ->
         false
     end
+  end
+
+  # 88 pet of: the unit is one of the other unit's pets. Without the other unit only "not" holds.
+  defp condition_met?({@type_pet_of, comparison, _object_id, _value}, unit) do
+    owner = Map.get(unit, :owner_guid)
+    equal_only(comparison, owner != nil and owner == Map.get(unit, :prerequisite_other))
   end
 
   # 63 is self: the unit is the player looking at it (the other unit), so a visual effect shows only

@@ -11311,7 +11311,9 @@
    "tests": []
   },
   "88": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -11332,23 +11334,19 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {1: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 88"
-     ],
-     "statement": "The condition tests what the failure text names ('Pet requirements not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "1 condition; the other unit's pet list holds the unit",
+     "source": "Prerequisite.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Pet requirements not met'.",
-   "name": "Pet",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "The unit is one of the other unit's pets.",
+   "name": "PetOf",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "decoded",
    "tests": []
   },
   "89": {
