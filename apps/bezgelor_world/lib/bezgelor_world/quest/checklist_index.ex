@@ -119,6 +119,51 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
     end
   end
 
+  @doc """
+  A spawn with no index of its own (`nil`: an instance document's spawn, a script's, a designed
+  one) whose Creature2 is a public event's unit gets 255, "none".
+
+  The client asks a public event objective about such a unit by its index: the unit's
+  `prerequisiteIdAnimState` holds a PublicEventObjectiveObject condition (Prerequisite type 119),
+  which WildStar64.exe 0x1404a0650 answers with the objective's `(1 << QuestChecklistIdx) & Count`
+  (0x5f6b70; Count as the objective's status sets it, 0x5f2510) for an index of 0 and up. The
+  index comes from ServerEntityCreate sign-extended (0x457247), so 255 is -1 and asks nothing.
+  Sent as 0, every such unit is bit 0: the Vents of Infestation (22493, prerequisite 7393:
+  objective 228 "NotEqual" and Active) all read as closed as soon as the count is 1, and the
+  client offered the other two no more (player report 1003). A plain count is no bitmask, so no
+  numbering of the units would read right; the unit a player used goes from their view instead
+  (`Zone.Instance`, `hide_spent_unit/3`).
+  """
+  @spec event_unit(map()) :: map()
+  def event_unit(%{creature_id: creature_id} = spawn_def) when is_integer(creature_id) do
+    if index_of(spawn_def) == nil and asks_event_objective?(creature_id),
+      do: Map.put(spawn_def, :quest_checklist_idx, @none),
+      else: spawn_def
+  end
+
+  def event_unit(spawn_def), do: spawn_def
+
+  # PrerequisiteType 119 PublicEventObjectiveObject, compared NotEqual: "the objective has not
+  # counted this unit".
+  @event_objective_object 119
+  @not_equal 2
+
+  defp asks_event_objective?(creature_id) do
+    with {:ok, creature} <- Store.get_creature_full(creature_id),
+         id when is_integer(id) and id > 0 <- Map.get(creature, :prerequisiteIdAnimState),
+         {:ok, row} <- Store.get_prerequisite(id) do
+      Enum.any?(0..2, fn i ->
+        Map.get(row, :"prerequisiteTypeId#{i}") == @event_objective_object and
+          Map.get(row, :"prerequisiteComparisonId#{i}") == @not_equal
+      end)
+    else
+      _ -> false
+    end
+  rescue
+    # (the data store is not loaded)
+    ArgumentError -> false
+  end
+
   defp index_of(d), do: Map.get(d, :quest_checklist_idx)
 
   defp maybe_put(d, nil), do: d

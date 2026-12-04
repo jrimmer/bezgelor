@@ -1515,6 +1515,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     creature_id = spawn_def.creature_id
     # A vehicle (the Exile Stinger) is created as one, so the client offers to board it.
     spawn_def = BezgelorWorld.Zone.VehicleSeats.mark(spawn_def, creature_id)
+    # A public event's unit with no QuestChecklistIdx is sent with none, not bit 0.
+    spawn_def = BezgelorWorld.Quest.ChecklistIndex.event_unit(spawn_def)
     [x, y, z] = spawn_def.position
     position = {x, y, z}
 

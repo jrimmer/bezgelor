@@ -300,6 +300,67 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
     TestClient.close(client)
   end
 
+  # The client's own check of an event unit (Creature2 prerequisiteIdAnimState with a PublicEventObjectiveObject
+  # condition, type 119): WildStar64.exe 0x1404a0650 passes the unit's QuestChecklistIdx (read from ServerEntityCreate
+  # with a sign extension, 0x457247: 255 is -1) to the objective's 0x5f6b70, `(1 << idx) & Count` (Count at +0x18, as
+  # the objective's status sets it, 0x5f2510); an index below 0 asks nothing. The Vents' 7393 is "NotEqual" on objective
+  # 228 and "Active": the client offers a vent while its bit is clear and the objective runs.
+  defp client_counts_unit?(idx_byte, count) do
+    idx = if idx_byte >= 128, do: idx_byte - 256, else: idx_byte
+    idx >= 0 and Bitwise.band(Bitwise.bsl(1, idx), count) != 0
+  end
+
+  # Player report 1003 (1.1.2): "close a vent: the counter ticks up by 1 but the other vents disappear".
+  test "Infestation: closing one vent of the Blue Sparrow leaves the other two to close", ctx do
+    {client, key, guid} = into(ctx, 1232)
+    assert eventually(fn -> event_state(key, 95) end)
+    vents_objective = fn -> Enum.find(event_state(key, 95).objective_states, &(&1.id == 228)) end
+    assert %{status: :active, count: 0} = vents_objective.()
+
+    vents =
+      eventually(fn ->
+        found = Enum.filter(Instance.creatures_in_range(key, {0.0, -500.0, 50.0}, 200.0), &(&1.entity.creature_id == 22_493))
+        length(found) == 3 && found
+      end)
+
+    assert vents, "the three Vents (22493) are not there"
+    [first | others] = Enum.map(vents, & &1.entity)
+    {client, _} = TestClient.collect(client, 500)
+
+    # Each vent in turn: it counts, it goes for the player, and the vents still open stay in view.
+    {client, _} =
+      [first | others]
+      |> Enum.with_index(1)
+      |> Enum.reduce({client, []}, fn {vent, n}, {client, closed} ->
+        Instance.player_moved(key, guid, vent.position, {0.0, 0.0, 0.0})
+        client = TestClient.send_packet(client, :client_activate_unit_cast, <<n::little-32, vent.guid::little-32>>)
+        assert eventually(fn -> vents_objective.().count == n end), "vent #{n}: #{inspect(vents_objective.())}"
+        {client, inbox} = TestClient.collect(client, 1_000)
+        closed = [vent.guid | closed]
+        open = for v <- [first | others], v.guid not in closed, do: v.guid
+        hidden = Instance.hidden_units(key, guid)
+        assert vent.guid in hidden, "the closed vent #{n} stayed in view"
+
+        count = vents_objective.().count
+
+        for g <- open do
+          refute g in hidden, "vent #{g} vanished after #{n} closed (hidden: #{inspect(hidden)})"
+          refute Enum.any?(inbox, &match?({:server_entity_destroy, <<^g::little-32, _::binary>>}, &1)), "vent #{g} was destroyed for the client"
+
+          # What the client was told of the vent: it must not read the count as this vent closed.
+          [c] = for c <- Instance.creatures_in_range(key, {0.0, -500.0, 50.0}, 200.0), c.entity.guid == g, do: c
+          idx = BezgelorProtocol.Packets.World.ServerEntityCreate.from_creature(c).quest_checklist_idx
+          refute client_counts_unit?(idx, count), "the client shows open vent #{g} (QuestChecklistIdx #{idx}) as closed at count #{count}"
+        end
+
+        {client, closed}
+      end)
+
+    assert eventually(fn -> vents_objective.().status == :succeeded end)
+    {client, _} = TestClient.collect(client, 300)
+    TestClient.close(client)
+  end
+
   # Into a mission by its world; returns {client, instance key, guid}.
   defp into(ctx, world) do
     p = player()
