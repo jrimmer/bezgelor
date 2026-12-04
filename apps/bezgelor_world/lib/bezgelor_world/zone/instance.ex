@@ -5506,6 +5506,7 @@ defmodule BezgelorWorld.Zone.Instance do
     BezgelorWorld.Zone.EventHooks.died(state, guid, attacker)
     state = duel_hook(state, &DuelHooks.died(&1, guid))
     state = PvpHooks.died(state, guid, attacker, &script_effect/2)
+    state = recent_pvp_death(state, guid, attacker)
     state = ScriptHooks.player_died(state, guid, attacker, &script_effect/2)
     state = ActivityHooks.died(state, guid)
     # Equipment durability loss (BezgelorWorld.Zone.ServiceHooks).
@@ -5884,6 +5885,18 @@ defmodule BezgelorWorld.Zone.Instance do
       rating = Enum.find_value(rows, default, &(&1.rating_type == type and &1.season == season and &1.rating))
       {type, rating}
     end)
+  end
+
+  # A PvP-flagged player killed by another player gets "Recent PvP Death" (Spell4 46116): its proxy
+  # "Not PvP Flagged" (52589) takes the flag off for 30 s (TemporarilyUnflagPvp).
+  @recent_pvp_death 46_116
+
+  defp recent_pvp_death(state, victim, attacker) do
+    flagged? = Bitwise.band(get_in(state.player_info, [victim, :pvp_flags]) || 0, 1) == 1
+
+    if flagged? and attacker != victim and Map.has_key?(state.player_info, attacker),
+      do: script_effect(state, {:player_cast, victim, %{spell4_id: @recent_pvp_death, target_id: victim, user_initiated: false}}),
+      else: state
   end
 
   # A player's PvP flags, kept in its info and told to everyone in the instance.
