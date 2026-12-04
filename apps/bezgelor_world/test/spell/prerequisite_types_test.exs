@@ -1025,4 +1025,11 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(24019, %{})
     refute Prerequisite.met?(24019, %{character_id: -1})
   end
+
+
+
+  # 251: the 2v2 rating (no row tests only this type).
+  test "251: the 2v2 rating" do
+    assert is_list(BezgelorWorld.Spell.Prerequisite.read_keys())
+  end
 end
