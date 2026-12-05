@@ -56,8 +56,15 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
   @impl true
   def on_load(ctx) do
     Encounter.chain(super(ctx), ctx, fn ctx ->
-      {[{:set_interrupt_armor, :self, -1}], Map.merge(state(ctx), %{stacks: 0, wave: false, rod_target: nil, eye: false})}
+      {[{:set_interrupt_armor, :self, -1}, birth(ctx.owner)], Map.merge(state(ctx), %{stacks: 0, wave: false, rod_target: nil, eye: false})}
     end)
+  end
+
+  # His birth (he is spawned at his summoning): VisualEffect 18223 on him, the birth animations (ModelSequence
+  # 6000, 6072, 6018; 11 s) and Play_Stormtalon_Birth_Spell; no spell carries it.
+  defp birth(guid) do
+    effect = %{effect_id: Bitwise.band(:erlang.unique_integer([:positive]), 0x7FFFFFFF), unit_id: guid, visual_effect_id: 18_223}
+    {:packet, :players, %BezgelorProtocol.Packets.World.ServerSpellVisualListAdd{effects: [effect]}}
   end
 
   # Phase entries from the JSON: "static_wave" (twice), "eye_of_the_storm".

@@ -1,17 +1,19 @@
 defmodule BezgelorWorld.Cinematic.StormtalonsLairIntro do
   @moduledoc """
-  The arrival in Stormtalon's Lair (world 382): the camera follows Spline2 14199, the world's other camera spline, which starts at the centre of the zealots' ring (the intro rush, objective 539)
-  and pulls back towards the High Priest. Its nodes last 4.97 s; 1.5 s transitions (designed).
+  The arrival in Stormtalon's Lair (world 382), cinematic dc032: the camera follows Spline2 14199, the world's
+  other camera spline, which starts at the centre of the zealots' ring (the intro rush, objective 539; update
+  notes: the Kill Pell challenge "starts after the cinematic triggers") and pulls back towards the High Priest
+  (4.97 s of nodes; 1.5 s transitions, designed).
 
-  On the player: the intro music (VisualEffect 24045, Play_Stormtalon_Dungeon_Intro) and the cinematic's
-  sound (46480, Play_dc032_Stormtalon_Dungeon_Intro_SFX); the faction contact's voiced line as subtitle
-  (LocalizedText 431375 Belle Walker for the Exiles, 431393 Axis Pheydra for the Dominion, both
-  `*_StormtalonIntro`).
+  Its length is that of its sound: Play_dc032_Stormtalon_Dungeon_Intro_SFX (VisualEffect 46480) is 16.21 s and
+  also holds the faction contact's line (Belle Walker 12.68 s, Axis Pheydra 19.26 s), so the voice comes from
+  it; the intro music is VisualEffect 24045 (Play_Stormtalon_Dungeon_Intro, 18.03 s). The line is shown as
+  subtitle: LocalizedText 431375 (Exiles) or 431393 (Dominion).
   """
   use BezgelorWorld.Cinematic
 
   @spline 14_199
-  @duration 4_970
+  @duration 16_210
   @dominion 166
   @line %{@dominion => 431_393}
   @exile_line 431_375
