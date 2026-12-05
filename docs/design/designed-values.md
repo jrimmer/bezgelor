@@ -1402,12 +1402,14 @@ Within each area the most gameplay-relevant entries come first.
   movement every 4th tick (1 s). Where: `zone/instance.ex`
   `@creature_tick_ms`, `@idle_ticks`. Status: designed.
 - **Idle behaviour:** creatures with no spline stand still (as NF spawns without
-  an entity_spline); wandering is opt-in per spawn. When on: radius 10, speed
-  2.0, at least 5 s between wanders, a 50% chance per tick once the cooldown
-  has passed ("higher chance makes creatures more active for testing").
-  Waypoint patrols default to 3.0 u/s (2.0 in the AI's own default). Where:
-  `bezgelor_core/ai.ex` `new/2`, `should_wander?/2`; `zone/creatures.ex`
-  `patrol_opts/3`. Status: designed, to tune.
+  an entity_spline); wandering is opt-in per spawn. When on: radius 10, at
+  least 5 s between wanders, a 50% chance per tick once the cooldown has
+  passed ("higher chance makes creatures more active for testing").
+  Walking speed (waypoint patrols without their own speed, and wandering): the
+  creature's model walkLand (Creature2ModelInfo, 1 to 5 u/s), else 3.0 for a
+  patrol and 2.0 for wandering. Where: `bezgelor_core/ai.ex` `new/2`,
+  `should_wander?/2`; `zone/creatures.ex` `build_ai_options/3`,
+  `patrol_opts/4`. Status: reference (walkLand), designed (the rest).
 - **Auto-spline guess:** a spawn with `auto_spline: true` takes the nearest
   spline within 15 units. Where: `zone/creatures.ex` `find_auto_spline`.
   Status: designed, opt-in.

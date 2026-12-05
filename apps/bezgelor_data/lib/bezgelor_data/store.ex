@@ -2376,6 +2376,15 @@ defmodule BezgelorData.Store do
     end
   end
 
+  @doc "A creature model's walking speed on land (Creature2ModelInfo walkLand), or nil."
+  @spec get_model_walk_speed(non_neg_integer()) :: float() | nil
+  def get_model_walk_speed(model_info_id) do
+    case get(:creature_model_infos, model_info_id) do
+      {:ok, %{walkLand: speed}} when is_number(speed) and speed > 0 -> speed / 1
+      _ -> nil
+    end
+  end
+
   @doc """
   The auto-attack Spell4 of a creature model (Creature2ModelInfo id), derived
   at extraction from the model's family (tools/tbl_extractor
