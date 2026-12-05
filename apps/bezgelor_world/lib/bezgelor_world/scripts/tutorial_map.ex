@@ -90,7 +90,8 @@ defmodule BezgelorWorld.Scripts.TutorialMap do
            engine(spec).objective_changed(spec, player, quest_id, index, quests(ctx, player.guid), s.construct?) do
       construct? = Enum.any?(actions, &construct_spawn?/1)
       if construct?, do: Logger.info("[Tutorial] #{player.name}: the construct appears", character_id: player.character_id)
-      {actions, %{s | construct?: s.construct? or construct?}}
+      {actions, scheduled} = split_scheduled(actions)
+      {actions, %{s | construct?: s.construct? or construct?, pending: schedule(s.pending, scheduled, Context.now(ctx))}}
     else
       _ -> :ok
     end
@@ -102,13 +103,26 @@ defmodule BezgelorWorld.Scripts.TutorialMap do
 
     with %{} = spec <- s.spec,
          [_ | _] = actions <- engine(spec).activated(spec, player, unit, kind, quests(ctx, player.guid)) do
-      if Enum.any?(actions, &match?({:teleport, _, %{world_id: w}} when w != spec.world_id, &1)),
+      if Enum.any?(actions, &(departure?(&1, spec.world_id))),
         do: :telemetry.execute([:bezgelor, :tutorial, :departure], %{count: 1}, %{character_id: player.character_id, creature_id: unit.creature_id})
 
       actions
     else
       _ -> :ok
     end
+  end
+
+  # Actions the rules timed: an arkship departure once its cinematic has ended, a guide's next line, the
+  # protocol's exit (whose cinematic plays once the teleport has landed).
+  @impl true
+  def on_timer({kind, _guid, _}, actions, ctx) when kind == :later and is_list(actions), do: timed(actions, ctx)
+  def on_timer({:depart, _guid}, actions, ctx) when is_list(actions), do: timed(actions, ctx)
+  def on_timer(_name, _data, _ctx), do: :ok
+
+  defp timed(actions, ctx) do
+    s = Context.state(ctx)
+    {actions, scheduled} = split_scheduled(actions)
+    {actions, %{s | pending: schedule(s.pending, scheduled, Context.now(ctx))}}
   end
 
   @impl true
@@ -120,7 +134,30 @@ defmodule BezgelorWorld.Scripts.TutorialMap do
   def on_unit_death(_unit, _killer, _ctx), do: :ok
 
   @impl true
-  def update(_elapsed_ms, ctx) do
+  def update(elapsed_ms, ctx) do
+    case Context.state(ctx).spec do
+      %{variant: "arkship", protocol: %{}} = spec -> protocol(spec, ctx)
+      _ -> npe_update(elapsed_ms, ctx)
+    end
+  end
+
+  # The arkship's Cryo Awakening Protocol: each player's next place (`BezgelorWorld.Tutorial.Arkship.protocol_tick/4`).
+  defp protocol(spec, ctx) do
+    s = Context.state(ctx)
+    progress = Map.get(s, :protocol, %{})
+
+    {actions, progress} =
+      Enum.reduce(Context.players(ctx), {[], progress}, fn player, {acc, prog} ->
+        {actions, done} = BezgelorWorld.Tutorial.Arkship.protocol_tick(spec, player, quests(ctx, player.guid), Map.get(prog, player.guid, 0))
+        {acc ++ actions, Map.put(prog, player.guid, done)}
+      end)
+
+    if actions == [] and progress == Map.get(s, :protocol, %{}),
+      do: :ok,
+      else: {actions, Map.put(s, :protocol, progress)}
+  end
+
+  defp npe_update(_elapsed_ms, ctx) do
     s = Context.state(ctx)
 
     with %{manifestations: %{}} = spec <- s.spec,
@@ -222,6 +259,11 @@ defmodule BezgelorWorld.Scripts.TutorialMap do
       end
     end
   end
+
+  # A teleport off the map, now or when a departure cinematic ends.
+  defp departure?({:teleport, _, %{world_id: w}}, world_id), do: w != world_id
+  defp departure?({:timer, {:depart, _}, _, actions}, world_id), do: Enum.any?(actions, &departure?(&1, world_id))
+  defp departure?(_, _), do: false
 
   defp construct_spawn?({:spawn, _id, _pos, opts}), do: opts[:tag] == :npe_construct
   defp construct_spawn?(_), do: false

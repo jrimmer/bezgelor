@@ -115,6 +115,44 @@ PROMPTS = [
     {'on': 'accepted', 'quest': 6760, 'tutorials': [157], 'basis': 'Tutorial 157 Map (the departure choice)'},
 ]
 
+def barrier_at(z):
+    """A point of the protocol's corridor (x 4605.7) at `z`, its height interpolated between the anchors."""
+    pts = sorted((WL[w]['position2'], WL[w]['position1']) for w in (50230, 50232, 50244, 50245, 50246, 50249))
+    for (z0, y0), (z1, y1) in zip(pts, pts[1:]):
+        if z0 <= z <= z1:
+            return [4605.7, round(y0 + (y1 - y0) * (z - z0) / (z1 - z0), 2), z]
+    return [4605.7, WL[50246]['position1'], z]
+
+
+# The Cryo Awakening Protocol (zone 4813): Noelia's voiced lines (LocalizedText whose soundEventId is a
+# Play_Arkship_Pre_Tutorial_Noelia_* SoundEvent) say each step; its only quest objective is the Holobots, the
+# other steps are places on the corridor (the zone's anchors, in order). The Pre-Tutorial - Objective Barrier
+# (Creature2 71080, a holo force field) holds each section until its step is done ([JT]: sections behind
+# invisible walls); its places are guesses, halfway between the anchors.
+PROTOCOL = {
+    'quest': 10045,
+    'guide': 47431,
+    'barrier': 71080,
+    'voice_range': 200.0,
+    'arrival': [[696988, 7800], [696989, 12000], [687312, 9000]],
+    'steps': [
+        {'wl': 50232, 'radius': 4.0, 'lines': [[687579, 5700], [687580, 7200]], 'opens': 0,
+         'basis': 'Objective1/2: "walk into the scanner" (WorldLocation2 50232)'},
+        {'wl': 50244, 'radius': 14.15, 'lines': [[687581, 4800], [687584, 9700]], 'opens': 1,
+         'basis': 'Objective3: "walk through the rings" (50244, its radius)'},
+        {'wl': 50245, 'radius': 4.0, 'lines': [[687585, 4600]], 'opens': 2,
+         'basis': 'Objective4: "activate the display ... speak with my avatar" (50245, before Noelia 50246)'},
+    ],
+    'quest_lines': {'accepted': [[686750, 4800], [686769, 9700]], 'achieved': [[687586, 4300]],
+                    'completed': [[686770, 5200], [687587, 7400], [687588, 6800]]},
+    'completed_opens': 3,
+    'exit': {'wl': 50570, 'radius': 6.0, 'lines': [[700554, 5800], [700555, 9800]], 'to': 'cryo_bay',
+             'basis': 'Outro: "proceed to the exit located at the top of these platforms" (50570, the tall final platform [JT])'},
+    'barriers': [barrier_at(z) for z in (445.0, 398.0, 365.0, 335.0)],
+    'line_basis': 'each line is [LocalizedText id, ms]: its text length at 70 ms a character, 3 s at least (design)',
+    'label': 'guess',
+}
+
 TUTORIAL = {
     'variant': 'arkship',
     'faction': 'exile',
@@ -125,8 +163,8 @@ TUTORIAL = {
              'server-side: no Spell4 Teleport effect points into world 1537, so each "Ride the tram" / "Take the teleporter" '
              'step moves the player when its EnterArea objective completes.',
     'first_quest_giver': 47431,
-    'quest_teleports': [{'quest': 10045, 'state': 'completed', 'to': 'cryo_bay',
-                         'basis': 'the Reloaded flow: after the Cryo Awakening Protocol the character wakes in its cryopod'}],
+    'quest_teleports': [],
+    'protocol': PROTOCOL,
     'objective_teleports': [
         {'objective': 15728, 'to': 'medbay', 'basis': 'Cryo Crisis "Ride the tram to the Medbay" (EnterArea 5704)'},
         {'objective': 15743, 'to': 'command_deck', 'basis': 'Medbay Mayhem "Take the teleporter from the Medbay to the Command Deck"'},

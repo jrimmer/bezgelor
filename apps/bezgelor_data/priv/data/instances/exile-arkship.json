@@ -1102,14 +1102,7 @@
   "faction": "exile",
   "basis": "The 2015 Reloaded Gambler's Ruin as the client's tables hold it (Quest2 zone 799 tree: Cryo Awakening Protocol, Cryo Crisis, Medbay Mayhem, Deck Sweeper, Green Thumb, Warbot Worries, Nexus, Ho!), its order from the quests' prerequisites and the public record (wildstar.fandom.com The_Gambler's_Ruin). The tram and the teleporters are server-side: no Spell4 Teleport effect points into world 1537, so each \"Ride the tram\" / \"Take the teleporter\" step moves the player when its EnterArea objective completes.",
   "first_quest_giver": 47431,
-  "quest_teleports": [
-   {
-    "quest": 10045,
-    "state": "completed",
-    "to": "cryo_bay",
-    "basis": "the Reloaded flow: after the Cryo Awakening Protocol the character wakes in its cryopod"
-   }
-  ],
+  "quest_teleports": [],
   "objective_teleports": [
    {
     "objective": 15728,
@@ -1336,7 +1329,146 @@
     "basis": "Tutorial 157 Map (the departure choice)"
    }
   ],
-  "provenance": "guess"
+  "provenance": "guess",
+  "protocol": {
+   "quest": 10045,
+   "guide": 47431,
+   "barrier": 71080,
+   "voice_range": 200.0,
+   "arrival": [
+    [
+     696988,
+     7800
+    ],
+    [
+     696989,
+     12000
+    ],
+    [
+     687312,
+     9000
+    ]
+   ],
+   "steps": [
+    {
+     "wl": 50232,
+     "radius": 4.0,
+     "lines": [
+      [
+       687579,
+       5700
+      ],
+      [
+       687580,
+       7200
+      ]
+     ],
+     "opens": 0,
+     "basis": "Objective1/2: \"walk into the scanner\" (WorldLocation2 50232)"
+    },
+    {
+     "wl": 50244,
+     "radius": 14.15,
+     "lines": [
+      [
+       687581,
+       4800
+      ],
+      [
+       687584,
+       9700
+      ]
+     ],
+     "opens": 1,
+     "basis": "Objective3: \"walk through the rings\" (50244, its radius)"
+    },
+    {
+     "wl": 50245,
+     "radius": 4.0,
+     "lines": [
+      [
+       687585,
+       4600
+      ]
+     ],
+     "opens": 2,
+     "basis": "Objective4: \"activate the display ... speak with my avatar\" (50245, before Noelia 50246)"
+    }
+   ],
+   "quest_lines": {
+    "accepted": [
+     [
+      686750,
+      4800
+     ],
+     [
+      686769,
+      9700
+     ]
+    ],
+    "achieved": [
+     [
+      687586,
+      4300
+     ]
+    ],
+    "completed": [
+     [
+      686770,
+      5200
+     ],
+     [
+      687587,
+      7400
+     ],
+     [
+      687588,
+      6800
+     ]
+    ]
+   },
+   "completed_opens": 3,
+   "exit": {
+    "wl": 50570,
+    "radius": 6.0,
+    "lines": [
+     [
+      700554,
+      5800
+     ],
+     [
+      700555,
+      9800
+     ]
+    ],
+    "to": "cryo_bay",
+    "basis": "Outro: \"proceed to the exit located at the top of these platforms\" (50570, the tall final platform [JT])"
+   },
+   "barriers": [
+    [
+     4605.7,
+     -4.65,
+     445.0
+    ],
+    [
+     4605.7,
+     2.31,
+     398.0
+    ],
+    [
+     4605.7,
+     5.6,
+     365.0
+    ],
+    [
+     4605.7,
+     9.22,
+     335.0
+    ]
+   ],
+   "label": "guess",
+   "line_basis": "each line is [LocalizedText id, ms]: its text length at 70 ms a character, 3 s at least (design)"
+  }
  },
  "sources": [
   "https://wildstar.fandom.com/wiki/The_Gambler%27s_Ruin",

@@ -1016,16 +1016,20 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # A voiced line (LocalizedText id, or a list: one at random): ServerStoryTextUnit to the players within its
   # range; the client shows it over the unit and plays the row's voice.
-  defp apply_action(state, key, {:speak, who, text_ids}, _e) do
+  defp apply_action(state, key, {:speak, who, text_ids}, e),
+    do: apply_action(state, key, {:speak, who, text_ids, @speak_range}, e)
+
+  # `{:speak, who, ids, range}`: a guide's voice heard across a whole area (range in metres).
+  defp apply_action(state, key, {:speak, who, text_ids, range}, _e) do
     text_id = if is_list(text_ids), do: Enum.random(text_ids), else: text_ids
 
     for guid <- units(state, key, who), %{entity: _} = c <- [creature(state, guid)] do
       position = CreatureCombat.current_position(c, now())
-      data = encode(%World.ServerStoryTextUnit{text_id: text_id, unit_id: guid, range: @speak_range})
+      data = encode(%World.ServerStoryTextUnit{text_id: text_id, unit_id: guid, range: range / 1})
 
       for {pg, %{connection: conn}} <- state.player_info,
           %Entity{position: pp} <- [state.entities[pg]],
-          Context.distance(pp, position) <= @speak_range,
+          Context.distance(pp, position) <= range,
           do: Connection.send_packet(conn, :server_story_text_unit, data)
     end
 
