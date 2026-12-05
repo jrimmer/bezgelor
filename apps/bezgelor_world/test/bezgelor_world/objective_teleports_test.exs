@@ -200,10 +200,12 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     # the portal out for each quest and for anyone else), and Solid Gold Gangster's way onto Lady
     # Lugwrench (15134; its way back is the ship's own unit), and two Explorer doors with their ways
     # back from the generator's `explorer_door` rule (four units: Fortune's Fool, Snow Sprout Farm into
-    # Flurry's Pass), and the Abandoned Protostar Tunnel into Prosperity Caverns with its way back, and the
-    # capital ships to Whitevale (Thayd's and Illium's terminals), and Walk Like a Pirate Day's two Transits
-    # to Palaver Point (Exile 75392, Dominion 75404). The way back from Celestion (37049) is a known gap.
-    assert length(entries) == 48
+    # Flurry's Pass), and the Abandoned Protostar Tunnel into Prosperity Caverns with its way back, and Walk
+    # Like a Pirate Day's two Transits to Palaver Point (Exile 75392, Dominion 75404), and the zone exits for
+    # anyone (the Ship Controls of Crimson Isle 39962 and Camp Icefury 27196, Levian Bay's Navigation Controls
+    # 46980, First Strike Mine's Escape Tunnel 69892). The way back from Celestion (37049) is a known gap. (The
+    # capital ships to Whitevale are transport ships now, transport_ships.json.)
+    assert length(entries) == 50
     assert Enum.any?(entries, &(&1.creature == 60_247 and &1.quest == nil and &1.to.world_zone == 1577))
     refute Enum.any?(entries, &(&1.creature == 37049))
     refute Enum.any?(entries, &(&1.objective == 11_518))

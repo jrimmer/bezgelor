@@ -52,7 +52,8 @@
     -2541.8,
     -952.0,
     -4963.4
-   ]
+   ],
+   "used_unit": 46980
   },
   {
    "objective": 5201,
@@ -64,6 +65,36 @@
    "provenance": "derived",
    "derived": "the quest's own completion text, 'Report to Deadeye Brightland (16622) at Tremor Ridge in Algoroc', links WorldLocation2 12354 (Tremor Ridge, world 51 zone 23), 0.2 m from Brightland's captured spawn; the controls' activate spell is 'Depart Northern Wilds - Yes/No CSI' (Spell4 32386) and has an Activate effect only, so nothing in the client data moves the player: without this entry the step completes and the player stays in the Northern Wilds (production reports 47, 53, 58, 59, 85, 89, 141, bez-ujtb).",
    "used_unit": 27196
+  },
+  {
+   "creature": 39962,
+   "quest": null,
+   "label": "Crimson Isle, the way out for anyone: the Ship Controls 'Exit to Deradune' (Last Resistance 5594's step 8366 moves a player on the quest)",
+   "to": {
+    "world_location": 20092
+   },
+   "provenance": "derived",
+   "derived": "the same landing as Last Resistance's step 8366 (WorldLocation2 20092, Bloodfire Village, the Deradune arrival of Spell4 39106 'Teleport to Deradune from Skymap'). The controls' activate spell (Spell4 41721) is Activate only. The client offers the controls only to a character with achievement 1730 (their prerequisiteIdAnimState 10053), so this serves a character who completed 5594, or dropped it, and is on Crimson Isle again: without it the controls asked and did nothing. A player on 5594 who has not completed it is moved by the step alone."
+  },
+  {
+   "creature": 46980,
+   "quest": null,
+   "label": "Levian Bay, the way out for anyone: the Navigation Controls aboard the Exile Transport Ship in Greyshore (A Daring Escape 5866's step 8999 moves a player on the quest)",
+   "to": {
+    "world_location": 24957
+   },
+   "provenance": "derived",
+   "derived": "the same landing as A Daring Escape's step 8999 (WorldLocation2 24957, Western Ellevar, the Ellevar arrival of Spell4 39105 'Teleport to Ellevar from Skymap'). The controls' activate spell (Spell4 45616) is Activate only. The client offers the controls only to a character with achievement 1523 (their prerequisiteIdAnimState 19674), so this serves a character who completed 5866, or dropped it, and is in Levian Bay again (the Ellevar console 45075 takes anyone there): before it the controls asked and did nothing (player report 1217). A player on 5866 who has not completed it is moved by the step alone."
+  },
+  {
+   "creature": 27196,
+   "quest": null,
+   "label": "Northern Wilds, the way out for anyone: the Ship Controls 'Depart Northern Wilds' in Camp Icefury (More Important Than Revenge 3963's step 5201 moves a player on the quest)",
+   "to": {
+    "world_location": 12354
+   },
+   "provenance": "derived",
+   "derived": "the same landing as More Important Than Revenge's step 5201 (WorldLocation2 12354, Tremor Ridge, linked by the quest's completion text). The controls' activate spell (Spell4 32386) is Activate only. The client offers the controls only to a character with achievement 1296 (their prerequisiteIdAnimState 12979), so this serves a character who completed 3963, or dropped it, and is in the Northern Wilds again. A player on 3963 who has not completed it is moved by the step alone."
   },
   {
    "creature": 32269,
@@ -325,6 +356,16 @@
    },
    "provenance": "derived",
    "derived": "WorldLocation2 47590, the marker 8785's directions give for anywhere outside the caverns (QuestDirectionEntry 3606) and its receiver location, 0.7 m from the tunnel (Creature2 47912). The unit has no activate spell but an activation prompt, so the client uses it with ClientActivateUnit, which runs exit units for such a unit. No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 69892,
+   "quest": null,
+   "label": "First Strike Mine, the way out: the 'Escape Tunnel' at the far end of the mine (Alpha Strike 3939), to Gallow Fields",
+   "to": {
+    "world_location": 49555
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 49555 (world 51, zone 322 Gallow Fields), which no table uses, stands 8.7 m from the tunnel's outside unit 'Escape Tunnel - Outside Micro' (Creature2 69891, at 3932.5 -1031.4 -3907.5, no activation), the pair of this inside unit 'Escape Tunnel - Inside Micro Activate' (69892): the tunnel's other end, by the mine's entrance. The inside unit's activate spell (Spell4 79052) is Activate only, so nothing in the client data moves the player (player reports 157, 1306, 1317: 'I click yes and nothing happens'). The client offers the tunnel only once Alpha Strike (3939) is achieved or completed (its prerequisiteIdAnimState 6948), so no quest gate here."
   },
   {
    "objective": 14597,
