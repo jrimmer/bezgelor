@@ -2860,6 +2860,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   TargetGroup; TargetGroup type 11 (a group of groups) is expanded recursively;
   EnterZone also credits a zone's parents. Where: `quest/relations.ex`,
   `quest/objective_rules.ex`. Status: designed (NF caches only type 1).
+  A VirtualCollect with no TargetGroup names where its virtual item comes from
+  only in its text when the client ties no unit to it (12 such rows have none):
+  activating or killing a creature the full or short text names
+  (`$(creature=N)`, `$m(creature=N)`, `$creature=N`) counts, unless the
+  objective's unit drops the item as loot ("Jump through $m(creature=58900) to
+  charge the $(creature=58867)", Tresayne's Late Arrival 7759; "Collect
+  $vitem=1173 by killing $(creature=27743)"). `data` is the virtual item, not a
+  unit. Where: `ObjectiveRules.virtual_collect_text_units/1`. Status: derived
+  (2026-12-05).
 - **SpellSuccess, QuestAdvanceObjective (spell effect 0x2A, advances by
   `dataBits02`), CompleteQuest** objectives are handled although NF has no
   handlers. Where: `spell/caster.ex`, `quest/objective_rules.ex`. Status:
