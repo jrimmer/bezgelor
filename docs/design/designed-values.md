@@ -4259,6 +4259,21 @@ messages; everything below is ours.
 - **Public safety:** a quest of the Sheriff row completing sets its bit.
   Status: designed (from the table).
 
+### Explorer Hidden Paths (2026-12-05)
+
+- **The Northern Wilds' Hidden Paths** (`Scripts.ExplorerHiddenPaths`): an
+  Explorer who uses the Unusual Rock (12946) or a Hidden Path switch (12982)
+  gets a way of "Hidden Path" slabs (12973) to the next point (the rock to the
+  vista of mission 35; the lower switch to the upper one, the upper one to the
+  vista of mission 36), seen by them alone, gone after 40 s (the rock, busy 35
+  s) or 45 s (the switches); using the object again starts it over. The slabs
+  stand on a straight line, as many as keep each step within 2.2 units up and
+  6 across, never under the terrain close under the line; a slab's origin is
+  4.3 units under where it is walked on. Basis: the objects are Explorer only
+  (prerequisite 2967) and a walkthrough of the zone says they open a way up;
+  retail placed the slabs and no capture saw them, so where, how many and for
+  how long are tuned in the game on a NexusForever server. Status: guess.
+
 ### Soldier beacons and SWAT tools (2026-10-14)
 
 See `docs/research/2026-10-14-soldier-beacons-swat.md`.
