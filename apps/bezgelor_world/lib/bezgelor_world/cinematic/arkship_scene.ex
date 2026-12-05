@@ -62,7 +62,32 @@ defmodule BezgelorWorld.Cinematic.ArkshipScene do
     |> Enum.reduce(c, &add_actor(&2, &1))
     |> add_camera(camera)
     |> add_keyframes(for {ve, delay} <- sounds, do: visual_effect(ve, viewer.guid, delay: delay))
+    |> subtitles(Map.get(scene, :texts, []))
   end
+
+  @doc """
+  The scene sound at 0, then each voiced line (`{visual_effect_id, length_ms, [{text_id, characters}]}`) one after
+  the other from `start` ms, with its subtitles (the cinematic's LocalizedText rows) shown over the line's length,
+  each for a share of it proportional to its characters: `{sounds, texts}` (`texts`: `{text_id, start, end}`).
+  """
+  def voiced(scene_sound, lines, start \\ 1_000) do
+    {timed, _} =
+      Enum.map_reduce(lines, start, fn {ve, length, subtitles}, at ->
+        total = subtitles |> Enum.map(&elem(&1, 1)) |> Enum.sum() |> max(1)
+
+        {texts, _} =
+          Enum.map_reduce(subtitles, at, fn {text, chars}, from ->
+            to = from + div(length * chars, total)
+            {{text, from, to}, to}
+          end)
+
+        {{{ve, at}, texts}, at + length + @gap}
+      end)
+
+    {[{scene_sound, 0} | Enum.map(timed, &elem(&1, 0))], Enum.flat_map(timed, &elem(&1, 1))}
+  end
+
+  defp subtitles(c, texts), do: Enum.reduce(texts, c, fn {id, from, to}, c -> add_text(c, id, from, to) end)
 
   @doc """
   The scene sound at 0, then the voiced lines (`{visual_effect_id, length_ms}`) one after the other from

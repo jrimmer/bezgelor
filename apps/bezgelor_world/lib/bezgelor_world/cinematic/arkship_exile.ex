@@ -4,41 +4,46 @@ defmodule BezgelorWorld.Cinematic.ArkshipExileCryo do
   in its cryopod after the Cryo Awakening Protocol. Its actors, at the player: the Cryo System (48117,
   Cine_ExileArcShip_WakingFromCryo) and the Dead Body (50689), whose model carries the camera: its cut table
   (89 s, 10 cuts) gives the attachments 7-16 and their starts. Scene sound VisualEffect 27675
-  (Play_gc069_Exilecryo_SoundFX, 91.38 s); the Cryo Operator's five lines (30521-30524, 30526) then Deadeye
-  Brightland's five (30638, 30637, 30639-30641). See `ArkshipScene.build_actors/2`.
+  (Play_gc069_Exilecryo_SoundFX, 91.38 s); the Cryo Operator (30521-30524, 30526) and Deadeye Brightland
+  (30638, 30637, 30639-30641) in turn, with the scene's subtitles (LocalizedText 578524-578547), each group on
+  its line. See `ArkshipScene.build_actors/2`.
   """
   use BezgelorWorld.Cinematic
   alias BezgelorWorld.Cinematic.ArkshipScene
 
+  # Spoken in turn (the subtitles' order: the operator, then Deadeye, ...), each line with its subtitles.
   @lines [
-    {30_521, 6_840},
-    {30_522, 1_540},
-    {30_523, 11_730},
-    {30_524, 10_110},
-    {30_526, 2_900},
-    {30_638, 6_890},
-    {30_637, 4_980},
-    {30_639, 5_410},
-    {30_640, 5_290},
-    {30_641, 4_740}
+    {30_521, 6_840, [{578_524, 15}, {578_525, 73}, {578_526, 51}]},
+    {30_638, 6_890, [{578_527, 47}, {578_528, 24}]},
+    {30_522, 1_540, [{578_529, 33}]},
+    {30_637, 4_980, [{578_530, 23}, {578_531, 44}]},
+    {30_523, 11_730, [{578_532, 25}, {578_533, 37}, {578_534, 27}, {578_535, 51}, {578_536, 25}]},
+    {30_639, 5_410, [{578_537, 27}, {578_538, 25}, {578_539, 18}]},
+    {30_524, 10_110, [{578_540, 39}, {578_541, 29}, {578_542, 42}]},
+    {30_640, 5_290, [{578_543, 5}, {578_544, 62}]},
+    {30_526, 2_900, [{578_545, 51}]},
+    {30_641, 4_740, [{578_546, 5}, {578_547, 50}]}
   ]
 
   @impl true
-  def build(viewer),
-    do:
-      ArkshipScene.build_actors(viewer, %{
-        duration: 89_000,
-        actors: [48_117, 50_689],
-        camera: 1,
-        cuts: [0, 8_267, 15_500, 26_667, 33_067, 39_133, 47_100, 64_800, 70_700, 75_300],
-        sounds: ArkshipScene.sequence(27_675, @lines)
-      })
+  def build(viewer) do
+    {sounds, texts} = ArkshipScene.voiced(27_675, @lines)
+
+    ArkshipScene.build_actors(viewer, %{
+      duration: 89_000,
+      actors: [48_117, 50_689],
+      camera: 1,
+      cuts: [0, 8_267, 15_500, 26_667, 33_067, 39_133, 47_100, 64_800, 70_700, 75_300],
+      sounds: sounds,
+      texts: texts
+    })
+  end
 end
 
 defmodule BezgelorWorld.Cinematic.ArkshipExileSadie do
   @moduledoc """
   dc035, Sadie wakes from cryo (Cryo Crisis, the Cryo Controls used): VisualEffect 28866
-  (Play_dc035_SadieCryoWakeup_SoundFX, 18.5 s), Deadeye's line 30643 (6.06 s). Its actors, at the player: the
+  (Play_dc035_SadieCryoWakeup_SoundFX, 18.5 s), Deadeye's line 30643 (6.06 s) with its subtitles (585030-585032). Its actors, at the player: the
   Camera (52457), Deadeye (52452), Sadie (52453) and the Props (52456); the camera model has no cut table: one
   shot on its first attachment.
   """
@@ -46,15 +51,18 @@ defmodule BezgelorWorld.Cinematic.ArkshipExileSadie do
   alias BezgelorWorld.Cinematic.ArkshipScene
 
   @impl true
-  def build(viewer),
-    do:
-      ArkshipScene.build_actors(viewer, %{
-        duration: 18_500,
-        actors: [52_457, 52_452, 52_453, 52_456],
-        camera: 0,
-        cuts: [0],
-        sounds: ArkshipScene.sequence(28_866, [{30_643, 6_060}])
-      })
+  def build(viewer) do
+    {sounds, texts} = ArkshipScene.voiced(28_866, [{30_643, 6_060, [{585_030, 14}, {585_031, 23}, {585_032, 27}]}])
+
+    ArkshipScene.build_actors(viewer, %{
+      duration: 18_500,
+      actors: [52_457, 52_452, 52_453, 52_456],
+      camera: 0,
+      cuts: [0],
+      sounds: sounds,
+      texts: texts
+    })
+  end
 end
 
 defmodule BezgelorWorld.Cinematic.ArkshipExileBridge do
@@ -81,21 +89,30 @@ defmodule BezgelorWorld.Cinematic.ArkshipExileTram do
   gc061, the tram to the Medbay (Cryo Crisis "Ride the tram to the Medbay"), played on arriving there. Its
   actors, at the player: the Camera (50703; its model: 43.3 s, one shot), the Ships, the Proxy Planet, Deadeye and
   Sadie Brightland, the posters, the workers, Dagun, the Props and an Exile Guard (50701-50712, 52260). Scene sound
-  VisualEffect 28221 (Play_gc061_TramToMedbay_SoundFX, 44.8 s); Deadeye's four lines (30644-30647).
+  VisualEffect 28221 (Play_gc061_TramToMedbay_SoundFX, 44.8 s); Deadeye's four lines (30644-30647) with their
+  subtitles (578497-578506).
   """
   use BezgelorWorld.Cinematic
   alias BezgelorWorld.Cinematic.ArkshipScene
 
-  @lines [{30_644, 2_820}, {30_645, 10_370}, {30_646, 15_690}, {30_647, 6_530}]
+  @lines [
+    {30_644, 2_820, [{578_497, 36}]},
+    {30_645, 10_370, [{578_498, 55}, {578_499, 64}, {578_500, 36}, {578_501, 59}]},
+    {30_646, 15_690, [{578_502, 42}, {578_503, 63}, {578_504, 55}]},
+    {30_647, 6_530, [{578_505, 57}, {578_506, 22}]}
+  ]
 
   @impl true
-  def build(viewer),
-    do:
-      ArkshipScene.build_actors(viewer, %{
-        duration: 43_333,
-        actors: [50_703, 50_701, 50_702, 50_704, 50_705, 50_706, 50_707, 50_708, 50_709, 50_710, 50_711, 50_712, 52_260],
-        camera: 0,
-        cuts: [0],
-        sounds: ArkshipScene.sequence(28_221, @lines)
-      })
+  def build(viewer) do
+    {sounds, texts} = ArkshipScene.voiced(28_221, @lines)
+
+    ArkshipScene.build_actors(viewer, %{
+      duration: 43_333,
+      actors: [50_703, 50_701, 50_702, 50_704, 50_705, 50_706, 50_707, 50_708, 50_709, 50_710, 50_711, 50_712, 52_260],
+      camera: 0,
+      cuts: [0],
+      sounds: sounds,
+      texts: texts
+    })
+  end
 end
