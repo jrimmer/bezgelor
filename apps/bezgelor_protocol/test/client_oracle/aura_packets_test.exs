@@ -12,7 +12,9 @@ defmodule BezgelorProtocol.ClientOracle.AuraPacketsTest do
     ServerEntityCCTetherUnit,
     ServerEntityStatUpdateInteger,
     ServerPetDespawned,
+    ClientPet,
     ServerPetSpawned,
+    ServerPetStanceChanged,
     ServerSpellBuffRemove,
     ServerSpellBuffsUpdate
   }
@@ -82,6 +84,28 @@ defmodule BezgelorProtocol.ClientOracle.AuraPacketsTest do
       stat: 21,
       value: 2
     })
+  end
+
+  test "ServerPetStanceChanged: the pet and its stance (one bit per stance)" do
+    check(:server_pet_stance_changed, ServerPetStanceChanged, %ServerPetStanceChanged{
+      pet_unit_id: 0x4000_0099,
+      stance: 16
+    })
+  end
+
+  # The client's pack functions (0x14007ec70 ClientPetSetStance, 0x1400898b0 ClientPetCommand)
+  # write what our readers take back.
+  test "ClientPetSetStance and ClientPetCommand read back from the client's pack" do
+    assert {:ok, payload, 37} =
+             ClientOracle.pack(:client_pet_set_stance, <<0x4000_0099::little-32, 8::little-32>>)
+
+    assert {:ok, %{pet_unit_id: 0x4000_0099, stance: 8}} =
+             ClientPet.read(:client_pet_set_stance, payload)
+
+    assert {:ok, payload, 64} =
+             ClientOracle.pack(:client_pet_command, <<1::little-32, 3::little-32>>)
+
+    assert {:ok, %{source: 1, command: 3}} = ClientPet.read(:client_pet_command, payload)
   end
 
   test "ServerPetSpawned and ServerPetDespawned" do

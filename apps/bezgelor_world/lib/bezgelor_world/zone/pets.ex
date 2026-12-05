@@ -26,8 +26,28 @@ defmodule BezgelorWorld.Zone.Pets do
     * **Threat and credit:** the pet's damage counts as its owner's (the
       creature fights the owner, the owner gets the kill), so creature AI
       never has to target a pet.
-    * **Gone:** with its owner's death, when the owner leaves the zone, and
-      by GM action (`dismiss_all/2`).
+    * **Bot bar:** while the owner has a lasting fighting pet (the bots: no duration, not
+      passive), its client shows ActionBarShortcutSet 293 in the pet bar slot (1):
+      the pet commands 0, 1, "Go To Location" (41693) and 2. No table links a pet to a
+      bar; 293 is the set of Engineer pet commands (it holds exactly the stock UI's
+      bot bar slots, SBar 12, 13 and 15) and is designed, not retail.
+    * **Orders** (the bots only), from the bot bar and `Pet_SetStance`:
+        * ClientPetCommand 0 "attack your target foe": the bots attack the owner's target
+          until it dies, whatever their stance; 1 "stop their current actions and return to
+          you": the order, the held spot and the owner's current target are dropped (they
+          take it again when the owner picks another); 3 "Bot Command (Despawn)": dismissed.
+          The meanings are the buttons' own tooltips.
+        * Go To Location (41693, NPCForceAIMovement): they go to its ground point and hold it.
+        * ClientPetSetStance, answered with ServerPetStanceChanged (a stance is one bit, see
+          `@stances`): Assist (the default) attacks the owner's target; Stay as Assist, from
+          the spot where it was given; Passive attacks nothing; Defensive the owner's target
+          when it fights the owner, else the nearest creature that does (30 m); Aggressive
+          the owner's target, else the nearest hostile creature (15 m). The client names the
+          stances; what each does is designed.
+    * **Gone:** with its owner's death, when the owner leaves the zone, by the
+      Despawn order and by GM action (`dismiss_all/2`). The owner's client is told
+      (ServerPetDespawned) and, with the last pet of its cast, loses the summon's
+      listed effect (ServerSpellBuffRemove), which it counts the pet active by.
 
   Pets live in `Zone.Creatures` (spawn definition `:pet`); the owner's player
   info lists them (`:pets`, `%{guid => %{spell4_id, expires_at}}`).
@@ -37,11 +57,32 @@ defmodule BezgelorWorld.Zone.Pets do
 
   alias BezgelorCore.Entity
   alias BezgelorProtocol.{Connection, CreatureView, PacketWriter}
-  alias BezgelorProtocol.Packets.World.{ServerPetDespawned, ServerPetSpawned}
+
+  alias BezgelorProtocol.Packets.World.{
+    ServerPetDespawned,
+    ServerPetSpawned,
+    ServerPetStanceChanged,
+    ServerSpellBuffRemove
+  }
+
   alias BezgelorWorld.{CreatureViewers, Faction}
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
   @view_range 200.0
+  # The pet bar's ActionBarShortcutSet while the owner has a bot (designed, see the moduledoc).
+  @bot_bar 293
+  # The stances as the messages carry them: bit n is GameLib.CodeEnumPetStance n. Lua's
+  # Pet_SetStance / Pet_GetStance number them as the stock bot UI's stance menu does
+  # (ClassResources: 1 Aggro, 2 Defend, 3 Passive, 4 Assist, 5 Stay), so Pet_SetStance(0, 1)
+  # sends 16 and a pet spawned with 0 reads back as Assist.
+  @assist 1
+  @stay 2
+  @passive 4
+  @defensive 8
+  @aggressive 16
+  @stances [@aggressive, @assist, @defensive, @passive, @stay]
+  @defend_range 30.0
+  @aggro_range 15.0
   @behind 2.0
   # Designed: the pets of one cast stand this far apart, side by side.
   @spread 1.5
@@ -57,11 +98,17 @@ defmodule BezgelorWorld.Zone.Pets do
     with %{} <- Map.get(state.player_info, owner),
          %Entity{} = entity <- Map.get(state.entities, owner) do
       now = System.monotonic_time(:millisecond)
+      had_bot = has_bot?(Map.get(state.player_info, owner))
 
+      # A pet replaced by one of the same spell: the bot bar stays up (no hide and show again)
+      # and the summon's auras stay for the new one.
       state =
-        dismiss_where(state, owner, fn _guid, pet ->
-          pet.spell4_id == spell4_id and not sibling?(pet, cast_root)
-        end)
+        dismiss_where(
+          state,
+          owner,
+          fn _guid, pet -> pet.spell4_id == spell4_id and not sibling?(pet, cast_root) end,
+          true
+        )
 
       # Read after the dismissal: the pets it left are the ones to keep.
       info = Map.get(state.player_info, owner)
@@ -78,7 +125,8 @@ defmodule BezgelorWorld.Zone.Pets do
         spell4_id: spell4_id,
         cast_root: cast_root,
         expires_at: expires_at,
-        passive: Map.get(effect, :passive, false)
+        passive: Map.get(effect, :passive, false),
+        stance: @assist
       }
 
       # It arrives facing its owner's way.
@@ -102,7 +150,17 @@ defmodule BezgelorWorld.Zone.Pets do
 
           state = %{state | zone_creatures: zone_creatures}
           introduce(state, guid)
-          send_to(info, %ServerPetSpawned{pet_unit_id: guid, summoning_spell4_id: spell4_id})
+          # A bot may take any of the five stances.
+          valid = if bot?(pet), do: Enum.sum(@stances), else: 0
+
+          send_to(info, %ServerPetSpawned{
+            pet_unit_id: guid,
+            summoning_spell4_id: spell4_id,
+            valid_stances: valid,
+            stance: @assist
+          })
+
+          if bot?(pet) and not had_bot, do: bot_bar(info, owner, @bot_bar)
           Logger.info("[Pets] #{owner} summoned pet #{guid} (creature #{creature_id}, spell #{spell4_id})")
           :telemetry.execute([:bezgelor, :pet, :summon], %{count: 1}, %{creature_id: creature_id})
 
@@ -110,6 +168,7 @@ defmodule BezgelorWorld.Zone.Pets do
 
         {{:error, reason}, _} ->
           Logger.warning("[Pets] #{owner}: pet creature #{creature_id} not summoned: #{inspect(reason)}")
+          if had_bot and not has_bot?(info), do: bot_bar(info, owner, nil)
           state
       end
     else
@@ -255,18 +314,97 @@ defmodule BezgelorWorld.Zone.Pets do
     Enum.find_value(pets, fn {guid, pet} -> if pet.spell4_id == spell4_id, do: guid end)
   end
 
+  @doc """
+  An order to `owner`'s bots (see the moduledoc): `{:command, n}` (ClientPetCommand),
+  `{:stance, pet, stance}` (ClientPetSetStance, pet 0 for every bot) or `{:go_to, point}`.
+  """
+  @spec order(map(), non_neg_integer(), tuple(), integer()) :: map()
+  def order(state, owner, {:command, 3}, _now),
+    do: dismiss_where(state, owner, fn _guid, pet -> bot?(pet) end)
+
+  def order(state, owner, {:command, 0}, now) do
+    with %{} = info <- state.player_info[owner],
+         %{guid: target} <- unit_target(state, info, Map.get(info, :target), now),
+         do:
+           update_bots(state, owner, fn _guid, pet -> %{pet | attack: target, hold_off: nil} end),
+         else: (_ -> state)
+  end
+
+  def order(state, owner, {:command, 1}, _now) do
+    target = get_in(state.player_info, [owner, :target])
+
+    update_bots(state, owner, fn _guid, pet ->
+      %{pet | attack: nil, spot: nil, hold_off: target}
+    end)
+  end
+
+  def order(state, owner, {:go_to, {_, _, _} = point}, _now),
+    do: update_bots(state, owner, fn _guid, pet -> %{pet | attack: nil, spot: point} end)
+
+  def order(state, owner, {:stance, which, stance}, now) when stance in @stances do
+    info = state.player_info[owner]
+
+    update_bots(state, owner, fn guid, pet ->
+      if which in [0, guid] do
+        send_to(info, %ServerPetStanceChanged{pet_unit_id: guid, stance: stance})
+        %{pet | stance: stance, spot: if(stance == @stay, do: pet_position(state, guid, now))}
+      else
+        pet
+      end
+    end)
+  end
+
+  def order(state, owner, order, _now) do
+    Logger.debug("[Pets] #{owner}: order #{inspect(order)} not known")
+    state
+  end
+
+  # Apply `fun` to each of `owner`'s bots (the fields an order uses filled in).
+  defp update_bots(state, owner, fun) do
+    case Map.get(state.player_info, owner) do
+      %{pets: pets} = info when map_size(pets) > 0 ->
+        pets =
+          Map.new(pets, fn {guid, pet} ->
+            pet = Map.merge(%{stance: @assist, attack: nil, spot: nil, hold_off: nil}, pet)
+            {guid, if(bot?(pet), do: fun.(guid, pet), else: pet)}
+          end)
+
+        put_in(state.player_info[owner], %{info | pets: pets})
+
+      _ ->
+        state
+    end
+  end
+
+  defp pet_position(state, guid, now) do
+    case Map.get(state.zone_creatures.creatures, guid) do
+      %{} = c -> CreatureCombat.current_position(c, now)
+      nil -> nil
+    end
+  end
+
   @doc "Dismiss every pet of `owner` (death, leaving, GM)."
   @spec dismiss_all(map(), non_neg_integer()) :: map()
   def dismiss_all(state, owner), do: dismiss_where(state, owner, fn _guid, _pet -> true end)
 
-  defp dismiss_where(state, owner, fun) do
+  defp dismiss_where(state, owner, fun, replacing? \\ false) do
     case Map.get(state.player_info, owner) do
       %{pets: pets} = info when map_size(pets) > 0 ->
         {gone, kept} = Enum.split_with(pets, fn {guid, pet} -> fun.(guid, pet) end)
 
         state =
-          Enum.reduce(gone, state, fn {guid, _pet}, state ->
+          Enum.reduce(gone, state, fn {guid, pet}, state ->
             send_to(info, %ServerPetDespawned{pet_unit_id: guid})
+
+            # The summon's ServerSpellGo listed its SummonPet row on the owner with no end: the
+            # client counts the pet active by it (a bot's button stays its Bot Ability) until the
+            # cast's entry is removed. The pets of one cast (Spectral Swarm) share it.
+            cast = Map.get(pet, :cast_root)
+
+            if is_integer(cast) and
+                 not Enum.any?(kept, fn {_, p} -> Map.get(p, :cast_root) == cast end),
+               do: send_to(info, %ServerSpellBuffRemove{server_unique_id: cast, targets: [owner]})
+
             Logger.info("[Pets] #{owner}: pet #{guid} dismissed")
 
             %{
@@ -276,7 +414,13 @@ defmodule BezgelorWorld.Zone.Pets do
             }
           end)
 
-        put_in(state.player_info[owner], %{info | pets: Map.new(kept)})
+        if not replacing? and Enum.any?(gone, fn {_, p} -> bot?(p) end) and
+             not Enum.any?(kept, fn {_, p} -> bot?(p) end),
+           do: bot_bar(info, owner, nil)
+
+        info = %{info | pets: Map.new(kept)}
+        info = if replacing?, do: info, else: drop_summon_auras(info, owner, gone, kept)
+        put_in(state.player_info[owner], info)
 
       _ ->
         state
@@ -311,9 +455,11 @@ defmodule BezgelorWorld.Zone.Pets do
     with %{} = info <- state.player_info[owner],
          %Entity{position: owner_position} <- state.entities[owner],
          %{} = c <- Map.get(state.zone_creatures.creatures, guid) do
-      target = if get_in(info, [:pets, guid, :passive]), do: nil, else: target(state, info, now)
-      {c, casts} = CreatureCombat.pet_tick(c, owner_position, target, now)
+      pet = info.pets[guid]
+      {target, pet} = plan(state, info, owner, pet, c, now)
+      {c, casts} = CreatureCombat.pet_tick(c, Map.get(pet, :spot) || owner_position, target, now)
       zone_creatures = %{state.zone_creatures | creatures: Map.put(state.zone_creatures.creatures, guid, c)}
+      state = put_in(state.player_info[owner].pets[guid], pet)
       {%{state | zone_creatures: zone_creatures}, casts}
     else
       _ -> {state, []}
@@ -331,9 +477,72 @@ defmodule BezgelorWorld.Zone.Pets do
     }
   end
 
-  # The owner's target, when it is a living creature the owner may fight.
-  defp target(state, info, now) do
-    with guid when is_integer(guid) <- Map.get(info, :target),
+  # What a pet attacks (see the moduledoc), and the pet with an order that is over (its
+  # target died) dropped.
+  defp plan(_state, _info, _owner, %{passive: true} = pet, _c, _now), do: {nil, pet}
+
+  defp plan(state, info, owner, pet, c, now) do
+    case unit_target(state, info, Map.get(pet, :attack), now) do
+      %{} = target ->
+        {target, pet}
+
+      nil ->
+        pet = if Map.get(pet, :attack), do: %{pet | attack: nil}, else: pet
+        {stance_target(state, info, owner, pet, c, now), pet}
+    end
+  end
+
+  defp stance_target(state, info, owner, pet, c, now) do
+    held = Map.get(pet, :hold_off)
+
+    owners =
+      case Map.get(info, :target) do
+        ^held -> nil
+        guid -> unit_target(state, info, guid, now)
+      end
+
+    case Map.get(pet, :stance, @assist) do
+      @passive ->
+        nil
+
+      @defensive ->
+        if owners && fighting?(state, owners.guid, owner),
+          do: owners,
+          else: nearest(state, info, pet, c, @defend_range, now, &fighting?(state, &1, owner))
+
+      @aggressive ->
+        owners || nearest(state, info, pet, c, @aggro_range, now, fn _ -> true end)
+
+      _assist_or_stay ->
+        owners
+    end
+  end
+
+  # A creature in combat with `owner` on its threat list.
+  defp fighting?(state, guid, owner) do
+    match?(
+      %{ai: %{state: :combat, threat_table: %{^owner => _}}},
+      Map.get(state.zone_creatures.creatures, guid)
+    )
+  end
+
+  # ponytail: a scan of the creatures in range each tick; a pet has few around it.
+  defp nearest(state, info, pet, c, range, now, keep?) do
+    position = CreatureCombat.current_position(c, now)
+
+    state.zone_creatures
+    |> Creatures.in_range(position, range, false, now)
+    |> Enum.map(& &1.entity.guid)
+    |> Enum.reject(&(&1 == Map.get(pet, :hold_off)))
+    |> Enum.filter(keep?)
+    |> Enum.map(&unit_target(state, info, &1, now))
+    |> Enum.reject(&is_nil/1)
+    |> Enum.min_by(&distance(&1.position, position), fn -> nil end)
+  end
+
+  # The creature `guid`, when it is a living creature the owner may fight.
+  defp unit_target(state, info, guid, now) do
+    with guid when is_integer(guid) <- guid,
          %{entity: entity} = c <- Creatures.get(state.zone_creatures, guid, now),
          true <- (entity.health || 0) > 0,
          true <- Faction.units_hostile?(owner_unit(info), BezgelorWorld.Spell.Unit.from_creature(c)) do
@@ -381,6 +590,55 @@ defmodule BezgelorWorld.Zone.Pets do
 
   defp yaw(%Entity{rotation: {yaw, _, _}}) when is_number(yaw), do: yaw / 1
   defp yaw(_entity), do: 0.0
+
+  # The auras a summon put on its owner through its Proxy rows (the Engineer's bots: "Engineer -
+  # Limiter" 56487, a lasting Fluff) go with its pets, unless a pet left was summoned by a spell
+  # that proxies the same one. The client keeps a bot's button as its Bot Ability while it lasts.
+  # ponytail: the removal is told to the owner only; others' view of their buffs keeps it.
+  defp drop_summon_auras(info, owner, gone, kept) do
+    still = MapSet.new(Enum.flat_map(kept, fn {_, p} -> summon_proxies(p.spell4_id) end))
+
+    spells =
+      gone
+      |> Enum.flat_map(fn {_, p} -> summon_proxies(p.spell4_id) end)
+      |> Enum.reject(&MapSet.member?(still, &1))
+
+    if spells == [] do
+      info
+    else
+      {info, outbound, _changes} =
+        BezgelorWorld.Zone.PlayerAuras.remove(info, owner, &(&1.spell4_id in spells), :removed)
+
+      for {_to, opcode, bin} <- outbound, do: Connection.send_packet(info.connection, opcode, bin)
+      info
+    end
+  end
+
+  defp summon_proxies(spell4_id) do
+    for e <- BezgelorData.Store.get_spell4_effects(spell4_id),
+        Map.get(e, :effectType) == @proxy,
+        id = Map.get(e, :dataBits00, 0),
+        id > 0,
+        uniq: true,
+        do: id
+  end
+
+  @doc "The ActionBarShortcutSet the pets show in ShortcutSet slot `slot` (the bot bar in 1), or nil."
+  @spec shown_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil
+  def shown_bar(info, 1), do: if(has_bot?(info), do: @bot_bar)
+  def shown_bar(_info, _slot), do: nil
+
+  defp bot?(pet), do: is_nil(pet.expires_at) and not pet.passive
+
+  defp has_bot?(info), do: Enum.any?(Map.get(info || %{}, :pets, %{}), fn {_, p} -> bot?(p) end)
+
+  # Show set `set_id` in the owner's pet bar (slot 1). nil: the bot bar goes, and the slot goes
+  # back to an ActionBarSet aura's bar there, else is hidden.
+  defp bot_bar(%{connection: connection} = info, owner, set_id) do
+    set_id = set_id || BezgelorWorld.Zone.PlayerAuras.shown_bar(info, 1) || 0
+    {:to_player, opcode, bin} = BezgelorWorld.Zone.PlayerAuras.action_bar(owner, 1, set_id)
+    Connection.send_packet(connection, opcode, bin)
+  end
 
   defp send_to(%{connection: connection}, %module{} = packet) do
     {:ok, writer} = module.write(packet, PacketWriter.new())
