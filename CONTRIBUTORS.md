@@ -49,5 +49,7 @@ name otherwise, linked to their GitHub account when they have one.
   * So, Ye Wanna Be a Pirate's Marauder pieces dropping as loot, and the Transit to Palaver Point.
 * [jrfried](https://github.com/jrfried)
   * Linux: the game starts instead of the old patcher.
+* michaeln23 - Discord
+  * The SuperMall-in-the-Sky's entrance, the note of where its exit portal stands, and its gather markers.
 
 Contributors are added here when their work is merged. To take part, read [CONTRIBUTING.md](CONTRIBUTING.md).

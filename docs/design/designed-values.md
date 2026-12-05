@@ -11065,3 +11065,26 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   start did not crash at a later login, so the cause is not proven. 5000 ms is designed; no client message says the
   loading screen is gone. Where: `BezgelorWorld.Zone.Arrival` (`config :bezgelor_world, :arrival_grace_ms`). Status:
   designed.
+
+## Protostar's SuperMall-in-the-Sky (Winterfest)
+
+- **The standing cast** (2026-12-05). No capture of world 3094 is known. Where: `instances/protostar-supermall.json`.
+  - From the client: the start (WorldLocation2 47085), the city units' places (49200 to 49203), the greeter's gather
+    point (49197), and the units' ids and portal rows (InstancePortal 181 and 182).
+  - From the data contributed by michaeln23: the exit portal at WorldLocation2 49320, and the Toybots and AutoMania
+    gather markers (49011, 48958).
+  - Designed: the greeter standing at 49197, Papa Phineas' hologram at WorldLocation2 49321, and every shopper, in
+    groups a few metres from the client's ground floor gather points at the terrain height.
+  - Status: designed. A retail recording of the mall would settle it.
+- **A private expedition without the group finder** (2026-12-05): one to five players, no lockout, entered by the
+  city teleporters. The size is MatchingGameMap 97's team; the rest is designed. Status: designed.
+- **The switch** (2026-12-05): off until an operator or a GM turns it on ([live events](live-events.md)). A GM
+  override lasts until the server restarts. Status: designed.
+- **"See all there is to see at the SuperMall"** (2026-12-05; objectives 18799 and 18801 of "To the Lofty Outlet"
+  9829 and 9830). The client gives the step no unit, place or event: retail's server counted it. Ours counts at Papa
+  Phineas' hologram (WorldLocation2 49321, 15 m), after the Grand Entrance step. Where: `designed_quest_areas.json`.
+  Status: designed. It may move to the mall's events once they are built.
+- **Winterfest's dates** (2026-12-05): 16 December to 1 January inclusive, every year, bounded at midnight UTC-8, in
+  `designed_event_calendar.json`; the calendar checks every 60 s. A chosen date: the 2015 retail run
+  ([the announcement](https://web.archive.org/web/20151219011600/http://www.wildstar-online.com:80/en/news/2015-12-16-winterfest-is-here-december-16january-1)).
+  Status: designed.

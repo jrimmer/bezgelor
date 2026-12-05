@@ -38,6 +38,8 @@ defmodule BezgelorWorld.Application do
     BezgelorWorld.InstanceGuard.enforce!()
     # The testing server's joke store section: say whether it is on (production refuses it).
     BezgelorWorld.Storefront.Jokes.announce()
+    # The live events (holidays) that are on.
+    BezgelorWorld.LiveEvents.announce()
     # Register world handlers with packet registry before starting supervision tree
     # This breaks the compile-time dependency from protocol to world layer
     BezgelorWorld.HandlerRegistration.register_all()
@@ -94,6 +96,12 @@ defmodule BezgelorWorld.Application do
       # FriendshipServer / ChatServer / CharacterServer)
       BezgelorWorld.Social.Supervisor
     ]
+
+    # The dates of the live events: turns holidays on and off (docs/design/live-events.md).
+    base_children =
+      if BezgelorWorld.LiveEvents.Calendar.enabled?(),
+        do: base_children ++ [BezgelorWorld.LiveEvents.Calendar],
+        else: base_children
 
     # Player-to-player trades: a registry by character id and a supervisor for the
     # per-pair trade processes (BezgelorWorld.Trade).
