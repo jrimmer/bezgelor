@@ -68,8 +68,11 @@ end
 defmodule BezgelorWorld.Cinematic.ArkshipExileBridge do
   @moduledoc """
   dc038, the Command Deck (bridge) introduction, played on arriving there: VisualEffect 29032
-  (Play_dc038_BridgeIntro_SoundFX, 24.04 s), the Captain's two lines (30766, 30767) and the Computer's (30768);
-  cameras: the bridge's splines 16756 (15 s), 16746 (5 s), 16760 (9.9 s).
+  (Play_dc038_BridgeIntro_SoundFX, 24.04 s), the Captain's two lines (30766, 30767) and the Computer's (30768)
+  (no subtitle rows exist for them). No scene actor carries a camera here (its scene model is used by no table
+  row; its only actors are a siren and a Dominion ship), so the camera follows the Command Deck's camera
+  splines, as the recorded spline cinematics do (7 of 9): in id order, each from the previous one's end:
+  16746 (4.97 s) at 0, 16756 (14.97 s) at 5 s, 16760 (9.93 s) at 20 s.
   """
   use BezgelorWorld.Cinematic
   alias BezgelorWorld.Cinematic.ArkshipScene
