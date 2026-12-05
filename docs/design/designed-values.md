@@ -6946,6 +6946,13 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   combinations, 432 no rune): all 2,264 items of the rune family (1,331 runes
   and 933 that are none) get the same result as from the English type names. Where: `BezgelorData.Runes` `@type_elements`.
   Status: derived (the pairs follow the English type names).
+- **A gathering node's health and level are the captured ones** (NexusForever
+  entity_stats 0 and 10), health also as its maximum. A few captures hold less
+  than their neighbours of the same kind (a node being mined when recorded);
+  they are not corrected. Quest objects of the same unit type (Fallen Trees)
+  keep the health they had. Where: `tools/spawn_importer/build_spawns.py`,
+  `Zone.Creatures`, `ServerEntityCreate.from_creature/1`. Status: reference
+  (the capture); client check.
 - **A gathered node is gone for everyone and returns after 3-5 minutes**
   (random). Where: `Zone.Harvest:@respawn_ms`. Status: designed; to tune.
 - **The gatherer alone owns the yield** (the group HarvestLootRule is not
