@@ -43,10 +43,10 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
 
   describe "learning" do
     test "world entry grants the hobbies and sends ProfessionsLoad", %{cid: cid} do
-      assert [%P.ServerProfessionsLoad{professions: profs, relearn_cooldown: 0}, %P.ServerProfessionModifiers{}] = Tradeskills.enter_world(cid)
+      assert [%P.ServerProfessionsLoad{professions: profs, relearn_cooldown: 0}, %P.ServerProfessionModifiers{}] = Tradeskills.enter_world(cid, 50)
       assert Enum.map(profs, & &1.tradeskill_id) == [2, 20, 22]
       # idempotent
-      [%P.ServerProfessionsLoad{professions: again}, _] = Tradeskills.enter_world(cid)
+      [%P.ServerProfessionsLoad{professions: again}, _] = Tradeskills.enter_world(cid, 50)
       assert length(again) == 3
     end
 
@@ -87,7 +87,7 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
     # Technologist 2958 (auto-learn, auto-craft, tier 1): 2 Standard Omni-Plasm + 5 Yellowbell -> 5 Yellowbell Serum
     setup %{character: c, cid: cid} do
       {:ok, _} = Tradeskills.learn(c, @technologist, 0)
-      Tradeskills.enter_world(cid)
+      Tradeskills.enter_world(cid, 50)
       :ok
     end
 
@@ -141,7 +141,7 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
     # Technologist 2958: 2 Standard Omni-Plasm (satchel) + 5 Yellowbell -> 5 Yellowbell Serum (14_978), 10 XP per craft
     setup %{character: c, cid: cid} do
       {:ok, _} = Tradeskills.learn(c, @technologist, 0)
-      Tradeskills.enter_world(cid)
+      Tradeskills.enter_world(cid, 50)
       :ok
     end
 
@@ -214,14 +214,14 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
     end
 
     test "world entry sends the modifiers after the professions", %{cid: cid} do
-      assert [%P.ServerProfessionsLoad{}, %P.ServerProfessionModifiers{modifiers: []}] = Tradeskills.enter_world(cid)
+      assert [%P.ServerProfessionsLoad{}, %P.ServerProfessionModifiers{modifiers: []}] = Tradeskills.enter_world(cid, 50)
     end
   end
 
   describe "grid crafts (cooking)" do
     # Cooking 1098 (taught): 2 Shellark Meat + 2 Stoutroot -> 3 x 18520; variant 1099 is discoverable.
     setup %{cid: cid} do
-      Tradeskills.enter_world(cid)
+      Tradeskills.enter_world(cid, 50)
       {:ok, _} = Tradeskills.teach_schematic(cid, 1098, :admin)
       give(cid, 14_266, 4)
       give(cid, 15_482, 4)
