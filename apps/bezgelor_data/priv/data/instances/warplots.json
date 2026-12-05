@@ -229,6 +229,47 @@
       "blue": 68945,
       "provenance": "derived",
       "basis": "Creature2 68944 / 68945 \"PvP Warplot - Team Generator Forcefield (Red / Blue)\", factions 391 / 392; the 3 February 2015 update notes: a team must capture a Nano-Pak on its side, the centre one and one on the enemy side to enter the enemy base. Each forcefield stands on its team's generators (positions designed: the generators'), which cannot be harmed while it stands"
+    },
+    "spawn_doors": {
+      "creature_id": 55037,
+      "red": [
+        {
+          "active_prop_id": 34364934673,
+          "position": [
+            -519.2,
+            -921.5,
+            2609.7
+          ]
+        },
+        {
+          "active_prop_id": 38659901969,
+          "position": [
+            -519.2,
+            -921.5,
+            2478.7
+          ]
+        }
+      ],
+      "blue": [
+        {
+          "active_prop_id": 34364934998,
+          "position": [
+            388.5,
+            -921.1,
+            2480.2
+          ]
+        },
+        {
+          "active_prop_id": 38659902294,
+          "position": [
+            388.5,
+            -921.1,
+            2611.2
+          ]
+        }
+      ],
+      "provenance": "derived",
+      "basis": "The spawn rooms are the layout STR_Warplots_SpawnRoom_000 placed by the area props 5196305 (Red, x -563.6, dressing 1) and 5196630 (Blue, x 432.9, dressing 2); its .1/.2.dgn hold the two PRP_PvP_Warplots_Door_000 props, unique ids 8 and 9 at (-65.9, 0.2, 44.4) and (65.1, 0.2, 44.4). A layout prop's ActivePropId is its unique id << 32 | the placement's prop id; the positions are the local ones turned by the placement's quarter turn. Creature2 55037 \"PvP Spawn Door\" (CreationType 4, a door) is drawn with that model; StandState 1 opens it"
     }
   },
   "objectives": [],

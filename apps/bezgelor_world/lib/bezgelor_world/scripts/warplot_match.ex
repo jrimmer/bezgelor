@@ -57,7 +57,7 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
     actions =
       for g <- c["generators"] do
         {:spawn, g["creature_id"], List.to_tuple(g["position"]), tag: tag(g["team"], g["side"]), yaw: 0.0}
-      end ++ for(g <- c["generators"], do: {:set_flags, {:spawned, tag(g["team"], g["side"])}, @fixed})
+      end ++ for(g <- c["generators"], do: {:set_flags, {:spawned, tag(g["team"], g["side"])}, @fixed}) ++ spawn_doors(c)
 
     {actions, %{match: Warplot.new(node_ids(c)), done: false, plugs: %{}, open: %{0 => false, 1 => false}}}
   end
@@ -86,7 +86,10 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
     # Each team's generators start behind their forcefield: unharmed until the enemy opens the base.
     shields = Enum.flat_map([0, 1], &forcefield(c, &1, :up))
 
-    gens ++ shields ++ [{:timer, :tick, @tick_ms}]
+    # The spawn rooms' doors go down: the match is on.
+    doors = for team <- ["red", "blue"], do: {:door, {:spawned, :"spawn_door_#{team}"}, :open}
+
+    gens ++ shields ++ doors ++ [{:timer, :tick, @tick_ms}]
   end
 
   # Everyone is in: each side's war party's plugs stand on its property as their structure units.
@@ -367,6 +370,17 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
         guids = for(p <- Context.players(ctx), p.team == team, do: p.guid),
         guids != [],
         do: {:set_vital, guids, @nano_pak_vital, match.paks[team]}
+  end
+
+  # Each spawn room's two doors (Creature2 55037 standing for the map's PRP_PvP_Warplots_Door_000 props), shut until
+  # the match starts.
+  defp spawn_doors(c) do
+    d = c["spawn_doors"]
+
+    for team <- ["red", "blue"], door <- d[team] do
+      {:spawn, d["creature_id"], List.to_tuple(door["position"]),
+       tag: :"spawn_door_#{team}", door: true, active_prop_id: door["active_prop_id"]}
+    end
   end
 
   # A team's base opens (its forcefield falls, its generators can be harmed) while the enemy holds a node on its

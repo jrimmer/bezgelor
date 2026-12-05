@@ -38,7 +38,8 @@ defmodule BezgelorWorld.Script.Actions do
       opts: `tag:` (for `{:spawned, tag}`), `count:`, `yaw:`, `faction:`,
       `level:`, `aggro: true` (attacks the owner's target or the nearest
       player), `door: true` (spawned as a Door entity, closed), `entity_type:`,
-      `display_info:`, `outfit_info:` (as a world capture has them). The
+      `display_info:`, `outfit_info:` (as a world capture has them), `active_prop_id:` (the unit
+      stands for that prop of the map: a map door opened with `{:door, ...}`). The
       creature's own scripts load.
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
