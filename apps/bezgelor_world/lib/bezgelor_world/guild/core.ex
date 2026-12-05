@@ -1367,6 +1367,25 @@ defmodule BezgelorWorld.Guild.Core do
   end
 
   @doc """
+  A war party's Warplot match result: its wins, losses or draws count up and its team rating becomes `rating`
+  (`BezgelorWorld.Pvp.WarplotRating`). Other guild types are left alone.
+  """
+  @spec record_warplot(state(), integer(), number(), integer(), DateTime.t()) :: {state(), effects()}
+  def record_warplot(state, gid, score, rating, _now) do
+    case state.guilds[gid] do
+      %{type: 3} = guild ->
+        {w, l, d, _old} = Map.get(guild, :pvp) || {0, 0, 0, 0}
+        {pw, pl, pd, _} = pvp = {w + if(score == 1, do: 1, else: 0), l + if(score == 0, do: 1, else: 0), d + if(score == 0.5, do: 1, else: 0), rating}
+
+        {%{state | guilds: Map.put(state.guilds, gid, Map.put(guild, :pvp, pvp))},
+         [{:persist, {:data, gid, %{pvp_wins: pw, pvp_losses: pl, pvp_draws: pd, pvp_rating: rating}}}]}
+
+      _ ->
+        {state, []}
+    end
+  end
+
+  @doc """
   A war party earns War Coins (its pool, `Guild:GetWarCoins`): a Warplot match's pay. Other guild types have none.
   """
   @spec add_war_coins(state(), integer(), integer(), DateTime.t()) :: {state(), effects()}

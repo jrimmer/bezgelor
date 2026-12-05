@@ -27,7 +27,7 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
   @doc "The Warplot arena."
   def world_id, do: 1610
 
-  alias BezgelorWorld.Pvp.Warplot
+  alias BezgelorWorld.Pvp.{Warplot, WarplotRating}
   alias BezgelorProtocol.Packets.World.ServerWarPlotPlugState
   alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Warplots.Layout
@@ -123,23 +123,44 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
   end
 
   # The end: every player is sent both teams' results (ServerWarPartyMatchResults: rating, repair cost,
-  # destroyed plugs, War Coins earned) and each war party earns its War Coins. There is no Warplot rating here
-  # and no repair bill (plug damage does not persist since the 5 May 2015 update): both are 0.
+  # destroyed plugs, War Coins earned), each war party earns its War Coins and its team rating moves, and every
+  # player's personal Warplot rating moves (`BezgelorWorld.Pvp.WarplotRating`). No repair bill (plug damage does not
+  # persist since the 5 May 2015 update): 0.
   defp results(winner, reason, ctx, s) when reason != :cancelled do
+    gids = Map.new([0, 1], &{&1, war_party(ctx, &1)})
+    old = Map.new(gids, fn {team, gid} -> {team, team_rating(gid)} end)
+    new = Map.new([0, 1], &{&1, WarplotRating.update(old[&1], old[1 - &1], WarplotRating.score(&1, winner))})
+
     entries =
       for team <- [0, 1] do
         destroyed = Enum.count(s.plugs, fn {{t, _}, st} -> t == team and st[:destroyed] end)
-        [0, 0, destroyed, war_coins(team, winner)]
+        [new[team], 0, destroyed, war_coins(team, winner)]
       end
 
-    # The Manager is a separate process: the war parties' pools change there (a cast, nothing waits).
-    for team <- [0, 1], gid = war_party(ctx, team), gid != nil,
-        do: BezgelorWorld.Guild.Manager.add_war_coins(gid, war_coins(team, winner))
+    # The Manager is a separate process: the war parties' pools and ratings change there (casts, nothing waits).
+    for team <- [0, 1], gid = gids[team], gid != nil do
+      BezgelorWorld.Guild.Manager.add_war_coins(gid, war_coins(team, winner))
+      BezgelorWorld.Guild.Manager.record_warplot(gid, WarplotRating.score(team, winner), new[team])
+    end
+
+    # The personal ratings are database rows: written off the zone's process.
+    teams = ctx |> Context.players() |> Enum.group_by(& &1.team, & &1.character_id) |> Map.take([0, 1])
+    Task.start(fn -> WarplotRating.record_players(Map.merge(%{0 => [], 1 => []}, teams), winner) end)
 
     [{:packet, :players, %BezgelorProtocol.Packets.World.ServerWarPartyMatchResults{entries: entries}}]
   end
 
   defp results(_winner, _reason, _ctx, _s), do: []
+
+  # A war party's team rating (its guild view), the starting rating when it has none yet (or no war party).
+  defp team_rating(nil), do: WarplotRating.start()
+
+  defp team_rating(gid) do
+    case BezgelorWorld.Guild.Manager.guild(gid) do
+      %{rating: r} when is_integer(r) and r > 0 -> r
+      _ -> WarplotRating.start()
+    end
+  end
 
   # War Coins for taking part: both war parties, the winner's bonus on top (a draw pays no bonus).
   defp war_coins(team, team), do: @war_coins_match + @war_coins_win_bonus

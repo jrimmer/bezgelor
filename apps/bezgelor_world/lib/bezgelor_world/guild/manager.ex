@@ -105,6 +105,9 @@ defmodule BezgelorWorld.Guild.Manager do
   @doc "A war party earns War Coins (a Warplot match's pay)."
   def add_war_coins(gid, amount), do: cast({:add_war_coins, gid, amount})
 
+  @doc "A war party's Warplot result: `score` 1 won, 0.5 draw, 0 lost, and its new team rating."
+  def record_warplot(gid, score, rating), do: cast({:record_warplot, gid, score, rating})
+
   @doc "`RequestBankLog` / `RequestEventLog`: send the log the client asked for."
   def request_log(cid, gid, kind), do: cast({:request_log, cid, gid, kind})
 
@@ -360,6 +363,9 @@ defmodule BezgelorWorld.Guild.Manager do
   def handle_cast({:war_coins_changed, gid, delta}, state),
     do: {:noreply, run(ensure_loaded(state), nil, &Core.war_coins_changed(&1, gid, delta, &2))}
 
+  def handle_cast({:record_warplot, gid, score, rating}, state),
+    do: {:noreply, run(ensure_loaded(state), nil, &Core.record_warplot(&1, gid, score, rating, &2))}
+
   def handle_cast({:add_war_coins, gid, amount}, state),
     do: {:noreply, run(ensure_loaded(state), nil, &Core.add_war_coins(&1, gid, amount, &2))}
 
@@ -536,10 +542,12 @@ defmodule BezgelorWorld.Guild.Manager do
   ## Registering
 
   # A new war party starts with 500 War Coins to fund its Warplot (the 28 March 2014 patch notes, build 6600; the
-  # latest public figure). Other guild types have no War Coins.
+  # latest public figure) and a team rating of 1200 (`BezgelorWorld.Pvp.WarplotRating`). Other guild types have neither.
   @starting_war_coins 500
   defp starting_war_coins(type) do
-    if type == BezgelorWorld.Guild.Types.war_party(), do: %{war_coins: @starting_war_coins}, else: %{}
+    if type == BezgelorWorld.Guild.Types.war_party(),
+      do: %{war_coins: @starting_war_coins, pvp_rating: BezgelorWorld.Pvp.WarplotRating.start()},
+      else: %{}
   end
 
   defp register_guild(state, cid, req) do

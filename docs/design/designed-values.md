@@ -10809,6 +10809,19 @@ don't give, the geometry of places the tables don't anchor and how a mechanic is
   (for example 4-bit versus 64-bit enums); those are differences from NF's models, not designed
   values, and are not repeated here.
 
+## Warplot ratings
+
+- **Team and personal Warplot ratings move by Elo after every match (2026-12-05).** The client has a Warplot
+  rating type (4, after the three arena brackets and rated battlegrounds) and rank thresholds for it (0 and 800);
+  players of the time name the Elo formula. A war party starts at 1200 (the 3 February 2014 Warplots feature
+  notes). After a match each war party's rating moves against the other's (won 1, draw 0.5, lost 0) and is sent
+  in the match results; each player's personal Warplot rating, in the Warplot season the client names, moves
+  against the other team's average personal rating, with its wins, losses and draws. **Our choice:** the K factor
+  (32), a player's first personal rating (1200, as a war party's) and no rating below 0. The rating window shows
+  the personal ratings at the next login. Where: `BezgelorWorld.Pvp.WarplotRating`,
+  `BezgelorWorld.Scripts.WarplotMatch` (`results/4`), `BezgelorWorld.Guild.Core.record_warplot/5`. Status: designed
+  (the formula's family and the start are retail; K is ours).
+
 ## Arenas (the Slaughterdome)
 
 The client's first arena, an open team deathmatch with a respawn pool
