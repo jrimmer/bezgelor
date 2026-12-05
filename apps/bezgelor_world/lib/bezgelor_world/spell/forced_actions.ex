@@ -14,8 +14,8 @@ defmodule BezgelorWorld.Spell.ForcedActions do
   "Predict: Fumble", "Suit Dodge"), 2 critical ("Your next attack has 100% chance to crit"), 3 hit
   (Deadeye!: "Your next Shot has a 100% chance to hit"); their chance is 1.
 
-  A row for one attack goes away once it has acted (`consume`). Rows for 2 to 10 attacks are not counted
-  down: they act on every attack while they last.
+  A row for 1 to 10 attacks is put on with that many stacks (`Spell.AuraEffects`); each attack it acts on
+  takes one (`consume`), the last one removes it.
   """
 
   alias BezgelorData.Store
@@ -43,7 +43,7 @@ defmodule BezgelorWorld.Spell.ForcedActions do
         not (periodic and Map.get(effect, :dataBits04) == @direct_only),
         {result, chance} = reading(effect),
         result in 0..2 do
-      {%{result: result, holder: Map.get(unit, :guid), spell4_id: spell4_id, consume: Map.get(effect, :dataBits01) == 1},
+      {%{result: result, holder: Map.get(unit, :guid), spell4_id: spell4_id, consume: Map.get(effect, :dataBits01) in 1..10},
        chance}
     end
   end

@@ -452,10 +452,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp run(@effect_give_item, _effect, _effect_id, _t, _index, _spell4, _caster, acc), do: acc
 
-  # Disembark (132): the target leaves its mount or vehicle ("Dismount" 1527, the "Security Laser" that
-  # knocks riders off). dataBits00 (1, 2 or 3: 3 on Dismount) is likely which of the two; both are left.
+  # Disembark (132): the target leaves its vehicle (dataBits00 bit 1) and/or its mount (bit 2): 3 on
+  # "Generic Dismount Spell (for vehicles)" and the Ejects, 2 on the Power Map collect buffs, 1 on
+  # "Mammodin Detonation" alone.
   defp run(@effect_disembark, effect, effect_id, %{unit: %{type: :player}} = t, index, _spell4, _caster, acc),
-    do: acc |> listed(t, index, effect, effect_id) |> add_action({:disembark, t.unit.guid})
+    do: acc |> listed(t, index, effect, effect_id) |> add_action({:disembark, t.unit.guid, Map.get(effect, :dataBits00) || 3})
 
   defp run(@effect_disembark, _effect, _effect_id, _t, _index, _spell4, _caster, acc), do: acc
 
@@ -504,8 +505,20 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)
        when type in [@effect_fluff, @effect_scale, @effect_facility_modification, @effect_disguise_outfit,
-                     @effect_change_plane, @effect_personal_dmg_heal_mod, @effect_forced_action],
+                     @effect_change_plane, @effect_personal_dmg_heal_mod],
        do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{})
+
+  # ForcedAction (24): dataBits01 attacks (1 to 10) are its stacks, one taken per attack it acts on
+  # (Spell.ForcedActions; "Causes the target's next 4 attacks to be shallow"). -1 and 999: every attack.
+  defp run(@effect_forced_action, effect, effect_id, t, index, spell4, caster, acc) do
+    extra =
+      case Map.get(effect, :dataBits01) do
+        n when is_integer(n) and n in 2..10 -> %{stacks: n}
+        _ -> %{}
+      end
+
+    lasting(effect, effect_id, t, index, spell4, caster, acc, extra)
+  end
 
   # Disguise (31) and FullScreenEffect (95): NexusForever's Disguise sets the target's display
   # to Creature2 dataBits02's, FullScreenEffect is an empty handler (the client draws the

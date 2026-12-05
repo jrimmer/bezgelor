@@ -3654,7 +3654,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:dealt_multi_hit, _, _}), do: true
   defp state_action?({:hit_landed, _}), do: true
   defp state_action?({:spell_reward, _, _}), do: true
-  defp state_action?({:disembark, _}), do: true
+  defp state_action?({:disembark, _, _}), do: true
   defp state_action?({:heal_absorb, _, _, _}), do: true
   defp state_action?({:damage, _, _}), do: true
   defp state_action?({:dealt_crit, _, _, _}), do: true
@@ -4013,10 +4013,15 @@ defmodule BezgelorWorld.Zone.Instance do
   # A reward a spell pays a player (GrantXP): as the other systems' rewards.
   defp apply_state_action(state, _guid, {:spell_reward, guid, actions}), do: script_effect(state, {:reward, guid, actions})
 
-  # Disembark (Spell4Effects 132): the target leaves its mount or vehicle, as with the vehicle's own exit.
-  defp apply_state_action(state, _guid, {:disembark, guid}) do
-    GenServer.cast(self(), {:dismount, guid})
-    state
+  # Disembark (Spell4Effects 132): dataBits00 is a mask, 1 the vehicle and 2 the mount (3 both: "Generic
+  # Dismount Spell (for vehicles)", the Ejects; 2 alone: the Power Map collect buffs).
+  defp apply_state_action(state, _guid, {:disembark, guid, mask}) do
+    state =
+      if Bitwise.band(mask, 1) != 0 and get_in(state.player_info, [guid, :vehicle]),
+        do: leave_vehicle(state, guid),
+        else: state
+
+    if Bitwise.band(mask, 2) != 0, do: dismount_player(state, guid), else: state
   end
 
   # A player's hit landed: the time is kept for spell prerequisite 92.

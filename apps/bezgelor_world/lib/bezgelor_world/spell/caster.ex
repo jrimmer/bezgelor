@@ -4289,7 +4289,7 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # ForcedAction auras (Spell.ForcedActions) may decide the hit's result; a row for one attack goes once used.
+  # ForcedAction auras (Spell.ForcedActions) may decide the hit's result; each use takes one of its stacks.
   defp damage_target(victim, caster_unit, effect, spell4, info, opts) do
     random = Keyword.get(opts, :random, fn low, high -> low + :rand.uniform(max(high - low, 1)) - 1 end)
     forced = BezgelorWorld.Spell.ForcedActions.pick(caster_unit, victim, random, Keyword.get(opts, :periodic, false))
