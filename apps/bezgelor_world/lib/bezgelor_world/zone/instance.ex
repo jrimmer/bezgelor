@@ -3424,6 +3424,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:give_schematic, _, _}), do: true
   defp state_action?({:spec_grant, _, _}), do: true
   defp state_action?({:title_grant, _, _}), do: true
+  defp state_action?({:path_xp, _, _}), do: true
   defp state_action?({:resurrect_request, _, _, _, _}), do: true
   defp state_action?({:appearance_effect, _, _, _}), do: true
   defp state_action?({:heal, _, _}), do: true
@@ -3549,6 +3550,10 @@ defmodule BezgelorWorld.Zone.Instance do
          {:resurrect_request, target, caster, fraction, spell4_id}
        ),
        do: DeathHooks.rez_request(state, target, caster, fraction, spell4_id)
+
+  # PathXpModify: path experience on the player's active path (Zone.PlayerPaths).
+  defp apply_state_action(state, _guid, {:path_xp, target, amount}),
+    do: update_quests(state, target, &PlayerPaths.add_xp(&1, amount))
 
   # TitleGrant: the player's tracker adds the title (and tells the client).
   defp apply_state_action(state, _guid, {:title_grant, target, title_id}) do

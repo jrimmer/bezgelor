@@ -10960,6 +10960,15 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   awarding events from the achievement text and quest data); the gate is read from the client and matches production,
   not yet seen in a client (GM test: `/c achievement grant 1730` beside the controls).
 
+- **Experience spell effects** (2026-12-05). RewardPropertyModifier (Spell4Effects 50, 197 rows) on a player lasts as an
+  aura carrying its RewardProperty (dataBits00) and the float dataBits02; the experience one (RewardProperty 1) is added
+  to the player's XP gains while it lasts (`Zone.PlayerQuests.grant_xp/3`): the Settler's Experience Stations, +0.1 for
+  10, 20 or 30 minutes, as NexusForever's handler reads them. An entitlement buff's bonus stays counted once (it was
+  already applied at world entry, `Zone.EntitlementHooks`). The other properties (7 reputation, 2, 4, 5) ride on the
+  aura and are not applied yet. PathXpModify (93, 5 rows) gives dataBits00 path experience ("Uncovering Discovery" 1,
+  battleground reward 10, "PTR Path Level Up" 30, the experience the second level asks). Status: derived from the rows;
+  dataBits05 of the stations (60) is not read.
+
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the
   Icefury Fence Door (16799, an invisible door unit, entity type 4). The door IS in the captured data (4488.4, -701.5,

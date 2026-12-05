@@ -31,6 +31,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       in "Immune to Force Move", 2 SpellCounter in "Immune to Spell Counter (Interrupt)").
       `Spell.Caster` leaves an immune unit out of such rows from other casters.
     * Stealth (83): `stealth: true`.
+    * RewardPropertyModifier (50), on a player: `reward_bonus` {RewardProperty dataBits00, the
+      float dataBits02}; the experience one (1) raises the player's XP gains while it lasts.
     * AggroImmune (77): `aggro_immune: true` while it has an end (`aggro_immune_row?/1`):
       creatures don't start a fight with a player who holds it
       (`BezgelorWorld.Zone.CreatureCombat.aggro_target/3`).
@@ -87,6 +89,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_summon_pet 0x62
   @effect_disguise_outfit 0x70
   @effect_change_plane 0x85
+  @effect_reward_property_modifier 0x32
 
   @flag_until_removed 0x2
   # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
@@ -106,7 +109,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_scale,
     @effect_facility_modification,
     @effect_disguise_outfit,
-    @effect_change_plane
+    @effect_change_plane,
+    @effect_reward_property_modifier
   ]
 
   @instant [
@@ -459,6 +463,21 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     else
       acc
     end
+  end
+
+  # RewardPropertyModifier (50), on a player while it lasts: `reward_bonus` {dataBits00 the
+  # RewardProperty, dataBits02 as a float}, added to what that property rewards: 1 the experience
+  # (the Settler's Experience Stations: +0.1 for 10, 20 or 30 minutes), 7 the reputation. The zone
+  # reads the experience one (`Zone.PlayerQuests.grant_xp/3`).
+  defp run(@effect_reward_property_modifier, effect, effect_id, t, index, spell4, caster, acc) do
+    <<bonus::float-32>> = <<Map.get(effect, :dataBits02, 0)::unsigned-32>>
+
+    if Map.get(t.unit, :type) == :player,
+      do:
+        lasting(effect, effect_id, t, index, spell4, caster, acc, %{
+          reward_bonus: {Map.get(effect, :dataBits00, 0), bonus}
+        }),
+      else: acc
   end
 
   defp run(_type, _effect, _effect_id, _t, _index, _spell4, _caster, acc), do: acc
