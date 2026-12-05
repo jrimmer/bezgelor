@@ -7,7 +7,8 @@ defmodule BezgelorWorld.Pvp.Mask do
   ## The game (docs/research/2026-10-12-battlegrounds.md)
 
   Each team has a totem with its own mask. Neutral Moodie Masks appear at one of
-  four places around the map centre. A player gets a mask by activating it
+  four places around the map centre, never twice at the same place until all four
+  have had one (`left` holds the places not used yet). A player gets a mask by activating it
   (neutral: pick it up; an enemy totem: detach its mask, "steal"); carries it
   to the team's own totem and activates that ("socket"), which scores one for the
   team. The first team with `to_win` (5) wins; at the time limit the higher
@@ -43,7 +44,7 @@ defmodule BezgelorWorld.Pvp.Mask do
 
   defstruct rules: %{},
             spawns: [],
-            cursor: 0,
+            left: [],
             active?: false,
             score: %{0 => 0, 1 => 0},
             neutral: :none,
@@ -112,9 +113,11 @@ defmodule BezgelorWorld.Pvp.Mask do
 
   defp spawn_neutral(%{spawns: []} = m, _now), do: {m, []}
 
+  # A neutral mask appears at a random place among those not used yet; once all have had one, all are free again.
   defp spawn_neutral(m, now) do
-    pos = Enum.at(m.spawns, rem(m.cursor, length(m.spawns)))
-    {%{m | neutral: {:ground, pos, now}, cursor: m.cursor + 1, next_neutral_at: nil}, [{:neutral_spawned, pos}]}
+    left = if m.left == [], do: m.spawns, else: m.left
+    pos = Enum.random(left)
+    {%{m | neutral: {:ground, pos, now}, left: List.delete(left, pos), next_neutral_at: nil}, [{:neutral_spawned, pos}]}
   end
 
   # -- activations ---------------------------------------------------------------------------
