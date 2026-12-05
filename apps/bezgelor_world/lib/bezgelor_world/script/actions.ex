@@ -180,6 +180,8 @@ defmodule BezgelorWorld.Script.Actions do
   ## Other
 
     * `{:packet, who, struct}` - send a server packet to players
+    * `{:set_vital, who, vital, value}` - a player's public resource vital (21-23, not a class
+      resource), as the spells' cost checks read it: a Warplot team's Nano-Paks (23)
     * `{:sound, who, visual_effect_id}` - play a sound VisualEffect (an announcer line, a jingle) on each
       player's own unit
     * `{:log, level, message}`
@@ -188,7 +190,7 @@ defmodule BezgelorWorld.Script.Actions do
   @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol stop hold
             set_faction set_flags set_leash auto_attack set_interrupt_armor fixate threat_reset
             evade set_health kill door advance_objective quest_objective teleport cinematic
-            public_event set_phase world_phase timer cancel_timer cancel_timers signal packet sound log
+            public_event set_phase world_phase timer cancel_timer cancel_timers signal packet sound set_vital log
             path_mission finish quest_push quest_finish tutorial match lua_event remove_aura pvp hurt push
             set_max_health set_damage_scale talking_head use_unit stand_state award touch)a
 

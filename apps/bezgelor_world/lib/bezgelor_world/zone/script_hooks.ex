@@ -1524,6 +1524,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  # A player vital that is not a class resource (a public resource: a Warplot team's Nano-Paks, PublicResource2
+  # 23, which the Warplot abilities cost): `{:set_vital, who, vital, value}`, kept for the spells' cost checks.
+  defp apply_action(state, key, {:set_vital, who, vital, value}, _e) do
+    Enum.reduce(units(state, key, who), state, fn guid, state ->
+      case state.player_info[guid] do
+        %{vitals: vitals} = info -> put_in(state.player_info[guid], %{info | vitals: Map.put(vitals, vital, value / 1)})
+        _ -> state
+      end
+    end)
+  end
+
   # A client LuaEvent (LuaEvent.tbl) to players: `{:lua_event, who, event_id, args}`.
   defp apply_action(state, key, {:lua_event, who, event_id, args}, _e) do
     packet = %World.ServerQuestLuaEvent{event_id: event_id, args: args}

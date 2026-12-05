@@ -31,6 +31,8 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
   alias BezgelorWorld.Warplots.Layout
 
   @event 253
+  # PublicResource2: the vital the Warplot abilities cost (the team's Nano-Paks).
+  @nano_pak_vital 23
   # The Boss Summoner plug's structure unit (Creature2 45706).
   @boss_summoner 45_706
   # Plug repair: structure points per Nano-Pak (Spell4 43715 "1 Resource Per 20 Structure Points").
@@ -142,7 +144,8 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
     else
       c = config()
       {match, events} = Warplot.tick(s.match, presence(ctx, c))
-      {translate(events, c) ++ regen(ctx, c, match) ++ generator_health(ctx, c) ++ plug_state(ctx, s) ++ finish(match) ++
+      {translate(events, c) ++ regen(ctx, c, match) ++ generator_health(ctx, c) ++ plug_state(ctx, s) ++
+         nano_pak_vitals(ctx, match) ++ finish(match) ++
          [{:timer, :tick, @tick_ms}],
        %{s | match: match, done: match.winner != nil}}
     end
@@ -249,6 +252,24 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
     end
   end
 
+  # A plug ability was cast (BezgelorWorld.Scripts.WarplotPlugAbilities): its Nano-Paks (its Spell4 cost in
+  # vital 23) come out of the team's pool; never below 0.
+  def on_signal(:ability_cost, %{player: player, spell4_id: spell4_id}, ctx) do
+    s = state(ctx)
+    c = config()
+
+    with false <- s.done,
+         %{team: team} when team in [0, 1] <- Context.player(ctx, player),
+         cost when cost > 0 <-
+           BezgelorWorld.Spell.Vital.costs(spell4_id) |> Enum.filter(&(&1.vital == @nano_pak_vital)) |> Enum.map(& &1.amount) |> Enum.sum() do
+      paks = max(s.match.paks[team] - round(cost), 0)
+      match = put_in(s.match.paks[team], paks)
+      {[{:public_event, :set, @event, {paks_obj(c, team), paks}}], %{s | match: match}}
+    else
+      _ -> :ok
+    end
+  end
+
   def on_signal(_name, _data, _ctx), do: :ok
 
   # HousingWarplotPlugInfo.upgradeCost01 (tier 0 -> 1) and upgradeCost02 (1 -> 2) of the plug.
@@ -328,6 +349,15 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
       {:won, team, why} -> [{:log, :info, "Warplot: #{inspect(team)} wins (#{why})"}]
       _ -> []
     end)
+  end
+
+  # The Warplot abilities cost PublicResource2 (vital 23: Repair 43715 costs 60): every player carries the team's
+  # Nano-Paks there, so the casts pass their cost check; the pool itself is the match's.
+  defp nano_pak_vitals(ctx, match) do
+    for team <- [0, 1],
+        guids = for(p <- Context.players(ctx), p.team == team, do: p.guid),
+        guids != [],
+        do: {:set_vital, guids, @nano_pak_vital, match.paks[team]}
   end
 
   # Each node a team holds heals its living generators a share of their health every second.

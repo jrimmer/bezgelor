@@ -22,7 +22,8 @@ defmodule BezgelorWorld.Pvp.Warplot do
   ## Values
 
   The Energy pool (10,000) is the client's: PublicEventObjective 1494 / 1495 "Your Remaining Energy", count 10000.
-  The drains, the capture time and the node income are **designed** (the public record names what drains Energy
+  The drains, the capture time and the node income are **designed** (the income is set so that the plug abilities,
+  375 to 1,075 Nano-Paks each in their Spell4 costs, can be used a few times a match) (the public record names what drains Energy
   but not by how much): `defaults/0`.
   """
 
@@ -33,7 +34,7 @@ defmodule BezgelorWorld.Pvp.Warplot do
     plug_destroyed: 500,
     generator_destroyed: 2_500,
     capture_s: 10,
-    node_paks: 2
+    node_paks: 10
   }
 
   defstruct rules: @defaults,
