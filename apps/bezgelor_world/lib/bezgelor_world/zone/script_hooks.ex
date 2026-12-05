@@ -1511,6 +1511,16 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state |> holdout_ended(guids, packet) |> hazards_kept(guids, packet)
   end
 
+  # A sound (a VisualEffect row of the sound type) played on each recipient's own unit: `{:sound, who, visual_effect_id}`.
+  defp apply_action(state, key, {:sound, who, visual_effect_id}, _e) do
+    for guid <- units(state, key, who) do
+      effect = %{effect_id: Bitwise.band(:erlang.unique_integer([:positive]), 0x7FFFFFFF), unit_id: guid, visual_effect_id: visual_effect_id}
+      send_packet(state, guid, %World.ServerSpellVisualListAdd{effects: [effect]})
+    end
+
+    state
+  end
+
   # A client LuaEvent (LuaEvent.tbl) to players: `{:lua_event, who, event_id, args}`.
   defp apply_action(state, key, {:lua_event, who, event_id, args}, _e) do
     packet = %World.ServerQuestLuaEvent{event_id: event_id, args: args}

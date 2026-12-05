@@ -43,6 +43,20 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
   @stolen_aura %{0 => 1490, 1 => 1488}
   @invulnerable %{invulnerable: true, passive: true, stationary: true}
   @tick_ms 1_000
+  # The announcer (VisualEffect rows of the sound type, each wrapping one SoundEvent line), by team (Red 0, Blue 1):
+  # "The Red/Blue team has dropped / recovered / stolen / picked up a Moodie mask!", "... is close to victory!",
+  # "... has won!".
+  @announce %{
+    dropped: %{0 => 19956, 1 => 19957},
+    recovered: %{0 => 19958, 1 => 19959},
+    stolen: %{0 => 19960, 1 => 19961},
+    picked_up: %{0 => 19962, 1 => 19963},
+    imminent: %{0 => 19964, 1 => 19965},
+    won: %{0 => 19966, 1 => 19967}
+  }
+  # The neutral mask's appearance sound; "The battle has started / been won / been lost!".
+  @mask_spawn_sound 19989
+  @battle_sound %{start: 20035, won: 20036, lost: 20037}
   # The client enforces the 5 unit cast range; the server tolerates a little drift.
   @range_slack 3.0
 
@@ -72,7 +86,8 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
   def on_pvp_match_state(:in_progress, ctx) do
     s = state(ctx)
     {mask, events} = Mask.start(s.mask, Context.now(ctx))
-    {Enum.flat_map(events, &translate(&1, mask)) ++ [{:timer, :tick, @tick_ms}], %{s | mask: mask}}
+    {[{:sound, :players, @battle_sound.start} | Enum.flat_map(events, &translate(&1, mask))] ++ [{:timer, :tick, @tick_ms}],
+     %{s | mask: mask}}
   end
 
   # The clock ran out: the team with more masks wins (NF: always a draw).
@@ -95,7 +110,21 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
     s = state(ctx)
     result = if winner == :draw or reason == :cancelled, do: :failure, else: :success
 
-    {[{:cancel_timer, :tick}, {:public_event, :complete, @event, result}], %{s | done: true, result: {winner, reason}}}
+    {[{:cancel_timer, :tick}, {:public_event, :complete, @event, result}] ++ end_sounds(winner, reason, ctx),
+     %{s | done: true, result: {winner, reason}}}
+  end
+
+  # The winning team is announced to all; each player hears "won" or "lost" for their own team.
+  defp end_sounds(winner, reason, ctx) when winner in [0, 1] and reason != :cancelled do
+    [{:sound, :players, @announce.won[winner]}] ++
+      for p <- Context.players(ctx), p.team in [0, 1],
+          do: {:sound, p.guid, if(p.team == winner, do: @battle_sound.won, else: @battle_sound.lost)}
+  end
+
+  defp end_sounds(_winner, _reason, _ctx), do: []
+
+  @doc false
+  def announce, do: @announce
   end
 
   @impl true
@@ -183,7 +212,9 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
       :ok
     else
       lua = if carried, do: Mask.lua_drop(carried), else: []
-      {Enum.flat_map(events, &translate(&1, mask)) ++ for({id, arg} <- lua, do: {:lua_event, :players, id, [arg]}), %{s | mask: mask}}
+      sound = if carried, do: [{:sound, :players, @announce.dropped[carrier_team(carried)]}], else: []
+      {Enum.flat_map(events, &translate(&1, mask)) ++ for({id, arg} <- lua, do: {:lua_event, :players, id, [arg]}) ++ sound,
+       %{s | mask: mask}}
     end
   end
 
@@ -191,7 +222,8 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
 
   @doc false
   # The actions of one Mask event; `mask` is the state after it.
-  def translate(event, mask), do: lua(event) ++ do_translate(event, mask)
+  def translate(event, mask),
+    do: lua(event) ++ do_translate(event, mask) ++ for(id <- sounds(event, mask), do: {:sound, :players, id})
 
   defp lua(event), do: for({id, arg} <- Mask.lua_events(event), do: {:lua_event, :players, id, [arg]})
 
@@ -248,6 +280,18 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
   defp do_translate(_event, _mask), do: []
 
   defp dropped_tag(owner), do: :"dropped_#{owner}"
+
+  defp carrier_team({:neutral, team}), do: team
+  defp carrier_team({:stolen, _owner, thief}), do: thief
+
+  # The announcer line of a Mask event (heard by every player of the match).
+  defp sounds({:neutral_spawned, _pos}, _mask), do: [@mask_spawn_sound]
+  defp sounds({:picked_neutral, _guid, team}, _mask), do: [@announce.picked_up[team]]
+  defp sounds({:picked_dropped, _guid, team, _owner}, _mask), do: [@announce.picked_up[team]]
+  defp sounds({:stolen, _guid, thief, _owner}, _mask), do: [@announce.stolen[thief]]
+  defp sounds({:recovered, owner, _why}, _mask), do: [@announce.recovered[owner]]
+  defp sounds({:score, team, n}, mask), do: if(n == mask.rules.to_win - 1, do: [@announce.imminent[team]], else: [])
+  defp sounds(_event, _mask), do: []
 
   # -- data --------------------------------------------------------------------------------------
 
