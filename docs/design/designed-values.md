@@ -5556,6 +5556,16 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   enough; whether retail's server also filtered is not known, and sending the log entries anyway
   costs only bandwidth. Where: `handler/options_handler.ex` (`CombatOptions`,
   `CombatLogDisableOthers`, `CombatLogDisables`). Status: designed.
+- **The client's ping is answered; a malformed one is ignored.** A bare 0x0000 frame with a one-byte
+  number, on the realm or the world connection, is answered at once with a bare 0x0001 frame carrying
+  the same byte, as the client's network layer expects (its frame reader takes both before any game
+  message; it sends its next ping only after the pong and times the round trip from it for
+  ClientStatisticsConnection and GameLib.GetLatency). Our choices: a 0x0000 whose body is not one
+  byte gets no answer and the connection stays up; a 0x0000 inside a wrapper is not a ping and is
+  ignored; pings count in the "other" message-rate family. NexusForever does not answer the ping;
+  the Genesis Prime server does, which is how the gap was found. Where:
+  `bezgelor_protocol` `connection.ex` `handle_packet/3` (`@ping`, `@pong`), `answer_ping/2`.
+  Status: NF deviation (the answer), designed (the malformed and wrapped cases).
 - **Creature visibility: send at 200 units, forget at 220**, re-check after
   moving 8 units or 1 s. Where: `bezgelor_protocol/creature_view.ex`
   `@view_range`, `@forget_range`, `@sync_distance`, `@sync_interval_ms`.
