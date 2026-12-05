@@ -21,7 +21,7 @@ defmodule BezgelorProtocol.Packets.World.ClientGuild do
   | 0x0477 | ClientGuildBankTabOpen | guild identity, location 9 bits (100 + tab) |
   | 0x076F | ClientRecruitmentGuildSubscribe | subscribe 1 |
   | 0x0956 | ClientWarPartyBossTokensRequest | guild identity |
-  | 0x094F | ClientCastGuildBossToken | guild identity, token item id 18, u32 (`data`) |
+  | 0x094F | ClientCastGuildBossToken | guild identity (the war party), token item id 18, the cast's client id u32 (`data`; the client checks the summon spell can be cast before it sends) |
 
   `ClientGuildOperation`'s `data` means (by operation, from the senders in the
   client): MemberInvite/Promote/Demote/Kick/MakeLeader/Vote the name in `text`
