@@ -183,6 +183,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
       damage = round(damage * (1 - mitigation(victim, damage_type) * (1 - pierce)))
       damage = round(damage * taken_multiplier(victim, damage_type))
+      damage = round(damage * BezgelorWorld.Spell.PersonalMods.damage(attacker, victim, damage_type))
       vulnerable? = vulnerable?(victim)
       damage = if vulnerable?, do: round(damage * @vulnerability_multiplier), else: damage
       # A Multi-Hit is a second, smaller hit: a share of the hit before the crit.
@@ -367,7 +368,9 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   defp healing_scaled(caster, target, effect, amount) do
     if field(effect, :effectType) == @heal do
-      factor = max(property(caster, @healing_outgoing), 0.0) * max(property(target, @healing_incoming), 0.0)
+      factor =
+        max(property(caster, @healing_outgoing), 0.0) * max(property(target, @healing_incoming), 0.0) *
+          BezgelorWorld.Spell.PersonalMods.healing(caster, target)
       if factor == 1.0, do: amount, else: trunc(amount * factor)
     else
       amount

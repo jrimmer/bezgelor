@@ -31,6 +31,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       in "Immune to Force Move", 2 SpellCounter in "Immune to Spell Counter (Interrupt)").
       `Spell.Caster` leaves an immune unit out of such rows from other casters.
     * Stealth (83): `stealth: true`.
+    * PersonalDmgHealMod (151): a plain aura; `BezgelorWorld.Spell.PersonalMods` reads it from the
+      holder's `aura_casters` when its caster and holder hit or heal each other.
     * AggroImmune (77): `aggro_immune: true` while it has an end (`aggro_immune_row?/1`):
       creatures don't start a fight with a player who holds it
       (`BezgelorWorld.Zone.CreatureCombat.aggro_target/3`).
@@ -90,6 +92,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_unit_state_set 0x0F
   # ModifySpell: changes the cast time, cooldown or cost of other spells while it lasts (Spell.Modifications)
   @effect_modify_spell 0x37
+  # PersonalDmgHealMod: damage/healing between the holder and its caster is scaled (Spell.PersonalMods)
+  @effect_personal_dmg_heal_mod 0x97
   # FactionSet: the target takes Faction2 dataBits00 while it lasts
   @effect_faction_set 0x09
   # Kill: the target dies at once
@@ -128,6 +132,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_change_plane,
     @effect_unit_state_set,
     @effect_modify_spell,
+    @effect_personal_dmg_heal_mod,
     @effect_faction_set,
     @effect_spell_immunity,
     @effect_hazard_enable,
@@ -470,7 +475,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)
        when type in [@effect_fluff, @effect_scale, @effect_facility_modification, @effect_disguise_outfit,
-                     @effect_change_plane],
+                     @effect_change_plane, @effect_personal_dmg_heal_mod],
        do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{})
 
   # Disguise (31) and FullScreenEffect (95): NexusForever's Disguise sets the target's display

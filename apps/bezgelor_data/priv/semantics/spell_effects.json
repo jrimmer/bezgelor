@@ -17712,7 +17712,8 @@
     },
     "151": {
       "name": "PersonalDmgHealMod",
-      "meaning": "A personal damage or heal multiplier against the target while it lasts: dataBits02 the multiplier (a float). Not implemented.",
+      "meaning": "A damage or heal multiplier between the holder and the caster only: dataBits02 the multiplier (a float); dataBits00 3/4/5 damage of type 0/1/2 the holder deals to the caster (Unsteady Miasma x 0.8, 'Weaken: Reduces damage dealt to you'), 6/7/8 damage of type 0/1/2 the caster deals to the holder (Analyze Weakness x 1.2), 12 healing from the caster to the holder (Fusion Probe x 1.2); dataBits01 follows the direction.",
+
       "status": "probable",
       "hypotheses": [],
       "evidence": [
@@ -17738,12 +17739,17 @@
           "note": "\"increasing all damage you deal to that target by $(eff=231591.data02pctAdd)\" (61 pctAdd, 31 pctSub references)"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.PersonalMods",
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Spell.DamageCalculator"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "Implement as a damage multiplier on hits from the caster to the marked target; check what dataBits00 selects (damage vs heal).",
+      "next_experiment": "dataBits00 9 and 13 belong to two test spells; dataBits04 (1 in 11 rows) is not read.",
+
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
