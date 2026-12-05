@@ -201,14 +201,16 @@ defmodule BezgelorWorld.Tutorial.Arkship do
 
   defp at?(_player, _wl_id, _radius), do: false
 
-  # The cinematics (no recording: `BezgelorWorld.Cinematic.ArkshipScene`), by world and moment:
-  # `{:quest, quest, state}` and `{:arrive, objective}` play once the teleport has landed,
-  # `{:objective, objective}` at once, `:departure` before the drop to Nexus.
+  # The cinematics built from their scene actors (`BezgelorWorld.Cinematic.ArkshipScene`), by world and moment:
+  # `:protocol_exit` and `{:arrive, objective}` play once the teleport has landed, `{:objective, objective}` at
+  # once. The departure plays the recorded scenes (`@departure_scenes`).
   @cinematics %{
     1537 => %{
       :protocol_exit => BezgelorWorld.Cinematic.ArkshipExileCryo,
       {:objective, 15_736} => BezgelorWorld.Cinematic.ArkshipExileSadie,
-      {:arrive, 15_743} => BezgelorWorld.Cinematic.ArkshipExileBridge    }
+      {:arrive, 15_728} => BezgelorWorld.Cinematic.ArkshipExileTram,
+      {:arrive, 15_743} => BezgelorWorld.Cinematic.ArkshipExileBridge
+    }
   }
 
   defp cinematic(spec, moment), do: get_in(@cinematics, [spec.world_id, moment])

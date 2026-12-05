@@ -75,3 +75,27 @@ defmodule BezgelorWorld.Cinematic.ArkshipExileBridge do
         sounds: ArkshipScene.sequence(29_032, [{30_766, 8_300}, {30_767, 3_670}, {30_768, 7_960}])
       })
 end
+
+defmodule BezgelorWorld.Cinematic.ArkshipExileTram do
+  @moduledoc """
+  gc061, the tram to the Medbay (Cryo Crisis "Ride the tram to the Medbay"), played on arriving there. Its
+  actors, at the player: the Camera (50703; its model: 43.3 s, one shot), the Ships, the Proxy Planet, Deadeye and
+  Sadie Brightland, the posters, the workers, Dagun, the Props and an Exile Guard (50701-50712, 52260). Scene sound
+  VisualEffect 28221 (Play_gc061_TramToMedbay_SoundFX, 44.8 s); Deadeye's four lines (30644-30647).
+  """
+  use BezgelorWorld.Cinematic
+  alias BezgelorWorld.Cinematic.ArkshipScene
+
+  @lines [{30_644, 2_820}, {30_645, 10_370}, {30_646, 15_690}, {30_647, 6_530}]
+
+  @impl true
+  def build(viewer),
+    do:
+      ArkshipScene.build_actors(viewer, %{
+        duration: 43_333,
+        actors: [50_703, 50_701, 50_702, 50_704, 50_705, 50_706, 50_707, 50_708, 50_709, 50_710, 50_711, 50_712, 52_260],
+        camera: 0,
+        cuts: [0],
+        sounds: ArkshipScene.sequence(28_221, @lines)
+      })
+end
