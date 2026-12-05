@@ -110,9 +110,22 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
        complete: false,
        deaths: 0,
        gusts_at: nil,
-       failed: MapSet.new()
+       failed: MapSet.new(),
+       intro_seen: MapSet.new()
      }}
   end
+
+  # The arrival camera (Spline2 14199), once per player.
+  @impl true
+  def on_add_to_map(%{type: :player, guid: guid}, ctx) do
+    s = state(ctx)
+
+    if MapSet.member?(s.intro_seen, guid),
+      do: :ok,
+      else: {[{:cinematic, guid, BezgelorWorld.Cinematic.StormtalonsLairIntro}], %{s | intro_seen: MapSet.put(s.intro_seen, guid)}}
+  end
+
+  def on_add_to_map(_entity, _ctx), do: :ok
 
   # A test or the portal may choose (`args: %{miniboss: :drift_catcher}`); otherwise random.
   defp pick_miniboss(ctx) do
@@ -150,7 +163,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
         {ensure(ctx, @obj_arena) ++
            [
              {:public_event, :activate, @event, @obj_stormtalon},
-             {:spawn, id, @arena, %{tag: :stormtalon, yaw: 210.0 * :math.pi() / 180}}
+             {:spawn, id, @arena, %{tag: :stormtalon, yaw: 210.0 * :math.pi() / 180}},
+             {:cinematic, :players, BezgelorWorld.Cinematic.StormtalonsLairSummoning}
            ], %{s | summoned: true}}
     end
   end
