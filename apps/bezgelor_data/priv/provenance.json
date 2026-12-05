@@ -204,6 +204,11 @@
   }
  },
  "files": {
+  "jabbithole_positions.json": {
+   "area": "Open world and spawns: Quest spawns",
+   "provenance": "reference",
+   "basis": "Where Jabbithole's users saw quest creatures the captures lack (the coordinates table of Jabbithole's database, its users' copy): the median of a creature's sightings in a world, kept when they all lie within 25 units; written by tools/ground_truth/jabbithole_positions.py."
+  },
   "loot/families.json": {
    "area": "Economy: Loot",
    "provenance": "guess",
