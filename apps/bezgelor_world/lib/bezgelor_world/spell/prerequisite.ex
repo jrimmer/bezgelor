@@ -579,8 +579,6 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_difficulty,
                    @type_casting,
                    @type_prime_level,
-                   @type_any_cc_state,
-                   @type_distance,
                    @type_has_residence,
                    @type_dueling,
                    @type_is_pet,
@@ -3062,18 +3060,6 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     _ -> 0
   end
 
-  # The residence of the other unit (a housing plug or house) with the player's character id, or nil.
-  defp other_residence(unit) do
-    with cid when is_integer(cid) <- Map.get(unit, :character_id),
-         rid when is_integer(rid) <- get_in(unit, [Access.key(:prerequisite_other_unit, %{}), Access.key(:residence_id)]),
-         %{} = residence <- BezgelorDb.Housing.get(rid) do
-      {residence, cid}
-    else
-      _ -> nil
-    end
-  rescue
-    _ -> nil
-  end
 
   # Band 4 alone: a full meter. Otherwise the first threshold the percent doesn't pass gives the
   # band (a 0 threshold stops the list and lets every band from there up to 4 hold).

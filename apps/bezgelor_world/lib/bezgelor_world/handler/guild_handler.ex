@@ -148,7 +148,7 @@ defmodule BezgelorWorld.Handler.GuildHandler do
 
   defp run(:client_war_party_boss_tokens_request, m, _character, state) do
     {_realm, gid} = m.guild
-    reply([%P.WarPartyBossTokens{id: gid, tokens: BossTokens.list(gid)}], state)
+    reply([%P.WarPartyBossTokens{id: gid, tokens: BezgelorWorld.Guild.BossTokens.list(gid)}], state)
   end
 
   # Using a boss token in a Warplot match: a member of the war party, in the arena, asks the match's map script
@@ -162,7 +162,7 @@ defmodule BezgelorWorld.Handler.GuildHandler do
          world_id when is_integer(world_id) <- session[:world_id],
          true <- world_id == BezgelorWorld.Scripts.WarplotMatch.world_id(),
          guid when is_integer(guid) <- session[:entity_guid],
-         %{} <- BossTokens.token(m.item_id) do
+         %{} <- BezgelorWorld.Guild.BossTokens.token(m.item_id) do
       zone = {world_id, session[:instance_id] || 1}
       BezgelorWorld.Zone.Instance.map_signal(zone, :boss_token, %{player: guid, guild: gid, item_id: m.item_id, cast_id: m.data})
       {:ok, state}

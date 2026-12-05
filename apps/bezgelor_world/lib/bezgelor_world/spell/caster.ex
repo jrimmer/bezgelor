@@ -2175,18 +2175,6 @@ defmodule BezgelorWorld.Spell.Caster do
     {%{caster | pending: Map.merge(caster.pending, kept)}, actions, stopped}
   end
 
-  @doc """
-  The pending casts whose Spell4 `match?` selects are interrupted as by `interrupt/3`; the others
-  go on (SpellForceRemoveChanneled). Returns the casts stopped (`%{cast_id => cast}`) as well.
-  """
-  @spec interrupt_matching(t(), (map() -> boolean()), non_neg_integer(), non_neg_integer() | nil) ::
-          {t(), [action()], map()}
-  def interrupt_matching(%__MODULE__{pending: pending} = caster, match?, cast_result, guid \\ nil) do
-    {stopped, kept} = Map.split_with(pending, fn {_id, cast} -> match?.(cast.spell4) end)
-
-    {caster, actions} = interrupt(%{caster | pending: stopped}, cast_result, guid)
-    {%{caster | pending: Map.merge(caster.pending, kept)}, actions, stopped}
-  end
 
   @doc "The ClientSideInteraction id of the interaction the caster has open (its window up), or nil."
   @spec active_csi(t()) :: non_neg_integer() | nil
@@ -4063,32 +4051,6 @@ defmodule BezgelorWorld.Spell.Caster do
 
     action =
       if percent > 0 and vital > 0,
-        do: [{:sap_vital, t.unit.guid, vital, sign * percent / 100}],
-        else: []
-
-    {targets, actions ++ action, proxies}
-  end
-
-  # SapVital: the target's Vital dataBits00 changes by a share of its maximum, dataBits02 (a
-  # float, percent). dataBits03 1 gives it, and a negative percent then takes it; 0 and 2 take it.
-  # The zone applies it. dataBits01 and 04 are not read.
-  defp apply_effect(@effect_sap_vital, effect, effect_id, t, index, _spell4, _caster, _opts, acc) do
-    {targets, actions, proxies} = acc
-    info = %{entry: effect, effect_unique_id: effect_id}
-    targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
-
-    percent =
-      case <<Map.get(effect, :dataBits02, 0) || 0::unsigned-32>> do
-        <<f::float-32>> -> f
-        _ -> 0.0
-      end
-
-    sign = if Map.get(effect, :dataBits03, 0) == 1, do: 1, else: -1
-    percent = if sign == -1, do: abs(percent), else: percent
-    vital = Map.get(effect, :dataBits00, 0)
-
-    action =
-      if percent != 0 and vital > 0,
         do: [{:sap_vital, t.unit.guid, vital, sign * percent / 100}],
         else: []
 

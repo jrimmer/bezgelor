@@ -3660,7 +3660,6 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:dealt_heal, _, _, _}), do: true
   defp state_action?({:damage, _, _, _}), do: true
   defp state_action?({:dealt_multi_hit, _, _, _}), do: true
-  defp state_action?({:sap_vital, _, _, _}), do: true
   defp state_action?({:apply_aura, _, _}), do: true
   defp state_action?({:spell_success, _, _}), do: true
   defp state_action?({:quest_advance_step, _, _, _, _}), do: true

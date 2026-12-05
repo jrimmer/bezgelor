@@ -36,7 +36,6 @@ defmodule BezgelorWorld.PlayedTime do
     case :ets.lookup(@table, character_id) do
       [{_, login_at, since, old}] when old != level ->
         Characters.add_played(character_id, now() - since)
-        Characters.reset_level_played(character_id)
         :ets.insert(@table, {character_id, login_at, now(), level})
         :ok
 

@@ -169,10 +169,6 @@ config :bezgelor_world,
   # Unscripted creatures cast their listed abilities (creature_abilities.json) in a fight; false:
   # they only auto-attack. CREATURE_ABILITIES overrides it when the server starts (config/runtime.exs).
   creature_abilities: true,
-  # A player's channeled cast sends no TelegraphPositions in its ServerSpellGo: the client draws
-  # the channel's telegraph on the caster itself, and positions left a second, fixed telegraph
-  # where the channel began. true: send them, as before (BezgelorWorld.Spell.Caster).
-  player_channel_go_telegraphs: false,
   # A player's ServerSpellStart (and ServerSpellConfirmCast) names the caster as primary target
   # only, not as caster: the client pinned a cast's server-placed caster telegraph (the Esper's
   # Telekinetic Strike) where the cast began, beside the one that follows the player. true: name

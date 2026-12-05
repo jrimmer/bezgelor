@@ -253,14 +253,6 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   defp owned?(unit), do: Map.get(unit, :owner_guid) not in [nil, 0]
 
 
-  defp multi_hit(attacker, base, damage, random) do
-    chance = rating_percent(attacker, @rating_multi_hit_chance)
-
-    if chance > 0 and success?(chance, random) do
-      amount = rating_percent(attacker, @rating_multi_hit_amount)
-      %{raw_damage: round(base * amount), raw_scaled_damage: round(damage * amount)}
-    end
-  end
 
   @doc "Is the unit under Vulnerability (CCState 9, a Moment of Opportunity)?"
   @spec vulnerable?(map()) :: boolean()
