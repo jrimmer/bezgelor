@@ -21,7 +21,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   alias BezgelorProtocol.CreatureMovement
   alias BezgelorWorld.{CreatureViewers, WorldManager}
   alias BezgelorWorld.Spell.{AuraPackets, Auras, InterruptArmor}
-  alias BezgelorWorld.Zone.{CorpseFall, CreatureActivity, CreatureCombat, SpawnOverlap, Sparring}
+  alias BezgelorWorld.Zone.{CorpseFall, CreatureActivity, CreatureCombat, Hazards, SpawnOverlap, Sparring}
 
   @type creature_state :: %{
           entity: Entity.t(),
@@ -1241,7 +1241,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     range = Keyword.get(opts, :activity_range, CreatureActivity.default_range())
     cells = if players?, do: CreatureActivity.awake_cells(players, range), else: MapSet.new()
 
-    Enum.reduce(cs.creatures, {cs, []}, fn {_guid, creature_state}, {cs, casts} ->
+    Enum.reduce(cs.creatures, {cs, []}, fn {guid, creature_state}, {cs, casts} ->
       cond do
         # Plain world objects (mailboxes, bind points, harvest nodes, portals)
         # have no AI: nothing to tick, no aggro scan.
@@ -1264,6 +1264,13 @@ defmodule BezgelorWorld.Zone.Creatures do
         not players? ->
           {cs, casts}
 
+        # A hazard casts at a player in reach (Zone.Hazards), looked at every tick: a moving
+        # beam is past in less than the idle tick's second.
+        Hazards.hazard?(creature_state) ->
+          if CreatureActivity.awake?(cells, creature_state.entity.position, range),
+            do: hazard_tick(cs, guid, players, now, idle?, casts),
+            else: {cs, casts}
+
         # Creatures far from every player sleep (Zone.CreatureActivity, #93).
         idle? ->
           if CreatureActivity.awake?(cells, creature_state.entity.position, range),
@@ -1284,6 +1291,21 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp active?(ai), do: ai.state in [:combat, :evade]
+
+  # An idle hazard: its patrol as any other creature's, then its cast.
+  defp hazard_tick(cs, guid, players, now, idle?, casts) do
+    creature_state = Map.fetch!(cs.creatures, guid)
+
+    cs =
+      cond do
+        idle? -> idle_tick(cs, creature_state, players, now)
+        creature_state.ai.state in [:patrol, :wandering] -> move_tick(cs, creature_state, now)
+        true -> cs
+      end
+
+    {creature_state, new_casts} = Hazards.cast(Map.fetch!(cs.creatures, guid), players, now)
+    {put(cs, creature_state), new_casts ++ casts}
+  end
 
   defp plain_object?(%{spawn_def: %{plain: true}}), do: true
 
