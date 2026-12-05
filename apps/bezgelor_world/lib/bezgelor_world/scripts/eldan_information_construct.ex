@@ -6,9 +6,8 @@ defmodule BezgelorWorld.Scripts.EldanInformationConstruct do
   The scan also awards achievements 5459 and 5361 (`Progress.ScriptedAwards.for_scan/2`).
 
   The report (a walkthrough video of the zone's Scientist missions, where it is read in the chat
-  log, and the client's texts): "Loading Caretaker Interface... Accessing Project Files..."
-  (LocalizedText 611453), "Exo-Lab 71: Progress report" (539525), then 539527, 539528, 539529 and
-  539533 on Progenitor Ohmna and the lab's plant sentience experiment, each an NPC Say line of
+  log, and the client's texts): LocalizedText 611453, 539525, 539527, 539528, 539529 and 539533,
+  about the lab's experiment, each an NPC Say line of
   "The Caretaker" (LocalizedText 199040, the Caretaker's name in Creature2). All but the first
   open with a `$(self.visual=N)` tag, a gesture of the speaker (visual effects 17001 to 17006):
   the client prints such a tag as text in a chat line, so it is taken out and the gesture is not
@@ -17,12 +16,9 @@ defmodule BezgelorWorld.Scripts.EldanInformationConstruct do
 
   The same construct stands in the Northern Wilds' Exo-Lab 729 (world 426, behind the door of the
   lab's Scientist puzzle) with the report of the Stratospire: the texts next to the lab's welcome,
-  460162-460165 ("Welcome to Exo-Lab 729, control module for the Stratospire.", ..., "I am alarmed to
-  report that the Stratospire has been in steady operation for centuries longer than intended"),
-  after the same first line; they open with the same gesture tags (17002, 17006, 17001, 17003), so
+  460162-460165 (the lab's welcome and report on its Stratospire), after the same first line; they open with the same gesture tags (17002, 17006, 17001, 17003), so
   the pauses are those gestures' lengths. No title line of its own is in the texts. That scan awards
-  5459 and 3363 ("ARCHIVE - SciCA15 - Stratospire", type 12, zone 590, "You found a Scientist
-  Caretaker Archive"). Designed: the order of these lines is the texts' order (not seen in a video).
+  5459 and 3363 (the Stratospire's archive achievement, type 12, zone 590). Designed: the order of these lines is the texts' order (not seen in a video).
 
   The lines go to the scanning player only (NPCSay, ChatChannelType 20, from the construct). A
   second scan while the report runs does not start it again.

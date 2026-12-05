@@ -269,6 +269,9 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
     Instance.quest_objective(zone, guid, 12, 11070, 3)
     assert %{state: 2} = receive_packet(:server_quest_state_change)
 
+    # Hurt before the level up: the level-up restore (Spell4 410) fills health.
+    :sys.replace_state(BezgelorWorld.Zone.Instance.via_tuple(elem(zone, 0), elem(zone, 1)), fn state -> update_in(state.entities[guid], &%{&1 | health: 5}) end)
+
     Instance.quest_complete(zone, guid, @quest, 0, false)
     assert %{total: 152} = receive_packet(:server_experience_gained)
 
@@ -285,7 +288,12 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
 
     # The level-up animation, effect and sound (bez-mfde, production report 13): Spell4Base 53378
     # "Animation, PFX and Sounds displayed at level up" at tier level - 1, so 77398 (tier 1) at 2.
-    assert 77_398 in level_up_casts()
+    casts = level_up_casts()
+    assert 77_398 in casts
+    assert 410 in casts
+
+    {:ok, restored} = Instance.get_entity(zone, guid)
+    assert restored.health == restored.max_health
 
     assert %{level: 2, total_xp: 752} = MemoryStore.dump(@character_id)
     drain_and_check()

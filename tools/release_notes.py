@@ -39,6 +39,10 @@ SECTIONS = [
 ]
 
 
+# The server refuses to build with a longer line (BezgelorWorld.BugReport.ReleaseNotes.Parser).
+MAX_TEXT = 240
+
+
 def line(item):
     if isinstance(item, str):
         return item
@@ -61,6 +65,12 @@ def load(path):
             raise SystemExit(f"{path}: entry {i} needs a date and a title")
         if not any(bullets(e, key) for key, _ in SECTIONS):
             raise SystemExit(f"{path}: entry {i} has no items")
+        kit = e.get("field_kit") or {}
+        for key, _ in SECTIONS:
+            for item in [*e.get(key, []), *kit.get(key, [])]:
+                text = item if isinstance(item, str) else item["text"]
+                if len(text) > MAX_TEXT:
+                    raise SystemExit(f"{path}: entry {i}: text longer than {MAX_TEXT} characters in {key}: {text[:60]}...")
     return entries
 
 

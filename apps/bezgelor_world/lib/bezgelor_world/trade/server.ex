@@ -448,6 +448,8 @@ defmodule BezgelorWorld.Trade.Server do
   defp deliver_exchange(state, sa, sb) do
     for {who, side, other} <- [{:a, sa, sb}, {:b, sb, sa}] do
       for item <- side.gave, do: send_to(state, who, %ServerItemDelete{guid: item.id, reason: :trade})
+      # An item traded within its group loot window does not go on again.
+      for item <- side.gave, do: BezgelorWorld.Trade.GroupWindow.close(item.id)
       for item <- side.received, do: send_to(state, who, ServerItemAdd.from_db(item, :trade))
 
       if side.credits_out != side.credits_in do

@@ -149,9 +149,10 @@ defmodule BezgelorWorld.Spell.CritProcsTest do
       }
     end
 
-    test "only the Warrior's is cast" do
-      assert SpecHooks.class_start_passive?(@on_start)
-      for other <- [58_450, 75_261, 52_081, 70_634, 69_704], do: refute(SpecHooks.class_start_passive?(other))
+    # The Engineer's and Medic's are cast for their Multi-Hit rows only (multi_hit_test.exs).
+    test "the Warrior's is cast, and those with a Multi-Hit row" do
+      for cast <- [@on_start, 58_450, 52_081], do: assert(SpecHooks.class_start_passive?(cast))
+      for other <- [75_261, 70_634, 69_704], do: refute(SpecHooks.class_start_passive?(other))
     end
 
     test "its crit proc gives the Fluff on every critical, past its 60 'charges'" do

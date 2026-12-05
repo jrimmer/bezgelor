@@ -1,8 +1,9 @@
 defmodule BezgelorWorld.Zone.UnstuckHooks do
   @moduledoc """
   The Stuck window's resurrect in the zone (`ClientStuck` action 3, `BezgelorWorld.Recall`): the
-  free spell 52577 and its paid variant 53455 kill their caster where it stands, to wake at a
-  resurrection point.
+  free spell 52577 and its paid variant 53455 kill their caster where it stands. Its death screen
+  offers only the Holo-Crypt (in an instance also Exit Instance; `Death.way_out_options/1`), with
+  the ordinary auto-release timer behind it.
 
   The client lets the death be chosen in a fight (its window greys the button out only for the
   cooldown, and the spells' own conditions refuse piloting, a vehicle and a taxi: Spell4Conditions

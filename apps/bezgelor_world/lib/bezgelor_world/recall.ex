@@ -33,8 +33,8 @@ defmodule BezgelorWorld.Recall do
 
   `RecallDeath` casts Spell4 52577 (free, a 20 minute cooldown that also outlives a logout,
   `characters.stuck_ready_at`) or, while that cools down, 53455 (no cooldown, the death costs
-  durability). Its SupportStuck effect kills the caster. `BezgelorWorld.Zone.UnstuckHooks` holds
-  the rules for fights.
+  durability). Its SupportStuck effect kills the caster, whose death screen offers no Wake Here.
+  `BezgelorWorld.Zone.UnstuckHooks` holds the rules for fights.
 
   ## Recall to house
 

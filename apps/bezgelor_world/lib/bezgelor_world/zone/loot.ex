@@ -104,7 +104,7 @@ defmodule BezgelorWorld.Zone.Loot do
          %{character: %{id: cid}} <- state.player_info[attacker_guid] do
       group_id = Groups.group_id(cid) || 0
       tag = {attacker_guid, group_id}
-      announce_tagged(creature_guid, attacker_guid)
+      announce_aware(creature_guid, attacker_guid)
       state = set_creature_tag(state, creature_guid, tag)
       :telemetry.execute([:bezgelor, :loot, :tag], %{count: 1}, %{zone_id: state.zone_id})
       Logger.debug("[Loot] #{creature_guid} tagged by #{attacker_guid} (group #{group_id})")
@@ -114,12 +114,13 @@ defmodule BezgelorWorld.Zone.Loot do
     end
   end
 
-  # Whoever sees the creature learns who tagged it (ServerUnitTagged), once, before its tag owner.
-  defp announce_tagged(creature_guid, tagger_guid) do
-    data = encode(%BezgelorProtocol.Packets.World.ServerUnitTagged{unit_id: creature_guid, tagger_id: tagger_guid})
+  # Sent to whoever sees the creature at its first hit, once, before its tag owner, as retail captures
+  # show (ServerUnitAware).
+  defp announce_aware(creature_guid, attacker_guid) do
+    data = encode(%BezgelorProtocol.Packets.World.ServerUnitAware{unit_id: creature_guid, other_id: attacker_guid})
 
     for pid <- BezgelorWorld.CreatureViewers.viewers(creature_guid),
-        do: Connection.send_packet(pid, :server_unit_tagged, data)
+        do: Connection.send_packet(pid, :server_unit_aware, data)
 
     :ok
   end
@@ -289,6 +290,31 @@ defmodule BezgelorWorld.Zone.Loot do
       {party, :round_robin}
     else
       _ -> {solo, nil}
+    end
+  end
+
+  @doc """
+  A quest unit used by player `guid` drops these virtual items for the player alone
+  (`PlayerQuests.virtual_drops/2`: the Pantaloons from the Clothesline of "So, Ye Wanna Be a Pirate"):
+  one pinata each (LootItemType VirtualItem), at the unit, looted like an item. The pick-up
+  is the quest progress (VirtualCollect with that item as `data`); nothing goes in the bags. An item
+  the player already has a pinata of waiting is not dropped again.
+  """
+  @spec virtual_dropped(map(), non_neg_integer(), Entity.t(), [non_neg_integer()]) :: map()
+  def virtual_dropped(state, guid, %Entity{} = unit, virtual_ids) do
+    waiting =
+      for {_id, %{drop: %{kind: :virtual, item_id: id}, members: [^guid]}} <- loot(state).drops,
+          do: id
+
+    case Enum.uniq(virtual_ids) -- waiting do
+      [] ->
+        state
+
+      ids ->
+        party = %{key: {:solo, guid}, group_id: nil, members: [guid], settings: nil}
+        drops = for id <- ids, do: %{kind: :virtual, item_id: id, count: 1, quality: 0, source: :quest}
+        profile = %{tier: :quest, creature_id: unit.creature_id, name: unit.name, level: unit.level}
+        place_drops(state, party, drops, unit, Config.get(), profile)
     end
   end
 
@@ -512,7 +538,7 @@ defmodule BezgelorWorld.Zone.Loot do
     {item_id, count, type} =
       case entry.drop do
         %{kind: :cash, count: amount} -> {@currency_credits, amount, LootItem.type_id(:cash)}
-        %{item_id: id, count: n} -> {id, n, LootItem.type_id(:static_item)}
+        %{item_id: id, count: n} = drop -> {id, n, wire_type(drop)}
       end
 
     ServerEntityCreate.pinata_loot(entry.id, %{
@@ -528,10 +554,7 @@ defmodule BezgelorWorld.Zone.Loot do
 
   # The LootItem `viewer` is told about.
   defp loot_item(entry, viewer) do
-    {type, item_id} =
-      if entry.drop.kind == :cash,
-        do: {LootItem.type_id(:cash), @currency_credits},
-        else: {LootItem.type_id(:static_item), entry.drop.item_id}
+    {type, item_id} = {wire_type(entry.drop), wire_item_id(entry.drop)}
 
     rolling? = entry.state == :rolling
 
@@ -708,10 +731,10 @@ defmodule BezgelorWorld.Zone.Loot do
         # entry (FUN_1403db1f0), which the grant then removes.
         notification = %ServerLootNotification{
           loot_unit_id: entry.id,
-          item_id: if(entry.drop.kind == :cash, do: @currency_credits, else: entry.drop.item_id),
+          item_id: wire_item_id(entry.drop),
           amount: entry.drop.count,
           looter_unit_id: recipient,
-          type: if(entry.drop.kind == :cash, do: LootItem.type_id(:cash), else: LootItem.type_id(:static_item))
+          type: wire_type(entry.drop)
         }
 
         broadcast(state, entry.members -- [recipient], notification)
@@ -753,6 +776,23 @@ defmodule BezgelorWorld.Zone.Loot do
     {:ok, state}
   end
 
+  # A virtual item (`virtual_dropped/4`): nothing for the bags; the quest step that collects it progresses.
+  defp deliver(state, %{drop: %{kind: :virtual, item_id: virtual_id}}, recipient, how) do
+    case state.player_info[recipient] do
+      %{character: character} ->
+        Logger.info("[Loot] #{character.name} looted virtual item #{virtual_id} (#{how})",
+          character_id: character.id,
+          zone_id: state.zone_id
+        )
+
+        GenServer.cast(self(), {:quest_event, recipient, {:virtual_item_looted, virtual_id}})
+        {:ok, state}
+
+      _ ->
+        {:error, :not_here}
+    end
+  end
+
   defp deliver(state, %{drop: %{kind: :item, item_id: item_id, count: count, quality: _q}} = entry, recipient, how) do
     with %{character: %{id: cid} = character, connection: conn} <- state.player_info[recipient] do
       # Crafting materials go to the supply satchel while it has room (retail:
@@ -771,7 +811,7 @@ defmodule BezgelorWorld.Zone.Loot do
                  write_behind: true
                ) do
           Enum.each(packets, &send_packet(conn, &1))
-          open_trade_windows(state, entry, recipient, packets, conn)
+          open_trade_windows(state, entry, {recipient, cid}, packets, conn)
           :bag
         end
 
@@ -798,7 +838,8 @@ defmodule BezgelorWorld.Zone.Loot do
   # A bind-on-pickup item looted in a group stays tradable to the other members
   # who were eligible for it (Trade.GroupWindow); the looter's client is told
   # which characters, and for how long (ServerItemModified).
-  defp open_trade_windows(state, %{group_id: group_id, drop: %{item_id: item_id}} = entry, recipient, packets, conn)
+  # Only unstacked items that no quest wants: the client refuses the rest.
+  defp open_trade_windows(state, %{group_id: group_id, drop: %{item_id: item_id}} = entry, {recipient, holder}, packets, conn)
        when group_id not in [nil, 0] do
     others =
       for guid <- entry.members,
@@ -808,11 +849,13 @@ defmodule BezgelorWorld.Zone.Loot do
 
     with true <- others != [],
          {:ok, item} <- BezgelorData.Store.get(:items, item_id),
-         true <- BezgelorWorld.Trade.Rules.bind_on_pickup?(item) do
+         true <- BezgelorWorld.Trade.Rules.bind_on_pickup?(item),
+         true <- (Map.get(item, :max_stack_count) || 1) <= 1,
+         false <- BezgelorWorld.Trade.Rules.quest_item?(item_id) do
       realm = BezgelorWorld.Social.realm_id()
 
       for %ServerItemAdd{guid: item_guid, item_id: ^item_id} <- packets, is_integer(item_guid) do
-        BezgelorWorld.Trade.GroupWindow.open(item_guid, others)
+        BezgelorWorld.Trade.GroupWindow.open(item_guid, holder, others)
 
         send_packet(conn, %ServerItemModified{
           item_guid: item_guid,
@@ -1206,10 +1249,20 @@ defmodule BezgelorWorld.Zone.Loot do
     end
   end
 
+  # The LootItemType and ItemId a drop is sent with.
+  defp wire_type(%{kind: :cash}), do: LootItem.type_id(:cash)
+  defp wire_type(%{kind: :virtual}), do: LootItem.type_id(:virtual_item)
+  defp wire_type(_drop), do: LootItem.type_id(:static_item)
+
+  defp wire_item_id(%{kind: :cash}), do: @currency_credits
+  defp wire_item_id(%{item_id: id}), do: id
+
   defp put_drop(state, entry), do: put_loot(state, %{loot(state) | drops: Map.put(loot(state).drops, entry.id, entry)})
   defp remove_drop(state, id), do: put_loot(state, %{loot(state) | drops: Map.delete(loot(state).drops, id)})
 
   defp pinata_creature(%{kind: :cash, count: amount}), do: BezgelorData.Loot.cash_pinata_creature(amount)
+  # A virtual item is a name and an icon: the default pinata.
+  defp pinata_creature(%{kind: :virtual}), do: BezgelorData.Loot.pinata_creature(%{})
 
   defp pinata_creature(%{item_id: item_id}) do
     case BezgelorData.get_item(item_id) do
@@ -1227,6 +1280,7 @@ defmodule BezgelorWorld.Zone.Loot do
   defp scatter(position, _radius), do: position
 
   defp describe(%{kind: :cash, count: n}), do: "#{n} copper"
+  defp describe(%{kind: :virtual, item_id: id}), do: "virtual item #{id}"
   defp describe(%{item_id: id, count: 1, quality: q}), do: "item #{id} (q#{q})"
   defp describe(%{item_id: id, count: n, quality: q}), do: "item #{id} x#{n} (q#{q})"
 

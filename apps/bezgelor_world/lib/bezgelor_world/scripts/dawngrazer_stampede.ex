@@ -2,8 +2,7 @@ defmodule BezgelorWorld.Scripts.DawngrazerStampede do
   @moduledoc """
   The dawngrazer stampede of the Everstar Grove (world 990): now and then a herd of Mysthoof
   Dawngrazers (Creature2 36165) runs along a path of the Mystwood Forest and knocks down the players
-  it runs over, who get achievement 3500 "Hoofing It" ("You experienced a dawngrazer stampede",
-  type 12). Nothing ran, so the achievement could not be had.
+  it runs over, who get achievement 3500 "Hoofing It" (type 12). Nothing ran, so the achievement could not be had.
 
   From the client data:
 
@@ -23,7 +22,8 @@ defmodule BezgelorWorld.Scripts.DawngrazerStampede do
   it, first 15-45 s after the zone loads, then every 75-135 s: runners spawn at the start of their
   lanes one after the other (`runner_interval_ms/0`), take the stampede aura (whose proxies are the
   knockdown and the camera shake), run the lane one-shot at `run_speed/0` and despawn at its end.
-  Runners never aggro. A runner within `trample_distance/0` (horizontal, and `trample_height/0`
+  Runners never aggro and take no
+  damage: they are scenery, not creatures to hunt for experience and loot. A runner within `trample_distance/0` (horizontal, and `trample_height/0`
   vertical) of a live player has run them over: the script awards 3500 (`{:award, player, id}`),
   the server's side of the knockdown's Ravel signal, checked at most every
   `trample_cooldown_ms/0` per player.
@@ -147,7 +147,7 @@ defmodule BezgelorWorld.Scripts.DawngrazerStampede do
 
     {[
        {:spawn, @dawngrazer, hd(points), %{tag: tag}},
-       {:set_flags, {:spawned, tag}, %{passive: true}},
+       {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}},
        {:apply_aura, {:spawned, tag}, @stampede_aura},
        {:patrol, {:spawned, tag}, tl(points), %{speed: @run_speed, mode: :one_shot}},
        {:timer, {:gone, tag}, run_ms}

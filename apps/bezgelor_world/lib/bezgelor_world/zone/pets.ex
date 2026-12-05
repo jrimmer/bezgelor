@@ -16,11 +16,13 @@ defmodule BezgelorWorld.Zone.Pets do
       Swarm (55666) has three Proxy rows that each cast its summon (55674),
       and its tooltip manifests three Phantoms ("All 3 Spectral Swarms",
       patch notes 2014-07-01). Those stand side by side behind the owner.
+      A pet arrives facing its owner's way.
     * **AI** (`Zone.CreatureCombat.pet_tick/4`, every creature tick): attack
       the owner's target when it is a living creature hostile to the owner,
       with the pet's auto-attack (`pet_attack/1`, else its model's, as
-      creatures), with its owner's power (`with_owner_power/2`); otherwise
-      follow the owner, staying within 5 m.
+      creatures), with its owner's power (`with_owner_power/2`), turned to
+      face its target; the pets of one cast take turns to swing
+      (`swing_phase/2`). Otherwise follow the owner, staying within 5 m.
     * **Threat and credit:** the pet's damage counts as its owner's (the
       creature fights the owner, the owner gets the kill), so creature AI
       never has to target a pet.
@@ -79,14 +81,24 @@ defmodule BezgelorWorld.Zone.Pets do
         passive: Map.get(effect, :passive, false)
       }
 
-      case Creatures.spawn_pet(state.zone_creatures, creature_id, position, entity.level || 1, faction, pet) do
+      # It arrives facing its owner's way.
+      rotation = {yaw(entity), 0.0, 0.0}
+
+      level = entity.level || 1
+
+      case Creatures.spawn_pet(state.zone_creatures, creature_id, position, level, faction, pet, rotation) do
         {{:ok, guid}, zone_creatures} ->
-          # A pet whose model attack is not its own attacks with its pet spell.
+          # A pet whose model attack is not its own attacks with its pet spell; the pets of
+          # one cast take turns to swing (`swing_phase/2`).
           zone_creatures =
-            case pet_attack(spell4_id) do
-              nil -> zone_creatures
-              attack -> Creatures.update(zone_creatures, guid, &Map.put(&1, :pet_attack, attack))
-            end
+            Creatures.update(zone_creatures, guid, fn c ->
+              c = Map.put(c, :swing_phase, swing_phase(spell4_id, siblings))
+
+              case pet_attack(spell4_id) do
+                nil -> c
+                attack -> Map.put(c, :pet_attack, attack)
+              end
+            end)
 
           state = %{state | zone_creatures: zone_creatures}
           introduce(state, guid)
@@ -156,6 +168,46 @@ defmodule BezgelorWorld.Zone.Pets do
       end
     else
       _ -> nil
+    end
+  end
+
+  @doc """
+  When the `index`th pet (from 0) of one cast of `summon_spell4_id` makes its first swing,
+  as a fraction of its swing interval (`CreatureCombat.pet_tick/4`): the pets of one cast
+  take turns, evenly spread over one swing (index / n), so that they don't all start the
+  same attack animation on the same tick for as long as they live. n is how many of these
+  pets one cast summons: the most Proxy rows (Spell4Effects type 26) one spell has that cast
+  this summon (Spectral Swarm: 3, so 0, 1/3, 2/3); a pet summoned alone (n 1) swings at once.
+  Designed: the tables say all three Phantoms of tiers 2 to 9 arrive together (three Proxy
+  rows, no delay; tier 1 delays its second by 50 ms) and nothing about when each swings.
+  """
+  @spec swing_phase(non_neg_integer(), non_neg_integer()) :: float()
+  def swing_phase(summon_spell4_id, index) do
+    index / max(per_cast(summon_spell4_id), index + 1)
+  end
+
+  @proxy 26
+
+  # The most Proxy rows one spell has that cast `summon_spell4_id`, at least 1; cached.
+  defp per_cast(summon_spell4_id) do
+    key = {__MODULE__, :per_cast, summon_spell4_id}
+
+    case :persistent_term.get(key, :unset) do
+      :unset ->
+        n =
+          BezgelorData.Store.list(:spell4_effects)
+          |> Enum.filter(
+            &(Map.get(&1, :effectType) == @proxy and Map.get(&1, :dataBits00) == summon_spell4_id)
+          )
+          |> Enum.frequencies_by(&Map.get(&1, :spellId))
+          |> Map.values()
+          |> Enum.max(fn -> 1 end)
+
+        :persistent_term.put(key, n)
+        n
+
+      n ->
+        n
     end
   end
 
@@ -318,12 +370,7 @@ defmodule BezgelorWorld.Zone.Pets do
   # The `index`th pet of a cast: the first straight behind the owner, the next ones
   # alternately to one side and the other of it, @spread apart.
   defp behind(%Entity{position: {x, y, z}} = entity, index) do
-    yaw =
-      case entity.rotation do
-        {yaw, _, _} when is_number(yaw) -> yaw
-        _ -> 0.0
-      end
-
+    yaw = yaw(entity)
     side = div(index + 1, 2) * @spread * if(rem(index, 2) == 1, do: 1, else: -1)
 
     # Forward is (-sin yaw, -cos yaw); behind is the opposite, and (cos yaw, -sin yaw)
@@ -331,6 +378,9 @@ defmodule BezgelorWorld.Zone.Pets do
     {x + :math.sin(yaw) * @behind + :math.cos(yaw) * side, y,
      z + :math.cos(yaw) * @behind - :math.sin(yaw) * side}
   end
+
+  defp yaw(%Entity{rotation: {yaw, _, _}}) when is_number(yaw), do: yaw / 1
+  defp yaw(_entity), do: 0.0
 
   defp send_to(%{connection: connection}, %module{} = packet) do
     {:ok, writer} = module.write(packet, PacketWriter.new())

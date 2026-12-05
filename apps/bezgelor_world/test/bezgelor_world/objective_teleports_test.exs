@@ -165,6 +165,27 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     assert ObjectiveTeleports.exit_unit(60192, log([{9122, [0, 0, 0, 0, 0]}])) == nil
   end
 
+  # Walk Like a Pirate Day (10588 Exile, 10593 Dominion): "Use the Transit to Palaver Point" (EnterZone 6016).
+  # The transits (Exile 75392 in Deadstar Ravine, Dominion 75404 in Owanee Basin) are instance portals whose
+  # InstancePortal row (262) names no world, so the portal was refused with unknown_destination.
+  test "the Transits to Palaver Point take anyone to Palaver Point (WorldLocation2 53094)" do
+    {:ok, arrival} = BezgelorData.Store.get_world_location(53_094)
+
+    for transit <- [75_392, 75_404] do
+      # The portal row alone has no destination: the exit unit is what moves the player.
+      assert BezgelorWorld.Instances.portal(transit) == {:error, :unknown_destination}
+
+      # Quest-free, as the portal path reads it (`Instances.portal_or_exit_unit/1`).
+      assert %{quest: nil, to: to} = ObjectiveTeleports.exit_unit(transit, nil)
+      assert to.world_id == 3519
+      assert to.world_zone == 6016
+      assert to.position == {arrival.position0, arrival.position1, arrival.position2}
+
+      # A player on the quest is served by the same entry.
+      assert %{quest: nil} = ObjectiveTeleports.exit_unit(transit, log([{10_588, [0, 0, 0]}]))
+    end
+  end
+
   test "every entry of the table with a destination loads; a known gap (to: null) does not" do
     table = ObjectiveTeleports.all()
     entries = Enum.flat_map(table.by_quest, &elem(&1, 1)) ++ Map.values(table.units)
@@ -180,9 +201,9 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     # Lugwrench (15134; its way back is the ship's own unit), and two Explorer doors with their ways
     # back from the generator's `explorer_door` rule (four units: Fortune's Fool, Snow Sprout Farm into
     # Flurry's Pass), and the Abandoned Protostar Tunnel into Prosperity Caverns with its way back, and the
-    # capital ships to Whitevale (Thayd's and Illium's terminals). The way back from Celestion (37049) is a
-    # known gap.
-    assert length(entries) == 46
+    # capital ships to Whitevale (Thayd's and Illium's terminals), and Walk Like a Pirate Day's two Transits
+    # to Palaver Point (Exile 75392, Dominion 75404). The way back from Celestion (37049) is a known gap.
+    assert length(entries) == 48
     assert Enum.any?(entries, &(&1.creature == 60_247 and &1.quest == nil and &1.to.world_zone == 1577))
     refute Enum.any?(entries, &(&1.creature == 37049))
     refute Enum.any?(entries, &(&1.objective == 11_518))

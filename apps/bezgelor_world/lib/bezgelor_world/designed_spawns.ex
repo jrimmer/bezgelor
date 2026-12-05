@@ -73,8 +73,9 @@ defmodule BezgelorWorld.DesignedSpawns do
       label: e["basis"],
       # A kill target placed by a guess (its objective has no marker: beside the quest giver, or
       # in this world in place of one the world data lacks) holds its fire until it is hit
-      # (`Zone.CreatureCombat.holds_fire?/1`): such a spot is often where players gather.
-      stand_in: e["role"] == "kill" and e["provenance"] == "guess"
+      # (`Zone.CreatureCombat.holds_fire?/1`): such a spot is often where players gather. An
+      # entry says `"stand_in": false` when its guessed spot is the enemy's own ground.
+      stand_in: e["role"] == "kill" and e["provenance"] == "guess" and e["stand_in"] != false
     }
     |> put_active_prop(e["active_prop_id"])
   end

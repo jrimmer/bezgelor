@@ -72,7 +72,7 @@ defmodule BezgelorWorld.Combat.LifestealTest do
   defp tick(caster, victim),
     do: Caster.periodic_tick(dot(caster), victim, random: fn _low, high -> high - 1 end)
 
-  defp dealt(actions), do: Enum.sum(for {:damage, @creature, n} <- actions, do: n)
+  defp dealt(actions), do: Enum.sum(for {:damage, @creature, n, _source} <- actions, do: n)
   defp heals(actions), do: for({:heal, @player, n} <- actions, do: n)
 
   test "a player's hit heals it for its lifesteal share of the damage" do

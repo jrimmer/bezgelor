@@ -205,6 +205,28 @@ defmodule BezgelorWorld.DeathZoneTest do
       assert health(zone, guid) == 0
     end
 
+    # Manual test E6 (1.1.3): a level gained while dead (a GM grant here; kill XP from a
+    # group kill or a damage-over-time finishing the creature the same way) left the corpse
+    # at health 1, so every wake (GM revive, Wake Here, another player's) found no corpse to
+    # stand up and the player stayed dead while the server logged the wake.
+    test "a level gained while dead keeps the corpse dead, and it can still be woken" do
+      rules(:gentle, %{countdown_ms: 0})
+      zone = open_world()
+      guid = enter(zone, connection(), character: [level: @level])
+      collect_packets(200)
+
+      die(zone, guid)
+      Instance.grant_xp(zone, guid, 100_000, 1)
+      {:ok, leveled} = Instance.get_entity(zone, guid)
+      assert leveled.level > @level
+      assert leveled.health == 0
+
+      assert {:ok, :revived} = Instance.death_admin(zone, guid, :revive)
+      await_packet(:server_entity_death_state)
+      assert health(zone, guid) == max_health(zone, guid)
+      assert show(await_packet(:server_resurrection_show)).dead == 0
+    end
+
     test "the auto-release timer wakes the player at a Holo-Crypt" do
       rules(:gentle, %{force_rez_ms: 150})
       zone = open_world()

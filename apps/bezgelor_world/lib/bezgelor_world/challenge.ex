@@ -143,7 +143,7 @@ defmodule BezgelorWorld.Challenge do
   Everstar Grove - Challenge NPC", the flitterflies of Flitterfly Chaser). A General challenge with
   no target and such NPCs counts their touches (`{:touch, creature_id}`) instead of reaching its
   indicator: Flitterfly Chaser's tier is 6 (ChallengeTier 929) and its achievement, 3505 "Flitter
-  Flyin'", is "You smacked 6 flitterflies". Of the General challenges with no target, only 410 has
+  Flyin'", asks for six catches. Of the General challenges with no target, only 410 has
   such a label; the other `CH<id>` units are auras, beacons or quest targets (derived from the
   client tables).
   """

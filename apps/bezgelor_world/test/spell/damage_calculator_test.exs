@@ -77,6 +77,22 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
            }
   end
 
+  test "the victim's Damage Taken Multiplier (159-161) changes a hit of its own damage type only" do
+    attacker = %{@player | properties: %{35 => 10_000.0}}
+    {:hit, plain} = DamageCalculator.calculate(attacker, @mob, @kick_damage, random: fixed())
+
+    hit = fn properties ->
+      {:hit, d} = DamageCalculator.calculate(attacker, %{@mob | properties: properties}, @kick_damage, random: fixed())
+      d.adjusted_damage
+    end
+
+    # Kick is Physical (1): property 159.
+    assert hit.(%{159 => 0.5}) == round(plain.adjusted_damage * 0.5)
+    assert hit.(%{159 => 1.25}) == round(plain.adjusted_damage * 1.25)
+    assert hit.(%{160 => 0.5}) == plain.adjusted_damage
+    assert hit.(%{159 => -1.0}) == 0
+  end
+
   test "variance scales the damage between 95% and 102%" do
     attacker = %{@player | properties: %{35 => 10_000.0}}
     base = DamageCalculator.base_damage(attacker, @mob, @kick_damage)

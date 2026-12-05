@@ -1,12 +1,305 @@
 [
   {
     "date": "2026-12-05",
-    "title": "Medic Actuators",
+    "title": "Creature abilities, cross-faction groups, the retail store, triggered AMPs, damage over time that ticks, ships from the capitals, and quest fixes",
+    "version": "1.1.3",
+    "new": [
+      {
+        "text": "Northern Wilds: handing in Empowered Tower now plays the cinematic of the Ancient Tower powering up.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Exiles and Dominion can now group together and use the group finder together for PvE content; retail added this late, in 2016. It is on by default; a server can turn it off. Whispers, trades and duels between the factions are still refused.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Many creatures now use their own abilities in a fight, not only their basic attack. Abilities that would hit as their warning appears, leaving no time to step out, are held back for now.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The group finder's Bonus Rewards tab now lists the rotating rewards and pays each one once per rotation when you finish the content.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "/played now tells you your time played: this session, in total and at your current level.",
+        "credit": "Community contribution"
+      }
+    ],
+    "improved": [
+      {
+        "text": "The store now shows the retail catalog: the categories, offers and prices the game sold at the end, with their discounts.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The Action Set Builder now lists the abilities AMPs unlock, shown locked, until the AMP is saved with Use Set.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Damage over time now shows a damage number over the target on every tick, not only on the first hit.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "CC resilience and CC duration effects now change how long crowd control lasts on you.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Humanoid enemies such as Granok Mercenaries and Crash Survivors now show their attack swings.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Creatures now notice you at about 12 m, the distance measured in the original game, instead of about 17 m. Flying creatures measure it along the ground.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Some creatures now come back after their own respawn time, measured in the original game.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Many creatures now show their glows and other lasting effects, and play their idle emotes.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Exile Mines: a disarmed mine now shows its red circle before it explodes, and knocks down anyone who stays inside.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The Speed Boost figures in Northern Wilds, Levian Bay and Blighthaven now speed up whoever touches them, and Explorer trail markers give Explorers their speed buff.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Explorers: only Explorers now see the red Trailblazing flags, and the speed boost from running through them stacks up to five times.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Levelling up now fills your health and endurance.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Logging out now counts down 30 seconds, as the game shows. It is instant in Thayd, Illium and your house.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "A spent dash now comes back twice as fast, in about five and a half seconds.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "While knocked down, double-tap a direction to dive out of it. The dive uses one dash.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "An ability that cannot be used while you are stunned, silenced, disarmed or otherwise held back now tells you why instead of casting.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Abilities and AMPs that save you from a fatal hit, such as Last Stand and Unbreakable, now work. Effects that act on your death, such as Cheat Death, go off, and then you die.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Effects that raise or lower the damage a unit takes now work, for players and creatures alike.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Effects that give or take a share of your health, endurance or class resource now work.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Code Red and similar abilities now move part of an ally's threat to you, from their damage and from their healing.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Spell effects that stop a target's cast under way now work.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Defense Grid now stays where you place it when you move away.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "A Warrior's Kinetic Energy now drains in combat too, shortly after you stop building it. Overdrive stops the drain.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Rune sets now give their stat bonuses. Some of the special effects they grant do not work yet.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Bound loot picked up in a group can be traded for two hours to the group members who were there.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Northern Wilds: Scientists can scan the Ancient Tower's consoles, enter Exo-Lab 729, solve its puzzle and scan its Eldan Information Construct for the Stratospire's report.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Everstar Grove: Scientists can scan the Eldan Information Construct in Exo-Lab 71 for the lab's report and two achievements.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Everstar Grove: herds of dawngrazers now stampede through the grove. Being run over knocks you down and awards Hoofing It.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Whitevale: the avalanche now leaves at the foot of its slope and comes down again later, instead of staying there.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Linux: the game starts instead of the old NCSOFT patcher when the client was copied through a zip.",
+        "credit": "Community contribution"
+      }
+    ],
     "fixed": [
       {
-        "text": "Medic: Gamma Rays and the other abilities that cost Actuators no longer fail with Not enough Actuators now and then while the cubes show enough.",
+        "text": "The Stuck window's Resurrect button now works: after a 10 second cast you die, and the death window offers only Wake at Holo-Crypt, which takes you away. It cannot be used in combat, and it is greyed for 20 minutes after use.",
+        "credit": "Community contribution"
+      },
+      "Gaining a level while dead no longer leaves you unable to be revived.",
+      {
+        "text": "Telekinetic Storm, Pyrokinetic Flame, Unsteady Miasma and other field abilities now deal their damage every second for their full duration instead of hitting once.",
         "credit": "Reported by players"
-      }
+      },
+      {
+        "text": "The Esper's Spectral Swarm now summons all three Phantoms its tooltip describes, instead of one.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Spectral Swarm's Phantoms now attack and deal damage, and class pets' damage now grows with their owner's Assault Power.",
+        "credit": "Reported by players"
+      },
+      "Spectral Swarm's Phantoms now face what they attack and swing one after another, instead of all together.",
+      {
+        "text": "Esper: moving while casting Telekinetic Strike no longer leaves a second cone where the cast began.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Rive, Maelstrom and other abilities that split their damage between targets now deal damage.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "AMPs that act on your hits or when you are hit, such as Trigger Fingers and The Humanity, no longer stop after their first time. They act as often as their tooltips say, and only when their conditions hold, such as a foe below 30% health.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "AMPs that name their abilities now act only on those: Trigger Fingers on Quick Draw and Rapid Fire, The Humanity on Finishers, Scalpel! Forceps! on direct hits rather than damage over time.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Healers' AMPs that act on a heal now work, among them Scalpel! Forceps!, Savior, Companion and Hard to Hit.",
+        "credit": "Reported by players"
+      },
+      "Other AMPs still do not act, among them Reckless Dash, Volatility Rising, Extra Hurtin', Shrapnel Rounds, True Sight, Quick Response, Mental Overflow, Follow Through and In Flux.",
+      "Abilities that depend on the target being snared, rooted, crowd-controlled, a player or at a given distance now check it, so creature attacks meant for players no longer hurt the creatures around them.",
+      {
+        "text": "Multi-Hit works: some of your hits now strike a second time, shown as its own line in the combat log, and a Medic's Atomize becomes usable after one.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Lifesteal now heals you for its share of the damage you deal, damage over time included.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Nano Virus heals you again.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "An ability charge that comes back while you are dead is no longer lost.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Abilities that gain charges at a higher tier, such as Tremor, now show those charges, and the charges can be used.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Other abilities can no longer be used while Charged Shot is charging.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Medic: abilities that cost Actuators no longer fail now and then with Not enough Actuators while the cubes show enough.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Max Health buffs now let you heal to the full new maximum.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The hit that starts a fight now counts in full toward threat, so the player who pulls a creature keeps it.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Bosses that change their interrupt armor during a fight, such as Invulnotron and Kraggar, now show it on the target frame instead of always showing the grey impervious shield.",
+        "credit": "Community contribution"
+      },
+      "A creature's attack that follows its warning, such as a Girrok's thrown boulder, now lands where the warning was drawn, so stepping out of it works.",
+      "Interrupting or knocking down a creature now removes its warning area at once.",
+      {
+        "text": "The other faction's quest givers and Captain Thokov no longer attack players who pass by; they still fight back when attacked.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The ships in Illium and Thayd now take you to Wilderrun, Malgrave, Grimvault, Blighthaven and the Defile, and the ships there take you back. The ships to Farside, the Northern Wastes, Arcterra and the Crimson Badlands do not go yet.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The Ship to Whitevale terminals in Illium and Thayd now land you at Palerock Post (Dominion) and Thermock Hold (Exile) instead of Prosperity Junction.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Opening Doors, Straining to be Heard and Darkness Revealed: the Mysterious Portals now appear and let you in. The places beyond are still empty; type /c leave to come back.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Learning to Shop: an account that never had an OmniBit now gets one, so the Smart Shopper title can be bought and the quest finished.",
+        "credit": "Reported by players"
+      },
+      "The Root of Treachery: killing Mercenary Arkos in Wildvine Sanctum now counts, as do other quest steps that ask you to defeat one named enemy.",
+      {
+        "text": "They Came from Fragment Zero: Freight Supervisor Lola now waits beside the arrival to take Lost in the Ring and start the mission, and the doors of the three wings open.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Infestation: closing one of the Blue Sparrow's vents no longer makes the other vents unusable, so all three can be closed.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Against All Odds: Toric Antevian now waits in the Larallen Highlands where the map marks him, so he can be confronted there.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "A Healing Hand: the Injured Radiant Guards are now wounded, so the medkit heals them and the step counts.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "On to Sylvan Glade: the Caravan Kurg in Hijunga Village can now be ridden, and carries you to Sylvan Glade. The borrowed speeder in Honey Troubles now drives you to the Protostar Honeyworks.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Follow the Data: the Identity Module now stands in the Identity Core Chamber, so the step to reload it can be done.",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "So, Ye Wanna Be a Pirate: the Deadstar Clothesline and the Footlocker now drop the Marauder Pantaloons and Boots for you to loot, so those steps count.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Walk Like a Pirate Day: the Transit to Palaver Point now takes you to Palaver Point, and the step counts.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Northern Wilds: the Coldburrow Xenobreeder now waits at the back of Coldburrow Cavern, so Off with Her Head! can be started.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Everstar Grove: the Scientist puzzle of the Blighted Tunnel now works, and its door opens.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Everstar Grove: Flitterfly Chaser now works. Run into the flitterflies to catch them; six complete the challenge.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Loot bags from Daily Rewards, such as the Nexus Survival Kit, no longer turn into crafting materials when salvaged; they stay in your bags, though they cannot be opened yet. Sacks of Service Tokens now give Service Tokens.",
+        "credit": "Reported by players"
+      },
+      "The server's web and network packages have a security update."
     ]
   },
   {
@@ -21,14 +314,6 @@
       "Features pages on the website are rebuilt, one each for races, classes, combat, housing, paths and dungeons, with a picture for every race, class, path and instance and a label on every part that says honestly how far it has been tested."
     ],
     "improved": [
-      {
-        "text": "Northern Wilds: a Scientist's scanbot can scan the Eldan Information Construct in Exo-Lab 729. The Caretaker reports on the Stratospire in the chat, and the scan awards a Caretaker Archive.",
-        "credit": "Community contribution"
-      },
-      {
-        "text": "Everstar Grove: a Scientist's scanbot can now scan the Eldan Information Construct in Exo-Lab 71. The Caretaker reads the lab's progress report in the chat, and the scan awards More Information Than You Require and Information Construct.",
-        "credit": "Community contribution"
-      },
       {
         "text": "Many quests of levels 31 to 50 in Wilderrun, Murkmire, Malgrave and Grimvault now have the characters and objects they need where the marker points. Some inside caves and buildings cannot be reached yet.",
         "credit": "Reported by players"
@@ -50,10 +335,6 @@
       "The website has a new look: the top of every page shows whether the server is online, how many players are on and the current release, and the home page has a new layout that opens on a different picture of Nexus each time."
     ],
     "fixed": [
-      {
-        "text": "Northern Wilds: the Coldburrow Xenobreeder now waits at the back of Coldburrow Cavern, so her head can be looted and Off with Her Head! can be started.",
-        "credit": "Community contribution"
-      },
       {
         "text": "No one stays locked inside They Came from Fragment Zero or another instance: at the start of an instance, /c stuck and the Stuck window now take you out of it.",
         "credit": "Reported by players"

@@ -37,9 +37,7 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
            # relic figurines, Crimson Isle's Air Drop Crate, Octane.
            # Givers with no place inside the zone the accept prerequisite names (bezgelor-qzc's
            # "no place inside zone Z").
-           # Receivers with no spawn and no receiver location (8117, 9203), and Freight
-           # Supervisor Lola (71762), whose hand-in for Lost in the Ring is inside Fragment Zero
-           # (world 3180), whose instance data does not place her.
+           # Receivers with no spawn and no receiver location (8117, 9203).
            # The Exile arkship's Docking Bay copies of Durek and Lazarin (47749, 47750): not in
            # the arkship's instance data.
            [{3506, :giver}, {5548, :giver}, {5766, :giver}, {5822, :giver}, {8117, :giver}] ++
@@ -60,14 +58,7 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
                {5507, :giver},
                {6438, :giver}
              ] ++
-             [
-               {8117, :receiver},
-               {9203, :receiver},
-               {9837, :receiver},
-               {9838, :receiver},
-               {9873, :receiver},
-               {9874, :receiver}
-             ] ++
+             [{8117, :receiver}, {9203, :receiver}] ++
              [{6759, :talk_to}, {6762, :talk_to}]
          )
 

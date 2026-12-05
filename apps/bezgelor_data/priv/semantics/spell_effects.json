@@ -3568,7 +3568,17 @@
         "apps/bezgelor_world/test/spell/aura_effects_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
-      "special_cases": [],
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@fields_at_caster",
+          "ids": [
+            35526
+          ],
+          "issue": "#238",
+          "reason": "Defense Grid's field is laid where its caster stands (its tooltip); other Aura spells with a positional unit are not shown to be placed fields"
+        }
+      ],
       "next_experiment": "Read the 7065 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
       "columns": {
         "dataBits00": {
@@ -4088,7 +4098,11 @@
         "apps/bezgelor_world/test/spell/aura_effects_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
-      "special_cases": [],
+      "special_cases": [
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@only_triggers",
+         "ids": [58450, 52081], "issue": "#463",
+         "reason": "the Engineer's and Medic's On Start passives are cast for their trigger-251 rows only; their other rows would give every character tier effects until each row's condition is understood"}
+      ],
       "next_experiment": "The trigger enum (dataBits00) is designed (docs/research/2026-10-10-spell-effects.md); the client has no proc trigger enum. A retail combat log with proc timings would settle the common triggers.",
       "columns": {
         "dataBits00": {
@@ -6592,8 +6606,8 @@
     },
     "30": {
       "name": "SapVital",
-      "meaning": "Named SapVital by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "The target vital dataBits00 changes by a share of its maximum (dataBits02, a float percent). dataBits03 1 gives it (a negative percent takes it); 0 and 2 take it. dataBits01 and 04 are not read.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -6611,11 +6625,18 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "142 rows in 127 spells; 4 with a duration, 8 with a tickTime, 6 with parameters"
+        },
+        {
+          "kind": "client-table",
+          "source": "Spell4.tbl names",
+          "note": "the \"Level-Up\" spell gives 100 percent of health and endurance"
         }
       ],
       "consumers": [],
       "tests": [
-        "apps/bezgelor_world/test/semantics/generalisation_test.exs"
+        "apps/bezgelor_world/test/semantics/generalisation_test.exs",
+        "apps/bezgelor_world/test/spell/sap_vital_test.exs",
+        "apps/bezgelor_world/test/spell/sap_vital_zone_test.exs"
       ],
       "special_cases": [],
       "next_experiment": "Read the 1 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
@@ -15823,8 +15844,8 @@
     },
     "121": {
       "name": "DelayDeath",
-      "meaning": "Named DelayDeath by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "While it lasts, a hit that would kill the holder leaves it at 1 health for dataBits02 ms and casts dataBits01 on it, if the Prerequisite dataBits03 holds. dataBits00 2 is an on-death effect: the holder dies after the hold.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -15842,19 +15863,25 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "25 rows in 25 spells; 8 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "client-table",
+          "source": "en-US ability tooltips (texts.json)",
+          "note": "tooltips of rows using mode 2 describe effects \"on death\" or \"upon dying\"; others describe a hit that would kill being prevented"
         }
       ],
       "consumers": [],
       "tests": [
-        "apps/bezgelor_world/test/semantics/generalisation_test.exs"
+        "apps/bezgelor_world/test/semantics/generalisation_test.exs",
+        "apps/bezgelor_world/test/spell/delay_death_zone_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "Read the 1 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
+      "next_experiment": "In the client, take a lethal hit with a mode 2 AMP (die after its hold) and with Unbreakable (live). dataBits04 and 05 and what mode 1 consumes are not read.",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Mode: 0 and 1 save the holder; 2 delays its death.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -15870,8 +15897,8 @@
         },
         "dataBits01": {
           "name": "dataBits01",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Spell4 cast on the holder when the hold starts.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -15887,8 +15914,8 @@
         },
         "dataBits02": {
           "name": "dataBits02",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Hold time in ms.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -15909,8 +15936,8 @@
         },
         "dataBits03": {
           "name": "dataBits03",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Prerequisite the holder must meet.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -17849,6 +17876,16 @@
         "where": "apps/bezgelor_world/lib/bezgelor_world/spell/vital.ex",
         "match": "@regenerating",
         "reason": "UnitProperty2 ids (focus regeneration properties 107/108): client constants, not content ids"
+      },
+      {
+        "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+        "match": "@cc_caster_results",
+        "reason": "the client's CCState and CastResult numbers, not content ids"
+      },
+      {
+        "where": "apps/bezgelor_world/lib/bezgelor_world/spell/vital.ex",
+        "match": "@regen_period_ms",
+        "reason": "a vital id and its period in ms, not content ids"
       }
     ]
   },

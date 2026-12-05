@@ -1,7 +1,6 @@
 defmodule BezgelorWorld.Scripts.DawngrazerStampedeTest do
   @moduledoc """
-  The Everstar Grove's dawngrazer stampede never ran, so achievement 3500 "Hoofing It" ("You
-  experienced a dawngrazer stampede", type 12) could not be had (`Scripts.DawngrazerStampede`).
+  The Everstar Grove's dawngrazer stampede never ran, so achievement 3500 "Hoofing It" (type 12) could not be had (`Scripts.DawngrazerStampede`).
   """
   use BezgelorWorld.ScriptCase, async: false
 

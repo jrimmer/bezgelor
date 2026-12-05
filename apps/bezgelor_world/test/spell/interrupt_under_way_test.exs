@@ -49,6 +49,18 @@ defmodule BezgelorWorld.Spell.InterruptUnderWayTest do
     refute Map.has_key?(caster.pending, charging)
   end
 
+  # SpellForceRemoveChanneled (51): only the casts of the spell or base it names.
+  test "interrupt_matching/4 stops the casts it picks and leaves the others" do
+    {caster, charging} = start(Caster.new(), @charging, 0)
+    {caster, moo} = start(caster, @moo, 10)
+
+    {caster, actions, stopped} = Caster.interrupt_matching(caster, &(&1.id == @charging), 0x08)
+
+    assert Map.keys(stopped) == [charging]
+    assert actions != []
+    assert Map.keys(caster.pending) == [moo]
+  end
+
   test "interrupt/3 still stops every pending cast (death, leaving combat)" do
     {caster, _charging} = start(Caster.new(), @charging, 0)
     {caster, _moo} = start(caster, @moo, 10)

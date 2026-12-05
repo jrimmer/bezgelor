@@ -25,7 +25,11 @@ defmodule BezgelorWorld.Rewards.Rotations do
   The rotation's item (RewardRotationItem: its count of an account currency) is paid with it.
   Then the group finder shows the bonus done: ServerRewardRotationLockedAdd and
   ServerRewardRotationLockedUpdate (flags 1, and 0x80000001 for the essence), and the locked
-  list (`Rewards.RotationClaims`) until the rotation turns over.
+  list (`BezgelorDb.RewardRotationClaims`, kept across restarts) until the rotation turns over.
+
+  Without the client tables RewardRotationModifier and RewardRotationItem (an extraction from
+  before they were added) no rotation is offered and nothing is paid, and the log says why:
+  the amounts would otherwise be wrong.
 
   Designed: the base of dungeons (type 1) and battlegrounds (type 5), which no retail data we have
   shows paid, is the expeditions'; every player gets the Signature part.
@@ -40,7 +44,8 @@ defmodule BezgelorWorld.Rewards.Rotations do
   }
 
   alias BezgelorWorld.Account.Currencies
-  alias BezgelorWorld.Rewards.{RotationClaims, RotationEssence}
+  alias BezgelorDb.RewardRotationClaims
+  alias BezgelorWorld.Rewards.RotationEssence
 
   require Logger
 
@@ -68,7 +73,7 @@ defmodule BezgelorWorld.Rewards.Rotations do
         %ServerRewardRotations{rotations: offer(type, list, now)}
       end
 
-    rotations ++ [%ServerRewardRotationLockedList{rewards: RotationClaims.locked(character_id)}]
+    rotations ++ [%ServerRewardRotationLockedList{rewards: locked(character_id, now)}]
   end
 
   @doc """
@@ -79,8 +84,8 @@ defmodule BezgelorWorld.Rewards.Rotations do
   @spec claim(integer(), integer(), integer(), DateTime.t()) :: {:ok, [struct()]} | :none
   def claim(character_id, account_id, event_id, now \\ DateTime.utc_now()) do
     with content when is_integer(content) and content > 0 <- event_content(event_id),
-         false <- RotationClaims.claimed?(character_id, content),
-         {type, ends, [_ | _] = rows} <- current(content, now) do
+         {type, ends, [_ | _] = rows} <- current(content, now),
+         :ok <- RewardRotationClaims.take(character_id, content, ends, now) do
       {paid, packets} = pay(account_id, type, rows)
 
       locked =
@@ -96,7 +101,7 @@ defmodule BezgelorWorld.Rewards.Rotations do
             %ServerRewardRotationLockedUpdate{reward: Map.put(l, :flags, @essence_claimed)}
           end
 
-      RotationClaims.put(character_id, content, DateTime.to_unix(ends, :millisecond), Enum.map(locked, &Map.put(&1, :flags, @claimed)))
+      RewardRotationClaims.record(character_id, content, ends, Enum.map(locked, &Map.put(&1, :flags, @claimed)))
 
       Logger.info("[Rotation] Character #{character_id} received content #{content}'s bonus: #{inspect(paid)}",
         character_id: character_id
@@ -107,6 +112,17 @@ defmodule BezgelorWorld.Rewards.Rotations do
       _ -> :none
     end
   end
+
+  # What the character has received of the rotations under way, as the locked list takes it.
+  defp locked(character_id, now) when is_integer(character_id) do
+    for claim <- RewardRotationClaims.current(character_id, now), reward <- claim.rewards do
+      Map.new([:content_type, :content_id, :reward_id, :reward_type, :flags], fn key ->
+        {key, Map.get(reward, Atom.to_string(key), Map.get(reward, key))}
+      end)
+    end
+  end
+
+  defp locked(_, _), do: []
 
   # The essence (base × 7, base = the type's essence per point × the bonus) and the item.
   defp pay(account_id, type, rows) do
@@ -149,27 +165,26 @@ defmodule BezgelorWorld.Rewards.Rotations do
   end
 
   # A row of a small client table the store doesn't load (RewardRotationModifier, RewardRotationItem).
-  defp client_row(table, id) do
-    rows =
-      case :persistent_term.get({__MODULE__, table}, nil) do
-        nil ->
-          rows =
-            with path when is_binary(path) <- BezgelorData.DataDir.resolve(table <> ".json"),
-                 {:ok, body} <- File.read(path),
-                 {:ok, json} <- Jason.decode(body) do
-              json |> Map.get(String.downcase(table), []) |> Map.new(&{&1["ID"], &1})
-            else
-              _ -> %{}
-            end
+  defp client_row(table, id), do: Map.get(client_rows(table), id)
 
-          :persistent_term.put({__MODULE__, table}, rows)
-          rows
+  defp client_rows(table) do
+    case :persistent_term.get({__MODULE__, table}, nil) do
+      nil ->
+        rows =
+          with path when is_binary(path) <- BezgelorData.DataDir.resolve(table <> ".json"),
+               {:ok, body} <- File.read(path),
+               {:ok, json} <- Jason.decode(body) do
+            json |> Map.get(String.downcase(table), []) |> Map.new(&{&1["ID"], &1})
+          else
+            _ -> %{}
+          end
 
-        rows ->
-          rows
-      end
+        :persistent_term.put({__MODULE__, table}, rows)
+        rows
 
-    Map.get(rows, id)
+      rows ->
+        rows
+    end
   end
 
   defp event_content(event_id) do
@@ -226,13 +241,25 @@ defmodule BezgelorWorld.Rewards.Rotations do
   def all do
     case :persistent_term.get({__MODULE__, :rotations}, nil) do
       nil ->
-        rotations = load()
+        rotations = usable(load(), client_rows("RewardRotationModifier"), client_rows("RewardRotationItem"))
         :persistent_term.put({__MODULE__, :rotations}, rotations)
         rotations
 
       rotations ->
         rotations
     end
+  end
+
+  @doc false
+  # No rotations without both client tables: the essence multiplier and the items come from them.
+  def usable(rotations, modifiers, items) when map_size(modifiers) > 0 and map_size(items) > 0, do: rotations
+
+  def usable(_rotations, _modifiers, _items) do
+    Logger.warning(
+      "[Rotation] RewardRotationModifier.json or RewardRotationItem.json is missing: no reward rotations are offered. Extract the client data again."
+    )
+
+    %{}
   end
 
   defp load do

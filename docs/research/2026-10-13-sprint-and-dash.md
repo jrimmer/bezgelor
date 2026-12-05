@@ -93,8 +93,8 @@ ResourceMax_7 38, ResourceRegenMultiplier_7 39, MoveSpeedMultiplier 100 (default
     reductions) scale the whole rate; Daze's flat -1.0 (40364) takes it below zero, so nothing regenerates.
   * The refill (about 4.4 s) is faster than a held sprint drains a full meter (25 every 250 ms, 5 s). That is
     what the retail recordings show, so it is kept.
-  * **Dash:** 0.045 of 200 per second (9), a pip in about 11 s. A half-second reading is PR 425's question,
-    not settled here.
+  * **Dash:** 0.045 of 200 every half second (18 per second), a pip in about 5.5 s. A community
+    contribution's reading; no retail timing of a dash has been found, so it is a guess.
   * Maximums and rates include aura modifiers.
 * **Dash** (`ClientDash` -> `Zone.Mobility`): the zone casts the direction's spell for the player
   (not user initiated); the cast checks and spends the 100 Dash (Stat 9 update) and sends
@@ -159,8 +159,8 @@ Issue #363. As Exile Warrior "Tester" (level 14), anywhere in the open world:
 1. **Entry:** the sprint meter (vertical bar) and the two dash pips are full. Hover the sprint meter:
    Endurance 500/500.
 2. **Dash:** double-tap W: you dash forward and one pip empties. Double-tap A: a second dash; both pips
-   empty. Double-tap D at once: "Dash is not ready". Wait: the first pip refills in about 11 s, the
-   second in about 22 s; a dash works again once a pip is full.
+   empty. Double-tap D at once: "Dash is not ready". Wait: the first pip refills in about 6 s, the
+   second in about 12 s; a dash works again once a pip is full.
 3. **Out of combat, Sprint mode** (the default; the movement-mode toggle cycles Walk / Run / Sprint):
    you move about 1.5x jog speed without the meter dropping. Toggle to Run: jog speed. Hold Shift in Run
    mode: faster again, the meter doesn't drop; let go: jog speed. Check that Sprint mode is not *much*

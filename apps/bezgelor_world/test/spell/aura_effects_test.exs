@@ -263,6 +263,12 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     assert Enum.any?(actions, &match?({:remove_auras, 0x4000_0001, {:spell_class, 36}, :dispelled, [limit: 1]}, &1))
   end
 
+  test "Quantum Cascade's tier 8 removal stops the target's casts of its base (SpellForceRemoveChanneled)" do
+    mob = creature(1)
+    actions = run(%{spell4_id: 81_649, target_id: mob.guid, user_initiated: false}, player(5), [mob])
+    assert Enum.any?(actions, &match?({:stop_casts, _, {:spell4_base, 26_061}, 81_649}, &1)), inspect(actions, limit: 20)
+  end
+
   test "Artillerybot summons its pet (the Exile model, by faction prerequisite)" do
     actions = run(%{spell4_id: 42814}, player(2))
     assert [{0x2000_0001, %{effect: %{dataBits00: 59846}, spell4_id: 42814}}] =

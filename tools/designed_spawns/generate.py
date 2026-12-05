@@ -180,6 +180,7 @@ UNIT_ENTITY_TYPES = (0, 8, 10, 13, 32)
 
 # Creature2 CreationTypeEnum 14, InstancePortal: a training-room entrance (`place_training_entrances`).
 INSTANCE_PORTAL = 14
+TRAINING_ENTRANCES = {71103, 71122, 71123, 71124}
 
 
 def entity_type(creature):
@@ -1559,7 +1560,7 @@ def main():
             deduped.append(u)
     unplaced = deduped
 
-    # The entrance teleporter of a training room that no capture saw (71103, "Combat Training Room
+    # Instance entrances no capture saw. First the training room's (71103, "Combat Training Room
     # Teleporter - Dominion Tanking": the world database has 71122, its Healing sibling, at both
     # M.A.C. givers like the Exile pair, but nothing of it). The instance definition
     # (instances/*.json) lists the entrance without a position; the creature's visibility
@@ -1567,18 +1568,24 @@ def main():
     # objective of each quest has a QuestDirection whose location in the entrance's world is where
     # the client's own arrow sends the player: the teleporter stands there, one for each quest, as
     # the sibling stands at both M.A.C. givers (about 9 units from the arrow).
+    # The Drusera micro instances' portals are placed the same way: each is shown on its two quests only.
     def place_training_entrances():
         for f in sorted(os.listdir(DATA + 'instances')):
             if not f.endswith('.json'):
                 continue
-            for e in json.load(open(DATA + 'instances/' + f)).get('entrances', []):
+            doc = json.load(open(DATA + 'instances/' + f))
+            for e in [e for i in doc.get('instances', [doc]) for e in i.get('entrances', [])]:
                 cid, world = e.get('creature_id'), e.get('world_id')
                 if (e.get('kind') != 'open_world_portal' or e.get('position') or cid not in creatures
                         or creatures[cid].get('CreationTypeEnum') != INSTANCE_PORTAL or in_world[world].get(cid)):
                     continue
+                noun = 'training room entrance' if cid in TRAINING_ENTRANCES else 'instance entrance'
                 prereq = prerequisites.get(creatures[cid].get('prerequisiteIdVisibility') or 0) or {}
                 shown_by = sorted(prereq['objectId%d' % i] for i in range(3)
                                   if prereq.get('prerequisiteTypeId%d' % i) == 6 and prereq.get('objectId%d' % i) in quests)
+                # An entrance that names its quest (one portal per faction) is read from that quest.
+                if e.get('quest_id') in shown_by:
+                    shown_by = [e['quest_id']]
                 placed_any = False
                 for qid in shown_by:
                     markers_of = [(o, m) for o in quest_objectives(quests[qid]) for m in direction_markers(o, {world})]
@@ -1588,12 +1595,12 @@ def main():
                     point = point_marker((m['position0'], m['position1'], m['position2']), 0.0, m.get('worldZoneId', 0))
                     placed_any = place_on(
                         world, cid, [point], 0, 1, qid, 'entrance',
-                        'quest %d shows this training room entrance (Creature2 prerequisiteIdVisibility %d); its objective %d has QuestDirection %d, '
+                        'quest %d shows this %s (Creature2 prerequisiteIdVisibility %d); its objective %d has QuestDirection %d, '
                         'whose location in world %d (WorldLocation2 %d) is where the client points the player; the world database has no object spawn of it'
-                        % (qid, creatures[cid]['prerequisiteIdVisibility'], o['ID'], m['_direction'][0], world, m['ID']), 0) or placed_any
+                        % (qid, noun, creatures[cid]['prerequisiteIdVisibility'], o['ID'], m['_direction'][0], world, m['ID']), 0) or placed_any
                 if not placed_any:
                     unplaced.append({'creature_id': cid, 'role': 'entrance', 'quest_id': 0,
-                                     'reason': 'no quest direction in world %d leads to this training room entrance' % world})
+                                     'reason': 'no quest direction in world %d leads to this %s' % (world, noun)})
 
     place_training_entrances()
 

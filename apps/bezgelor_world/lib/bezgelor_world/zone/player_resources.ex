@@ -43,17 +43,7 @@ defmodule BezgelorWorld.Zone.PlayerResources do
     vitals = Vital.initial(info.properties, player_class(info))
     stats = for {vital, value} <- vitals, do: stat_update(guid, Vital.stat(vital), value)
 
-    # Each ability at the tier the player has it: charges can come with a higher tier (Gate's top tier has
-    # two, its lower tiers none), and a player never told the count sees 0 and can't cast the ability.
-    spec = BezgelorWorld.Ability.Persistence.load(info.character)
-
-    charges =
-      for base when is_integer(base) <- get_in(info, [:spells, :abilities]) || [],
-          {:ok, spell4} <- [Store.get_spell4_for_tier(base, BezgelorWorld.Ability.Loadout.tier(spec, base))],
-          Charges.max(spell4) > 0 do
-        {:to_caster, opcode, bin} = Charges.packet(spell4, Charges.max(spell4))
-        {:to_player, opcode, bin}
-      end
+    charges = charge_packets(info)
 
     info = Map.merge(info, %{vitals: vitals, absorb: nil, shield: nil, shield_hit_at: nil})
     shield = if shield_max(info) > 0, do: [shield_stat(guid, shield_max(info))], else: []
@@ -110,7 +100,12 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   end
 
   # Kinetic Energy drains, in combat or out of it: 1,500 ms after the last gain, every
-  # 250 ms, 40 while it is at 800 or more and 30 below, never more than is left.
+  # 250 ms, 40 while it is at 800 or more and 30 below, never more than is left, times
+  # UnitProperty2 117 (SpellMechanicEnergyRegenOrDecayMultiplier, the Energy Decay AMPs).
+  # Not under Overdrive (42908; 76495 in the Levian Bay adventure): "Kinetic Energy does
+  # not decay during Overdrive" (its tooltip).
+  @no_decay_auras [42_908, 76_495]
+  @decay_multiplier_property 117
   @kinetic_drain_delay_ms 1_500
   @kinetic_drain_tick_ms 250
   @kinetic_drain_high 800
@@ -125,6 +120,10 @@ defmodule BezgelorWorld.Zone.PlayerResources do
       player_class(info) != @warrior or current <= 0 ->
         {info, []}
 
+      # Held, the drain waits again.
+      decay_prevented?(info) ->
+        {info |> Map.put(:kinetic_gain_at, now) |> Map.delete(:kinetic_drain_at), []}
+
       # No gain seen yet (a player entering with energy): the drain waits from now.
       gain_at == nil ->
         {Map.put(info, :kinetic_gain_at, now), []}
@@ -137,16 +136,21 @@ defmodule BezgelorWorld.Zone.PlayerResources do
         if ticks <= 0 do
           {info, []}
         else
+          scale = max(Map.get(effective_properties(info), @decay_multiplier_property, 1.0) || 1.0, 0.0)
+
           left =
             Enum.reduce(1..ticks, current, fn _, value ->
               step = if value >= @kinetic_drain_high, do: @kinetic_drain_high_step, else: @kinetic_drain_step
-              max(value - step, 0.0)
+              max(value - step * scale, 0.0)
             end)
 
           {Map.put(info, :kinetic_drain_at, last + ticks * @kinetic_drain_tick_ms), [{@builder, left - current}]}
         end
     end
   end
+
+  defp decay_prevented?(info),
+    do: info |> Map.get(:auras, %{}) |> Map.values() |> Enum.any?(&(Map.get(&1, :spell4_id) in @no_decay_auras))
 
   defp now, do: System.monotonic_time(:millisecond)
 

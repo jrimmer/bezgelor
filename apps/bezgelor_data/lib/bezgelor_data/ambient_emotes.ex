@@ -14,20 +14,6 @@ defmodule BezgelorData.AmbientEmotes do
   def get(creature_id) when is_integer(creature_id), do: Map.get(all(), creature_id)
   def get(_creature_id), do: nil
 
-  @doc "An emote of `entry`, picked by weight; `rand` returns a float in [0, 1)."
-  @spec pick(map(), (-> float())) :: pos_integer()
-  def pick(%{emotes: [{first, _} | _] = emotes}, rand \\ &:rand.uniform/0) do
-    roll = rand.() * (emotes |> Enum.map(&elem(&1, 1)) |> Enum.sum())
-
-    Enum.reduce_while(emotes, roll, fn {emote, weight}, left ->
-      if left < weight, do: {:halt, {:picked, emote}}, else: {:cont, left - weight}
-    end)
-    |> case do
-      {:picked, emote} -> emote
-      _rounding -> first
-    end
-  end
-
   @doc "Every entry, by Creature2 id."
   @spec all() :: %{non_neg_integer() => map()}
   def all do

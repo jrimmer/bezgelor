@@ -42,7 +42,9 @@ defmodule BezgelorProtocol.Teleport do
   Locations are `%{world_id, position, rotation, zone_id}`; `rotation` nil keeps
   the player's current facing (NexusForever only sets `Rotation` before
   teleporting to a WorldLocation2), `zone_id` nil keeps the current WorldZone
-  within the same world and is 0 (unknown) in another one.
+  within the same world and is 0 (unknown) in another one. A destination zone given
+  as information (`world_zone`) is the arrival zone of a world change into a world
+  the server has no zone map for.
 
   **A quest step's move right after another teleport waits** (`wait_ms/1`): a teleport that
   lands inside a walk-in step's area completes the step on arrival, and the step's move sent
@@ -234,6 +236,7 @@ defmodule BezgelorProtocol.Teleport do
     zone_id =
       cond do
         location[:zone_id] not in [nil, 0] -> location.zone_id
+        arrival_zone?(location) -> location.world_zone
         location.world_id == get_in(session, [:spawn_location, :world_id]) -> session[:zone_id] || 0
         true -> 0
       end
@@ -278,6 +281,18 @@ defmodule BezgelorProtocol.Teleport do
 
     {:ok, [control_remove() | add_packets], state}
   end
+
+  # A destination's zone given as information (`world_zone`: an objective teleport, an Eldan teleporter) is
+  # the zone the player arrives in where the server has no zone map of the destination world: the world entry
+  # enters it (`WorldZone.arrived/2`), as an instance start's WorldLocation2 zone. The client's own report
+  # can't be waited for there: arriving in Palaver Point (world 3519, WorldZone 6016) by the Transit of "Walk
+  # Like a Pirate Day" (10588), it reported zone 0 while the world loaded and nothing after, so "Use the Transit
+  # to Palaver Point" (EnterZone 6016) never counted. Where the server has the map, it stays information: a
+  # session zone set to the map's zone would read the arrival as no change, and the zone would never be entered.
+  defp arrival_zone?(%{world_zone: zone, world_id: world_id}) when is_integer(zone) and zone > 0,
+    do: not WorldZone.server?(%{world_id: world_id})
+
+  defp arrival_zone?(_location), do: false
 
   # -- a teleport within the open world the player is in ---------------------------
 

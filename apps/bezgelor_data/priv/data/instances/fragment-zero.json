@@ -733,10 +733,10 @@
     -765.95,
     -5848.58
    ],
-   "yaw": -59.1,
+   "yaw": 120.9,
    "phase": 0,
    "provenance": "derived",
-   "basis": "Creature2 71762 \"Freight Supervisor Lola - Instance Version - Q10126\" gives 10126 \"Expedition: They Came from Fragment Zero!\" and receives it and the four \"Lost in the Ring\" quests 9837, 9838, 9873, 9874 (derived); Quest2.WorldLocation2IdReceiver of all five is 50722, here beside the arrival (derived); facing the arrival (48725) is a guess",
+   "basis": "Creature2 71762 \"Freight Supervisor Lola - Instance Version - Q10126\" gives 10126 \"Expedition: They Came from Fragment Zero!\" and receives it and the four \"Lost in the Ring\" quests 9837, 9838, 9873, 9874 (derived); Quest2.WorldLocation2IdReceiver of all five is 50722, here beside the arrival (derived); facing the arrival (48725) is a guess, turned about after an in-game check showed she faced away",
    "faction1": 219,
    "faction2": 219
   },

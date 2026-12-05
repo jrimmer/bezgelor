@@ -4,7 +4,8 @@ defmodule BezgelorProtocol.Packets.World.ServerUnitFlags do
   ServerEntityCreate (`BezgelorData.UnitFlags`).
 
   `unit_id` uint32, `flags` uint32 (Creature2 flags with the bits the server
-  adds), `ui_flags` uint32 (Creature2 UI flags).
+  adds), `ui_flags` uint32 (Creature2 UI flags; a change of bit 0x100 sets or clears the
+  client's corpse state, handler 0x1403dede0).
   """
   @behaviour BezgelorProtocol.Packet.Writable
 

@@ -162,7 +162,22 @@ config :bezgelor_world,
   # Creatures' hits on players (and players' pets) are multiplied by this (1.0 = unchanged,
   # 2.0 = double). Designed, not retail (BezgelorWorld.Spell.DamageCalculator.creature_scaled/3).
   # CREATURE_DAMAGE_MULTIPLIER overrides it when the server starts (config/runtime.exs).
-  creature_damage_multiplier: 1.0
+  creature_damage_multiplier: 1.0,
+  # Groups and PvE group finder teams may hold both factions (docs/design/designed-values.md,
+  # "Groups"). CROSS_FACTION_GROUPS overrides it when the server starts (config/runtime.exs).
+  matching_cross_faction: true,
+  # Unscripted creatures cast their listed abilities (creature_abilities.json) in a fight; false:
+  # they only auto-attack. CREATURE_ABILITIES overrides it when the server starts (config/runtime.exs).
+  creature_abilities: true,
+  # A player's channeled cast sends no TelegraphPositions in its ServerSpellGo: the client draws
+  # the channel's telegraph on the caster itself, and positions left a second, fixed telegraph
+  # where the channel began. true: send them, as before (BezgelorWorld.Spell.Caster).
+  player_channel_go_telegraphs: false,
+  # A player's ServerSpellStart (and ServerSpellConfirmCast) names the caster as primary target
+  # only, not as caster: the client pinned a cast's server-placed caster telegraph (the Esper's
+  # Telekinetic Strike) where the cast began, beside the one that follows the player. true: name
+  # it as caster too, as before (BezgelorWorld.Spell.Caster).
+  player_start_caster_position: false
 
 # Loot rates and rules: any key of BezgelorWorld.Loot.Config.defaults/0 (tiers
 # merge per tier and key); documented in docs/design/designed-values.md (Loot).

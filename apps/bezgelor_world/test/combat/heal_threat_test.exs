@@ -118,6 +118,24 @@ defmodule BezgelorWorld.Combat.HealThreatTest do
     end
   end
 
+  describe "apply/4 with a ThreatTransfer aura on the healer" do
+    test "the aura's caster takes its share and joins the list" do
+      engineer = 0x2000_0003
+      aura = %{threat_transfer: 0.25, caster_guid: engineer}
+
+      state = %{
+        player_info: %{@healer => %{auras: %{1 => aura}}, engineer => %{auras: %{}}},
+        zone_creatures: zone([creature(1, :combat, %{@tank => 500})])
+      }
+
+      state = HealThreat.apply(state, @healer, @tank, 1000)
+      table = state.zone_creatures.creatures[1].ai.threat_table
+
+      assert table[@healer] == 750
+      assert table[engineer] == 250
+    end
+  end
+
   describe "in a zone" do
     setup do
       packet_log()

@@ -298,8 +298,8 @@ defmodule BezgelorWorld.Spell.Vital do
   end
 
   # Resources that start full and refill over time, with the property giving
-  # the share of the maximum regained per second (Endurance's base rate is the
-  # exception, see regen_base/1): Focus (BaseFocusRecovery In /
+  # the share of the maximum regained per second (Endurance's base rate and
+  # Dash's are the exceptions, see regen_base/1 and @regen_period_ms): Focus (BaseFocusRecovery In /
   # Out of Combat, 107 / 108), Suit Power (Resource3, ResourceRegenMultiplier_3,
   # 19: NexusForever's "Stalker - Base Suit Power Regeneration Rate" 0.035),
   # Spell Power (Resource4, ResourceRegenMultiplier_4, 20), Endurance (Resource0,
@@ -445,10 +445,11 @@ defmodule BezgelorWorld.Spell.Vital do
   # Builder resources that drain out of combat (designed: the client and
   # NexusForever have no rate; the stance passive's -1200 Kinetic Energy,
   # Spell4Effects 108420, is a stance switch, not a decay): Kinetic Energy
-  # (Warrior), Volatility (Engineer), Psi Points (Esper), all Resource1
-  # (vital 6). Out of combat for @decay_delay_ms, each loses @decay_rate of
-  # its maximum per second. The Medic's Actuators are left alone.
-  @decaying_classes [1, 2, 3]
+  # Volatility (Engineer) and Psi Points (Esper), both Resource1 (vital 6). Out
+  # of combat for @decay_delay_ms, each loses @decay_rate of its maximum per
+  # second. The Medic's Actuators are left alone; the Warrior's Kinetic Energy
+  # drains in combat too (`Zone.PlayerResources`).
+  @decaying_classes [2, 3]
   @decay_delay_ms 3_000
   @decay_rate 0.1
 

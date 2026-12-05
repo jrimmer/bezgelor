@@ -36,4 +36,32 @@ defmodule BezgelorWorld.ItemPropertiesTest do
     assert_in_delta sum[35], 2 * 8.91 + 165.391875, 1.0e-4
     assert ItemProperties.properties(999_999_999) == %{}
   end
+
+  describe "rune set bonuses" do
+    # The runes (Item2 ids) of set `set`, by their power.
+    defp set_runes(set) do
+      for link <- BezgelorData.Store.list(:item_rune_links),
+          {:ok, %{itemSetId: ^set} = instance} <- [BezgelorData.Store.get(:item_rune_instances, link.itemRuneInstanceId)],
+          do: {link.id, instance.itemSetPower}
+    end
+
+    defp wearing(runes), do: [%{item_id: 0, circuit: nil, runes: %{"installed" => runes}, durability: 100}]
+
+    test "set 18's critical severity offset adds to the 1.5 default instead of replacing it" do
+      runes = set_runes(18) |> Enum.map(&elem(&1, 0))
+      assert runes != [], "ItemSet.json / ItemSetBonus.json not extracted?"
+      all = List.flatten(List.duplicate(runes, 4))
+
+      {offsets, _} = BezgelorWorld.ItemProperties.set_bonuses(wearing(all))
+      assert offsets[127] > 0
+
+      props = BezgelorWorld.Spell.PlayerProperties.for_character(%{class: 1, level: 50}, wearing(all))
+      assert_in_delta props[127], 1.5 + offsets[127], 0.0001
+    end
+
+    test "no runes, no bonus" do
+      assert {%{} = offsets, %{} = scalars} = BezgelorWorld.ItemProperties.set_bonuses(wearing([]))
+      assert offsets == %{} and scalars == %{}
+    end
+  end
 end

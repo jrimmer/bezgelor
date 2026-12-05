@@ -327,26 +327,6 @@
    "derived": "WorldLocation2 47590, the marker 8785's directions give for anywhere outside the caverns (QuestDirectionEntry 3606) and its receiver location, 0.7 m from the tunnel (Creature2 47912). The unit has no activate spell but an activation prompt, so the client uses it with ClientActivateUnit, which runs exit units for such a unit. No quest gate, so nobody is kept inside."
   },
   {
-   "creature": 67490,
-   "quest": null,
-   "label": "Thayd: the 'Ship to Whitevale' transport terminal, to the Exile Settler Depot in Prosperity Junction",
-   "to": {
-    "world_location": 19839
-   },
-   "provenance": "derived",
-   "derived": "WorldLocation2 19839, the landing of the client's own 'Portal to Whitevale' for Exiles (Creature2 53980, 'Scientist - Portal to Whitevale - Exile'; Spell4 59275, a Teleport effect), which stands on the captured Exile Settler Depot of Prosperity Junction (Creature2 26526, 0.0 m; WorldZone 1312, Whitevale). The terminal's own activate spells (Spell4 76131, 76132) are Activate only, and its InstancePortal row (159) names no world, so the server answered 'Unable to transfer character to instance'. Thayd is the Exile capital. No quest gate: the ships are for everyone."
-  },
-  {
-   "creature": 67494,
-   "quest": null,
-   "label": "Illium: the 'Ship to Whitevale' transport terminal, to the Dominion Settler Depot in Prosperity Junction",
-   "to": {
-    "world_location": 19854
-   },
-   "provenance": "derived",
-   "derived": "WorldLocation2 19854, the landing of the client's own 'Portal to Whitevale' for the Dominion (Creature2 53981, 'Scientist - Portal to Whitevale - Dominion'; Spell4 59277, a Teleport effect), which stands on the captured Dominion Settler Depot of Prosperity Junction (Creature2 26538, 0.0 m; WorldZone 1312, Whitevale). The terminal's own activate spells (Spell4 76133, 76134) are Activate only, and its InstancePortal row (165) names no world, so the server answered 'Unable to transfer character to instance' (a player report on 1.1.1). Illium is the Dominion capital. No quest gate: the ships are for everyone."
-  },
-  {
    "objective": 14597,
    "quest": 8003,
    "label": "Ikthian Expressway: 'Use the Teleporter to return to Nightwatch Enclave' (Halon Ring)",
@@ -519,50 +499,6 @@
    "derived": "the quest's next objective 13950 'Return to Darkwhisper Enclave' (EnterZone 304) has the map marker WorldLocation2 26686 (world 51, zone 304); the step leads there, and arriving credits it."
   },
   {
-   "objective": 13526,
-   "quest": 7438,
-   "label": "Infiltrator's Demise: 'Use the teleporter to access Exo-Lab 22'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
-  },
-  {
-   "objective": 13533,
-   "quest": 7440,
-   "label": "Intruder's Demise: 'Use the teleporter to access Exo-Lab 22'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
-  },
-  {
-   "objective": 14210,
-   "quest": 7856,
-   "label": "Glimmers of Life: 'Use the teleporter to travel to Beryl Forest'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
-  },
-  {
-   "objective": 14381,
-   "quest": 7857,
-   "label": "Measuring Life: 'Use the teleporter to travel to Beryl Forest'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
-  },
-  {
    "objective": 15771,
    "quest": 8793,
    "label": "Expedition: The Starchaser: 'Use the transport ship in Sovereign's Landing to reach Space Station Venture'",
@@ -585,50 +521,6 @@
    "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
   },
   {
-   "objective": 15935,
-   "quest": 8869,
-   "label": "Opening Doors: 'Enter the Mysterious Portal in Thayd'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 71609 (Alpha Sanctum Access Control -  Galeras - Instance Portal - STH) is an instance portal (InstancePortal 235) the server knows no destination for and shown only under prerequisite 39034, not to a player on this quest; Creature2 50377 (Mysterious Portal - Drusera Instance 1 - w2173 (Exile)), shown on this quest (prerequisite 20634), has no spawn and no destination the server knows (InstancePortal 78); Creature2 50402 (Mysterious Portal - Drusera Instance 1 - w2173 (Dominion)), shown on this quest (prerequisite 20634), has no spawn and no destination the server knows (InstancePortal 79)."
-  },
-  {
-   "objective": 15938,
-   "quest": 8870,
-   "label": "Opening Doors: 'Enter the Mysterious Portal in Illium'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is an instance portal (InstancePortal 236) the server knows no destination for and shown only under prerequisite 39035, not to a player on this quest; Creature2 50377 (Mysterious Portal - Drusera Instance 1 - w2173 (Exile)), shown on this quest (prerequisite 20634), has no spawn and no destination the server knows (InstancePortal 78); Creature2 50402 (Mysterious Portal - Drusera Instance 1 - w2173 (Dominion)), shown on this quest (prerequisite 20634), has no spawn and no destination the server knows (InstancePortal 79)."
-  },
-  {
-   "objective": 15944,
-   "quest": 8872,
-   "label": "Straining to be Heard: 'Enter the Portal in Thayd'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 71609 (Alpha Sanctum Access Control -  Galeras - Instance Portal - STH) is an instance portal (InstancePortal 235) the server knows no destination for and shown only under prerequisite 39034, not to a player on this quest; Creature2 50431 (Mysterious Portal - Drusera Instance 2 - w2189 (Exile)), shown on this quest (prerequisite 20645), has no spawn and no destination the server knows (InstancePortal 80); Creature2 50439 (Mysterious Portal - Drusera Instance 2 - w2189 (Dominion)), shown on this quest (prerequisite 20645), has no spawn and no destination the server knows (InstancePortal 81)."
-  },
-  {
-   "objective": 15941,
-   "quest": 8873,
-   "label": "Straining to be Heard: 'Enter the Portal in Illium'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is an instance portal (InstancePortal 236) the server knows no destination for and shown only under prerequisite 39035, not to a player on this quest; Creature2 50431 (Mysterious Portal - Drusera Instance 2 - w2189 (Exile)), shown on this quest (prerequisite 20645), has no spawn and no destination the server knows (InstancePortal 80); Creature2 50439 (Mysterious Portal - Drusera Instance 2 - w2189 (Dominion)), shown on this quest (prerequisite 20645), has no spawn and no destination the server knows (InstancePortal 81)."
-  },
-  {
    "objective": 16347,
    "quest": 9068,
    "label": "Occasionally, Power Uncorrupts: 'Enter the Harmonious Portal to get to the Keeper's Sanctuary'",
@@ -640,28 +532,6 @@
    "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
   },
   {
-   "objective": 16410,
-   "quest": 9084,
-   "label": "Darkness Revealed: 'Enter the new portal in Thayd'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 71609 (Alpha Sanctum Access Control -  Galeras - Instance Portal - STH) is an instance portal (InstancePortal 235) the server knows no destination for and shown only under prerequisite 39034, not to a player on this quest; Creature2 50853 (Mysterious Portal - Drusera Instance 3 - w2352 (Exile)), shown on this quest (prerequisite 23605), has no spawn and no destination the server knows (InstancePortal 101); Creature2 50854 (Mysterious Portal - Drusera Instance 3 - w2352 (Dominion)), shown on this quest (prerequisite 23605), has no spawn and no destination the server knows (InstancePortal 100)."
-  },
-  {
-   "objective": 16416,
-   "quest": 9085,
-   "label": "Darkness Revealed: 'Enter the new Portal in Illium'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is an instance portal (InstancePortal 236) the server knows no destination for and shown only under prerequisite 39035, not to a player on this quest; Creature2 50853 (Mysterious Portal - Drusera Instance 3 - w2352 (Exile)), shown on this quest (prerequisite 23605), has no spawn and no destination the server knows (InstancePortal 101); Creature2 50854 (Mysterious Portal - Drusera Instance 3 - w2352 (Dominion)), shown on this quest (prerequisite 23605), has no spawn and no destination the server knows (InstancePortal 100)."
-  },
-  {
    "objective": 16419,
    "quest": 9086,
    "label": "Power by Proxy: 'Enter $p(creature=48664) portal in Thayd'",
@@ -670,7 +540,7 @@
    "provenance": "guess",
    "rule": "unknown",
    "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 71609 (Alpha Sanctum Access Control -  Galeras - Instance Portal - STH) is an instance portal (InstancePortal 235) the server knows no destination for and shown only under prerequisite 39034, not to a player on this quest; Creature2 56258 (Mysterious Portal - Drusera Instance 4 - w2967 (Dominion)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 107); Creature2 56259 (Mysterious Portal - Drusera Instance 4 - w2967 (Exile)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 108)."
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50377 (Mysterious Portal - Drusera Instance 1 - w2173 (Exile)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50431 (Mysterious Portal - Drusera Instance 2 - w2189 (Exile)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50853 (Mysterious Portal - Drusera Instance 3 - w2352 (Exile)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71609 (Alpha Sanctum Access Control -  Galeras - Instance Portal - STH) is an instance portal (InstancePortal 235) the server knows no destination for and shown only under prerequisite 39034, not to a player on this quest; Creature2 56258 (Mysterious Portal - Drusera Instance 4 - w2967 (Dominion)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 107); Creature2 56259 (Mysterious Portal - Drusera Instance 4 - w2967 (Exile)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 108)."
   },
   {
    "objective": 16422,
@@ -681,7 +551,7 @@
    "provenance": "guess",
    "rule": "unknown",
    "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 71609 (Alpha Sanctum Access Control -  Galeras - Instance Portal - STH) is an instance portal (InstancePortal 235) the server knows no destination for and shown only under prerequisite 39034, not to a player on this quest; Creature2 56260 (Mysterious Portal - Drusera Instance 5 - w2988 (Dominion)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 109); Creature2 56261 (Mysterious Portal - Drusera Instance 5 - w2988 (Exile)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 110)."
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50377 (Mysterious Portal - Drusera Instance 1 - w2173 (Exile)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50431 (Mysterious Portal - Drusera Instance 2 - w2189 (Exile)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50853 (Mysterious Portal - Drusera Instance 3 - w2352 (Exile)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71609 (Alpha Sanctum Access Control -  Galeras - Instance Portal - STH) is an instance portal (InstancePortal 235) the server knows no destination for and shown only under prerequisite 39034, not to a player on this quest; Creature2 56260 (Mysterious Portal - Drusera Instance 5 - w2988 (Dominion)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 109); Creature2 56261 (Mysterious Portal - Drusera Instance 5 - w2988 (Exile)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 110)."
   },
   {
    "objective": 16425,
@@ -692,7 +562,7 @@
    "provenance": "guess",
    "rule": "unknown",
    "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is an instance portal (InstancePortal 236) the server knows no destination for and shown only under prerequisite 39035, not to a player on this quest; Creature2 56258 (Mysterious Portal - Drusera Instance 4 - w2967 (Dominion)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 107); Creature2 56259 (Mysterious Portal - Drusera Instance 4 - w2967 (Exile)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 108)."
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50402 (Mysterious Portal - Drusera Instance 1 - w2173 (Dominion)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50439 (Mysterious Portal - Drusera Instance 2 - w2189 (Dominion)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50854 (Mysterious Portal - Drusera Instance 3 - w2352 (Dominion)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is an instance portal (InstancePortal 236) the server knows no destination for and shown only under prerequisite 39035, not to a player on this quest; Creature2 56258 (Mysterious Portal - Drusera Instance 4 - w2967 (Dominion)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 107); Creature2 56259 (Mysterious Portal - Drusera Instance 4 - w2967 (Exile)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 108)."
   },
   {
    "objective": 16428,
@@ -703,7 +573,7 @@
    "provenance": "guess",
    "rule": "unknown",
    "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is an instance portal (InstancePortal 236) the server knows no destination for and shown only under prerequisite 39035, not to a player on this quest; Creature2 56260 (Mysterious Portal - Drusera Instance 5 - w2988 (Dominion)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 109); Creature2 56261 (Mysterious Portal - Drusera Instance 5 - w2988 (Exile)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 110)."
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50402 (Mysterious Portal - Drusera Instance 1 - w2173 (Dominion)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50439 (Mysterious Portal - Drusera Instance 2 - w2189 (Dominion)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50854 (Mysterious Portal - Drusera Instance 3 - w2352 (Dominion)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is an instance portal (InstancePortal 236) the server knows no destination for and shown only under prerequisite 39035, not to a player on this quest; Creature2 56260 (Mysterious Portal - Drusera Instance 5 - w2988 (Dominion)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 109); Creature2 56261 (Mysterious Portal - Drusera Instance 5 - w2988 (Exile)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 110)."
   },
   {
    "objective": 18150,
@@ -807,6 +677,28 @@
    "rule": "explorer_door",
    "derived": "Activate only (no move effect). the inside unit of PathExplorerDoorEntrance 43 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 18683, 1.9 m from the surface entrance Creature2 24923. No quest gate.",
    "generated": true
+  },
+  {
+   "creature": 75392,
+   "quest": null,
+   "label": "Walk Like a Pirate Day (10588, step 21450): the Transit to Palaver Point in Deadstar Ravine (Algoroc), to Palaver Point",
+   "to": {
+    "world_location": 53094
+   },
+   "provenance": "guess",
+   "basis": "WorldLocation2 53094 is in Palaver Point (world 3519 Map\\MordechaiReturns, WorldZone 6016), the zone the step names as its EnterZone data, and 28 m from 53096, the marker of the quest's next step (21479 'Answer the questions on Palaver Point'); unlike the plain markers beside it, it has a facing (yaw 149.6), as an arrival does. No client row links the transit to it: the InstancePortal row (262, type 1) names no world and the activate spell 87494 ('Travel to Palaver Point - Yes/No CSI') is Activate only. Chosen from a tester's report of where the transit should lead; 53138 and 53139 are the zone's other faced locations.",
+   "derived": "Before this entry the transit was refused as an instance portal with no destination (unknown_destination). No quest gate: the transit's own activate prerequisite (43950) decides who can use it."
+  },
+  {
+   "creature": 75404,
+   "quest": null,
+   "label": "Walk Like a Pirate Day (10593, step 21465): the Transit to Palaver Point in Owanee Basin (Dominion), to Palaver Point",
+   "to": {
+    "world_location": 53094
+   },
+   "provenance": "guess",
+   "basis": "The Dominion twin of 75392: the same InstancePortal row (262) and the same step (EnterZone 6016, Palaver Point); the same arrival as 10588's transit, WorldLocation2 53094.",
+   "derived": "As 75392."
   }
  ],
  "skipped": [
@@ -983,6 +875,22 @@
    ]
   },
   {
+   "objective": 13526,
+   "quest": 7438,
+   "by": "eldan",
+   "ids": [
+    "wl28467-wl28465:in"
+   ]
+  },
+  {
+   "objective": 13533,
+   "quest": 7440,
+   "by": "eldan",
+   "ids": [
+    "wl28467-wl28465:in"
+   ]
+  },
+  {
    "objective": 13782,
    "quest": 7574,
    "by": "unit",
@@ -997,6 +905,22 @@
    "by": "eldan",
    "ids": [
     "wl30508-wl32466:in"
+   ]
+  },
+  {
+   "objective": 14210,
+   "quest": 7856,
+   "by": "eldan",
+   "ids": [
+    "wl32430-wl32457:in"
+   ]
+  },
+  {
+   "objective": 14381,
+   "quest": 7857,
+   "by": "eldan",
+   "ids": [
+    "wl32435-wl32462:in"
    ]
   },
   {
@@ -1020,6 +944,38 @@
    "by": "unit",
    "creatures": [
     42433
+   ]
+  },
+  {
+   "objective": 15935,
+   "quest": 8869,
+   "by": "unit",
+   "creatures": [
+    50377
+   ]
+  },
+  {
+   "objective": 15938,
+   "quest": 8870,
+   "by": "unit",
+   "creatures": [
+    50402
+   ]
+  },
+  {
+   "objective": 15944,
+   "quest": 8872,
+   "by": "unit",
+   "creatures": [
+    50431
+   ]
+  },
+  {
+   "objective": 15941,
+   "quest": 8873,
+   "by": "unit",
+   "creatures": [
+    50439
    ]
   },
   {
@@ -1056,6 +1012,22 @@
    "objective": 16623,
    "quest": 9063,
    "by": "objective_teleports"
+  },
+  {
+   "objective": 16410,
+   "quest": 9084,
+   "by": "unit",
+   "creatures": [
+    50853
+   ]
+  },
+  {
+   "objective": 16416,
+   "quest": 9085,
+   "by": "unit",
+   "creatures": [
+    50854
+   ]
   },
   {
    "objective": 16477,

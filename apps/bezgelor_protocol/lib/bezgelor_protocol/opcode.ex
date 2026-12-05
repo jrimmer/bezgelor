@@ -79,13 +79,13 @@ defmodule BezgelorProtocol.Opcode do
     {:client_repair_items, 0x014C, "ClientRepairItems"},
     {:server_repair_completed, 0x014D, "ServerRepairCompleted"},
     {:server_bind_point, 0x016D, "ServerBindPoint"},
-    # A unit's flags, right after its creation (ServerUnitFlags).
+    # A unit's two flag words, sent right after its creation (docs/research/2026-10-21-dead-pose.md).
     {:server_unit_flags, 0x0889, "ServerUnitFlags"},
     {:server_item_durability_update, 0x01A7, "ServerItemDurabilityUpdate"},
     # The inlaid AMPs a character has unlocked (docs/research/2026-10-11-amps.md).
     {:server_unlocked_amps, 0x019C, "ServerUnlockedAmps"},
-    # A creature was tagged by the first player to hit it (ServerUnitTagged).
-    {:server_unit_tagged, 0x0879, "ServerUnitTagged"},
+    # The client's "creature became aware" cue (ServerUnitAware).
+    {:server_unit_aware, 0x0879, "ServerUnitAware"},
     # Housing neighbours (docs/research/2026-10-11-housing.md), from the client's
     # senders: HousingLib.NeighborInviteByName (residence identity + name) and
     # NeighborInviteAccept/Decline (1 bit). NexusForever's 0x0511 for the

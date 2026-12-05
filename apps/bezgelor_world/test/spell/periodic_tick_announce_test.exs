@@ -117,7 +117,7 @@ defmodule BezgelorWorld.Spell.PeriodicTickAnnounceTest do
     actions = tick(aura, caster_present: true)
 
     assert [{:server_spell_effect_result_announce, bin}] = sent(actions)
-    assert [{:damage, 0x4000_0001, dealt}] = for({:damage, _, _} = d <- actions, do: d)
+    assert [{:damage, 0x4000_0001, dealt, _source}] = for({:damage, _, _, _} = d <- actions, do: d)
     assert dealt > 0
 
     # The cast, the 19-bit effect id (not 0: the client looks the effect up by it), the unit, one result.

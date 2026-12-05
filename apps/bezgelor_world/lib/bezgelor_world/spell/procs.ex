@@ -114,6 +114,10 @@ defmodule BezgelorWorld.Spell.Procs do
 
   @targets_other [4, 12]
 
+  # The Engineer's and Medic's "On Start" passives are cast for their Multi-Hit rows only
+  # (designed, `Zone.SpecHooks`): their rows on other triggers do not fire.
+  @only_triggers %{58_450 => [@dealt_multi_hit], 52_081 => [@dealt_multi_hit]}
+
   @doc "Trigger ids by name."
   def triggers,
     do: %{
@@ -152,6 +156,7 @@ defmodule BezgelorWorld.Spell.Procs do
 
     auras
     |> Auras.procs(id)
+    |> Enum.filter(&(id in Map.get(@only_triggers, Map.get(&1, :spell4_id), [id])))
     |> Enum.filter(&(Auras.proc_ready?(&1, now) and set_off?(&1.proc, source)))
     |> Enum.filter(&conditions_met?(&1, holder, other, met?))
     |> Enum.reduce({auras, [], []}, fn aura, {auras, events, casts} ->

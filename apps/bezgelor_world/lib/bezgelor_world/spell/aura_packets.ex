@@ -109,11 +109,15 @@ defmodule BezgelorWorld.Spell.AuraPackets do
   end
 
   @doc """
-  The message that one cast's lasting effects left one unit: a buff whose time
-  ran out (`:expired`) is ServerSpellBuffRemoveSingle, any other removal
-  ServerSpellBuffRemove.
+  The message that one cast's lasting effects left one unit: a buff of one stack whose
+  time ran out (`:expired`) is ServerSpellBuffRemoveSingle, any other removal
+  ServerSpellBuffRemove. The client takes one stack off for the single message (handler
+  0x1403ee349) and the server ends all stacks at once, so a stacked buff needs the full one.
   """
   def buff_remove(guid, aura, reason \\ :removed)
+
+  def buff_remove(guid, %{stacks: stacks} = aura, :expired) when is_integer(stacks) and stacks > 1,
+    do: buff_remove(guid, aura, :removed)
 
   def buff_remove(guid, aura, :expired),
     do: encode(%ServerSpellBuffRemoveSingle{server_unique_id: Map.get(aura, :cast_id, 0), target_id: guid})

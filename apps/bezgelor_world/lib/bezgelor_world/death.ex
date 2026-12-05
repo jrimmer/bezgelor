@@ -208,6 +208,17 @@ defmodule BezgelorWorld.Death do
   end
 
   @doc """
+  The options of a death that is a way out (the Stuck window's Death,
+  `BezgelorWorld.Zone.UnstuckHooks`): only those that move the player from where
+  it fell. The Holo-Crypt, and in an instance also Exit Instance (the
+  instance's Holo-Crypt may be the very place the player was caught). No Wake
+  Here, whatever the mode or its cooldown.
+  """
+  @spec way_out_options(:open | :instance | :pvp) :: non_neg_integer()
+  def way_out_options(:instance), do: @holocrypt ||| @exit_instance
+  def way_out_options(_place), do: @holocrypt
+
+  @doc """
   Can the player take `option` now? `d` is the death record
   (`BezgelorWorld.Zone.DeathHooks`): `options` (the mask offered),
   `countdown_until`, `caster_request`; `now` monotonic ms; `cooldown_left_ms`

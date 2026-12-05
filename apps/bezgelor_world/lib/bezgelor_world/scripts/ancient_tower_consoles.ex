@@ -3,13 +3,12 @@ defmodule BezgelorWorld.Scripts.AncientTowerConsoles do
   The three Tower Control Panels of the Northern Wilds' Ancient Tower (Creature2 11181, 11188,
   11189, the consoles that hold the crystals of quest "Empowered Tower"), for a Scientist: each
   scan gives a hint about the locked door of Exo-Lab 729 and ticks a row of achievement 3362
-  "Tower Control Panels" ("Scan three control panels", three checklist rows, bits 0-2, that no
-  table ties to an object). Its last row opens the lab's entrance (`Scripts.ExoLab729Entrance`).
+  "Tower Control Panels" (three checklist rows, bits 0-2, that no table ties to an object). Its
+  last row opens the lab's entrance (`Scripts.ExoLab729Entrance`).
 
   A walkthrough video of the zone's Scientist missions shows the scans and their hints, the
-  texts 460149, 460150 and 460151 ("... part of the locking mechanism of a portal system", "...
-  the portal it controls is not inside the tower", "... the cables outside the tower lead to the
-  locked portal"), said in the chat by the Scientist Scanbot (115679). The consoles are lore
+  texts 460149, 460150 and 460151, said in the chat by the Scientist Scanbot (115679): they point
+  from the consoles to a locked portal outside the tower. The consoles are lore
   targets (`Path.LoreScans`, scan info 506); this script hears their scan
   (`on_activate(player, unit, :scan, ctx)`).
 

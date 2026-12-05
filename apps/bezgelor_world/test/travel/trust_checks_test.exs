@@ -315,6 +315,36 @@ defmodule BezgelorWorld.Travel.TrustChecksTest do
       end)
     end
 
+    # A destination's zone given as information (`world_zone`: an objective teleport, an Eldan teleporter) is the
+    # arrival zone only in a world without a zone map (the Transit to Palaver Point, test/travel/teleport_test.exs).
+    # Here the map works it out, and a spawn zone equal to the map's would read the arrival as no change.
+    test "a teleport from another world names its destination's zone: the map's zone is still entered", %{
+      state: state
+    } do
+      on_exit(fn -> InstanceSupervisor.stop_instance(170, 1) end)
+
+      capture_log(fn ->
+        {:ok, _packets, state} =
+          Teleport.teleport_to(state, %{world_id: 170, position: {1.0, 2.0, 3.0}})
+
+        {:reply_multi_world_encrypted, _, state} = WorldEntryHandler.handle(<<>>, state)
+
+        {:ok, _packets, state} =
+          Teleport.teleport_to(state, %{
+            world_id: @world,
+            position: {40.0, 20.0, 30.0},
+            world_zone: @east
+          })
+
+        # The spawn names no zone: the entry's move finds it on the map and enters it.
+        assert state.session_data.pending_teleport.location.zone_id == 0
+
+        {:reply_multi_world_encrypted, _, state} = WorldEntryHandler.handle(<<>>, state)
+        assert state.session_data.zone_id == @east
+        assert state.session_data.previous_zone_id == 0
+      end)
+    end
+
     test "source :client trusts the report, as before", %{state: state} do
       trust(movement: [mode: :off], zone: [source: :client])
 

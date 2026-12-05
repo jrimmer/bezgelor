@@ -1955,6 +1955,25 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     do: Enum.any?(log(info).quests, fn {_id, quest} -> QuestLog.unit_recorded?(quest, unit_key) end)
 
   @doc """
+  The virtual items using `creature_id` drops for the player: those of the active steps of their
+  accepted quests that the unit stands in for and whose item is looted
+  (`ObjectiveRules.looted?/1`). Picking one up is the step's progress
+  (`BezgelorWorld.Zone.Loot.virtual_dropped/4`).
+  """
+  @spec virtual_drops(map(), non_neg_integer()) :: [non_neg_integer()]
+  def virtual_drops(info, creature_id) do
+    log = log(info)
+
+    for {quest, info_q} <- accepted_quests(log),
+        {o, index} <- Enum.with_index(info_q.objectives),
+        ObjectiveRules.looted?(o),
+        ObjectiveRules.anim_stand_in?(o, creature_id),
+        QuestLog.objective_active?(log, quest.id, index),
+        uniq: true,
+        do: o.data
+  end
+
+  @doc """
   Can the unit (`creature_id`, `unit_key`) still advance an objective of an accepted quest
   for the player: an unfinished activation objective it has not counted for, or a kill
   objective wanted now?

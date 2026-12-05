@@ -5,11 +5,95 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
-## 2026-12-05: Medic Actuators
+## 2026-12-05: 1.1.3: Creature abilities, cross-faction groups, the retail store, triggered AMPs, damage over time that ticks, ships from the capitals, and quest fixes
+
+### ✨ New Features
+
+- Northern Wilds: handing in Empowered Tower now plays the cinematic of the Ancient Tower powering up. (Community contribution)
+- Exiles and Dominion can now group together and use the group finder together for PvE content; retail added this late, in 2016. It is on by default; a server can turn it off. Whispers, trades and duels between the factions are still refused. (Community contribution)
+- Many creatures now use their own abilities in a fight, not only their basic attack. Abilities that would hit as their warning appears, leaving no time to step out, are held back for now. (Community contribution)
+- The group finder's Bonus Rewards tab now lists the rotating rewards and pays each one once per rotation when you finish the content. (Community contribution)
+- /played now tells you your time played: this session, in total and at your current level. (Community contribution)
+
+### ⬆️ Improvements
+
+- The store now shows the retail catalog: the categories, offers and prices the game sold at the end, with their discounts. (Community contribution)
+- The Action Set Builder now lists the abilities AMPs unlock, shown locked, until the AMP is saved with Use Set. (Reported by players)
+- Damage over time now shows a damage number over the target on every tick, not only on the first hit. (Community contribution)
+- CC resilience and CC duration effects now change how long crowd control lasts on you. (Community contribution)
+- Humanoid enemies such as Granok Mercenaries and Crash Survivors now show their attack swings. (Community contribution)
+- Creatures now notice you at about 12 m, the distance measured in the original game, instead of about 17 m. Flying creatures measure it along the ground. (Community contribution)
+- Some creatures now come back after their own respawn time, measured in the original game. (Community contribution)
+- Many creatures now show their glows and other lasting effects, and play their idle emotes. (Community contribution)
+- Exile Mines: a disarmed mine now shows its red circle before it explodes, and knocks down anyone who stays inside. (Community contribution)
+- The Speed Boost figures in Northern Wilds, Levian Bay and Blighthaven now speed up whoever touches them, and Explorer trail markers give Explorers their speed buff. (Community contribution)
+- Explorers: only Explorers now see the red Trailblazing flags, and the speed boost from running through them stacks up to five times. (Community contribution)
+- Levelling up now fills your health and endurance. (Community contribution)
+- Logging out now counts down 30 seconds, as the game shows. It is instant in Thayd, Illium and your house. (Community contribution)
+- A spent dash now comes back twice as fast, in about five and a half seconds. (Community contribution)
+- While knocked down, double-tap a direction to dive out of it. The dive uses one dash. (Community contribution)
+- An ability that cannot be used while you are stunned, silenced, disarmed or otherwise held back now tells you why instead of casting. (Community contribution)
+- Abilities and AMPs that save you from a fatal hit, such as Last Stand and Unbreakable, now work. Effects that act on your death, such as Cheat Death, go off, and then you die. (Community contribution)
+- Effects that raise or lower the damage a unit takes now work, for players and creatures alike. (Community contribution)
+- Effects that give or take a share of your health, endurance or class resource now work. (Community contribution)
+- Code Red and similar abilities now move part of an ally's threat to you, from their damage and from their healing. (Community contribution)
+- Spell effects that stop a target's cast under way now work. (Community contribution)
+- Defense Grid now stays where you place it when you move away. (Community contribution)
+- A Warrior's Kinetic Energy now drains in combat too, shortly after you stop building it. Overdrive stops the drain. (Community contribution)
+- Rune sets now give their stat bonuses. Some of the special effects they grant do not work yet. (Community contribution)
+- Bound loot picked up in a group can be traded for two hours to the group members who were there. (Community contribution)
+- Northern Wilds: Scientists can scan the Ancient Tower's consoles, enter Exo-Lab 729, solve its puzzle and scan its Eldan Information Construct for the Stratospire's report. (Community contribution)
+- Everstar Grove: Scientists can scan the Eldan Information Construct in Exo-Lab 71 for the lab's report and two achievements. (Community contribution)
+- Everstar Grove: herds of dawngrazers now stampede through the grove. Being run over knocks you down and awards Hoofing It. (Community contribution)
+- Whitevale: the avalanche now leaves at the foot of its slope and comes down again later, instead of staying there. (Community contribution)
+- Linux: the game starts instead of the old NCSOFT patcher when the client was copied through a zip. (Community contribution)
 
 ### 🔧 Fixes
 
-- Medic: Gamma Rays and the other abilities that cost Actuators no longer fail with Not enough Actuators now and then while the cubes show enough. (Reported by players)
+- The Stuck window's Resurrect button now works: after a 10 second cast you die, and the death window offers only Wake at Holo-Crypt, which takes you away. It cannot be used in combat, and it is greyed for 20 minutes after use. (Community contribution)
+- Gaining a level while dead no longer leaves you unable to be revived.
+- Telekinetic Storm, Pyrokinetic Flame, Unsteady Miasma and other field abilities now deal their damage every second for their full duration instead of hitting once. (Reported by players)
+- The Esper's Spectral Swarm now summons all three Phantoms its tooltip describes, instead of one. (Reported by players)
+- Spectral Swarm's Phantoms now attack and deal damage, and class pets' damage now grows with their owner's Assault Power. (Reported by players)
+- Spectral Swarm's Phantoms now face what they attack and swing one after another, instead of all together.
+- Esper: moving while casting Telekinetic Strike no longer leaves a second cone where the cast began. (Reported by players)
+- Rive, Maelstrom and other abilities that split their damage between targets now deal damage. (Community contribution)
+- AMPs that act on your hits or when you are hit, such as Trigger Fingers and The Humanity, no longer stop after their first time. They act as often as their tooltips say, and only when their conditions hold, such as a foe below 30% health. (Reported by players)
+- AMPs that name their abilities now act only on those: Trigger Fingers on Quick Draw and Rapid Fire, The Humanity on Finishers, Scalpel! Forceps! on direct hits rather than damage over time. (Reported by players)
+- Healers' AMPs that act on a heal now work, among them Scalpel! Forceps!, Savior, Companion and Hard to Hit. (Reported by players)
+- Other AMPs still do not act, among them Reckless Dash, Volatility Rising, Extra Hurtin', Shrapnel Rounds, True Sight, Quick Response, Mental Overflow, Follow Through and In Flux.
+- Abilities that depend on the target being snared, rooted, crowd-controlled, a player or at a given distance now check it, so creature attacks meant for players no longer hurt the creatures around them.
+- Multi-Hit works: some of your hits now strike a second time, shown as its own line in the combat log, and a Medic's Atomize becomes usable after one. (Community contribution)
+- Lifesteal now heals you for its share of the damage you deal, damage over time included. (Community contribution)
+- Nano Virus heals you again. (Community contribution)
+- An ability charge that comes back while you are dead is no longer lost. (Community contribution)
+- Abilities that gain charges at a higher tier, such as Tremor, now show those charges, and the charges can be used. (Community contribution)
+- Other abilities can no longer be used while Charged Shot is charging. (Community contribution)
+- Medic: abilities that cost Actuators no longer fail now and then with Not enough Actuators while the cubes show enough. (Community contribution)
+- Max Health buffs now let you heal to the full new maximum. (Community contribution)
+- The hit that starts a fight now counts in full toward threat, so the player who pulls a creature keeps it. (Community contribution)
+- Bosses that change their interrupt armor during a fight, such as Invulnotron and Kraggar, now show it on the target frame instead of always showing the grey impervious shield. (Community contribution)
+- A creature's attack that follows its warning, such as a Girrok's thrown boulder, now lands where the warning was drawn, so stepping out of it works.
+- Interrupting or knocking down a creature now removes its warning area at once.
+- The other faction's quest givers and Captain Thokov no longer attack players who pass by; they still fight back when attacked. (Reported by players)
+- The ships in Illium and Thayd now take you to Wilderrun, Malgrave, Grimvault, Blighthaven and the Defile, and the ships there take you back. The ships to Farside, the Northern Wastes, Arcterra and the Crimson Badlands do not go yet. (Community contribution)
+- The Ship to Whitevale terminals in Illium and Thayd now land you at Palerock Post (Dominion) and Thermock Hold (Exile) instead of Prosperity Junction. (Community contribution)
+- Opening Doors, Straining to be Heard and Darkness Revealed: the Mysterious Portals now appear and let you in. The places beyond are still empty; type /c leave to come back. (Reported by players)
+- Learning to Shop: an account that never had an OmniBit now gets one, so the Smart Shopper title can be bought and the quest finished. (Reported by players)
+- The Root of Treachery: killing Mercenary Arkos in Wildvine Sanctum now counts, as do other quest steps that ask you to defeat one named enemy.
+- They Came from Fragment Zero: Freight Supervisor Lola now waits beside the arrival to take Lost in the Ring and start the mission, and the doors of the three wings open. (Reported by players)
+- Infestation: closing one of the Blue Sparrow's vents no longer makes the other vents unusable, so all three can be closed. (Reported by players)
+- Against All Odds: Toric Antevian now waits in the Larallen Highlands where the map marks him, so he can be confronted there. (Reported by players)
+- A Healing Hand: the Injured Radiant Guards are now wounded, so the medkit heals them and the step counts. (Reported by players)
+- On to Sylvan Glade: the Caravan Kurg in Hijunga Village can now be ridden, and carries you to Sylvan Glade. The borrowed speeder in Honey Troubles now drives you to the Protostar Honeyworks. (Reported by players)
+- Follow the Data: the Identity Module now stands in the Identity Core Chamber, so the step to reload it can be done. (Reported by players)
+- So, Ye Wanna Be a Pirate: the Deadstar Clothesline and the Footlocker now drop the Marauder Pantaloons and Boots for you to loot, so those steps count. (Community contribution)
+- Walk Like a Pirate Day: the Transit to Palaver Point now takes you to Palaver Point, and the step counts. (Community contribution)
+- Northern Wilds: the Coldburrow Xenobreeder now waits at the back of Coldburrow Cavern, so Off with Her Head! can be started. (Community contribution)
+- Everstar Grove: the Scientist puzzle of the Blighted Tunnel now works, and its door opens. (Community contribution)
+- Everstar Grove: Flitterfly Chaser now works. Run into the flitterflies to catch them; six complete the challenge. (Community contribution)
+- Loot bags from Daily Rewards, such as the Nexus Survival Kit, no longer turn into crafting materials when salvaged; they stay in your bags, though they cannot be opened yet. Sacks of Service Tokens now give Service Tokens. (Reported by players)
+- The server's web and network packages have a security update.
 
 ## 2026-12-04: 1.1.2: A way out of instances, Daily Rewards, more doors and teleporters, and quest fixes
 
@@ -20,8 +104,6 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### ⬆️ Improvements
 
-- Northern Wilds: a Scientist's scanbot can scan the Eldan Information Construct in Exo-Lab 729. The Caretaker reports on the Stratospire in the chat, and the scan awards a Caretaker Archive. (Community contribution)
-- Everstar Grove: a Scientist's scanbot can now scan the Eldan Information Construct in Exo-Lab 71. The Caretaker reads the lab's progress report in the chat, and the scan awards More Information Than You Require and Information Construct. (Community contribution)
 - Many quests of levels 31 to 50 in Wilderrun, Murkmire, Malgrave and Grimvault now have the characters and objects they need where the marker points. Some inside caves and buildings cannot be reached yet. (Reported by players)
 - A Healing Hand: the Injured Radiant Guards, and other quest characters set around a marker, now stand on the ground instead of floating above it or sinking into it, so you can click them. (Reported by players)
 - Northern Wilds: the Granok mercenaries now arrive in drop pods at the Landing Site and run to the camp. The pods' fall is not shown yet. (Community contribution)
@@ -32,7 +114,6 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### 🔧 Fixes
 
-- Northern Wilds: the Coldburrow Xenobreeder now waits at the back of Coldburrow Cavern, so her head can be looted and Off with Her Head! can be started. (Community contribution)
 - No one stays locked inside They Came from Fragment Zero or another instance: at the start of an instance, /c stuck and the Stuck window now take you out of it. (Reported by players)
 - Daily Rewards: the Claim button now works; every day you have logged in so far can be claimed, and the rewards go to your Account Inventory. (Reported by players)
 - Levian Bay: the Navigation Controls aboard the transport ship now take you to Ellevar. (Reported by players)

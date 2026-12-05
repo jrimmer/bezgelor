@@ -20,7 +20,9 @@ defmodule BezgelorWorld.Zone.HealThreat do
       for the healer (a healer who isn't there yet is added: the creature may
       turn on them);
     * the healer does not become a combat participant (no kill credit from
-      healing alone; a group shares credit as for any member).
+      healing alone; a group shares credit as for any member);
+    * ThreatTransfer auras on the healer (`Auras.threat_transfers/1`) send
+      their share to their casters first, as for damage (`split/3`).
 
   `action/5` is pure and called by the spell effects; `apply/4` changes the
   zone's creatures and is a one-line hook from `Zone.Instance`.
@@ -28,6 +30,7 @@ defmodule BezgelorWorld.Zone.HealThreat do
 
   require Logger
 
+  alias BezgelorWorld.Spell.Auras
   alias BezgelorWorld.Zone.{Creatures, EventHooks}
 
   @property_threat_multiplier 132
@@ -63,6 +66,23 @@ defmodule BezgelorWorld.Zone.HealThreat do
 
     factor = if kind == :absorb, do: @absorb_factor, else: @heal_rate
     max(round(amount * factor * multiplier), 0)
+  end
+
+  @doc """
+  Divide `total` threat of `holder` by its ThreatTransfer auras
+  (`[{to, share}]`): what the holder keeps and what each caster gets. Shares
+  over 100% are scaled down together; an aura of the holder's own changes
+  nothing.
+  """
+  @spec split([{non_neg_integer(), float()}], non_neg_integer(), number()) ::
+          {number(), [{non_neg_integer(), pos_integer()}]}
+  def split(transfers, holder, total) do
+    transfers = for {to, share} <- transfers, to != holder, do: {to, share}
+    sum = transfers |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+    scale = if sum > 1.0, do: 1.0 / sum, else: 1.0
+    given = for {to, share} <- transfers, (amount = round(total * share * scale)) > 0, do: {to, amount}
+
+    {total * (1 - sum * scale), given}
   end
 
   @doc """
@@ -119,17 +139,28 @@ defmodule BezgelorWorld.Zone.HealThreat do
   """
   @spec apply(map(), non_neg_integer(), non_neg_integer(), non_neg_integer()) :: map()
   def apply(state, healer, target, threat) do
-    if Map.has_key?(state.player_info, healer) do
-      {cs, added, total} = distribute(state.zone_creatures, healer, target, threat)
+    case Map.fetch(state.player_info, healer) do
+      {:ok, info} ->
+        {own, given} = split(Auras.threat_transfers(Map.get(info, :auras) || %{}), healer, threat)
+        given = Enum.filter(given, fn {to, _} -> Map.has_key?(state.player_info, to) end)
 
-      if total > 0 do
-        state = %{state | zone_creatures: cs}
-        Logger.debug("[Threat] heal by #{healer} on #{target}: #{total} threat to #{length(added)} new lists")
-        EventHooks.heal_threat(state, healer, target, total, Enum.map(added, &elem(&1, 1)))
+        Enum.reduce([{healer, round(own)} | given], state, fn {unit, amount}, state ->
+          apply_share(state, unit, target, amount)
+        end)
+
+      :error ->
         state
-      else
-        state
-      end
+    end
+  end
+
+  defp apply_share(state, unit, target, threat) do
+    {cs, added, total} = distribute(state.zone_creatures, unit, target, threat)
+
+    if total > 0 do
+      state = %{state | zone_creatures: cs}
+      Logger.debug("[Threat] heal on #{target}: #{total} threat for #{unit}, #{length(added)} new lists")
+      EventHooks.heal_threat(state, unit, target, total, Enum.map(added, &elem(&1, 1)))
+      state
     else
       state
     end

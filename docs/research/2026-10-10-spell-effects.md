@@ -296,7 +296,7 @@ auras while you test.
    one instead. Leap (L4) jumps forward 20 m. Defense Grid (L10) and
    Emergency Reserves (L12): with a shield item equipped, the shield bar
    refills. Build Kinetic Energy with Relentless Strikes, leave combat: it
-   drains after ~3 s. Plasma Wall (L10), Atomic Spear (L12) cast.
+   drains from ~1.5 s after the last gain. Plasma Wall (L10), Atomic Spear (L12) cast.
 2. **Engineer**: Artillerybot (L4) appears behind you with a pet frame,
    follows you, and shoots the yeti you target; Bruiserbot (L12) likewise;
    summoning Artillerybot again replaces the first. Volatile Injection (L5):

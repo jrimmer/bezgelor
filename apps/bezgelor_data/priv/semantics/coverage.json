@@ -1357,28 +1357,23 @@
     },
     "171": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 6,
+      "routes": {
+        "evaluated": 6
+      },
       "rows": 6,
-      "unhandled_count": 6,
-      "unhandled_sample": [
-        8328,
-        14638,
-        17068,
-        20941,
-        22258,
-        22259
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "175": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 1,
+      "routes": {
+        "evaluated": 1
+      },
       "rows": 1,
-      "unhandled_count": 1,
-      "unhandled_sample": [
-        29117
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "176": {
       "errors": [],
@@ -1450,14 +1445,13 @@
     },
     "178": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 2,
+      "routes": {
+        "evaluated": 2
+      },
       "rows": 2,
-      "unhandled_count": 2,
-      "unhandled_sample": [
-        8243,
-        16330
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "179": {
       "errors": [],
@@ -1531,14 +1525,13 @@
     },
     "182": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 2,
+      "routes": {
+        "evaluated": 2
+      },
       "rows": 2,
-      "unhandled_count": 2,
-      "unhandled_sample": [
-        17536,
-        22570
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "183": {
       "errors": [],
@@ -1568,13 +1561,13 @@
     },
     "186": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 1,
+      "routes": {
+        "evaluated": 1
+      },
       "rows": 1,
-      "unhandled_count": 1,
-      "unhandled_sample": [
-        17536
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "187": {
       "errors": [],
@@ -1906,16 +1899,13 @@
     },
     "204": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 4,
+      "routes": {
+        "evaluated": 4
+      },
       "rows": 4,
-      "unhandled_count": 4,
-      "unhandled_sample": [
-        16605,
-        16610,
-        24001,
-        30178
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "21": {
       "errors": [],
@@ -2420,18 +2410,13 @@
     },
     "241": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 6,
+      "routes": {
+        "evaluated": 6
+      },
       "rows": 6,
-      "unhandled_count": 6,
-      "unhandled_sample": [
-        26577,
-        30313,
-        38697,
-        39785,
-        39786,
-        40560
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "243": {
       "errors": [],
@@ -2755,26 +2740,23 @@
     },
     "260": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 1,
+      "routes": {
+        "evaluated": 1
+      },
       "rows": 1,
-      "unhandled_count": 1,
-      "unhandled_sample": [
-        36343
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "266": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 4,
+      "routes": {
+        "evaluated": 4
+      },
       "rows": 4,
-      "unhandled_count": 4,
-      "unhandled_sample": [
-        36784,
-        37123,
-        37125,
-        38520
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "267": {
       "errors": [],
@@ -3352,37 +3334,13 @@
     },
     "39": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 200,
+      "routes": {
+        "evaluated": 200
+      },
       "rows": 200,
-      "unhandled_count": 200,
-      "unhandled_sample": [
-        633,
-        960,
-        1050,
-        2065,
-        2946,
-        3566,
-        3567,
-        3568,
-        4948,
-        5077,
-        5105,
-        5297,
-        5674,
-        5716,
-        5811,
-        5813,
-        6216,
-        6300,
-        6301,
-        6417,
-        6432,
-        6585,
-        6601,
-        7138,
-        7272
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "4": {
       "errors": [],
@@ -3455,13 +3413,13 @@
     },
     "42": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 1,
+      "routes": {
+        "evaluated": 1
+      },
       "rows": 1,
-      "unhandled_count": 1,
-      "unhandled_sample": [
-        5948
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "43": {
       "errors": [],
@@ -3750,37 +3708,13 @@
     },
     "56": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 124,
+      "routes": {
+        "evaluated": 124
+      },
       "rows": 124,
-      "unhandled_count": 124,
-      "unhandled_sample": [
-        4016,
-        7880,
-        7880,
-        7881,
-        7881,
-        7882,
-        7882,
-        8120,
-        8146,
-        8146,
-        8146,
-        8147,
-        8147,
-        8147,
-        8802,
-        8872,
-        9505,
-        11176,
-        11388,
-        13428,
-        13580,
-        14223,
-        14408,
-        14408,
-        14859
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "59": {
       "errors": [],
@@ -4118,21 +4052,13 @@
     },
     "77": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 9,
+      "routes": {
+        "evaluated": 9
+      },
       "rows": 9,
-      "unhandled_count": 9,
-      "unhandled_sample": [
-        6799,
-        10846,
-        13874,
-        15189,
-        16285,
-        22103,
-        31136,
-        35549,
-        36905
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "8": {
       "errors": [],
@@ -4442,13 +4368,13 @@
     },
     "92": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 1,
+      "routes": {
+        "evaluated": 1
+      },
       "rows": 1,
-      "unhandled_count": 1,
-      "unhandled_sample": [
-        23947
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "93": {
       "errors": [],
@@ -4500,37 +4426,13 @@
     },
     "95": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 59,
+      "routes": {
+        "evaluated": 59
+      },
       "rows": 59,
-      "unhandled_count": 59,
-      "unhandled_sample": [
-        5814,
-        5887,
-        6261,
-        6261,
-        8014,
-        8014,
-        8015,
-        8015,
-        8016,
-        8016,
-        8017,
-        8017,
-        8876,
-        9532,
-        9697,
-        9813,
-        10381,
-        10385,
-        10464,
-        10984,
-        11699,
-        13365,
-        16043,
-        18884,
-        24008
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "96": {
       "errors": [],
@@ -5571,14 +5473,14 @@
     },
     "14": {
       "errors": [],
-      "handled": 407,
+      "handled": 405,
       "routes": {
-        "event": 402,
+        "event": 400,
         "spell_effect": 1,
         "undriven": 4
       },
       "rows": 426,
-      "unhandled_count": 19,
+      "unhandled_count": 21,
       "unhandled_sample": [
         1915,
         2889,
@@ -5590,8 +5492,10 @@
         6095,
         6298,
         6428,
+        6540,
         7032,
         8559,
+        11527,
         12698,
         13987,
         15894,
@@ -5743,7 +5647,8 @@
       "errors": [],
       "handled": 508,
       "routes": {
-        "location": 503,
+        "location": 502,
+        "ride": 1,
         "spell_effect": 2,
         "zone_area": 3
       },
@@ -6467,14 +6372,14 @@
     },
     "11": {
       "errors": [],
-      "handled": 19949,
+      "handled": 19958,
       "routes": {
-        "action": 19151,
-        "gated": 798
+        "action": 19210,
+        "gated": 748
       },
       "rows": 20105,
       "static_handled": 20105,
-      "unhandled_count": 156,
+      "unhandled_count": 147,
       "unhandled_sample": [
         2404,
         2405,
@@ -6681,38 +6586,14 @@
     },
     "121": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 25,
+      "routes": {
+        "action": 25
+      },
       "rows": 25,
-      "static_handled": 0,
-      "unhandled_count": 25,
-      "unhandled_sample": [
-        91939,
-        92084,
-        98732,
-        100700,
-        108181,
-        130505,
-        130506,
-        133807,
-        135414,
-        136473,
-        138080,
-        138501,
-        146453,
-        147910,
-        148818,
-        152459,
-        179343,
-        180618,
-        198461,
-        205008,
-        205009,
-        215967,
-        215973,
-        217754,
-        224830
-      ]
+      "static_handled": 25,
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "122": {
       "errors": [],
@@ -6861,15 +6742,14 @@
     },
     "130": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 2,
+      "routes": {
+        "action": 2
+      },
       "rows": 2,
       "static_handled": 0,
-      "unhandled_count": 2,
-      "unhandled_sample": [
-        124308,
-        126945
-      ]
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "131": {
       "errors": [],
@@ -6923,8 +6803,7 @@
       "errors": [],
       "handled": 16,
       "routes": {
-        "action": 14,
-        "gated": 2
+        "action": 16
       },
       "rows": 16,
       "static_handled": 16,
@@ -7026,8 +6905,8 @@
       "errors": [],
       "handled": 3467,
       "routes": {
-        "action": 3430,
-        "gated": 37
+        "action": 3436,
+        "gated": 31
       },
       "rows": 3498,
       "static_handled": 3488,
@@ -7308,15 +7187,15 @@
     },
     "17": {
       "errors": [],
-      "handled": 10716,
+      "handled": 10718,
       "routes": {
-        "action": 7762,
-        "gated": 117,
+        "action": 7791,
+        "gated": 90,
         "listed": 2837
       },
       "rows": 10790,
       "static_handled": 10790,
-      "unhandled_count": 74,
+      "unhandled_count": 72,
       "unhandled_sample": [
         2272,
         2273,
@@ -7339,18 +7218,18 @@
         130087,
         138160,
         138257,
-        140496,
         141488,
         141489,
-        141490
+        141490,
+        141491
       ]
     },
     "18": {
       "errors": [],
       "handled": 525,
       "routes": {
-        "action": 516,
-        "gated": 9
+        "action": 520,
+        "gated": 5
       },
       "rows": 531,
       "static_handled": 531,
@@ -7555,22 +7434,21 @@
     },
     "26": {
       "errors": [],
-      "handled": 16898,
+      "handled": 16899,
       "routes": {
-        "action": 1433,
-        "gated": 2009,
-        "listed": 346,
-        "proxy": 13110
+        "action": 1460,
+        "gated": 1987,
+        "listed": 348,
+        "proxy": 13104
       },
       "rows": 16929,
       "static_handled": 16929,
-      "unhandled_count": 31,
+      "unhandled_count": 30,
       "unhandled_sample": [
         56946,
         91343,
         91344,
         92627,
-        102265,
         102370,
         107666,
         112387,
@@ -7590,7 +7468,8 @@
         180879,
         187593,
         202681,
-        202687
+        202687,
+        202703
       ]
     },
     "27": {
@@ -7656,8 +7535,8 @@
       "errors": [],
       "handled": 3910,
       "routes": {
-        "action": 3829,
-        "gated": 81
+        "action": 3830,
+        "gated": 80
       },
       "rows": 4645,
       "static_handled": 4645,
@@ -7692,37 +7571,18 @@
     },
     "30": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 139,
+      "routes": {
+        "action": 106,
+        "listed": 33
+      },
       "rows": 142,
       "static_handled": 0,
-      "unhandled_count": 142,
+      "unhandled_count": 3,
       "unhandled_sample": [
-        515,
-        1855,
-        2397,
-        2944,
-        3125,
-        3140,
-        3300,
-        3749,
-        3785,
-        3951,
-        4101,
-        4440,
-        4465,
-        4849,
-        4853,
-        4872,
-        4900,
-        5728,
-        5729,
-        5730,
-        5731,
-        5732,
-        5735,
-        6819,
-        8898
+        92512,
+        201480,
+        223309
       ]
     },
     "31": {
@@ -7780,8 +7640,9 @@
       "errors": [],
       "handled": 123,
       "routes": {
-        "action": 121,
-        "gated": 2
+        "action": 119,
+        "gated": 2,
+        "listed": 2
       },
       "rows": 123,
       "static_handled": 123,
@@ -7917,15 +7778,15 @@
     },
     "4": {
       "errors": [],
-      "handled": 6719,
+      "handled": 6722,
       "routes": {
-        "action": 6229,
-        "gated": 486,
+        "action": 6276,
+        "gated": 442,
         "listed": 4
       },
       "rows": 7185,
       "static_handled": 7185,
-      "unhandled_count": 466,
+      "unhandled_count": 463,
       "unhandled_sample": [
         2087,
         2408,
@@ -7971,8 +7832,8 @@
       "errors": [],
       "handled": 251,
       "routes": {
-        "action": 156,
-        "gated": 95
+        "action": 157,
+        "gated": 94
       },
       "rows": 251,
       "static_handled": 251,
@@ -8101,37 +7962,29 @@
     },
     "47": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 17,
+      "routes": {
+        "action": 17
+      },
       "rows": 32,
-      "static_handled": 0,
-      "unhandled_count": 32,
+      "static_handled": 17,
+      "unhandled_count": 15,
       "unhandled_sample": [
-        6520,
-        6521,
-        6522,
-        65067,
         67420,
         67425,
         67853,
-        70782,
         70783,
-        83980,
         85699,
         86139,
         89971,
         91470,
-        93562,
         94457,
         98157,
         98352,
         98383,
         102222,
         111585,
-        133880,
-        133881,
-        133882,
-        133883
+        162919
       ]
     },
     "48": {
@@ -8206,38 +8059,15 @@
     },
     "51": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 175,
+      "routes": {
+        "action": 168,
+        "gated": 7
+      },
       "rows": 175,
-      "static_handled": 0,
-      "unhandled_count": 175,
-      "unhandled_sample": [
-        95175,
-        96860,
-        101736,
-        101953,
-        106902,
-        106903,
-        110631,
-        110791,
-        111385,
-        116249,
-        116250,
-        119140,
-        122078,
-        122079,
-        124819,
-        125560,
-        125746,
-        125747,
-        126829,
-        136564,
-        140191,
-        141183,
-        141351,
-        141353,
-        143813
-      ]
+      "static_handled": 175,
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "52": {
       "errors": [],
@@ -8602,8 +8432,8 @@
       "errors": [],
       "handled": 489,
       "routes": {
-        "action": 450,
-        "gated": 39
+        "action": 456,
+        "gated": 33
       },
       "rows": 771,
       "static_handled": 493,
@@ -8787,9 +8617,9 @@
       "errors": [],
       "handled": 29406,
       "routes": {
-        "action": 27590,
-        "gated": 1548,
-        "listed": 268
+        "action": 27300,
+        "gated": 1573,
+        "listed": 533
       },
       "rows": 29445,
       "static_handled": 29445,
@@ -8826,8 +8656,8 @@
       "errors": [],
       "handled": 2294,
       "routes": {
-        "action": 1953,
-        "gated": 341
+        "action": 1954,
+        "gated": 340
       },
       "rows": 2294,
       "static_handled": 2294,
@@ -8838,8 +8668,8 @@
       "errors": [],
       "handled": 5262,
       "routes": {
-        "gated": 243,
-        "listed": 5019
+        "gated": 240,
+        "listed": 5022
       },
       "rows": 5262,
       "static_handled": 5262,
@@ -8885,8 +8715,8 @@
       "errors": [],
       "handled": 74,
       "routes": {
-        "action": 66,
-        "gated": 8
+        "action": 67,
+        "gated": 7
       },
       "rows": 74,
       "static_handled": 74,
@@ -9183,8 +9013,7 @@
       "errors": [],
       "handled": 134,
       "routes": {
-        "action": 130,
-        "gated": 1,
+        "action": 131,
         "listed": 3
       },
       "rows": 136,

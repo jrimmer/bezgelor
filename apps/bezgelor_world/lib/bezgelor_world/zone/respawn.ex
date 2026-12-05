@@ -62,36 +62,11 @@ defmodule BezgelorWorld.Zone.Respawn do
   def for_creature(respawn_ms, difficulty, creature_id, random \\ &Enum.random(&1..&2))
 
   def for_creature(@placeholder_ms, difficulty, creature_id, random) do
-    case Map.get(creature_delays(), creature_id) do
-      ms when is_integer(ms) and ms > 0 -> ms
-      _ -> delay(@placeholder_ms, difficulty, random)
+    case BezgelorData.CreatureRespawns.get(creature_id) do
+      nil -> delay(@placeholder_ms, difficulty, random)
+      ms -> ms
     end
   end
 
   def for_creature(respawn_ms, difficulty, _creature_id, random), do: delay(respawn_ms, difficulty, random)
-
-  @doc "Creature2 id => respawn delay (ms), read once from `creature_respawns.json` (empty without it)."
-  @spec creature_delays() :: %{non_neg_integer() => pos_integer()}
-  def creature_delays do
-    case :persistent_term.get({__MODULE__, :delays}, nil) do
-      nil ->
-        delays = load_delays()
-        :persistent_term.put({__MODULE__, :delays}, delays)
-        delays
-
-      delays ->
-        delays
-    end
-  end
-
-  defp load_delays do
-    path = Path.join(:code.priv_dir(:bezgelor_data), "data/creature_respawns.json")
-
-    with {:ok, body} <- File.read(path),
-         {:ok, %{"creature_respawns" => rows}} <- Jason.decode(body) do
-      for {id, ms} <- rows, {creature, ""} <- [Integer.parse(id)], is_integer(ms), into: %{}, do: {creature, ms}
-    else
-      _ -> %{}
-    end
-  end
 end

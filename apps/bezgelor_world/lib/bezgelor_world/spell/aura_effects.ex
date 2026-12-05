@@ -44,7 +44,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       (Spell4GroupList), 2 = a Spell4, 3 = a Spell4Base; dataBits01 the id
       (Spell Surge's toggle-off removes group 615, its buff).
     * SpellForceRemoveChanneled (51, `{:stop_casts, guid, selector, spell4_id}`): the
-      target's casts under way of a Spell4 (dataBits00 2) or Spell4Base (3) stop.
+      target's casts under way of a Spell4 (dataBits00 2) or Spell4Base (3) stop. A
+      partial reading: dataBits02-05 are not read, and a row naming a spell that
+      is only an aura removes nothing.
     * SpellDispel (53): up to dataBits01 applications of Spell4Base.spellClass
       dataBits03 (36 BuffDispellable, 38 DebuffDispellable).
     * CCStateBreak (27): the CC states in the dataBits00 mask.
@@ -76,9 +78,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_spell_force_remove 0x50
   @effect_spell_force_remove_channeled 0x33
   @effect_stealth 0x53
+  @effect_threat_transfer 0x2F
   @effect_aggro_immune 0x4D
   @effect_delay_death 0x79
-  @effect_threat_transfer 0x2F
   @effect_disguise 0x1F
   @effect_full_screen_effect 0x5F
   @effect_remove_stealth 0x54
@@ -114,8 +116,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_unit_property_modifier,
     @effect_fluff,
     @effect_proc,
-    @effect_delay_death,
     @effect_threat_transfer,
+    @effect_delay_death,
     @effect_modify_interrupt_armor,
     @effect_spell_effect_immunity,
     @effect_stealth,
@@ -347,6 +349,18 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     lasting(effect, effect_id, t, index, spell4, caster, acc, %{proc: proc})
   end
 
+  # ThreatTransfer (47) mode 0 (dataBits00): while it lasts, dataBits01 (a float) of the threat
+  # its holder generates goes to the aura's caster instead (Engineer Code Red: 25% of the allies'
+  # threat to the Engineer). The other modes are creature and pet ones.
+  defp run(@effect_threat_transfer, effect, effect_id, t, index, spell4, caster, acc) do
+    extra =
+      case Map.get(effect, :dataBits00, 0) do
+        0 -> %{threat_transfer: float(Map.get(effect, :dataBits01, 0), 0.0)}
+        _ -> %{}
+      end
+
+    lasting(effect, effect_id, t, index, spell4, caster, acc, extra)
+  end
   # DelayDeath (121): while the aura lasts, a hit that would kill its holder leaves it at 1 health
   # and nothing kills it for dataBits02 ms; the aura's caster casts dataBits01 on it. dataBits03 is
   # the Prerequisite the holder must meet (the "once every N s" debuff the cast puts on it).
@@ -364,19 +378,6 @@ defmodule BezgelorWorld.Spell.AuraEffects do
           prerequisite: Map.get(effect, :dataBits03, 0)
         }
       })
-
-  # ThreatTransfer (47) mode 0 (dataBits00): while it lasts, dataBits01 (a float) of the threat
-  # its holder generates goes to the aura's caster instead (Engineer Code Red: 25% of the allies'
-  # threat to the Engineer). The other modes are creature and pet ones.
-  defp run(@effect_threat_transfer, effect, effect_id, t, index, spell4, caster, acc) do
-    extra =
-      case Map.get(effect, :dataBits00, 0) do
-        0 -> %{threat_transfer: float(Map.get(effect, :dataBits01, 0), 0.0)}
-        _ -> %{}
-      end
-
-    lasting(effect, effect_id, t, index, spell4, caster, acc, extra)
-  end
 
   defp run(@effect_modify_interrupt_armor, effect, effect_id, t, index, spell4, caster, acc),
     do:

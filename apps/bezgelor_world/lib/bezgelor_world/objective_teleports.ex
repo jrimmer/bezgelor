@@ -20,7 +20,9 @@ defmodule BezgelorWorld.ObjectiveTeleports do
   Its destination (`to`) is a WorldLocation2 (`world_location`) or an explicit world, zone,
   position and yaw. The destination's zone is information (`world_zone`), not part of the
   teleport, as for the Eldan Teleporters: the client reports the zone it enters
-  (ClientZoneChange), which credits EnterZone objectives.
+  (ClientZoneChange), which credits EnterZone objectives. In another world that the server has
+  no zone map for, it is the zone the player arrives in (`BezgelorProtocol.Teleport`): the
+  client reported zone 0 on arriving in Palaver Point.
 
   Designed (docs/design/designed-values.md, "Objective teleports"); every entry says how its
   destination was derived. Missing file: no entries.

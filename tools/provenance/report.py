@@ -323,6 +323,7 @@ SUB_INTRO = {
     'Raids': 'Twenty- and forty-player instances.',
     'Talking heads': 'The communicator messages that play at fixed moments.',
     'World bosses': 'Bosses that stand in the open world for a group to fight.',
+    'Creature abilities': 'The spells unscripted creatures cast besides their auto-attack: the archived Jabbithole lists merged with spells seen cast in captured traffic.',
     'Creature spawns': 'Where open-world creatures stand and walk: NexusForever imports and hand-written placeholders, each labelled as a whole file.',
     'Eldan Teleporters': 'The teleporters of the Eldan ruins and the Exo-Lab doors.',
     'Taxi vehicles': 'The vehicle a flight-path taxi seats the player in.',

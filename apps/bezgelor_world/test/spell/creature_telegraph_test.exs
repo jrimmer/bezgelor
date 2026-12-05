@@ -135,6 +135,33 @@ defmodule BezgelorWorld.Spell.CreatureTelegraphTest do
     refute Enum.any?(actions, &match?({:damage, 0x2000_0001, _, _}, &1))
   end
 
+  # Girrok's Hurl Boulder: 45260 warns on the target, then proxies 58752 (same area, the damage).
+  test "a thrown boulder lands where its warning was drawn, so stepping out of it works" do
+    target = player(0x2000_0001, ahead(12.0))
+    cast = %{spell4_id: 45_260, target_id: target.guid, target_position: target.position, user_initiated: false}
+
+    {caster, _} = Caster.cast(Caster.new(), cast, @boss, 0)
+    stayed = drain(caster, @boss, world([@boss, target]))
+    assert Enum.any?(stayed, &match?({:damage, 0x2000_0001, _, _}, &1))
+
+    {caster, _} = Caster.cast(Caster.new(), cast, @boss, 0)
+    moved = %{target | position: Telegraph.point_for_telegraph(@pos, 0.0, 12.0)}
+    actions = drain(caster, @boss, world([@boss, moved]))
+    refute Enum.any?(actions, &match?({:damage, 0x2000_0001, _, _}, &1))
+  end
+
+  # Run every pending execution, the proxied casts' included.
+  defp drain(caster, unit, world, now \\ 2_100, left \\ 10) do
+    case Map.keys(caster.pending) do
+      [id | _] when left > 0 ->
+        {caster, actions} = Caster.execute(caster, id, unit, now, world)
+        actions ++ drain(caster, unit, world, now + 500, left - 1)
+
+      _ ->
+        []
+    end
+  end
+
   # Pulverize is multiphase (SpellPhase rows): its damage lands in the second
   # execution, 2450 ms in. Run every execution and collect the actions.
   defp execute_all(caster, unit, world, now \\ 0) do

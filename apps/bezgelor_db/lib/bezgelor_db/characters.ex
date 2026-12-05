@@ -320,9 +320,19 @@ defmodule BezgelorDb.Characters do
       [total_xp: total_xp, level: level] ++
         if(rest_bonus_xp, do: [rest_bonus_xp: rest_bonus_xp], else: [])
 
-    case Character
-         |> where([c], c.id == ^character_id)
-         |> Repo.update_all(set: changes) do
+    # A new level starts the level's time played again, in the same update (the CASE reads the
+    # level the row had).
+    query =
+      Character
+      |> where([c], c.id == ^character_id)
+      |> update([c],
+        set: [
+          time_played_level:
+            fragment("CASE WHEN ? = ? THEN ? ELSE 0 END", c.level, type(^level, :integer), c.time_played_level)
+        ]
+      )
+
+    case Repo.update_all(query, set: changes) do
       {1, _} -> :ok
       _ -> {:error, :not_found}
     end
@@ -339,16 +349,6 @@ defmodule BezgelorDb.Characters do
   end
 
   def add_played(_character_id, _seconds), do: :ok
-
-  @doc "A character reached a new level: its current-level time played starts again."
-  @spec reset_level_played(integer()) :: :ok
-  def reset_level_played(character_id) do
-    Character
-    |> where([c], c.id == ^character_id)
-    |> Repo.update_all(set: [time_played_level: 0])
-
-    :ok
-  end
 
   @doc """
   Set the key set a character uses (ClientSetInputKeySet: 3 the account's, 4 the character's;
@@ -704,7 +704,9 @@ defmodule BezgelorDb.Characters do
           {:ok, Character.t()} | {:error, Ecto.Changeset.t()}
   def admin_set_level(character, level) when level >= 1 and level <= 50 do
     character
-    |> Ecto.Changeset.change(level: level)
+    |> Ecto.Changeset.change(
+      [level: level] ++ if(level != character.level, do: [time_played_level: 0], else: [])
+    )
     |> Repo.update()
   end
 

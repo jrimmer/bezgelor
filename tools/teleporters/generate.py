@@ -32,6 +32,10 @@ client tables and the retail captures do hold is both ends of each door:
     too: the marker is the door and the exit marker the pad inside ("Deciphering the Unknown", 6878, the
     Ellevar Teleporter into the Bio-Mech AH47 Complex; reports 650 and 651).
 
+  * Rule `way_out_direction` (guess): a step that names a teleporter, and the way out of the zone it leads into, the
+    entry a direction lists first for that zone when its target stands outside: the step's marker and that entry are
+    a pad pair (Beryl Forest, Exo-Lab 22).
+
 Where a player lands (the `arrival` of a record's `to` end) is not the pad end itself: a captured
 pad unit stands at the foot of the pad, about 4.7 units under the pad's top where the map marker
 is (report 45: landing on the unit put the player under the Elder Vault's pad). An end whose marker
@@ -665,6 +669,93 @@ def main():
                             'reverse': base + ':in', 'quests': quests_served, 'from_marker': e['ID'], 'to_marker': m['ID'],
                             'provenance': 'derived', 'basis': basis})
             ends += [(world, pos3(m)), (world, pos3(e))]
+
+    # ---- rule 6: the way out of the zone a step leads into ----------------------------------
+    # A step that names a teleporter leads into the zone of the quest's next objective (its marker's zone, else the
+    # zone its direction names first). A direction that lists that zone first, for a target with a map marker outside
+    # it, points a player who is inside at the way out: that entry's marker is the pad inside, the step's marker the
+    # pad outside. A direction for a target inside the zone (no marker outside it) is not read so: its first entry is
+    # the target itself. Beryl Forest (7856, 7857) and Exo-Lab 22 (7438, 7440). A guess: no table names the
+    # destination.
+    ends = [(r['from']['world_id'], r['from']['position']) for r in records]
+
+    def marks_of(o):
+        return [wl[o['worldLocationsIdIndicator%02d' % i]] for i in range(4) if o['worldLocationsIdIndicator%02d' % i] in wl]
+
+    way_out = collections.defaultdict(list)     # zone -> [(WorldLocation2 id, direction id, zones it lists)]
+    for o in objectives.values():
+        es = entries(o['questDirectionId'])
+        if not es or not es[0]['worldZoneId'] or es[0]['worldLocation2Id'] not in wl:
+            continue
+        z = es[0]['worldZoneId']
+        if any(m['worldZoneId'] and not related(m['worldZoneId'], z) for m in marks_of(o)):
+            way_out[z].append((es[0]['worldLocation2Id'], o['questDirectionId'], {e['worldZoneId'] for e in es}))
+
+    # A step a hand-written objective teleport serves is left to it.
+    served_by_hand = set()
+    if os.path.exists(DATA + 'objective_teleports.json'):
+        served_by_hand = {e.get('objective') for e in json.load(open(DATA + 'objective_teleports.json'))['teleports']
+                          if not e.get('generated')}
+
+    found = collections.OrderedDict()           # (step marker, way-out marker) -> what found it
+    for qid in sorted(quests):
+        q = quests[qid]
+        qo = [objectives[q[k]] for k in ('objective0', 'objective01', 'objective02', 'objective03', 'objective04',
+                                         'objective05') if q.get(k) in objectives]
+        for o, after in zip(qo, qo[1:]):
+            if o['ID'] in served_by_hand or not TELEPORTER_TEXT.search(
+                    text(o['localizedTextIdFull']) + ' ' + text(o['localizedTextIdShort'])):
+                continue
+            marks, after_marks, after_dir = marks_of(o), marks_of(after), entries(after['questDirectionId'])
+            if after_marks:
+                z = after_marks[0]['worldZoneId']
+            else:
+                z = after_dir[0]['worldZoneId'] if after_dir else 0
+            if not marks or not z or not marks[0]['worldZoneId'] or related(marks[0]['worldZoneId'], z):
+                continue
+            m = marks[0]
+            # Of several ways out (Bio-Dome 3 has one per faction), the one whose direction lists the zone the
+            # step's marker stands in.
+            here = [c for c in way_out.get(z, []) if m['worldZoneId'] in c[2]]
+            candidates = here or way_out.get(z, [])
+            if len({c[0] for c in candidates}) != 1:
+                continue
+            p = wl[candidates[0][0]]
+            if p['worldId'] != m['worldId'] or math.dist(pos3(m), pos3(p)) < MIN_SEPARATION:
+                continue
+            f = found.setdefault((m['ID'], p['ID']), {'zone': z, 'quests': set(), 'steps': [], 'dids': set()})
+            f['quests'].add(qid)
+            f['steps'].append((o['ID'], after['ID']))
+            f['dids'] |= {c[1] for c in candidates}
+
+    for (mid, pid), f in found.items():
+        m, p, z = wl[mid], wl[pid], f['zone']
+        world = m['worldId']
+        if any(w == world and (math.dist(at, pos3(m)) < SNAP_RANGE or math.dist(at, pos3(p)) < SNAP_RANGE)
+               for w, at in ends):
+            continue
+        door = {'world_id': world, 'zone_id': m['worldZoneId'], 'position': [round(v, 3) for v in pos3(m)],
+                'rotation': [round(yaw([m['facing%d' % i] for i in range(4)]), 4), 0.0, 0.0]}
+        inner = {'world_id': world, 'zone_id': z, 'position': [round(v, 3) for v in pos3(p)],
+                 'rotation': [round(yaw([p['facing%d' % i] for i in range(4)]), 4), 0.0, 0.0]}
+        for end_, marker in ((door, pos3(m)), (inner, pos3(p))):
+            standing[end_key(end_)] = ('marker', marker)
+        basis = ('%s: the step names a teleporter and leads into WorldZone %d; its map marker is WorldLocation2 %d '
+                 '(zone %d). QuestDirection %s, for a target outside zone %d, lists that zone first, at WorldLocation2 '
+                 '%d: the way out for a player inside, %.0f units from the step\'s marker. The two are taken as one pad '
+                 'pair. The pairing is a guess; no table names the destination.'
+                 % (', '.join('QuestObjective %d (next objective %d)' % s for s in f['steps']), z, mid,
+                    m['worldZoneId'], ', '.join(str(d) for d in sorted(f['dids'])), z, pid,
+                    math.dist(pos3(m), pos3(p))))
+        base = 'wl%d-wl%d' % (mid, pid)
+        name = 'Zone %d' % z
+        records.append({'id': base + ':in', 'name': name + ': in', 'rule': 'way_out_direction', 'from': door, 'to': inner,
+                        'reverse': base + ':out', 'quests': sorted(f['quests']), 'from_marker': mid, 'to_marker': pid,
+                        'provenance': 'guess', 'basis': basis})
+        records.append({'id': base + ':out', 'name': name + ': out', 'rule': 'way_out_direction', 'from': inner, 'to': door,
+                        'reverse': base + ':in', 'quests': sorted(f['quests']), 'from_marker': pid, 'to_marker': mid,
+                        'provenance': 'guess', 'basis': basis})
+        ends += [(world, pos3(m)), (world, pos3(p))]
 
     # ---- where a player lands: on top of the destination pad ------------------------------
     # A captured pad unit stands at the foot of its pad; a marker on the pad stands on its top. The

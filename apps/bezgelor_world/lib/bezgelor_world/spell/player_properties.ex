@@ -112,7 +112,13 @@ defmodule BezgelorWorld.Spell.PlayerProperties do
 
     base
     |> Map.merge(BezgelorWorld.ItemProperties.sum(worn), fn _property, a, b -> a + b end)
-    |> Map.merge(set_offsets, fn _property, a, b -> a + b end)
+    |> then(fn props ->
+      # A property the character does not hold yet starts at its default (critical severity 1.5),
+      # so an offset adds to it instead of replacing it.
+      Enum.reduce(set_offsets, props, fn {property, offset}, acc ->
+        Map.update(acc, property, BezgelorData.Store.unit_property_default(property) + offset, &(&1 + offset))
+      end)
+    end)
     |> Map.merge(matrix_properties(character), fn _property, a, b -> a + b end)
     |> then(fn props ->
       Enum.reduce(set_scalars, props, fn {property, scalar}, acc ->

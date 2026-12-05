@@ -56,6 +56,10 @@ defmodule BezgelorWorld.EquipmentRefresh do
       nil ->
         state
 
+      # A dead player casts nothing: nothing is recorded, so the next change or entry grants it.
+      %{ghost: %{}} ->
+        state
+
       info ->
         worn =
           (equipped || PlayerProperties.equipped_items(info.character))

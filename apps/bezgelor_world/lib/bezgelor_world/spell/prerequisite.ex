@@ -427,6 +427,17 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                       159, 171, 175, 177, 178, 182, 183, 185, 186, 187, 189, 193, 203, 204, 216, 219, 223, 224, 225,
                       226, 228, 234, 235, 237, 239, 241, 244, 248, 260, 266, 267, 268, 269, 271, 276, 277, 278, 279,
                       280, 281, 285, 286, 288, 289, 291, 293, 295]
+  # The client's CC state slots (0x1404a2100 cases 0x38 and 0x4d: 28 of them).
+  @cc_state_slots 28
+  # NexusForever EntityType.Player, the unit type field the client compares (case 0x27).
+  @entity_type_player 20
+  @type_has_residence 241
+  @type_dueling 204
+  @type_is_pet 266
+  @type_residence_owner 182
+  @type_residence_plug_use 260
+  @type_residence_neighbour 186
+  @type_scavenger_hunt_unit 171
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -567,7 +578,16 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_spell_effect_by_other,
                    @type_difficulty,
                    @type_casting,
-                   @type_prime_level
+                   @type_prime_level,
+                   @type_any_cc_state,
+                   @type_distance,
+                   @type_has_residence,
+                   @type_dueling,
+                   @type_is_pet,
+                   @type_residence_owner,
+                   @type_residence_neighbour,
+                   @type_residence_plug_use,
+                   @type_scavenger_hunt_unit
                  ] ++ @type_quest_objective_progress ++ @handled_by_number)
 
   # PrerequisiteComparison as the client's evaluator reads it (WildStar64.exe
@@ -790,7 +810,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :sex,
         :datacubes,
         :ability_tiers,
-        :phases_visible
+        :phases_visible,
+        :entity_type,
+        :dueling?,
+        :zone_residence,
+        :hunt_units
       ]
     }
   end
@@ -891,6 +915,52 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # active AMPs (`:amp_ids`); see the moduledoc for the client's function.
   defp condition_met?({@type_eldan_augmentation, comparison, amp_id, _value}, unit),
     do: compare_membership(comparison, amp_id, Map.get(unit, :amp_ids) || [])
+
+  # 241: the player owns a house (the housing portal's Report Home, the house
+  # account items). A lookup in the database; only casts and items name it.
+  defp condition_met?({@type_has_residence, comparison, _object_id, _value}, unit) do
+    case Map.get(unit, :character_id) do
+      cid when is_integer(cid) -> yes_no(comparison, BezgelorWorld.Housing.residence_of(cid) != nil)
+      _ -> false
+    end
+  end
+
+  # 204: the player is in an active duel (blows land). Not a player: nothing holds.
+  defp condition_met?({@type_dueling, comparison, _object_id, _value}, unit),
+    do: is_integer(Map.get(unit, :character_id)) and yes_no(comparison, Map.get(unit, :dueling?) == true)
+
+  # 266: the unit is a pet (entity type 24 or 25).
+  defp condition_met?({@type_is_pet, comparison, _object_id, _value}, unit),
+    do: yes_no(comparison, Map.get(unit, :entity_type) in [24, 25])
+
+  # 182, 186 and 260 ask about the player and the residence the other unit (a
+  # house, plug or decor) belongs to, as the housing zone holds it
+  # (`:zone_residence`): no database in the zone's evaluation. 182 and 260: the
+  # player owns it (260 is plug use; the game also lets others use some plugs by
+  # the plug's flags and the house's privacy, not followed here). 186: the
+  # player is its neighbour or roommate. Not a player, or no residence: nothing
+  # holds.
+  defp condition_met?({type, comparison, _object_id, _value}, unit)
+       when type in [@type_residence_owner, @type_residence_neighbour, @type_residence_plug_use] do
+    case other_residence(unit) do
+      {%{neighbours: neighbours}, cid} when type == @type_residence_neighbour ->
+        yes_no(comparison, Map.has_key?(neighbours, cid))
+
+      {%{owner_id: owner}, cid} ->
+        yes_no(comparison, owner == cid)
+
+      nil ->
+        false
+    end
+  end
+
+  # 171 scavenger hunt unit: the other unit is one of the clue units of the player's started
+  # Explorer scavenger hunts (the ServerPathExplorerScavengerHuntClueAddUnitList lists, until the clue
+  # is removed). Its Creature2 rows (all hunt targets) use it for their highlighted anim state.
+  defp condition_met?({@type_scavenger_hunt_unit, comparison, _object_id, _value}, unit) do
+    held? = MapSet.member?(Map.get(unit, :hunt_units) || MapSet.new(), Map.get(unit, :prerequisite_other))
+    compare_value(comparison, held?, true)
+  end
 
   # Spell59: the unit's stack count of the aura Spell4 `objectId` compared
   # with `value` (the moduledoc's evidence: Discharge's 33154 / 32921 on
@@ -2952,6 +3022,21 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp equal_only(@equal, held?), do: held?
   defp equal_only(@not_equal, held?), do: not held?
   defp equal_only(_comparison, _held?), do: false
+  # The client's shared tail for yes/no checks (0x1404a22ec): Equal the answer, NotEqual its
+  # negation, any other comparison false.
+  defp yes_no(@equal, answer), do: answer
+  defp yes_no(@not_equal, answer), do: not answer
+  defp yes_no(_comparison, _answer), do: false
+  # The zone's residence, when the other unit belongs to it, with the player's character id.
+  defp other_residence(unit) do
+    with cid when is_integer(cid) <- Map.get(unit, :character_id),
+         %{residence_id: rid} when is_integer(rid) <- Map.get(unit, :prerequisite_other_unit),
+         %{id: ^rid} = residence <- Map.get(unit, :zone_residence) do
+      {residence, cid}
+    else
+      _ -> nil
+    end
+  end
 
   defp compare_value(@equal, actual, value), do: actual == value
   defp compare_value(@not_equal, actual, value), do: actual != value

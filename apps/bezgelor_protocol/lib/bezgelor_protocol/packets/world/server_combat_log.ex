@@ -9,6 +9,10 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
       absorption, overkill and glance amounts (uint32 each), target vulnerable,
       killed and periodic bits, damage type (3 bits), effect type (8 bits),
       cast data.
+    * `{:multi_hit, %{...}}` - CombatLogMultiHit (type 6): the damage entry's fields, with the
+      extra hit's own amounts. The client reads types 3 and 6 with one function (0x14009f280); the
+      type-6 event (0x14060cbd0) takes each field from the same place, has no use for the effect
+      type, and raises the floating number (FloaterMultiHit) when the player is caster or target.
     * `{:deflect, %{multi_hit: bool, cast_data: ...}}` - CombatLogDeflect (type 17).
     * `{:immune, %{cast_data: ...}}` - CombatLogImmune (type 18): cast data only
       (86 bits, the client's struct 0x14009f4f0); the client shows the target
@@ -46,6 +50,7 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
   @type_cc_state 1
   @type_cc_state_break 2
   @type_damage 3
+  @type_multi_hit 6
   @type_life_steal 9
   @type_multi_hit 6
   @type_heal 12
@@ -61,10 +66,9 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
   def opcode, do: :server_combat_log
 
   @impl true
-  def write(%__MODULE__{entry: {:damage, d}}, writer), do: write_damage(@type_damage, d, writer)
+  def write(%__MODULE__{entry: {:damage, d}}, writer), do: write_damage(writer, @type_damage, d)
 
-  # CombatLogMultiHit (type 6): the damage entry's layout.
-  def write(%__MODULE__{entry: {:multi_hit, d}}, writer), do: write_damage(@type_multi_hit, d, writer)
+  def write(%__MODULE__{entry: {:multi_hit, d}}, writer), do: write_damage(writer, @type_multi_hit, d)
 
   def write(%__MODULE__{entry: {:deflect, d}}, writer) do
     {:ok,
@@ -150,17 +154,7 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
     {:ok, writer |> PacketWriter.write_bits(@type_delay_death, 6) |> write_cast_data(d.cast_data)}
   end
 
-  defp write_cast_data(writer, c) do
-    writer
-    |> PacketWriter.write_uint32(c.caster_id)
-    |> PacketWriter.write_uint32(c.target_id)
-    |> PacketWriter.write_bits(c.spell4_id, 18)
-    |> PacketWriter.write_bits(c.combat_result, 4)
-  end
-
-  defp write_bool(writer, value), do: PacketWriter.write_bits(writer, if(value, do: 1, else: 0), 1)
-
-  defp write_damage(type, d, writer) do
+  defp write_damage(writer, type, d) do
     {:ok,
      writer
      |> PacketWriter.write_bits(type, 6)
@@ -177,4 +171,15 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
      |> PacketWriter.write_bits(Map.get(d, :effect_type, 0), 8)
      |> write_cast_data(d.cast_data)}
   end
+
+  defp write_cast_data(writer, c) do
+    writer
+    |> PacketWriter.write_uint32(c.caster_id)
+    |> PacketWriter.write_uint32(c.target_id)
+    |> PacketWriter.write_bits(c.spell4_id, 18)
+    |> PacketWriter.write_bits(c.combat_result, 4)
+  end
+
+  defp write_bool(writer, value), do: PacketWriter.write_bits(writer, if(value, do: 1, else: 0), 1)
+
 end

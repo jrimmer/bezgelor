@@ -27,8 +27,6 @@ defmodule BezgelorWorld.Path.LoreScans do
   @targets %{
     # The Eldan Information Construct of Exo-Lab 71, the Arboretum (Everstar Grove, world 990)
     {990, 25_040} => %{creature_info: 762},
-    # The same construct in Exo-Lab 729 (Northern Wilds, world 426), with the same info
-    {426, 25_040} => %{creature_info: 762},
     # The three Tower Control Panels of the Ancient Tower (Northern Wilds, world 426): each scan
     # ticks a row of "Tower Control Panels" (3362), `Scripts.AncientTowerConsoles`. 506 is a raw
     # scan info with no buff, loot or mission (prerequisiteIdRawScan 2966, as 497 of the Everstar
@@ -36,7 +34,9 @@ defmodule BezgelorWorld.Path.LoreScans do
     # client showed the scan icon.
     {426, 11_181} => %{creature_info: 506},
     {426, 11_188} => %{creature_info: 506},
-    {426, 11_189} => %{creature_info: 506}
+    {426, 11_189} => %{creature_info: 506},
+    # The same construct in Exo-Lab 729 (Northern Wilds, world 426), with the same info
+    {426, 25_040} => %{creature_info: 762}
   }
 
   @doc "The lore target of `creature_id` in world `world_id`, or nil."

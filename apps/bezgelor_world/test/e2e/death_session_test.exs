@@ -137,7 +137,14 @@ defmodule BezgelorWorld.E2E.DeathSessionTest do
   end
 
   defp accept(client, ghost, rez_type) do
-    payload = PacketWriter.new() |> PacketWriter.write_uint32(ghost) |> PacketWriter.write_bits(rez_type, 32) |> PacketWriter.to_binary()
+    # The client's pack: unit 32, type 7, data 32 bits (ClientResurrectAccept).
+    payload =
+      PacketWriter.new()
+      |> PacketWriter.write_uint32(ghost)
+      |> PacketWriter.write_bits(rez_type, 7)
+      |> PacketWriter.write_bits(0, 32)
+      |> PacketWriter.to_binary()
+
     TestClient.send_packet(client, :client_resurrect_accept, payload)
   end
 

@@ -359,6 +359,9 @@ defmodule BezgelorWorld.Inventory do
   # so it asks to bind it once: it asked at every equip, as nothing set `bound` (player report,
   # 2026-12-02). Bound items also load flagged (`NetworkItem.from_db/1`).
   defp bind_if_equipped(model, %{location: @equipped, stored: stored} = item) do
+    # Worn, it may no longer go round the group that looted it.
+    BezgelorWorld.Trade.GroupWindow.close(item.id)
+
     if Map.get(stored, :bound) != true and bind_on_equip?(item.item_id) do
       item = %{item | stored: Map.put(stored, :bound, true)}
 

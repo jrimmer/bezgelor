@@ -2,7 +2,7 @@ defmodule BezgelorWorld.TransportShipsTest do
   @moduledoc """
   Transport ships (`transport_ships.json`): Illium's Ship to Whitevale (Creature2 67494) is an
   InstancePortal unit of type 1 whose row names no map and whose activate spells are Activate
-  only. Its click was refused with InstanceNotFound ("Unable to transfer character to instance");
+  only. Its click was refused with InstanceNotFound;
   it now leads to Palerock Post (WorldLocation2 32543).
   """
   use ExUnit.Case, async: true
@@ -31,7 +31,7 @@ defmodule BezgelorWorld.TransportShipsTest do
   end
 
   test "a ship without an entry stays refused" do
-    # Illium's Transport to Star-Comm Basin (Creature2 70678): the same kind of unit, no destination yet.
+    # Illium's Star-Comm Basin transport (Creature2 70678): the same kind of unit, no destination yet.
     assert TransportShips.get(70_678) == nil
     assert {:error, :unknown_destination} = Instances.portal(70_678)
   end

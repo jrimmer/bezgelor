@@ -510,8 +510,8 @@ defmodule BezgelorWorld.Instances do
     end
   end
 
-  # A portal row that names no world (the capital ships' transport terminals), with an exit unit of
-  # objective_teleports.json for anyone: the exit unit's landing, not "instance not found".
+  # A portal row that names no world, with an exit unit of objective_teleports.json for anyone: the exit
+  # unit's landing, not "instance not found".
   defp portal_or_exit_unit(creature_id) do
     case portal(creature_id) do
       {:error, :unknown_destination} = refused ->

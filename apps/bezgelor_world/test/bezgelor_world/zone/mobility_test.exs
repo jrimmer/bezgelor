@@ -23,19 +23,31 @@ defmodule BezgelorWorld.Zone.MobilityTest do
   defp aura(spell4_id, extra \\ %{}), do: Map.merge(%{spell4_id: spell4_id}, extra)
 
   describe "knockdown break" do
-    test "a knocked-down player who presses a direction gets up and dives that way" do
-      down = info([aura(1, %{cc_state: 8})])
+    test "a knocked-down player who presses a direction dives that way" do
+      down = info([aura(1, %{cc_state: 8, applied_at: 0})])
+      ctx = Map.put(@fight, :now, 1000)
 
-      assert {_, [{:remove_cc, 8}, {:cast, 28_772}]} = Mobility.request(down, %{}, {:knockdown_break, 1})
-      assert {_, [{:remove_cc, 8}, {:cast, 28_773}]} = Mobility.request(down, %{}, {:knockdown_break, 2})
-      assert {_, [{:remove_cc, 8}, {:cast, 28_770}]} = Mobility.request(down, %{}, {:knockdown_break, 3})
-      assert {_, [{:remove_cc, 8}, {:cast, 28_771}]} = Mobility.request(down, %{}, {:knockdown_break, 4})
+      for {direction, spell} <- [{1, 28_772}, {2, 28_773}, {3, 28_770}, {4, 28_771}] do
+        assert {_, [{:cast, ^spell}]} = Mobility.request(down, ctx, {:knockdown_break, direction})
+      end
     end
 
-    test "standing, dead, or an unknown direction does nothing" do
-      assert {_, []} = Mobility.request(info(), %{}, {:knockdown_break, 1})
-      assert {_, []} = Mobility.request(info([aura(1, %{cc_state: 8})]), %{dead?: true}, {:knockdown_break, 1})
-      assert {_, []} = Mobility.request(info([aura(1, %{cc_state: 8})]), %{}, {:knockdown_break, 9})
+    test "standing, dead, too early, or an unknown direction does nothing" do
+      down = info([aura(1, %{cc_state: 8, applied_at: 0})])
+      ctx = Map.put(@fight, :now, 1000)
+
+      assert {_, []} = Mobility.request(info(), ctx, {:knockdown_break, 1})
+      assert {_, []} = Mobility.request(down, %{ctx | dead?: true}, {:knockdown_break, 1})
+      assert {_, []} = Mobility.request(down, %{ctx | now: 500}, {:knockdown_break, 1})
+      assert {_, []} = Mobility.request(down, ctx, {:knockdown_break, 9})
+    end
+
+    test "each dive costs a dash and its break removes Knockdown, not Disarm" do
+      for spell <- 28_770..28_773 do
+        assert [%{vital: 16, amount: 100}] = Vital.costs(spell)
+        breaks = spell |> BezgelorData.Store.get_spell4_effects() |> Enum.filter(&(&1.effectType == 27))
+        assert [%{dataBits00: 0x100}] = breaks
+      end
     end
   end
 
@@ -126,10 +138,10 @@ defmodule BezgelorWorld.Zone.MobilityTest do
       end
     end
 
-    test "regeneration: Dash 4.5% of the maximum per second; full resources and a held sprint regain nothing" do
+    test "regeneration: Dash 4.5% of the maximum every half second; full resources and a held sprint regain nothing" do
       props = PlayerProperties.base(1, 14)
       deltas = Map.new(Vital.regen(%{5 => 0.0, 16 => 0.0}, Vital.regen_base(props), true, 1_000))
-      assert_in_delta deltas[16], 9.0, 0.001
+      assert_in_delta deltas[16], 18.0, 0.001
       assert Vital.regen(%{5 => 500.0, 16 => 200.0}, props, false, 1_000) == []
       # Blocked (sprinting): no Endurance.
       assert [{16, _}] = Vital.regen(%{5 => 0.0, 16 => 0.0}, props, true, 1_000, [5])

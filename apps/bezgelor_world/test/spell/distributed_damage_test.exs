@@ -98,7 +98,7 @@ defmodule BezgelorWorld.Spell.DistributedDamageTest do
       {c, actions} = Caster.cast(Caster.new(), %{spell4_id: 88012}, me, 0)
       [{at, id}] = for {:schedule, at, id} <- actions, do: {at, id}
       {_c, actions} = Caster.execute(c, id, me, at, world([me | mobs]))
-      for {:damage, guid, n} <- flat(actions), do: {guid, n}
+      for {:damage, guid, n, _source} <- flat(actions), do: {guid, n}
     end
 
     test "the units it hits share its damage" do

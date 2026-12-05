@@ -272,6 +272,22 @@ defmodule BezgelorProtocol.Connection do
     {:noreply, BezgelorProtocol.MovementCheck.speed_property(state, property, value)}
   end
 
+  # The periodic save of time played (BezgelorProtocol.PlayedTime).
+  def handle_info({:save_played, token}, state),
+    do: {:noreply, %{state | session_data: BezgelorProtocol.PlayedTime.tick(state.session_data, token)}}
+
+  # A logout confirmed before its countdown ended (Handler.LogoutConfirmHandler).
+  def handle_info({:logout_due, token}, state) do
+    case BezgelorProtocol.Handler.LogoutConfirmHandler.due(token, state) do
+      {:reply_world_encrypted, opcode, payload, new_state} ->
+        do_send_encrypted_world_packet(new_state, opcode, payload)
+        {:noreply, new_state}
+
+      {:ok, state} ->
+        {:noreply, state}
+    end
+  end
+
   # The zone accepted the player's ClientDash (the cast started): its distance is allowed
   # (BezgelorProtocol.MovementCheck.dashed/1). A refused dash sends nothing.
   def handle_info({:dash_granted}, state) do
@@ -987,6 +1003,8 @@ defmodule BezgelorProtocol.Connection do
     end
 
     reason = get_in(state.session_data, [:disconnect_reason]) || :disconnect
+    # Time played is saved here too: a disconnect on a loading screen leaves no unit to leave with.
+    state = save_played(state)
     _state = leave_world(state, reason)
 
     if state.connection_type == :world do
@@ -1028,6 +1046,8 @@ defmodule BezgelorProtocol.Connection do
     if get_in(state.session_data, [:entity_guid]) != nil do
       session_logout(state.session_data, reason)
       BezgelorProtocol.MovementCheck.log_totals(state.session_data)
+
+      state = save_played(state)
 
       # Leave the zone first: the zone instance owns the player's world state, so
       # its final entity is what gets persisted.
@@ -1075,7 +1095,8 @@ defmodule BezgelorProtocol.Connection do
         :last_view_sync,
         :taxi_flight,
         :taxi_vendor,
-        :fortune
+        :fortune,
+        :logout
       ])
     )
   end
@@ -1088,6 +1109,11 @@ defmodule BezgelorProtocol.Connection do
       do: %{state | session_data: Map.put_new(state.session_data, :disconnect_reason, reason)},
       else: state
   end
+
+  defp save_played(%{connection_type: :world} = state),
+    do: %{state | session_data: BezgelorProtocol.PlayedTime.stop(state.session_data)}
+
+  defp save_played(state), do: state
 
   # session.logout on the event stream: the character left the world.
   defp session_logout(session, reason) do

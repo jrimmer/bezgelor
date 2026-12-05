@@ -1,0 +1,205 @@
+{
+ "instances": [
+  {
+   "schema": "bezgelor.instance.v2",
+   "generated_by": "hand-written from client tables: World 2173, WorldZone 2593, WorldLocation2 38712, Creature2 50377 and 50402",
+   "slug": "drusera-micro-instance-1",
+   "name": "Drusera micro instance 1",
+   "kind": "micro",
+   "world_id": 2173,
+   "zone_ids": [
+    2593,
+    2594,
+    2595,
+    2596,
+    2597,
+    2598,
+    2633
+   ],
+   "level": {
+    "portal_level_range": [
+     22,
+     50
+    ],
+    "provenance": "derived",
+    "basis": "InstancePortal 78 minLevel and maxLevel"
+   },
+   "public_event_ids": [],
+   "entrances": [
+    {
+     "kind": "open_world_portal",
+     "label": "Portal of quest 8869, world 51",
+     "world_id": 51,
+     "creature_id": 50377,
+     "instance_portal_id": 78,
+     "quest_id": 8869,
+     "provenance": "derived",
+     "basis": "Creature2 50377 (InstancePortal 78, type 1): the creature's own developer description names world 2173, and its visibility prerequisite 20634 shows it on quests 8869, 8870; no capture has it, so tools/designed_spawns/generate.py places it where the quest's direction points in world 51"
+    },
+    {
+     "kind": "open_world_portal",
+     "label": "Portal of quest 8870, world 22",
+     "world_id": 22,
+     "creature_id": 50402,
+     "instance_portal_id": 79,
+     "quest_id": 8870,
+     "provenance": "derived",
+     "basis": "Creature2 50402 (InstancePortal 79, type 1): the creature's own developer description names world 2173, and its visibility prerequisite 20634 shows it on quests 8869, 8870; no capture has it, so tools/designed_spawns/generate.py places it where the quest's direction points in world 22"
+    },
+    {
+     "kind": "start",
+     "label": "arrival",
+     "world_id": 2173,
+     "world_location_id": 38712,
+     "position": [
+      0.0,
+      -147.97,
+      -304.185
+     ],
+     "yaw": 180.0,
+     "provenance": "derived",
+     "basis": "WorldZone 2593's exit location (worldLocation2IdExit), WorldLocation2 38712: the client's own entry point of the zone the quest sends the player into, as the Combat Training Room's rooms use it. No table names the portal's arrival"
+    }
+   ],
+   "notes": [
+    "The arrival only: no creatures, objects, script or exit unit of the instance are built, so the quest step after the portal cannot be done. Players leave with /c leave (or /c stuck)."
+   ],
+   "spawns": [],
+   "encounters": []
+  },
+  {
+   "schema": "bezgelor.instance.v2",
+   "generated_by": "hand-written from client tables: World 2189, WorldZone 2660, WorldLocation2 38927, Creature2 50431 and 50439",
+   "slug": "drusera-micro-instance-2",
+   "name": "Drusera micro instance 2",
+   "kind": "micro",
+   "world_id": 2189,
+   "zone_ids": [
+    2660,
+    2661,
+    2674,
+    2675,
+    2676,
+    2745,
+    2746,
+    2747
+   ],
+   "level": {
+    "portal_level_range": [
+     28,
+     50
+    ],
+    "provenance": "derived",
+    "basis": "InstancePortal 80 minLevel and maxLevel"
+   },
+   "public_event_ids": [],
+   "entrances": [
+    {
+     "kind": "open_world_portal",
+     "label": "Portal of quest 8872, world 51",
+     "world_id": 51,
+     "creature_id": 50431,
+     "instance_portal_id": 80,
+     "quest_id": 8872,
+     "provenance": "derived",
+     "basis": "Creature2 50431 (InstancePortal 80, type 1): the creature's own developer description names world 2189, and its visibility prerequisite 20645 shows it on quests 8872, 8873; no capture has it, so tools/designed_spawns/generate.py places it where the quest's direction points in world 51"
+    },
+    {
+     "kind": "open_world_portal",
+     "label": "Portal of quest 8873, world 22",
+     "world_id": 22,
+     "creature_id": 50439,
+     "instance_portal_id": 81,
+     "quest_id": 8873,
+     "provenance": "derived",
+     "basis": "Creature2 50439 (InstancePortal 81, type 1): the creature's own developer description names world 2189, and its visibility prerequisite 20645 shows it on quests 8872, 8873; no capture has it, so tools/designed_spawns/generate.py places it where the quest's direction points in world 22"
+    },
+    {
+     "kind": "start",
+     "label": "arrival",
+     "world_id": 2189,
+     "world_location_id": 38927,
+     "position": [
+      -3.612,
+      6.761,
+      164.803
+     ],
+     "yaw": 0.0,
+     "provenance": "derived",
+     "basis": "WorldZone 2660's exit location (worldLocation2IdExit), WorldLocation2 38927: the client's own entry point of the zone the quest sends the player into, as the Combat Training Room's rooms use it. No table names the portal's arrival"
+    }
+   ],
+   "notes": [
+    "The arrival only: no creatures, objects, script or exit unit of the instance are built, so the quest step after the portal cannot be done. Players leave with /c leave (or /c stuck)."
+   ],
+   "spawns": [],
+   "encounters": []
+  },
+  {
+   "schema": "bezgelor.instance.v2",
+   "generated_by": "hand-written from client tables: World 2352, WorldZone 2762, WorldLocation2 39878, Creature2 50853 and 50854",
+   "slug": "drusera-micro-instance-3",
+   "name": "Drusera micro instance 3",
+   "kind": "micro",
+   "world_id": 2352,
+   "zone_ids": [
+    2762,
+    2763,
+    2764,
+    2765,
+    2766,
+    2767
+   ],
+   "level": {
+    "portal_level_range": [
+     34,
+     50
+    ],
+    "provenance": "derived",
+    "basis": "InstancePortal 101 minLevel and maxLevel"
+   },
+   "public_event_ids": [],
+   "entrances": [
+    {
+     "kind": "open_world_portal",
+     "label": "Portal of quest 9084, world 51",
+     "world_id": 51,
+     "creature_id": 50853,
+     "instance_portal_id": 101,
+     "quest_id": 9084,
+     "provenance": "derived",
+     "basis": "Creature2 50853 (InstancePortal 101, type 1): the creature's own developer description names world 2352, and its visibility prerequisite 23605 shows it on quests 9084, 9085; no capture has it, so tools/designed_spawns/generate.py places it where the quest's direction points in world 51"
+    },
+    {
+     "kind": "open_world_portal",
+     "label": "Portal of quest 9085, world 22",
+     "world_id": 22,
+     "creature_id": 50854,
+     "instance_portal_id": 100,
+     "quest_id": 9085,
+     "provenance": "derived",
+     "basis": "Creature2 50854 (InstancePortal 100, type 1): the creature's own developer description names world 2352, and its visibility prerequisite 23605 shows it on quests 9084, 9085; no capture has it, so tools/designed_spawns/generate.py places it where the quest's direction points in world 22"
+    },
+    {
+     "kind": "start",
+     "label": "arrival",
+     "world_id": 2352,
+     "world_location_id": 39878,
+     "position": [
+      -26.061,
+      14.372,
+      44.614
+     ],
+     "yaw": 0.0,
+     "provenance": "derived",
+     "basis": "WorldZone 2762's exit location (worldLocation2IdExit), WorldLocation2 39878: the client's own entry point of the zone the quest sends the player into, as the Combat Training Room's rooms use it. No table names the portal's arrival"
+    }
+   ],
+   "notes": [
+    "The arrival only: no creatures, objects, script or exit unit of the instance are built, so the quest step after the portal cannot be done. Players leave with /c leave (or /c stuck)."
+   ],
+   "spawns": [],
+   "encounters": []
+  }
+ ]
+}

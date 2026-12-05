@@ -8,7 +8,10 @@ defmodule BezgelorWorld.Zone.DeathHooks do
       dialog (ServerResurrectionShow: countdown, Wake Here cost and cooldown,
       auto-release timer, the options), start the auto-release timer and show
       the Death tutorial (Tutorial 289: "You have died! ... revive at a nearby
-      holo-crypt or pay a fine to revive here");
+      holo-crypt or pay a fine to revive here"). The Stuck window's death
+      (`:stuck_death` on the player, `BezgelorWorld.Zone.UnstuckHooks`) is a way
+      out: its record offers only `Death.way_out_options/1`, so no choice, and
+      no other player's resurrection, wakes it where it fell;
     * `resurrect/4`: ClientResurrectAccept. The choice is checked
       (`Death.check/4`) and paid for; a refused choice sends the dialog again,
       because the client closes it as soon as a button is pressed (Death.lua
@@ -67,13 +70,19 @@ defmodule BezgelorWorld.Zone.DeathHooks do
   def died(state, guid, ghost_guid) do
     case state.player_info[guid] do
       %{character: character} = info ->
+        way_out? = Map.get(info, :stuck_death) == true
         place = Death.place(state.zone_id)
         values = Death.values()
         now = now()
         cooldown_left = cooldown_left(character, place)
         countdown = if place == :pvp, do: 0, else: values.countdown_ms
         force_ms = if place == :pvp, do: 0, else: values.force_rez_ms
-        cost = if place == :open, do: Death.wake_here_cost(Map.get(character, :level, 1)), else: 0
+
+        cost =
+          if place == :open and not way_out?,
+            do: Death.wake_here_cost(Map.get(character, :level, 1)),
+            else: 0
+
         token = make_ref()
 
         if force_ms > 0, do: Process.send_after(self(), {:death, {:force, guid, token}}, force_ms)
@@ -81,7 +90,12 @@ defmodule BezgelorWorld.Zone.DeathHooks do
         record = %{
           place: place,
           ghost_guid: ghost_guid,
-          options: Death.options(place, cooldown_left, false),
+          options:
+            if(way_out?,
+              do: Death.way_out_options(place),
+              else: Death.options(place, cooldown_left, false)
+            ),
+          way_out: way_out?,
           countdown_until: now + countdown,
           force_at: if(force_ms > 0, do: now + force_ms),
           token: token,
@@ -291,21 +305,6 @@ defmodule BezgelorWorld.Zone.DeathHooks do
 
   def info(state, _msg, _revive), do: state
 
-  @doc """
-  Wake player `guid` at a Holo-Crypt now, as the auto-release would: the Stuck window's death
-  (`BezgelorWorld.Zone.UnstuckHooks`) is a way out, so it does not offer Wake Here, which would
-  leave the player where it was stuck. The wake happens when the zone handles the message this
-  sends, right after the death's own handling.
-  """
-  @spec release_now(map(), non_neg_integer()) :: map()
-  def release_now(state, guid) do
-    with %{token: token} <- record(state, guid) do
-      send(self(), {:death, {:force, guid, token}})
-    end
-
-    state
-  end
-
   # -- another player's resurrection -------------------------------------------------------
 
   @doc """
@@ -332,12 +331,14 @@ defmodule BezgelorWorld.Zone.DeathHooks do
   @doc """
   A Resurrect spell effect from `caster` landed on dead player `target`, to
   come back with `fraction` of its health (NexusForever
-  `ResurrectionManager.ResurrectRequest`). The first request stands.
+  `ResurrectionManager.ResurrectRequest`). The first request stands. A death
+  that is a way out takes none: it would wake the player where it was caught.
   """
   @spec rez_request(map(), non_neg_integer(), non_neg_integer(), float(), non_neg_integer()) :: map()
   def rez_request(state, target, caster, fraction, spell_id \\ 0) do
     with %{ghost: %{}} = info <- state.player_info[target],
-         %{caster_request: nil} = record <- record(state, target) do
+         %{caster_request: nil} = record <- record(state, target),
+         false <- Map.get(record, :way_out, false) do
       options = Bitwise.bor(record.options, Death.flag(:caster))
       record = %{record | options: options, caster_request: %{caster: caster, fraction: fraction}}
       state = put_record(state, target, record)

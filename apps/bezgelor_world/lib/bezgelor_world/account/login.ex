@@ -44,7 +44,9 @@ defmodule BezgelorWorld.Account.Login do
       Currencies.initial_packets(character.account_id) ++
       [Rewards.packet(Tier.of(character.account_id), Entitlements.counts(ctx))] ++
       Items.initial_packets(character.account_id) ++
-      BezgelorWorld.Rewards.Login.packets(character)
+      BezgelorWorld.Rewards.Login.packets(character) ++
+      # Group loot still tradable: the client forgets the list with the item.
+      BezgelorWorld.Trade.GroupWindow.packets(character.id)
   end
 
   # The character entitlements that make a character a full (not trial) one. Entitlement.tbl marks

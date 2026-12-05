@@ -19,7 +19,11 @@ defmodule BezgelorWorld.Zone.CombatHooks do
   require Logger
 
   alias BezgelorProtocol.PacketWriter
-  alias BezgelorProtocol.Packets.World.ServerSpellFinish
+  alias BezgelorProtocol.Packets.World.{ServerSpellFinish, ServerSpellInterrupted1}
+
+  # CastResult CasterMovement: the only result for which the client ends every telegraph of a spell
+  # (0x1405a5550 -> 0x14053e1b0; as for a creature that dies mid-cast, `Zone.Instance`).
+  @cast_result_ends_telegraphs 0x22
 
   @moo_spell 30334
 
@@ -28,11 +32,18 @@ defmodule BezgelorWorld.Zone.CombatHooks do
 
   @doc """
   Tell everyone (`broadcast.(opcode, payload)`) that each real cast (one with a
-  cast bar) in `pending` stopped, as `{cast id, Spell4 id}`.
+  cast bar) in `pending` stopped, as `{cast id, Spell4 id}`. A cast that drew a warning area is
+  first ended with ServerSpellInterrupted1, since a Finish alone leaves the area filling to its end.
   """
   @spec casts_stopped(map(), (atom(), binary() -> any())) :: [{non_neg_integer(), non_neg_integer()}]
   def casts_stopped(pending, broadcast) do
     casts = for {id, %{spell4: spell4}} <- pending, (Map.get(spell4, :cast_time) || 0) > 0, do: {id, spell4.id}
+
+    for {id, cast} <- pending, match?([_ | _], Map.get(cast, :telegraphs)) do
+      packet = %ServerSpellInterrupted1{server_unique_id: id, cast_result: @cast_result_ends_telegraphs, cancel_cast: true}
+      {:ok, writer} = ServerSpellInterrupted1.write(packet, PacketWriter.new())
+      broadcast.(:server_spell_interrupted1, PacketWriter.to_binary(writer))
+    end
 
     for {id, _spell4_id} <- casts do
       {:ok, writer} = ServerSpellFinish.write(%ServerSpellFinish{server_unique_id: id}, PacketWriter.new())

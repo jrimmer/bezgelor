@@ -12,11 +12,14 @@ defmodule BezgelorWorld.Travel.TeleportTest do
   alias BezgelorProtocol.{Connection, PacketReader, PacketWriter, Teleport}
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorWorld.Handler.{ClientChatHandler, ClientCheatHandler}
+  alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   # Small real worlds (World table entries without creature spawns).
   @world_a 625
   @world_b 170
+  # Palaver Point (Map\MordechaiReturns): no creature spawns, no zone map.
+  @palaver_point 3519
 
   setup do
     {:ok, account} =
@@ -86,6 +89,11 @@ defmodule BezgelorWorld.Travel.TeleportTest do
   end
 
   defp opcodes(packets), do: Enum.map(packets, &elem(&1, 0))
+
+  defp quiet(fun) do
+    {result, _log} = ExUnit.CaptureLog.with_log(fun)
+    result
+  end
 
   # ServerChangeWorld: WorldId 15 bits, then position, yaw, pitch floats.
   defp change_world(packets) do
@@ -346,6 +354,37 @@ defmodule BezgelorWorld.Travel.TeleportTest do
 
     _ = Connection.leave_world(state)
     assert Characters.get_character(character.id).world_zone_id == 647
+  end
+
+  # Retest r21 P3 (2026-12-05): the Transit to Palaver Point of "Walk Like a Pirate Day" (10588) moved the
+  # player, but "Use the Transit to Palaver Point" (21450, EnterZone 6016) never counted. World 3519 has no
+  # zone map, and the client reported zone 0 while it loaded and nothing after.
+  test "the Transit to Palaver Point arrives in Palaver Point's zone, and its EnterZone step counts",
+       %{character: character, state: state} do
+    MemoryStore.reset(character.id)
+    on_exit(fn -> MemoryStore.reset(character.id) end)
+    on_exit(fn -> InstanceSupervisor.stop_instance(@palaver_point, 1) end)
+
+    MemoryStore.save_quest(character.id, %{id: 10_588, state: 1, flags: 2, objectives: [0, 0, 0], reset: nil})
+    state = log_in(state, character)
+
+    %{to: to} = BezgelorWorld.ObjectiveTeleports.exit_unit(75_392, nil)
+    assert %{world_id: @palaver_point, world_zone: 6016} = to
+    refute BezgelorProtocol.WorldZone.server?(%{world_id: @palaver_point})
+
+    {:ok, _, state} = Teleport.teleport_to(state, Map.put(to, :source, :objective))
+    state = quiet(fn -> enter_world(state) end)
+    assert state.session_data.zone_id == 6016
+
+    # ServerQuestObjectiveUpdate: QuestId 15 bits, the objective's index, its progress.
+    assert_receive {:"$gen_cast", {:send_packet, :server_quest_objective_update, update}}, 5_000
+    {:ok, quest_id, r} = PacketReader.read_bits(PacketReader.new(update), 15)
+    {:ok, index, r} = PacketReader.read_uint32(r)
+    {:ok, completed, _} = PacketReader.read_uint32(r)
+    assert {quest_id, index, completed} == {10_588, 0, 1}
+
+    _ = quiet(fn -> Connection.leave_world(state) end)
+    assert Characters.get_character(character.id).world_zone_id == 6016
   end
 
   describe "a teleport that lands inside a walk-in step's area" do

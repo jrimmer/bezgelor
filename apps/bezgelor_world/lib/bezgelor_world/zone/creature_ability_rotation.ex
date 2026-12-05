@@ -1,0 +1,280 @@
+defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
+  @moduledoc """
+  An unscripted creature's abilities in a fight: which of its spells it casts
+  in place of a swing, and when (`BezgelorWorld.Zone.CreatureCombat`).
+
+  Scripted creatures (bosses, dungeon trash with an encounter block) keep their
+  own rotations (`BezgelorWorld.Script.Encounter`). Every other creature had
+  only its auto-attack, because the client tables do not say which spells a
+  creature casts. The lists come from `BezgelorData.CreatureAbilities` (the
+  archived Jabbithole lists merged with the spells seen cast in captured
+  traffic, and designed overrides); the timing here is
+  designed (docs/design/designed-values.md, Combat: creatures):
+
+    * each ability first comes up 4 to 8 s after the creature first
+      reaches its target, so a pull opens with swings and abilities do not all
+      fire together;
+    * an ability is not used again for its Spell4 cooldown, and never sooner
+      than 10 s, plus up to 3 s at random (a pack does not cast in step);
+    * two abilities of one creature are at least 5 s apart;
+    * an ability takes the creature's next swing: it is cast only when a
+      swing is due, and the next swing waits for the swing interval or the
+      ability's cast bar, whichever is longer.
+
+  Of the listed spells, the creature leaves out its auto-attacks, passives
+  (`usable?/1`), spells with no effects, and spells another listed spell
+  casts through a Proxy effect (those are part of that spell, not an
+  ability of their own). Pets have none.
+
+  It also holds back (`unwarned?/1`) every ability that would hit as its
+  telegraph appears, or within 250 ms of it, as the spell pipeline runs it
+  today: there is no time to step out. A spell's NpcExecutionDelay effect
+  (Spell4Effects type 35, the wait between a creature's telegraph and its hit)
+  is not supported yet (#273); the abilities that rely on it come back with it.
+
+  `config :bezgelor_world, :creature_abilities, false` turns the feature off
+  (every creature only auto-attacks, as before); it is off in the test config,
+  and the tests of this feature turn it on.
+  """
+
+  alias BezgelorData.{CreatureAbilities, Store}
+  alias BezgelorWorld.Spell.CastMethod
+
+  import Bitwise
+
+  @first_use_min_ms 4_000
+  @first_use_max_ms 8_000
+  @min_cooldown_ms 10_000
+  @cooldown_jitter_ms 3_000
+  @gap_ms 5_000
+  # A telegraphed hit this soon after its telegraph, or sooner, gives no time to step out.
+  @min_warning_ms 250
+
+  # Spell4Effects targetFlags: the primary target (0x2) and the units in a telegraph (0x4).
+  @hits_others 0x6
+  # NpcExecutionDelay: a wait, not a hit.
+  @effect_npc_execution_delay 0x23
+
+  # A Spell4 description that is not a combat ability of its own.
+  @not_ability ~r/auto.?attack|\bpassive\b/i
+
+  # Spell4Effects type Proxy (NexusForever SpellEffectType 0x1A): dataBits00 is the
+  # proxied Spell4 (a Spell4Base when dataBits08 is 1).
+  @effect_proxy 0x1A
+
+  @type ability :: %{
+          spell4_id: pos_integer(),
+          range: float(),
+          stand_ms: non_neg_integer(),
+          cooldown_ms: non_neg_integer()
+        }
+
+  @doc "Is the feature on? `config :bezgelor_world, :creature_abilities, false` turns it off."
+  @spec enabled?() :: boolean()
+  def enabled?, do: Application.get_env(:bezgelor_world, :creature_abilities, true)
+
+  @doc "The designed timings, for the docs and tests."
+  @spec timings() :: map()
+  def timings,
+    do: %{
+      first_use_ms: {@first_use_min_ms, @first_use_max_ms},
+      min_cooldown_ms: @min_cooldown_ms,
+      cooldown_jitter_ms: @cooldown_jitter_ms,
+      gap_ms: @gap_ms,
+      min_warning_ms: @min_warning_ms
+    }
+
+  @doc """
+  The abilities a Creature2 casts, from its listed spells
+  (`BezgelorData.CreatureAbilities`), without the spells in `swings` (its
+  auto-attacks), those `usable?/1` refuses and those held back because they give
+  no warning (`unwarned?/1`). [] when it has none.
+  """
+  @spec for_creature(term(), [pos_integer()]) :: [ability()]
+  def for_creature(creature_id, swings),
+    do: for(spell <- listed(creature_id, swings), not unwarned?(spell), do: ability(spell))
+
+  @doc "The Spell4 ids of a Creature2's list held back for want of a warning (`unwarned?/1`)."
+  @spec held_back(term(), [pos_integer()]) :: [pos_integer()]
+  def held_back(creature_id, swings),
+    do: for(spell <- listed(creature_id, swings), unwarned?(spell), do: spell.id)
+
+  # The Spell4 rows of a creature's list that are abilities of their own.
+  defp listed(creature_id, swings) do
+    spells =
+      creature_id
+      |> CreatureAbilities.spell_ids()
+      |> Enum.reject(&(&1 in swings))
+      |> Enum.flat_map(fn id ->
+        case Store.get(:spells, id) do
+          {:ok, spell} -> [spell]
+          _ -> []
+        end
+      end)
+
+    effects = Map.new(spells, &{&1.id, Store.get_spell4_effects(&1.id)})
+    proxied = proxied(spells, effects)
+
+    for spell <- spells,
+        usable?(spell),
+        Map.get(effects, spell.id, []) != [],
+        not MapSet.member?(proxied, {:spell, spell.id}),
+        not MapSet.member?(proxied, {:base, Map.get(spell, :base_spell_id)}),
+        do: spell
+  end
+
+  @doc """
+  Would a creature's cast of `spell4` hit someone with 250 ms of warning or
+  less? The warning is the cast's telegraph, or that of the spell whose Proxy
+  casts it, drawn from the start of that cast (plus the row's
+  `telegraphTimeStartMs`). The hits are the executions the server runs
+  (`CastMethod.schedule/2`) of rows aimed at the primary target or at a
+  telegraph's units; proxied spells are followed, cast at once as the server
+  casts a creature's. Every Spell4Telegraph row counts, whether or not the
+  client draws it (an undrawn one is an area hit with nothing to step out of).
+  A spell with no telegraph anywhere in the chain is aimed at its target, not
+  an area, and is not held back.
+  """
+  @spec unwarned?(map()) :: boolean()
+  def unwarned?(spell4), do: unwarned?(spell4, 0, nil, MapSet.new())
+
+  # `start`: when this cast starts, in ms after the first of the chain; `warned`: when the
+  # first telegraph of the chain appears, or nil.
+  defp unwarned?(spell4, start, warned, seen) do
+    effects = Store.get_spell4_effects(spell4.id)
+    warned = earliest(warned, telegraph_at(spell4.id, start))
+    delay = effects |> Enum.map(&(Map.get(&1, :delayTime) || 0)) |> Enum.min(fn -> 0 end)
+    seen = MapSet.put(seen, spell4.id)
+
+    spell4
+    |> CastMethod.schedule((Map.get(spell4, :cast_time) || 0) + delay)
+    |> Map.fetch!(:steps)
+    |> Enum.any?(fn step ->
+      at = start + step.at
+
+      effects
+      |> Enum.filter(&CastMethod.in_phase?(&1, step.phase))
+      |> Enum.any?(&unwarned_row?(&1, at, warned, seen))
+    end)
+  end
+
+  defp unwarned_row?(%{effectType: @effect_proxy} = effect, at, warned, seen) do
+    with {:ok, child} <- proxy_spell(effect),
+         false <- MapSet.member?(seen, child.id) do
+      unwarned?(child, at + (Map.get(effect, :tickTime) || 0), warned, seen)
+    else
+      _ -> false
+    end
+  end
+
+  defp unwarned_row?(%{effectType: @effect_npc_execution_delay}, _at, _warned, _seen), do: false
+
+  defp unwarned_row?(effect, at, warned, _seen),
+    do:
+      warned != nil and at - warned <= @min_warning_ms and
+        band(Map.get(effect, :targetFlags) || 0, @hits_others) != 0
+
+  defp proxy_spell(effect) do
+    case proxy_target(effect) do
+      {:spell, id} -> Store.get(:spells, id)
+      {:base, base} -> Store.get_spell4_for_tier(base, 1)
+      nil -> :error
+    end
+  end
+
+  defp telegraph_at(spell4_id, start) do
+    case Store.get_spell4_telegraphs(spell4_id) do
+      [] -> nil
+      rows -> start + (rows |> Enum.map(&(Map.get(&1, :telegraphTimeStartMs) || 0)) |> Enum.min())
+    end
+  end
+
+  defp earliest(nil, other), do: other
+  defp earliest(time, nil), do: time
+  defp earliest(a, b), do: min(a, b)
+
+  @doc """
+  Whether a Spell4 row is a combat ability a creature casts of its own accord:
+  not an auto-attack and not a passive (by its developer description).
+  """
+  @spec usable?(map()) :: boolean()
+  def usable?(spell) do
+    description = Map.get(spell, :description) || ""
+    not Regex.match?(@not_ability, description)
+  end
+
+  @doc "An ability entry for a Spell4 row: its range, how long its caster stands for it, its cooldown."
+  @spec ability(map()) :: ability()
+  def ability(spell) do
+    %{
+      spell4_id: spell.id,
+      range: (Map.get(spell, :max_range) || 0) / 1,
+      stand_ms: CastMethod.stand_ms(spell),
+      cooldown_ms: max(Map.get(spell, :cooldown) || 0, @min_cooldown_ms)
+    }
+  end
+
+  # The spells (and bases) the listed spells' Proxy effects cast.
+  defp proxied(spells, effects) do
+    for spell <- spells,
+        effect <- Map.get(effects, spell.id, []),
+        Map.get(effect, :effectType) == @effect_proxy,
+        proxied = proxy_target(effect),
+        proxied != nil,
+        into: MapSet.new(),
+        do: proxied
+  end
+
+  defp proxy_target(effect) do
+    case {Map.get(effect, :dataBits08, 0), Map.get(effect, :dataBits00, 0)} do
+      {_, 0} -> nil
+      {1, base} -> {:base, base}
+      {_, id} -> {:spell, id}
+    end
+  end
+
+  @doc """
+  When each ability first comes up in a fight that reaches its target at `now`:
+  `%{spell4_id => ready_at}`.
+  """
+  @spec start([ability()], integer()) :: %{pos_integer() => integer()}
+  def start(abilities, now) do
+    Map.new(abilities, fn a ->
+      {a.spell4_id,
+       now + @first_use_min_ms + :rand.uniform(@first_use_max_ms - @first_use_min_ms + 1) - 1}
+    end)
+  end
+
+  @doc """
+  The ability to cast now, or nil: of those whose time has come and that reach
+  the target (`edge_distance`, the distance between the two units' edges; an
+  ability with no range reaches whatever is in swing reach), the one that has
+  waited longest. None within the gap after the last one (`last_at`).
+  """
+  @spec pick([ability()], map(), integer() | nil, number(), integer()) :: ability() | nil
+  def pick(abilities, ready, last_at, edge_distance, now) do
+    if is_integer(last_at) and now - last_at < @gap_ms do
+      nil
+    else
+      abilities
+      |> Enum.filter(fn a ->
+        at = Map.get(ready, a.spell4_id)
+        is_integer(at) and at <= now and reaches?(a, edge_distance)
+      end)
+      |> Enum.min_by(&Map.fetch!(ready, &1.spell4_id), &<=/2, fn -> nil end)
+    end
+  end
+
+  defp reaches?(%{range: range}, edge_distance) when range > 0, do: edge_distance <= range
+  defp reaches?(_ability, _edge_distance), do: true
+
+  @doc "After `ability` is cast at `now`: it comes up again after its cooldown (and the jitter)."
+  @spec used(map(), ability(), integer()) :: map()
+  def used(ready, ability, now) do
+    Map.put(
+      ready,
+      ability.spell4_id,
+      now + ability.cooldown_ms + :rand.uniform(@cooldown_jitter_ms + 1) - 1
+    )
+  end
+end

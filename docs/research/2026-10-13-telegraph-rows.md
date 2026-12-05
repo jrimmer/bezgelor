@@ -15,7 +15,8 @@ different hit areas is still selected twice, as in NexusForever.
 
 Code: `BezgelorWorld.Spell.TelegraphRows` (`hit_areas/1`, `merge_identical?/1`, `classify/1`),
 called by `Caster.select_targets/4`. The telegraph positions sent in ServerSpellGo still list every
-row (the client places the 0x1000 rows from them).
+row (the client places the 0x4000 rows from them; see "Where the client places a drawn row" below
+for the 0x1000 rows).
 
 Status: probable (medium confidence). The client shows that 0x40 rows are never drawn, so they exist
 for the server; what the server did with the drawn rows is not in the client.
@@ -45,6 +46,27 @@ telegraph code; they would be server-side, or unused.
 
 So 0x40 means "never drawn". The ally/enemy question in the issue has a plain answer: rows have no
 ally or enemy bit; the client colours and hides telegraphs by the caster's relation to the viewer.
+
+### Where the client places a drawn row (2026-12-05)
+
+FUN_140546e60 runs every frame while the spell lives and spawns each row once (spawned rows are
+kept by row id at spell +0x240). The spell's state (+0x150) is 2 from its Start or ConfirmCast
+(0x14053dd00) and 3 from its Go (0x14053e5a0), so `displayFlags` 0x4 draws while casting and 0x8
+after the Go. Where a row goes:
+
+* no 0x1000 or 0x4000: by `targetTypeFlags`, 0x1 on the caster (FUN_140549b90 with the caster's
+  unit: it moves with them), 0x2 or 0 on the primary target, 0x4 on the target list;
+* 0x1000 without 0x4000: at each InitialPosition (unit, TargetFlags, position, yaw, kept by unit at
+  spell +0x350 by 0x14053d890; a Go replaces them) whose TargetFlags share a bit with the row's
+  `targetTypeFlags` (TargetFlags 0x2 for a row with 0), fixed there (FUN_140549e10);
+* 0x4000: at the TelegraphPositions entry for that row (+0x370).
+
+The Esper's Telekinetic Strike (32893) draws 125 (0x620) on the caster and 133 (0x1220, the same
+cone) at the caster's InitialPosition, both while casting. With the caster's InitialPosition in the
+start flagged 0x1, a player who moved during the 1.25 s cast saw 133 stay where it began. A player's
+start now flags the caster 0x2 only (`Caster.start_initial_position/1`); the Go's 0x3 draws 133
+where the strike went off. Of the player cast-time spells, it is the only one with a 0x1000 row
+beside a caster row of the same shape (a deprecated variant, 32894, aside).
 
 ## Evidence from the data
 

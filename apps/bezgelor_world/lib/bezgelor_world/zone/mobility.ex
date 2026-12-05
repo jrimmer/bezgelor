@@ -120,7 +120,8 @@ defmodule BezgelorWorld.Zone.Mobility do
 
   @doc """
   A request for player `info` in context `ctx` (`%{in_combat?, mounted?,
-  dead?}`): `{info, actions}`. Requests: `{:dash, direction}`, `{:sprint,
+  dead?}`, and `now` for a knockdown break): `{info, actions}`. Requests:
+  `{:dash, direction}`, `{:knockdown_break, direction}`, `{:sprint,
   pressed?}`, `{:stop_cast, cast_id}`, `{:move_speed, mode}`, `{:combat,
   in_combat?}`.
   """
@@ -160,27 +161,39 @@ defmodule BezgelorWorld.Zone.Mobility do
 
   # -- knockdown break ---------------------------------------------------------
 
-  # ClientCCStateKnockdownBreak: a knocked-down player pressed a direction. The knockdown
-  # (CCState 8) goes and the player dives that way: GameFormula 479 forward, 480 back, 477 left,
-  # 478 right (Plongeon avant / arrière / vers la gauche / vers la droite).
+  # ClientCCStateKnockdownBreak: a knocked-down player pressed a direction. The
+  # player dives that way (GameFormula 479 forward, 480 back, 477 left, 478
+  # right); the dive costs a dash, and its CCStateBreak effect removes the
+  # knockdown (spell_effect_overrides.json), so a dive that cannot be paid for
+  # leaves the player down. The client sends nothing for a while after the
+  # knockdown lands (GameFormula 614, 900 ms); the server holds it to that less
+  # an allowance for latency.
   @knockdown 8
   @dive_formulas %{1 => 479, 2 => 480, 3 => 477, 4 => 478}
   @fallback_dive %{479 => 28_772, 480 => 28_773, 477 => 28_770, 478 => 28_771}
+  @lockout_formula 614
+  @lockout_ms 900
+  @latency_allowance_ms 200
 
   defp decide(state, info, ctx, {:knockdown_break, direction}) do
+    knocked = knockdowns(info)
+
     cond do
       ctx[:dead?] ->
         refuse(state, info, "knockdown break", :dead)
 
-      not knocked_down?(info) ->
+      knocked == [] ->
         refuse(state, info, "knockdown break", :not_knocked_down)
+
+      locked_out?(knocked, ctx[:now]) ->
+        refuse(state, info, "knockdown break", :too_early)
 
       true ->
         case Map.fetch(@dive_formulas, direction) do
           {:ok, formula} ->
             spell4_id = formula_spell(formula, @fallback_dive)
             Logger.debug("[Mobility] #{guid(info)} breaks a knockdown #{@directions[direction]} (spell #{spell4_id})")
-            {state, [{:remove_cc, @knockdown}, {:cast, spell4_id}]}
+            {state, [{:cast, spell4_id}]}
 
           :error ->
             refuse(state, info, "knockdown break", {:direction, direction})
@@ -302,8 +315,23 @@ defmodule BezgelorWorld.Zone.Mobility do
   defp mode_name(@run), do: "Run"
   defp mode_name(@sprint), do: "Sprint"
 
-  defp knocked_down?(info),
-    do: info |> Map.get(:auras, %{}) |> Map.values() |> Enum.any?(&(Map.get(&1, :cc_state) == @knockdown))
+  defp knockdowns(info),
+    do: info |> Map.get(:auras, %{}) |> Map.values() |> Enum.filter(&(Map.get(&1, :cc_state) == @knockdown))
+
+  # The newest knockdown's lockout.
+  defp locked_out?(_knocked, nil), do: false
+
+  defp locked_out?(knocked, now) do
+    landed = knocked |> Enum.map(&Map.get(&1, :applied_at)) |> Enum.reject(&is_nil/1)
+    landed != [] and now - Enum.max(landed) < lockout_ms() - @latency_allowance_ms
+  end
+
+  defp lockout_ms do
+    case Store.get_game_formula(@lockout_formula) do
+      {:ok, %{dataint0: ms}} when is_integer(ms) and ms > 0 -> ms
+      _ -> @lockout_ms
+    end
+  end
 
   defp formula_spell(formula, fallback) do
     case Store.get_game_formula(formula) do

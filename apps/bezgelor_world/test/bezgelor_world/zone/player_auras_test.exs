@@ -161,12 +161,39 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
     assert [{:removed, %{spell4_id: 42_569}, :persistence}] = changes.events
   end
 
-  test "builder resources drain out of combat after 3 s, not for Medics" do
-    props = PlayerProperties.base(1, 6)
-    assert [] = Vital.decay(%{6 => 500.0}, props, 1, 2_000, 1_000)
-    [{6, delta}] = Vital.decay(%{6 => 500.0}, props, 1, 3_000, 1_000)
-    assert delta == -100.0
-    assert [{6, -50.0}] = Vital.decay(%{6 => 50.0}, props, 1, 3_000, 1_000)
+  test "builder resources drain out of combat after 3 s, not for Warriors or Medics" do
+    props = PlayerProperties.base(2, 6)
+    assert [] = Vital.decay(%{6 => 500.0}, props, 2, 2_000, 1_000)
+    [{6, delta}] = Vital.decay(%{6 => 500.0}, props, 2, 3_000, 1_000)
+    assert delta < 0
+    assert [] = Vital.decay(%{6 => 500.0}, PlayerProperties.base(1, 6), 1, 10_000, 1_000)
     assert [] = Vital.decay(%{6 => 3.0}, PlayerProperties.base(4, 6), 4, 10_000, 1_000)
+  end
+
+  describe "Kinetic Energy drain" do
+    # The last gain `ago` ms back; `regen` runs on the zone's clock.
+    defp warrior(energy, ago, extra \\ %{}) do
+      at = System.monotonic_time(:millisecond) - ago
+      info(1, Map.merge(%{vitals: %{6 => energy}, kinetic_gain_at: at}, extra))
+    end
+
+    defp after_regen(info, in_combat?) do
+      {info, _} = PlayerResources.regen(info, @guid, in_combat?, 1_000)
+      info.vitals[6]
+    end
+
+    test "in combat and out of it, from 1.5 s after the last gain: 30 a tick below 800, 40 from 800" do
+      assert after_regen(warrior(500.0, 1_000), true) == 500.0
+      assert after_regen(warrior(500.0, 1_500), true) == 470.0
+      assert after_regen(warrior(900.0, 1_500), false) == 860.0
+    end
+
+    test "not under Overdrive (42908), and the Energy Decay AMPs' property 117 scales it" do
+      overdrive = %{auras: %{1 => aura(42_908, 1)}}
+      assert after_regen(warrior(500.0, 5_000, overdrive), true) == 500.0
+
+      slowed = warrior(500.0, 1_500)
+      assert after_regen(%{slowed | properties: Map.put(slowed.properties, 117, 0.5)}, true) == 485.0
+    end
   end
 end

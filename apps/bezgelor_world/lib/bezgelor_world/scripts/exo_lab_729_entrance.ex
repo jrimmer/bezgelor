@@ -7,9 +7,8 @@ defmodule BezgelorWorld.Scripts.ExoLab729Entrance do
 
   It opens when a player who has achievement 3362 "Tower Control Panels" (the three consoles of
   the Ancient Tower scanned, `Scripts.AncientTowerConsoles`) comes within `open_range/0` of it, and
-  shuts `open_ms/0` after the latest opening. The consoles' hints say why: each "is part of the
-  locking mechanism of a portal system", "the portal it controls is not inside the tower" and "the
-  cables outside the tower lead to the locked portal". The door has no activation spell and no
+  shuts `open_ms/0` after the latest opening. The consoles' hints (texts 460149-460151) say why:
+  they are the lock of a portal outside the tower. The door has no activation spell and no
   prerequisite, and no quest names it.
 
   Designed (docs/design/designed-values.md, "Exo-Lab 729"): that the consoles are what unlocks this

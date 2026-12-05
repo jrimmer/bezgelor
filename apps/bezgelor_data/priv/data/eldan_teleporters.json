@@ -2361,6 +2361,284 @@
    "to_marker": 25080
   },
   {
+   "basis": "QuestObjective 13526 (next objective 13527), QuestObjective 13533 (next objective 13534): the step names a teleporter and leads into WorldZone 4396; its map marker is WorldLocation2 28467 (zone 1970). QuestDirection 2184, for a target outside zone 4396, lists that zone first, at WorldLocation2 28465: the way out for a player inside, 130 units from the step's marker. The two are taken as one pad pair. The pairing is a guess; no table names the destination. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -21864.631,
+     -992.536,
+     -28157.361
+    ],
+    "rotation": [
+     3.0339,
+     0.0,
+     0.0
+    ],
+    "world_id": 2997,
+    "zone_id": 1970
+   },
+   "from_marker": 28467,
+   "id": "wl28467-wl28465:in",
+   "name": "Zone 4396: in",
+   "provenance": "guess",
+   "quests": [
+    7438,
+    7440
+   ],
+   "reverse": "wl28467-wl28465:out",
+   "rule": "way_out_direction",
+   "to": {
+    "arrival": [
+     -21778.227,
+     -1046.784,
+     -28076.688
+    ],
+    "position": [
+     -21778.227,
+     -1046.784,
+     -28076.688
+    ],
+    "rotation": [
+     1.5425,
+     0.0,
+     0.0
+    ],
+    "world_id": 2997,
+    "zone_id": 4396
+   },
+   "to_marker": 28465
+  },
+  {
+   "basis": "QuestObjective 13526 (next objective 13527), QuestObjective 13533 (next objective 13534): the step names a teleporter and leads into WorldZone 4396; its map marker is WorldLocation2 28467 (zone 1970). QuestDirection 2184, for a target outside zone 4396, lists that zone first, at WorldLocation2 28465: the way out for a player inside, 130 units from the step's marker. The two are taken as one pad pair. The pairing is a guess; no table names the destination. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -21778.227,
+     -1046.784,
+     -28076.688
+    ],
+    "rotation": [
+     1.5425,
+     0.0,
+     0.0
+    ],
+    "world_id": 2997,
+    "zone_id": 4396
+   },
+   "from_marker": 28465,
+   "id": "wl28467-wl28465:out",
+   "name": "Zone 4396: out",
+   "provenance": "guess",
+   "quests": [
+    7438,
+    7440
+   ],
+   "reverse": "wl28467-wl28465:in",
+   "rule": "way_out_direction",
+   "to": {
+    "arrival": [
+     -21864.631,
+     -992.536,
+     -28157.361
+    ],
+    "position": [
+     -21864.631,
+     -992.536,
+     -28157.361
+    ],
+    "rotation": [
+     3.0339,
+     0.0,
+     0.0
+    ],
+    "world_id": 2997,
+    "zone_id": 1970
+   },
+   "to_marker": 28467
+  },
+  {
+   "basis": "QuestObjective 14210 (next objective 15382): the step names a teleporter and leads into WorldZone 2034; its map marker is WorldLocation2 32430 (zone 2038). QuestDirection 522, for a target outside zone 2034, lists that zone first, at WorldLocation2 32457: the way out for a player inside, 221 units from the step's marker. The two are taken as one pad pair. The pairing is a guess; no table names the destination. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2027.325,
+     -718.798,
+     -1206.003
+    ],
+    "rotation": [
+     1.7453,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2038
+   },
+   "from_marker": 32430,
+   "id": "wl32430-wl32457:in",
+   "name": "Zone 2034: in",
+   "provenance": "guess",
+   "quests": [
+    7856
+   ],
+   "reverse": "wl32430-wl32457:out",
+   "rule": "way_out_direction",
+   "to": {
+    "arrival": [
+     1992.581,
+     -936.13,
+     -1230.398
+    ],
+    "position": [
+     1992.581,
+     -936.13,
+     -1230.398
+    ],
+    "rotation": [
+     0.9599,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2034
+   },
+   "to_marker": 32457
+  },
+  {
+   "basis": "QuestObjective 14210 (next objective 15382): the step names a teleporter and leads into WorldZone 2034; its map marker is WorldLocation2 32430 (zone 2038). QuestDirection 522, for a target outside zone 2034, lists that zone first, at WorldLocation2 32457: the way out for a player inside, 221 units from the step's marker. The two are taken as one pad pair. The pairing is a guess; no table names the destination. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     1992.581,
+     -936.13,
+     -1230.398
+    ],
+    "rotation": [
+     0.9599,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2034
+   },
+   "from_marker": 32457,
+   "id": "wl32430-wl32457:out",
+   "name": "Zone 2034: out",
+   "provenance": "guess",
+   "quests": [
+    7856
+   ],
+   "reverse": "wl32430-wl32457:in",
+   "rule": "way_out_direction",
+   "to": {
+    "arrival": [
+     2027.325,
+     -718.798,
+     -1206.003
+    ],
+    "position": [
+     2027.325,
+     -718.798,
+     -1206.003
+    ],
+    "rotation": [
+     1.7453,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2038
+   },
+   "to_marker": 32430
+  },
+  {
+   "basis": "QuestObjective 14381 (next objective 15374): the step names a teleporter and leads into WorldZone 2034; its map marker is WorldLocation2 32435 (zone 2039). QuestDirection 523, for a target outside zone 2034, lists that zone first, at WorldLocation2 32462: the way out for a player inside, 222 units from the step's marker. The two are taken as one pad pair. The pairing is a guess; no table names the destination. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2030.191,
+     -713.694,
+     -1861.733
+    ],
+    "rotation": [
+     1.1345,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2039
+   },
+   "from_marker": 32435,
+   "id": "wl32435-wl32462:in",
+   "name": "Zone 2034: in",
+   "provenance": "guess",
+   "quests": [
+    7857
+   ],
+   "reverse": "wl32435-wl32462:out",
+   "rule": "way_out_direction",
+   "to": {
+    "arrival": [
+     1990.035,
+     -930.125,
+     -1836.084
+    ],
+    "position": [
+     1990.035,
+     -930.125,
+     -1836.084
+    ],
+    "rotation": [
+     2.0944,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2034
+   },
+   "to_marker": 32462
+  },
+  {
+   "basis": "QuestObjective 14381 (next objective 15374): the step names a teleporter and leads into WorldZone 2034; its map marker is WorldLocation2 32435 (zone 2039). QuestDirection 523, for a target outside zone 2034, lists that zone first, at WorldLocation2 32462: the way out for a player inside, 222 units from the step's marker. The two are taken as one pad pair. The pairing is a guess; no table names the destination. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     1990.035,
+     -930.125,
+     -1836.084
+    ],
+    "rotation": [
+     2.0944,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2034
+   },
+   "from_marker": 32462,
+   "id": "wl32435-wl32462:out",
+   "name": "Zone 2034: out",
+   "provenance": "guess",
+   "quests": [
+    7857
+   ],
+   "reverse": "wl32435-wl32462:in",
+   "rule": "way_out_direction",
+   "to": {
+    "arrival": [
+     2030.191,
+     -713.694,
+     -1861.733
+    ],
+    "position": [
+     2030.191,
+     -713.694,
+     -1861.733
+    ],
+    "rotation": [
+     1.1345,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2039
+   },
+   "to_marker": 32435
+  },
+  {
    "basis": "The Star-Comm Station surface pad (captured pad unit Creature2 47103, under WorldLocation2 19317/19318, zone 1306) is the way into The Elder Vault (zone 1309) in the client's own directions: QuestDirection 151 (the completion of 5868) lists The Elder Vault (19370) and then Star-Comm Station at 19318, and QuestDirection 2-6, 120, 249, 282, 557, 601, 752, 2115, 2118 and 2141 (places in or through the vault) and 12 and 2247 (Greyshore, beyond it) end with 19317/19318 as the way from anywhere else.tools/teleporters/generate.py does not pair it because the vault is a child zone of Star-Comm Station. Hand-written (rule designed, kept by the generator). The far end is the hub pad (WorldZone 1309 exit, WorldLocation2 20473); a player arrives on its map marker, as through the Surfskitter Cave door.",
    "from": {
     "position": [

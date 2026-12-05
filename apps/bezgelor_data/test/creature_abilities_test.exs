@@ -1,0 +1,130 @@
+defmodule BezgelorData.CreatureAbilitiesTest do
+  @moduledoc """
+  The creature ability lists (`BezgelorData.CreatureAbilities`): the committed
+  `creature_abilities.json`, merged from the archived Jabbithole lists and the
+  spells seen cast in captured traffic (which win), with designed overrides.
+  """
+  use ExUnit.Case, async: true
+  @moduletag :no_client_data
+
+  alias BezgelorData.CreatureAbilities
+
+  @record_keys ~w(abilities source provenance basis jabbithole_only)
+
+  setup do
+    dir = Path.join(System.tmp_dir!(), "creature_abilities_#{System.unique_integer([:positive])}")
+    File.mkdir_p!(dir)
+    on_exit(fn -> File.rm_rf!(dir) end)
+    {:ok, dir: dir}
+  end
+
+  defp write(dir, doc) do
+    path = Path.join(dir, "creature_abilities.json")
+    File.write!(path, Jason.encode!(doc))
+    path
+  end
+
+  defp shipped do
+    [:code.priv_dir(:bezgelor_data), "data", "creature_abilities.json"]
+    |> Path.join()
+    |> File.read!()
+    |> Jason.decode!()
+  end
+
+  test "records are read by Creature2 id with their source; other sections are not read", %{
+    dir: dir
+  } do
+    path =
+      write(dir, %{
+        "creatures" => %{
+          "11441" => %{"abilities" => [3943, 7935], "source" => "jabbithole"},
+          "2" => %{"abilities" => [20, 21], "source" => "both", "jabbithole_only" => [21]},
+          "3" => %{"abilities" => [30], "source" => "ours"},
+          "4" => %{"abilities" => [], "source" => "designed"}
+        },
+        "conflicts" => %{"5" => %{"jabbithole" => [50], "ours" => [51]}}
+      })
+
+    assert CreatureAbilities.build(path) == %{
+             11441 => {:jabbithole, [3943, 7935]},
+             2 => {:both, [20, 21]},
+             3 => {:ours, [30]},
+             4 => {:designed, []}
+           }
+  end
+
+  test "a missing file, bad ids and an unknown source", %{dir: dir} do
+    assert CreatureAbilities.build(Path.join(dir, "absent.json")) == %{}
+
+    path =
+      write(dir, %{
+        "creatures" => %{
+          "x" => %{"abilities" => [1]},
+          "0" => %{"abilities" => [2]},
+          "5" => %{"abilities" => [0, -1, "7", 8, 8]},
+          "6" => %{"source" => "jabbithole"}
+        }
+      })
+
+    assert CreatureAbilities.build(path) == %{5 => {:designed, [8]}}
+  end
+
+  test "the shipped file: ids only, a source, provenance and basis per record" do
+    doc = shipped()
+    assert doc["schema"] == "bezgelor.creature_abilities.v3"
+    assert doc["credit"] =~ "Jabbithole"
+    assert doc["credit"] =~ "quanticascience"
+    refute Map.has_key?(doc, "conflicts")
+    creatures = doc["creatures"]
+
+    for {id, rec} <- creatures do
+      assert {n, ""} = Integer.parse(id)
+      assert n > 0
+      assert Map.keys(rec) -- @record_keys == [], "creature #{id}: only ids and tags"
+      assert rec["abilities"] != [] or rec["source"] == "designed", "creature #{id}: empty list"
+      assert Enum.all?(rec["abilities"], &(is_integer(&1) and &1 > 0)), "creature #{id}: ids"
+      assert rec["source"] in ~w(jabbithole ours both designed), "creature #{id}: source"
+      assert rec["provenance"] in ~w(reference derived guess), "creature #{id}: provenance"
+
+      if rec["source"] in ~w(ours both),
+        do: assert(rec["basis"] =~ "quanticascience", "creature #{id}: capture credit")
+
+      # Captured spells win: a page spell that was not captured is named, never cast.
+      if ids = rec["jabbithole_only"] do
+        assert rec["source"] == "both"
+        assert ids -- rec["abilities"] == ids, "creature #{id}: casts a page-only spell"
+      end
+    end
+
+    by_source = Enum.frequencies_by(Map.values(creatures), & &1["source"])
+    assert by_source["jabbithole"] > 1_000
+    assert by_source["both"] > 100
+    assert by_source["ours"] > 100
+  end
+
+  test "a creature whose page and capture share nothing casts the captured spells" do
+    creatures = shipped()["creatures"]
+    # Creature2 11948: the page lists four spells, the capture one other.
+    assert %{"abilities" => [47143], "source" => "both"} = creatures["11948"]
+    assert creatures["11948"]["jabbithole_only"] == [33251, 33252, 55632, 55633]
+  end
+
+  test "no summoned pet is listed" do
+    creatures = shipped()["creatures"]
+
+    for pet <- ~w(35141 42682 42683 42685 54277 54279 54281 54285 59846 59847 59848),
+        do: refute(Map.has_key?(creatures, pet), "pet #{pet}")
+  end
+
+  test "the shipped file is what the loader reads" do
+    index =
+      CreatureAbilities.build(
+        Path.join([:code.priv_dir(:bezgelor_data), "data", "creature_abilities.json"])
+      )
+
+    assert map_size(index) == map_size(shipped()["creatures"])
+    # Creature2 2409 (an Algoroc boulderback): its archived page lists six abilities.
+    assert {:jabbithole, ids} = index[2409]
+    assert length(ids) == 6
+  end
+end

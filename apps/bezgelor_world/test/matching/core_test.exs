@@ -36,7 +36,8 @@ defmodule BezgelorWorld.Matching.CoreTest do
 
   setup do
     Application.put_env(:bezgelor_world, :matching_fill_timeout_ms, 45_000)
-    Application.delete_env(:bezgelor_world, :matching_cross_faction)
+    Application.put_env(:bezgelor_world, :matching_cross_faction, true)
+    on_exit(fn -> Application.delete_env(:bezgelor_world, :matching_cross_faction) end)
     :ok
   end
 

@@ -3,7 +3,7 @@ defmodule BezgelorWorld.Scripts.EverstarFlitterflyTest do
   Flitterfly Chaser (challenge 410, Everstar Grove) is a General challenge with no target, so it was
   read as "reach the indicator": it started at its start place and ended there, and the flitterflies
   (Creature2 28977, "CH410 - Everstar Butterfly - Challenge NPC") did nothing. Its tier is 6
-  (ChallengeTier 929) and its achievement, 3505 "Flitter Flyin'", is "You smacked 6 flitterflies".
+  (ChallengeTier 929) and its achievement, 3505 "Flitter Flyin'", asks for six catches.
 
   Catching a flitterfly (`BezgelorWorld.Scripts.EverstarFlitterfly`) now gives the buff 50157,
   counts for the challenge (and starts it), steps achievement 3505, and hides that flitterfly from

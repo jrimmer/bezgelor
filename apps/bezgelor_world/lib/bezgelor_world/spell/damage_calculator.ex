@@ -186,7 +186,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       vulnerable? = vulnerable?(victim)
       damage = if vulnerable?, do: round(damage * @vulnerability_multiplier), else: damage
       # A Multi-Hit is a second, smaller hit: a share of the hit before the crit.
-      multi = multi_hit(attacker, base, damage, random)
+      # Damage-over-time ticks do not Multi-Hit (designed).
+      multi = if Keyword.get(opts, :periodic, false), do: nil, else: multi_hit(attacker, base, damage, random)
       {damage, result} = crit(attacker, victim, damage, random)
       {damage, glance} = glance(victim, damage, random)
 
@@ -206,9 +207,9 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
          shield_absorb_amount: shielded,
          absorbed_amount: 0,
          glance_amount: glance,
-         target_vulnerable: vulnerable?,
-         multi_hit: multi
-       }}
+         target_vulnerable: vulnerable?
+       }
+       |> then(&if(multi, do: Map.put(&1, :multi_hit, multi), else: &1))}
     end
   end
 
@@ -250,6 +251,16 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   # A class pet (Zone.Pets) has its owner's guid.
   defp owned?(unit), do: Map.get(unit, :owner_guid) not in [nil, 0]
+
+
+  defp multi_hit(attacker, base, damage, random) do
+    chance = rating_percent(attacker, @rating_multi_hit_chance)
+
+    if chance > 0 and success?(chance, random) do
+      amount = rating_percent(attacker, @rating_multi_hit_amount)
+      %{raw_damage: round(base * amount), raw_scaled_damage: round(damage * amount)}
+    end
+  end
 
   @doc "Is the unit under Vulnerability (CCState 9, a Moment of Opportunity)?"
   @spec vulnerable?(map()) :: boolean()
@@ -686,6 +697,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     do: max(property(victim, damage_type + 158), 0.0)
 
   defp taken_multiplier(_victim, _damage_type), do: 1.0
+
   @doc """
   A unit's lifesteal: the share (a fraction) of the damage it deals that heals it
   (RatingLifesteal 25 over BaseLifesteal 137, GameFormula 1233: the value the

@@ -46,6 +46,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
       scanned: %{},
       nodes: %{},
       hunts: %{},
+      # Player => %{clue id => units sent as that clue's}, until it is solved.
+      hunt_units: %{},
       datacubes: %{},
       experiments: %{},
       stacks: %{},
@@ -93,6 +95,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         scanned: Map.delete(h.scanned, guid),
         nodes: Map.delete(h.nodes, guid),
         hunts: Map.delete(h.hunts, guid),
+        hunt_units: Map.delete(h.hunt_units, guid),
         datacubes: Map.delete(h.datacubes, guid),
         experiments: Map.delete(h.experiments, guid),
         stacks: Map.delete(h.stacks, guid)
@@ -1143,34 +1146,47 @@ defmodule BezgelorWorld.Zone.PathHooks do
     h = hooks(state)
     Logger.info("[Path] #{guid} started scavenger hunt #{row.id}")
 
-    for {index, clue} <- Explorer.clues(row), not Missions.bit?(progress, index) do
-      case Explorer.clue_kind(clue) do
-        :dig ->
-          send_to(info, %W.ServerPathExplorerScavengerHuntClueAddWorldLocation{
-            world_location2_id: Map.get(clue, :worldLocation2IdMiniMap, 0),
-            path_explorer_scavenger_clue_id: clue.id
-          })
+    sent =
+      for {index, clue} <- Explorer.clues(row), not Missions.bit?(progress, index), reduce: %{} do
+        sent ->
+          case Explorer.clue_kind(clue) do
+            :dig ->
+              send_to(info, %W.ServerPathExplorerScavengerHuntClueAddWorldLocation{
+                world_location2_id: Map.get(clue, :worldLocation2IdMiniMap, 0),
+                path_explorer_scavenger_clue_id: clue.id
+              })
 
-        _ ->
-          creatures = Explorer.clue_creatures(clue)
+              sent
 
-          units =
-            for c <- Creatures.list(state.zone_creatures),
-                c.entity.creature_id in creatures,
-                do: c.entity.guid
+            _ ->
+              creatures = Explorer.clue_creatures(clue)
 
-          send_to(info, %W.ServerPathExplorerScavengerHuntClueAddUnitList{
-            path_explorer_scavenger_clue_id: clue.id,
-            unit_ids: Enum.take(units, 64)
-          })
+              units =
+                for c <- Creatures.list(state.zone_creatures),
+                    c.entity.creature_id in creatures,
+                    do: c.entity.guid
+
+              units = Enum.take(units, 64)
+
+              send_to(info, %W.ServerPathExplorerScavengerHuntClueAddUnitList{
+                path_explorer_scavenger_clue_id: clue.id,
+                unit_ids: units
+              })
+
+              Map.put(sent, clue.id, units)
+          end
       end
-    end
 
     put(state, %{
       h
-      | hunts: Map.update(h.hunts, guid, MapSet.new([row.id]), &MapSet.put(&1, row.id))
+      | hunts: Map.update(h.hunts, guid, MapSet.new([row.id]), &MapSet.put(&1, row.id)),
+        hunt_units: Map.update(h.hunt_units, guid, sent, &Map.merge(&1, sent))
     })
   end
+
+  @doc "The units sent to the player as clues of its started scavenger hunts (prerequisite 171)."
+  def hunt_units(state, guid),
+    do: hooks(state).hunt_units |> Map.get(guid, %{}) |> Map.values() |> Enum.concat() |> MapSet.new()
 
   defp solve_clue(state, guid, info, row, index, clue, effect) do
     Logger.info("[Path] #{guid} solved clue #{index} of scavenger hunt #{row.id}")
@@ -1178,6 +1194,9 @@ defmodule BezgelorWorld.Zone.PathHooks do
     send_to(info, %W.ServerPathExplorerScavengerHuntClueRemoveByClueId{
       path_explorer_scavenger_clue_id: clue.id
     })
+
+    h = hooks(state)
+    state = put(state, %{h | hunt_units: Map.replace_lazy(h.hunt_units, guid, &Map.delete(&1, clue.id))})
 
     effect.(state, {:path_mission, guid, row.id, {:bit, index}})
   end

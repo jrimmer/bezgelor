@@ -154,6 +154,9 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
           })
     }
 
+    # Its time played is counted from here (/played).
+    state = %{state | session_data: BezgelorProtocol.PlayedTime.start(Map.put(state.session_data, :character, character))}
+
     Logger.info(
       "Player '#{character.name}' (GUID: #{guid}, Level: #{character.level}) entered world " <>
         "zone_id=#{zone_id} world_id=#{world_id} instance=#{instance_id} at #{inspect(entity.position)} " <>

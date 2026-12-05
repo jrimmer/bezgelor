@@ -21,8 +21,14 @@ it here.
 Jabbithole (jabbithole.com), a community WildStar database. The stock of the
 vendors it recorded, which its contributors collected from the retail game, is
 in apps/bezgelor_data/priv/data/vendor_stock.json (the records with provenance
-"reference", each naming its page as archived by the Internet Archive). With
-thanks to Jabbithole and everyone who contributed to it.
+"reference", each naming its page as archived by the Internet Archive). The
+abilities it recorded for each creature are, as Creature2 and Spell4 ids, in
+apps/bezgelor_data/priv/data/creature_abilities.json (the records with source
+"jabbithole": the creatures with no captured spells). With thanks to Jabbithole
+and everyone who contributed to it.
+
+The other records of that file (source "ours" or "both") are spells that
+quanticascience, a contributor, saw creatures cast in retail packet captures.
 
 Game files and trademarks
 -------------------------

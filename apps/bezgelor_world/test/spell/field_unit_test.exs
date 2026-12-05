@@ -22,6 +22,7 @@ defmodule BezgelorWorld.Spell.FieldUnitTest do
   @tether_mine 38_860
   @voidspring 39_134
   @kick 38_017
+  @defense_grid 54_475
 
   @pos {100.0, 0.0, 100.0}
   @yaw 0.25
@@ -117,6 +118,14 @@ defmodule BezgelorWorld.Spell.FieldUnitTest do
 
     {:ok, kick} = Store.get_spell4_for_tier(@kick, 1)
     assert Store.spell4_positional_unit(kick) == nil
+  end
+
+  test "Defense Grid's field is laid where the caster stands; a proxied cast of it lays none" do
+    {_caster, actions} = cast(%{spell4_id: @defense_grid, client_cast_id: 7})
+    assert %{creature_id: 16_623, position: @pos} = field(actions)
+
+    {_caster, actions} = cast(%{spell4_id: @defense_grid, user_initiated: false})
+    refute Enum.any?(actions, &match?({:spawn_field_unit, _}, &1))
   end
 
   describe "Fear Fetish Mojo (34610) placed 12 m away" do

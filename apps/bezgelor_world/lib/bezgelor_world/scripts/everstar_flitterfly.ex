@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Scripts.EverstarFlitterfly do
       movement speed for 20 s); a new catch replaces the buff instead of adding to it;
     * counts for Flitterfly Chaser and starts it when it is unlocked and not running (`{:touch,
       ...}`, `BezgelorWorld.Challenge.touch_creatures/1`; its tier is 6, ChallengeTier 929);
-    * is one step of achievement 3505 "Flitter Flyin'" ("You smacked 6 flitterflies"), with or
+    * is one step of achievement 3505 "Flitter Flyin'" (six catches), with or
       without the challenge (`Progress.ScriptedAwards.for_touch/1`);
     * takes the flitterfly out of that player's view.
 

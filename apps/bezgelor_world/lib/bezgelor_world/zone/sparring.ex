@@ -77,7 +77,7 @@ defmodule BezgelorWorld.Zone.Sparring do
 
   @doc "Is the feature on? `config :bezgelor_world, :sparring, false` turns it off."
   @spec enabled?() :: boolean()
-  def enabled?, do: Application.get_env(:bezgelor_world, :sparring, true)
+  def enabled?, do: Application.get_env(:bezgelor_world, :sparring, false)
 
   @doc "The zone's creatures with each staged fighter marked with its partner (`:spar_partner`)."
   @spec mark(Creatures.t()) :: Creatures.t()
