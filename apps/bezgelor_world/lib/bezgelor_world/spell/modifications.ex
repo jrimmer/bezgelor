@@ -4,9 +4,10 @@ defmodule BezgelorWorld.Spell.Modifications do
   are changed for it. The row names its spells by `dataBits00` (a Spell4Base: its tiers) or, when that is 0,
   `dataBits01` (a Spell4Group). What changes is in Spell4Modification, by `spell4EffectsId`:
 
-    * `modificationParameterEnum`: 0 cast time, 3 cooldown, 8 the first cost (innateCost0), 9 the second cost
-      (innateCost1), 13 the threat multiplier (the others are not applied: 2, 11 and 12 belong to rows whose
-      effect no longer exists, 5, 6 and 17 to one spell each);
+    * `modificationParameterEnum`: 0 cast time, 2 maximum range ("Improved Range - Impact and Barrage":
+      +5 m), 3 cooldown, 8 the first cost (innateCost0), 9 the second cost (innateCost1), 13 the threat
+      multiplier (the others are not applied: 11 and 12 belong to rows whose effect no longer exists, 5, 6
+      and 17 to one spell each);
     * `modificationTypeEnum`: 0 value x `data00` + `data01`, 1 value x `data00`, 2 the value becomes `data00`;
     * rows apply in `priority` order, the result never under 0.
 
@@ -18,6 +19,7 @@ defmodule BezgelorWorld.Spell.Modifications do
 
   @modify_spell 55
   @cast_time 0
+  @range 2
   @cooldown 3
   @cost 8
   @threat 13
@@ -28,6 +30,13 @@ defmodule BezgelorWorld.Spell.Modifications do
     do: %{spell4 | cast_time: modified(@cast_time, ms, spell4, unit)}
 
   def apply_cast_time(spell4, _unit), do: spell4
+
+  @doc "Spell4 `spell4` with the maximum range (`:max_range`, metres) `unit`'s auras give it."
+  @spec apply_range(map(), map()) :: map()
+  def apply_range(%{max_range: m} = spell4, unit) when is_number(m) and m > 0,
+    do: %{spell4 | max_range: modified(@range, m * 1.0, spell4, unit)}
+
+  def apply_range(spell4, _unit), do: spell4
 
   @doc "A cooldown in ms of `spell4` for `unit`, with its ModifySpell changes."
   @spec cooldown(non_neg_integer(), map(), map()) :: non_neg_integer()

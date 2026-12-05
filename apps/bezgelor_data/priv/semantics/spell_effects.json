@@ -9309,8 +9309,8 @@
     },
     "55": {
       "name": "ModifySpell",
-      "meaning": "Named ModifySpell by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "While the unit is under the aura, changes other spells for it: the spells named by dataBits00 (a Spell4Base, its tiers) or, when 0, dataBits01 (a Spell4GroupList); what changes is in Spell4Modification (by spell4EffectsId): modificationParameterEnum 0 cast time, 2 range, 3 cooldown, 8/9 cost 0/1, 13 threat; type 0 value x data00 + data01, 1 x data00, 2 becomes data00; by priority.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -9328,19 +9328,33 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "255 rows in 236 spells; 206 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "client-table",
+          "source": "en-US ability tooltips (texts.json), $(smod=ID.field) tokens into Spell4Modification",
+          "note": "parameter 3: 'Decreases the cooldown on your Path action by $(smod=425.mod0pctSub)'; 8: 'Suit Power cost increased by $(smod=399.mod01rawInt)'; 13: 'Decreases Threat Generation of healing spells by $(smod=390.mod0pctSub)'; 0: Air Avatar 'greatly increased cast speed' (data00 0.8); 2: 'Increases the range of Impact and Barrage by 5m' (data01 5)"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Modification.tbl, Spell4Effects.tbl",
+          "note": "Spell4Modification points at 253 of the 255 type-55 rows; dataBits00 is a Spell4Base id in 26 rows, otherwise dataBits01 a Spell4GroupList id"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Modifications",
+        "BezgelorWorld.Spell.Caster",
+        "BezgelorWorld.Zone.HealThreat"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 236 spells.",
+      "next_experiment": "Parameters 5, 6, 11, 12, 17 (one spell each or rows without an effect) and data02/data03 are not established.",
       "columns": {
         "dataBits00": {
-          "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "name": "spell4BaseId",
+          "meaning": "The Spell4Base whose tiers are changed (0: use dataBits01).",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -9355,9 +9369,9 @@
           "next_experiment": ""
         },
         "dataBits01": {
-          "name": "dataBits01",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "name": "spell4GroupListId",
+          "meaning": "The Spell4GroupList whose spells are changed, when dataBits00 is 0.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
