@@ -6421,6 +6421,10 @@ defmodule BezgelorWorld.Zone.Instance do
   defp perform_spell_action(state, _guid, _info, {:house_recall, target}),
     do: BezgelorWorld.Zone.HousingHooks.recall(state, target)
 
+  # Teleport to Warplot's WarplotTeleport effect: to the war party's Warplot.
+  defp perform_spell_action(state, _guid, _info, {:warplot_recall, target}),
+    do: BezgelorWorld.Zone.HousingHooks.warplot_recall(state, target)
+
   # EscapeHouse's HousingEscape effect: out of the residence.
   defp perform_spell_action(state, _guid, _info, {:housing_escape, target}),
     do: BezgelorWorld.Zone.HousingHooks.escape(state, target)

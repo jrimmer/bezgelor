@@ -171,6 +171,11 @@ defmodule BezgelorWorld.Housing do
     req |> Map.put(:owner, owner) |> Map.put(:bypass_limit, true)
   end
 
+  # A war party's Warplot (the sky map, a :warplot world) is a residence too: keyed by it when the location
+  # names it (BezgelorWorld.Housing.Warplot).
+  def instance_request(%{kind: :warplot} = req, %{owner: {:residence, _} = owner}),
+    do: req |> Map.put(:owner, owner) |> Map.put(:bypass_limit, true)
+
   def instance_request(req, _opts), do: req
 
   defp character_name(character_id) do

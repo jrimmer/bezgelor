@@ -25,6 +25,7 @@ defmodule BezgelorWorld.Handler.GameCommandHandler do
   @bind_point 0x12
   @go_to_house 0x13
   @escape_house 0x14
+  @warplot 0x15
 
   @impl true
   def handle(payload, state) do
@@ -57,6 +58,17 @@ defmodule BezgelorWorld.Handler.GameCommandHandler do
 
   defp command(@escape_house, session),
     do: started(session, Recall.cast_spell(session, escape_spell(), 0), :escape_house)
+
+  # Warplot: GameFormula 838's spell (Spell4 42408, Teleport to Warplot), for a member of a war party.
+  defp command(@warplot, session) do
+    result =
+      case BezgelorWorld.Housing.Warplot.destination(session[:character_id]) do
+        {:ok, _} -> Recall.cast_spell(session, formula(838, 42_408), 0)
+        error -> error
+      end
+
+    started(session, result, :go_to_warplot)
+  end
 
   defp command(_other, _session), do: :ok
 

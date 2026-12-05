@@ -1136,6 +1136,27 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   end
 
   @doc """
+  Teleport to Warplot's WarplotTeleport effect ran for player `guid`: its connection teleports it to its war
+  party's Warplot (`BezgelorWorld.Housing.Warplot.destination/1`). Outside a war party it stays and is told.
+  """
+  @spec warplot_recall(map(), non_neg_integer()) :: :ok
+  def warplot_recall(state, guid) do
+    with %{character: %{id: cid, name: name}, connection: connection} = info <- state.player_info[guid] do
+      case if(info[:ghost], do: {:error, :dead}, else: BezgelorWorld.Housing.Warplot.destination(cid)) do
+        {:ok, location} ->
+          Logger.info("[Warplot] #{name} goes to their Warplot")
+          send(connection, {:teleport_to, location})
+
+        {:error, reason} ->
+          Logger.warning("[Warplot] #{name}: teleport to Warplot refused (#{reason})")
+          send_to(connection, [BezgelorProtocol.Packets.World.Chat.ServerChat.system("You are not in a war party.")])
+      end
+    end
+
+    :ok
+  end
+
+  @doc """
   EscapeHouse's HousingEscape effect ran for player `guid`: it leaves the
   housing world for where it came from (`Instances.exit_instance/2`).
   """
