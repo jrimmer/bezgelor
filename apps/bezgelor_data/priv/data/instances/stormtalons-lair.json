@@ -3681,55 +3681,22 @@
    "provenance": "guess"
   },
   {
-   "id": "stl-pre-invoker-stormwatcher-1",
+   "id": "stl-pre-invoker-stormweaver",
    "creature_id": {
-    "normal": 36862,
-    "veteran": 37144
+    "normal": 36796,
+    "veteran": 37141
    },
-   "name": "Thundercall Storm-Watcher",
+   "name": "Thundercall Storm-Weaver",
    "position": [
-    -29.5,
-    -11.51,
-    93.56
+    -57.0,
+    -9.0,
+    117.0
    ],
    "yaw": 0,
-   "pack": "stl-pre-invoker-stormwatcher",
-   "basis": "A Storm-Watcher cluster stood before the Invoker until Reloaded replaced it with a patrolling Storm-Weaver (reference https://wildstar.fandom.com/wiki/Patch_09/29/2015). Position is a guess on the approach. Members are spread evenly on a circle around the pack centre (layout guess).; Thundercall Storm-Watcher + 2 Thunderbeak Fleshrippers",
-   "provenance": "guess"
-  },
-  {
-   "id": "stl-pre-invoker-stormwatcher-2",
-   "creature_id": {
-    "normal": 36861,
-    "veteran": 37143
-   },
-   "name": "Thunderbeak Fleshripper",
-   "position": [
-    -35.5,
-    -11.51,
-    97.02
-   ],
-   "yaw": 0,
-   "pack": "stl-pre-invoker-stormwatcher",
-   "basis": "A Storm-Watcher cluster stood before the Invoker until Reloaded replaced it with a patrolling Storm-Weaver (reference https://wildstar.fandom.com/wiki/Patch_09/29/2015). Position is a guess on the approach. Members are spread evenly on a circle around the pack centre (layout guess).; Thundercall Storm-Watcher + 2 Thunderbeak Fleshrippers",
-   "provenance": "guess"
-  },
-  {
-   "id": "stl-pre-invoker-stormwatcher-3",
-   "creature_id": {
-    "normal": 36861,
-    "veteran": 37143
-   },
-   "name": "Thunderbeak Fleshripper",
-   "position": [
-    -35.5,
-    -11.51,
-    90.1
-   ],
-   "yaw": 0,
-   "pack": "stl-pre-invoker-stormwatcher",
-   "basis": "A Storm-Watcher cluster stood before the Invoker until Reloaded replaced it with a patrolling Storm-Weaver (reference https://wildstar.fandom.com/wiki/Patch_09/29/2015). Position is a guess on the approach. Members are spread evenly on a circle around the pack centre (layout guess).; Thundercall Storm-Watcher + 2 Thunderbeak Fleshrippers",
-   "provenance": "guess"
+   "patrol_path_id": 4210,
+   "patrol_mode": 2,
+   "basis": "Reloaded replaced the Storm-Watcher cluster before the Invoker with a patrolling Storm-Weaver (reference https://wildstar.fandom.com/wiki/Patch_09/29/2015). Spline2 4210 is the only closed creature loop of world 382 on that approach: it enters at the chamber mouth and circles the Invoker room (238 s a turn); 4186 is the one-way intro walk and 19218-19221 are the Channelers.",
+   "provenance": "tables"
   },
   {
    "id": "stl-ledge-tempest-1",
