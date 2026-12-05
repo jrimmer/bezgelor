@@ -152,6 +152,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_galactic_archive_unlock, LoreHandler.ArchiveUnlock},
     # Unit interaction (NexusForever ClientEntityInteractionHandler)
     {:client_entity_interact, NpcHandler},
+    # Chairs (NexusForever ClientEntityInteractChairHandler)
+    {:client_entity_interact_chair, BezgelorWorld.Handler.ChairHandler},
     # Instanced maps (F4, BezgelorWorld.Instances): the instance settings dialog,
     # resets, /raidinfo, leaving a pending removal (NF: models, no handlers)
     {:client_set_instance_settings, BezgelorWorld.Handler.InstanceHandler.SetSettings},
