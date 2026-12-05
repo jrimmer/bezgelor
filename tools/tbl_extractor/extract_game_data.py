@@ -940,6 +940,14 @@ TABLE_CONFIG = {
         'transform': lambda records: records,
         'compact': True
     },
+    # Environmental hazards (the Everstar Grove's Radioactive Pool, 190): a meter, how fast it
+    # fills, its thresholds and the spell each threshold runs (BezgelorWorld.Hazard).
+    'Hazard.tbl': {
+        'output': 'Hazard.json',
+        'key': 'hazard',
+        'transform': lambda records: records,
+        'compact': True
+    },
     # The client's quest direction arrows: a QuestObjective's questDirectionId names a
     # QuestDirection, a list of QuestDirectionEntry rows (a WorldLocation2 per WorldZone, from the
     # innermost zone out to the world). The first entry is the destination (BezgelorWorld.Quest.Info).

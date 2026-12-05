@@ -6215,6 +6215,31 @@ The instance machinery (`BezgelorWorld.Instances`, `Instances.Rules`,
   data. Where: `Mail.Service.login/2`. Status: NF deviation (no repeated
   chime).
 
+## Everstar Grove Radioactive Pools (environmental hazards)
+
+- **Where the pools are** (2026-12-05): the ground of the terrain layer 644
+  "EverstarGroveTech_Eldan_Plasma" of the Eastern map (world 990), the green
+  waste round the Dawngrazer Rampage vista; a point is in a pool where the
+  layer's weight, read bilinearly from the 34 by 34 samples of each cell's
+  blend map, is at least 0.5 (`hazard_areas.json`, `BezgelorWorld.Hazard.Areas`).
+  Basis: retail keeps the pools somewhere the client data does not say; the
+  layer is the Grove's only liquid ground with a glow (material 17), a player
+  heard the steps change in the pools, and the reading was checked at five
+  places measured in the game. The 0.5 limit is a choice. Status: derived
+  (the layer), guess (the limit).
+- **The meter** (Hazard 190, "Radioactive Pool", 2026-12-05): it rises by
+  `meterChangeRate` (2) a second in a pool and goes down by the same rate out
+  of one (the table gives one rate); the spell of the highest threshold
+  reached (10, 50, 90: Radiation Poison T1-T3, 50276, 50298, 50299) is on the
+  player while the meter is at or above it; its Damage row (2, 5, 15 % of the
+  maximum health, `tickTime` 1000) is dealt once a second by the server, not by
+  the spell (a player's spell on themselves hurts them nothing); the hazard is
+  removed once the meter is empty, and a player who dies loses it. Sent as
+  ServerHazardList (CurrentThreshold: the number of thresholds reached,
+  PulseTimeLeft 0) and ServerHazardAction (Enable, TriggerHazardsUpdatedEvent,
+  Remove) once a second while it changes. `BezgelorWorld.Hazard`,
+  `BezgelorWorld.Scripts.EverstarRadioactivePools`. Status: designed.
+
 ## Zone scripting (F3) and encounters
 
 The scripting layer's own choices (`BezgelorWorld.Script`, `Zone.Scripts`,
