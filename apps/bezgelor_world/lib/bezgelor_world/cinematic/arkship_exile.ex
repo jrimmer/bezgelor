@@ -116,3 +116,35 @@ defmodule BezgelorWorld.Cinematic.ArkshipExileTram do
     })
   end
 end
+
+defmodule BezgelorWorld.Cinematic.ArkshipExileStoryIntro do
+  @moduledoc """
+  gc101, the Exile story intro (the Exiles' flight and the discovery of Nexus), played on the first arrival in the
+  arkship. Its actors, at the player: the Camera (60039; its model has no cut table: one shot), the Cargo Ship, the
+  Dominion and Exile attack ships, the Exile transports and arkships, Nexus, the Wreckage and the FX (60040-60053,
+  63250). Scene sound VisualEffect 38966 (Play_GC101_Exile_Intro_SoundFX, 52.79 s); the Announcer's three lines
+  (39224, 39253, 39254) with the narration's subtitles (LocalizedText 580792-580800, three to a line).
+  """
+  use BezgelorWorld.Cinematic
+  alias BezgelorWorld.Cinematic.ArkshipScene
+
+  @lines [
+    {39_224, 11_510, [{580_792, 53}, {580_793, 51}, {580_794, 49}]},
+    {39_253, 11_580, [{580_795, 26}, {580_796, 33}, {580_797, 75}]},
+    {39_254, 14_640, [{580_798, 28}, {580_799, 75}, {580_800, 48}]}
+  ]
+
+  @impl true
+  def build(viewer) do
+    {sounds, texts} = ArkshipScene.voiced(38_966, @lines)
+
+    ArkshipScene.build_actors(viewer, %{
+      duration: 52_790,
+      actors: [60_039 | Enum.to_list(60_040..60_053)] ++ [63_250],
+      camera: 0,
+      cuts: [0],
+      sounds: sounds,
+      texts: texts
+    })
+  end
+end

@@ -104,7 +104,11 @@ defmodule BezgelorWorld.Tutorial.Arkship do
 
   @doc "The player entered the map: the first visit's prompts (spawns come with the instance)."
   def arrival(spec, player, quests, spawned?) do
-    first = if Enum.all?(spec.quest_ids, &(quests.(&1) == nil)), do: prompts(spec, player, :arrival), else: []
+    first =
+      if Enum.all?(spec.quest_ids, &(quests.(&1) == nil)),
+        do: story_intro(spec, player) ++ prompts(spec, player, :arrival),
+        else: []
+
     first ++ protocol_arrival(spec.protocol, player, quests, spawned?)
   end
 
@@ -202,10 +206,11 @@ defmodule BezgelorWorld.Tutorial.Arkship do
   defp at?(_player, _wl_id, _radius), do: false
 
   # The cinematics built from their scene actors (`BezgelorWorld.Cinematic.ArkshipScene`), by world and moment:
-  # `:protocol_exit` and `{:arrive, objective}` play once the teleport has landed, `{:objective, objective}` at
+  # `:arrival` on the first visit, `:protocol_exit` and `{:arrive, objective}` play once the teleport has landed, `{:objective, objective}` at
   # once. The departure plays the recorded scenes (`@departure_scenes`).
   @cinematics %{
     1537 => %{
+      :arrival => BezgelorWorld.Cinematic.ArkshipExileStoryIntro,
       :protocol_exit => BezgelorWorld.Cinematic.ArkshipExileCryo,
       {:objective, 15_736} => BezgelorWorld.Cinematic.ArkshipExileSadie,
       {:arrive, 15_728} => BezgelorWorld.Cinematic.ArkshipExileTram,
@@ -214,6 +219,14 @@ defmodule BezgelorWorld.Tutorial.Arkship do
   }
 
   defp cinematic(spec, moment), do: get_in(@cinematics, [spec.world_id, moment])
+
+  # The story intro on the first arrival (no quest of the map taken yet).
+  defp story_intro(spec, player) do
+    case cinematic(spec, :arrival) do
+      nil -> []
+      module -> [{:cinematic, player.guid, module}]
+    end
+  end
 
   @doc "A quest changed state."
   def quest_changed(spec, player, quest_id, new, _quests) do
