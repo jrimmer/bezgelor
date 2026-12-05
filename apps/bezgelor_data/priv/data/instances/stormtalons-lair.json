@@ -3783,23 +3783,6 @@
    "provenance": "guess"
   },
   {
-   "id": "stl-caged-stormweaver-1",
-   "creature_id": {
-    "normal": 36796,
-    "veteran": 37141
-   },
-   "name": "Thundercall Storm-Weaver",
-   "position": [
-    -139.84,
-    -38.85,
-    224.48
-   ],
-   "yaw": 0,
-   "pack": "stl-caged-stormweaver",
-   "basis": "A caged Storm-Weaver stood before Aethros until Reloaded (reference https://wildstar.fandom.com/wiki/Patch_09/29/2015); placed outside the arena entrance (WL28443 is the pull-in target at the entrance). Members are spread evenly on a circle around the pack centre (layout guess).; Thundercall Storm-Weaver (caged, before Aethros; removed in Reloaded)",
-   "provenance": "guess"
-  },
-  {
    "id": "stl-ramp-sentinels-1",
    "creature_id": {
     "normal": 36758,
