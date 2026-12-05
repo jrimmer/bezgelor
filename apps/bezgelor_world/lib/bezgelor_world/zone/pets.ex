@@ -41,7 +41,9 @@ defmodule BezgelorWorld.Zone.Pets do
           you": the order, the held spot and the owner's current target are dropped (they
           take it again when the owner picks another); 2 Dismiss (the client's
           GetPetDismissCommand looks for a pet's type 11 objectId 2 button): from slot 2 or 3
-          only that bar's bot goes, from slot 1 every bot. 0 and 1 by the buttons' tooltips.
+          only that bar's bot goes, from slot 1 every bot. The client names the three itself
+          (texts 229250, 232141 and 232142, "Bot Command (Despawn)"; any other is "Unknown pet
+          command").
         * Go To Location (41693, NPCForceAIMovement): they go to its ground point and hold it.
         * ClientPetSetStance, answered with ServerPetStanceChanged (a stance is one bit, see
           `@stances`): Assist (the default) attacks the owner's target; Stay as Assist, from
