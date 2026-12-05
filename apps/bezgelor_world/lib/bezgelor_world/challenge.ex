@@ -28,7 +28,8 @@ defmodule BezgelorWorld.Challenge do
       Ability (1) casts of Spell4 `target`; General (2) a Spell4 or TargetGroup
       target like the others, or with target 0 the touches of its challenge
       NPCs (`touch_creatures/1`: Flitterfly Chaser's flitterflies) when it has
-      some, else reaching its indicator location; Item (4) and Collect (5) kills or uses (activations) of the
+      some, or the uses of the units Jabbithole saw it count (`use_creatures/1`:
+      Frantic Field Medicine's wounded), else reaching its indicator location; Item (4) and Collect (5) kills or uses (activations) of the
       units in `targetGroupIdRewardPane` (designed: a drop each). The panes say
       which: of the 75 Collect challenges, 36 panes hold only challenge objects
       (Creature2 creation type 8, such as Pilfering Pearls' Seaspine Mollusk, used
@@ -129,6 +130,11 @@ defmodule BezgelorWorld.Challenge do
             if(c.challengeTypeEnum == @type_general and c.target == 0,
               do: touch_creatures(id),
               else: []
+            ),
+          use:
+            if(c.challengeTypeEnum == @type_general and c.target == 0,
+              do: use_creatures(id),
+              else: []
             )
         }
 
@@ -161,6 +167,41 @@ defmodule BezgelorWorld.Challenge do
       end
 
     Map.get(index, id, [])
+  end
+
+  @doc """
+  The units a General challenge with no target counts the use of: the ones Jabbithole's users saw it
+  count (`challenge_creatures_reference.json`, `tools/ground_truth/jabbithole_challenge_creatures.py`,
+  matched to the Creature2 rows of their name that the captures spawn there and that have an
+  activation spell). Frantic Field Medicine (112) counts healing its wounded roan and farmers,
+  Minefield Mayhem (114) detonating Marauder Mines: the client names neither (target 0), so the
+  challenge read "reach the indicator".
+  """
+  @spec use_creatures(non_neg_integer()) :: [non_neg_integer()]
+  def use_creatures(id) do
+    index =
+      case :persistent_term.get({__MODULE__, :use}, nil) do
+        nil ->
+          index = load_use_index()
+          :persistent_term.put({__MODULE__, :use}, index)
+          index
+
+        index ->
+          index
+      end
+
+    Map.get(index, id, [])
+  end
+
+  defp load_use_index do
+    path = Application.app_dir(:bezgelor_data, "priv/data/challenge_creatures_reference.json")
+
+    with {:ok, json} <- File.read(path),
+         {:ok, %{"challenges" => challenges}} <- Jason.decode(json) do
+      Map.new(challenges, fn {k, v} -> {String.to_integer(k), v["creatures"] || []} end)
+    else
+      _ -> %{}
+    end
   end
 
   defp build_touch_index do
@@ -658,6 +699,9 @@ defmodule BezgelorWorld.Challenge do
   defp counts?(%{type: @type_general, target: 0, touch: [_ | _] = creatures}, {:touch, cid}),
     do: cid in creatures
 
+  defp counts?(%{type: @type_general, target: 0, use: [_ | _] = creatures}, {:activate, cid, _}),
+    do: cid in creatures
+
   defp counts?(%{type: @type_general, target: t}, {:kill, _cid, groups}) when t > 0,
     do: t in groups
 
@@ -956,6 +1000,7 @@ defmodule BezgelorWorld.Challenge do
 
   # A General challenge with no target is reaching its indicator location (races, vistas).
   defp reached?(%{touch: [_ | _]}, _position), do: false
+  defp reached?(%{use: [_ | _]}, _position), do: false
 
   defp reached?(%{type: @type_general, target: 0, indicator: loc}, {_, _, _} = p) when loc > 0 do
     case BezgelorData.get_world_location(loc) do

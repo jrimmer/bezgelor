@@ -1,0 +1,67 @@
+{
+ "_comment": "The units Jabbithole's users' General challenges with no target counted, by Challenge id, matched to Creature2 by name and world; written by tools/ground_truth/jabbithole_challenge_creatures.py from Jabbithole's database (its users' copy), read by BezgelorWorld.Challenge. Do not edit.",
+ "provenance": "reference",
+ "challenges": {
+  "112": {
+   "name": "Frantic Field Medicine",
+   "progress": "Heal wounded roan or wounded humans in Crosswind Fields",
+   "creatures": [
+    17071,
+    17072,
+    19330,
+    19759,
+    19760,
+    19761,
+    19762,
+    35850,
+    35855,
+    35856
+   ],
+   "unmatched": []
+  },
+  "114": {
+   "name": "Minefield Mayhem",
+   "progress": "Detonate mines and avoid the blast damage",
+   "creatures": [
+    16718,
+    50947
+   ],
+   "unmatched": []
+  },
+  "302": {
+   "name": "Explosive Beginnings",
+   "progress": "Detonate Terminite Eggs before time runs out",
+   "creatures": [
+    24388
+   ],
+   "unmatched": []
+  },
+  "359": {
+   "name": "Stinger Extraction",
+   "progress": "Remove $m(creature=27146) from the $m(creature=27263)",
+   "creatures": [
+    27146
+   ],
+   "unmatched": []
+  },
+  "522": {
+   "name": "Burn the Bodies",
+   "progress": "Burn the bodies of fallen citizens and reapers in Grimhold Quarantine Zone",
+   "creatures": [
+    33600,
+    33601,
+    33603,
+    33604
+   ],
+   "unmatched": []
+  },
+  "581": {
+   "name": "Where There's Smoke, There's Progress!",
+   "progress": "Clear pools of Industrial Sludge by lighting them on fire",
+   "creatures": [
+    36508
+   ],
+   "unmatched": []
+  }
+ }
+}
