@@ -10960,6 +10960,14 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   awarding events from the achievement text and quest data); the gate is read from the client and matches production,
   not yet seen in a client (GM test: `/c achievement grant 1730` beside the controls).
 
+- **Nooks' Warm Brew** (2026-12-05). The pot by the Northern Wilds wreckage fire (Creature2 51019, activate spell
+  1817) is offered by the client once "Wreckage Refuge" (8961) is completed and the player is not under "Feeling Warm"
+  (Spell4 50277; `prerequisiteIdAnimState` 20943). Nothing in the client data applies the buff, whose text is "You now
+  run slightly faster, thanks to the brew Nooks placed by the wreckage fire"; a walkthrough video of the zone's quests
+  says completing 8961 unlocks the brew. `Scripts.NooksWarmBrew` gives 50277 when the activation succeeds, to a player
+  who completed 8961, replacing a buff already there. Status: derived (the buff and who may drink, from the client
+  data); that the activation gives it is our reading.
+
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the
   Icefury Fence Door (16799, an invisible door unit, entity type 4). The door IS in the captured data (4488.4, -701.5,
