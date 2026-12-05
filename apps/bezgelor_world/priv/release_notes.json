@@ -5,6 +5,10 @@
     "version": "1.1.3",
     "new": [
       {
+        "text": "Achievements that a spell advances can now be earned, such as Snow Smash from the Northern Wilds avalanche, The Big Cheese in Thayd, Spines of Doom and the emotes at capital NPCs.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "Northern Wilds: handing in Empowered Tower now plays the cinematic of the Ancient Tower powering up.",
         "credit": "Community contribution"
       },

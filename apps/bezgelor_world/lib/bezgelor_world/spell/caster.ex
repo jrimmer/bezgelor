@@ -248,6 +248,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # GiveSchematic (NexusForever SpellEffectType 0x26): dataBits00 the TradeskillSchematic2
   @effect_give_schematic 0x26
   @effect_title_grant 0x42
+  # AchievementAdvance: dataBits00 is the Achievement, dataBits01 the progress
+  # (0 in two rows: one step); the player it hits advances it (Progress.Engine).
+  @effect_achievement_advance 0x5C
   # Limited Action Set progress: UnlockActionBar (dataBits00 the action set; the
   # "Class - Action Set N Unlock" spells), GiveAbilityPointsToPlayer (dataBits00
   # tier points), UnlockInlaidAugment (dataBits00 the AMP), GiveAugmentPowerToPlayer
@@ -3365,6 +3368,20 @@ defmodule BezgelorWorld.Spell.Caster do
                  Map.get(spell4, :id, 0)}
 
         {targets, actions ++ requests, proxies}
+
+      # AchievementAdvance: each player it hits advances achievement dataBits00 by
+      # dataBits01 (at least one): `{:achievement_advance, target, id, amount}`.
+      type == @effect_achievement_advance ->
+        achievement_id = Map.get(effect, :dataBits00, 0)
+        amount = max(Map.get(effect, :dataBits01, 1), 1)
+
+        advances =
+          for t <- targets,
+              Bitwise.band(t.flags, flags) != 0 and achievement_id != 0 and
+                Map.get(t.unit, :type) == :player,
+              do: {:achievement_advance, t.unit.guid, achievement_id, amount}
+
+        {targets, actions ++ advances, proxies}
 
       # TitleGrant (NexusForever HandleEffectTitleGrant): dataBits00 is the
       # CharacterTitle, granted to each player it hits.

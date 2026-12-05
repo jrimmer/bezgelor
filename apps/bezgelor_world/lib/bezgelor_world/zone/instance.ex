@@ -3550,6 +3550,12 @@ defmodule BezgelorWorld.Zone.Instance do
        ),
        do: DeathHooks.rez_request(state, target, caster, fraction, spell4_id)
 
+  # AchievementAdvance: the player's tracker advances the achievement.
+  defp apply_state_action(state, _guid, {:achievement_advance, target, achievement_id, amount}) do
+    publish_progress(state, target, {:achievement_advance, achievement_id, amount})
+    state
+  end
+
   # TitleGrant: the player's tracker adds the title (and tells the client).
   defp apply_state_action(state, _guid, {:title_grant, target, title_id}) do
     publish_progress(state, target, {:title_grant, title_id})
