@@ -176,6 +176,7 @@ defmodule BezgelorWorld.Cinematic.ArkshipExileDruseraCryo do
       duration: 18_000,
       actors: [71_983, 72_019, 71_984, 72_278],
       camera: 0,
+      player_on: 1,
       cuts: [0],
       sounds: [],
       texts: ArkshipScene.spoken(@lines)

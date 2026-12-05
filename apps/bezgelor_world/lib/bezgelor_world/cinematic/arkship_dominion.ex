@@ -117,6 +117,7 @@ defmodule BezgelorWorld.Cinematic.ArkshipDominionInterrogation do
         duration: 9_130,
         actors: [62_460, 62_461, 62_462, 62_463],
         camera: 0,
+        player_on: 1,
         cuts: [0],
         sounds: [{36_871, 0}]
       })
@@ -185,6 +186,7 @@ defmodule BezgelorWorld.Cinematic.ArkshipDominionDruseraCryo do
       duration: 18_000,
       actors: [72_035, 72_036, 72_037, 72_339],
       camera: 0,
+      player_on: 1,
       cuts: [0],
       sounds: [],
       texts: ArkshipScene.spoken(@lines)

@@ -37,7 +37,8 @@ defmodule BezgelorWorld.Cinematic.ArkshipScene do
   the viewer's position (the scene is self-contained: stage, props and camera rig), the camera rides the camera
   actor's attachments `first_attach`, `first_attach + 1`, ... from each cut's start (the cut table of the camera
   model, `.m3`), and the sounds play on the viewer. `scene`: `:duration`, `:actors` (Creature2 ids), `:camera`
-  (index in `:actors`), `:cuts` (ms), `:first_attach` (7 in the recorded scenes), `:sounds`.
+  (index in `:actors`), `:cuts` (ms), `:first_attach` (7 in the recorded scenes), `:sounds`, and `:player_on` (index
+  of the scene's "Player" actor: the player's character rides it).
   """
   def build_actors(viewer, %{duration: duration, actors: ids, camera: index, cuts: cuts, sounds: sounds} = scene) do
     position = Map.get(viewer, :position, {0.0, 0.0, 0.0})
@@ -57,6 +58,14 @@ defmodule BezgelorWorld.Cinematic.ArkshipScene do
       |> start_transition(transition(0, 0x1, 2, 1500, 0, 1500))
       |> end_transition(transition(duration - 1500, 0x0, 0))
       |> scale_transition(2, 1500, 0, 1500)
+
+    # The player's own character, as the recorded scenes show it (GC195: an actor of creature 0 with flags 7, put
+    # on the scene's "Player" actor at attachment 21): the scene's Player model is only the animated stand it rides.
+    c =
+      case Map.get(scene, :player_on) do
+        nil -> c
+        i -> set_player_actor(c, Enum.at(actors, i), position, 21)
+      end
 
     actors
     |> Enum.reduce(c, &add_actor(&2, &1))
