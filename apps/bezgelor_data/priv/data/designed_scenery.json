@@ -1,5 +1,5 @@
 {
- "_comment": "Scenery the client's world shows that neither the captures nor tools/designed_spawns/generate.py have, written by hand (docs/design/designed-values.md, 'Camp Icefury's Dominion ships' and 'Camp Icefury fence'). Same entry shape as designed_spawns.json; loaded with it by BezgelorWorld.DesignedSpawns.",
+ "_comment": "Scenery the client's world shows that neither the captures nor tools/designed_spawns/generate.py have, written by hand (docs/design/designed-values.md, 'Camp Icefury's Dominion ships', 'Camp Icefury fence' and 'Cucaracha wreck'). Same entry shape as designed_spawns.json; loaded with it by BezgelorWorld.DesignedSpawns.",
  "spawns": [
   {
    "world_id": 426,
@@ -180,6 +180,256 @@
    "role": "scenery",
    "basis": "The right Exo-Lab Security Panel of the Scientist puzzle of the Northern Wilds' Exo-Lab 729 (Creature2 18670, 'Exo-Lab Security Panel (Right) - Scientist Flavor - Northern Wilds'). The capture has none of the three panels; the lab's door (18671, prop 929228) and its two security panels (18677 and 18678, props 1117737 and 1117738) are captured, bound to the area file's props. The three panels stand on the lab's three crystal consoles, map props PRP_ControlPanel_EldanCrystal_000 929294, 929295 and 929296 (left to right), read from the area file on a NexusForever-based server that placed them there and played the puzzle; the rotation is the prop's yaw minus pi, as for the door. Display 21492, which the capture gives the same display group (24079) at the Everstar Grove's Blighted Tunnel panels. Position and rotation derived from the client map: derived",
    "provenance": "derived"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13659,
+   "entity_type": 10,
+   "position": [
+    4355.0,
+    -748.0,
+    -5597.0
+   ],
+   "rotation": [
+    0.6,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23154,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Wreckage 1 (Creature2 13659, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23154). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13660,
+   "entity_type": 10,
+   "position": [
+    4376.0,
+    -748.0,
+    -5599.0
+   ],
+   "rotation": [
+    2.3,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23155,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Wreckage 2 (Creature2 13660, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23155). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13661,
+   "entity_type": 10,
+   "position": [
+    4364.0,
+    -748.0,
+    -5613.0
+   ],
+   "rotation": [
+    -1.2,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23156,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Wreckage 3 (Creature2 13661, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23156). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13662,
+   "entity_type": 10,
+   "position": [
+    4349.0,
+    -748.0,
+    -5607.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23000, the Elderoot Fire model as its group gives it). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13662,
+   "entity_type": 10,
+   "position": [
+    4359.0,
+    -748.0,
+    -5593.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23000, the Elderoot Fire model as its group gives it). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13662,
+   "entity_type": 10,
+   "position": [
+    4370.0,
+    -748.0,
+    -5619.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23000, the Elderoot Fire model as its group gives it). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13662,
+   "entity_type": 10,
+   "position": [
+    4379.0,
+    -748.0,
+    -5601.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23000, the Elderoot Fire model as its group gives it). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13662,
+   "entity_type": 10,
+   "position": [
+    4347.0,
+    -748.0,
+    -5595.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23000, the Elderoot Fire model as its group gives it). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13662,
+   "entity_type": 10,
+   "position": [
+    4383.0,
+    -748.0,
+    -5613.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23000, the Elderoot Fire model as its group gives it). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13662,
+   "entity_type": 10,
+   "position": [
+    4365.0,
+    -748.0,
+    -5602.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23000, the Elderoot Fire model as its group gives it). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
   }
  ]
 }
