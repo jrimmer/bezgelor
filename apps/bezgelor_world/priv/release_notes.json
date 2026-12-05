@@ -5,6 +5,10 @@
     "version": "1.1.3",
     "new": [
       {
+        "text": "Northern Wilds: once Wreckage Refuge is done, drinking Nooks' Warm Brew by the wreckage fire now gives Feeling Warm, a small run speed bonus.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "Northern Wilds: handing in Empowered Tower now plays the cinematic of the Ancient Tower powering up.",
         "credit": "Community contribution"
       },
