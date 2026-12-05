@@ -8081,7 +8081,8 @@
     },
     "43": {
       "name": "GiveItemToPlayer",
-      "meaning": "Gives the player Item2 dataBits00 (33 of 38 values name one). Not implemented.",
+      "meaning": "Gives the player dataBits01 (1; 10 for Gather Supplies) of Item2 dataBits00: Grabbing a Blaster, Throw Ball, the Soldier weapons ('Gives you the Soldier weapon Sniper Shot').",
+
       "status": "probable",
       "hypotheses": [],
       "evidence": [
@@ -8102,7 +8103,9 @@
           "note": "38 rows in 35 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -16599,8 +16602,9 @@
     },
     "132": {
       "name": "Disembark",
-      "meaning": "Named Disembark by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "The target leaves its mount or vehicle (Dismount 1527, Security Laser 'This laser has a real kick'); dataBits00 1/2/3 (3 on Dismount) likely says which, both are left.",
+
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -16620,7 +16624,10 @@
           "note": "63 rows in 63 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Zone.Instance"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
