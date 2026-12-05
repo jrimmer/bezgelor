@@ -3424,6 +3424,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:give_schematic, _, _}), do: true
   defp state_action?({:spec_grant, _, _}), do: true
   defp state_action?({:title_grant, _, _}), do: true
+  defp state_action?({:achievement_advance, _, _, _}), do: true
   defp state_action?({:resurrect_request, _, _, _, _}), do: true
   defp state_action?({:appearance_effect, _, _, _}), do: true
   defp state_action?({:heal, _, _}), do: true

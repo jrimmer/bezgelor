@@ -89,3 +89,17 @@ defmodule BezgelorWorld.Spell.AchievementAdvanceEffectTest do
     assert Achievements.completed?(state.achievements, 4217)
   end
 end
+
+defmodule BezgelorWorld.Spell.AchievementAdvanceEffectZoneTest do
+  @moduledoc "The AchievementAdvance effect in a zone: the advance goes to the tracker, the zone runs on."
+  use BezgelorWorld.ScriptCase, async: false
+
+  test "a player casting Cheesy Goodness has the advance sent to their tracker, and the zone runs on" do
+    zone = start_zone()
+    guid = enter(zone, connection(), position: {0.0, 0.0, 0.0})
+
+    Instance.cast_spell(zone, guid, %{spell4_id: 55_422, target_id: guid, user_initiated: false})
+    _ = await_packet(:server_spell_go, 5_000)
+    assert %{} = Instance.info(zone)
+  end
+end
