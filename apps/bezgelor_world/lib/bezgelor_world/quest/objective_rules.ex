@@ -1375,6 +1375,30 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   def store_item_names(_objective), do: []
 
+  @doc """
+  The Item2 ids a `store` objective sends the player to buy: the items of the In-Game Store offers named
+  as the objective's text quotes them (`store_item_names/1`) that redeeming completes it
+  (`redeem_matches?/2`). Title: Smart Shopper (offer 875) is Item2 86245 for Learning to Shop's 21267.
+  """
+  @spec store_items(map()) :: [non_neg_integer()]
+  def store_items(objective) do
+    case store_item_names(objective) do
+      [] ->
+        []
+
+      names ->
+        for offer <- BezgelorWorld.Storefront.Catalog.offers(),
+            offer.name in names,
+            %{account_item_id: account_item} <- offer.items,
+            {:ok, %{item2Id: item_id}} when is_integer(item_id) and item_id > 0 <- [
+              Store.get(:account_items, account_item)
+            ],
+            redeem_matches?(objective, item_id),
+            uniq: true,
+            do: item_id
+    end
+  end
+
   # -- equip: the objective's own text names the item to equip -------------------------------
 
   @equip_text ~r/^\s*Equip the \$\(item=(\d+)\)/
