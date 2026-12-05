@@ -4259,6 +4259,22 @@ messages; everything below is ours.
 - **Public safety:** a quest of the Sheriff row completing sets its bit.
   Status: designed (from the table).
 
+### Spatial Anomaly (quest 4526, 2026-12-05)
+
+- **The anomaly's residue** (`Scripts.SpatialAnomaly`): the green "Residual
+  Anomaly Effect" (14014) lies at the nodes 2, 4, 6, 8, 10, 12, 13, 14, 16, 18,
+  20, 21, 22 and 24 of the anomaly's way (Spline2 3377), 1.2 units under each;
+  a player within 4 units of a patch who follows the anomaly (the quest
+  Accepted, "Investigate ship wreckage" done) gets "Gravitational Damping -
+  Q3884" (25466, jump x10, 16 s), again at each patch; everybody sees the
+  patches. Catching the anomaly (the quest Achieved or Completed) gives
+  "Northern Wilds - Q4526" (79423, no falling damage, 10 s). Basis: the
+  residue creature and the two spells are the quest's in the client data, and
+  a walkthrough of the zone's quests says the residue boosts the jump to
+  follow the anomaly up and the anomaly cancels the falling damage after; no
+  capture has the residue, so where it lies is tuned in the game on a
+  NexusForever server. Status: guess (the places), derived (the spells).
+
 ### Soldier beacons and SWAT tools (2026-10-14)
 
 See `docs/research/2026-10-14-soldier-beacons-swat.md`.
