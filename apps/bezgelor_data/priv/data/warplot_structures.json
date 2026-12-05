@@ -1,0 +1,904 @@
+{
+ "source": "client tables HousingPlugItem, HousingWarplotPlugInfo, Creature2 (tools/housing/generate_warplot_structures.py)",
+ "provenance": "derived",
+ "basis": "the plug family name in the structure unit Creature2 description; Base / Variant 1 / Variant 2 are the in-match upgrade tiers 0 / 1 / 2",
+ "plugs": {
+  "338": {
+   "family": "Teleport Center",
+   "tiers": [
+    39091,
+    44130,
+    44131
+   ]
+  },
+  "336": {
+   "family": "Warbot Factory",
+   "tiers": [
+    37173,
+    51228,
+    51229
+   ]
+  },
+  "333": {
+   "family": "Silo",
+   "tiers": [
+    39459,
+    45558,
+    45559
+   ]
+  },
+  "334": {
+   "family": "Communications Tower",
+   "tiers": [
+    39488,
+    45560,
+    45561
+   ]
+  },
+  "329": {
+   "family": "Orbital Laser",
+   "tiers": [
+    37436,
+    51266,
+    51267
+   ]
+  },
+  "335": {
+   "family": "Rescue Squad Station",
+   "tiers": [
+    43595,
+    51220,
+    51221
+   ]
+  },
+  "368": {
+   "family": "Battlebot Factory",
+   "tiers": [
+    43594,
+    51224,
+    51225
+   ]
+  },
+  "369": {
+   "family": "Teleport Center",
+   "tiers": [
+    39091,
+    44130,
+    44131
+   ]
+  },
+  "370": {
+   "family": "Teleport Center",
+   "tiers": [
+    39091,
+    44130,
+    44131
+   ]
+  },
+  "399": {
+   "family": "Aggressorbot Factory",
+   "tiers": [
+    37293,
+    51043,
+    51044
+   ]
+  },
+  "400": {
+   "family": "Respawn Terminal",
+   "tiers": [
+    45431,
+    51216,
+    51217
+   ]
+  },
+  "401": {
+   "family": "Silo",
+   "tiers": [
+    39459,
+    45558,
+    45559
+   ]
+  },
+  "402": {
+   "family": "Silo",
+   "tiers": [
+    39459,
+    45558,
+    45559
+   ]
+  },
+  "403": {
+   "family": "Communications Tower",
+   "tiers": [
+    39488,
+    45560,
+    45561
+   ]
+  },
+  "404": {
+   "family": "Communications Tower",
+   "tiers": [
+    39488,
+    45560,
+    45561
+   ]
+  },
+  "405": {
+   "family": "Watchtower",
+   "tiers": [
+    39489,
+    45565,
+    45566
+   ]
+  },
+  "406": {
+   "family": "Watchtower",
+   "tiers": [
+    39489,
+    45565,
+    45566
+   ]
+  },
+  "407": {
+   "family": "Watchtower",
+   "tiers": [
+    39489,
+    45565,
+    45566
+   ]
+  },
+  "408": {
+   "family": "Boss Summoner",
+   "tiers": [
+    45706,
+    51279,
+    51280
+   ]
+  },
+  "409": {
+   "family": "Deployment Station",
+   "tiers": [
+    45761,
+    51214,
+    51215
+   ]
+  },
+  "482": {
+   "family": "Orbital Laser",
+   "tiers": [
+    37436,
+    51266,
+    51267
+   ]
+  },
+  "483": {
+   "family": "Orbital Laser",
+   "tiers": [
+    37436,
+    51266,
+    51267
+   ]
+  },
+  "484": {
+   "family": "Orbital Laser",
+   "tiers": [
+    37436,
+    51266,
+    51267
+   ]
+  },
+  "485": {
+   "family": "Orbital Laser",
+   "tiers": [
+    37436,
+    51266,
+    51267
+   ]
+  },
+  "439": {
+   "family": "Warbot Factory",
+   "tiers": [
+    37173,
+    51228,
+    51229
+   ]
+  },
+  "440": {
+   "family": "Warbot Factory",
+   "tiers": [
+    37173,
+    51228,
+    51229
+   ]
+  },
+  "441": {
+   "family": "Warbot Factory",
+   "tiers": [
+    37173,
+    51228,
+    51229
+   ]
+  },
+  "442": {
+   "family": "Warbot Factory",
+   "tiers": [
+    37173,
+    51228,
+    51229
+   ]
+  },
+  "427": {
+   "family": "Rescue Squad Station",
+   "tiers": [
+    43595,
+    51220,
+    51221
+   ]
+  },
+  "428": {
+   "family": "Rescue Squad Station",
+   "tiers": [
+    43595,
+    51220,
+    51221
+   ]
+  },
+  "429": {
+   "family": "Rescue Squad Station",
+   "tiers": [
+    43595,
+    51220,
+    51221
+   ]
+  },
+  "430": {
+   "family": "Rescue Squad Station",
+   "tiers": [
+    43595,
+    51220,
+    51221
+   ]
+  },
+  "435": {
+   "family": "Battlebot Factory",
+   "tiers": [
+    43594,
+    51224,
+    51225
+   ]
+  },
+  "436": {
+   "family": "Battlebot Factory",
+   "tiers": [
+    43594,
+    51224,
+    51225
+   ]
+  },
+  "437": {
+   "family": "Battlebot Factory",
+   "tiers": [
+    43594,
+    51224,
+    51225
+   ]
+  },
+  "438": {
+   "family": "Battlebot Factory",
+   "tiers": [
+    43594,
+    51224,
+    51225
+   ]
+  },
+  "431": {
+   "family": "Aggressorbot Factory",
+   "tiers": [
+    37293,
+    51043,
+    51044
+   ]
+  },
+  "432": {
+   "family": "Aggressorbot Factory",
+   "tiers": [
+    37293,
+    51043,
+    51044
+   ]
+  },
+  "433": {
+   "family": "Aggressorbot Factory",
+   "tiers": [
+    37293,
+    51043,
+    51044
+   ]
+  },
+  "434": {
+   "family": "Aggressorbot Factory",
+   "tiers": [
+    37293,
+    51043,
+    51044
+   ]
+  },
+  "422": {
+   "family": "Respawn Terminal",
+   "tiers": [
+    45431,
+    51216,
+    51217
+   ]
+  },
+  "423": {
+   "family": "Respawn Terminal",
+   "tiers": [
+    45431,
+    51216,
+    51217
+   ]
+  },
+  "501": {
+   "family": "Boss Summoner",
+   "tiers": [
+    45706,
+    51279,
+    51280
+   ]
+  },
+  "502": {
+   "family": "Boss Summoner",
+   "tiers": [
+    45706,
+    51279,
+    51280
+   ]
+  },
+  "420": {
+   "family": "Deployment Station",
+   "tiers": [
+    45761,
+    51214,
+    51215
+   ]
+  },
+  "421": {
+   "family": "Deployment Station",
+   "tiers": [
+    45761,
+    51214,
+    51215
+   ]
+  },
+  "410": {
+   "family": "Refinery",
+   "tiers": [
+    48459,
+    51210,
+    51211
+   ]
+  },
+  "411": {
+   "family": "Refinery",
+   "tiers": [
+    48459,
+    51210,
+    51211
+   ]
+  },
+  "412": {
+   "family": "Refinery",
+   "tiers": [
+    48459,
+    51210,
+    51211
+   ]
+  },
+  "413": {
+   "family": "Bunker",
+   "tiers": [
+    48440,
+    48441,
+    48442
+   ]
+  },
+  "414": {
+   "family": "Bunker",
+   "tiers": [
+    48440,
+    48441,
+    48442
+   ]
+  },
+  "415": {
+   "family": "Bunker",
+   "tiers": [
+    48440,
+    48441,
+    48442
+   ]
+  },
+  "416": {
+   "family": "Military Research Center",
+   "tiers": [
+    46381,
+    51212,
+    51213
+   ]
+  },
+  "417": {
+   "family": "Military Research Center",
+   "tiers": [
+    46381,
+    51212,
+    51213
+   ]
+  },
+  "418": {
+   "family": "Military Research Center",
+   "tiers": [
+    46381,
+    51212,
+    51213
+   ]
+  },
+  "424": {
+   "family": "Intraplot Transport Center",
+   "tiers": [
+    49751,
+    51218,
+    51219
+   ]
+  },
+  "425": {
+   "family": "Intraplot Transport Center",
+   "tiers": [
+    49751,
+    51218,
+    51219
+   ]
+  },
+  "426": {
+   "family": "Intraplot Transport Center",
+   "tiers": [
+    49751,
+    51218,
+    51219
+   ]
+  },
+  "443": {
+   "family": "Chompacabra Creature Pen",
+   "tiers": [
+    49772,
+    51232,
+    51233
+   ]
+  },
+  "444": {
+   "family": "Chompacabra Creature Pen",
+   "tiers": [
+    49772,
+    51232,
+    51233
+   ]
+  },
+  "445": {
+   "family": "Chompacabra Creature Pen",
+   "tiers": [
+    49772,
+    51232,
+    51233
+   ]
+  },
+  "446": {
+   "family": "Chompacabra Creature Pen",
+   "tiers": [
+    49772,
+    51232,
+    51233
+   ]
+  },
+  "447": {
+   "family": "Chompacabra Creature Pen",
+   "tiers": [
+    49772,
+    51232,
+    51233
+   ]
+  },
+  "448": {
+   "family": "Pumera Pen",
+   "tiers": [
+    49776,
+    51236,
+    51237
+   ]
+  },
+  "449": {
+   "family": "Pumera Pen",
+   "tiers": [
+    49776,
+    51236,
+    51237
+   ]
+  },
+  "450": {
+   "family": "Pumera Pen",
+   "tiers": [
+    49776,
+    51236,
+    51237
+   ]
+  },
+  "451": {
+   "family": "Pumera Pen",
+   "tiers": [
+    49776,
+    51236,
+    51237
+   ]
+  },
+  "452": {
+   "family": "Pumera Pen",
+   "tiers": [
+    49776,
+    51236,
+    51237
+   ]
+  },
+  "453": {
+   "family": "Frizlet Pen",
+   "tiers": [
+    49777,
+    51240,
+    51241
+   ]
+  },
+  "454": {
+   "family": "Frizlet Pen",
+   "tiers": [
+    49777,
+    51240,
+    51241
+   ]
+  },
+  "455": {
+   "family": "Frizlet Pen",
+   "tiers": [
+    49777,
+    51240,
+    51241
+   ]
+  },
+  "456": {
+   "family": "Frizlet Pen",
+   "tiers": [
+    49777,
+    51240,
+    51241
+   ]
+  },
+  "457": {
+   "family": "Frizlet Pen",
+   "tiers": [
+    49777,
+    51240,
+    51241
+   ]
+  },
+  "458": {
+   "family": "Moodie Pen",
+   "tiers": [
+    49778,
+    51244,
+    51245
+   ]
+  },
+  "459": {
+   "family": "Moodie Pen",
+   "tiers": [
+    49778,
+    51244,
+    51245
+   ]
+  },
+  "460": {
+   "family": "Moodie Pen",
+   "tiers": [
+    49778,
+    51244,
+    51245
+   ]
+  },
+  "461": {
+   "family": "Moodie Pen",
+   "tiers": [
+    49778,
+    51244,
+    51245
+   ]
+  },
+  "462": {
+   "family": "Moodie Pen",
+   "tiers": [
+    49778,
+    51244,
+    51245
+   ]
+  },
+  "463": {
+   "family": "Swordmaiden Encampment",
+   "tiers": [
+    49780,
+    51248,
+    51249
+   ]
+  },
+  "464": {
+   "family": "Swordmaiden Encampment",
+   "tiers": [
+    49780,
+    51248,
+    51249
+   ]
+  },
+  "469": {
+   "family": "Swordmaiden Encampment",
+   "tiers": [
+    49780,
+    51248,
+    51249
+   ]
+  },
+  "465": {
+   "family": "Swordmaiden Encampment",
+   "tiers": [
+    49780,
+    51248,
+    51249
+   ]
+  },
+  "466": {
+   "family": "Swordmaiden Encampment",
+   "tiers": [
+    49780,
+    51248,
+    51249
+   ]
+  },
+  "467": {
+   "family": "Osun Encampment",
+   "tiers": [
+    49779,
+    51252,
+    51253
+   ]
+  },
+  "468": {
+   "family": "Osun Encampment",
+   "tiers": [
+    49779,
+    51252,
+    51253
+   ]
+  },
+  "470": {
+   "family": "Osun Encampment",
+   "tiers": [
+    49779,
+    51252,
+    51253
+   ]
+  },
+  "471": {
+   "family": "Osun Encampment",
+   "tiers": [
+    49779,
+    51252,
+    51253
+   ]
+  },
+  "472": {
+   "family": "Osun Encampment",
+   "tiers": [
+    49779,
+    51252,
+    51253
+   ]
+  },
+  "473": {
+   "family": "Nuclear Plant",
+   "tiers": [
+    49782,
+    51256,
+    51257
+   ]
+  },
+  "474": {
+   "family": "Nuclear Plant",
+   "tiers": [
+    49782,
+    51256,
+    51257
+   ]
+  },
+  "475": {
+   "family": "Nuclear Plant",
+   "tiers": [
+    49782,
+    51256,
+    51257
+   ]
+  },
+  "476": {
+   "family": "Gas Processing Plant",
+   "tiers": [
+    49783,
+    51258,
+    51259
+   ]
+  },
+  "477": {
+   "family": "Gas Processing Plant",
+   "tiers": [
+    49783,
+    51258,
+    51259
+   ]
+  },
+  "478": {
+   "family": "Gas Processing Plant",
+   "tiers": [
+    49783,
+    51258,
+    51259
+   ]
+  },
+  "479": {
+   "family": "Furnace",
+   "tiers": [
+    49784,
+    51260,
+    51261
+   ]
+  },
+  "480": {
+   "family": "Furnace",
+   "tiers": [
+    49784,
+    51260,
+    51261
+   ]
+  },
+  "481": {
+   "family": "Furnace",
+   "tiers": [
+    49784,
+    51260,
+    51261
+   ]
+  },
+  "486": {
+   "family": "Multiple Rocket Launcher",
+   "tiers": [
+    49787,
+    51262,
+    51263
+   ]
+  },
+  "487": {
+   "family": "Multiple Rocket Launcher",
+   "tiers": [
+    49787,
+    51262,
+    51263
+   ]
+  },
+  "488": {
+   "family": "Multiple Rocket Launcher",
+   "tiers": [
+    49787,
+    51262,
+    51263
+   ]
+  },
+  "489": {
+   "family": "Multiple Rocket Launcher",
+   "tiers": [
+    49787,
+    51262,
+    51263
+   ]
+  },
+  "490": {
+   "family": "Multiple Rocket Launcher",
+   "tiers": [
+    49787,
+    51262,
+    51263
+   ]
+  },
+  "496": {
+   "family": "Eldan Beacon",
+   "tiers": [
+    49789,
+    51275,
+    51276
+   ]
+  },
+  "497": {
+   "family": "Eldan Beacon",
+   "tiers": [
+    49789,
+    51275,
+    51276
+   ]
+  },
+  "498": {
+   "family": "Eldan Beacon",
+   "tiers": [
+    49789,
+    51275,
+    51276
+   ]
+  },
+  "499": {
+   "family": "Eldan Beacon",
+   "tiers": [
+    49789,
+    51275,
+    51276
+   ]
+  },
+  "500": {
+   "family": "Eldan Beacon",
+   "tiers": [
+    49789,
+    51275,
+    51276
+   ]
+  },
+  "491": {
+   "family": "Attack Ship Center",
+   "tiers": [
+    49788,
+    51271,
+    51272
+   ]
+  },
+  "492": {
+   "family": "Attack Ship Center",
+   "tiers": [
+    49788,
+    51271,
+    51272
+   ]
+  },
+  "493": {
+   "family": "Attack Ship Center",
+   "tiers": [
+    49788,
+    51271,
+    51272
+   ]
+  },
+  "494": {
+   "family": "Attack Ship Center",
+   "tiers": [
+    49788,
+    51271,
+    51272
+   ]
+  },
+  "495": {
+   "family": "Attack Ship Center",
+   "tiers": [
+    49788,
+    51271,
+    51272
+   ]
+  }
+ },
+ "unmatched": []
+}

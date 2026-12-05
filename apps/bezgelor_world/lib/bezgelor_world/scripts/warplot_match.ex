@@ -9,10 +9,12 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
     * **initialized**: public event 253 starts; each team's Energy objective (1494 Red, 1495 Blue) is set to the
       full pool, each generator objective (1389 / 1390 Red, 1387 / 1388 Blue) to its generator's health, the
       Nano-Pak objectives (2441 Red, 2463 Blue) to 0;
+    * **preparation** (everyone is in): each side's war party's plugs stand on its property (97 Red, 98 Blue) as
+      their structure units (`BezgelorWorld.Warplots.Layout`);
     * **in progress**: every second the upkeep drains both teams' Energy, the living players near each Nano-Pak
       node capture it (objectives 1605-1609, owned by team 6 Red / 7 Blue), the owned nodes pay Nano-Paks and
-      the generator objectives follow their generators' health. A player's death and a generator's
-      destruction drain its team's Energy;
+      the generator objectives follow their generators' health, and each team is sent its plugs' state
+      (ServerWarPlotPlugState). A player's death, a plug's and a generator's destruction drain its team's Energy;
     * a team at 0 Energy, or without generators, loses; the match finishes (`{:match, :finish, ...}`) and the
       public event completes.
 
@@ -21,13 +23,15 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
   use BezgelorWorld.Script, map: 1610
 
   alias BezgelorWorld.Pvp.Warplot
+  alias BezgelorProtocol.Packets.World.ServerWarPlotPlugState
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Warplots.Layout
 
   @event 253
   @tick_ms 1_000
   # PublicEventTeam of a match team: Red 0 -> 6, Blue 1 -> 7.
   @event_team %{0 => 6, 1 => 7}
-  # The generators stand still and never attack (they are objectives, not fighters).
+  # The generators and the plugs' structure units stand still and never attack (they are targets, not fighters).
   @fixed %{stationary: true, passive: true}
 
   @impl true
@@ -39,7 +43,7 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
         {:spawn, g["creature_id"], List.to_tuple(g["position"]), tag: tag(g["team"], g["side"]), yaw: 0.0}
       end ++ for(g <- c["generators"], do: {:set_flags, {:spawned, tag(g["team"], g["side"])}, @fixed})
 
-    {actions, %{match: Warplot.new(node_ids(c)), done: false}}
+    {actions, %{match: Warplot.new(node_ids(c)), done: false, plugs: %{}}}
   end
 
   @impl true
@@ -66,6 +70,24 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
     gens ++ [{:timer, :tick, @tick_ms}]
   end
 
+  # Everyone is in: each side's war party's plugs stand on its property as their structure units.
+  def on_pvp_match_state(:preparation, ctx) do
+    s = state(ctx)
+
+    plugs =
+      for team <- [0, 1], st <- Layout.structures(war_party(ctx, team), team), into: %{} do
+        {{team, st.index}, st}
+      end
+
+    spawns =
+      Enum.flat_map(plugs, fn {{team, index}, st} ->
+        t = plug_tag(team, index)
+        [{:spawn, st.creature_id, st.position, tag: t, yaw: 0.0}, {:set_flags, {:spawned, t}, @fixed}]
+      end)
+
+    {spawns, %{s | plugs: plugs}}
+  end
+
   def on_pvp_match_state(_state, _ctx), do: :ok
 
   @impl true
@@ -84,7 +106,7 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
     else
       c = config()
       {match, events} = Warplot.tick(s.match, presence(ctx, c))
-      {translate(events, c) ++ generator_health(ctx, c) ++ finish(match) ++ [{:timer, :tick, @tick_ms}],
+      {translate(events, c) ++ generator_health(ctx, c) ++ plug_state(ctx, s) ++ finish(match) ++ [{:timer, :tick, @tick_ms}],
        %{s | match: match, done: match.winner != nil}}
     end
   end
@@ -115,7 +137,55 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
     end
   end
 
+  # A plug's structure unit destroyed drains its team's Energy.
+  def on_unit_death(%{type: :creature} = unit, _killer, ctx) do
+    s = state(ctx)
+
+    case Enum.find(s.plugs, fn {{team, index}, _} -> unit.guid in Context.spawned(ctx, plug_tag(team, index)) end) do
+      {{team, _index} = key, _} when not s.done ->
+        {actions, s} = apply_events(s, Warplot.plug_destroyed(s.match, team))
+        {actions, %{s | plugs: Map.update!(s.plugs, key, &Map.put(&1, :destroyed, true))}}
+
+      _ ->
+        :ok
+    end
+  end
+
   def on_unit_death(_unit, _killer, _ctx), do: :ok
+
+  # Each team is sent its own plugs' state (ServerWarPlotPlugState: the WarpartyBattle window's plug list).
+  defp plug_state(ctx, s) do
+    for team <- [0, 1],
+        guids = for(p <- Context.players(ctx), p.team == team, do: p.guid),
+        guids != [] do
+      plugs =
+        for {{^team, index}, st} <- s.plugs do
+          {hp, max} =
+            case Enum.map(Context.spawned(ctx, plug_tag(team, index)), &Context.creature(ctx, &1)) do
+              [%{health: hp, max_health: max} | _] -> {hp || 0, max || 0}
+              _ -> {0, 0}
+            end
+
+          %{index: index, health: if(st[:destroyed], do: 0, else: hp), max_health: max, tier: Map.get(st, :tier, 0)}
+        end
+
+      {:packet, guids, %ServerWarPlotPlugState{plugs: plugs}}
+    end
+  end
+
+  # The war party most of a team's players belong to.
+  defp war_party(ctx, team) do
+    ctx
+    |> Context.players()
+    |> Enum.filter(&(&1.team == team))
+    |> Enum.map(&(BezgelorWorld.Housing.Warplot.war_party_of(&1.character_id) |> then(fn g -> g && g.id end)))
+    |> Enum.reject(&is_nil/1)
+    |> Enum.frequencies()
+    |> Enum.max_by(fn {_gid, n} -> n end, fn -> {nil, 0} end)
+    |> elem(0)
+  end
+
+  defp plug_tag(team, index), do: :"plug_#{team}_#{index}"
 
   # -- helpers -------------------------------------------------------------------------------
 

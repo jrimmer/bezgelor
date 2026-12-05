@@ -84,6 +84,34 @@ defmodule BezgelorData.Housing do
   @spec plot_socket(non_neg_integer()) :: map() | nil
   def plot_socket(socket_id), do: Map.get(plot_sockets(), socket_id)
 
+  @doc """
+  The structure units of Warplot plug `plug_item_id` (the creature that stands for it in a match), by in-match
+  upgrade tier 0..2, or nil. From `warplot_structures.json` (`tools/housing/generate_warplot_structures.py`).
+  """
+  @spec warplot_structure(non_neg_integer()) :: [non_neg_integer()] | nil
+  def warplot_structure(plug_item_id) do
+    structures =
+      case :persistent_term.get({__MODULE__, :warplot_structures}, nil) do
+        nil ->
+          path = Path.join(:code.priv_dir(:bezgelor_data), "data/warplot_structures.json")
+
+          loaded =
+            with {:ok, body} <- File.read(path), {:ok, %{"plugs" => plugs}} <- Jason.decode(body) do
+              Map.new(plugs, fn {id, p} -> {String.to_integer(id), p["tiers"]} end)
+            else
+              _ -> %{}
+            end
+
+          :persistent_term.put({__MODULE__, :warplot_structures}, loaded)
+          loaded
+
+        loaded ->
+          loaded
+      end
+
+    Map.get(structures, plug_item_id)
+  end
+
   @plot_sockets_file "housing_plot_sockets.json"
 
   defp plot_sockets do
