@@ -99,6 +99,9 @@ defmodule BezgelorWorld.Guild.Manager do
   @doc "Add influence to a guild (game master)."
   def add_influence(gid, amount), do: cast({:add_influence, gid, amount})
 
+  @doc "A war party earns War Coins (a Warplot match's pay)."
+  def add_war_coins(gid, amount), do: cast({:add_war_coins, gid, amount})
+
   @doc "`RequestBankLog` / `RequestEventLog`: send the log the client asked for."
   def request_log(cid, gid, kind), do: cast({:request_log, cid, gid, kind})
 
@@ -350,6 +353,9 @@ defmodule BezgelorWorld.Guild.Manager do
 
   def handle_cast({:add_influence, gid, amount}, state),
     do: {:noreply, run(ensure_loaded(state), nil, &Core.add_influence(&1, gid, amount, &2))}
+
+  def handle_cast({:add_war_coins, gid, amount}, state),
+    do: {:noreply, run(ensure_loaded(state), nil, &Core.add_war_coins(&1, gid, amount, &2))}
 
   def handle_cast({:earned_experience, cid, xp}, state) do
     state = ensure_loaded(state)

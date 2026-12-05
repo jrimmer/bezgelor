@@ -1367,6 +1367,23 @@ defmodule BezgelorWorld.Guild.Core do
   end
 
   @doc """
+  A war party earns War Coins (its pool, `Guild:GetWarCoins`): a Warplot match's pay. Other guild types have none.
+  """
+  @spec add_war_coins(state(), integer(), integer(), DateTime.t()) :: {state(), effects()}
+  def add_war_coins(state, gid, amount, _now) do
+    case state.guilds[gid] do
+      %{type: 3} = guild when amount > 0 ->
+        guild = %{guild | war_coins: (guild.war_coins || 0) + amount}
+
+        {%{state | guilds: Map.put(state.guilds, gid, guild)},
+         [{:persist, {:data, gid, %{war_coins: guild.war_coins}}}, {:guild, gid, influence_packet(guild)}]}
+
+      _ ->
+        {state, []}
+    end
+  end
+
+  @doc """
   Earn influence (from experience a member gains): added up to the cap; the
   daily bonus pool doubles it until it is used up. `source` is a short text for the log.
   """

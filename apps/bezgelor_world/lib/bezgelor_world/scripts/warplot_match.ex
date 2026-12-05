@@ -28,6 +28,8 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
   alias BezgelorWorld.Warplots.Layout
 
   @event 253
+  @war_coins_win 250
+  @war_coins_loss 100
   @tick_ms 1_000
   # PublicEventTeam of a match team: Red 0 -> 6, Blue 1 -> 7.
   @event_team %{0 => 6, 1 => 7}
@@ -94,8 +96,32 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
   def on_pvp_match_finish(winner, reason, ctx) do
     s = state(ctx)
     result = if winner == :draw or reason == :cancelled, do: :failure, else: :success
-    {[{:cancel_timer, :tick}, {:public_event, :complete, @event, result}], %{s | done: true}}
+    {[{:cancel_timer, :tick}, {:public_event, :complete, @event, result}] ++ results(winner, reason, ctx, s),
+     %{s | done: true}}
   end
+
+  # The end: every player is sent both teams' results (ServerWarPartyMatchResults: rating, repair cost,
+  # destroyed plugs, War Coins earned) and each war party earns its War Coins. There is no Warplot rating here
+  # and no repair bill (plug damage does not persist since the 5 May 2015 update): both are 0.
+  defp results(winner, reason, ctx, s) when reason != :cancelled do
+    entries =
+      for team <- [0, 1] do
+        destroyed = Enum.count(s.plugs, fn {{t, _}, st} -> t == team and st[:destroyed] end)
+        [0, 0, destroyed, war_coins(team, winner)]
+      end
+
+    # The Manager is a separate process: the war parties' pools change there (a cast, nothing waits).
+    for team <- [0, 1], gid = war_party(ctx, team), gid != nil,
+        do: BezgelorWorld.Guild.Manager.add_war_coins(gid, war_coins(team, winner))
+
+    [{:packet, :players, %BezgelorProtocol.Packets.World.ServerWarPartyMatchResults{entries: entries}}]
+  end
+
+  defp results(_winner, _reason, _ctx, _s), do: []
+
+  # War Coins for taking part (designed; the 5 May 2015 notes say both sides earn them): more for the winner.
+  defp war_coins(team, team), do: @war_coins_win
+  defp war_coins(_team, _winner), do: @war_coins_loss
 
   @impl true
   def on_timer(:tick, _data, ctx) do
