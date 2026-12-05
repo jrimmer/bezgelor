@@ -31,6 +31,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       the player has destroyed the Exile Warbot (objective 0). No client table names 19516, so it
       is a condition of retail's server; that it gated this gate is our reading (the controls behind
       the gate are the step it opens on). Production reports 304, 532 and 739: the gate stayed shut.
+    * 13659-13661 and 13662, the Cucaracha's wreck and its fires (`designed_scenery.json`): the
+      rescue ship of "Contact with Thayd" (3673) is shot down after it takes off. Prerequisite 3564
+      (any of): 3673 achieved or completed. The creatures carry no gate of their own; their names
+      ("... - Northern Wilds - Prop") and the quest say what they stand for: our reading.
   """
 
   alias BezgelorData.Store
@@ -42,14 +46,26 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @quest_types [6, 68, 43, 22, 23, 33, 34, 35, 36]
   @nested 11
   @max_depth 4
-  @designed %{26_859 => 19_516}
+  @designed %{
+    26_859 => 19_516,
+    13_659 => 3564,
+    13_660 => 3564,
+    13_661 => 3564,
+    13_662 => 3564
+  }
+  # Designed gates whose unit is a prop's open look (the Levian Bay gate).
+  @shut_props [26_859]
 
-  @doc """
-  Is `creature_id` a unit with a designed gate (`@designed` in the moduledoc)? Each is a prop whose
-  unit is its open look, so `/c why` says it stays shut (`BezgelorWorld.Why.Hidden`).
-  """
+  @doc "Is `creature_id` a unit with a designed gate (`@designed` in the moduledoc)?"
   @spec designed?(non_neg_integer() | nil) :: boolean()
   def designed?(creature_id), do: Map.has_key?(@designed, creature_id)
+
+  @doc """
+  Is `creature_id` a prop whose unit is its open look (the Levian Bay gate)? Hidden means shut, so
+  `/c why` says it stays shut (`BezgelorWorld.Why.Hidden`).
+  """
+  @spec shut_prop?(non_neg_integer() | nil) :: boolean()
+  def shut_prop?(creature_id), do: creature_id in @shut_props
 
   @doc "The gate of each creature id of `zone_creatures` that has one the server applies: `%{creature_id => prerequisite_id}`."
   @spec index(map()) :: %{non_neg_integer() => non_neg_integer()}
