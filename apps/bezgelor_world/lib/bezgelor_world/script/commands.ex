@@ -37,6 +37,17 @@ defmodule BezgelorWorld.Script.Commands do
   @doc "Cinematic names for `/c script cinematic` (and the portal)."
   def cinematics, do: @cinematics
 
+  defp cinematic(name) do
+    module = Module.concat(BezgelorWorld.Cinematic, name)
+
+    cond do
+      Map.has_key?(@cinematics, name) -> @cinematics[name]
+      Code.ensure_loaded?(module) and function_exported?(module, :build, 1) -> module
+      BezgelorWorld.Cinematic.Recorded.cinematic(name) != nil -> {BezgelorWorld.Cinematic.Recorded, name}
+      true -> nil
+    end
+  end
+
   @doc "Run a `/c script` command for the player `guid` in zone `zone`; returns the reply."
   @spec run([String.t()], {non_neg_integer(), non_neg_integer()} | nil, non_neg_integer() | nil) ::
           String.t()
@@ -81,14 +92,17 @@ defmodule BezgelorWorld.Script.Commands do
   def run(["signal", name], zone, guid), do: signal(name, nil, zone, guid)
   def run(["signal", name, boss], zone, guid), do: signal(name, boss, zone, guid)
 
+  # Any cinematic can be played to test it without its quest or dungeon: a short name above, a module of
+  # BezgelorWorld.Cinematic (`ArkshipExileCryo`) or a recorded one (`gc071_w3460_20600_exile`).
   def run(["cinematic", name], zone, guid) do
-    case Map.fetch(@cinematics, name) do
-      {:ok, module} ->
-        :ok = Instance.scripts(zone, {:cinematic, guid, module})
-        "Playing #{module.name()}."
+    case cinematic(name) do
+      nil ->
+        @usage <> " (or a BezgelorWorld.Cinematic module name, or a recorded cinematic name)"
 
-      :error ->
-        @usage
+      cinematic ->
+        :ok = Instance.scripts(zone, {:cinematic, guid, cinematic})
+        Logger.info("[Script] cinematic test #{name} played to #{guid}")
+        "Playing #{name}."
     end
   end
 
