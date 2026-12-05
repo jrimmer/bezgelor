@@ -1383,6 +1383,19 @@ defmodule BezgelorWorld.Guild.Core do
     end
   end
 
+  @doc "A war party's War Coins changed in the database already: the view follows, nothing is written."
+  @spec war_coins_changed(state(), integer(), integer(), DateTime.t()) :: {state(), effects()}
+  def war_coins_changed(state, gid, delta, _now) do
+    case state.guilds[gid] do
+      %{} = guild ->
+        guild = %{guild | war_coins: max((guild.war_coins || 0) + delta, 0)}
+        {%{state | guilds: Map.put(state.guilds, gid, guild)}, [{:guild, gid, influence_packet(guild)}]}
+
+      nil ->
+        {state, []}
+    end
+  end
+
   @doc """
   Earn influence (from experience a member gains): added up to the cap; the
   daily bonus pool doubles it until it is used up. `source` is a short text for the log.

@@ -230,7 +230,8 @@ defmodule BezgelorWorld.Housing.Plugs do
   @doc """
   What paying `slots` takes, from the client's `contributions` (five lists of
   five tier counts, slot by slot): `{:ok, %{money: %{currency_type => amount},
-  items: %{item_id => count}}}`, or `{:error, :war_coins | :short}` when a
+  items: %{item_id => count}, war_coins: n}}` (`war_coins` only when a slot asks for them, a Warplot
+  plug's), or `{:error, :short}` when a
   slot can't be paid (an item slot's counts worth fewer points than required,
   or counting an item the slot doesn't accept).
 
@@ -238,12 +239,15 @@ defmodule BezgelorWorld.Housing.Plugs do
   tier (designed, for GM and scripted placement): enough of that item to
   reach the requirement.
   """
-  @spec charges([slot()], [[non_neg_integer()]] | nil) :: {:ok, %{money: map(), items: map()}} | {:error, :war_coins | :short}
+  @spec charges([slot()], [[non_neg_integer()]] | nil) :: {:ok, %{money: map(), items: map()}} | {:error, :short}
   def charges(slots, contributions) do
     Enum.reduce_while(slots, {:ok, %{money: %{}, items: %{}}}, fn slot, {:ok, acc} ->
       case charge(slot, tier_counts(contributions, slot.slot)) do
         {:ok, {:money, currency, amount}} ->
           {:cont, {:ok, update_in(acc.money, &Map.update(&1, currency, amount, fn a -> a + amount end))}}
+
+        {:ok, {:war_coins, amount}} ->
+          {:cont, {:ok, Map.update(acc, :war_coins, amount, &(&1 + amount))}}
 
         {:ok, {:items, items}} ->
           {:cont, {:ok, update_in(acc.items, fn m -> Enum.reduce(items, m, fn {i, n}, m -> Map.update(m, i, n, &(&1 + n)) end) end)}}
@@ -260,7 +264,8 @@ defmodule BezgelorWorld.Housing.Plugs do
   # Credits are CurrencyType 1, renown 2 (BezgelorDb.Inventory.currency_field/1).
   defp charge(%{kind: :money, requirement: amount}, _counts), do: {:ok, {:money, 1, amount}}
   defp charge(%{kind: :renown, requirement: amount}, _counts), do: {:ok, {:money, 2, amount}}
-  defp charge(%{kind: :war_coins}, _counts), do: {:error, :war_coins}
+  # War Coins come from the war party's pool, not the character (`Housing.PlugPayment`).
+  defp charge(%{kind: :war_coins, requirement: amount}, _counts), do: {:ok, {:war_coins, amount}}
   defp charge(%{kind: :unknown}, _counts), do: {:ok, {:items, []}}
 
   defp charge(%{kind: :item, requirement: need, items: items}, counts) do

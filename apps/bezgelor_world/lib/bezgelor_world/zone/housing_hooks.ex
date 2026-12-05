@@ -936,7 +936,6 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   defp plug_charges(request, slots) do
     case Plugs.charges(slots, Map.get(request, :contributions)) do
       {:ok, charges} -> {:ok, charges}
-      {:error, :war_coins} -> {:error, 32}
       {:error, :short} -> {:error, 34}
     end
   end
@@ -1023,7 +1022,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   defp write_plot(r, index, attrs, {ctx, charges, what}) do
     write = fn -> Db.put_plot(r.id, index, attrs) end
 
-    case PlugPayment.charge(ctx.character.id, charges, write) do
+    case PlugPayment.charge(ctx.character.id, charges, write, Map.get(r, :guild_owner_id)) do
       {:ok, _value, packets} ->
         send_to(ctx.connection, packets)
         plug_id = Map.get(attrs, :plug_item_id) || r.plots[index].plug_item_id

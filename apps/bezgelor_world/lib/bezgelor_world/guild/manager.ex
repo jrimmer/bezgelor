@@ -99,6 +99,9 @@ defmodule BezgelorWorld.Guild.Manager do
   @doc "Add influence to a guild (game master)."
   def add_influence(gid, amount), do: cast({:add_influence, gid, amount})
 
+  @doc "A war party's War Coins changed in the database (a Warplot plug paid): the view and the members follow."
+  def war_coins_changed(gid, delta), do: cast({:war_coins_changed, gid, delta})
+
   @doc "A war party earns War Coins (a Warplot match's pay)."
   def add_war_coins(gid, amount), do: cast({:add_war_coins, gid, amount})
 
@@ -353,6 +356,9 @@ defmodule BezgelorWorld.Guild.Manager do
 
   def handle_cast({:add_influence, gid, amount}, state),
     do: {:noreply, run(ensure_loaded(state), nil, &Core.add_influence(&1, gid, amount, &2))}
+
+  def handle_cast({:war_coins_changed, gid, delta}, state),
+    do: {:noreply, run(ensure_loaded(state), nil, &Core.war_coins_changed(&1, gid, delta, &2))}
 
   def handle_cast({:add_war_coins, gid, amount}, state),
     do: {:noreply, run(ensure_loaded(state), nil, &Core.add_war_coins(&1, gid, amount, &2))}

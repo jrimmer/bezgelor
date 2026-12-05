@@ -517,6 +517,16 @@ defmodule BezgelorDb.Guilds do
     if n == 1, do: {:ok, hd(rows)}, else: {:error, :insufficient}
   end
 
+  @doc "Change a war party's War Coins by `delta` under the row lock; `{:error, :insufficient}` below zero."
+  @spec adjust_war_coins(id(), integer()) :: {:ok, integer()} | {:error, :insufficient}
+  def adjust_war_coins(guild_id, delta) do
+    {n, rows} =
+      from(d in GuildData, where: d.guild_id == ^guild_id and d.war_coins + ^delta >= 0, select: d.war_coins)
+      |> Repo.update_all(inc: [war_coins: delta])
+
+    if n == 1, do: {:ok, hd(rows)}, else: {:error, :insufficient}
+  end
+
   @doc "Add influence (capped at `cap`) and return the new amount."
   @spec add_influence(id(), integer(), integer()) :: {:ok, integer()} | {:error, :not_found}
   def add_influence(guild_id, amount, cap) do
