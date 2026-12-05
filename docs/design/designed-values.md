@@ -4360,6 +4360,14 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   has no visibility prerequisite). Our choices: the 4-unit range; a taken flag stays gone while the player is in the
   zone (nothing is stored); the path is read when the player enters the world. Not done: the red arrows toward the
   next flag. Status: designed (range, how long a flag stays taken), derived (the creature, the buff).
+- **The Eldan Statue** (2026-12-05). The Northern Wilds' Eldan Statue (Creature2 37219, "Eldan Statue - Scientist
+  Scan - NorthernWilds", behind the Dominion camp of Bloodbloom Vale) is a lore target (`Path.LoreScans`) with its own
+  scan info, 497: a raw scan (scientistCreatureFlags 128, prerequisiteIdRawScan 2966) whose buff, the Eldan Infusion
+  (49501), goes to the scanner as any info's buff does. A lore target can now be `repeatable`: it stays scannable after a
+  scan, as a walkthrough video of the zone's Scientist missions has the statue scanned again to renew its effect. The
+  statue then casts its Eldan Power (40380: 4 s, a 9-unit circle on friendly units, UnitProperty 35 and 36 x1.05 for 10
+  minutes; `Scripts.EldanStatue`). Status: derived (the info, the buffs), designed (that the statue casts 40380 at the
+  scan, which no table ties to the info; the statue's other worlds are not lore targets).
 
 ## Travel and taxis
 
