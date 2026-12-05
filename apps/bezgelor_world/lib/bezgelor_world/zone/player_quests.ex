@@ -23,6 +23,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   }
 
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
+  alias BezgelorWorld.Imbuements
   alias BezgelorWorld.Inventory
 
   alias BezgelorWorld.Quest.{
@@ -412,9 +413,107 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @spec creature_killed(map(), non_neg_integer()) :: {map(), outbound()}
   def creature_killed(info, creature_id) do
     {info, out} = creature_event(info, {:kill, creature_id}, nil)
+    {info, imbued} = complete_imbuements(info)
     {info, drops} = give_drops(info, creature_id)
-    {info, out ++ drops}
+    {info, out ++ imbued ++ drops}
   end
+
+  @doc """
+  Give the imbuement quests the worn items ask for and the log does not have, and
+  finish any that is ready (`BezgelorWorld.Imbuements`). A quest done before for
+  another item is taken again: the progress is each item's own.
+  """
+  @spec imbuements_changed(map()) :: {map(), outbound()}
+  def imbuements_changed(info) do
+    {info, given} =
+      info
+      |> worn()
+      |> Imbuements.wanted()
+      |> Map.keys()
+      |> Enum.reduce({info, []}, fn quest_id, {info, out} ->
+        {info, more} = give_imbuement(info, quest_id)
+        {info, out ++ more}
+      end)
+
+    {info, done} = complete_imbuements(info)
+    {info, given ++ done}
+  end
+
+  defp give_imbuement(info, quest_id) do
+    log = log(info)
+    completed = QuestLog.state(:completed)
+
+    case QuestLog.quest_state(log, quest_id) do
+      state when state == nil or state == completed ->
+        # A completed one leaves the history first.
+        forgotten = %{log | quests: Map.delete(log.quests, quest_id)}
+
+        case QuestLog.push(forgotten, quest_id, check_ctx(info, %{})) do
+          {:ok, new_log, events} ->
+            events = if state == nil, do: events, else: [{:forget, quest_id} | events]
+            run(info, :push, quest_id, {:ok, new_log, events})
+
+          {:error, _reason} ->
+            {info, []}
+        end
+
+      _ ->
+        {info, []}
+    end
+  end
+
+  # An Achieved imbuement quest counts for every worn item that asks for it, and the
+  # server completes it (it has no receiver). With no such item worn it stays.
+  defp complete_imbuements(info) do
+    achieved = QuestLog.state(:achieved)
+
+    ready =
+      for {quest_id, %{state: ^achieved}} <- log(info).quests,
+          Imbuements.quest?(quest_id),
+          do: quest_id
+
+    wanted = if ready == [], do: %{}, else: Imbuements.wanted(worn(info))
+
+    ready
+    |> Enum.filter(&Map.has_key?(wanted, &1))
+    |> Enum.reduce({info, []}, fn quest_id, {info, out} ->
+      {info, more} = finish(info, quest_id)
+
+      # The items advance only once the quest is completed (a reward that does not fit
+      # the bags refuses it, and it stays ready).
+      if QuestLog.quest_state(log(info), quest_id) == QuestLog.state(:completed) do
+        Enum.each(wanted[quest_id], &advance_imbuement(info, &1))
+        {Map.put(info, :imbued, true), out ++ more}
+      else
+        {info, out ++ more}
+      end
+    end)
+  end
+
+  defp advance_imbuement(info, item) do
+    progress = (item.imbuement_progress || 0) + 1
+
+    case BezgelorDb.Inventory.set_imbuement_progress(item.id, progress) do
+      {:ok, _} ->
+        Logger.info(
+          "[Imbuement] Character #{character_id(info)} item #{item.item_id}: imbuement #{progress} done"
+        )
+
+      error ->
+        Logger.error("[Imbuement] Could not save item #{item.id}: #{inspect(error)}")
+    end
+  end
+
+  defp worn(info) do
+    case character_id(info) do
+      id when is_integer(id) -> BezgelorWorld.Spell.PlayerProperties.equipped_items(%{id: id})
+      _ -> []
+    end
+  end
+
+  # A kill counts for an imbuement quest only while an item asking for it is worn.
+  defp imbuement_worn?(info, quest_id),
+    do: not Imbuements.quest?(quest_id) or Map.has_key?(Imbuements.wanted(worn(info)), quest_id)
 
   defp give_drops(info, creature_id) do
     info
@@ -589,7 +688,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # keeps the every-activation-counts behaviour, and so do kills.
   defp creature_event(info, {kind, creature_id} = event, unit_key, checklist_bit \\ nil) do
     groups = MapSet.new(Relations.target_groups(creature_id))
-    match? = fn _quest_id, o -> ObjectiveRules.matches?(o, event, groups) end
+    match? = fn quest_id, o ->
+      ObjectiveRules.matches?(o, event, groups) and imbuement_worn?(info, quest_id)
+    end
+
     credit_unit(info, kind, creature_id, match?, unit_key, checklist_bit)
   end
 
@@ -1339,7 +1441,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   `credit_bound_terminal/1`) is mended at the next login or zone change.
   """
   @spec entered(map()) :: {map(), outbound()}
-  def entered(info), do: run(info, :entered, 0, {:ok, log(info), []})
+  def entered(info) do
+    {info, out} = run(info, :entered, 0, {:ok, log(info), []})
+    {info, imbued} = imbuements_changed(info)
+    {info, out ++ imbued}
+  end
 
   # A step that asks the player to use a Transmat Terminal ("Select the Woodhaven Transmat Terminal",
   # Touring Woodhaven 9087's objective 16461; "Select the Bloodfire Village Transmat Terminal", 18910

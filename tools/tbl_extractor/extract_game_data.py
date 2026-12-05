@@ -461,6 +461,20 @@ TABLE_CONFIG = {
                     'compact': True},
     'ItemSetBonus.tbl': {'output': 'ItemSetBonus.json', 'key': 'itemsetbonus',
                          'transform': lambda records: records, 'compact': True},
+    # Item imbuements: the quests an item asks for in order (quest2Id00-14), the
+    # reward of each (itemImbuementRewardId00-14), and the items that carry one.
+    'ItemImbuement.tbl': {'output': 'ItemImbuement.json', 'key': 'itemimbuement',
+                          'transform': lambda records: records, 'compact': True},
+    'ItemImbuementReward.tbl': {'output': 'ItemImbuementReward.json', 'key': 'itemimbuementreward',
+                                'transform': lambda records: records, 'compact': True},
+    'Item2Imbuement': {
+        'source': 'Item2.tbl',
+        'output': 'Item2Imbuement.json',
+        'key': 'item2imbuement',
+        'transform': lambda records: [
+            select_fields(r, ['ID', 'itemImbuementId'])
+            for r in records if r['itemImbuementId']],
+        'compact': True},
     # The items with fixed rune sockets (Item2.itemRuneInstanceId -> ItemRuneInstance).
     'Item2RuneInstance': {
         'source': 'Item2.tbl',

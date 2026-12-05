@@ -11065,3 +11065,20 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   start did not crash at a later login, so the cause is not proven. 5000 ms is designed; no client message says the
   loading screen is gone. Where: `BezgelorWorld.Zone.Arrival` (`config :bezgelor_world, :arrival_grace_ms`). Status:
   designed.
+
+## Imbuements
+
+- **Item imbuements, first stage** (2026-12-05). From the client tables (reference): which items carry an imbuement
+  (Item2 `itemImbuementId`), its quests in order and the reward of each (`ItemImbuement`, `ItemImbuementReward`).
+  A property reward is a stat budget scaled like the item's own: item power x UnitProperty2 `valuePerPoint` x the
+  reward's value, for budgeted properties that fit the item's slot (derived: the client's stat code does the same with
+  its own item power figure, `FUN_14040ce50`). Our choices, with no source for retail: the quest of an item's next
+  imbuement is given while the item is worn (checked on entering a zone and on every inventory change, so an abandoned
+  one comes back); a kill counts only while an item asking for it is worn; one completion counts for every worn item
+  asking for that quest; the progress is kept on the item, and the quest is taken again for another item; the server
+  completes the quest itself. Only quests whose objectives are all kills are offered; collect, activate, enter,
+  dungeon and PvP imbuements, and rewards other than a property (item special, quality, item level, rune slot), are not
+  done. The client's tooltip never marks an imbuement done: its stat code reads the count from a field that no path
+  found in the client fills. Where: `BezgelorWorld.Imbuements`, `Zone.PlayerQuests.imbuements_changed/1`. Status:
+  designed.
+
