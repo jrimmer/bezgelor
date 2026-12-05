@@ -136,6 +136,23 @@ case config_env() != :test && String.trim(System.get_env("CREATURE_DAMAGE_MULTIP
     end
 end
 
+# GATHERING_TOOL_DAMAGE_MULTIPLIER: how much faster than the client's own figures a gathering
+# tool breaks its nodes (1.0 = as the client has it; BezgelorWorld.Harvest.Tools). The yield does
+# not change. Unset keeps config/config.exs's value.
+case config_env() != :test && String.trim(System.get_env("GATHERING_TOOL_DAMAGE_MULTIPLIER", "")) do
+  value when value in [false, ""] ->
+    :ok
+
+  value ->
+    case Float.parse(value) do
+      {x, ""} when x >= 0 ->
+        config :bezgelor_world, gathering_tool_damage_multiplier: x
+
+      _ ->
+        raise "GATHERING_TOOL_DAMAGE_MULTIPLIER is not a number: #{inspect(value)}"
+    end
+end
+
 # The joke "Play to Win" store section for the testing server: STOREFRONT_JOKES=1 shows it. It
 # never shows on production (INSTANCE_NAME=production, or a release without one), whatever this
 # says (BezgelorWorld.Storefront.Jokes).

@@ -7269,6 +7269,23 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   Basis: the node's TradeskillHarvestingInfo prerequisite; what retail did
   with such a hit is unknown. Where: `Zone.Harvest.refusal/2`, `gate/3`,
   `refused/4`. Status: designed; sources wanted.
+- **A gathering tool's damage to a node is the client's own**: its channel's
+  pulses (first at 500 ms, then every second) each take 15 / 18 / 20 / 22 /
+  25% of the node's maximum health by tool tier, the same for pickaxe,
+  chainsaw and relic blaster, over a channel of 10 / 9 / 8 / 7.5 / 6.5 s. The
+  worn tool's pulse on a node of its tradeskill lands exactly that share,
+  rounded up: no node armor, no 95-103% spread, no dodge, glance or critical
+  hit, so a node breaks in 7 / 6 / 5 / 5 / 4 pulses (6.5 / 5.5 / 4.5 / 4.5 /
+  3.5 s). Ordinary attacks and creatures are unchanged. Basis for ignoring
+  armor: the owner's decision that the timings be the client's; leaving out the
+  rolls and rounding up follows from it (with them, tiers 3 and 5 would usually
+  need one pulse more). What retail did is unknown.
+  `:gathering_tool_damage_multiplier` (env
+  `GATHERING_TOOL_DAMAGE_MULTIPLIER`) scales it, for the worn tool's own spell
+  on a node of its tradeskill only; it is 1.0, which adds nothing. The yield
+  does not depend on it. Where: `Harvest.Tools.node_pulse?/3`,
+  `DamageCalculator.calculate/4` (`:exact`). Status: derived (the figures are
+  the client's), designed (landing them exactly); client check.
 - **Pressing a node (ClientActivateUnit and its kin) still gathers it at
   once**, under the same rules. No client has been seen to send it for a node.
   Where: `Zone.Harvest.used/4`. Status: designed; client check.
