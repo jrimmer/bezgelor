@@ -165,13 +165,15 @@ defmodule BezgelorWorld.Cinematic.ArkshipExileDruseraCryo do
 
   @lines [{5_770, [{618_143, 45}]}, {9_430, [{618_147, 29}, {618_148, 53}, {618_149, 45}]}]
 
+  # The scene ends with Drusera's last line (1 s + 5.77 s + 0.5 s + 9.43 s) and a short hold, not with the camera
+  # model's 60 s animation (which would hold the player long after the conversation).
   @doc "Its length (the Protocol's guide waits for it)."
-  def duration, do: 59_967
+  def duration, do: 18_000
 
   @impl true
   def build(viewer) do
     ArkshipScene.build_actors(viewer, %{
-      duration: 59_967,
+      duration: 18_000,
       actors: [71_983, 72_019, 71_984, 72_278],
       camera: 0,
       cuts: [0],

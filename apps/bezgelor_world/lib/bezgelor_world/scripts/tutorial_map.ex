@@ -72,10 +72,15 @@ defmodule BezgelorWorld.Scripts.TutorialMap do
       )
 
       {actions, scheduled} = split_scheduled(actions)
+      {done, actions} = Enum.split_with(actions, &match?({:protocol_completed, _}, &1))
+      s = %{s | pending: schedule(s.pending, scheduled, Context.now(ctx))}
 
-      if scheduled == [],
-        do: actions,
-        else: {actions, %{s | pending: schedule(s.pending, scheduled, Context.now(ctx))}}
+      s =
+        Enum.reduce(done, s, fn {:protocol_completed, guid}, s ->
+          Map.update(s, :protocol, %{guid => protocol_steps(spec) + 1}, &Map.put(&1, guid, protocol_steps(spec) + 1))
+        end)
+
+      {actions, s}
     else
       _ -> :ok
     end
@@ -196,6 +201,9 @@ defmodule BezgelorWorld.Scripts.TutorialMap do
       do: :ok,
       else: {actions, Map.put(s, :protocol, progress)}
   end
+
+  defp protocol_steps(%{protocol: %{steps: steps}}), do: length(steps)
+  defp protocol_steps(_spec), do: 0
 
   defp npe_update(_elapsed_ms, ctx) do
     s = Context.state(ctx)

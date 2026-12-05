@@ -154,8 +154,8 @@ defmodule BezgelorWorld.Tutorial.Arkship do
   end
 
   @doc """
-  A tick of the protocol for one player: `{actions, steps_done}`. `done` counts the places reached (the steps,
-  then the exit as one more).
+  A tick of the protocol for one player: `{actions, done}`. `done` counts the places reached (the steps); the quest's
+  hand-in sets it to steps + 1 (the map script, on `{:protocol_completed, guid}`); the exit then sets steps + 2.
   """
   def protocol_tick(%{protocol: nil}, _player, _quests, done), do: {[], done}
 
@@ -171,10 +171,12 @@ defmodule BezgelorWorld.Tutorial.Arkship do
           do: {say(p, player, step.lines) ++ open(step.opens) ++ reached(p, step, done), done + 1},
           else: {[], done}
 
-      state == @completed and done <= steps and at?(player, p.exit.wl, p.exit.radius) ->
+      # The quest handed in leaves the quest list (its state reads nil): every step passed and the quest no longer
+      # in progress means the last barrier (opened at the hand-in) has been crossed.
+      done == steps + 1 and at?(player, p.exit.wl, max(p.exit.radius, 10.0)) ->
         exit_ms = p.exit.lines |> Enum.map(&elem(&1, 1)) |> Enum.sum()
         drop = teleport(spec, player, p.exit.to) ++ cinematic_after_exit(spec, player)
-        {say(p, player, p.exit.lines) ++ [{:timer, {:later, player.guid, :protocol_exit}, exit_ms, drop}], steps + 1}
+        {say(p, player, p.exit.lines) ++ [{:timer, {:later, player.guid, :protocol_exit}, exit_ms, drop}], steps + 2}
 
       true ->
         {[], done}
@@ -224,7 +226,9 @@ defmodule BezgelorWorld.Tutorial.Arkship do
   defp protocol_quest(nil, _player, _quest_id, _new), do: []
 
   defp protocol_quest(%{quest: quest_id} = p, player, quest_id, new) do
-    opens = if new == @completed, do: open(p.completed_opens), else: []
+    # The hand-in also marks the protocol done for the player (`{:protocol_completed, guid}`, kept by the map
+    # script): the exit then works whatever steps were passed before the quest was taken.
+    opens = if new == @completed, do: open(p.completed_opens) ++ [{:protocol_completed, player.guid}], else: []
     say(p, player, Map.get(p.quest_lines, new, [])) ++ opens
   end
 
