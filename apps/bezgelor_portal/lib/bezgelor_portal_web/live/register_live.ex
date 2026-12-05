@@ -60,7 +60,7 @@ defmodule BezgelorPortalWeb.RegisterLive do
       the address before you sign in, on this website or in the game.
     </p>
 
-    <.form for={@form} phx-change="validate" phx-submit="register" class="space-y-4">
+    <.form method="post" for={@form} phx-change="validate" phx-submit="register" class="space-y-4">
       <.input
         field={@form[:email]}
         type="email"

@@ -170,7 +170,7 @@ defmodule BezgelorPortalWeb.SettingsLive do
 
         <div class="divider">Change Email</div>
 
-        <.form for={@form} phx-submit="change_email" class="space-y-4">
+        <.form method="post" for={@form} phx-submit="change_email" class="space-y-4">
           <.input
             field={@form[:new_email]}
             type="email"
@@ -225,7 +225,7 @@ defmodule BezgelorPortalWeb.SettingsLive do
         <div>
           <h3 class="font-semibold text-lg mb-4">Change Password</h3>
 
-          <.form for={@form} phx-change="validate_password" phx-submit="change_password" class="space-y-4">
+          <.form method="post" for={@form} phx-change="validate_password" phx-submit="change_password" class="space-y-4">
             <.input
               field={@form[:current_password]}
               type="password"
@@ -356,7 +356,7 @@ defmodule BezgelorPortalWeb.SettingsLive do
                 </code>
               </div>
             <% else %>
-              <.form for={@backup_form} phx-submit="regenerate_backup_codes" class="flex gap-2 items-start mt-2" id="regenerate-backup-codes">
+              <.form method="post" for={@backup_form} phx-submit="regenerate_backup_codes" class="flex gap-2 items-start mt-2" id="regenerate-backup-codes">
                 <.input
                   field={@backup_form[:code]}
                   type="text"
@@ -455,7 +455,7 @@ defmodule BezgelorPortalWeb.SettingsLive do
           <a href="/privacy#retention" class="link">Privacy Policy</a>.
         </p>
 
-        <.form for={@form} phx-submit="delete_account">
+        <.form method="post" for={@form} phx-submit="delete_account">
           <p class="text-sm mb-2">
             Type <strong>{@account.email}</strong> to confirm:
           </p>
