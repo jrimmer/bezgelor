@@ -115,17 +115,41 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
      }}
   end
 
-  # The arrival camera (Spline2 14199), once per player.
+  # The arrival camera (Spline2 14199), once per player. The first arrival starts the intro vignette: the High
+  # Priest (24315) leaves the zealots' ring along Spline2 4186 (the world's one-way creature walk, from the ring
+  # centre down to the corridor), then casts "[STL] Intro Vignette - Teleport" (72198, 3 s) and is gone.
+  @intro_priest 24_315
+  @intro_walk 4186
+  @intro_teleport 72_198
+  @priest_speed 3.0
+
   @impl true
   def on_add_to_map(%{type: :player, guid: guid}, ctx) do
     s = state(ctx)
 
-    if MapSet.member?(s.intro_seen, guid),
-      do: :ok,
-      else: {[{:cinematic, guid, BezgelorWorld.Cinematic.StormtalonsLairIntro}], %{s | intro_seen: MapSet.put(s.intro_seen, guid)}}
+    cond do
+      MapSet.member?(s.intro_seen, guid) ->
+        :ok
+
+      true ->
+        walk = if MapSet.size(s.intro_seen) == 0, do: priest_walk(), else: []
+        {[{:cinematic, guid, BezgelorWorld.Cinematic.StormtalonsLairIntro} | walk], %{s | intro_seen: MapSet.put(s.intro_seen, guid)}}
+    end
   end
 
   def on_add_to_map(_entity, _ctx), do: :ok
+
+  defp priest_walk do
+    points = for n <- BezgelorData.Store.get_spline_nodes(@intro_walk), do: {n.position0, n.position1, n.position2}
+    length = points |> Enum.chunk_every(2, 1, :discard) |> Enum.map(fn [a, b] -> dist(a, b) end) |> Enum.sum()
+
+    [
+      {:patrol, {:creature_id, @intro_priest}, points, %{speed: @priest_speed, mode: :one_shot}},
+      {:timer, :priest_teleport, round(length / @priest_speed * 1000)}
+    ]
+  end
+
+  defp dist({x1, y1, z1}, {x2, y2, z2}), do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
 
   # A test or the portal may choose (`args: %{miniboss: :drift_catcher}`); otherwise random.
   defp pick_miniboss(ctx) do
@@ -201,6 +225,11 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
     {actions, s} = fail(ctx, @obj_swift_sweeper, "Swift Sweeper: Gusts of Aethros alive for 15 s")
     {actions, %{s | gusts_at: nil}}
   end
+
+  def on_timer(:priest_teleport, _data, _ctx),
+    do: [{:cast, {:creature_id, @intro_priest}, @intro_teleport, {:creature_id, @intro_priest}}, {:timer, :priest_gone, 3_000}]
+
+  def on_timer(:priest_gone, _data, _ctx), do: [{:despawn, {:creature_id, @intro_priest}}]
 
   def on_timer(_name, _data, _ctx), do: :ok
 

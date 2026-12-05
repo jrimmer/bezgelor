@@ -3417,29 +3417,13 @@
    },
    "name": "Thundercall High Priest",
    "position": [
-    -3.7,
-    17.02,
-    46.79
+    -1.0,
+    11.0,
+    71.0
    ],
    "yaw": 183.5,
    "role": "flavour",
-   "basis": "Creature2 24315 \"e539 - Thundercall High-Priest - Flavor\" belongs to the intro objective 539; WL38056 is the highest point (y 17) of the intro anchor cluster. Spell4 72198 \"[STL] Intro Vignette - Teleport\" despawns him.; Thundercall High Priest (intro vignette)",
-   "provenance": "guess"
-  },
-  {
-   "id": "stl-intro-candidate",
-   "creature_id": {
-    "normal": 47441
-   },
-   "name": "Sacrificial Candidate",
-   "position": [
-    3.25,
-    15.17,
-    22.55
-   ],
-   "yaw": 162.6,
-   "role": "flavour",
-   "basis": "Creature2 47441 \"e540 - Sacrificial Candidate\"; placed at the remaining intro anchor.; Sacrificial Candidate (intro flavour)",
+   "basis": "Creature2 24315 \"e539 - Thundercall High-Priest - Flavor\" belongs to the intro objective 539; He stands at the start of Spline2 4186 (ring centre, ground y 11), the walk he leaves by. Spell4 72198 \"[STL] Intro Vignette - Teleport\" despawns him.; Thundercall High Priest (intro vignette)",
    "provenance": "guess"
   },
   {
