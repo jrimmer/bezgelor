@@ -4263,7 +4263,7 @@
    ],
    "meaning": "Probably what the client's failure text says: 'Requirement not met'. The client always fails it: a server-side condition.",
    "name": "Unknown180",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "next_experiment": "None of the 143 conditions is referenced by any table, nor hard-coded in the client: they were read by the server's own scripts only. value runs 0..63 (a bit index), objectId is 0 but in 2 rows, 4 rows pair it with a public event objective status (type 118). Nothing in the data can reach it.",
    "special_cases": [],
    "status": "hypothesis",
    "tests": []
