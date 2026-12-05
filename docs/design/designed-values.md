@@ -7235,8 +7235,15 @@ repeats and rewards them. Added: the objective and reward types they need.
 - **CraftSchematic (33) advances on each craft of the schematic (or the
   variant made); LearnTradeskill (37) on learning one.** Where:
   `Tradeskills.QuestHooks`. Status: derived.
-- **Objective type 31 (257 objectives, 150 quests, no text) is not driven**:
-  those quests cannot progress. Status: open; client check.
+- **A work order with objective type 31 (260 quests, one such objective each,
+  no text) is offered only when we know the item it asks for; accepting any
+  other is refused with a message.** None is known yet, so none is offered. An
+  order already in a log stays until it is abandoned. A craft of a known item
+  advances the objective once per craft, which fits only orders the client
+  counts as one. Basis: the objective's data matches no client table, so the
+  items were evidently held by the retail server; refusing is ours. Where:
+  `Tradeskills.WorkOrders`, `QuestLog.accept/3`, `Tradeskills.QuestHooks`.
+  Status: designed; GitHub issue 743 collects the missing items.
 - **Resetting talents costs Crafting Vouchers, the tier's respecCost**
   (100 to 12,800), not credits. Basis: the work order text "crafting
   vouchers are used to reset tradeskill talents"; the client takes the

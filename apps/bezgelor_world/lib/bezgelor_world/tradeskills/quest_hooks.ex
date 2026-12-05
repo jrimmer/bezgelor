@@ -14,12 +14,16 @@ defmodule BezgelorWorld.Tradeskills.QuestHooks do
 
   The reward of such a quest is the quest system's (experience, Crafting
   Vouchers CurrencyType 4, items), repeated daily by Quest2's repeat period.
-  Objective type 31 (257 objectives: "Unknown31" in NexusForever, no text) is
-  not understood and is not driven: those quests cannot progress here.
+  Objective type 31 (260 objectives: "Unknown31" in NexusForever, no text)
+  names no item the client knows: such an order is offered only when its item
+  is known (`BezgelorWorld.Tradeskills.WorkOrders`), and then a craft of it
+  advances the objective.
   """
 
+  alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Zone.Instance
 
+  @work_order 31
   @craft_schematic 33
   @learn_tradeskill 37
 
@@ -29,6 +33,9 @@ defmodule BezgelorWorld.Tradeskills.QuestHooks do
     with {zone, guid} <- target(session) do
       Instance.quest_objective(zone, guid, @craft_schematic, schematic_id, count)
       if variant_id != schematic_id, do: Instance.quest_objective(zone, guid, @craft_schematic, variant_id, count)
+
+      # Work orders (type 31) whose item we know ask for what was made
+      for data <- WorkOrders.credits(variant_id), do: Instance.quest_objective(zone, guid, @work_order, data, count)
       Instance.items_changed(zone, guid, :all)
     end
 
