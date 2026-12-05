@@ -832,6 +832,14 @@ TABLE_CONFIG = {
     },
     # A crowd-control state's numbers (CCStateSet dataBits07 names the row): the Tether's length
     # (dataFloat00) the client holds its own player to (Spell.Tether).
+    # The bars a spell or the server shows (ServerShowActionBar's ActionBarShortcutSetId):
+    # twelve shortcutTypeNN / objectIdNN pairs per set (6 and 10: a Spell4 id).
+    'ActionBarShortcutSet.tbl': {
+        'output': 'ActionBarShortcutSet.json',
+        'key': 'actionbarshortcutset',
+        'transform': lambda records: records,
+        'compact': True
+    },
     'CCStateAdditionalData.tbl': {
         'output': 'CCStateAdditionalData.json',
         'key': 'ccstateadditionaldata',

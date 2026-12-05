@@ -8,6 +8,8 @@ defmodule BezgelorWorld.Handler.PetHandler do
     * `Rename` - ClientPathScientistSetScannerName (0x068C): name a pet
     * `Summon` - ClientSummonVanityPet (0x082F): summon the pet of a Spell4Base,
       or dismiss it when it is already out (`BezgelorWorld.Zone.AppearanceHooks.request/3`)
+    * `Command` - ClientPetCommand (0x068A) and `Stance` - ClientPetSetStance (0x068E):
+      orders to the class pets (`BezgelorWorld.Zone.Pets.order/4`)
   """
 
   alias BezgelorProtocol.Packets.World.ClientPet
@@ -36,6 +38,44 @@ defmodule BezgelorWorld.Handler.PetHandler do
         {Pets.rename(ctx.character, request, ctx.session[:entity_guid] || 0), []}
       end)
     end
+  end
+
+  defmodule Command do
+    @moduledoc false
+    @behaviour BezgelorProtocol.Handler
+
+    @impl true
+    def handle(payload, state) do
+      Session.run(:client_pet_command, ClientPet, payload, state, fn ctx, %{command: command} ->
+        BezgelorWorld.Handler.PetHandler.order(ctx, {:command, command})
+      end)
+    end
+  end
+
+  defmodule Stance do
+    @moduledoc false
+    @behaviour BezgelorProtocol.Handler
+
+    @impl true
+    def handle(payload, state) do
+      Session.run(:client_pet_set_stance, ClientPet, payload, state, fn ctx,
+                                                                        %{
+                                                                          pet_unit_id: pet,
+                                                                          stance: stance
+                                                                        } ->
+        BezgelorWorld.Handler.PetHandler.order(ctx, {:stance, pet, stance})
+      end)
+    end
+  end
+
+  @doc false
+  def order(ctx, order) do
+    with world_id when not is_nil(world_id) <- ctx.session[:world_id],
+         guid when not is_nil(guid) <- ctx.session[:entity_guid] do
+      ZoneInstance.pet_order({world_id, ctx.session[:instance_id] || 1}, guid, order)
+    end
+
+    {[], []}
   end
 
   defmodule Summon do

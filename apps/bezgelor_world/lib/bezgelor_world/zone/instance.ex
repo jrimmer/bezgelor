@@ -353,6 +353,23 @@ defmodule BezgelorWorld.Zone.Instance do
     GenServer.cast(via_tuple(zone_id, instance_id), {:vanity_pet_request, guid, spell4_base_id})
   end
 
+  @doc "An order to the player's class pets: `{:command, n}`, `{:stance, pet, stance}` (Zone.Pets)."
+  @spec pet_order({non_neg_integer(), instance_id()}, non_neg_integer(), tuple()) :: :ok
+  def pet_order({zone_id, instance_id}, guid, order) do
+    GenServer.cast(via_tuple(zone_id, instance_id), {:pet_order, guid, order})
+  end
+
+  @doc """
+  ClientGameCommand on a bar the server shows: button `index` of the bar in ShortcutSet slot
+  `set` (the bot bar, `Zone.Pets`; an ActionBarSet aura's, `Zone.PlayerAuras`). Casts the
+  button's spell at `position` on `target` and returns `:cast`, or `:none` when no bar of the
+  server's is in that slot or the button holds no spell.
+  """
+  @spec bar_button({non_neg_integer(), instance_id()}, non_neg_integer(), map()) :: :cast | :none
+  def bar_button({zone_id, instance_id}, guid, button) do
+    GenServer.call(via_tuple(zone_id, instance_id), {:bar_button, guid, button}, @call_timeout)
+  end
+
   @doc "Dismiss the player's vanity pet."
   @spec dismiss_vanity_pet({non_neg_integer(), instance_id()}, non_neg_integer()) :: :ok
   def dismiss_vanity_pet({zone_id, instance_id}, guid) do
@@ -1672,6 +1689,10 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @impl true
+  def handle_cast({:pet_order, guid, order}, state),
+    do: {:noreply, Pets.order(state, guid, order, now())}
+
+  @impl true
   def handle_cast({:dismiss_vanity_pet, guid}, state),
     do: {:noreply, AppearanceHooks.dismiss(state, guid)}
 
@@ -2454,6 +2475,29 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @impl true
+  def handle_call({:bar_button, guid, b}, _from, state) do
+    info = Map.get(state.player_info, guid)
+
+    # ponytail: with a bot out and an aura's bar in the same slot the press is read as the bot
+    # bar's, whichever the client showed last; keep the shown set per slot if that ever matters.
+    with set_id when is_integer(set_id) <-
+           Pets.shown_bar(info, b.set) || PlayerAuras.shown_bar(info, b.set),
+         {type, spell4_id} when type in [6, 10] and spell4_id > 0 <-
+           BezgelorData.Store.action_bar_shortcut(set_id, b.index) do
+      request = %{
+        spell4_id: spell4_id,
+        target_id: b.target,
+        ground_position: b.position,
+        client_cast_id: b.client_cast_id
+      }
+
+      {:noreply, state} = handle_cast({:cast_spell, guid, request}, state)
+      {:reply, :cast, state}
+    else
+      _ -> {:reply, :none, state}
+    end
+  end
+
   def handle_call({:spell_state, guid}, _from, state) do
     reply =
       with %{} = info <- state.player_info[guid] do
@@ -3399,6 +3443,7 @@ defmodule BezgelorWorld.Zone.Instance do
     :interrupt_armor_hit,
     :threat,
     :summon_pet,
+    :pets_go_to,
     :proxy_tick,
     :avoided,
     :cast_started,
@@ -4858,6 +4903,9 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp aura_action(state, _guid, {:summon_pet, owner, spec}), do: Pets.summon(state, owner, spec)
+
+  defp aura_action(state, _guid, {:pets_go_to, owner, point}),
+    do: Pets.order(state, owner, {:go_to, point}, now())
 
   # An instant interrupting CC (Spell.AuraEffects): the target's casts stop.
   defp aura_action(state, _guid, {:interrupt_cast, target}) do

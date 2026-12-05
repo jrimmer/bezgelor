@@ -235,6 +235,7 @@ defmodule BezgelorWorld.Spell.Caster do
   @effect_activate 0x07
   @effect_teleport 0x41
   @effect_rapid_transport 0x8B
+  @effect_npc_force_ai_movement 117
   # HousingTeleport (NexusForever SpellEffectType 0x16, no handler): Recall -
   # House (Spell4 49882 / 38408) takes the caster to its residence.
   @effect_housing_teleport 0x16
@@ -1431,7 +1432,8 @@ defmodule BezgelorWorld.Spell.Caster do
           emm: emm,
           root_spell4_id: root_spell4_id(cast, spell4),
           go_shift: Map.get(cast, :go_shift, 0),
-          aura_duration_ms: Map.get(cast, :aura_duration_ms)
+          aura_duration_ms: Map.get(cast, :aura_duration_ms),
+          ground_position: Map.get(cast, :ground_position)
         }
 
         {targets, effect_actions, proxies} = execute_effects(spell4, unit, targets, world, params)
@@ -3314,6 +3316,12 @@ defmodule BezgelorWorld.Spell.Caster do
               do: {:unit_activated, caster_unit.guid, t.unit.guid}
 
         {targets, actions ++ activations, proxies}
+
+      # NPCForceAIMovement (NexusForever has no handler): the player's pets go to the cast's
+      # ground point and hold it (Go To Location 41693, its only player spell; Zone.Pets).
+      type == @effect_npc_force_ai_movement and Map.get(caster_unit, :type) == :player and
+          is_tuple(params[:ground_position]) ->
+        {targets, actions ++ [{:pets_go_to, caster_unit.guid, params[:ground_position]}], proxies}
 
       # SetBusy and DespawnUnit (NexusForever has no handler): the unit a creature spell lands on
       # is marked busy / leaves (Spell.UnitEffects has the evidence; Zone.Instance applies them).
