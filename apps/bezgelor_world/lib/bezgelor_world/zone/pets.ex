@@ -28,6 +28,8 @@ defmodule BezgelorWorld.Zone.Pets do
       never has to target a pet.
     * **Gone:** with its owner's death, when the owner leaves the zone, and
       by GM action (`dismiss_all/2`).
+    * **Pet bar:** after each summon or dismissal the owner gets the pet bars
+      (ServerShowActionBar, `sync_bars/2`), in the order retail sent them.
 
   Pets live in `Zone.Creatures` (spawn definition `:pet`); the owner's player
   info lists them (`:pets`, `%{guid => %{spell4_id, expires_at}}`).
@@ -38,6 +40,7 @@ defmodule BezgelorWorld.Zone.Pets do
   alias BezgelorCore.Entity
   alias BezgelorProtocol.{Connection, CreatureView, PacketWriter}
   alias BezgelorProtocol.Packets.World.{ServerPetDespawned, ServerPetSpawned}
+  alias BezgelorProtocol.Packets.World.Housing.ServerShowActionBar, as: ShowActionBar
   alias BezgelorWorld.{CreatureViewers, Faction}
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
@@ -106,7 +109,8 @@ defmodule BezgelorWorld.Zone.Pets do
           Logger.info("[Pets] #{owner} summoned pet #{guid} (creature #{creature_id}, spell #{spell4_id})")
           :telemetry.execute([:bezgelor, :pet, :summon], %{count: 1}, %{creature_id: creature_id})
 
-          put_in(state.player_info[owner], Map.update(info, :pets, %{guid => pet}, &Map.put(&1, guid, pet)))
+          state = put_in(state.player_info[owner], Map.update(info, :pets, %{guid => pet}, &Map.put(&1, guid, pet)))
+          sync_bars(state, owner)
 
         {{:error, reason}, _} ->
           Logger.warning("[Pets] #{owner}: pet creature #{creature_id} not summoned: #{inspect(reason)}")
@@ -276,7 +280,7 @@ defmodule BezgelorWorld.Zone.Pets do
             }
           end)
 
-        put_in(state.player_info[owner], %{info | pets: Map.new(kept)})
+        put_in(state.player_info[owner], %{info | pets: Map.new(kept)}) |> sync_bars(owner)
 
       _ ->
         state
@@ -381,6 +385,36 @@ defmodule BezgelorWorld.Zone.Pets do
 
   defp yaw(%Entity{rotation: {yaw, _, _}}) when is_number(yaw), do: yaw / 1
   defp yaw(_entity), do: 0.0
+
+  # The pet bars (ServerShowActionBar), as retail sent them to an Engineer: with pets, ShortcutSet 1
+  # (PrimaryPetBar) ActionBarShortcutSet 299 (attack, stop, a command, Go To Location) and ShortcutSet 2
+  # set 499 (one pet command) for the first pet, ShortcutSet 3 set 499 for the second; without, sets 2, 3
+  # and 1 with set 0 and unit 0, which hide them. Only lasting, non-passive pets (the bots) have them.
+  @pet_bar 299
+  @pet_command_bar 499
+
+  defp sync_bars(state, owner) do
+    case Map.get(state.player_info, owner) do
+      %{connection: _} = info ->
+        pets =
+          for {guid, pet} <- Map.get(info, :pets, %{}), pet.expires_at == nil, not pet.passive, do: guid
+
+        bars =
+          case Enum.sort(pets) do
+            [] -> [{2, 0, 0}, {3, 0, 0}, {1, 0, 0}]
+            [first] -> [{1, @pet_bar, first}, {2, @pet_command_bar, first}]
+            [first, second | _] -> [{1, @pet_bar, first}, {2, @pet_command_bar, first}, {3, @pet_command_bar, second}]
+          end
+
+        for {set, id, unit} <- bars,
+            do: send_to(info, %ShowActionBar{shortcut_set: set, shortcut_set_id: id, unit_id: unit})
+
+        state
+
+      _ ->
+        state
+    end
+  end
 
   defp send_to(%{connection: connection}, %module{} = packet) do
     {:ok, writer} = module.write(packet, PacketWriter.new())
