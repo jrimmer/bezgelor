@@ -31,6 +31,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       in "Immune to Force Move", 2 SpellCounter in "Immune to Spell Counter (Interrupt)").
       `Spell.Caster` leaves an immune unit out of such rows from other casters.
     * Stealth (83): `stealth: true`.
+    * ActionBarSet (23), on a player: `floating_bar` dataBits00, the ActionBarShortcutSet the
+      player's floating bar shows while the aura lasts (`BezgelorWorld.Zone.PlayerAuras`).
     * AggroImmune (77): `aggro_immune: true` while it has an end (`aggro_immune_row?/1`):
       creatures don't start a fight with a player who holds it
       (`BezgelorWorld.Zone.CreatureCombat.aggro_target/3`).
@@ -87,6 +89,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_summon_pet 0x62
   @effect_disguise_outfit 0x70
   @effect_change_plane 0x85
+  @effect_action_bar_set 0x17
 
   @flag_until_removed 0x2
   # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
@@ -106,7 +109,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_scale,
     @effect_facility_modification,
     @effect_disguise_outfit,
-    @effect_change_plane
+    @effect_change_plane,
+    @effect_action_bar_set
   ]
 
   @instant [
@@ -458,6 +462,20 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       |> add_action({:summon_pet, caster.guid, %{effect: effect, spell4_id: spell4.id}})
     else
       acc
+    end
+  end
+
+  # ActionBarSet (23): while it lasts the player has the floating bar of ActionBarShortcutSet
+  # dataBits00 (`floating_bar`), whose buttons cast their spells (`Zone.PlayerAuras`,
+  # ClientGameCommand). The Soldier's Weapon Locker (55640, set 474: the four weapons and
+  # the button that takes the bar away) is one; 256 of the 405 rows last until removed.
+  defp run(@effect_action_bar_set, effect, effect_id, t, index, spell4, caster, acc) do
+    case {Map.get(t.unit, :type), Map.get(effect, :dataBits00, 0)} do
+      {:player, set} when set > 0 ->
+        lasting(effect, effect_id, t, index, spell4, caster, acc, %{floating_bar: set})
+
+      _ ->
+        acc
     end
   end
 

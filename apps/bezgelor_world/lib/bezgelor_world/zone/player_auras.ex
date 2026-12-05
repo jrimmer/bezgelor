@@ -27,6 +27,8 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     ServerEntityStatUpdateInteger,
     ServerUnitStealth
   }
+
+  alias BezgelorProtocol.Packets.World.Housing.ServerShowActionBar
   alias BezgelorWorld.Spell.{AuraPackets, Auras, InterruptArmor, Prerequisite}
 
   @stat_interrupt_armor 21
@@ -149,6 +151,7 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     packets = for {opcode, bin} <- AuraPackets.for_events(guid, events, after_auras), do: {:to_all, opcode, bin}
     # A Tether: the player's own client holds it to the anchor (Spell.Tether).
     packets = packets ++ for({:added, %{tether: %{anchor_id: anchor}}} <- events, do: tether_unit(anchor))
+    packets = packets ++ floating_bar(guid, before, after_auras)
     changes = changes(before, after_auras, events)
 
     armor =
@@ -166,6 +169,55 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
       end
 
     {info, packets ++ stealth ++ armor, changes}
+  end
+
+  # ShortcutSet 7 (FloatingSpellBar) of ServerShowActionBar.
+  @floating_spell_bar 7
+
+  @doc """
+  The ActionBarShortcutSet of the player's floating bar (an ActionBarSet aura, `floating_bar`):
+  the newest such aura's, or nil.
+  """
+  @spec floating_bar(map()) :: non_neg_integer() | nil
+  def floating_bar(info) do
+    info
+    |> auras()
+    |> floating_bar_of()
+  end
+
+  defp floating_bar_of(auras) do
+    auras
+    |> Map.values()
+    |> Enum.filter(&is_integer(Map.get(&1, :floating_bar)))
+    |> Enum.max_by(&Map.get(&1, :effect_unique_id, 0), fn -> nil end)
+    |> case do
+      nil -> nil
+      aura -> aura.floating_bar
+    end
+  end
+
+  # The floating bar follows the auras: ServerShowActionBar with the set when one lands, with set
+  # 0 when the last goes. That set 0 hides the bar is a guess: no capture shows how retail ended a
+  # spell's bar (the Wildstarproject's NexusForever server sends the same).
+  defp floating_bar(guid, before, after_auras) do
+    case {floating_bar_of(before), floating_bar_of(after_auras)} do
+      {same, same} -> []
+      {_, set} -> [show_action_bar(guid, set || 0)]
+    end
+  end
+
+  defp show_action_bar(guid, set) do
+    {:ok, writer} =
+      ServerShowActionBar.write(
+        %ServerShowActionBar{
+          shortcut_set: @floating_spell_bar,
+          shortcut_set_id: set,
+          unit_id: guid
+        },
+        PacketWriter.new()
+      )
+
+    {:to_player, :server_show_action_bar, PacketWriter.to_binary(writer)}
   end
 
   @doc "ServerUnitStealth (0x08F5) for a unit, to everyone who sees it."

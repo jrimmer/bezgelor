@@ -5,6 +5,10 @@
     "version": "1.1.3",
     "new": [
       {
+        "text": "Spells that give a bar of buttons now show it, and a button casts its spell: the Soldier's Weapon Locker now hands out its weapons. Spells that give an item now give it.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "Northern Wilds: handing in Empowered Tower now plays the cinematic of the Ancient Tower powering up.",
         "credit": "Community contribution"
       },

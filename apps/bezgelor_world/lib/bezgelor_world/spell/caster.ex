@@ -248,6 +248,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # GiveSchematic (NexusForever SpellEffectType 0x26): dataBits00 the TradeskillSchematic2
   @effect_give_schematic 0x26
   @effect_title_grant 0x42
+  # GiveItemToPlayer: dataBits00 is the Item2, dataBits01 the count (at least one).
+  @effect_give_item_to_player 0x2B
   # Limited Action Set progress: UnlockActionBar (dataBits00 the action set; the
   # "Class - Action Set N Unlock" spells), GiveAbilityPointsToPlayer (dataBits00
   # tier points), UnlockInlaidAugment (dataBits00 the AMP), GiveAugmentPowerToPlayer
@@ -3365,6 +3367,21 @@ defmodule BezgelorWorld.Spell.Caster do
                  Map.get(spell4, :id, 0)}
 
         {targets, actions ++ requests, proxies}
+
+      # GiveItemToPlayer: each player it hits gets dataBits01 (at least one) of Item2
+      # dataBits00 (the Soldier's Weapon Locker: 55643 gives the Atom Neutralizer Gun 37259):
+      # `{:give_item, target, item_id, count}` (`Zone.Instance`).
+      type == @effect_give_item_to_player ->
+        item_id = Map.get(effect, :dataBits00, 0)
+        count = max(Map.get(effect, :dataBits01, 1), 1)
+
+        gifts =
+          for t <- targets,
+              Bitwise.band(t.flags, flags) != 0 and item_id != 0 and
+                Map.get(t.unit, :type) == :player,
+              do: {:give_item, t.unit.guid, item_id, count}
+
+        {targets, actions ++ gifts, proxies}
 
       # TitleGrant (NexusForever HandleEffectTitleGrant): dataBits00 is the
       # CharacterTitle, granted to each player it hits.

@@ -940,6 +940,14 @@ TABLE_CONFIG = {
         'transform': lambda records: records,
         'compact': True
     },
+    # The bars of buttons a spell gives the player while it lasts (Spell4Effects ActionBarSet: the
+    # Soldier's Weapon Locker, set 474): up to 12 shortcuts, a type (6 a Spell4) and an object id.
+    'ActionBarShortcutSet.tbl': {
+        'output': 'ActionBarShortcutSet.json',
+        'key': 'actionbarshortcutset',
+        'transform': lambda records: records,
+        'compact': True
+    },
     # The client's quest direction arrows: a QuestObjective's questDirectionId names a
     # QuestDirection, a list of QuestDirectionEntry rows (a WorldLocation2 per WorldZone, from the
     # innermost zone out to the world). The first entry is the destination (BezgelorWorld.Quest.Info).

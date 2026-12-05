@@ -14,6 +14,11 @@ defmodule BezgelorWorld.Handler.GameCommandHandler do
   u32 as the command when it is one of those ids (designed), starts the
   command's spell in the player's zone, and logs every message at info so the
   client test shows what arrives.
+
+  A button of the floating bar a spell gave the player (`LimitedActionSetId` 7, FloatingSpellBar,
+  `AbilityItemIndex` the button: each of the five buttons of the Soldier's Weapon Locker sent
+  this, the Wildstarproject's NexusForever server logged) casts that button's spell
+  (`BezgelorWorld.Zone.Instance.floating_bar_cast/4`).
   """
   @behaviour BezgelorProtocol.Handler
 
@@ -25,6 +30,8 @@ defmodule BezgelorWorld.Handler.GameCommandHandler do
   @bind_point 0x12
   @go_to_house 0x13
   @escape_house 0x14
+  # ShortcutSet FloatingSpellBar
+  @floating_spell_bar 7
 
   @impl true
   def handle(payload, state) do
@@ -41,12 +48,23 @@ defmodule BezgelorWorld.Handler.GameCommandHandler do
           "index #{index}, set #{set}, target #{target}"
       )
 
-      command(first, session)
+      if set == @floating_spell_bar,
+        do: floating_bar(session, index, target),
+        else: command(first, session)
+
       {:ok, state}
     else
       {:error, reason} ->
         Logger.warning("[GameCommand] could not read: #{inspect(reason)}")
         {:ok, state}
+    end
+  end
+
+  defp floating_bar(session, index, target) do
+    with world_id when not is_nil(world_id) <- session[:world_id],
+         guid when not is_nil(guid) <- session[:entity_guid] do
+      zone = {world_id, session[:instance_id] || 1}
+      BezgelorWorld.Zone.Instance.floating_bar_cast(zone, guid, index, target)
     end
   end
 

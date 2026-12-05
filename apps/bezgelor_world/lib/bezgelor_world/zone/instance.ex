@@ -276,6 +276,22 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @doc """
+  A player used button `index` of the floating bar a spell gave them (ClientGameCommand with
+  ShortcutSet 7, `BezgelorWorld.Handler.GameCommandHandler`): the button's spell is cast as the
+  player's (`Zone.PlayerAuras.floating_bar/1`, `BezgelorData.Store.action_bar_spell/2`). A button
+  with no spell, or no floating bar, does nothing.
+  """
+  @spec floating_bar_cast(
+          {non_neg_integer(), instance_id()},
+          non_neg_integer(),
+          non_neg_integer(),
+          non_neg_integer()
+        ) :: :ok
+  def floating_bar_cast({zone_id, instance_id}, guid, index, target_id) do
+    GenServer.cast(via_tuple(zone_id, instance_id), {:floating_bar_cast, guid, index, target_id})
+  end
+
+  @doc """
   A player used an inventory item whose ItemSpecial casts the Spell4 `request.spell4_id`
   (`BezgelorWorld.ItemUse`). Checks the special's prerequisite and casts through the
   normal path, refusing rather than queueing on the global cooldown. Returns
@@ -1538,6 +1554,20 @@ defmodule BezgelorWorld.Zone.Instance do
 
       {:error, reason} ->
         {:noreply, UnstuckHooks.refused(state, guid, reason)}
+    end
+  end
+
+  def handle_cast({:floating_bar_cast, guid, index, target_id}, state) do
+    with %{} = info <- state.player_info[guid],
+         set when is_integer(set) <- PlayerAuras.floating_bar(info),
+         spell when is_integer(spell) <- BezgelorData.Store.action_bar_spell(set, index) do
+      Logger.info("[Spell] player #{guid} casts #{spell} from button #{index} of bar #{set}")
+      target = if target_id in [nil, 0], do: guid, else: target_id
+      handle_cast({:cast_spell, guid, %{spell4_id: spell, target_id: target}}, state)
+    else
+      _ ->
+        Logger.debug("[Spell] player #{guid}: button #{index} of no floating bar spell")
+        {:noreply, state}
     end
   end
 
@@ -3424,6 +3454,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:give_schematic, _, _}), do: true
   defp state_action?({:spec_grant, _, _}), do: true
   defp state_action?({:title_grant, _, _}), do: true
+  defp state_action?({:give_item, _, _, _}), do: true
   defp state_action?({:resurrect_request, _, _, _, _}), do: true
   defp state_action?({:appearance_effect, _, _, _}), do: true
   defp state_action?({:heal, _, _}), do: true
@@ -3549,6 +3580,29 @@ defmodule BezgelorWorld.Zone.Instance do
          {:resurrect_request, target, caster, fraction, spell4_id}
        ),
        do: DeathHooks.rez_request(state, target, caster, fraction, spell4_id)
+
+  # GiveItemToPlayer: the items go into the player's bags, with their charges full (an item is
+  # created without stored charges: `BezgelorWorld.Inventory`).
+  defp apply_state_action(state, _guid, {:give_item, target, item_id, count}) do
+    with %{character: %{id: cid}} <- state.player_info[target],
+         model = BezgelorWorld.Inventory.load(cid),
+         {:ok, model} <- BezgelorWorld.Inventory.create(model, item_id, count, :spell),
+         {:ok, packets} <- BezgelorWorld.Inventory.commit(model, reason: :spell) do
+      Enum.each(packets, &send_packet_to_player(state, target, &1))
+      GenServer.cast(self(), {:quest_event, target, {:items_changed, [item_id]}})
+    else
+      {:error, :item_inventory_full} ->
+        error = %BezgelorProtocol.Packets.World.ServerItemError{error_code: :item_inventory_full}
+        send_packet_to_player(state, target, error)
+
+      other ->
+        Logger.warning(
+          "[Spell] item #{item_id} for player #{target} not given: #{inspect(other, limit: 3)}"
+        )
+    end
+
+    state
+  end
 
   # TitleGrant: the player's tracker adds the title (and tells the client).
   defp apply_state_action(state, _guid, {:title_grant, target, title_id}) do

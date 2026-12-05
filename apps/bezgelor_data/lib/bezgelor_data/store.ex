@@ -333,6 +333,8 @@ defmodule BezgelorData.Store do
     :ability_tiers,
     :quest2_difficulties,
     :target_groups,
+    # The bars of buttons a spell gives the player (ActionBarShortcutSet.tbl, ActionBarSet)
+    :action_bar_shortcut_sets,
     :quest_directions,
     :quest_direction_entries,
     :communicator_messages,
@@ -1963,6 +1965,26 @@ defmodule BezgelorData.Store do
   def get_target_group(id), do: get(:target_groups, id)
 
   @doc """
+  The Spell4 of button `index` (0-11) of ActionBarShortcutSet `set_id`, when that button is a
+  spell (shortcut type 6), else nil.
+  """
+  @spec action_bar_spell(non_neg_integer(), non_neg_integer()) :: non_neg_integer() | nil
+  def action_bar_spell(set_id, index) when index in 0..11 do
+    suffix = index |> Integer.to_string() |> String.pad_leading(2, "0")
+
+    with {:ok, row} <- get(:action_bar_shortcut_sets, set_id),
+         6 <- Map.get(row, String.to_atom("shortcutType" <> suffix)),
+         spell when is_integer(spell) and spell > 0 <-
+           Map.get(row, String.to_atom("objectId" <> suffix)) do
+      spell
+    else
+      _ -> nil
+    end
+  end
+
+  def action_bar_spell(_set_id, _index), do: nil
+
+  @doc """
   The WorldLocation2 ids a QuestObjective's `questDirectionId` leads through, in the table's order:
   one per QuestDirectionEntry (an entry names a WorldLocation2 and the WorldZone it is in), from the
   innermost zone out to the world. The first is where the objective is. `[]` for 0 or an unknown id.
@@ -3497,6 +3519,13 @@ defmodule BezgelorData.Store do
         load_client_table(:quest2_difficulties, "Quest2Difficulty.json", "quest2difficulty")
       end,
       fn -> load_client_table(:target_groups, "TargetGroup.json", "targetgroup") end,
+      fn ->
+        load_client_table(
+          :action_bar_shortcut_sets,
+          "ActionBarShortcutSet.json",
+          "actionbarshortcutset"
+        )
+      end,
       fn -> load_client_table(:quest_directions, "QuestDirection.json", "questdirection") end,
       fn ->
         load_client_table(
