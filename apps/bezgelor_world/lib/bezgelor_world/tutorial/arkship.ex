@@ -148,7 +148,7 @@ defmodule BezgelorWorld.Tutorial.Arkship do
     hints =
       if spawned? or state != nil or is_nil(p.hint),
         do: [],
-        else: for({step, i} <- Enum.with_index(p.steps), at = anchor(step.wl), at != nil, do: {:spawn, p.hint, at, %{tag: {:protocol_hint, i}}})
+        else: for({step, i} <- Enum.with_index(p.steps), at <- [anchor(step.wl)], at != nil, do: {:spawn, p.hint, at, %{tag: {:protocol_hint, i}}})
 
     barriers ++ hints ++ if(state == nil, do: say(p, player, p.arrival, wait), else: [])
   end
