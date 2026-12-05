@@ -37,6 +37,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
   # TelegraphDamage 1829: circle r5; Spell4 38751 cast 2 s (derived).
   @strike_radius 5.0
   @strike_land_ms 2_000
+  # How often he taunts in combat: designed (the five CombatTaunt lines exist, no source says when).
+  @taunt_ms 30_000
   # Wisp rings per Channeler death: {count (reference [BW]/[DU]), radius, speed} (radius and speed guess).
   @rings [{2, 24.0, 4.0}, {5, 32.0, 5.0}, {1, 6.0, 2.0}, {1, 14.0, 3.0}]
   # The four Channeler posts (WorldLocation2 28625-28628, derived positions; their use is a guess).
@@ -89,6 +91,14 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
     end
   end
 
+  # His combat taunts (Play_BossVO_BladeWind_CombatTaunt, five lines): one now and then while he fights.
+  def on_timer(:taunt, _data, ctx) do
+    case owner(ctx) do
+      %{alive?: true, in_combat?: true} -> [Voice.line(:blade_wind, :taunt), {:timer, :taunt, @taunt_ms}]
+      _ -> :ok
+    end
+  end
+
   def on_timer(name, data, ctx), do: super(name, data, ctx)
 
   defp ctx_actions(result) do
@@ -133,7 +143,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
 
   @impl true
   def on_enter_combat(target, ctx),
-    do: Encounter.chain(super(target, ctx), ctx, fn _ -> [Voice.line(:blade_wind, :introduction)] end)
+    do: Encounter.chain(super(target, ctx), ctx, fn _ -> [Voice.line(:blade_wind, :introduction), {:timer, :taunt, @taunt_ms}] end)
 
   # His voiced spells: Thunder Cross (38786 N / 63231 V), Electrostatic Pulse (39074).
   @impl true

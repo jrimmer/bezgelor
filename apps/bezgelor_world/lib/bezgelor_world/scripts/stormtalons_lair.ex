@@ -156,7 +156,11 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
   end
 
   # Aethros engaged / reset: his entrance door.
-  def on_signal(:aethros_engaged, _data, _ctx), do: [{:door, {:spawned, {:door, 40_735}}, :close}]
+  # The fight with Aethros begins: his door shuts, and the Invoker's Holocrypt (objective 4867, WorldLocation2
+  # 20740) is enabled by itself (update notes 2015-09-29: "The Holocrypt between Invoker and Aethros now
+  # automatically activates when you begin fighting Aethros"), so a wipe wakes the group just outside.
+  def on_signal(:aethros_engaged, _data, _ctx),
+    do: [{:door, {:spawned, {:door, 40_735}}, :close}, {:public_event, :advance, @event, 4867, 1}]
   def on_signal(:aethros_reset, _data, _ctx), do: [{:door, {:spawned, {:door, 40_735}}, :open}]
 
   # Gusts of Aethros: Swift Sweeper (2487 is the wave's own 15 s objective; 2381 the challenge).
@@ -189,11 +193,11 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
   # -- deaths ------------------------------------------------------------------------
 
   @impl true
-  def on_unit_death(%{type: :player} = player, _killer, ctx) do
+  def on_unit_death(%{type: :player} = player, killer, ctx) do
     s = state(ctx)
     Logger.info("[Dungeon] #{player.name} died (#{s.deaths + 1} deaths this run)", zone_id: @world)
     {actions, s} = fail(%{ctx | state: %{s | deaths: s.deaths + 1}}, @obj_deathless, "Deathless: #{player.name} died")
-    {actions, s}
+    {actions ++ kill_line(killer, ctx), s}
   end
 
   def on_unit_death(%{type: :creature, creature_id: id}, _killer, ctx) do
@@ -223,6 +227,21 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
   end
 
   def on_unit_death(_unit, _killer, _ctx), do: :ok
+
+  # A boss that kills a player says its "OnKill" line (Play_BossVO_<Boss>_OnKill: StormtalonsLair.Voice).
+  defp kill_line(killer, ctx) when is_integer(killer) do
+    boss =
+      case Context.creature(ctx, killer) do
+        %{creature_id: id} when id in [17_160, 33_405] -> :blade_wind
+        %{creature_id: id} when id in [17_166, 32_703] -> :aethros
+        %{creature_id: id} when id in [17_163, 33_406] -> :stormtalon
+        _ -> nil
+      end
+
+    if boss, do: [{:speak, killer, BezgelorWorld.Scripts.StormtalonsLair.Voice.ids(boss, :kill)}], else: []
+  end
+
+  defp kill_line(_killer, _ctx), do: []
 
   # The lair's trash: the research's trash packs (spawns with a `pack`), both difficulties.
   @doc "Creature2 ids of the trash packs (the research JSON's spawns with a `pack`)."
