@@ -3427,7 +3427,26 @@ position can be read and edited; `BezgelorWorld.DesignedSpawns` loads it and
 `Zone.Creatures` spawns the entries with the captured ones). Re-run the tool
 after changing a rule below. Every entry's `label` says which rule gave its
 position; the tool's `unplaced` list names the creatures it could not place
-and why.
+and why. A creature it would list unplaced that Jabbithole's users saw for that quest stands at the
+median of those sightings (`jabbithole_positions.json`, `tools/ground_truth/jabbithole_positions.py`,
+provenance reference; 2026-12-05): kept only when all the sightings in the world lie within 25 units,
+and placed with no area. Checked against the client: for 180 creatures the tool places from markers
+and locations, the sightings' median lies within 3.7 units of the designed spot for half and within
+21.5 for three quarters. 17 spawns for 16 creatures (Overseer Tongo of 3506, Director Kalea of 5548,
+Explorer Vectra of 6005, Agent Infivan of 9130, ...).
+The objects a challenge counts (its reward pane's units: an activation spell, no combat difficulty) that
+the world does not spawn stand at every place Jabbithole's users saw one within 300 units of the
+challenge's indicator, one spawn per sighting (sightings within 2 units are one), respawning after 60 s
+(`jabbithole_challenge_units.json`, `tools/ground_truth/jabbithole_challenge_units.py`, provenance
+reference; 2026-12-05). A name two challenges' units share goes to the nearest indicator. Checked against
+the objects the captures do spawn: every captured Desert Rose, Tunnelweb Shinies, Shiny Pearl and Snoglug
+Egg lies within 3 units of a sighting (median 1.0 to 1.2). 196 spawns for 12 units of 6 challenges (Don't
+Drink and Fly 446, Fruit of the Bloom 517, Imbuement: Eager Egg Hunt 1026, IMBUEMENT: The Eldan Giant
+1031, Disarming Fingers 1088, Another Scruffy Mess 1106).
+A Combat challenge none of whose target's creatures the world spawns gets them the same way, fought
+where they were seen (role kill, 60 s respawn; 2026-12-05): 61 Grublings for Grubling Gluttony 111
+and 10 Primal Essences of Air for Up in the Air 1010. Not a challenge marked "[Deprecate]", nor
+Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
 
 - **The band reaches level 50: Wilderrun, Murkmire, Malgrave and Grimvault are levelling zones** (2026-12-02, player
   reports 618, 622 and 630, Wilderrun level 32-36): `MAX_LEVEL` is 50 (it was 30), and Wilderrun, Murkmire, Malgrave,
@@ -3630,7 +3649,18 @@ and why.
   `beacon`, quest id 0): seven in the worlds above (Levian Bay's 1356, five of
   Alizar and Eastern continent missions). Basis: the mission's own location is
   where the client shows the event; nothing says the beacon stood exactly at
-  its centre. Status: designed (guess for the exact spot).
+  its centre. Status: designed (guess for the exact spot). Since 2026-12-05 in
+  any world the server spawns (Grimvault's Disturbed Wildlife 2512 and Terrible
+  Tremors 3224 in 1061), and not for a holdout whose waves name no creature
+  (Distressed Wildlife 2513).
+- **A Soldier Assassinate, Demolition, Rescue or SWAT mission whose beacon the
+  captures lack gets it at the mission's first location** (PathMission
+  `worldLocation2Id00`; role `beacon`, quest id 0; 2026-12-05): 17 missions of
+  Whitevale, Wilderrun and Grimvault, which never started without it
+  (`Missions.awaits_beacon?/2`). Where another unit holds the spot, the beacon
+  takes the first free place on a 3-unit ring round it. Basis: the 134 captured
+  beacons of such missions stand within 0.3 units of that location for half
+  and 1.0 for nine in ten. Status: derived.
 - **Givers, receivers and objective targets the captures lack get the client's
   own pointer** (2026-10-16, the level 1-15 coverage audit): the sweep found
   121 quest creatures and path mission targets no world data spawns. A receiver
@@ -4360,6 +4390,14 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   has no visibility prerequisite). Our choices: the 4-unit range; a taken flag stays gone while the player is in the
   zone (nothing is stored); the path is read when the player enters the world. Not done: the red arrows toward the
   next flag. Status: designed (range, how long a flag stays taken), derived (the creature, the buff).
+- **The Eldan Statue** (2026-12-05). The Northern Wilds' Eldan Statue (Creature2 37219, behind the Dominion camp of
+  Bloodbloom Vale) is a lore target (`Path.LoreScans`) with scan info 497: a raw scan (scientistCreatureFlags 128, prerequisiteIdRawScan 2966) whose buff, the Eldan Infusion
+  (49501), goes to the scanner as any info's buff does. A lore target can now be `repeatable`: it stays scannable after a
+  scan, as a walkthrough video of the zone's Scientist missions has the statue scanned again to renew its effect. The
+  statue then casts its Eldan Power (40380: 4 s, a 9-unit circle on friendly units, UnitProperty 35 and 36 x1.05 for 10
+  minutes; `Scripts.EldanStatue`). Status: derived (the buffs of the info and the spell), designed (that info 497 marks
+  this statue and that it casts 40380 at the scan, which no client table ties together; the statue's other worlds are
+  not lore targets). Sources on how retail did it are welcome.
 
 ## Travel and taxis
 
@@ -6329,6 +6367,7 @@ Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
 - `Item (4) and Collect (5) count kills of creatures in targetGroupIdRewardPane, one each` — the virtual items and drops aren't built; the pane lists the creatures that drop them — `Challenge.counts?/2` — designed
 - `General (2) with target 0 counts reaching worldLocation2IdIndicator (within its radius, at least 6 units)` — races and vistas ("Reach the top ... before time runs out") — `Challenge:@reach_radius` — designed
 - `General (2) with target 0 whose area has challenge NPCs counts touching them instead (Flitterfly Chaser, 410)` — the challenge NPCs are the Creature2 rows whose description reads "CHnnn ... Challenge NPC" (derived from the client data; only 410 has any: 28977 "CH410 - Everstar Butterfly - Challenge NPC", 129 spawns in world 990); tier 6 (ChallengeTier 929) and achievement 3505 "Flitter Flyin'" (type 12, value 6) agree. A catch is coming within 3.5 units (3D) of a flitterfly: it gives the Butterfly Buff (Spell4 50157, refreshed), counts one, starts the unlocked challenge anywhere in its area (no start place needed), steps 3505 (`{:scripted_step, id}`) and hides that flitterfly from the catcher for 5 minutes; reaching the indicator no longer counts — `Scripts.EverstarFlitterfly` (`catch_range/0`, `back_ms/0`, `buff/0`), `Challenge.touch_creatures/1`, `ScriptedAwards.for_touch/1` — designed (range, hide time), derived (the NPCs, buff, tier, achievement) (2026-12-04)
+- `General (2) with target 0 and a reward pane counts the uses of the pane's units (13 challenges: Frantic Field Medicine 112, Minefield Mayhem 114, Explosive Beginnings 302, Stinger Extraction 359, Tunnel Vision 472, Webwood Cocktail Party 516, Burn the Bodies 522, Picking the Desert Rose 552, Where There's Smoke 581, Garr Egg Squish 664, Spider Egg Poacher 986, It Looked Back! 1090, The Price of Clean Energy 1114)` — the client names nothing to count (target 0) but its targetGroupIdRewardPane lists the units the progress text names, as for Item and Collect challenges; Not when the challenge is time-tiered (Pulp-Gulp Guzzler 666) or its first tier is 0 (743, 753, 1078): they keep the indicator. Using a pane unit counts, reaching the indicator does not — `Challenge` (`pane_counts?/1`) — derived (2026-12-05)
 - `Ability (1) counts each executed cast of the target spell` — the target is a Spell4 id (45 of 45 rows) — `Challenge.counts?/2` — designed
 - `Time-tiered (0x08): the goal is tier 0 (at least 1); silver and gold need tier 1 and tier 2 ms left` — the client computes Duration - tierGoal - elapsed for these — `Challenge.time_tiers/2` — derived (client)
 - `The timer running out with a tier reached completes the challenge with that tier (TimerExpired, then Completed)` — the client's TimerExpired shows "Time Expired: ... Achieved" when CurrentTier > 0 — `Challenge.tick/3` — derived (client)
