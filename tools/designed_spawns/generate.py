@@ -35,6 +35,8 @@ where the quest says they are, from the client's own tables:
   * path mission targets (Assassinate, Demolition, Rescue, SWAT, Explorer
     ActivateChecklist): the mission's own location rows (PathMission
     worldLocation2Id00-03);
+  * a creature none of these places, where Jabbithole's users saw it for that quest
+    (jabbithole_positions.json, tools/ground_truth/jabbithole_positions.py), provenance reference;
   * with neither: the quest giver's own spawn (labelled so). Above level 30 an objective
     with no marker first takes its QuestDirection's location, and no unit is guessed beside a
     giver when its quest has a place of its own in another world, when the giver stands outside
@@ -504,7 +506,7 @@ def main():
     designed_ids = set()
     out = []
 
-    def place(world, cid, pos, zone, quest_id, role, label, respawn, repeat=False):
+    def place(world, cid, pos, zone, quest_id, role, label, respawn, repeat=False, provenance=None):
         # Never a second unit within a metre of any spawn the world already makes, of
         # whatever creature (a captured live spawn, or a designed unit this run): two
         # spawns in one place are one too many, and the two may be different creatures.
@@ -534,7 +536,7 @@ def main():
             # creature id is enough (BezgelorData.Names resolves it at load), and
             # `name` below is only the generator's filter for template rows.
             'basis': label,
-            'provenance': 'guess' if label.endswith(': guess') else 'derived',
+            'provenance': provenance or ('guess' if label.endswith(': guess') else 'derived'),
         })
         return True
 
@@ -1543,6 +1545,30 @@ def main():
                                      'reason': 'no quest direction in world %d leads to this training room entrance' % world})
 
     place_training_entrances()
+
+    # A creature none of the client's rows places, where Jabbithole's users saw it for that quest
+    # (jabbithole_positions.json, tools/ground_truth/jabbithole_positions.py: the median of its
+    # sightings in that world, all within the file's `spread`). Provenance reference.
+    def place_sighted():
+        path = DATA + 'jabbithole_positions.json'
+        if not os.path.exists(path):
+            return
+        doc = json.load(open(path))
+        sighted = {(e['creature_id'], e['quest_id']): e for e in doc['positions']}
+        still = []
+        for u in unplaced:
+            e = sighted.get((u['creature_id'], u['quest_id']))
+            if e and u['creature_id'] in creatures and place(
+                    e['world_id'], u['creature_id'], tuple(e['position']), 0, u['quest_id'], u['role'],
+                    "Jabbithole's database (its users' copy): the median of %d sightings of the creature in world %d, "
+                    'all within %d units (Jabbithole creature %s)' % (
+                        e['sightings'], e['world_id'], doc['spread'], ', '.join(map(str, e['jabbithole_creatures']))),
+                    RESPAWN_MS if u['role'] in ('kill', 'activate') else 0, provenance='reference'):
+                continue
+            still.append(u)
+        unplaced[:] = still
+
+    place_sighted()
 
     # A receiver that only receives, placed at a hand-in where another receiver of the same
     # quest stands (one a later rule placed as the quest's giver): two copies of one NPC side
