@@ -165,6 +165,8 @@ defmodule BezgelorWorld.Matching.Core do
       party?: req.party?,
       random?: req.kind == :random,
       solo_match?: flag?(req[:flags], :solo_match),
+      # Queued "as a mercenary" (the queue window's option): fills a Warplot team, never founds one.
+      mercenary?: flag?(req[:flags], :as_mercenary),
       faction: req.player.faction,
       leader: req.player.cid,
       members: members
