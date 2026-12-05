@@ -102,6 +102,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_spell_immunity 0x20
   # GrantXP: the player gains dataBits00 experience
   @effect_grant_xp 0x65
+  # GiveItemToPlayer: the player gets dataBits01 of Item2 dataBits00
+  @effect_give_item 0x2B
+  # Disembark: the target leaves its mount or vehicle
+  @effect_disembark 0x84
   # HealingAbsorption: heals to the target fill a pool of dataBits01 first
   @effect_healing_absorption 0x90
   # Hazards: enable one while it lasts, suspend its meter while it lasts, move its meter
@@ -150,6 +154,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_summon_pet,
     @effect_kill,
     @effect_grant_xp,
+    @effect_give_item,
+    @effect_disembark,
     @effect_healing_absorption
   ]
 
@@ -429,6 +435,24 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   defp run(@effect_grant_xp, _effect, _effect_id, _t, _index, _spell4, _caster, acc), do: acc
+
+  # GiveItemToPlayer (43): a player target gets dataBits01 of Item2 dataBits00 ("Grabbing a Blaster" 12632 x 1,
+  # "Gather Supplies" Building Supplies x 10, "Sniper Shot": "Gives you the Soldier weapon Sniper Shot").
+  defp run(@effect_give_item, effect, effect_id, %{unit: %{type: :player}} = t, index, _spell4, _caster, acc) do
+    case {Map.get(effect, :dataBits00, 0), max(Map.get(effect, :dataBits01, 0) || 0, 1)} do
+      {item, n} when item > 0 -> acc |> listed(t, index, effect, effect_id) |> add_action({:spell_reward, t.unit.guid, [{:item, item, n}]})
+      _ -> acc
+    end
+  end
+
+  defp run(@effect_give_item, _effect, _effect_id, _t, _index, _spell4, _caster, acc), do: acc
+
+  # Disembark (132): the target leaves its mount or vehicle ("Dismount" 1527, the "Security Laser" that
+  # knocks riders off). dataBits00 (1, 2 or 3: 3 on Dismount) is likely which of the two; both are left.
+  defp run(@effect_disembark, effect, effect_id, %{unit: %{type: :player}} = t, index, _spell4, _caster, acc),
+    do: acc |> listed(t, index, effect, effect_id) |> add_action({:disembark, t.unit.guid})
+
+  defp run(@effect_disembark, _effect, _effect_id, _t, _index, _spell4, _caster, acc), do: acc
 
   # HealingAbsorption (144): a player target's received heals fill a pool of dataBits01 (a float:
   # 50000 to 200000) before giving health back, for durationTime (0: until removed, flag 0x2).

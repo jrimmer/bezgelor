@@ -3648,13 +3648,14 @@ defmodule BezgelorWorld.Zone.Instance do
   # Caster actions that change the zone's state (applied in order after the
   # caster is stored) rather than only sending packets or scheduling.
   defp state_action?({:modify_vital, _, _, _}), do: true
+  defp state_action?({:sap_vital, _, _, _}), do: true
   defp state_action?({:npc_hold, _, _}), do: true
   defp state_action?({:dealt_crit, _, _}), do: true
   defp state_action?({:dealt_multi_hit, _, _}), do: true
   defp state_action?({:hit_landed, _}), do: true
   defp state_action?({:spell_reward, _, _}), do: true
+  defp state_action?({:disembark, _}), do: true
   defp state_action?({:heal_absorb, _, _, _}), do: true
-  defp state_action?({:sap_vital, _, _, _}), do: true
   defp state_action?({:damage, _, _}), do: true
   defp state_action?({:dealt_crit, _, _, _}), do: true
   defp state_action?({:dealt_heal, _, _, _}), do: true
@@ -4011,6 +4012,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A reward a spell pays a player (GrantXP): as the other systems' rewards.
   defp apply_state_action(state, _guid, {:spell_reward, guid, actions}), do: script_effect(state, {:reward, guid, actions})
+
+  # Disembark (Spell4Effects 132): the target leaves its mount or vehicle, as with the vehicle's own exit.
+  defp apply_state_action(state, _guid, {:disembark, guid}) do
+    GenServer.cast(self(), {:dismount, guid})
+    state
+  end
 
   # A player's hit landed: the time is kept for spell prerequisite 92.
   defp apply_state_action(state, _guid, {:hit_landed, guid}) do
