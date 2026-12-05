@@ -90,6 +90,28 @@ defmodule BezgelorWorld.Cinematic.ArkshipScene do
   defp subtitles(c, texts), do: Enum.reduce(texts, c, fn {id, from, to}, c -> add_text(c, id, from, to) end)
 
   @doc """
+  Subtitles that carry their own voice (LocalizedText rows whose soundEventId is the line: a cinematic subtitle plays
+  its text's voice), one voiced line after the other from `start`: `[{length_ms, [{text_id, characters}]}]` ->
+  `{text_id, start, end}`, each text over a share of its line proportional to its characters.
+  """
+  def spoken(lines, start \\ 1_000) do
+    {texts, _} =
+      Enum.flat_map_reduce(lines, start, fn {length, subtitles}, at ->
+        total = subtitles |> Enum.map(&elem(&1, 1)) |> Enum.sum() |> max(1)
+
+        {texts, _} =
+          Enum.map_reduce(subtitles, at, fn {text, chars}, from ->
+            to = from + div(length * chars, total)
+            {{text, from, to}, to}
+          end)
+
+        {texts, at + length + @gap}
+      end)
+
+    texts
+  end
+
+  @doc """
   The scene sound at 0, then the voiced lines (`{visual_effect_id, length_ms}`) one after the other from
   `start` ms: `{visual_effect_id, delay_ms}` pairs.
   """

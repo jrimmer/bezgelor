@@ -151,3 +151,32 @@ defmodule BezgelorWorld.Cinematic.ArkshipExileStoryIntro do
     })
   end
 end
+
+defmodule BezgelorWorld.Cinematic.ArkshipExileDruseraCryo do
+  @moduledoc """
+  The Cryo Awakening Protocol's opening (the 2015 Reloaded arkship start), Exile: Drusera saves the character in cryo
+  and sends it into the Protocol. Its actors, at the player: "GC069/75 - Drusera Cryo" Camera (71_983; its model:
+  59.97 s, one shot), Player (72_019), the Exile Stage (71_984) and Logo (72_278). No scene sound: Drusera's two
+  lines are carried by their subtitles (LocalizedText 618143 Play_Cinematics_DC035_Drusera_01, 5.77 s; 618147
+  Drusera_02, 9.43 s, with 618148 and 618149), which the client voices.
+  """
+  use BezgelorWorld.Cinematic
+  alias BezgelorWorld.Cinematic.ArkshipScene
+
+  @lines [{5_770, [{618_143, 45}]}, {9_430, [{618_147, 29}, {618_148, 53}, {618_149, 45}]}]
+
+  @doc "Its length (the Protocol's guide waits for it)."
+  def duration, do: 59_967
+
+  @impl true
+  def build(viewer) do
+    ArkshipScene.build_actors(viewer, %{
+      duration: 59_967,
+      actors: [71_983, 72_019, 71_984, 72_278],
+      camera: 0,
+      cuts: [0],
+      sounds: [],
+      texts: ArkshipScene.spoken(@lines)
+    })
+  end
+end

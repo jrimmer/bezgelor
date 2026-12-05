@@ -160,3 +160,32 @@ defmodule BezgelorWorld.Cinematic.ArkshipDominionSanctum do
   def build(viewer),
     do: ArkshipScene.build(viewer, %{duration: 11_050, cameras: [{17_693, 0}], sounds: [{36_632, 0}]})
 end
+
+defmodule BezgelorWorld.Cinematic.ArkshipDominionDruseraCryo do
+  @moduledoc """
+  The Cryo Awakening Protocol's opening (the 2015 Reloaded arkship start), Dominion: Drusera saves the character in cryo
+  and sends it into the Protocol. Its actors, at the player: "GC069/75 - Drusera Cryo" Camera (72_035; its model:
+  59.97 s, one shot), Player (72_036), the Dominion Stage (72_037) and Logo (72_339). No scene sound: Drusera's two
+  lines are carried by their subtitles (LocalizedText 618143 Play_Cinematics_DC035_Drusera_01, 5.77 s; 618147
+  Drusera_02, 9.43 s, with 618148 and 618149), which the client voices.
+  """
+  use BezgelorWorld.Cinematic
+  alias BezgelorWorld.Cinematic.ArkshipScene
+
+  @lines [{5_770, [{618_143, 45}]}, {9_430, [{618_147, 29}, {618_148, 53}, {618_149, 45}]}]
+
+  @doc "Its length (the Protocol's guide waits for it)."
+  def duration, do: 59_967
+
+  @impl true
+  def build(viewer) do
+    ArkshipScene.build_actors(viewer, %{
+      duration: 59_967,
+      actors: [72_035, 72_036, 72_037, 72_339],
+      camera: 0,
+      cuts: [0],
+      sounds: [],
+      texts: ArkshipScene.spoken(@lines)
+    })
+  end
+end

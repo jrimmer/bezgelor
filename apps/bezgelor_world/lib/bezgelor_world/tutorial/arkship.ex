@@ -114,7 +114,8 @@ defmodule BezgelorWorld.Tutorial.Arkship do
         do: story_intro(spec, player) ++ prompts(spec, player, :arrival),
         else: []
 
-    first ++ protocol_arrival(spec.protocol, player, quests, spawned?)
+    wait = if first != [], do: arrival_length(spec), else: 0
+    first ++ protocol_arrival(spec.protocol, player, quests, spawned?, wait)
   end
 
   # -- the Cryo Awakening Protocol --------------------------------------------------------------------------
@@ -122,9 +123,10 @@ defmodule BezgelorWorld.Tutorial.Arkship do
   # (Noelia) and held by the barriers. Progress (`steps` done, per player) lives in the map script.
 
   # Barriers still closed for the quest's state, and the welcome on a first visit.
-  defp protocol_arrival(nil, _player, _quests, _spawned?), do: []
+  defp protocol_arrival(nil, _player, _quests, _spawned?, _wait), do: []
 
-  defp protocol_arrival(p, player, quests, spawned?) do
+  # `wait`: the arrival cinematic's length; the guide's welcome starts when it ends.
+  defp protocol_arrival(p, player, quests, spawned?, wait) do
     state = state(quests, p.quest)
 
     closed =
@@ -139,7 +141,7 @@ defmodule BezgelorWorld.Tutorial.Arkship do
         do: [],
         else: for(i <- closed, do: {:spawn, p.barrier, Enum.at(p.barriers, i), %{tag: {:protocol_barrier, i}, yaw: 0.0}})
 
-    barriers ++ if(state == nil, do: say(p, player, p.arrival), else: [])
+    barriers ++ if(state == nil, do: say(p, player, p.arrival, wait), else: [])
   end
 
   @doc """
@@ -178,9 +180,9 @@ defmodule BezgelorWorld.Tutorial.Arkship do
   end
 
   # The guide's lines one after the other: the first now, each next one when the previous has been said.
-  defp say(p, player, lines) do
+  defp say(p, player, lines, start \\ 0) do
     {actions, _} =
-      Enum.map_reduce(lines, 0, fn {id, ms}, at ->
+      Enum.map_reduce(lines, start, fn {id, ms}, at ->
         speak = {:speak, {:creature_id, p.guide}, id, p.range}
         action = if at == 0, do: speak, else: {:timer, {:later, player.guid, id}, at, [speak]}
         {action, at + ms}
@@ -216,14 +218,14 @@ defmodule BezgelorWorld.Tutorial.Arkship do
   # the recorded scenes (`@departure_scenes`).
   @cinematics %{
     1537 => %{
-      :arrival => BezgelorWorld.Cinematic.ArkshipExileStoryIntro,
+      :arrival => BezgelorWorld.Cinematic.ArkshipExileDruseraCryo,
       :protocol_exit => BezgelorWorld.Cinematic.ArkshipExileCryo,
       {:objective, 15_736} => BezgelorWorld.Cinematic.ArkshipExileSadie,
       {:arrive, 15_728} => BezgelorWorld.Cinematic.ArkshipExileTram,
       {:arrive, 15_743} => BezgelorWorld.Cinematic.ArkshipExileBridge
     },
     1634 => %{
-      :arrival => BezgelorWorld.Cinematic.ArkshipDominionStoryIntro,
+      :arrival => BezgelorWorld.Cinematic.ArkshipDominionDruseraCryo,
       :protocol_exit => BezgelorWorld.Cinematic.ArkshipDominionCryo,
       {:objective, 12_875} => BezgelorWorld.Cinematic.ArkshipDominionSuspiciousCitizen,
       {:objective, 19_154} => BezgelorWorld.Cinematic.ArkshipDominionInterrogation,
@@ -235,7 +237,14 @@ defmodule BezgelorWorld.Tutorial.Arkship do
 
   defp cinematic(spec, moment), do: get_in(@cinematics, [spec.world_id, moment])
 
-  # The story intro on the first arrival (no quest of the map taken yet).
+  defp arrival_length(spec) do
+    case cinematic(spec, :arrival) do
+      nil -> 0
+      module -> if function_exported?(module, :duration, 0), do: module.duration(), else: 0
+    end
+  end
+
+  # The arrival cinematic on the first visit (no quest of the map taken yet).
   defp story_intro(spec, player) do
     case cinematic(spec, :arrival) do
       nil -> []
