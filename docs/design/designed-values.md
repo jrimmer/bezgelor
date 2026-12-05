@@ -3928,6 +3928,32 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   own Settler's Campfire buff "Back in Action" (Spell4 32766, UnitPropertyModifier property 7 x1.03 for an hour)
   when it is lit and every 30 s. Where: `Scripts.SettlerFirePits` (`burn_ms/0`, `pulse_ms/0`, `reach/0`); logs
   `[FirePit]`. Status: designed (duration, reach, buff choice), derived (the units and the buff spell).
+- **The Eldan Information Construct of Exo-Lab 71** (2026-12-04). The construct of the Everstar Grove's Exo-Lab 71
+  (Creature2 25040, world 990) is named by no mission of the zone, so a scanbot never scanned it. A walkthrough video
+  of the zone's Scientist missions shows the scan: the Caretaker reads the lab's progress report in the chat and
+  achievements 5459 ("More Information Than You Require") and 5361 ("Information Construct", zone 1414), both type 12
+  (scripted), are awarded. A new rule, lore targets (`Path.LoreScans`), lets the scanbot scan a unit no mission names:
+  it is marked scannable with a chosen PathScientistCreatureInfo, scanned once per visit, and the unit's own scripts
+  hear the scan (`on_activate(player, unit, :scan, ctx)`; map scripts do not, a scan is not a click). The info is
+  762, that of "DIAGNOSTICS: Sentient Creations" (mission 3269, "Scan the Eldan Information Constructs", the
+  Defile): the client data links none to this unit, and on a NexusForever-based server the client drew the scan icon
+  over the construct with 762 and not with infos that have no mission or spell (389, 45, 150). The awards are in
+  `Progress.ScriptedAwards.for_scan/2`. The report (`Scripts.EldanInformationConstruct`) is six NPCSay lines of "The
+  Caretaker" to the scanning player, the client's texts 611453, 539525, 539527, 539528, 539529 and 539533, with their
+  `$(self.visual=N)` gesture tags taken out (the client prints them as text in a chat line) and the gestures not
+  played; the pauses are the gestures' lengths (4.667, 1.666, 2.5, 4 s; the first 2 s). Not done: the small green
+  Caretaker hologram the video shows over the construct (the client data does not name its creature; Algoroc's
+  Caretaker hologram, 23584, is visible only with that zone's objective 4853), and the constructs of the other
+  Exo-Labs, each with a report of its own. Status: derived (the texts, the achievements, from the video and the
+  client tables), designed (the scan info 762, scanned once per visit, the lines to the scanner only).
+- **The Eldan Statue** (2026-12-05). The Northern Wilds' Eldan Statue (Creature2 37219, "Eldan Statue - Scientist
+  Scan - NorthernWilds", behind the Dominion camp of Bloodbloom Vale) is a lore target (`Path.LoreScans`) with its own
+  scan info, 497: a raw scan (scientistCreatureFlags 128, prerequisiteIdRawScan 2966) whose buff, the Eldan Infusion
+  (49501), goes to the scanner as any info's buff does. A lore target can now be `repeatable`: it stays scannable after a
+  scan, as a walkthrough video of the zone's Scientist missions has the statue scanned again to renew its effect. The
+  statue then casts its Eldan Power (40380: 4 s, a 9-unit circle on friendly units, UnitProperty 35 and 36 x1.05 for 10
+  minutes; `Scripts.EldanStatue`). Status: derived (the info, the buffs), designed (that the statue casts 40380 at the
+  scan, which no table ties to the info; the statue's other worlds are not lore targets).
 
 ## Travel and taxis
 
