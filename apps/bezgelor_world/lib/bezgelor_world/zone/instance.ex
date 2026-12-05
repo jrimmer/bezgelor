@@ -2311,6 +2311,8 @@ defmodule BezgelorWorld.Zone.Instance do
       ghost: nil,
       # While riding: its mount (BezgelorWorld.Zone.Mounts).
       mount: nil,
+      # Spell4 ids an AddSpell effect taught it (the Riding Skill passives), from its collection.
+      learned_spells: learned_spells(character),
       # On a taxi flight: the taxi it rides (BezgelorWorld.Zone.TaxiVehicle).
       taxi: nil,
       # Seated in a world vehicle: %{guid, seat_type, seat_position, ride} (Zone.VehicleSeats;
@@ -3424,6 +3426,8 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:give_schematic, _, _}), do: true
   defp state_action?({:spec_grant, _, _}), do: true
   defp state_action?({:title_grant, _, _}), do: true
+  defp state_action?({:learn_spell, _, _}), do: true
+  defp state_action?({:dismount, _}), do: true
   defp state_action?({:resurrect_request, _, _, _, _}), do: true
   defp state_action?({:appearance_effect, _, _, _}), do: true
   defp state_action?({:heal, _, _}), do: true
@@ -3549,6 +3553,30 @@ defmodule BezgelorWorld.Zone.Instance do
          {:resurrect_request, target, caster, fraction, spell4_id}
        ),
        do: DeathHooks.rez_request(state, target, caster, fraction, spell4_id)
+
+  # AddSpell: the spell joins the character's taught spells (its collection), for good; a Riding
+  # Skill passive counts at the next mount (`Zone.Mounts.riding_spells/1`).
+  defp apply_state_action(state, _guid, {:learn_spell, target, spell4_id}) do
+    with %{character: %{id: cid}} = info <- state.player_info[target],
+         true <- is_integer(cid),
+         learned = Map.get(info, :learned_spells, []),
+         false <- spell4_id in learned,
+         {:ok, _} <- BezgelorDb.Collections.learn_character_spell(cid, spell4_id, "spell") do
+      Logger.info("[Spell] player #{target} learned spell #{spell4_id}")
+      put_in(state.player_info[target][:learned_spells], learned ++ [spell4_id])
+    else
+      _ -> state
+    end
+  rescue
+    error ->
+      Logger.warning(
+        "[Spell] spell #{spell4_id} for #{target} not learned: #{Exception.message(error)}"
+      )
+      state
+  end
+
+  # Disembark: the player leaves its mount.
+  defp apply_state_action(state, _guid, {:dismount, target}), do: dismount_player(state, target)
 
   # TitleGrant: the player's tracker adds the title (and tells the client).
   defp apply_state_action(state, _guid, {:title_grant, target, title_id}) do
@@ -5548,7 +5576,11 @@ defmodule BezgelorWorld.Zone.Instance do
     held = MapSet.new(own, & &1.spell4_id)
     # The riding modifiers count once (as auras once their casts landed).
     auras =
-      own ++ Enum.reject(Mounts.speed_auras(info[:mount]), &MapSet.member?(held, &1.spell4_id))
+      own ++
+        Enum.reject(
+          Mounts.speed_auras(info[:mount], Map.get(info, :learned_spells, [])),
+          &MapSet.member?(held, &1.spell4_id)
+        )
 
     properties =
       BezgelorWorld.Spell.PropertyModifiers.apply(
@@ -7473,7 +7505,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # and the riding skill and mount sprint are cast on it (their
   # MountSpeedMultiplier modifiers last while it rides).
   defp summon_mount(state, guid, effect) do
-    with %{mount: nil, ghost: nil, connection: connection, character: character} <-
+    with %{mount: nil, ghost: nil, connection: connection, character: character} = info <-
            state.player_info[guid],
          %Entity{health: health} = entity when health > 0 <- state.entities[guid] do
       player = %{
@@ -7493,7 +7525,10 @@ defmodule BezgelorWorld.Zone.Instance do
       BezgelorWorld.Zone.EventHooks.mount(state, :mount_summoned, guid, mount.spell4_id)
 
       state =
-        Enum.reduce(Mounts.riding_spells(), state, fn spell4_id, state ->
+        info
+        |> Map.get(:learned_spells, [])
+        |> Mounts.riding_spells()
+        |> Enum.reduce(state, fn spell4_id, state ->
           request = %{spell4_id: spell4_id, user_initiated: false}
           update_caster(state, guid, &Caster.cast(&1, request, &2, now()))
         end)
@@ -7514,6 +7549,15 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp mount_key_dismounts?(_info), do: false
 
+  # The spells an AddSpell effect taught the character (its collection of type "spell").
+  defp learned_spells(%{id: id}) when is_integer(id) do
+    BezgelorDb.Collections.get_character_spells(id)
+  rescue
+    _ -> []
+  end
+
+  defp learned_spells(_character), do: []
+
   # NexusForever Player.Dismount: the pilot leaves, the mount goes, control
   # returns to the player, who stands where the mount was.
   defp dismount_player(state, guid, opts \\ []) do
@@ -7527,7 +7571,8 @@ defmodule BezgelorWorld.Zone.Instance do
         # as until-removed auras) end with the ride.
         state =
           change_player_auras(state, guid, fn info ->
-            PlayerAuras.remove(info, guid, &(&1.spell4_id in Mounts.riding_spells()), :removed)
+            riding = Mounts.riding_spells(Map.get(info, :learned_spells, []))
+            PlayerAuras.remove(info, guid, &(&1.spell4_id in riding), :removed)
           end)
 
         send_pilot_visuals(state, guid, mount, false)

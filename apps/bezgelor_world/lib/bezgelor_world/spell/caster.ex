@@ -248,6 +248,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # GiveSchematic (NexusForever SpellEffectType 0x26): dataBits00 the TradeskillSchematic2
   @effect_give_schematic 0x26
   @effect_title_grant 0x42
+  # AddSpell: the player it hits learns Spell4 dataBits00 (the Riding Licenses' Riding Skill
+  # passives); Disembark: the player it hits leaves its mount.
+  @effect_add_spell 0x39
+  @effect_disembark 0x84
   # Limited Action Set progress: UnlockActionBar (dataBits00 the action set; the
   # "Class - Action Set N Unlock" spells), GiveAbilityPointsToPlayer (dataBits00
   # tier points), UnlockInlaidAugment (dataBits00 the AMP), GiveAugmentPowerToPlayer
@@ -3365,6 +3369,31 @@ defmodule BezgelorWorld.Spell.Caster do
                  Map.get(spell4, :id, 0)}
 
         {targets, actions ++ requests, proxies}
+
+      # AddSpell: each player it hits learns Spell4 dataBits00 (`{:learn_spell, target, id}`):
+      # the Advanced and Expert Riding Licenses (60333, 60338) teach the Riding Skill passives
+      # 75441 and 75442, which modify the MountSpeedMultiplier while the player rides
+      # (`Zone.Mounts`).
+      type == @effect_add_spell ->
+        spell = Map.get(effect, :dataBits00, 0)
+
+        learns =
+          for t <- targets,
+              Bitwise.band(t.flags, flags) != 0 and spell != 0 and
+                Map.get(t.unit, :type) == :player,
+              do: {:learn_spell, t.unit.guid, spell}
+
+        {targets, actions ++ learns, proxies}
+
+      # Disembark: each player it hits leaves its mount (the Riding Licenses end with it, so the
+      # next summon rides at the new speed).
+      type == @effect_disembark ->
+        dismounts =
+          for t <- targets,
+              Bitwise.band(t.flags, flags) != 0 and Map.get(t.unit, :type) == :player,
+              do: {:dismount, t.unit.guid}
+
+        {targets, actions ++ dismounts, proxies}
 
       # TitleGrant (NexusForever HandleEffectTitleGrant): dataBits00 is the
       # CharacterTitle, granted to each player it hits.
