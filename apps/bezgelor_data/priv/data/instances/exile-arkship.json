@@ -70,6 +70,132 @@
  ],
  "spawns": [
   {
+   "id": "pt_scanner",
+   "label": "Pre-Tutorial - Scanner",
+   "creature_id": {
+    "normal": 71215
+   },
+   "position": [
+    4605.78,
+    -7.78,
+    466.87
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 1 \"walk into the scanner\" (WorldLocation2 50232) (WorldLocation2 50232)",
+   "provenance": "derived"
+  },
+  {
+   "id": "pt_display",
+   "label": "Pre-Tutorial - Display",
+   "creature_id": {
+    "normal": 70991
+   },
+   "position": [
+    4605.66,
+    5.6,
+    376.51
+   ],
+   "yaw": -0.0,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 3 \"activate the display ahead\" (WorldLocation2 50245) (WorldLocation2 50245)",
+   "provenance": "derived"
+  },
+  {
+   "id": "pt_display_base",
+   "label": "Pre-Tutorial - Activate Object Base",
+   "creature_id": {
+    "normal": 71023
+   },
+   "position": [
+    4605.66,
+    5.6,
+    376.51
+   ],
+   "yaw": -0.0,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "the display's base (WorldLocation2 50245)",
+   "provenance": "derived"
+  },
+  {
+   "id": "pt_display_beam",
+   "label": "Pre-Tutorial - Activate Beam",
+   "creature_id": {
+    "normal": 71131
+   },
+   "position": [
+    4605.66,
+    5.6,
+    376.51
+   ],
+   "yaw": -0.0,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "the display's beam (WorldLocation2 50245)",
+   "provenance": "derived"
+  },
+  {
+   "id": "pt_ring_1",
+   "label": "Pre-Tutorial - Objective Ring w/Beacon Sound",
+   "creature_id": {
+    "normal": 72363
+   },
+   "position": [
+    4611.66,
+    -1.06,
+    420.33
+   ],
+   "yaw": 180.0,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 2 \"walk through the rings\" (WorldLocation2 50244 area); on a 6-unit circle around WorldLocation2 50244",
+   "provenance": "guess"
+  },
+  {
+   "id": "pt_ring_2",
+   "label": "Pre-Tutorial - Objective Ring w/Beacon Sound",
+   "creature_id": {
+    "normal": 72363
+   },
+   "position": [
+    4602.66,
+    -1.06,
+    425.53
+   ],
+   "yaw": 300.0,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 2 \"walk through the rings\" (WorldLocation2 50244 area); on a 6-unit circle around WorldLocation2 50244",
+   "provenance": "guess"
+  },
+  {
+   "id": "pt_ring_3",
+   "label": "Pre-Tutorial - Objective Ring w/Beacon Sound",
+   "creature_id": {
+    "normal": 72363
+   },
+   "position": [
+    4602.66,
+    -1.06,
+    415.14
+   ],
+   "yaw": 420.0,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 2 \"walk through the rings\" (WorldLocation2 50244 area); on a 6-unit circle around WorldLocation2 50244",
+   "provenance": "guess"
+  },
+  {
    "id": "noelia",
    "label": "Noelia",
    "creature_id": {
@@ -1125,6 +1251,7 @@
    "quest": 10045,
    "guide": 47431,
    "barrier": 71080,
+   "hint": 71142,
    "voice_range": 200.0,
    "arrival": [
     [
@@ -1183,6 +1310,9 @@
       ]
      ],
      "opens": 2,
+     "shows": [
+      71227
+     ],
      "basis": "Objective4: \"activate the display ... speak with my avatar\" (50245, before Noelia 50246)"
     }
    ],
@@ -1259,7 +1389,7 @@
    ],
    "line_basis": "each line is [LocalizedText id, ms]: its text length at 70 ms a character, 3 s at least (design)",
    "provenance": "guess",
-   "basis": "no published value, extrapolated (quest=10045, guide=47431, barrier=71080, voice_range=200.0, completed_opens=3, line_basis=each line is [LocalizedText id, ms]: its text length at 70 ms a character, 3 s at least (design))"
+   "basis": "no published value, extrapolated (quest=10045, guide=47431, barrier=71080, hint=71142, voice_range=200.0, completed_opens=3, line_basis=each line is [LocalizedText id, ms]: its text length at 70 ms a character, 3 s at least (design))"
   },
   "objective_teleports": [
    {

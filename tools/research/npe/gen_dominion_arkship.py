@@ -49,13 +49,13 @@ def barrier_at(z):
 # The Cryo Awakening Protocol (zone 4844), the Dominion copy of the Exile one: same Noelia lines and barrier
 # (gen_arkship.PROTOCOL), the corridor runs towards -z.
 PROTOCOL = {
-    'quest': 10108, 'guide': 47431, 'barrier': 71080, 'voice_range': 200.0,
+    'quest': 10108, 'guide': 47431, 'barrier': 71080, 'hint': 71142, 'voice_range': 200.0,
     'arrival': [[696988, 7800], [696989, 12000], [687312, 9000]],
     'steps': [
         {'wl': 50620, 'radius': 4.0, 'lines': [[687579, 5700], [687580, 7200]], 'opens': 0, 'basis': 'the scanner (50620)'},
         {'wl': 50626, 'radius': max(WL[50626]['radius'], 4.0), 'lines': [[687581, 4800], [687584, 9700]], 'opens': 1,
          'basis': 'the rings (50626)'},
-        {'wl': 50627, 'radius': 4.0, 'lines': [[687585, 4600]], 'opens': 2, 'basis': 'the display (50627), before Noelia (50629)'},
+        {'wl': 50627, 'radius': 4.0, 'lines': [[687585, 4600]], 'opens': 2, 'shows': [71227], 'basis': 'the display (50627), before Noelia (50629)'},
     ],
     'quest_lines': {'accepted': [[700492, 4800], [700491, 9700]], 'achieved': [[687586, 4300]],
                     'completed': [[700495, 5200], [687587, 7400], [687588, 6800]]},
@@ -67,7 +67,20 @@ PROTOCOL = {
     'label': 'guess',
 }
 
+# The Protocol's own units (Creature2 "Pre-Tutorial - ..."): the scanner on its step's anchor, the objective rings on
+# the rings' anchor area (three, up the steps: places guessed), the display with its base and beam on its anchor, a
+# hint arrow on each step (removed when the step is done). The Nexus hologram appears over the display once it is
+# reached (the protocol's step `shows`).
+PROTOCOL_UNITS = (
+    [spawn('pt_scanner', 'Pre-Tutorial - Scanner', 71215, 50620, 'derived', 'Objective 1 "walk into the scanner" (WorldLocation2 50620)', role='object'),
+     spawn('pt_display', 'Pre-Tutorial - Display', 70991, 50627, 'derived', 'Objective 3 "activate the display ahead" (WorldLocation2 50627)', role='object'),
+     spawn('pt_display_base', 'Pre-Tutorial - Activate Object Base', 71023, 50627, 'derived', "the display's base", role='object'),
+     spawn('pt_display_beam', 'Pre-Tutorial - Activate Beam', 71131, 50627, 'derived', "the display's beam", role='object')]
+    + ring('pt_ring', 'Pre-Tutorial - Objective Ring w/Beacon Sound', 72363, 50626, 6.0, 3, 'Objective 2 "walk through the rings" (WorldLocation2 50626 area)', role='object')
+)
+
 SPAWNS = (
+    list(PROTOCOL_UNITS) +
     [spawn('noelia', 'Noelia', 47431, 50629, 'derived', 'Cryo Awakening Protocol 10108 receiver location', role='helper')]
     + ring('holobot_w', 'Holobot', 47436, 50633, 8.0, 5, 'Objective 19320 area 1 (radius 15)')
     + ring('holobot_e', 'Holobot', 47436, 50634, 8.0, 5, 'Objective 19320 area 2 (radius 15)')

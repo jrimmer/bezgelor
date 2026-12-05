@@ -78,9 +78,13 @@ defmodule BezgelorWorld.Tutorial.Arkship do
       quest: p["quest"],
       guide: p["guide"],
       barrier: p["barrier"],
+      hint: p["hint"],
       range: p["voice_range"] || 200.0,
       arrival: lines.(p["arrival"]),
-      steps: for(s <- p["steps"] || [], do: %{wl: s["wl"], radius: s["radius"], lines: lines.(s["lines"]), opens: s["opens"]}),
+      steps:
+        for s <- p["steps"] || [] do
+          %{wl: s["wl"], radius: s["radius"], lines: lines.(s["lines"]), opens: s["opens"], shows: s["shows"] || []}
+        end,
       quest_lines: Map.new(p["quest_lines"] || %{}, fn {k, v} -> {state_code(k), lines.(v)} end),
       completed_opens: p["completed_opens"],
       exit: %{wl: p["exit"]["wl"], radius: p["exit"]["radius"], lines: lines.(p["exit"]["lines"]), to: p["exit"]["to"]},
@@ -141,7 +145,12 @@ defmodule BezgelorWorld.Tutorial.Arkship do
         do: [],
         else: for(i <- closed, do: {:spawn, p.barrier, Enum.at(p.barriers, i), %{tag: {:protocol_barrier, i}, yaw: 0.0}})
 
-    barriers ++ if(state == nil, do: say(p, player, p.arrival, wait), else: [])
+    hints =
+      if spawned? or state != nil or is_nil(p.hint),
+        do: [],
+        else: for({step, i} <- Enum.with_index(p.steps), at = anchor(step.wl), at != nil, do: {:spawn, p.hint, at, %{tag: {:protocol_hint, i}}})
+
+    barriers ++ hints ++ if(state == nil, do: say(p, player, p.arrival, wait), else: [])
   end
 
   @doc """
@@ -159,7 +168,7 @@ defmodule BezgelorWorld.Tutorial.Arkship do
         step = Enum.at(p.steps, done)
 
         if at?(player, step.wl, step.radius),
-          do: {say(p, player, step.lines) ++ open(step.opens), done + 1},
+          do: {say(p, player, step.lines) ++ open(step.opens) ++ reached(p, step, done), done + 1},
           else: {[], done}
 
       state == @completed and done <= steps and at?(player, p.exit.wl, p.exit.radius) ->
@@ -189,6 +198,24 @@ defmodule BezgelorWorld.Tutorial.Arkship do
       end)
 
     actions
+  end
+
+  # A step reached: its hint arrow goes, what it shows appears over its anchor (the Nexus hologram over the display).
+  defp reached(p, step, i) do
+    shown =
+      case anchor(step.wl) do
+        {x, y, z} -> for id <- step.shows, do: {:spawn, id, {x, y + 3.0, z}, %{tag: {:protocol_shown, i}}}
+        nil -> []
+      end
+
+    if(p.hint, do: [{:despawn, {:spawned, {:protocol_hint, i}}}], else: []) ++ shown
+  end
+
+  defp anchor(wl_id) do
+    case BezgelorData.get_world_location(wl_id) do
+      {:ok, wl} -> {wl.position0 / 1, wl.position1 / 1, wl.position2 / 1}
+      _ -> nil
+    end
   end
 
   defp open(nil), do: []

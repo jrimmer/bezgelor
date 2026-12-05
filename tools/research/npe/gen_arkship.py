@@ -53,7 +53,20 @@ LOCATIONS = {
                    'WorldLocation2 23882 (an older version\'s objective 10541/17999 marker) in Docking Bay zone 2991'),
 }
 
+# The Protocol's own units (Creature2 "Pre-Tutorial - ..."): the scanner on its step's anchor, the objective rings on
+# the rings' anchor area (three, up the steps: places guessed), the display with its base and beam on its anchor, a
+# hint arrow on each step (removed when the step is done). The Nexus hologram appears over the display once it is
+# reached (the protocol's step `shows`).
+PROTOCOL_UNITS = (
+    [spawn('pt_scanner', 'Pre-Tutorial - Scanner', 71215, 50232, 'derived', 'Objective 1 "walk into the scanner" (WorldLocation2 50232)', role='object'),
+     spawn('pt_display', 'Pre-Tutorial - Display', 70991, 50245, 'derived', 'Objective 3 "activate the display ahead" (WorldLocation2 50245)', role='object'),
+     spawn('pt_display_base', 'Pre-Tutorial - Activate Object Base', 71023, 50245, 'derived', "the display's base", role='object'),
+     spawn('pt_display_beam', 'Pre-Tutorial - Activate Beam', 71131, 50245, 'derived', "the display's beam", role='object')]
+    + ring('pt_ring', 'Pre-Tutorial - Objective Ring w/Beacon Sound', 72363, 50244, 6.0, 3, 'Objective 2 "walk through the rings" (WorldLocation2 50244 area)', role='object')
+)
+
 SPAWNS = (
+    list(PROTOCOL_UNITS) +
     # Cryo Awakening Protocol (zone 4813, the 2015 Reloaded pre-tutorial)
     [spawn('noelia', 'Noelia', 47431, 50246, 'derived', 'Cryo Awakening Protocol 10045 receiver location', role='helper')]
     + ring('holobot_w', 'Holobot', 47436, 50247, 8.0, 5, 'Objective 19141 area (radius 15) of TargetGroup 13001 "Pre-Tutorial - Combat Kill Targets"')
@@ -142,7 +155,7 @@ def barrier_at(z):
 PROTOCOL = {
     'quest': 10045,
     'guide': 47431,
-    'barrier': 71080,
+    'barrier': 71080, 'hint': 71142,
     'voice_range': 200.0,
     'arrival': [[696988, 7800], [696989, 12000], [687312, 9000]],
     'steps': [
@@ -150,7 +163,7 @@ PROTOCOL = {
          'basis': 'Objective1/2: "walk into the scanner" (WorldLocation2 50232)'},
         {'wl': 50244, 'radius': 14.15, 'lines': [[687581, 4800], [687584, 9700]], 'opens': 1,
          'basis': 'Objective3: "walk through the rings" (50244, its radius)'},
-        {'wl': 50245, 'radius': 4.0, 'lines': [[687585, 4600]], 'opens': 2,
+        {'wl': 50245, 'radius': 4.0, 'lines': [[687585, 4600]], 'opens': 2, 'shows': [71227],
          'basis': 'Objective4: "activate the display ... speak with my avatar" (50245, before Noelia 50246)'},
     ],
     'quest_lines': {'accepted': [[686750, 4800], [686769, 9700]], 'achieved': [[687586, 4300]],
