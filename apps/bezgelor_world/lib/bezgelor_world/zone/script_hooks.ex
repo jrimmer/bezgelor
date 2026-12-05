@@ -245,6 +245,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   @doc "Is an instance loaded under `key`?"
   def running?(state, key), do: Scripts.get(scripts(state), key) != nil
 
+  @doc "Signal the zone's map scripts from outside the zone (`Zone.Instance.map_signal/3`): their `on_signal`."
+  def map_signal(state, name, data, effect), do: fire_type(state, :map, :on_signal, [name, data], effect)
+
   @doc "Fire a hook on one instance (on-demand scripts: `on_signal`)."
   def signal(state, key, name, data, effect),
     do: fire(state, key, :on_signal, [name, data], effect)

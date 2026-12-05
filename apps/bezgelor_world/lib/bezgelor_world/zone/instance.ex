@@ -292,6 +292,10 @@ defmodule BezgelorWorld.Zone.Instance do
     GenServer.cast(via_tuple(zone_id, instance_id), {:cast_spell, guid, request})
   end
 
+  @doc "Signal the zone's map scripts (`on_signal(name, data, ctx)`) from outside the zone."
+  def map_signal({zone_id, instance_id}, name, data),
+    do: GenServer.cast(via_tuple(zone_id, instance_id), {:map_signal, name, data})
+
   @doc """
   A player used an inventory item whose ItemSpecial casts the Spell4 `request.spell4_id`
   (`BezgelorWorld.ItemUse`). Checks the special's prerequisite and casts through the
@@ -1595,6 +1599,9 @@ defmodule BezgelorWorld.Zone.Instance do
   #
   # `released` comes only from ClientCastSpell, never with a held key's `hold`.
   @impl true
+  def handle_cast({:map_signal, name, data}, state),
+    do: {:noreply, ScriptHooks.map_signal(state, name, data, &script_effect/2)}
+
   def handle_cast({:cast_spell, guid, %{released: true} = request}, state) do
     base = request.spell4_base_id
     {mount_slot?, request} = Map.pop(request, :mount_slot, false)

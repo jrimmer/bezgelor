@@ -151,19 +151,21 @@ defmodule BezgelorWorld.Handler.GuildHandler do
     reply([%P.WarPartyBossTokens{id: gid, tokens: BossTokens.list(gid)}], state)
   end
 
-  # Using a boss token in a Warplot match: a member of the war party, in a Warplot, takes one token from the
-  # vault and casts its summon. The token list is sent again.
+  # Using a boss token in a Warplot match: a member of the war party, in the arena, asks the match's map script
+  # (`BezgelorWorld.Scripts.WarplotMatch`), which needs the team's Boss Summoner plug standing, takes the token
+  # from the vault and has the player cast its summon.
   defp run(:client_cast_guild_boss_token, m, character, state) do
     {_realm, gid} = m.guild
     session = state.session_data
 
     with %{} <- BezgelorDb.Guilds.get_member(gid, character.id) || {:error, :not_in_that_guild},
          world_id when is_integer(world_id) <- session[:world_id],
-         :warplot <- BezgelorWorld.Instances.Rules.kind(world_id),
+         true <- world_id == BezgelorWorld.Scripts.WarplotMatch.world_id(),
          guid when is_integer(guid) <- session[:entity_guid],
-         {:ok, spell4_id} <- BossTokens.take(gid, m.item_id) do
-      BezgelorWorld.Zone.Instance.cast_spell({world_id, session[:instance_id] || 1}, guid, %{spell4_id: spell4_id})
-      reply([%P.WarPartyBossTokens{id: gid, tokens: BossTokens.list(gid)}], state)
+         %{} <- BossTokens.token(m.item_id) do
+      zone = {world_id, session[:instance_id] || 1}
+      BezgelorWorld.Zone.Instance.map_signal(zone, :boss_token, %{player: guid, guild: gid, item_id: m.item_id})
+      {:ok, state}
     else
       other ->
         Logger.debug("[Guild] boss token #{m.item_id} refused: #{inspect(other)}")

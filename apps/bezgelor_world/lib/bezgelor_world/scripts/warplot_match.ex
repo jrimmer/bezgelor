@@ -22,12 +22,22 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
   """
   use BezgelorWorld.Script, map: 1610
 
+  @doc "The Warplot arena."
+  def world_id, do: 1610
+
   alias BezgelorWorld.Pvp.Warplot
   alias BezgelorProtocol.Packets.World.ServerWarPlotPlugState
   alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Warplots.Layout
 
   @event 253
+  # The Boss Summoner plug's structure unit (Creature2 45706).
+  @boss_summoner 45_706
+  # Plug repair: structure points per Nano-Pak (Spell4 43715 "1 Resource Per 20 Structure Points").
+  @repair_points 20
+  # A held Nano-Pak node regenerates its team's generators (the public record: "stacks per node"); the share of
+  # their health per node and second is designed.
+  @regen_per_node 0.002
   @war_coins_win 250
   @war_coins_loss 100
   @tick_ms 1_000
@@ -132,7 +142,8 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
     else
       c = config()
       {match, events} = Warplot.tick(s.match, presence(ctx, c))
-      {translate(events, c) ++ generator_health(ctx, c) ++ plug_state(ctx, s) ++ finish(match) ++ [{:timer, :tick, @tick_ms}],
+      {translate(events, c) ++ regen(ctx, c, match) ++ generator_health(ctx, c) ++ plug_state(ctx, s) ++ finish(match) ++
+         [{:timer, :tick, @tick_ms}],
        %{s | match: match, done: match.winner != nil}}
     end
   end
@@ -187,6 +198,52 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
          {:set_flags, {:spawned, t}, @fixed},
          {:public_event, :set, @event, {paks_obj(c, team), match.paks[team]}}
        ], %{s | match: match, plugs: Map.put(s.plugs, key, st |> Map.put(:tier, tier + 1) |> Map.put(:creature_id, next))}}
+    else
+      _ -> :ok
+    end
+  end
+
+  # The Repair ability (Spell4 43715, BezgelorWorld.Scripts.WarplotPlugRepair) on one of the team's plugs: the
+  # structure gets back what the team's Nano-Paks pay for, one Nano-Pak per 20 points (the spell's own rate).
+  def on_signal(:plug_repair, %{player: player, unit: unit}, ctx) do
+    s = state(ctx)
+    c = config()
+
+    with false <- s.done,
+         %{team: team} when team in [0, 1] <- Context.player(ctx, player),
+         {{^team, _index}, st} <-
+           Enum.find(s.plugs, fn {{t, i}, _} -> unit in Context.spawned(ctx, plug_tag(t, i)) end),
+         false <- Map.get(st, :destroyed, false),
+         %{health: hp, max_health: max, alive?: true} when max > hp <- Context.creature(ctx, unit),
+         paks = min(div(max - hp + @repair_points - 1, @repair_points), s.match.paks[team]),
+         true <- paks > 0,
+         {:ok, match} <- Warplot.spend(s.match, team, paks) do
+      {[
+         {:set_health, unit, min(hp + paks * @repair_points, max)},
+         {:public_event, :set, @event, {paks_obj(c, team), match.paks[team]}}
+       ], %{s | match: match}}
+    else
+      _ -> :ok
+    end
+  end
+
+  # A boss token (ClientCastGuildBossToken, through Zone.Instance.map_signal/3): the team needs its Boss Summoner
+  # plug standing, at least at the token's HousingWarplotBossToken minimumUpgradeTierEnum; one token leaves the
+  # war party's vault and the player casts its summon.
+  def on_signal(:boss_token, %{player: player, guild: gid, item_id: item_id}, ctx) do
+    s = state(ctx)
+
+    with false <- s.done,
+         %{team: team} when team in [0, 1] <- Context.player(ctx, player),
+         %{minimumUpgradeTierEnum: min_tier} <- BezgelorWorld.Guild.BossTokens.token(item_id),
+         true <-
+           Enum.any?(s.plugs, fn {{t, _}, st} ->
+             t == team and @boss_summoner in st.tiers and not Map.get(st, :destroyed, false) and Map.get(st, :tier, 0) >= min_tier
+           end),
+         {:ok, spell4_id} <- BezgelorWorld.Guild.BossTokens.take(gid, item_id) do
+      # The zone's own process: a cast, handled after this hook.
+      BezgelorWorld.Zone.Instance.cast_spell(Context.zone(ctx), player, %{spell4_id: spell4_id})
+      [{:log, :info, "Warplot: team #{team} summons with boss token #{item_id}"}]
     else
       _ -> :ok
     end
@@ -271,6 +328,18 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
       {:won, team, why} -> [{:log, :info, "Warplot: #{inspect(team)} wins (#{why})"}]
       _ -> []
     end)
+  end
+
+  # Each node a team holds heals its living generators a share of their health every second.
+  defp regen(ctx, c, match) do
+    for team <- [0, 1],
+        held = Enum.count(match.nodes, fn {_id, n} -> n.owner == team end),
+        held > 0,
+        g <- c["generators"],
+        g["team"] == team,
+        guid <- Context.spawned(ctx, tag(g["team"], g["side"])),
+        %{health: hp, max_health: max, alive?: true} when hp < max <- [Context.creature(ctx, guid)],
+        do: {:set_health, guid, min(hp + max(round(max * @regen_per_node * held), 1), max)}
   end
 
   # The generator objectives follow their generators' health (the window draws them).
