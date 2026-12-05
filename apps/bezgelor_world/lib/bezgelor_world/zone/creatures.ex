@@ -805,20 +805,34 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # Taunt and Pacify diminish (Spell.DiminishingReturns).
   defp apply_diminished(cs, c, guid, aura, now) do
-    case BezgelorWorld.Spell.DiminishingReturns.apply(Map.get(c, :cc_dr, %{}), aura[:cc_state], now) do
+    case BezgelorWorld.Spell.DiminishingReturns.apply(
+           Map.get(c, :cc_dr, %{}),
+           aura[:cc_state],
+           now
+         ) do
       {:immune, dr} ->
         refuse_cc(guid, aura, AuraPackets.cc_result(:diminishing_returns_trigger_cap))
         put(cs, Map.put(c, :cc_dr, dr))
 
       {:ok, factor, dr} ->
-        aura = if factor < 1.0, do: Map.update(aura, :duration, 0, &trunc(&1 * factor)), else: aura
+        aura =
+          if factor < 1.0, do: Map.update(aura, :duration, 0, &trunc(&1 * factor)), else: aura
+
         add_aura(cs, Map.put(c, :cc_dr, dr), guid, aura, now)
     end
   end
 
   # Its viewers' combat log says why it did not land.
   defp refuse_cc(guid, %{cc_state: cc} = aura, result) when is_integer(cc),
-    do: broadcast_to_viewers(guid, AuraPackets.cc_log(guid, Map.get(aura, :caster_guid) || 0, Map.get(aura, :spell4_id) || 0, cc, result: result))
+    do:
+      broadcast_to_viewers(
+        guid,
+        AuraPackets.cc_log(
+          guid,
+          Map.get(aura, :caster_guid) || 0,
+          Map.get(aura, :spell4_id) || 0,
+          cc, result: result)
+      )
 
   defp refuse_cc(_guid, _aura, _result), do: :ok
 
@@ -1552,6 +1566,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         # The level the client is told (the spawn's captured Level stat, else
         # the template's) and the max health it derives from it.
         level = spawn_level(spawn_def, template.level)
+        spawn_def = with_table_armor(spawn_def, creature_id, level)
         max_health = BezgelorWorld.CreatureProperties.max_health(creature_id, level)
         max_health = if max_health > 0, do: max_health, else: template.max_health
         # A unit there to be healed (A Healing Hand's Injured Radiant Guards) stands wounded.
@@ -1619,6 +1634,39 @@ defmodule BezgelorWorld.Zone.Creatures do
     do: {x / 1, y / 1, z / 1}
 
   defp spawn_rotation(_), do: {0.0, 0.0, 0.0}
+
+  # Interrupt armor (stat 21) for a spawn the retail captures didn't record (designed
+  # spawns, instance and script adds): the client tables' InterruptArmor_Threshold
+  # (property 44: CreatureLevel x Creature2Difficulty x ArcheType, or the creature's
+  # override, -1 meaning infinite). That formula gives the captured value for 99.8% of
+  # the 48,270 captured spawns. Only for creatures with a difficulty: without one the
+  # bare table default (1) would arm props and world objects.
+  @property_interrupt_armor 44
+
+  @doc false
+  def with_table_armor(spawn_def, creature_id, level) do
+    overrides = spawn_def[:stat_overrides] || []
+
+    with false <- Enum.any?(overrides, &match?(%{stat_id: @stat_interrupt_armor}, &1)),
+         {:ok, %{difficulty_id: d}} when is_integer(d) and d > 0 <-
+           BezgelorData.Store.get(:creatures, creature_id),
+         armor when armor != 0 <-
+           trunc(
+             BezgelorWorld.CreatureProperties.property(
+               creature_id,
+               level,
+               @property_interrupt_armor
+             )
+           ) do
+      Map.put(
+        spawn_def,
+        :stat_overrides,
+        overrides ++ [%{stat_id: @stat_interrupt_armor, value: armor / 1}]
+      )
+    else
+      _ -> spawn_def
+    end
+  end
 
   # NexusForever entity_stats Level (stat 10), as sent in ServerEntityCreate.
   defp spawn_level(spawn_def, default) do
