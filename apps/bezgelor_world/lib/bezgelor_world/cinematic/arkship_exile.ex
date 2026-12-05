@@ -78,8 +78,8 @@ defmodule BezgelorWorld.Cinematic.ArkshipExileBridge do
   def build(viewer),
     do:
       ArkshipScene.build(viewer, %{
-        duration: 24_040,
-        cameras: [{16_756, 0}, {16_746, 15_000}, {16_760, 20_000}],
+        duration: 30_000,
+        cameras: [{16_746, 0}, {16_756, 5_000}, {16_760, 20_000}],
         sounds: ArkshipScene.sequence(29_032, [{30_766, 8_300}, {30_767, 3_670}, {30_768, 7_960}])
       })
 end
