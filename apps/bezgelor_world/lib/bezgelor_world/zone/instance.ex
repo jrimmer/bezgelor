@@ -643,6 +643,10 @@ defmodule BezgelorWorld.Zone.Instance do
   def quest_track({zone_id, instance_id}, guid, quest_id, tracked),
     do: GenServer.cast(via_tuple(zone_id, instance_id), {:quest_track, guid, quest_id, tracked})
 
+  @doc "ClientQuestSetIgnore."
+  def quest_ignore({zone_id, instance_id}, guid, quest_id, ignored),
+    do: GenServer.cast(via_tuple(zone_id, instance_id), {:quest_ignore, guid, quest_id, ignored})
+
   @doc """
   Progress a player's objectives of QuestObjectiveType `type` with `data`
   directly, like NexusForever's `quest objective` GM command (for objective
@@ -1923,6 +1927,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:quest_track, guid, quest_id, tracked}, state),
     do: {:noreply, update_quests(state, guid, &PlayerQuests.track(&1, quest_id, tracked))}
+
+  def handle_cast({:quest_ignore, guid, quest_id, ignored}, state),
+    do: {:noreply, update_quests(state, guid, &PlayerQuests.set_ignored(&1, quest_id, ignored))}
 
   def handle_cast({:quest_objective, guid, type, data, progress}, state),
     do: {:noreply, update_quests(state, guid, &PlayerQuests.objective(&1, type, data, progress))}

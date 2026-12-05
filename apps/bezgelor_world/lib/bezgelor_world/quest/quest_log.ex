@@ -1014,6 +1014,50 @@ defmodule BezgelorWorld.Quest.QuestLog do
     end
   end
 
+  @doc """
+  ClientQuestSetIgnore (NexusForever `QuestManager.QuestIgnore`): the red X on a call in the Datachron's
+  Recent Calls, or Hide in the quest log, sets a Mentioned quest, or one the player does not have (the
+  client's Abandoned), Ignored; Unignore (`ignored` false) sets an Ignored quest Mentioned again. The
+  client changes nothing itself: it sends the message (0x1405fcad0) and waits for the
+  ServerQuestStateChange to redraw (Datachron.lua: "OnQuestStateChanged will do redrawing"). An Ignored
+  quest stays out of Recent Calls, and no call offers it again (`Communicator`: a quest the player has
+  is not deliverable). A quest in progress, Completed or Botched is left alone (`:not_found`).
+  """
+  @spec set_ignored(t(), non_neg_integer(), boolean()) :: result()
+  def set_ignored(log, quest_id, ignored) do
+    with {:ok, info} <- info(quest_id) do
+      case {Map.get(log.quests, quest_id), ignored} do
+        {nil, true} ->
+          quest = %{
+            id: quest_id,
+            state: @ignored,
+            flags: 0,
+            objectives: List.duplicate(0, length(info.objectives)),
+            reset: nil
+          }
+
+          {:ok, put_quest(log, quest), [state_change(quest), {:save, quest}]}
+
+        {%{state: @mentioned} = quest, true} ->
+          quest = %{quest | state: @ignored}
+          {:ok, put_quest(log, quest), [state_change(quest), {:save, quest}]}
+
+        {%{state: @ignored} = quest, false} ->
+          quest = %{quest | state: @mentioned}
+          {:ok, put_quest(log, quest), [state_change(quest), {:save, quest}]}
+
+        {%{state: @ignored}, true} ->
+          {:ok, log, []}
+
+        {%{state: @mentioned}, false} ->
+          {:ok, log, []}
+
+        _ ->
+          {:error, :not_found}
+      end
+    end
+  end
+
   # ---------------------------------------------------------------------------
   # Complete (QuestManager.QuestComplete / RewardQuest)
   # ---------------------------------------------------------------------------

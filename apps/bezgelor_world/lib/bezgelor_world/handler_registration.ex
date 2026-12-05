@@ -165,6 +165,7 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_quest_abandon, QuestHandler.Abandon},
     {:client_quest_complete, QuestHandler.Complete},
     {:client_quest_set_tracked, QuestHandler.SetTracked},
+    {:client_quest_set_ignore, QuestHandler.SetIgnore},
     {:client_cast_objective_ability, QuestHandler.CastObjectiveAbility},
     {:client_quest_share, QuestHandler.Share},
     {:client_quest_share_result, QuestHandler.ShareResult},
