@@ -766,7 +766,11 @@ defmodule BezgelorProtocol.Packets.World.ServerMatchingPvpTeamInfoUpdate do
 end
 
 defmodule BezgelorProtocol.Packets.World.ServerWarPartyMatchResults do
-  @moduledoc "ServerWarPartyMatchResults (0x0954): two entries of four u32 each (`entries`: a list of two 4-element lists; the client layout, NexusForever's differs). 256 bits."
+  @moduledoc """
+  ServerWarPartyMatchResults (0x0954): two entries of four u32 each (`entries`: a list of two 4-element lists),
+  one per team. The client hands them to the WarPartyMatchResults Lua event as `nRating`, `nRepairCost`,
+  `nDestroyedPlugs` and `nWarCoinsEarned`, in that order. 256 bits.
+  """
   @behaviour BezgelorProtocol.Packet.Writable
   alias BezgelorProtocol.PacketWriter
 

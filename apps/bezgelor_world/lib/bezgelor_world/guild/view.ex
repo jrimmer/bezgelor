@@ -98,7 +98,7 @@ defmodule BezgelorWorld.Guild.View do
       bonus_influence: guild.bonus_influence,
       money: guild.money,
       war_coins: guild.war_coins,
-      bank_tab_count: Rules.bank_tab_count(guild.perks) |> bank_tab_count(guild),
+      bank_tab_count: Rules.bank_tabs(guild.type, guild.perks),
       bank_tab_names: guild.bank_tab_names,
       unlocked_perks: Map.keys(guild.perks),
       active_perks: active_perks(guild, now),
@@ -110,13 +110,8 @@ defmodule BezgelorWorld.Guild.View do
     }
   end
 
-  # Only guilds have bank tabs (and war parties, whose bank this port doesn't open).
-  defp bank_tab_count(n, %{type: type}) when type in [1, 3], do: n
-  defp bank_tab_count(_n, _guild), do: 0
-
-  @doc "How many bank tabs a guild has."
-  def bank_tabs(%{type: type, perks: perks}) when type in [1, 3], do: Rules.bank_tab_count(perks)
-  def bank_tabs(_guild), do: 0
+  @doc "How many bank tabs a guild has (a war party: its one vault)."
+  def bank_tabs(%{type: type, perks: perks}), do: Rules.bank_tabs(type, perks)
 
   @doc "The perks currently active with the days they have left."
   @spec active_perks(map(), DateTime.t()) :: [{integer(), float()}]

@@ -514,6 +514,11 @@ TABLE_CONFIG = {
             {k: v for k, v in r.items() if not k.startswith('screenshotSprite')} for r in records],
         'compact': True
     },
+    # Warplots: each plug's upkeep, upgrade costs and abilities; each boss token's summon spell.
+    'HousingWarplotPlugInfo.tbl': {'output': 'HousingWarplotPlugInfo.json', 'key': 'housingwarplotpluginfo',
+                                   'transform': lambda records: records, 'compact': True},
+    'HousingWarplotBossToken.tbl': {'output': 'HousingWarplotBossToken.json', 'key': 'housingwarplotbosstoken',
+                                    'transform': lambda records: records, 'compact': True},
     'HousingPropertyInfo.tbl': {'output': 'HousingPropertyInfo.json', 'key': 'housingpropertyinfo',
                                 'transform': lambda records: records, 'compact': True},
     'HousingResidenceInfo.tbl': {'output': 'HousingResidenceInfo.json', 'key': 'housingresidenceinfo',
@@ -2019,6 +2024,8 @@ def transform_item(record: dict) -> dict:
         'stat_id': record.get('itemStatId', 0),
         'budget_id': record.get('itemBudgetId', 0),
         'item_source_id': record.get('itemSourceId', 0),
+        # A Warplot boss token's HousingWarplotBossToken row (0 for other items)
+        'housing_warplot_boss_token_id': record.get('housingWarplotBossTokenId', 0),
     }
 
 

@@ -70,6 +70,8 @@ defmodule BezgelorData.Store do
     :housing_plot_info,
     :housing_plot_types,
     :housing_plug_items,
+    :housing_warplot_plug_info,
+    :housing_warplot_boss_tokens,
     :housing_property_info,
     :housing_residence_info,
     :housing_wallpaper_info,
@@ -2822,6 +2824,12 @@ defmodule BezgelorData.Store do
       fn -> load_client_table(:housing_plot_info, "HousingPlotInfo.json", "housingplotinfo") end,
       fn -> load_client_table(:housing_plot_types, "HousingPlotType.json", "housingplottype") end,
       fn -> load_client_table(:housing_plug_items, "HousingPlugItem.json", "housingplugitem") end,
+      fn ->
+        load_client_table(:housing_warplot_plug_info, "HousingWarplotPlugInfo.json", "housingwarplotpluginfo")
+      end,
+      fn ->
+        load_client_table(:housing_warplot_boss_tokens, "HousingWarplotBossToken.json", "housingwarplotbosstoken")
+      end,
       fn ->
         load_client_table(
           :housing_property_info,
