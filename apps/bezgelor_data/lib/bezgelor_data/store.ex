@@ -3746,6 +3746,8 @@ defmodule BezgelorData.Store do
       {:ok, json_path} ->
         case read_vendor_inventories(json_path) do
           {:ok, inventories} ->
+            inventories = add_designed_stock(inventories)
+
             # Bulk insert indexed by vendor_id
             tuples = Enum.map(inventories, fn inv -> {inv.vendor_id, inv} end)
             :ets.insert(table_name, tuples)
@@ -3763,6 +3765,34 @@ defmodule BezgelorData.Store do
             )
         end
     end
+  end
+
+  # `designed_vendor_stock.json`: items we add to a vendor on top of its list in vendor_stock.json
+  # (kept apart so the generated file can be rebuilt or replaced without losing them). Appended
+  # after the vendor's own items; an item it already sells is not added again.
+  defp add_designed_stock(inventories) do
+    path = Path.join(DataDir.designed(), "designed_vendor_stock.json")
+
+    additions =
+      with true <- File.exists?(path),
+           {:ok, data} <- load_json_raw(path) do
+        Map.new(Map.get(data, :additions) || [], &{&1.creature_id, &1.item_ids})
+      else
+        false -> %{}
+        {:error, reason} ->
+          Logger.warning("Failed to load vendor additions from #{path}: #{inspect(reason)}")
+          %{}
+      end
+
+    Enum.map(inventories, fn inv ->
+      have = MapSet.new(inv.items, & &1.item_id)
+
+      added =
+        for item_id <- Map.get(additions, inv.creature_id, []), not MapSet.member?(have, item_id),
+          do: %{item_id: item_id, quantity: -1, price_multiplier: 1.0}
+
+      %{inv | items: inv.items ++ added}
+    end)
   end
 
   @doc """

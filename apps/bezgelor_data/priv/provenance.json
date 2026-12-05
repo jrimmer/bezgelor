@@ -84,6 +84,12 @@
     "drops"
    ]
   },
+  "designed_vendor_stock.json": {
+   "area": "Economy: Vendors",
+   "sections": [
+    "additions"
+   ]
+  },
   "designed_collect_drops.json": {
    "area": "Quests: Collect item drops",
    "sections": [
