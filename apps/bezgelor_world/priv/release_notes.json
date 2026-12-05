@@ -315,6 +315,10 @@
     ],
     "improved": [
       {
+        "text": "Settler: an improvement built at a depot now appears beside it while it lasts, such as a buff station, the bank box, the Exile mortar team or the Aurin War Council.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "Many quests of levels 31 to 50 in Wilderrun, Murkmire, Malgrave and Grimvault now have the characters and objects they need where the marker points. Some inside caves and buildings cannot be reached yet.",
         "credit": "Reported by players"
       },
