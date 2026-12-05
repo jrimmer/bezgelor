@@ -42,8 +42,10 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
   # A held Nano-Pak node regenerates its team's generators (the public record: "stacks per node"); the share of
   # their health per node and second is designed.
   @regen_per_node 0.002
-  @war_coins_win 250
-  @war_coins_loss 100
+  # War Coins at the end of a match (the 28 March 2014 patch notes, build 6600, the latest public figures): 180 to
+  # each war party, 60 more to the winner.
+  @war_coins_match 180
+  @war_coins_win_bonus 60
   @tick_ms 1_000
   # PublicEventTeam of a match team: Red 0 -> 6, Blue 1 -> 7.
   @event_team %{0 => 6, 1 => 7}
@@ -139,9 +141,9 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
 
   defp results(_winner, _reason, _ctx, _s), do: []
 
-  # War Coins for taking part (designed; the 5 May 2015 notes say both sides earn them): more for the winner.
-  defp war_coins(team, team), do: @war_coins_win
-  defp war_coins(_team, _winner), do: @war_coins_loss
+  # War Coins for taking part: both war parties, the winner's bonus on top (a draw pays no bonus).
+  defp war_coins(team, team), do: @war_coins_match + @war_coins_win_bonus
+  defp war_coins(_team, _winner), do: @war_coins_match
 
   @impl true
   def on_timer(:tick, _data, ctx) do

@@ -535,6 +535,13 @@ defmodule BezgelorWorld.Guild.Manager do
 
   ## Registering
 
+  # A new war party starts with 500 War Coins to fund its Warplot (the 28 March 2014 patch notes, build 6600; the
+  # latest public figure). Other guild types have no War Coins.
+  @starting_war_coins 500
+  defp starting_war_coins(type) do
+    if type == BezgelorWorld.Guild.Types.war_party(), do: %{war_coins: @starting_war_coins}, else: %{}
+  end
+
   defp register_guild(state, cid, req) do
     now = DateTime.utc_now()
 
@@ -550,7 +557,7 @@ defmodule BezgelorWorld.Guild.Manager do
           flags: 0,
           leader_id: cid,
           fee: Map.get(req, :fee, 0),
-          data: standard_attrs(req),
+          data: standard_attrs(req) |> Map.merge(starting_war_coins(req.type)),
           ranks: BezgelorWorld.Guild.Permissions.default_ranks(req.type, req.master_title, req.council_title, req.member_title)
         }
 
