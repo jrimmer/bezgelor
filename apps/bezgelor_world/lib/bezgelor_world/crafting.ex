@@ -298,9 +298,23 @@ defmodule BezgelorWorld.Crafting do
     end
   end
 
-  # CraftStats (the client's 64-bit "temp"): the property chosen for each
-  # socket in bytes 0-4.
-  defp props_from_stats(stats), do: for(i <- 0..4, do: Bitwise.band(Bitwise.bsr(stats, 8 * i), 0xFF))
+  @doc """
+  The properties chosen in a circuit craft, from ClientCraftingComplexCraft's
+  CraftStats (the client's 64-bit "temp"): bytes 0-4, one per socket, each the
+  UnitProperty2 id **plus one** (0 = no property). The client fills them from
+  the Crafting addon's `arStats[n].eProperty` and adds one before it packs the
+  byte (WildStar64 `0x14059d660`, `inc al` at `0x14059de7c`). Returns five ids,
+  0 for none.
+  """
+  @spec props_from_stats(non_neg_integer()) :: [non_neg_integer()]
+  def props_from_stats(stats) do
+    for i <- 0..4 do
+      case Bitwise.band(Bitwise.bsr(stats, 8 * i), 0xFF) do
+        0 -> 0
+        byte -> byte - 1
+      end
+    end
+  end
 
   defp signed32(n) when n >= 0x80000000, do: n - 0x100000000
   defp signed32(n), do: n
