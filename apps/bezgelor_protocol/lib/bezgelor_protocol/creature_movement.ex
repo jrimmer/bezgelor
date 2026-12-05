@@ -19,6 +19,8 @@ defmodule BezgelorProtocol.CreatureMovement do
 
   # NexusForever StateFlags: Move = 0x02, Unknown100 = 0x100 (on the ground)
   @state_move_on_ground 0x0102
+  # Move without the Walk bit, as a lift's trip (BezgelorWorld.Zone.Lifts).
+  @state_move 0x0002
   # ModeType.Walk
   @mode_walk 0
 
@@ -90,6 +92,44 @@ defmodule BezgelorProtocol.CreatureMovement do
       }
     ]
   end
+
+  @doc """
+  Commands that put a platform on its client table spline `elapsed_ms` after it started: the client
+  carries on along it by itself. The explicit state is Move without the Walk bit (as a lift's trip),
+  so the unit is not lowered onto the terrain. The time parameter is taken within the mode's period,
+  so it stays small however long the zone has run.
+  """
+  @spec platform_commands(Spline.t(), number()) :: [map()]
+  def platform_commands(%Spline{} = spline, elapsed_ms) do
+    t = Spline.t_at(spline, elapsed_ms)
+
+    t =
+      case period(spline.mode) do
+        nil -> t
+        period -> t - Float.floor(t / period) * period
+      end
+
+    [
+      %{type: :set_state, state: @state_move},
+      %{type: :set_move_defaults, blend: false},
+      %{
+        type: :set_position_spline,
+        spline_id: spline.spline_id,
+        speed: spline.speed,
+        position: t,
+        mode: spline.mode,
+        offset: 0,
+        blend: false,
+        is_continuing: false,
+        adjust_speed_to_length: true
+      }
+    ]
+  end
+
+  # How much of the time parameter one cycle of a looping spline mode takes (BezgelorCore.Spline).
+  defp period(mode) when mode in [1, 4, 6, 7], do: 2.0
+  defp period(mode) when mode in [2, 5], do: 1.0
+  defp period(_mode), do: nil
 
   @doc """
   Turn a creature to face `rotation` (`{yaw, pitch, roll}`, what it was spawned

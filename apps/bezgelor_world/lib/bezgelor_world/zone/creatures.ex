@@ -139,9 +139,12 @@ defmodule BezgelorWorld.Zone.Creatures do
             BezgelorWorld.PropBindings.designed_spawns(world_id) ++
             BezgelorWorld.Zone.Lifts.spawn_defs(world_id)
 
+        # The captured platforms that move along a captured path (Zone.Platforms).
+        platforms = BezgelorWorld.Zone.Platforms.spawn_defs(world_id, zone_data)
+
         # Checklist units without a captured QuestChecklistIdx get distinct ones.
         defs =
-          (zone_data.creature_spawns ++ collectables(zone_data) ++ designed)
+          (zone_data.creature_spawns ++ collectables(zone_data) ++ platforms ++ designed)
           |> BezgelorWorld.Quest.ChecklistIndex.assign()
           # Captured units moved where a player can reach them (bez-in1x).
           |> BezgelorWorld.DesignedSpawns.apply_moves(world_id)
@@ -164,7 +167,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # BindPoint objects (entity type 19, the Transmat Terminals) are spawned the
   # same way: the player binds to them (`BezgelorWorld.BindPoint`).
   # Other object-only types (portals) have models of their own and stay unspawned.
-  # Platforms are spawned only where the zone moves them (BezgelorWorld.Zone.Lifts), except the
+  # Platforms are spawned only where the zone moves them (BezgelorWorld.Zone.Lifts, and every one
+  # with a captured path, BezgelorWorld.Zone.Platforms), except the
   # open-state props (`@open_state_props`).
   # Doors stay unspawned too, except the ones a script opens (`@scripted_doors`): a door is
   # shut on spawn (StandState State0) and the client blocks the way where the door's world
