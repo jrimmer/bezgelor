@@ -1,0 +1,1330 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "tools/research/npe/gen_dominion_arkship.py (client tables via tools/research/q.py; no capture exists)",
+ "slug": "dominion-arkship",
+ "name": "The Destiny (Dominion arkship tutorial)",
+ "kind": "tutorial",
+ "world_id": 1634,
+ "world_asset": "Map/DominionArkShipTutorial",
+ "zone_ids": [
+  1678,
+  1679,
+  1681,
+  1682,
+  1684,
+  1685,
+  1686,
+  1687,
+  2962,
+  2963,
+  2964,
+  2965,
+  2994,
+  2995,
+  2996,
+  2997,
+  3021,
+  3022,
+  4844
+ ],
+ "public_event_ids": [],
+ "level": {
+  "min": 1,
+  "max": 3,
+  "basis": "Quest2 conLevel 1-3",
+  "provenance": "derived"
+ },
+ "group_size": {
+  "max": 1,
+  "basis": "As the Exile arkship: the steps are scripted per player",
+  "provenance": "guess"
+ },
+ "lockout": {
+  "period": "none",
+  "basis": "A tutorial",
+  "provenance": "guess"
+ },
+ "coordinate_note": "position = [x, y, z] with y up; yaw in degrees about +y",
+ "labels": {
+  "derived": "client tables",
+  "reference": "public record",
+  "guess": "extrapolated; see basis"
+ },
+ "entrances": [
+  {
+   "label": "Cryo Awakening Protocol start",
+   "world_id": 1634,
+   "zone_id": 4844,
+   "world_location_id": 50231,
+   "position": [
+    4088.16,
+    -7.54,
+    -3.65
+   ],
+   "yaw": 0.0,
+   "basis": "WorldLocation2 50231 (with 50637/50638 on the same spot) at the far end of zone 4844: the zone's anchors line up from it to Noelia (50629) and the final platform (50639)",
+   "kind": "start",
+   "provenance": "guess"
+  }
+ ],
+ "spawns": [
+  {
+   "id": "noelia",
+   "label": "Noelia",
+   "creature_id": {
+    "normal": 47431
+   },
+   "position": [
+    4088.31,
+    5.6,
+    -145.34
+   ],
+   "yaw": 180.0,
+   "role": "helper",
+   "faction": "both",
+   "group": "always",
+   "basis": "Cryo Awakening Protocol 10108 receiver location (WorldLocation2 50629)",
+   "provenance": "derived"
+  },
+  {
+   "id": "holobot_w_1",
+   "label": "Holobot",
+   "creature_id": {
+    "normal": 47436
+   },
+   "position": [
+    4047.67,
+    9.63,
+    -145.45
+   ],
+   "yaw": 180.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19320 area 1 (radius 15); on a 8-unit circle around WorldLocation2 50633",
+   "provenance": "guess"
+  },
+  {
+   "id": "holobot_w_2",
+   "label": "Holobot",
+   "creature_id": {
+    "normal": 47436
+   },
+   "position": [
+    4042.15,
+    9.63,
+    -137.84
+   ],
+   "yaw": 252.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19320 area 1 (radius 15); on a 8-unit circle around WorldLocation2 50633",
+   "provenance": "guess"
+  },
+  {
+   "id": "holobot_w_3",
+   "label": "Holobot",
+   "creature_id": {
+    "normal": 47436
+   },
+   "position": [
+    4033.2,
+    9.63,
+    -140.75
+   ],
+   "yaw": 324.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19320 area 1 (radius 15); on a 8-unit circle around WorldLocation2 50633",
+   "provenance": "guess"
+  },
+  {
+   "id": "holobot_w_4",
+   "label": "Holobot",
+   "creature_id": {
+    "normal": 47436
+   },
+   "position": [
+    4033.2,
+    9.63,
+    -150.15
+   ],
+   "yaw": 396.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19320 area 1 (radius 15); on a 8-unit circle around WorldLocation2 50633",
+   "provenance": "guess"
+  },
+  {
+   "id": "holobot_w_5",
+   "label": "Holobot",
+   "creature_id": {
+    "normal": 47436
+   },
+   "position": [
+    4042.15,
+    9.63,
+    -153.06
+   ],
+   "yaw": 468.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19320 area 1 (radius 15); on a 8-unit circle around WorldLocation2 50633",
+   "provenance": "guess"
+  },
+  {
+   "id": "holobot_e_1",
+   "label": "Holobot",
+   "creature_id": {
+    "normal": 47436
+   },
+   "position": [
+    4145.28,
+    9.63,
+    -146.49
+   ],
+   "yaw": 180.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19320 area 2 (radius 15); on a 8-unit circle around WorldLocation2 50634",
+   "provenance": "guess"
+  },
+  {
+   "id": "holobot_e_2",
+   "label": "Holobot",
+   "creature_id": {
+    "normal": 47436
+   },
+   "position": [
+    4139.75,
+    9.63,
+    -138.88
+   ],
+   "yaw": 252.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19320 area 2 (radius 15); on a 8-unit circle around WorldLocation2 50634",
+   "provenance": "guess"
+  },
+  {
+   "id": "holobot_e_3",
+   "label": "Holobot",
+   "creature_id": {
+    "normal": 47436
+   },
+   "position": [
+    4130.81,
+    9.63,
+    -141.79
+   ],
+   "yaw": 324.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19320 area 2 (radius 15); on a 8-unit circle around WorldLocation2 50634",
+   "provenance": "guess"
+  },
+  {
+   "id": "holobot_e_4",
+   "label": "Holobot",
+   "creature_id": {
+    "normal": 47436
+   },
+   "position": [
+    4130.81,
+    9.63,
+    -151.19
+   ],
+   "yaw": 396.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19320 area 2 (radius 15); on a 8-unit circle around WorldLocation2 50634",
+   "provenance": "guess"
+  },
+  {
+   "id": "holobot_e_5",
+   "label": "Holobot",
+   "creature_id": {
+    "normal": 47436
+   },
+   "position": [
+    4139.75,
+    9.63,
+    -154.1
+   ],
+   "yaw": 468.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19320 area 2 (radius 15); on a 8-unit circle around WorldLocation2 50634",
+   "provenance": "guess"
+  },
+  {
+   "id": "pheydra_cryo",
+   "label": "Axis Pheydra",
+   "creature_id": {
+    "normal": 49941
+   },
+   "position": [
+    769.06,
+    71.93,
+    -56.03
+   ],
+   "yaw": 0.0,
+   "role": "helper",
+   "faction": "both",
+   "group": "always",
+   "basis": "Rise and Shine giver, at the Cryo-Recovery link (WorldLocation2 25751)",
+   "provenance": "guess"
+  },
+  {
+   "id": "scanner_console",
+   "label": "Cerebral Scanner Console",
+   "creature_id": {
+    "normal": 50312
+   },
+   "position": [
+    709.77,
+    71.67,
+    -76.98
+   ],
+   "yaw": 89.7,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 12875 marker (WorldLocation2 39821)",
+   "provenance": "derived"
+  },
+  {
+   "id": "suspicious_citizen",
+   "label": "Particularly Suspicious Citizen",
+   "creature_id": {
+    "normal": 54184
+   },
+   "position": [
+    706.54,
+    72.08,
+    -61.43
+   ],
+   "yaw": 59.2,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19154 marker (WorldLocation2 42659)",
+   "provenance": "derived"
+  },
+  {
+   "id": "pheydra_tram",
+   "label": "Axis Pheydra",
+   "creature_id": {
+    "normal": 71210
+   },
+   "position": [
+    764.54,
+    80.92,
+    -109.59
+   ],
+   "yaw": 225.0,
+   "role": "helper",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19190 marker \"near the tram\" (WorldLocation2 50529)",
+   "provenance": "derived"
+  },
+  {
+   "id": "myrcalus_holo",
+   "label": "Emperor Myrcalus",
+   "creature_id": {
+    "normal": 52584
+   },
+   "position": [
+    769.41,
+    83.41,
+    -154.11
+   ],
+   "yaw": 0.0,
+   "role": "helper",
+   "faction": "both",
+   "group": "always",
+   "basis": "Rise and Shine 6992 receiver location (WorldLocation2 42655)",
+   "provenance": "derived"
+  },
+  {
+   "id": "citizen_1",
+   "label": "Apprehensive Citizen",
+   "creature_id": {
+    "normal": 52546
+   },
+   "position": [
+    678.4,
+    72.1,
+    -62.08
+   ],
+   "yaw": 0.0,
+   "role": "flavour",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 12875 target; the unreferenced floor anchors beside the scanner console (WorldLocation2 39813)",
+   "provenance": "guess"
+  },
+  {
+   "id": "citizen_2",
+   "label": "Apprehensive Citizen",
+   "creature_id": {
+    "normal": 52549
+   },
+   "position": [
+    678.83,
+    71.75,
+    -50.14
+   ],
+   "yaw": 120.1,
+   "role": "flavour",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 12875 target; the unreferenced floor anchors beside the scanner console (WorldLocation2 39814)",
+   "provenance": "guess"
+  },
+  {
+   "id": "citizen_3",
+   "label": "Apprehensive Citizen",
+   "creature_id": {
+    "normal": 52550
+   },
+   "position": [
+    666.24,
+    71.74,
+    -73.35
+   ],
+   "yaw": 0.0,
+   "role": "flavour",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 12875 target; the unreferenced floor anchors beside the scanner console (WorldLocation2 39815)",
+   "provenance": "guess"
+  },
+  {
+   "id": "citizen_4",
+   "label": "Apprehensive Citizen",
+   "creature_id": {
+    "normal": 52551
+   },
+   "position": [
+    666.51,
+    71.74,
+    -52.29
+   ],
+   "yaw": 162.3,
+   "role": "flavour",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 12875 target; the unreferenced floor anchors beside the scanner console (WorldLocation2 39816)",
+   "provenance": "guess"
+  },
+  {
+   "id": "citizen_5",
+   "label": "Apprehensive Citizen",
+   "creature_id": {
+    "normal": 52552
+   },
+   "position": [
+    672.81,
+    71.52,
+    -76.92
+   ],
+   "yaw": 98.5,
+   "role": "flavour",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 12875 target; the unreferenced floor anchors beside the scanner console (WorldLocation2 39817)",
+   "provenance": "guess"
+  },
+  {
+   "id": "phantom_1",
+   "label": "Jaillyn's Phantom",
+   "creature_id": {
+    "normal": 71087
+   },
+   "position": [
+    785.03,
+    72.23,
+    -60.87
+   ],
+   "yaw": 180.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19156 area (radius 45), TargetGroup 14036; on a 15-unit circle around WorldLocation2 50326",
+   "provenance": "guess"
+  },
+  {
+   "id": "phantom_2",
+   "label": "Jaillyn's Phantom",
+   "creature_id": {
+    "normal": 71087
+   },
+   "position": [
+    770.03,
+    72.23,
+    -45.87
+   ],
+   "yaw": 270.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19156 area (radius 45), TargetGroup 14036; on a 15-unit circle around WorldLocation2 50326",
+   "provenance": "guess"
+  },
+  {
+   "id": "phantom_3",
+   "label": "Jaillyn's Phantom",
+   "creature_id": {
+    "normal": 71087
+   },
+   "position": [
+    755.03,
+    72.23,
+    -60.87
+   ],
+   "yaw": 360.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19156 area (radius 45), TargetGroup 14036; on a 15-unit circle around WorldLocation2 50326",
+   "provenance": "guess"
+  },
+  {
+   "id": "phantom_4",
+   "label": "Jaillyn's Phantom",
+   "creature_id": {
+    "normal": 71087
+   },
+   "position": [
+    770.03,
+    72.23,
+    -75.87
+   ],
+   "yaw": 450.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19156 area (radius 45), TargetGroup 14036; on a 15-unit circle around WorldLocation2 50326",
+   "provenance": "guess"
+  },
+  {
+   "id": "scared_guard_1",
+   "label": "Scared Arkship Guard",
+   "creature_id": {
+    "normal": 71115
+   },
+   "position": [
+    775.3,
+    72.23,
+    -57.99
+   ],
+   "yaw": 208.6,
+   "role": "flavour",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19156: the guards the phantoms hold; on a 6-unit circle around WorldLocation2 50326",
+   "provenance": "guess"
+  },
+  {
+   "id": "scared_guard_2",
+   "label": "Scared Arkship Guard",
+   "creature_id": {
+    "normal": 71115
+   },
+   "position": [
+    764.91,
+    72.23,
+    -57.74
+   ],
+   "yaw": 328.6,
+   "role": "flavour",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19156: the guards the phantoms hold; on a 6-unit circle around WorldLocation2 50326",
+   "provenance": "guess"
+  },
+  {
+   "id": "scared_guard_3",
+   "label": "Scared Arkship Guard",
+   "creature_id": {
+    "normal": 71115
+   },
+   "position": [
+    769.89,
+    72.23,
+    -66.86
+   ],
+   "yaw": 448.6,
+   "role": "flavour",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19156: the guards the phantoms hold; on a 6-unit circle around WorldLocation2 50326",
+   "provenance": "guess"
+  },
+  {
+   "id": "mondo",
+   "label": "Mondo Zax",
+   "creature_id": {
+    "normal": 54243
+   },
+   "position": [
+    691.61,
+    89.14,
+    -928.64
+   ],
+   "yaw": -90.0,
+   "role": "helper",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 16149 marker (WorldLocation2 25217)",
+   "provenance": "derived"
+  },
+  {
+   "id": "rehabilitator",
+   "label": "Cerebral Rehabilitator",
+   "creature_id": {
+    "normal": 52246
+   },
+   "position": [
+    712.2,
+    87.93,
+    -915.23
+   ],
+   "yaw": 32.9,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19183 marker (WorldLocation2 41283)",
+   "provenance": "derived"
+  },
+  {
+   "id": "citizen_a_1",
+   "label": "Unfortunate Citizen",
+   "creature_id": {
+    "normal": 52178
+   },
+   "position": [
+    611.06,
+    85.88,
+    -938.76
+   ],
+   "yaw": 180.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 12873 area 1 (radius 29), TargetGroup 14041; on a 8-unit circle around WorldLocation2 25733",
+   "provenance": "guess"
+  },
+  {
+   "id": "citizen_a_2",
+   "label": "Unfortunate Citizen",
+   "creature_id": {
+    "normal": 52178
+   },
+   "position": [
+    599.06,
+    85.88,
+    -931.84
+   ],
+   "yaw": 300.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 12873 area 1 (radius 29), TargetGroup 14041; on a 8-unit circle around WorldLocation2 25733",
+   "provenance": "guess"
+  },
+  {
+   "id": "citizen_a_3",
+   "label": "Unfortunate Citizen",
+   "creature_id": {
+    "normal": 52178
+   },
+   "position": [
+    599.06,
+    85.88,
+    -945.69
+   ],
+   "yaw": 420.0,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 12873 area 1 (radius 29), TargetGroup 14041; on a 8-unit circle around WorldLocation2 25733",
+   "provenance": "guess"
+  },
+  {
+   "id": "citizen_b_1",
+   "label": "Unfortunate Citizen",
+   "creature_id": {
+    "normal": 52178
+   },
+   "position": [
+    572.1,
+    85.53,
+    -920.5
+   ],
+   "yaw": 208.6,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 12873 area 2 (radius 37); on a 8-unit circle around WorldLocation2 41305",
+   "provenance": "guess"
+  },
+  {
+   "id": "citizen_b_2",
+   "label": "Unfortunate Citizen",
+   "creature_id": {
+    "normal": 52178
+   },
+   "position": [
+    558.24,
+    85.53,
+    -920.18
+   ],
+   "yaw": 328.6,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 12873 area 2 (radius 37); on a 8-unit circle around WorldLocation2 41305",
+   "provenance": "guess"
+  },
+  {
+   "id": "citizen_b_3",
+   "label": "Unfortunate Citizen",
+   "creature_id": {
+    "normal": 52178
+   },
+   "position": [
+    564.89,
+    85.53,
+    -932.34
+   ],
+   "yaw": 448.6,
+   "role": "add",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 12873 area 2 (radius 37); on a 8-unit circle around WorldLocation2 41305",
+   "provenance": "guess"
+  },
+  {
+   "id": "kezrek",
+   "label": "Kezrek Warbringer",
+   "creature_id": {
+    "normal": 32864
+   },
+   "position": [
+    -904.33,
+    -32.51,
+    -1129.9
+   ],
+   "yaw": 67.4,
+   "role": "helper",
+   "faction": "both",
+   "group": "always",
+   "basis": "Moving Targets 6994 receiver location (WorldLocation2 25529)",
+   "provenance": "derived"
+  },
+  {
+   "id": "orderly",
+   "label": "Chief Orderly",
+   "creature_id": {
+    "normal": 71165
+   },
+   "position": [
+    -793.15,
+    -37.49,
+    -1009.82
+   ],
+   "yaw": -3.2,
+   "role": "helper",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objectives 16103/16104 marker (WorldLocation2 50360)",
+   "provenance": "derived"
+  },
+  {
+   "id": "sapling_1",
+   "label": "Sapling",
+   "creature_id": {
+    "normal": 50883
+   },
+   "position": [
+    -1022.41,
+    -32.73,
+    -1005.97
+   ],
+   "yaw": 180.0,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 16111 area (radius 93): incinerate 2; on a 20-unit circle around WorldLocation2 40514",
+   "provenance": "guess"
+  },
+  {
+   "id": "sapling_2",
+   "label": "Sapling",
+   "creature_id": {
+    "normal": 50883
+   },
+   "position": [
+    -1032.41,
+    -32.73,
+    -988.65
+   ],
+   "yaw": 240.0,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 16111 area (radius 93): incinerate 2; on a 20-unit circle around WorldLocation2 40514",
+   "provenance": "guess"
+  },
+  {
+   "id": "sapling_3",
+   "label": "Sapling",
+   "creature_id": {
+    "normal": 50883
+   },
+   "position": [
+    -1052.41,
+    -32.73,
+    -988.65
+   ],
+   "yaw": 300.0,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 16111 area (radius 93): incinerate 2; on a 20-unit circle around WorldLocation2 40514",
+   "provenance": "guess"
+  },
+  {
+   "id": "sapling_4",
+   "label": "Sapling",
+   "creature_id": {
+    "normal": 50883
+   },
+   "position": [
+    -1062.41,
+    -32.73,
+    -1005.97
+   ],
+   "yaw": 360.0,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 16111 area (radius 93): incinerate 2; on a 20-unit circle around WorldLocation2 40514",
+   "provenance": "guess"
+  },
+  {
+   "id": "sapling_5",
+   "label": "Sapling",
+   "creature_id": {
+    "normal": 50883
+   },
+   "position": [
+    -1052.41,
+    -32.73,
+    -1023.29
+   ],
+   "yaw": 420.0,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 16111 area (radius 93): incinerate 2; on a 20-unit circle around WorldLocation2 40514",
+   "provenance": "guess"
+  },
+  {
+   "id": "sapling_6",
+   "label": "Sapling",
+   "creature_id": {
+    "normal": 50883
+   },
+   "position": [
+    -1032.41,
+    -32.73,
+    -1023.29
+   ],
+   "yaw": 480.0,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 16111 area (radius 93): incinerate 2; on a 20-unit circle around WorldLocation2 40514",
+   "provenance": "guess"
+  },
+  {
+   "id": "jaillyn",
+   "label": "Psi-Armored Jaillyn Sweetspur",
+   "creature_id": {
+    "normal": 71195
+   },
+   "position": [
+    -800.16,
+    -36.06,
+    -1259.09
+   ],
+   "yaw": 135.0,
+   "role": "boss",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 12806 marker (WorldLocation2 40631)",
+   "provenance": "derived"
+  },
+  {
+   "id": "pheydra_prisoner",
+   "label": "Axis Pheydra",
+   "creature_id": {
+    "normal": 71182
+   },
+   "position": [
+    -1568.67,
+    240.87,
+    -1231.68
+   ],
+   "yaw": -0.0,
+   "role": "helper",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19185 marker on the Main Bridge (WorldLocation2 50384)",
+   "provenance": "derived"
+  },
+  {
+   "id": "pheydra_bridge",
+   "label": "Axis Pheydra",
+   "creature_id": {
+    "normal": 52557
+   },
+   "position": [
+    -1564.12,
+    242.7,
+    -1097.46
+   ],
+   "yaw": 19.2,
+   "role": "helper",
+   "faction": "both",
+   "group": "always",
+   "basis": "Seizing the Saboteur 7018 receiver location (WorldLocation2 41413)",
+   "provenance": "derived"
+  },
+  {
+   "id": "artemis",
+   "label": "Artemis Zin",
+   "creature_id": {
+    "normal": 51117
+   },
+   "position": [
+    -747.45,
+    81.91,
+    768.23
+   ],
+   "yaw": 92.7,
+   "role": "helper",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 16131 marker (WorldLocation2 40658)",
+   "provenance": "derived"
+  },
+  {
+   "id": "juro",
+   "label": "Chancellor Juro Takigurian",
+   "creature_id": {
+    "normal": 62234
+   },
+   "position": [
+    -743.42,
+    81.39,
+    682.2
+   ],
+   "yaw": 180.0,
+   "role": "helper",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 19198 marker (WorldLocation2 46190)",
+   "provenance": "derived"
+  },
+  {
+   "id": "terminal_lb",
+   "label": "Departures Terminal: Levian Bay",
+   "creature_id": {
+    "normal": 51014
+   },
+   "position": [
+    -699.54,
+    81.33,
+    701.55
+   ],
+   "yaw": 45.0,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 12936 marker (WorldLocation2 26122)",
+   "provenance": "derived"
+  },
+  {
+   "id": "terminal_ci",
+   "label": "Departures Terminal: Crimson Isle",
+   "creature_id": {
+    "normal": 33803
+   },
+   "position": [
+    -699.18,
+    81.33,
+    687.69
+   ],
+   "yaw": 135.0,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Objective 17992 marker (WorldLocation2 26123)",
+   "provenance": "derived"
+  }
+ ],
+ "encounters": [],
+ "tutorial": {
+  "variant": "arkship",
+  "faction": "dominion",
+  "basis": "The 2015 Reloaded Destiny as the client's tables hold it (Quest2 zone 1678 tree: Cryo Awakening Protocol 10108, Rise and Shine, Moving Targets, Misplaced Mordesh, Burning Trees Busting Skulls, Seizing the Saboteur, Ready for the Big Time); the tram and the teleporters are server-side, as on the Exile arkship.",
+  "first_quest_giver": 47431,
+  "quest_teleports": [],
+  "protocol": {
+   "quest": 10108,
+   "guide": 47431,
+   "barrier": 71080,
+   "voice_range": 200.0,
+   "arrival": [
+    [
+     696988,
+     7800
+    ],
+    [
+     696989,
+     12000
+    ],
+    [
+     687312,
+     9000
+    ]
+   ],
+   "steps": [
+    {
+     "wl": 50620,
+     "radius": 4.0,
+     "lines": [
+      [
+       687579,
+       5700
+      ],
+      [
+       687580,
+       7200
+      ]
+     ],
+     "opens": 0,
+     "basis": "the scanner (50620)"
+    },
+    {
+     "wl": 50626,
+     "radius": 14.15,
+     "lines": [
+      [
+       687581,
+       4800
+      ],
+      [
+       687584,
+       9700
+      ]
+     ],
+     "opens": 1,
+     "basis": "the rings (50626)"
+    },
+    {
+     "wl": 50627,
+     "radius": 4.0,
+     "lines": [
+      [
+       687585,
+       4600
+      ]
+     ],
+     "opens": 2,
+     "basis": "the display (50627), before Noelia (50629)"
+    }
+   ],
+   "quest_lines": {
+    "accepted": [
+     [
+      700492,
+      4800
+     ],
+     [
+      700491,
+      9700
+     ]
+    ],
+    "achieved": [
+     [
+      687586,
+      4300
+     ]
+    ],
+    "completed": [
+     [
+      700495,
+      5200
+     ],
+     [
+      687587,
+      7400
+     ],
+     [
+      687588,
+      6800
+     ]
+    ]
+   },
+   "completed_opens": 3,
+   "exit": {
+    "wl": 50639,
+    "radius": 6.0,
+    "lines": [
+     [
+      700554,
+      5800
+     ],
+     [
+      700555,
+      9800
+     ]
+    ],
+    "to": "cryo_recovery",
+    "basis": "the tall final platform (50639)"
+   },
+   "barriers": [
+    [
+     4088.3,
+     -4.44,
+     -55.0
+    ],
+    [
+     4088.3,
+     2.23,
+     -100.0
+    ],
+    [
+     4088.3,
+     5.6,
+     -133.0
+    ],
+    [
+     4088.3,
+     11.37,
+     -175.0
+    ]
+   ],
+   "line_basis": "each line is [LocalizedText id, ms]: its text length at 70 ms a character, 3 s at least (design)",
+   "provenance": "guess",
+   "basis": "no published value, extrapolated (quest=10108, guide=47431, barrier=71080, voice_range=200.0, completed_opens=3, line_basis=each line is [LocalizedText id, ms]: its text length at 70 ms a character, 3 s at least (design))"
+  },
+  "objective_teleports": [
+   {
+    "objective": 16148,
+    "to": "mondo_lab",
+    "basis": "Moving Targets \"Board the tram to the Garden of the Vigilant\""
+   },
+   {
+    "objective": 16058,
+    "to": "brf",
+    "basis": "Moving Targets \"Use the teleporter in Mondo's Lab\""
+   },
+   {
+    "objective": 19186,
+    "to": "main_bridge",
+    "basis": "Seizing the Saboteur: the prisoner secured, the escort to the Main Bridge (teleporter prop 54266 \"BRF to Main Bridge\")"
+   },
+   {
+    "objective": 19189,
+    "to": "departures",
+    "basis": "Ready for the Big Time \"Take the teleporter to Departures Terminal B\""
+   }
+  ],
+  "escorts": [],
+  "defenses": [
+   {
+    "after": 16103,
+    "objective": 16104,
+    "wl": 50360,
+    "radius": 12.0,
+    "waves": [
+     [
+      71168,
+      71169,
+      71168
+     ],
+     [
+      71169,
+      71168,
+      71169
+     ],
+     [
+      71206
+     ]
+    ],
+    "basis": "Creature2 71168/71169 \"Mordesh Test Subject - Attacker\" and 71206 \"Prisoner 112676, the Ringleader\"; three waves around the Chief Orderly (design)"
+   }
+  ],
+  "on_death": [
+   {
+    "creature_id": 71195,
+    "spawn": 71178,
+    "basis": "Creature2 71178 \"Jaillyn Sweetspur (DEFEATED, NEEDS SECURING)\", objective 19186"
+   }
+  ],
+  "voyage": 7057,
+  "departures": [
+   {
+    "creature_id": 51014,
+    "destination": "levian_bay",
+    "objective_id": 12936,
+    "also": [
+     19192
+    ]
+   },
+   {
+    "creature_id": 33803,
+    "destination": "crimson_isle",
+    "objective_id": 17992,
+    "also": [
+     19192
+    ]
+   }
+  ],
+  "locations": {
+   "cap_start": {
+    "label": "Cryo Awakening Protocol start",
+    "world_id": 1634,
+    "zone_id": 4844,
+    "world_location_id": 50231,
+    "position": [
+     4088.16,
+     -7.54,
+     -3.65
+    ],
+    "yaw": 0.0,
+    "basis": "WorldLocation2 50231 (with 50637/50638 on the same spot) at the far end of zone 4844: the zone's anchors line up from it to Noelia (50629) and the final platform (50639)",
+    "provenance": "guess"
+   },
+   "cryo_recovery": {
+    "label": "Cryo-Recovery (awake)",
+    "world_id": 1634,
+    "zone_id": 1679,
+    "world_location_id": 25751,
+    "position": [
+     769.06,
+     71.93,
+     -56.03
+    ],
+    "yaw": 0.0,
+    "basis": "WorldLocation2 25751, the Cryo-Recovery location link of Rise and Shine's objectives",
+    "provenance": "guess"
+   },
+   "mondo_lab": {
+    "label": "Mondo's Lab, off the tram",
+    "world_id": 1634,
+    "zone_id": 1682,
+    "world_location_id": 25752,
+    "position": [
+     691.52,
+     89.33,
+     -928.96
+    ],
+    "yaw": 0.0,
+    "basis": "WorldLocation2 25752, the Mondo's Lab location link (Moving Targets objectives), beside Mondo Zax (25217)",
+    "provenance": "guess"
+   },
+   "brf": {
+    "label": "Behavioral Research Facility, the teleporter from Mondo's Lab",
+    "world_id": 1634,
+    "zone_id": 1686,
+    "world_location_id": 25756,
+    "position": [
+     -918.47,
+     -32.19,
+     -1136.14
+    ],
+    "yaw": -115.0,
+    "basis": "WorldLocation2 25756, the Behavioral Research Facility link, beside Kezrek (25529)",
+    "provenance": "guess"
+   },
+   "main_bridge": {
+    "label": "Main Bridge, the teleporter from the Facility",
+    "world_id": 1634,
+    "zone_id": 3021,
+    "world_location_id": 25220,
+    "position": [
+     -1570.17,
+     240.87,
+     -1226.9
+    ],
+    "yaw": -0.0,
+    "basis": "WorldLocation2 25220 on the Main Bridge (zone 3021), 5 units from Axis Pheydra's prisoner turn-in (50384)",
+    "provenance": "guess"
+   },
+   "departures": {
+    "label": "Departures Terminal B, the teleporter from the bridge",
+    "world_id": 1634,
+    "zone_id": 2994,
+    "world_location_id": 40664,
+    "position": [
+     -827.57,
+     81.79,
+     767.97
+    ],
+    "yaw": -90.0,
+    "basis": "WorldLocation2 40664, the only anchor of Departures Terminal B's zone 2994",
+    "provenance": "guess"
+   }
+  },
+  "destinations": {
+   "levian_bay": {
+    "label": "Levian Bay landing (Lieutenant Ticus)",
+    "world_id": 1387,
+    "zone_id": 0,
+    "position": [
+     -3835.341,
+     -980.2174,
+     -6050.524
+    ],
+    "yaw": -26.2,
+    "basis": "NF character_create Dominion Cassian/Mechari Veteran; Lieutenant Ticus 53619 (Bon Voyage 10530 receiver) stands 3 units away",
+    "provenance": "derived"
+   },
+   "crimson_isle": {
+    "label": "Crimson Isle landing (Lieutenant Ticus)",
+    "world_id": 870,
+    "zone_id": 0,
+    "position": [
+     -8261.398,
+     -995.471,
+     -242.3648
+    ],
+    "yaw": -126.9,
+    "basis": "NF character_create Dominion Draken/Chua Veteran; Lieutenant Ticus 53620 (Bon Voyage 10530 receiver, WorldLocation2 42150) stands 7 units away",
+    "provenance": "derived"
+   }
+  },
+  "prompts": [],
+  "provenance": "guess"
+ },
+ "sources": [
+  "https://wildstar.fandom.com/wiki/The_Destiny"
+ ]
+}

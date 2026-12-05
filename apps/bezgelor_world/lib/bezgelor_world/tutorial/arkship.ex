@@ -45,7 +45,7 @@ defmodule BezgelorWorld.Tutorial.Arkship do
       voyage: t["voyage"],
       departures:
         for d <- t["departures"] || [] do
-          %{creature_id: d["creature_id"], destination: d["destination"], objective_id: d["objective_id"]}
+          %{creature_id: d["creature_id"], destination: d["destination"], objective_id: d["objective_id"], also: d["also"] || []}
         end,
       locations: Map.new(t["locations"] || %{}, fn {k, l} -> {k, location(l)} end),
       destinations: Map.new(t["destinations"] || %{}, fn {k, l} -> {k, location(l)} end),
@@ -60,6 +60,11 @@ defmodule BezgelorWorld.Tutorial.Arkship do
           }
         end,
       protocol: protocol(t["protocol"]),
+      defenses:
+        for d <- t["defenses"] || [] do
+          %{after: d["after"], objective: d["objective"], wl: d["wl"], radius: d["radius"] || 10.0, waves: d["waves"] || []}
+        end,
+      on_death: Map.new(t["on_death"] || [], &{&1["creature_id"], &1["spawn"]}),
       quest_ids: arkship_quests(doc)
     }
   end
@@ -207,7 +212,8 @@ defmodule BezgelorWorld.Tutorial.Arkship do
 
   # The cinematics built from their scene actors (`BezgelorWorld.Cinematic.ArkshipScene`), by world and moment:
   # `:arrival` on the first visit, `:protocol_exit` and `{:arrive, objective}` play once the teleport has landed, `{:objective, objective}` at
-  # once. The departure plays the recorded scenes (`@departure_scenes`).
+  # once, `{:objective_then, objective}` => `{module, next}` plays and completes `next` when it ends. The departure plays
+  # the recorded scenes (`@departure_scenes`).
   @cinematics %{
     1537 => %{
       :arrival => BezgelorWorld.Cinematic.ArkshipExileStoryIntro,
@@ -215,6 +221,15 @@ defmodule BezgelorWorld.Tutorial.Arkship do
       {:objective, 15_736} => BezgelorWorld.Cinematic.ArkshipExileSadie,
       {:arrive, 15_728} => BezgelorWorld.Cinematic.ArkshipExileTram,
       {:arrive, 15_743} => BezgelorWorld.Cinematic.ArkshipExileBridge
+    },
+    1634 => %{
+      :arrival => BezgelorWorld.Cinematic.ArkshipDominionStoryIntro,
+      :protocol_exit => BezgelorWorld.Cinematic.ArkshipDominionCryo,
+      {:objective, 12_875} => BezgelorWorld.Cinematic.ArkshipDominionSuspiciousCitizen,
+      {:objective, 19_154} => BezgelorWorld.Cinematic.ArkshipDominionInterrogation,
+      {:arrive, 16_148} => BezgelorWorld.Cinematic.ArkshipDominionTram,
+      # entering the Imperial Sanctorium plays the Sanctum; its end completes the "CINEMATIC" objective 19188
+      {:objective_then, 19_187} => {BezgelorWorld.Cinematic.ArkshipDominionSanctum, 19_188}
     }
   }
 
@@ -261,7 +276,15 @@ defmodule BezgelorWorld.Tutorial.Arkship do
             module != nil,
             do: {kind, player.guid, module}
 
-      teleport ++ scenes ++ prompts(spec, player, {:objective, quest_id, index})
+      defense = for d <- spec.defenses, d.after == objective_id, do: {:tutorial_defense, player.guid, d}
+
+      then =
+        case cinematic(spec, {:objective_then, objective_id}) do
+          {module, next} -> [{:cinematic, player.guid, module}, {:timer, {:later, player.guid, next}, module.duration(), [{:advance_objective, player.guid, next, 1}]}]
+          nil -> []
+        end
+
+      teleport ++ scenes ++ then ++ defense ++ prompts(spec, player, {:objective, quest_id, index})
     else
       escort(spec, player, quest_id, index, quests)
     end
@@ -282,6 +305,35 @@ defmodule BezgelorWorld.Tutorial.Arkship do
     end
   end
 
+  @doc """
+  The waves of a defense (`spec.defenses`), wave `n` around its anchor: spawn actions tagged
+  `{:tutorial_defense, objective, n}`.
+  """
+  def defense_wave(%{wl: wl, radius: r, waves: waves, objective: objective}, n) do
+    with ids when is_list(ids) <- Enum.at(waves, n),
+         {:ok, w} <- BezgelorData.get_world_location(wl) do
+      count = length(ids)
+
+      for {id, i} <- Enum.with_index(ids) do
+        a = 2 * :math.pi() * i / max(count, 1)
+        at = {w.position0 + r * :math.cos(a), w.position1, w.position2 + r * :math.sin(a)}
+        {:spawn, id, at, %{tag: {:tutorial_defense, objective, n}}}
+      end
+    else
+      _ -> []
+    end
+  end
+
+  @doc "What a creature's death leaves (`spec.on_death`): the unit to spawn where it fell."
+  def on_death(spec, %{creature_id: id, position: at}) do
+    case Map.get(spec.on_death, id) do
+      nil -> []
+      spawn -> [{:spawn, spawn, at, %{}}]
+    end
+  end
+
+  def on_death(_spec, _unit), do: []
+
   @doc "A unit used: the Departures Terminals."
   def activated(spec, player, unit, _kind, quests) do
     with %{} = d <- Enum.find(spec.departures, &(&1.creature_id == unit.creature_id)),
@@ -289,7 +341,7 @@ defmodule BezgelorWorld.Tutorial.Arkship do
       voyage = spec.voyage
 
       if state(quests, voyage) in [@accepted, @achieved] and objective_done?(quests, voyage, 0) do
-        [{:advance_objective, player.guid, d.objective_id, 1} | depart(spec, player, d.destination)]
+        for(o <- [d.objective_id | d.also], do: {:advance_objective, player.guid, o, 1}) ++ depart(spec, player, d.destination)
       else
         [{:log, :info, "[Tutorial] departure #{d.creature_id} refused: briefing not done"}]
       end

@@ -17,7 +17,7 @@ defmodule BezgelorWorld.Scripts.TutorialMap do
   Logging `[Tutorial]`; telemetry `[:bezgelor, :tutorial, :arrival | :step |
   :departure]`.
   """
-  use BezgelorWorld.Script, map: [3460, 1537], kind: :instanced_map
+  use BezgelorWorld.Script, map: [3460, 1537, 1634], kind: :instanced_map
 
   require Logger
 
@@ -91,7 +91,13 @@ defmodule BezgelorWorld.Scripts.TutorialMap do
       construct? = Enum.any?(actions, &construct_spawn?/1)
       if construct?, do: Logger.info("[Tutorial] #{player.name}: the construct appears", character_id: player.character_id)
       {actions, scheduled} = split_scheduled(actions)
-      {actions, %{s | construct?: s.construct? or construct?, pending: schedule(s.pending, scheduled, Context.now(ctx))}}
+      {defenses, actions} = Enum.split_with(actions, &match?({:tutorial_defense, _, _}, &1))
+      waves = for {:tutorial_defense, _guid, d} <- defenses, a <- BezgelorWorld.Tutorial.Arkship.defense_wave(d, 0), do: a
+      running = Map.new(defenses, fn {:tutorial_defense, guid, d} -> {d.objective, {guid, 0, d}} end)
+
+      {actions ++ waves,
+       %{s | construct?: s.construct? or construct?, pending: schedule(s.pending, scheduled, Context.now(ctx))}
+       |> Map.update(:defense, running, &Map.merge(&1, running))}
     else
       _ -> :ok
     end
@@ -126,12 +132,46 @@ defmodule BezgelorWorld.Scripts.TutorialMap do
   end
 
   @impl true
+  # An arkship's defense (its waves, one after the other; the last one down completes the objective) and what a
+  # creature's death leaves behind (`BezgelorWorld.Tutorial.Arkship.on_death/2`).
+  def on_unit_death(%{type: :creature, creature_id: id} = unit, _killer, ctx) when id != 73_499 do
+    s = Context.state(ctx)
+
+    case s.spec do
+      %{variant: "arkship"} = spec ->
+        {actions, defense} = defense_progress(Map.get(s, :defense, %{}), unit, ctx)
+        actions = actions ++ BezgelorWorld.Tutorial.Arkship.on_death(spec, unit)
+        if actions == [] and defense == Map.get(s, :defense, %{}), do: :ok, else: {actions, Map.put(s, :defense, defense)}
+
+      _ ->
+        :ok
+    end
+  end
+
   def on_unit_death(%{type: :creature, creature_id: 73_499}, _killer, ctx) do
     # The construct is gone: a reset (another visit) may spawn it again.
     {[], %{Context.state(ctx) | construct?: false}}
   end
 
   def on_unit_death(_unit, _killer, _ctx), do: :ok
+
+  defp defense_progress(defense, %{creature_id: id}, ctx) do
+    Enum.reduce(defense, {[], defense}, fn {objective, {guid, n, d}}, {acts, acc} ->
+      wave = Enum.at(d.waves, n, [])
+      alive = Enum.flat_map(Enum.uniq(wave), &Context.creatures(ctx, &1))
+
+      cond do
+        id not in wave or alive != [] ->
+          {acts, acc}
+
+        n + 1 < length(d.waves) ->
+          {acts ++ BezgelorWorld.Tutorial.Arkship.defense_wave(d, n + 1), Map.put(acc, objective, {guid, n + 1, d})}
+
+        true ->
+          {acts ++ [{:advance_objective, guid, objective, 1}], Map.delete(acc, objective)}
+      end
+    end)
+  end
 
   @impl true
   def update(elapsed_ms, ctx) do
