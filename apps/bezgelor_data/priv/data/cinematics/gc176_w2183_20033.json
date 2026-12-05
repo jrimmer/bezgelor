@@ -2,6 +2,11 @@
  "name": "gc176_w2183_20033",
  "duration": 20033,
  "world": 2183,
+ "player_position": [
+  -1005.6869,
+  0.0834,
+  802.065
+ ],
  "messages": [
   {
    "message": "Notify",

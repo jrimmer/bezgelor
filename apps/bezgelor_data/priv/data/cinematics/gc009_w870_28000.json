@@ -2,6 +2,11 @@
  "name": "gc009_w870_28000",
  "duration": 28000,
  "world": 870,
+ "player_position": [
+  163.3628,
+  20.6501,
+  -83.5909
+ ],
  "messages": [
   {
    "message": "Notify",

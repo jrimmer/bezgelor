@@ -2,6 +2,11 @@
  "name": "gc036_gc037_w990_37000",
  "duration": 37000,
  "world": 990,
+ "player_position": [
+  -399.7279,
+  -885.7992,
+  -3261.1538
+ ],
  "messages": [
   {
    "message": "Notify",

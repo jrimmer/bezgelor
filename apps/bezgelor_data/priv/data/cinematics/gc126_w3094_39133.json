@@ -2,6 +2,11 @@
  "name": "gc126_w3094_39133",
  "duration": 39133,
  "world": 3094,
+ "player_position": [
+  594.632,
+  -896.2667,
+  81.2259
+ ],
  "messages": [
   {
    "message": "Notify",

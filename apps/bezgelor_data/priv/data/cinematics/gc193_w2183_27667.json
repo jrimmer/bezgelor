@@ -2,6 +2,11 @@
  "name": "gc193_w2183_27667",
  "duration": 27667,
  "world": 2183,
+ "player_position": [
+  -1007.2365,
+  -1.5608,
+  880.2261
+ ],
  "messages": [
   {
    "message": "Notify",

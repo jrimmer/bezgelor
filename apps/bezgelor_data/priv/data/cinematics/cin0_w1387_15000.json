@@ -2,6 +2,11 @@
  "name": "cin0_w1387_15000",
  "duration": 15000,
  "world": 1387,
+ "player_position": [
+  -2539.1877,
+  -952.1876,
+  -4964.1079
+ ],
  "messages": [
   {
    "message": "Notify",

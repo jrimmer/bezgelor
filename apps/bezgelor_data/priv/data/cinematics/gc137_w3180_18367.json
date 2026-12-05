@@ -2,6 +2,11 @@
  "name": "gc137_w3180_18367",
  "duration": 18367,
  "world": 3180,
+ "player_position": [
+  9862.0732,
+  -760.211,
+  -5809.5674
+ ],
  "messages": [
   {
    "message": "Notify",

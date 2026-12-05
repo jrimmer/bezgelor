@@ -2,6 +2,11 @@
  "name": "gc060_w51_8600",
  "duration": 8600,
  "world": 51,
+ "player_position": [
+  4958.7939,
+  -1224.4756,
+  -4223.8623
+ ],
  "messages": [
   {
    "message": "Notify",

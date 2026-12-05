@@ -2,6 +2,11 @@
  "name": "gc250_w3391_51033",
  "duration": 51033,
  "world": 3391,
+ "player_position": [
+  -2.6773,
+  4.6685,
+  4.4493
+ ],
  "messages": [
   {
    "message": "Notify",

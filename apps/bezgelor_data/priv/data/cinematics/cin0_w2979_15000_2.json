@@ -1,0 +1,409 @@
+{
+ "name": "cin0_w2979_15000_2",
+ "duration": 15000,
+ "world": 2979,
+ "player_position": [
+  -114.6412,
+  -1082.0066,
+  -47.7237
+ ],
+ "messages": [
+  {
+   "message": "Notify",
+   "fields": {
+    "flags": 5,
+    "cancel_mode": 2,
+    "cinematic_id": 0,
+    "delay": 15000
+   }
+  },
+  {
+   "message": "Camera",
+   "fields": {
+    "flags": 1,
+    "end_transition": 2,
+    "duration_start": 1000,
+    "duration_mid": 0,
+    "duration_end": 1500,
+    "delay": 0
+   }
+  },
+  {
+   "message": "Start",
+   "fields": {
+    "show": 1,
+    "animate": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "ActorVisibility",
+   "fields": {
+    "unit_id": "$player",
+    "hide": 1,
+    "affect_only_players": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "ScaleTransition",
+   "fields": {
+    "type": 2,
+    "duration_start": 1500,
+    "duration_mid": 0,
+    "duration_end": 1500
+   }
+  },
+  {
+   "message": "022B",
+   "fields": {
+    "unknown1": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "ActorAdd",
+   "fields": {
+    "create_flags": 6,
+    "texture_lod_bias": 0,
+    "unit_id": 1073741839,
+    "creature2_id": 67471,
+    "movement_mode": 0,
+    "position": [
+     3.3432,
+     -1080.9583,
+     -19.3846
+    ],
+    "active_prop_id": 0,
+    "world_socket_id": 0,
+    "delay": 10
+   }
+  },
+  {
+   "message": "ActorAngle",
+   "fields": {
+    "unit_id": 1073741839,
+    "angle": -1.4835,
+    "delay": 10
+   }
+  },
+  {
+   "message": "ActorAdd",
+   "fields": {
+    "create_flags": 6,
+    "texture_lod_bias": 0,
+    "unit_id": 1073741840,
+    "creature2_id": 67471,
+    "movement_mode": 0,
+    "position": [
+     -36.8716,
+     -1080.7179,
+     -51.0813
+    ],
+    "active_prop_id": 0,
+    "world_socket_id": 0,
+    "delay": 10
+   }
+  },
+  {
+   "message": "ActorAngle",
+   "fields": {
+    "unit_id": 1073741840,
+    "angle": 2.5133,
+    "delay": 10
+   }
+  },
+  {
+   "message": "ActorAdd",
+   "fields": {
+    "create_flags": 6,
+    "texture_lod_bias": 0,
+    "unit_id": 1073741841,
+    "creature2_id": 67471,
+    "movement_mode": 0,
+    "position": [
+     -62.5425,
+     -1078.3114,
+     4.0899
+    ],
+    "active_prop_id": 0,
+    "world_socket_id": 0,
+    "delay": 10
+   }
+  },
+  {
+   "message": "ActorAngle",
+   "fields": {
+    "unit_id": 1073741841,
+    "angle": -0.4887,
+    "delay": 10
+   }
+  },
+  {
+   "message": "ActorAdd",
+   "fields": {
+    "create_flags": 6,
+    "texture_lod_bias": 0,
+    "unit_id": 1073741842,
+    "creature2_id": 67471,
+    "movement_mode": 0,
+    "position": [
+     -91.1597,
+     -1078.7954,
+     -62.4889
+    ],
+    "active_prop_id": 0,
+    "world_socket_id": 0,
+    "delay": 10
+   }
+  },
+  {
+   "message": "ActorAngle",
+   "fields": {
+    "unit_id": 1073741842,
+    "angle": -1.5533,
+    "delay": 10
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741856,
+    "visual_effect_id": 44357,
+    "unit_id": 1073741839,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 1,
+    "delay": 1200
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741857,
+    "visual_effect_id": 8967,
+    "unit_id": 1073741839,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 1,
+    "delay": 1200
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741858,
+    "visual_effect_id": 34200,
+    "unit_id": 1073741839,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 1,
+    "delay": 1450
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741859,
+    "visual_effect_id": 44357,
+    "unit_id": 1073741840,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 1,
+    "delay": 4600
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741860,
+    "visual_effect_id": 8967,
+    "unit_id": 1073741840,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 1,
+    "delay": 4600
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741861,
+    "visual_effect_id": 34200,
+    "unit_id": 1073741840,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 1,
+    "delay": 4850
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741862,
+    "visual_effect_id": 44357,
+    "unit_id": 1073741841,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 1,
+    "delay": 7800
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741863,
+    "visual_effect_id": 8967,
+    "unit_id": 1073741841,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 1,
+    "delay": 7800
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741864,
+    "visual_effect_id": 34200,
+    "unit_id": 1073741841,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 1,
+    "delay": 8050
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741865,
+    "visual_effect_id": 44357,
+    "unit_id": 1073741842,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 1,
+    "delay": 10500
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741866,
+    "visual_effect_id": 8967,
+    "unit_id": 1073741842,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 1,
+    "delay": 10500
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741867,
+    "visual_effect_id": 34200,
+    "unit_id": 1073741842,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 1,
+    "delay": 10750
+   }
+  },
+  {
+   "message": "CameraSpline",
+   "fields": {
+    "spline_id": 21323,
+    "spline_mode": 0,
+    "speed": 1,
+    "target": 0,
+    "use_rotation": 1,
+    "delay": 0
+   }
+  },
+  {
+   "message": "CameraTransition",
+   "fields": {
+    "type": 0,
+    "duration_start": 1500,
+    "duration_mid": 0,
+    "duration_end": 1500,
+    "delay": 0
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741868,
+    "visual_effect_id": 45705,
+    "unit_id": "$player",
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "Camera",
+   "fields": {
+    "flags": 0,
+    "end_transition": 0,
+    "duration_start": 0,
+    "duration_mid": 0,
+    "duration_end": 0,
+    "delay": 14000
+   }
+  },
+  {
+   "message": "Notify",
+   "fields": {
+    "flags": 0,
+    "cancel_mode": 0,
+    "cinematic_id": 0,
+    "delay": 15000
+   }
+  },
+  {
+   "message": "Complete",
+   "fields": {}
+  }
+ ]
+}

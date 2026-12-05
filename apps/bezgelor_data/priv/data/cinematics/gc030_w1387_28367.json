@@ -2,6 +2,11 @@
  "name": "gc030_w1387_28367",
  "duration": 28367,
  "world": 1387,
+ "player_position": [
+  -2780.7463,
+  -1036.9731,
+  -5967.6113
+ ],
  "messages": [
   {
    "message": "Notify",

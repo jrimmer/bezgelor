@@ -2,6 +2,11 @@
  "name": "gc267_w51_45000",
  "duration": 45000,
  "world": 51,
+ "player_position": [
+  3859.5183,
+  -994.6733,
+  -3855.9702
+ ],
  "messages": [
   {
    "message": "Notify",

@@ -2,6 +2,11 @@
  "name": "cin0_w870_15000",
  "duration": 15000,
  "world": 870,
+ "player_position": [
+  -7502.4653,
+  -914.7101,
+  -781.0132
+ ],
  "messages": [
   {
    "message": "Notify",

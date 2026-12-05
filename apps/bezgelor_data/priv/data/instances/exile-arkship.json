@@ -1056,7 +1056,7 @@
    "role": "object",
    "faction": "both",
    "group": "always",
-   "basis": "Objective 19333 marker (WorldLocation2 50686)",
+   "basis": "Objective 19333 \"via the Northern Wilds\" marker (WorldLocation2 50686)",
    "provenance": "derived"
   },
   {
@@ -1074,7 +1074,7 @@
    "role": "object",
    "faction": "both",
    "group": "always",
-   "basis": "Objective 19334 marker (WorldLocation2 50687)",
+   "basis": "Objective 19334 \"via Everstar Grove\" marker (WorldLocation2 50687)",
    "provenance": "derived"
   },
   {
@@ -1110,7 +1110,7 @@
    "role": "object",
    "faction": "both",
    "group": "always",
-   "basis": "Creature2 35672 \"Exile Arkship Tutorial - Relic Room Door\" at the Relic Room entrance anchors (WorldLocation2 23503/23504, zone 1078), kept closed: the Relic Room content (Mysteries of the Eldan) cannot start since Reloaded",
+   "basis": "Creature2 35672 at the Relic Room entrance anchors (23503/23504, zone 1078), kept closed: the Relic Room content (Mysteries of the Eldan) cannot start since Reloaded (WorldLocation2 23503)",
    "provenance": "guess"
   }
  ],
@@ -1121,6 +1121,146 @@
   "basis": "The 2015 Reloaded Gambler's Ruin as the client's tables hold it (Quest2 zone 799 tree: Cryo Awakening Protocol, Cryo Crisis, Medbay Mayhem, Deck Sweeper, Green Thumb, Warbot Worries, Nexus, Ho!), its order from the quests' prerequisites and the public record (wildstar.fandom.com The_Gambler's_Ruin). The tram and the teleporters are server-side: no Spell4 Teleport effect points into world 1537, so each \"Ride the tram\" / \"Take the teleporter\" step moves the player when its EnterArea objective completes.",
   "first_quest_giver": 47431,
   "quest_teleports": [],
+  "protocol": {
+   "quest": 10045,
+   "guide": 47431,
+   "barrier": 71080,
+   "voice_range": 200.0,
+   "arrival": [
+    [
+     696988,
+     7800
+    ],
+    [
+     696989,
+     12000
+    ],
+    [
+     687312,
+     9000
+    ]
+   ],
+   "steps": [
+    {
+     "wl": 50232,
+     "radius": 4.0,
+     "lines": [
+      [
+       687579,
+       5700
+      ],
+      [
+       687580,
+       7200
+      ]
+     ],
+     "opens": 0,
+     "basis": "Objective1/2: \"walk into the scanner\" (WorldLocation2 50232)"
+    },
+    {
+     "wl": 50244,
+     "radius": 14.15,
+     "lines": [
+      [
+       687581,
+       4800
+      ],
+      [
+       687584,
+       9700
+      ]
+     ],
+     "opens": 1,
+     "basis": "Objective3: \"walk through the rings\" (50244, its radius)"
+    },
+    {
+     "wl": 50245,
+     "radius": 4.0,
+     "lines": [
+      [
+       687585,
+       4600
+      ]
+     ],
+     "opens": 2,
+     "basis": "Objective4: \"activate the display ... speak with my avatar\" (50245, before Noelia 50246)"
+    }
+   ],
+   "quest_lines": {
+    "accepted": [
+     [
+      686750,
+      4800
+     ],
+     [
+      686769,
+      9700
+     ]
+    ],
+    "achieved": [
+     [
+      687586,
+      4300
+     ]
+    ],
+    "completed": [
+     [
+      686770,
+      5200
+     ],
+     [
+      687587,
+      7400
+     ],
+     [
+      687588,
+      6800
+     ]
+    ]
+   },
+   "completed_opens": 3,
+   "exit": {
+    "wl": 50570,
+    "radius": 6.0,
+    "lines": [
+     [
+      700554,
+      5800
+     ],
+     [
+      700555,
+      9800
+     ]
+    ],
+    "to": "cryo_bay",
+    "basis": "Outro: \"proceed to the exit located at the top of these platforms\" (50570, the tall final platform [JT])"
+   },
+   "barriers": [
+    [
+     4605.7,
+     -4.62,
+     445.0
+    ],
+    [
+     4605.7,
+     2.34,
+     398.0
+    ],
+    [
+     4605.7,
+     5.6,
+     365.0
+    ],
+    [
+     4605.7,
+     9.21,
+     335.0
+    ]
+   ],
+   "line_basis": "each line is [LocalizedText id, ms]: its text length at 70 ms a character, 3 s at least (design)",
+   "provenance": "guess",
+   "basis": "no published value, extrapolated (quest=10045, guide=47431, barrier=71080, voice_range=200.0, completed_opens=3, line_basis=each line is [LocalizedText id, ms]: its text length at 70 ms a character, 3 s at least (design))"
+  },
   "objective_teleports": [
    {
     "objective": 15728,
@@ -1135,7 +1275,7 @@
    {
     "objective": 16216,
     "to": "greenhouse",
-    "basis": "Deck Sweeper"
+    "basis": "Deck Sweeper \"Take the teleporter to the Greenhouse from the Command Deck\""
    },
    {
     "objective": 19140,
@@ -1351,169 +1491,30 @@
     "quest": 6735,
     "index": 2,
     "communicator": 7717,
-    "basis": "CommunicatorMessages 7717 (Deadeye): \"We got a straight shot to the Medbay now. Meet us at the tram\" once the Sabotage Bots (15739) are down"
+    "basis": "CommunicatorMessages 7717 (Deadeye): \"Meet us at the tram\" once the Sabotage Bots (15739) are down"
    },
    {
     "on": "accepted",
     "quest": 6742,
     "communicator": 4605,
-    "basis": "CommunicatorMessages 4605 (Myala): the planters off to the Greenhouse sides (Green Thumb)"
+    "basis": "CommunicatorMessages 4605 (Myala): the planters (Green Thumb)"
    },
    {
     "on": "objective",
     "quest": 8913,
     "index": 0,
     "communicator": 7714,
-    "basis": "CommunicatorMessages 7714 (Durek): \"ya still gotta slag that warbot! Don't forget about the shield generators\" after the Dominion troops (19139)"
+    "basis": "CommunicatorMessages 7714 (Durek): the warbot and its shield generators, after the Dominion troops (19139)"
    },
    {
     "on": "objective",
     "quest": 8913,
     "index": 1,
     "communicator": 7649,
-    "basis": "CommunicatorMessages 7649 (Myala): \"Use the teleporter and come find me in the Docking Bay\" once the Eradicator Warbot (16009) is destroyed"
+    "basis": "CommunicatorMessages 7649 (Myala): \"Use the teleporter ... Docking Bay\" once the Warbot (16009) is destroyed"
    }
   ],
-  "provenance": "guess",
-  "protocol": {
-   "quest": 10045,
-   "guide": 47431,
-   "barrier": 71080,
-   "voice_range": 200.0,
-   "arrival": [
-    [
-     696988,
-     7800
-    ],
-    [
-     696989,
-     12000
-    ],
-    [
-     687312,
-     9000
-    ]
-   ],
-   "steps": [
-    {
-     "wl": 50232,
-     "radius": 4.0,
-     "lines": [
-      [
-       687579,
-       5700
-      ],
-      [
-       687580,
-       7200
-      ]
-     ],
-     "opens": 0,
-     "basis": "Objective1/2: \"walk into the scanner\" (WorldLocation2 50232)"
-    },
-    {
-     "wl": 50244,
-     "radius": 14.15,
-     "lines": [
-      [
-       687581,
-       4800
-      ],
-      [
-       687584,
-       9700
-      ]
-     ],
-     "opens": 1,
-     "basis": "Objective3: \"walk through the rings\" (50244, its radius)"
-    },
-    {
-     "wl": 50245,
-     "radius": 4.0,
-     "lines": [
-      [
-       687585,
-       4600
-      ]
-     ],
-     "opens": 2,
-     "basis": "Objective4: \"activate the display ... speak with my avatar\" (50245, before Noelia 50246)"
-    }
-   ],
-   "quest_lines": {
-    "accepted": [
-     [
-      686750,
-      4800
-     ],
-     [
-      686769,
-      9700
-     ]
-    ],
-    "achieved": [
-     [
-      687586,
-      4300
-     ]
-    ],
-    "completed": [
-     [
-      686770,
-      5200
-     ],
-     [
-      687587,
-      7400
-     ],
-     [
-      687588,
-      6800
-     ]
-    ]
-   },
-   "completed_opens": 3,
-   "exit": {
-    "wl": 50570,
-    "radius": 6.0,
-    "lines": [
-     [
-      700554,
-      5800
-     ],
-     [
-      700555,
-      9800
-     ]
-    ],
-    "to": "cryo_bay",
-    "basis": "Outro: \"proceed to the exit located at the top of these platforms\" (50570, the tall final platform [JT])"
-   },
-   "barriers": [
-    [
-     4605.7,
-     -4.65,
-     445.0
-    ],
-    [
-     4605.7,
-     2.31,
-     398.0
-    ],
-    [
-     4605.7,
-     5.6,
-     365.0
-    ],
-    [
-     4605.7,
-     9.22,
-     335.0
-    ]
-   ],
-   "label": "guess",
-   "line_basis": "each line is [LocalizedText id, ms]: its text length at 70 ms a character, 3 s at least (design)"
-  }
+  "provenance": "guess"
  },
  "sources": [
   "https://wildstar.fandom.com/wiki/The_Gambler%27s_Ruin",

@@ -1,0 +1,140 @@
+{
+ "name": "cin0_w51_15000_2",
+ "duration": 15000,
+ "world": 51,
+ "player_position": [
+  5237.6631,
+  -771.0618,
+  -2407.6335
+ ],
+ "messages": [
+  {
+   "message": "Notify",
+   "fields": {
+    "flags": 7,
+    "cancel_mode": 1,
+    "cinematic_id": 0,
+    "delay": 15000
+   }
+  },
+  {
+   "message": "ActorVisibility",
+   "fields": {
+    "unit_id": 0,
+    "hide": 1,
+    "affect_only_players": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "Camera",
+   "fields": {
+    "flags": 1,
+    "end_transition": 0,
+    "duration_start": 0,
+    "duration_mid": 0,
+    "duration_end": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "Camera",
+   "fields": {
+    "flags": 0,
+    "end_transition": 0,
+    "duration_start": 0,
+    "duration_mid": 0,
+    "duration_end": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "ActorAdd",
+   "fields": {
+    "create_flags": 0,
+    "texture_lod_bias": 0,
+    "unit_id": 1073743406,
+    "creature2_id": 36315,
+    "movement_mode": 0,
+    "position": [
+     5170.4277,
+     -883.0177,
+     -2285.8062
+    ],
+    "active_prop_id": 0,
+    "world_socket_id": 0,
+    "delay": 2000
+   }
+  },
+  {
+   "message": "ActorAdd",
+   "fields": {
+    "create_flags": 0,
+    "texture_lod_bias": 0,
+    "unit_id": 1073743407,
+    "creature2_id": 36315,
+    "movement_mode": 0,
+    "position": [
+     5164.3633,
+     -883.1691,
+     -2283.0664
+    ],
+    "active_prop_id": 0,
+    "world_socket_id": 0,
+    "delay": 600
+   }
+  },
+  {
+   "message": "ActorAdd",
+   "fields": {
+    "create_flags": 0,
+    "texture_lod_bias": 0,
+    "unit_id": 1073743408,
+    "creature2_id": 36315,
+    "movement_mode": 0,
+    "position": [
+     5174.3184,
+     -883.032,
+     -2282.3745
+    ],
+    "active_prop_id": 0,
+    "world_socket_id": 0,
+    "delay": 1100
+   }
+  },
+  {
+   "message": "ActorRemove",
+   "fields": {
+    "unit_id": 1073743406,
+    "delay": 15000
+   }
+  },
+  {
+   "message": "ActorRemove",
+   "fields": {
+    "unit_id": 1073743407,
+    "delay": 15000
+   }
+  },
+  {
+   "message": "ActorRemove",
+   "fields": {
+    "unit_id": 1073743408,
+    "delay": 15000
+   }
+  },
+  {
+   "message": "Notify",
+   "fields": {
+    "flags": 0,
+    "cancel_mode": 0,
+    "cinematic_id": 0,
+    "delay": 15000
+   }
+  },
+  {
+   "message": "Complete",
+   "fields": {}
+  }
+ ]
+}

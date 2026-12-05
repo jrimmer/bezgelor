@@ -2,6 +2,11 @@
  "name": "gc174_w426_89333",
  "duration": 89333,
  "world": 426,
+ "player_position": [
+  4352.4438,
+  -744.6969,
+  -5637.687
+ ],
  "messages": [
   {
    "message": "Notify",

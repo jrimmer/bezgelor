@@ -2,6 +2,7 @@
  "name": "gc108_wx_27833",
  "duration": 27833,
  "world": null,
+ "player_position": null,
  "messages": [
   {
    "message": "Notify",

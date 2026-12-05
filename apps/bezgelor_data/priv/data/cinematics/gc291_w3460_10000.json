@@ -2,6 +2,11 @@
  "name": "gc291_w3460_10000",
  "duration": 10000,
  "world": 3460,
+ "player_position": [
+  611.551,
+  -398.7819,
+  294.673
+ ],
  "messages": [
   {
    "message": "Notify",

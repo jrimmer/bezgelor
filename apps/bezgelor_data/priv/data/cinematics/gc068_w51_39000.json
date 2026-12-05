@@ -2,6 +2,11 @@
  "name": "gc068_w51_39000",
  "duration": 39000,
  "world": 51,
+ "player_position": [
+  0.0,
+  0.0,
+  0.0
+ ],
  "messages": [
   {
    "message": "Notify",

@@ -2,6 +2,11 @@
  "name": "gc030_w22_26110",
  "duration": 26110,
  "world": 22,
+ "player_position": [
+  -5750.8169,
+  -971.5322,
+  -623.3112
+ ],
  "messages": [
   {
    "message": "Notify",

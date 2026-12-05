@@ -2,6 +2,11 @@
  "name": "gc175_w990_66567",
  "duration": 66567,
  "world": 990,
+ "player_position": [
+  649.8214,
+  -957.6508,
+  -3290.8684
+ ],
  "messages": [
   {
    "message": "Notify",

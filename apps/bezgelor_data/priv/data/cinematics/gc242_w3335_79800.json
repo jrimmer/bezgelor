@@ -2,6 +2,11 @@
  "name": "gc242_w3335_79800",
  "duration": 79800,
  "world": 3335,
+ "player_position": [
+  19.8057,
+  -898.3428,
+  -320.118
+ ],
  "messages": [
   {
    "message": "Notify",

@@ -2,6 +2,11 @@
  "name": "gc108_w1061_27833",
  "duration": 27833,
  "world": 1061,
+ "player_position": [
+  3552.2788,
+  -1001.2325,
+  -5242.0586
+ ],
  "messages": [
   {
    "message": "Notify",

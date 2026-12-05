@@ -2,6 +2,11 @@
  "name": "gc110_w2979_21700",
  "duration": 21700,
  "world": 2979,
+ "player_position": [
+  -298.817,
+  -1070.3615,
+  -17.3656
+ ],
  "messages": [
   {
    "message": "Notify",

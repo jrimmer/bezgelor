@@ -2,6 +2,11 @@
  "name": "gc195_w3460_45033",
  "duration": 45033,
  "world": 3460,
+ "player_position": [
+  -4299.1553,
+  -446.7912,
+  -4100.9331
+ ],
  "messages": [
   {
    "message": "Notify",

@@ -2,6 +2,11 @@
  "name": "gc018_w51_24399",
  "duration": 24399,
  "world": 51,
+ "player_position": [
+  4461.4873,
+  -1094.8567,
+  -3890.562
+ ],
  "messages": [
   {
    "message": "Notify",

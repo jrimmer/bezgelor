@@ -2,6 +2,11 @@
  "name": "gc071_w3460_20600",
  "duration": 20600,
  "world": 3460,
+ "player_position": [
+  -3569.02,
+  -438.0503,
+  -4310.6196
+ ],
  "messages": [
   {
    "message": "Notify",

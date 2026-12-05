@@ -23,8 +23,8 @@ defmodule BezgelorWorld.Cinematic.Recorded do
   @spec cinematic(String.t()) :: Cinematic.t() | nil
   def cinematic(name) do
     case load(name) do
-      {:ok, %{"duration" => duration, "messages" => messages}} ->
-        %Cinematic{duration: duration, recorded: messages}
+      {:ok, %{"duration" => duration, "messages" => messages} = doc} ->
+        %Cinematic{duration: duration, recorded: anchor(doc["player_position"]) ++ messages}
 
       _ ->
         nil
@@ -34,6 +34,8 @@ defmodule BezgelorWorld.Cinematic.Recorded do
   @doc "The message structs of recorded `messages` for `viewer` (its guid in place of `\"$player\"`)."
   @spec packets([map()], map()) :: [struct()]
   def packets(messages, viewer) do
+    viewer = Map.put(viewer, :offset, offset(messages, viewer))
+
     ids =
       for %{"message" => m, "fields" => f} <- messages,
           field = Map.get(@own_ids, m),
@@ -54,11 +56,28 @@ defmodule BezgelorWorld.Cinematic.Recorded do
     values =
       for {key, default} <- defaults, key != :__struct__, into: %{} do
         raw = Map.get(fields, Atom.to_string(key), default)
-        {key, convert(raw, default, ids, viewer)}
+        {key, raw |> convert(default, ids, viewer) |> moved(key, viewer)}
       end
 
     struct(module, values)
   end
+
+  # A scene is its actors placed around the filmed player (`player_position`): played for another player, in any
+  # world, every placed position (never a zero one: "on its unit") moves by the difference, so the scene stands
+  # around the viewer. The anchor rides at the head of the message list as an `_anchor` entry (no
+  # ServerCinematic module: never sent).
+  defp anchor([x, y, z]), do: [%{"message" => "_anchor", "fields" => %{"position" => [x, y, z]}}]
+  defp anchor(_), do: []
+
+  defp offset([%{"message" => "_anchor", "fields" => %{"position" => [ax, ay, az]}} | _], %{position: {x, y, z}}),
+    do: {x - ax, y - ay, z - az}
+
+  defp offset(_messages, _viewer), do: {0.0, 0.0, 0.0}
+
+  defp moved({x, y, z}, :position, %{offset: {dx, dy, dz}}) when x != 0 or y != 0 or z != 0,
+    do: {x + dx, y + dy, z + dz}
+
+  defp moved(value, _key, _viewer), do: value
 
   defp convert("$player", _default, _ids, viewer), do: Map.get(viewer, :guid, 0)
   defp convert(v, default, _ids, _viewer) when is_boolean(default), do: v not in [0, false, nil]

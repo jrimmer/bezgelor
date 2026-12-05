@@ -2,6 +2,11 @@
  "name": "gc138_w3180_22000",
  "duration": 22000,
  "world": 3180,
+ "player_position": [
+  9851.7646,
+  -779.3885,
+  -6264.9902
+ ],
  "messages": [
   {
    "message": "Notify",

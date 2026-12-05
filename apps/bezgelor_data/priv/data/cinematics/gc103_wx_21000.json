@@ -2,6 +2,7 @@
  "name": "gc103_wx_21000",
  "duration": 21000,
  "world": null,
+ "player_position": null,
  "messages": [
   {
    "message": "Notify",

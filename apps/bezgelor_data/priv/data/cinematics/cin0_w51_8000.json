@@ -2,6 +2,11 @@
  "name": "cin0_w51_8000",
  "duration": 8000,
  "world": 51,
+ "player_position": [
+  1177.7402,
+  -879.8987,
+  -1460.3539
+ ],
  "messages": [
   {
    "message": "Notify",

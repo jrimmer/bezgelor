@@ -208,9 +208,7 @@ defmodule BezgelorWorld.Tutorial.Arkship do
     1537 => %{
       :protocol_exit => BezgelorWorld.Cinematic.ArkshipExileCryo,
       {:objective, 15_736} => BezgelorWorld.Cinematic.ArkshipExileSadie,
-      {:arrive, 15_743} => BezgelorWorld.Cinematic.ArkshipExileBridge,
-      :departure => BezgelorWorld.Cinematic.ArkshipExileDeparture
-    }
+      {:arrive, 15_743} => BezgelorWorld.Cinematic.ArkshipExileBridge    }
   }
 
   defp cinematic(spec, moment), do: get_in(@cinematics, [spec.world_id, moment])
@@ -313,18 +311,24 @@ defmodule BezgelorWorld.Tutorial.Arkship do
     end
   end
 
-  # The departure cinematic, then the drop to Nexus when it ends (`{:timer, {:depart, guid}, ms, actions}`,
-  # run by the map script).
+  # The departure: the recorded retail scenes, in the order the captures show them (the Nexus intro, then the
+  # arkship exit), played around the player (`BezgelorWorld.Cinematic.Recorded`), then the drop to Nexus when
+  # they end (`{:timer, {:depart, guid}, ms, actions}`, run by the map script).
+  @departure_scenes %{
+    1537 => [{"gc195_w3460_45033", 45_033}, {"gc071_w3460_20600_exile", 20_600}],
+    1634 => [{"gc196_w3460_52034", 52_034}, {"gc071_w3460_20600", 20_600}]
+  }
+
   defp depart(spec, player, key) do
-    case cinematic(spec, :departure) do
+    case Map.get(@departure_scenes, spec.world_id) do
       nil ->
         travel(spec, player, key)
 
-      scene ->
-        [
-          {:cinematic, player.guid, scene.for_destination(key)},
-          {:timer, {:depart, player.guid}, scene.duration(), travel(spec, player, key)}
-        ]
+      scenes ->
+        total = scenes |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+
+        for({name, _ms} <- scenes, do: {:cinematic, player.guid, {BezgelorWorld.Cinematic.Recorded, name}}) ++
+          [{:timer, {:depart, player.guid}, total + 1_000, travel(spec, player, key)}]
     end
   end
 
