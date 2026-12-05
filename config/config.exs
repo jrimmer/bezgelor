@@ -165,6 +165,9 @@ config :bezgelor_world,
   # Unscripted creatures cast their listed abilities (creature_abilities.json) in a fight; false:
   # they only auto-attack. CREATURE_ABILITIES overrides it when the server starts (config/runtime.exs).
   creature_abilities: true,
+  # Fall damage (BezgelorWorld.Zone.FallDamage): :off, :log (each fall is logged with what it would
+  # cost; nothing is taken) or :on. FALL_DAMAGE overrides it when the server starts (config/runtime.exs).
+  fall_damage: :log,
   # A player's channeled cast sends no TelegraphPositions in its ServerSpellGo: the client draws
   # the channel's telegraph on the caster itself, and positions left a second, fixed telegraph
   # where the channel began. true: send them, as before (BezgelorWorld.Spell.Caster).

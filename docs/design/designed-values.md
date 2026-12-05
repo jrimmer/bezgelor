@@ -11065,3 +11065,16 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   start did not crash at a later login, so the cause is not proven. 5000 ms is designed; no client message says the
   loading screen is gone. Where: `BezgelorWorld.Zone.Arrival` (`config :bezgelor_world, :arrival_grace_ms`). Status:
   designed.
+
+## Fall damage
+
+- **Fall damage** (2026-12-05). The client sends no fall of its own and no client table or capture gives retail's rule,
+  so all of it is our choice. A fall is at least three position steps in a row going down 10 m/s or faster (under 90 m/s,
+  under 30 m/s sideways, no more than 1.5 s apart), at least 5 m above the terrain somewhere, ending within 2 m of the
+  terrain. The first 15 m of it cost nothing; each metre beyond takes 2.5 % of maximum health, at most 90 %, and never
+  the last point. Exempt, with 5 s of grace: mount, taxi, vehicle, platform, ghost, any aura on JumpHeight,
+  GravityMultiplier, FallingDamageMultiplier or SlowFallMultiplier, a cast of the player's own, a move by the server.
+  Landings off the terrain (floors, bridges, water) cost nothing. `config :bezgelor_world, :fall_damage` is `:log` by
+  default (nothing is taken); `FALL_DAMAGE=on` takes it. Where: `BezgelorCore.Fall`, `BezgelorWorld.Zone.FallDamage`.
+  Status: guess.
+
