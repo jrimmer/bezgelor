@@ -5,6 +5,10 @@
     "version": "1.1.3",
     "new": [
       {
+        "text": "Disguise spells that change your faction now work: the Crowe Bandit Disguise makes you one of the bandits while it lasts, and other quest spells that change your faction for a while now do so.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "Northern Wilds: handing in Empowered Tower now plays the cinematic of the Ancient Tower powering up.",
         "credit": "Community contribution"
       },

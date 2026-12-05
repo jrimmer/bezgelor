@@ -4106,7 +4106,7 @@ defmodule BezgelorWorld.Zone.Instance do
        %{
          position: entity.position,
          hit_radius: 1.0,
-         faction: Map.get(info.character, :faction_id) || 166,
+         faction: PlayerAuras.faction(info) || Map.get(info.character, :faction_id) || 166,
          alive?: (entity.health || 0) > 0,
          level: entity.level || 1,
          connection: info.connection,
@@ -4492,6 +4492,20 @@ defmodule BezgelorWorld.Zone.Instance do
         nil ->
           state
       end
+
+    # A FactionSet aura landed or went: everyone sees the player's faction change.
+    case Map.get(changes, :faction) do
+      nil ->
+        :ok
+
+      change ->
+        info = state.player_info[guid]
+        base = Map.get(info.character, :faction_id) || 166
+        faction = with {:set, f} <- change, do: f, else: (_ -> base)
+        Logger.info("[Faction] #{guid} is of faction #{faction} (#{inspect(change)})")
+        packet = %BezgelorProtocol.Packets.World.ServerEntityFaction{unit_id: guid, faction: faction}
+        send_packet_to_players(state, packet)
+    end
 
     # An interrupting CC that got through stops the player's cast.
     if Enum.any?(Map.get(changes, :cc, []), &BezgelorWorld.Spell.InterruptArmor.interrupt?/1),
@@ -5568,6 +5582,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
     entity
     |> Unit.from_player(info.character, properties, info.spells, info.vitals, extra)
+    |> then(fn unit ->
+      case PlayerAuras.faction(info) do
+        nil -> unit
+        faction -> Map.put(unit, :faction, faction)
+      end
+    end)
     |> Map.put(:auras, Enum.map(auras, & &1.spell4_id))
     |> Map.put(:aura_stacks, BezgelorWorld.Spell.Auras.stack_counts(Map.get(info, :auras, %{})))
     |> Map.put(:aura_casters, BezgelorWorld.Spell.Auras.casters(Map.get(info, :auras, %{})))
