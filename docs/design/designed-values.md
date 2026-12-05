@@ -10960,6 +10960,12 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   awarding events from the achievement text and quest data); the gate is read from the client and matches production,
   not yet seen in a client (GM test: `/c achievement grant 1730` beside the controls).
 
+- **SpellCounter** (2026-12-05). Spell4Effects type 2 (200 rows, nearly all creature counterspells: "[Neutralizer] ...
+  - Counterspell", "[Nuker] ...") stops the cast of the unit it hits, as an interrupting crowd control does
+  (`Spell.AuraEffects`), as the NexusForever handler does (SpellCountered). dataBits01 to dataBits03 (3000-5000 ms, the
+  same value as a float, 1 to 15) are not read: they may be a lockout of the countered spell's school, which no data
+  settles. Status: derived (the stop), the rest unread.
+
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the
   Icefury Fence Door (16799, an invisible door unit, entity type 4). The door IS in the captured data (4488.4, -701.5,
