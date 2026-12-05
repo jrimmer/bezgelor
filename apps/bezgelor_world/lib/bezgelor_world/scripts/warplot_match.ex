@@ -163,6 +163,45 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
     end
   end
 
+  # The Upgrade ability (Spell4 43718, BezgelorWorld.Scripts.WarplotPlugUpgrade) on one of the team's plugs: the
+  # next tier's structure unit takes its place for the tier's HousingWarplotPlugInfo upgradeCost in Nano-Paks.
+  @impl true
+  def on_signal(:plug_upgrade, %{player: player, unit: unit}, ctx) do
+    s = state(ctx)
+    c = config()
+
+    with false <- s.done,
+         %{team: team} when team in [0, 1] <- Context.player(ctx, player),
+         {{^team, index} = key, st} <-
+           Enum.find(s.plugs, fn {{t, i}, _} -> unit in Context.spawned(ctx, plug_tag(t, i)) end),
+         tier = Map.get(st, :tier, 0),
+         true <- tier < 2 and not Map.get(st, :destroyed, false),
+         cost when is_integer(cost) <- upgrade_cost(st.plug_item_id, tier + 1),
+         {:ok, match} <- Warplot.spend(s.match, team, cost) do
+      t = plug_tag(team, index)
+      next = Enum.at(st.tiers, tier + 1)
+
+      {[
+         {:despawn, {:spawned, t}},
+         {:spawn, next, st.position, tag: t, yaw: 0.0},
+         {:set_flags, {:spawned, t}, @fixed},
+         {:public_event, :set, @event, {paks_obj(c, team), match.paks[team]}}
+       ], %{s | match: match, plugs: Map.put(s.plugs, key, st |> Map.put(:tier, tier + 1) |> Map.put(:creature_id, next))}}
+    else
+      _ -> :ok
+    end
+  end
+
+  def on_signal(_name, _data, _ctx), do: :ok
+
+  # HousingWarplotPlugInfo.upgradeCost01 (tier 0 -> 1) and upgradeCost02 (1 -> 2) of the plug.
+  defp upgrade_cost(plug_item_id, to_tier) do
+    case Enum.find(BezgelorData.Store.list(:housing_warplot_plug_info), &(&1.housingPlugItemId == plug_item_id)) do
+      %{} = row -> Map.get(row, :"upgradeCost0#{to_tier}")
+      nil -> nil
+    end
+  end
+
   # A plug's structure unit destroyed drains its team's Energy.
   def on_unit_death(%{type: :creature} = unit, _killer, ctx) do
     s = state(ctx)
