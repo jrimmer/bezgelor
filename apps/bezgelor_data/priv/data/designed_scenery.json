@@ -1,5 +1,5 @@
 {
- "_comment": "Scenery the client's world shows that neither the captures nor tools/designed_spawns/generate.py have, written by hand (docs/design/designed-values.md, 'Camp Icefury's Dominion ships' and 'Camp Icefury fence'). Same entry shape as designed_spawns.json; loaded with it by BezgelorWorld.DesignedSpawns.",
+ "_comment": "Scenery the client's world shows that neither the captures nor tools/designed_spawns/generate.py have, written by hand (docs/design/designed-values.md, 'Camp Icefury's Dominion ships', 'Camp Icefury fence' and 'Northern Wilds trophy achievements'). Same entry shape as designed_spawns.json; loaded with it by BezgelorWorld.DesignedSpawns.",
  "spawns": [
   {
    "world_id": 426,
@@ -180,6 +180,31 @@
    "role": "scenery",
    "basis": "The right Exo-Lab Security Panel of the Scientist puzzle of the Northern Wilds' Exo-Lab 729 (Creature2 18670, 'Exo-Lab Security Panel (Right) - Scientist Flavor - Northern Wilds'). The capture has none of the three panels; the lab's door (18671, prop 929228) and its two security panels (18677 and 18678, props 1117737 and 1117738) are captured, bound to the area file's props. The three panels stand on the lab's three crystal consoles, map props PRP_ControlPanel_EldanCrystal_000 929294, 929295 and 929296 (left to right), read from the area file on a NexusForever-based server that placed them there and played the puzzle; the rotation is the prop's yaw minus pi, as for the door. Display 21492, which the capture gives the same display group (24079) at the Everstar Grove's Blighted Tunnel panels. Position and rotation derived from the client map: derived",
    "provenance": "derived"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 11917,
+   "entity_type": 0,
+   "position": [
+    5001.0,
+    -720.0,
+    -5723.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 597,
+   "display_info": 22979,
+   "faction1": 463,
+   "faction2": 463,
+   "level": 5,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "The Skeech Frostlord (Creature2 11917, 'Skeech Frostlord - Northern Wilds - RangedDPS [NW-CBC]', level 5, faction 463), whose kill is the one checklist row of achievement 3488 'Slay Frosty' ('Kill the Frostlord in the Skeech Cave'). Neither the capture nor any client table places him, so the achievement could not be earned. Jabbithole's database has 163 sightings of him in world 426 (its two 'Skeech Frostlord' rows there); he stands at their median, rounded to the metre as they are, at the bottom of Coldburrow Cavern (zone 597): half the sightings lie within 4.1 m of it, 154 within 25 m, the rest where players pulled him. Display from his Creature2DisplayGroup (25566, its one entry). Position: reference",
+   "provenance": "reference"
   }
  ]
 }
