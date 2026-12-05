@@ -124,6 +124,18 @@ defmodule BezgelorWorld.Pvp.Warplot do
     if m.paks[team] >= n, do: {:ok, put_in(m.paks[team], m.paks[team] - n)}, else: {:error, :not_enough}
   end
 
+  @doc """
+  Is `team`'s base open to its enemy (its generators' forcefield down)? Since the 3 February 2015 update a team
+  must hold a node on its own side, the centre node and a node on the enemy's side to enter the enemy's base.
+  `sides` maps each node to `0` (Red's side), `1` (Blue's side) or `:center`.
+  """
+  @spec base_open?(t(), team(), map()) :: boolean()
+  def base_open?(m, team, sides) do
+    enemy = other(team)
+    held = for {id, %{owner: ^enemy}} <- m.nodes, do: Map.get(sides, id)
+    enemy in held and :center in held and team in held
+  end
+
   @doc "The other team."
   def other(0), do: 1
   def other(1), do: 0

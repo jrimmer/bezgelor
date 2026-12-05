@@ -15,6 +15,8 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
       node capture it (objectives 1605-1609, owned by team 6 Red / 7 Blue), the owned nodes pay Nano-Paks and
       the generator objectives follow their generators' health, and each team is sent its plugs' state
       (ServerWarPlotPlugState). A player's death, a plug's and a generator's destruction drain its team's Energy;
+    * each team's generators stand behind their forcefield (Creature2 68944 Red, 68945 Blue) and cannot be
+      harmed until the enemy holds a node on its own side, the centre and a node on this team's side;
     * a team at 0 Energy, or without generators, loses; the match finishes (`{:match, :finish, ...}`) and the
       public event completes.
 
@@ -57,7 +59,7 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
         {:spawn, g["creature_id"], List.to_tuple(g["position"]), tag: tag(g["team"], g["side"]), yaw: 0.0}
       end ++ for(g <- c["generators"], do: {:set_flags, {:spawned, tag(g["team"], g["side"])}, @fixed})
 
-    {actions, %{match: Warplot.new(node_ids(c)), done: false, plugs: %{}}}
+    {actions, %{match: Warplot.new(node_ids(c)), done: false, plugs: %{}, open: %{0 => false, 1 => false}}}
   end
 
   @impl true
@@ -81,7 +83,10 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
           %{max_health: max} <- [Context.creature(ctx, guid)],
           do: {:public_event, :activate, @event, {generator_obj(c, g["team"], g["side"]), max || 1}}
 
-    gens ++ [{:timer, :tick, @tick_ms}]
+    # Each team's generators start behind their forcefield: unharmed until the enemy opens the base.
+    shields = Enum.flat_map([0, 1], &forcefield(c, &1, :up))
+
+    gens ++ shields ++ [{:timer, :tick, @tick_ms}]
   end
 
   # Everyone is in: each side's war party's plugs stand on its property as their structure units.
@@ -144,7 +149,10 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
     else
       c = config()
       {match, events} = Warplot.tick(s.match, presence(ctx, c))
-      {translate(events, c) ++ regen(ctx, c, match) ++ generator_health(ctx, c) ++ plug_state(ctx, s) ++
+      {open, shields} = bases(c, s.open, match)
+      s = %{s | open: open}
+
+      {translate(events, c) ++ shields ++ regen(ctx, c, match) ++ generator_health(ctx, c) ++ plug_state(ctx, s) ++
          nano_pak_vitals(ctx, match) ++ finish(match) ++
          [{:timer, :tick, @tick_ms}],
        %{s | match: match, done: match.winner != nil}}
@@ -358,6 +366,49 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
         guids = for(p <- Context.players(ctx), p.team == team, do: p.guid),
         guids != [],
         do: {:set_vital, guids, @nano_pak_vital, match.paks[team]}
+  end
+
+  # A team's base opens (its forcefield falls, its generators can be harmed) while the enemy holds a node on its
+  # own side, the centre and a node on this team's side (Warplot.base_open?/3); it closes again when that stops.
+  defp bases(c, open, match) do
+    sides = Map.new(c["nano_pak_nodes"], &{&1["objective_id"], side(&1["side"])})
+
+    Enum.reduce([0, 1], {open, []}, fn team, {open, actions} ->
+      now? = Warplot.base_open?(match, team, sides)
+
+      cond do
+        now? == open[team] -> {open, actions}
+        now? -> {Map.put(open, team, true), actions ++ forcefield(c, team, :down)}
+        true -> {Map.put(open, team, false), actions ++ forcefield(c, team, :up)}
+      end
+    end)
+  end
+
+  defp side("center"), do: :center
+  defp side(team), do: team
+
+  # The team's forcefields on its generators (Creature2 68944 Red, 68945 Blue), and the generators' protection.
+  defp forcefield(c, team, up_or_down) do
+    creature = c["forcefields"][if(team == 0, do: "red", else: "blue")]
+
+    for g <- c["generators"], g["team"] == team, reduce: [] do
+      acc ->
+        t = :"forcefield_#{team}_#{g["side"]}"
+        gen = {:spawned, tag(team, g["side"])}
+
+        acc ++
+          case up_or_down do
+            :up ->
+              [
+                {:spawn, creature, List.to_tuple(g["position"]), tag: t, yaw: 0.0},
+                {:set_flags, {:spawned, t}, Map.put(@fixed, :invulnerable, true)},
+                {:set_flags, gen, %{invulnerable: true}}
+              ]
+
+            :down ->
+              [{:despawn, {:spawned, t}}, {:set_flags, gen, %{invulnerable: false}}]
+          end
+    end
   end
 
   # Each node a team holds heals its living generators a share of their health every second.

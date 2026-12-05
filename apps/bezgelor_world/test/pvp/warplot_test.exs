@@ -55,6 +55,18 @@ defmodule BezgelorWorld.Pvp.WarplotTest do
     assert m.nodes[:a].owner == nil
   end
 
+  test "a base opens when its enemy holds a node on each side and the centre" do
+    sides = %{r: 0, c: :center, b: 1}
+    m = Warplot.new([:r, :c, :b], @rules)
+    own = fn m, id, team -> put_in(m.nodes[id].owner, team) end
+    refute Warplot.base_open?(m, 0, sides)
+    m = m |> own.(:b, 1) |> own.(:c, 1)
+    refute Warplot.base_open?(m, 0, sides)
+    m = own.(m, :r, 1)
+    assert Warplot.base_open?(m, 0, sides)
+    refute Warplot.base_open?(m, 1, sides)
+  end
+
   test "at the time limit the team with more Energy wins" do
     {m, _} = Warplot.death(new(), 0)
     assert {%{winner: 1}, [{:won, 1, :time}]} = Warplot.time_up(m)

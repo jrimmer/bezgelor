@@ -6,11 +6,29 @@
   "kind": "pvp",
   "world_id": 1610,
   "world_asset": "Map/WarplotsMap",
-  "zone_ids": [140, 1581, 2404, 2405, 1628, 1629, 2123, 2124, 4467, 4468],
-  "public_event_ids": [253],
-  "matching_game_map_ids": [1],
+  "zone_ids": [
+    140,
+    1581,
+    2404,
+    2405,
+    1628,
+    1629,
+    2123,
+    2124,
+    4467,
+    4468
+  ],
+  "public_event_ids": [
+    253
+  ],
+  "matching_game_map_ids": [
+    1
+  ],
   "level": {
-    "portal_level_range": [50, 50],
+    "portal_level_range": [
+      50,
+      50
+    ],
     "provenance": "derived",
     "basis": "MatchingGameType 1 (match type 4 Warplot): minLevel 50, maxLevel 50"
   },
@@ -19,50 +37,207 @@
     "provenance": "derived",
     "basis": "MatchingGameType 1 teamSize 30, two teams"
   },
-  "lockout": {"period": "none", "provenance": "reference", "basis": "Warplots had no lockout."},
+  "lockout": {
+    "period": "none",
+    "provenance": "reference",
+    "basis": "Warplots had no lockout."
+  },
   "spawn_source": "instance",
   "labels": "source is derived (a client table gives it), reference (public record) or guess",
   "entrances": [
-    {"kind": "start", "team": 0, "label": "Red team spawn (in front of the Red Warplot, zone 4467)", "world_id": 1610, "world_location_id": 41889, "position": [-582.0, -910.0, 2544.0], "provenance": "derived"},
-    {"kind": "start", "team": 1, "label": "Blue team spawn (in front of the Blue Warplot, zone 4468)", "world_id": 1610, "world_location_id": 41931, "position": [454.0, -909.0, 2545.0], "provenance": "derived"}
+    {
+      "kind": "start",
+      "team": 0,
+      "label": "Red team spawn (in front of the Red Warplot, zone 4467)",
+      "world_id": 1610,
+      "world_location_id": 41889,
+      "position": [
+        -582.0,
+        -910.0,
+        2544.0
+      ],
+      "provenance": "derived"
+    },
+    {
+      "kind": "start",
+      "team": 1,
+      "label": "Blue team spawn (in front of the Blue Warplot, zone 4468)",
+      "world_id": 1610,
+      "world_location_id": 41931,
+      "position": [
+        454.0,
+        -909.0,
+        2545.0
+      ],
+      "provenance": "derived"
+    }
   ],
   "pvp": {
     "kind": "warplot",
     "public_event_id": 253,
-    "energy_objectives": {"red": 1494, "blue": 1495},
-    "nano_pak_objectives": {"red": 2441, "blue": 2463},
-    "generator_objectives": {"red_north": 1389, "red_south": 1390, "blue_north": 1387, "blue_south": 1388},
+    "energy_objectives": {
+      "red": 1494,
+      "blue": 1495
+    },
+    "nano_pak_objectives": {
+      "red": 2441,
+      "blue": 2463
+    },
+    "generator_objectives": {
+      "red_north": 1389,
+      "red_south": 1390,
+      "blue_north": 1387,
+      "blue_south": 1388
+    },
     "objectives_basis": "Warplots.lua LuaEnumRedTeamInfo / LuaEnumBlueTeamInfo; PublicEventObjective team 6 Red, 7 Blue",
     "properties": {
-      "red": {"housing_property_info_id": 97, "world_location_id": 27860},
-      "blue": {"housing_property_info_id": 98, "world_location_id": 27859},
+      "red": {
+        "housing_property_info_id": 97,
+        "world_location_id": 27860
+      },
+      "blue": {
+        "housing_property_info_id": 98,
+        "world_location_id": 27859
+      },
       "provenance": "derived",
       "basis": "HousingMapInfo 4 (world 1610, two private properties): HousingPropertyInfo 97 at WorldLocation2 27860 (x -581, beside the Red base zone 2404) and 98 at 27859 (x 451, beside the Blue base zone 2405); each has the nine Warplot plots of HousingPlotInfo"
     },
     "generators": [
-      {"team": 0, "side": "north", "creature_id": 36217, "world_location_id": 31138, "position": [-458.0, -939.0, 2672.0]},
-      {"team": 0, "side": "south", "creature_id": 36217, "world_location_id": 31139, "position": [-459.0, -939.0, 2416.0]},
-      {"team": 1, "side": "north", "creature_id": 36214, "world_location_id": 31137, "position": [331.0, -940.0, 2672.0]},
-      {"team": 1, "side": "south", "creature_id": 36214, "world_location_id": 31136, "position": [330.0, -939.0, 2416.0]}
+      {
+        "team": 0,
+        "side": "north",
+        "creature_id": 36217,
+        "world_location_id": 31138,
+        "position": [
+          -458.0,
+          -939.0,
+          2672.0
+        ]
+      },
+      {
+        "team": 0,
+        "side": "south",
+        "creature_id": 36217,
+        "world_location_id": 31139,
+        "position": [
+          -459.0,
+          -939.0,
+          2416.0
+        ]
+      },
+      {
+        "team": 1,
+        "side": "north",
+        "creature_id": 36214,
+        "world_location_id": 31137,
+        "position": [
+          331.0,
+          -940.0,
+          2672.0
+        ]
+      },
+      {
+        "team": 1,
+        "side": "south",
+        "creature_id": 36214,
+        "world_location_id": 31136,
+        "position": [
+          330.0,
+          -939.0,
+          2416.0
+        ]
+      }
     ],
     "generators_provenance": "guess",
     "generators_basis": "Creature2 36217 'Warplot - Red Team Generator - Objective' (faction 391) and 36214 Blue (392); the public record puts the two generators at the rear of each Warplot, one on each side. WorldLocation2 31136-31139 are the four points at the rear of the two bases (x -458 / 331), at z 2416 and 2672; the north / south names follow z",
     "nano_pak_nodes": [
-      {"objective_id": 1605, "name": "Cascade Oasis", "world_location_id": 37794, "position": [-194.0, -942.0, 2239.0]},
-      {"objective_id": 1606, "name": "Outlaw's Canyon", "world_location_id": 37795, "position": [-1.0, -937.0, 2306.0]},
-      {"objective_id": 1607, "name": "Slaughter Basin", "world_location_id": 37796, "position": [-61.0, -970.0, 2543.0]},
-      {"objective_id": 1608, "name": "Liquefy Springs", "world_location_id": 37797, "position": [62.0, -967.0, 2848.0]},
-      {"objective_id": 1609, "name": "Fossil Ruins", "world_location_id": 37798, "position": [-131.0, -939.0, 2786.0]}
+      {
+        "objective_id": 1605,
+        "name": "Cascade Oasis",
+        "world_location_id": 37794,
+        "position": [
+          -194.0,
+          -942.0,
+          2239.0
+        ],
+        "side": 1
+      },
+      {
+        "objective_id": 1606,
+        "name": "Outlaw's Canyon",
+        "world_location_id": 37795,
+        "position": [
+          -1.0,
+          -937.0,
+          2306.0
+        ],
+        "side": 0
+      },
+      {
+        "objective_id": 1607,
+        "name": "Slaughter Basin",
+        "world_location_id": 37796,
+        "position": [
+          -61.0,
+          -970.0,
+          2543.0
+        ],
+        "side": "center"
+      },
+      {
+        "objective_id": 1608,
+        "name": "Liquefy Springs",
+        "world_location_id": 37797,
+        "position": [
+          62.0,
+          -967.0,
+          2848.0
+        ],
+        "side": 0
+      },
+      {
+        "objective_id": 1609,
+        "name": "Fossil Ruins",
+        "world_location_id": 37798,
+        "position": [
+          -131.0,
+          -939.0,
+          2786.0
+        ],
+        "side": 1
+      }
     ],
     "nano_pak_nodes_provenance": "derived",
     "nano_pak_nodes_basis": "PublicEventObjective 1605-1609 (type 30, count 20000) of public event 253, each with its WorldLocation2",
-    "node_radius": {"value": 15.0, "provenance": "guess"},
-    "respawn_wave_ms": {"value": 15000, "provenance": "derived", "basis": "MatchingGameType 1 matchingRulesData00"},
-    "preparation_ms": {"value": 90000, "provenance": "derived", "basis": "MatchingGameType 1 preparationTimeMS"}
+    "node_radius": {
+      "value": 15.0,
+      "provenance": "guess"
+    },
+    "respawn_wave_ms": {
+      "value": 15000,
+      "provenance": "derived",
+      "basis": "MatchingGameType 1 matchingRulesData00"
+    },
+    "preparation_ms": {
+      "value": 90000,
+      "provenance": "derived",
+      "basis": "MatchingGameType 1 preparationTimeMS"
+    },
+    "nano_pak_nodes_sides_basis": "Warplots.lua LuaEnumControlPoints: 1605 BlueNorth, 1606 RedNorth, 1607 Center, 1608 RedSouth, 1609 BlueSouth (side 0 Red, 1 Blue)",
+    "forcefields": {
+      "red": 68944,
+      "blue": 68945,
+      "provenance": "derived",
+      "basis": "Creature2 68944 / 68945 \"PvP Warplot - Team Generator Forcefield (Red / Blue)\", factions 391 / 392; the 3 February 2015 update notes: a team must capture a Nano-Pak on its side, the centre one and one on the enemy side to enter the enemy base. Each forcefield stands on its team's generators (positions designed: the generators'), which cannot be harmed while it stands"
+    }
   },
   "objectives": [],
   "spawns": [],
   "encounters": [],
   "notes": "Warplots is world 1610 (asset WarplotsMap). Mechanics are in the map script BezgelorWorld.Scripts.WarplotMatch and the rules BezgelorWorld.Pvp.Warplot. A war party's own Warplot is BezgelorWorld.Housing.Warplot (world 1940).",
-  "sources": ["Client tables: World, HousingMapInfo, HousingPropertyInfo, HousingPlotInfo, WorldLocation2, Creature2, PublicEvent, PublicEventObjective, MatchingGameMap, MatchingGameType", "Client UI: Warplots.lua", "Public record: the Warplots feature notes and the 3 February 2015 update notes"]
+  "sources": [
+    "Client tables: World, HousingMapInfo, HousingPropertyInfo, HousingPlotInfo, WorldLocation2, Creature2, PublicEvent, PublicEventObjective, MatchingGameMap, MatchingGameType",
+    "Client UI: Warplots.lua",
+    "Public record: the Warplots feature notes and the 3 February 2015 update notes"
+  ]
 }
