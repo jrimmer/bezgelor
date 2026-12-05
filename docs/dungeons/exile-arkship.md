@@ -139,8 +139,14 @@ fidelity.
   71195), an escort to the Main Bridge (19185), a "CINEMATIC" objective
   (19188, no capture) and EnterZone teleporters (16058, 19184, 19187, 19189).
   Not done for time.
-* Escorts (the veggies following the player), Durek's shield and weapon
-  replacement calls (5004/5112), the Relic Room.
+* Escorts (the veggies following the player: the server has no follow action;
+  a planter delivers every rescued veggie), Durek's shield and weapon
+  replacement calls (5004/5112: only when a player destroys theirs), the
+  veggie-death call (5316), the Force Field / Emergency Force Field units
+  (31228/31229/32095: no anchor places them). The Relic Room door (35672)
+  stands closed at the room's entrance anchors.
+* Communicator calls sent: 4518, 4560, 7784 (before), 7717 (tram), 4605
+  (planters), 7714 (warbot), 7649 (to the Docking Bay).
 
 ## Client test checklist
 

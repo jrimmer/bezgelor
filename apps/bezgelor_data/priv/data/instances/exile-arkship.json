@@ -1094,6 +1094,24 @@
    "group": "always",
    "basis": "Mysteries of the Eldan 9552/9555 receiver location (WorldLocation2 25030)",
    "provenance": "derived"
+  },
+  {
+   "id": "relic_room_door",
+   "label": "Relic Room Door",
+   "creature_id": {
+    "normal": 35672
+   },
+   "position": [
+    -256.49,
+    -0.87,
+    -10.66
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "faction": "both",
+   "group": "always",
+   "basis": "Creature2 35672 \"Exile Arkship Tutorial - Relic Room Door\" at the Relic Room entrance anchors (WorldLocation2 23503/23504, zone 1078), kept closed: the Relic Room content (Mysteries of the Eldan) cannot start since Reloaded",
+   "provenance": "guess"
   }
  ],
  "encounters": [],
@@ -1327,6 +1345,33 @@
      157
     ],
     "basis": "Tutorial 157 Map (the departure choice)"
+   },
+   {
+    "on": "objective",
+    "quest": 6735,
+    "index": 2,
+    "communicator": 7717,
+    "basis": "CommunicatorMessages 7717 (Deadeye): \"We got a straight shot to the Medbay now. Meet us at the tram\" once the Sabotage Bots (15739) are down"
+   },
+   {
+    "on": "accepted",
+    "quest": 6742,
+    "communicator": 4605,
+    "basis": "CommunicatorMessages 4605 (Myala): the planters off to the Greenhouse sides (Green Thumb)"
+   },
+   {
+    "on": "objective",
+    "quest": 8913,
+    "index": 0,
+    "communicator": 7714,
+    "basis": "CommunicatorMessages 7714 (Durek): \"ya still gotta slag that warbot! Don't forget about the shield generators\" after the Dominion troops (19139)"
+   },
+   {
+    "on": "objective",
+    "quest": 8913,
+    "index": 1,
+    "communicator": 7649,
+    "basis": "CommunicatorMessages 7649 (Myala): \"Use the teleporter and come find me in the Docking Bay\" once the Eradicator Warbot (16009) is destroyed"
    }
   ],
   "provenance": "guess",

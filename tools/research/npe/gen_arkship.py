@@ -97,7 +97,10 @@ SPAWNS = (
              'Objective 19333 "via the Northern Wilds" marker', role='object'),
        spawn('terminal_eg', 'Departures Terminal: Everstar Grove', 33711, 50687, 'derived',
              'Objective 19334 "via Everstar Grove" marker', role='object'),
-       spawn('avra', 'Avra Darkos', 46505, 25030, 'derived', 'Mysteries of the Eldan 9552/9555 receiver location', role='helper')]
+       spawn('avra', 'Avra Darkos', 46505, 25030, 'derived', 'Mysteries of the Eldan 9552/9555 receiver location', role='helper'),
+       spawn('relic_room_door', 'Relic Room Door', 35672, 23503, 'guess',
+             'Creature2 35672 at the Relic Room entrance anchors (23503/23504, zone 1078), kept closed: the Relic Room '
+             'content (Mysteries of the Eldan) cannot start since Reloaded', role='object')]
 )
 
 PROMPTS = [
@@ -113,6 +116,13 @@ PROMPTS = [
     {'on': 'accepted', 'quest': 8913, 'tutorials': [318], 'communicator': 7784,
      'basis': 'Tutorial 318 Interrupt Armor (the Eradicator Warbot); CommunicatorMessages 7784 (flag 3) Durek\'s reminder'},
     {'on': 'accepted', 'quest': 6760, 'tutorials': [157], 'basis': 'Tutorial 157 Map (the departure choice)'},
+    {'on': 'objective', 'quest': 6735, 'index': 2, 'communicator': 7717,
+     'basis': 'CommunicatorMessages 7717 (Deadeye): "Meet us at the tram" once the Sabotage Bots (15739) are down'},
+    {'on': 'accepted', 'quest': 6742, 'communicator': 4605, 'basis': 'CommunicatorMessages 4605 (Myala): the planters (Green Thumb)'},
+    {'on': 'objective', 'quest': 8913, 'index': 0, 'communicator': 7714,
+     'basis': 'CommunicatorMessages 7714 (Durek): the warbot and its shield generators, after the Dominion troops (19139)'},
+    {'on': 'objective', 'quest': 8913, 'index': 1, 'communicator': 7649,
+     'basis': 'CommunicatorMessages 7649 (Myala): "Use the teleporter ... Docking Bay" once the Warbot (16009) is destroyed'},
 ]
 
 def barrier_at(z):
