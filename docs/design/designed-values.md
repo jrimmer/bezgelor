@@ -6948,12 +6948,10 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   Status: derived (the pairs follow the English type names).
 - **A gathered node is gone for everyone and returns after 3-5 minutes**
   (random). Where: `Zone.Harvest:@respawn_ms`. Status: designed; to tune.
-- **The gatherer alone owns the yield** (the group HarvestLootRule is not
-  applied). Where: `Zone.Loot.harvested/4`. Status: designed.
-- **Harvest reach is the service reach** (GameFormula 237, 20 units); no
-  harvesting cast or tool (Laser Pickaxe, Relic Blaster, Chainsaw) is
-  required. Where: `Zone.Harvest`, `Interaction.range/0`. Status: designed;
-  client check (the client may cast its own gather spell).
+- **A pressed node's reach is the service reach** (GameFormula 237, 20
+  units). Where: `Zone.Harvest.used/4`, `Interaction.range/0`. Status:
+  designed. Breaking a node has no reach of its own: the damaging spell's
+  range applies.
 - **Looted and harvested materials go to the supply satchel first** while
   their slot has room; crafting takes from the satchel first, then the bags.
   Basis: retail behaviour (the satchel fills from gathering). Where:
@@ -7250,25 +7248,33 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
 10 to 50; the Tool slot, EquippedItem 6) with a gathering spell per tier
 (15% damage a pulse to the node for the Novice tool, 25% for the Expert one).
 
-- **Mining, Survivalist and Relic Hunter nodes can be gathered only with a
-  matching tool in the Tool slot** (the Multi-Tool matches all three);
-  farming needs none. Basis: each tool's activate spell is the "Harvesting"
-  spell of its tier, so nothing can be gathered without one; the client has no
-  separate rule. Where: `Harvest.Tools.check/2`. Status: derived; client
-  check (does the gather work for the user's Tester with a pickaxe, and is
-  there a cast bar). Off with `config :bezgelor_world, :require_gathering_tool, false`.
-- **A tool gathers nodes up to its tier (power level / 10).** Basis: the five
-  tool tiers match the five node tiers (Iron to Galactium); the spells are
-  per tier. Where: `Harvest.Tools.tier/1`. Status: designed.
-- **Gathering stays instant**: the tools' channel (up to 10 s, a pulse a
-  second damaging the node) is not modelled; the node goes at once. Status:
-  open (the first client check in the research doc).
+- **Breaking a node gathers it**: any player damage (abilities, the weapon, a
+  tool's gathering spell) that takes its health to nothing gives the node's
+  materials and tradeskill XP; no monster loot and no kill experience. No tool
+  is needed, and every means gives the same yield. Basis: the client's tips
+  ("harvest ore from iron nodes by attacking it", "unless you have a Laser
+  Pickaxe, you're best off attackin' the nodes"); no kill experience is our
+  choice (what retail did is unknown). Where: `Zone.Harvest.destroyed/3`,
+  `Zone.Instance` `credit_kill`. Status: derived (breaking), designed (no kill
+  experience); client check.
+- **The player who deals the killing blow gathers the node** (nodes are not
+  tagged by the first hit). A 2014 patch note says "only the first player to
+  access a harvesting resource" got XP and resources; whether that meant the
+  first hit is unknown. Where: `Zone.Harvest.destroyed/3`. Status: guess;
+  sources wanted.
+- **A player without the node's tradeskill, tier or level cannot damage it**:
+  the hit deals nothing, shows no number, and a system chat line says why
+  ("You need the Mining tradeskill to gather this."), again after 5 s of
+  further hits on the same node. Pets and creatures never damage a node.
+  Basis: the node's TradeskillHarvestingInfo prerequisite; what retail did
+  with such a hit is unknown. Where: `Zone.Harvest.refusal/2`, `gate/3`,
+  `refused/4`. Status: designed; sources wanted.
+- **Pressing a node (ClientActivateUnit and its kin) still gathers it at
+  once**, under the same rules. No client has been seen to send it for a node.
+  Where: `Zone.Harvest.used/4`. Status: designed; client check.
 - **The tools' own Prerequisites are not enforced when equipping**: they are
   chains of tradeskill rows with Equal comparisons whose meaning is unclear.
   Status: open.
-- **A refused gather tells the player why in chat** ("You need a Laser
-  Pickaxe equipped...", "...too weak for this node"). Where: `Zone.Harvest`.
-  Status: designed.
 - **Learning Mining, Survivalist or Relic Hunter grants its Novice tool** (12631
   Laser Pickaxe, 16051 Laser Chainsaw, 17978 Relic Blaster) into the bags,
   unless the character already owns a tool for that tradeskill (any tier or
@@ -7279,17 +7285,15 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   mission (the "<Zone> Mining/Survivalist/Relic Hunter Expedition" quests,
   type 5, in the Tradeskill Hub: "Talk to <NPC> to get your Novice's Laser
   Pickaxe", "Equip the ...", then collect 5 ore; the completion text says the
-  NPC "gave you a shiny new" tool); this server grants it at learning so
-  gathering does not depend on those hub quests being playable. The player
+  NPC "gave you a shiny new" tool); this server grants it at learning so the
+  tool does not depend on those hub quests being playable. The player
   equips the tool, as in retail. Where: `Harvest.StarterTools`
   (`Tradeskills.learn/3`, `MapEntry.add_to_map/4`). Status: designed; client
   check (learn Mining at a trainer, see the pickaxe in the bags, equip it,
-  gather). Off together with the tool rule by `:require_gathering_tool` false.
-- **Nodes without TradeskillHarvestingInfo (quest Fallen Trees, farming plants
-  of quests) need no tool.** Basis: the tool rule applies to nodes of a
-  tradeskill that has tools; the retail quest "Mining Basics" says to
-  "harvest ore from iron nodes by attacking it". Where: `Harvest.Tools.check/2`.
-  Status: derived.
+  break a node with it).
+- **Units of the harvest type without a gathering tradeskill (quest Fallen
+  Trees) are quest objects**: damaged and killed as creatures, by anyone.
+  Where: `Zone.Harvest.gathering_node/1`. Status: derived.
 - **The group harvest rule is applied**: FirstTagger (1, the default) leaves
   the yield to the harvester; RoundRobin (0) shares the drops among the group
   members near the node in turn (the loot round-robin: a drop belongs to its

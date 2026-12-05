@@ -331,12 +331,20 @@ defmodule BezgelorWorld.Zone.Pets do
     }
   end
 
+  defp gathering_node?(%{entity_type: 5, creature_id: id}),
+    do: BezgelorWorld.Zone.Harvest.gathering_node(id) != nil
+
+  defp gathering_node?(_unit), do: false
+
   # The owner's target, when it is a living creature the owner may fight.
   defp target(state, info, now) do
     with guid when is_integer(guid) <- Map.get(info, :target),
          %{entity: entity} = c <- Creatures.get(state.zone_creatures, guid, now),
          true <- (entity.health || 0) > 0,
-         true <- Faction.units_hostile?(owner_unit(info), BezgelorWorld.Spell.Unit.from_creature(c)) do
+         unit = BezgelorWorld.Spell.Unit.from_creature(c),
+         # A pet leaves gathering nodes alone (Zone.Harvest).
+         false <- gathering_node?(unit),
+         true <- Faction.units_hostile?(owner_unit(info), unit) do
       %{guid: guid, position: CreatureCombat.current_position(c, now), hit_radius: 1.0}
     else
       _ -> nil

@@ -19,12 +19,9 @@ defmodule BezgelorWorld.Harvest.Tools do
       one (channel time 10 s against 6.5 s). Without a tool there is no
       gathering spell to cast.
 
-  Designed on top of that (`docs/design/designed-values.md`, "Tools"): a node
-  of a tradeskill that has tools (Mining, Survivalist, Relic Hunter; farming
-  has none) can be gathered only with a matching tool equipped, and a tool
-  gathers nodes up to its tier (its power level / 10; the Multi-Tool tier 5).
-  Gathering itself stays instant (the channel is not modelled). The rule can be
-  switched off with `config :bezgelor_world, :require_gathering_tool, false`.
+  A tool is not needed to gather: any damage breaks a node
+  (`BezgelorWorld.Zone.Harvest`), and the tool's gathering spell is one way of
+  doing it.
   """
 
   alias BezgelorData.Store
@@ -36,16 +33,13 @@ defmodule BezgelorWorld.Harvest.Tools do
   @doc "The EquippedItem slot of the tool (6)."
   def slot, do: @tool_slot
 
-  @doc "Is the rule on?"
-  def required?, do: Application.get_env(:bezgelor_world, :require_gathering_tool, true)
+  @doc "Does a gathering tradeskill (Mining 13, Survivalist 15, Relic Hunter 18) have a tool of its own?"
+  @spec needs_tool?(non_neg_integer() | nil) :: boolean()
+  def needs_tool?(tradeskill_id), do: Map.has_key?(@types, tradeskill_id)
 
   @doc "Is this an Item2Type of a gathering tool?"
   @spec tool_type?(non_neg_integer()) :: boolean()
   def tool_type?(type_id), do: type_id in Map.values(@types) or type_id == @multi_tool
-
-  @doc "Does a gathering tradeskill (Mining 13, Survivalist 15, Relic Hunter 18) need a tool?"
-  @spec needs_tool?(non_neg_integer() | nil) :: boolean()
-  def needs_tool?(tradeskill_id), do: Map.has_key?(@types, tradeskill_id)
 
   @doc "The tier (1-5) of a tool item: its power level / 10 (0 for a test tool)."
   @spec tier(non_neg_integer()) :: 0..5
@@ -62,23 +56,6 @@ defmodule BezgelorWorld.Harvest.Tools do
     case Store.get(:items, item_id) do
       {:ok, %{type_id: type}} -> type == @multi_tool or Map.get(@types, tradeskill_id) == type
       _ -> false
-    end
-  end
-
-  @doc """
-  May a character gather a node (`%{tradeskill_id, tier}` from `Tradeskills.harvest_node/1`)
-  with the tool in `tool_item_id` (nil: none equipped)? `:ok`, `{:error, :no_tool}`
-  or `{:error, :tool_tier}`.
-  """
-  @spec check(map() | nil, non_neg_integer() | nil) :: :ok | {:error, :no_tool | :tool_tier}
-  def check(nil, _tool), do: :ok
-
-  def check(%{tradeskill_id: ts, tier: tier}, tool) do
-    cond do
-      not needs_tool?(ts) -> :ok
-      tool == nil or not matches?(tool, ts) -> {:error, :no_tool}
-      tier(tool) < (tier || 1) -> {:error, :tool_tier}
-      true -> :ok
     end
   end
 
