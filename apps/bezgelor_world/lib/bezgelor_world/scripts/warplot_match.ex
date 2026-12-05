@@ -185,6 +185,22 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
     end
   end
 
+  # A plug's structure unit destroyed drains its team's Energy.
+  def on_unit_death(%{type: :creature} = unit, _killer, ctx) do
+    s = state(ctx)
+
+    case Enum.find(s.plugs, fn {{team, index}, _} -> unit.guid in Context.spawned(ctx, plug_tag(team, index)) end) do
+      {{team, _index} = key, _} when not s.done ->
+        {actions, s} = apply_events(s, Warplot.plug_destroyed(s.match, team))
+        {actions, %{s | plugs: Map.update!(s.plugs, key, &Map.put(&1, :destroyed, true))}}
+
+      _ ->
+        :ok
+    end
+  end
+
+  def on_unit_death(_unit, _killer, _ctx), do: :ok
+
   # The Upgrade ability (Spell4 43718, BezgelorWorld.Scripts.WarplotPlugUpgrade) on one of the team's plugs: the
   # next tier's structure unit takes its place for the tier's HousingWarplotPlugInfo upgradeCost in Nano-Paks.
   @impl true
@@ -288,21 +304,6 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
     end
   end
 
-  # A plug's structure unit destroyed drains its team's Energy.
-  def on_unit_death(%{type: :creature} = unit, _killer, ctx) do
-    s = state(ctx)
-
-    case Enum.find(s.plugs, fn {{team, index}, _} -> unit.guid in Context.spawned(ctx, plug_tag(team, index)) end) do
-      {{team, _index} = key, _} when not s.done ->
-        {actions, s} = apply_events(s, Warplot.plug_destroyed(s.match, team))
-        {actions, %{s | plugs: Map.update!(s.plugs, key, &Map.put(&1, :destroyed, true))}}
-
-      _ ->
-        :ok
-    end
-  end
-
-  def on_unit_death(_unit, _killer, _ctx), do: :ok
 
   # Each team is sent its own plugs' state (ServerWarPlotPlugState: the WarpartyBattle window's plug list).
   defp plug_state(ctx, s) do

@@ -56,12 +56,19 @@ defmodule BezgelorWorld.Housing.Login do
   defp residence_packets(character, %{world_id: world_id} = spawn) do
     instance_id = Map.get(spawn, :instance_id) || 1
 
-    if instance_id != 1 and BezgelorWorld.Instances.Rules.kind(world_id) == :residence do
+    # A residence, a war party's Warplot (the sky map, a :warplot world) and the Warplot arena (1610) are housing
+    # worlds: the client waits for their residences on the loading screen.
+    if instance_id != 1 and
+         (BezgelorWorld.Instances.Rules.kind(world_id) in [:residence, :warplot] or
+            world_id == BezgelorWorld.Warplots.Arena.world_id()) do
       case GenServer.call(
              BezgelorWorld.Zone.Instance.via_tuple(world_id, instance_id),
              {:housing, :snapshot},
              10_000
            ) do
+        {:ok, packets} when packets != [] and world_id == 1610 ->
+          packets
+
         {:ok, packets} when packets != [] ->
           packets ++ [%P.ServerShowActionBar{unit_id: BezgelorCore.EntityId.player(character.id)}]
 

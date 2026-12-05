@@ -1184,6 +1184,10 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   @spec call(map(), term()) :: {term(), map()}
   def call(state, request) do
     case residence(state) do
+      # The Warplot arena: the two sides' Warplots (BezgelorWorld.Warplots.Arena).
+      nil when request == :snapshot and state.zone_id == 1610 ->
+        {{:ok, BezgelorWorld.Warplots.Arena.snapshot(get_in(state, [:pvp, :teams]) || %{})}, state}
+
       nil -> {{:error, :not_a_residence}, state}
       r -> with {reply, state} <- do_call(state, r, request), do: {reply, reconcile_props(state, r.decor)}
     end

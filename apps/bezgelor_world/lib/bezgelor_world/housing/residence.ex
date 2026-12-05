@@ -158,8 +158,14 @@ defmodule BezgelorWorld.Housing.Residence do
       neighbourhood_id: if(community, do: r.id, else: Map.get(r, :community_id) || 0),
       owner_id: r.owner_id || 0,
       guild_owner_id: community || 0,
-      # ResidenceType: 1 a residence, 5 a community's.
-      type: if(community, do: 5, else: 1),
+      # ResidenceType: 1 a residence, 3 a Warplot (on a Warplot property: the client's "inside a building"
+      # test, 0x1405aff90, skips it), 5 a community's.
+      type:
+        cond do
+          r.property_info_id in [96, 97, 98] -> 3
+          community -> 5
+          true -> 1
+        end,
       tile_id: 0,
       name: r.name || "",
       property_info_id: r.property_info_id,
