@@ -322,6 +322,7 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_pet_customisation, PetHandler.Customisation},
     {:client_path_scientist_set_scanner_name, PetHandler.Rename},
     {:client_summon_vanity_pet, PetHandler.Summon},
+    {:client_pet_set_stance, PetHandler.SetStance},
     # Guilds, circles, communities, war parties, arena teams and the guild bank
     # (NexusForever Handler/Guild and what it lacks; BezgelorWorld.Guild.Manager, Guild.Bank)
     {:client_guild_operation, GuildHandler.Operation},

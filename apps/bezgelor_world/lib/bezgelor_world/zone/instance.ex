@@ -374,6 +374,11 @@ defmodule BezgelorWorld.Zone.Instance do
     GenServer.cast(via_tuple(zone_id, instance_id), {:vanity_pet_request, guid, spell4_base_id})
   end
 
+  @doc "ClientPetSetStance: the player sets a class pet's stance (`pet_id` 0: all its pets)."
+  @spec pet_set_stance({non_neg_integer(), instance_id()}, non_neg_integer(), non_neg_integer(), non_neg_integer()) :: :ok
+  def pet_set_stance({zone_id, instance_id}, guid, pet_id, stance),
+    do: GenServer.cast(via_tuple(zone_id, instance_id), {:pet_set_stance, guid, pet_id, stance})
+
   @doc "Dismiss the player's vanity pet."
   @spec dismiss_vanity_pet({non_neg_integer(), instance_id()}, non_neg_integer()) :: :ok
   def dismiss_vanity_pet({zone_id, instance_id}, guid) do
@@ -1770,6 +1775,9 @@ defmodule BezgelorWorld.Zone.Instance do
     do: {:noreply, AppearanceHooks.effect(state, guid, kind, id)}
 
   @impl true
+  def handle_cast({:pet_set_stance, guid, pet_id, stance}, state),
+    do: {:noreply, BezgelorWorld.Zone.Pets.set_stance(state, guid, pet_id, stance)}
+
   def handle_cast({:vanity_pet_request, guid, spell4_base_id}, state) do
     case AppearanceHooks.request(state, guid, spell4_base_id) do
       {{:cast, spell4_id}, state} ->

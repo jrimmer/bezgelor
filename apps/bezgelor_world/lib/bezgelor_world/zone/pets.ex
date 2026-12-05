@@ -39,10 +39,18 @@ defmodule BezgelorWorld.Zone.Pets do
 
   alias BezgelorCore.Entity
   alias BezgelorProtocol.{Connection, CreatureView, PacketWriter}
-  alias BezgelorProtocol.Packets.World.{ServerPetDespawned, ServerPetSpawned}
+  alias BezgelorProtocol.Packets.World.{ServerPetDespawned, ServerPetSpawned, ServerPetStanceChanged}
   alias BezgelorProtocol.Packets.World.Housing.ServerShowActionBar, as: ShowActionBar
   alias BezgelorWorld.{CreatureViewers, Faction}
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
+
+  # Pet stances on the wire are bits (the client's Lua-to-wire table: Aggressive 16, Defensive 8, Passive 4,
+  # Stay 2, Assist 1); ValidStances 31 is all five. Retail summoned the bots in Assist (ServerPetSpawned and
+  # ServerPetStanceChanged both carry 1).
+  @stance_assist 1
+  @stance_stay 2
+  @stance_passive 4
+  @valid_stances 31
 
   @view_range 200.0
   @behind 2.0
@@ -81,7 +89,8 @@ defmodule BezgelorWorld.Zone.Pets do
         spell4_id: spell4_id,
         cast_root: cast_root,
         expires_at: expires_at,
-        passive: Map.get(effect, :passive, false)
+        passive: Map.get(effect, :passive, false),
+        stance: @stance_assist
       }
 
       # It arrives facing its owner's way.
@@ -105,12 +114,22 @@ defmodule BezgelorWorld.Zone.Pets do
 
           state = %{state | zone_creatures: zone_creatures}
           introduce(state, guid)
-          send_to(info, %ServerPetSpawned{pet_unit_id: guid, summoning_spell4_id: spell4_id})
           Logger.info("[Pets] #{owner} summoned pet #{guid} (creature #{creature_id}, spell #{spell4_id})")
           :telemetry.execute([:bezgelor, :pet, :summon], %{count: 1}, %{creature_id: creature_id})
 
+          # Retail's order: the pet bars, the pet's stance, then ServerPetSpawned.
           state = put_in(state.player_info[owner], Map.update(info, :pets, %{guid => pet}, &Map.put(&1, guid, pet)))
-          sync_bars(state, owner)
+          state = sync_bars(state, owner)
+          send_to(info, %ServerPetStanceChanged{pet_unit_id: guid, stance: @stance_assist})
+
+          send_to(info, %ServerPetSpawned{
+            pet_unit_id: guid,
+            summoning_spell4_id: spell4_id,
+            valid_stances: @valid_stances,
+            stance: @stance_assist
+          })
+
+          state
 
         {{:error, reason}, _} ->
           Logger.warning("[Pets] #{owner}: pet creature #{creature_id} not summoned: #{inspect(reason)}")
@@ -259,6 +278,33 @@ defmodule BezgelorWorld.Zone.Pets do
     Enum.find_value(pets, fn {guid, pet} -> if pet.spell4_id == spell4_id, do: guid end)
   end
 
+  @doc """
+  ClientPetSetStance: `owner` sets pet `pet_id`'s stance (a wire bit; `pet_id` 0: all its pets), each
+  changed pet answered with ServerPetStanceChanged. A stance outside 1..31 is ignored, as the client does.
+  """
+  @spec set_stance(map(), non_neg_integer(), non_neg_integer(), non_neg_integer()) :: map()
+  def set_stance(state, owner, pet_id, stance) when stance in 1..31 do
+    case Map.get(state.player_info, owner) do
+      %{pets: pets} = info when map_size(pets) > 0 ->
+        pets =
+          Map.new(pets, fn {guid, pet} ->
+            if pet_id in [0, guid] do
+              send_to(info, %ServerPetStanceChanged{pet_unit_id: guid, stance: stance})
+              {guid, Map.put(pet, :stance, stance)}
+            else
+              {guid, pet}
+            end
+          end)
+
+        put_in(state.player_info[owner], %{info | pets: pets})
+
+      _ ->
+        state
+    end
+  end
+
+  def set_stance(state, _owner, _pet_id, _stance), do: state
+
   @doc "Dismiss every pet of `owner` (death, leaving, GM)."
   @spec dismiss_all(map(), non_neg_integer()) :: map()
   def dismiss_all(state, owner), do: dismiss_where(state, owner, fn _guid, _pet -> true end)
@@ -315,7 +361,13 @@ defmodule BezgelorWorld.Zone.Pets do
     with %{} = info <- state.player_info[owner],
          %Entity{position: owner_position} <- state.entities[owner],
          %{} = c <- Map.get(state.zone_creatures.creatures, guid) do
-      target = if get_in(info, [:pets, guid, :passive]), do: nil, else: target(state, info, now)
+      pet = get_in(info, [:pets, guid]) || %{}
+      stance = Map.get(pet, :stance, @stance_assist)
+      # Passive and Stay pick no target; Stay also keeps its place (designed: no capture shows them).
+      target =
+        if Map.get(pet, :passive) or stance in [@stance_passive, @stance_stay], do: nil, else: target(state, info, now)
+
+      owner_position = if stance == @stance_stay, do: CreatureCombat.current_position(c, now), else: owner_position
       {c, casts} = CreatureCombat.pet_tick(c, owner_position, target, now)
       zone_creatures = %{state.zone_creatures | creatures: Map.put(state.zone_creatures.creatures, guid, c)}
       {%{state | zone_creatures: zone_creatures}, casts}

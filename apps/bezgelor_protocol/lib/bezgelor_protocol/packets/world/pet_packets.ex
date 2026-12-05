@@ -179,6 +179,7 @@ defmodule BezgelorProtocol.Packets.World.ClientPet do
   | 0x07ED | ClientPetCustomisation | pet type 2 bits, object id u32, flair slot index 16 bits, flair id 14 bits |
   | 0x068C | ClientPathScientistSetScannerName | pet type 2 bits, object id u32, name (wide string) |
   | 0x082F | ClientSummonVanityPet | Spell4Base id 18 bits |
+  | 0x068E | ClientPetSetStance | pet unit id u32 (0: all), stance wire bit 5 bits |
   """
 
   alias BezgelorProtocol.PacketReader
@@ -199,6 +200,13 @@ defmodule BezgelorProtocol.Packets.World.ClientPet do
          {:ok, object_id, r} <- PacketReader.read_bits(r, 32),
          {:ok, name, _r} <- PacketReader.read_wide_string(r),
          do: {:ok, %{type: type, object_id: object_id, name: name}}
+  end
+
+  # The client writes the pet (0: all its pets) and the stance as a wire bit (its Lua-to-wire table).
+  defp do_read(:client_pet_set_stance, r) do
+    with {:ok, pet_id, r} <- PacketReader.read_bits(r, 32),
+         {:ok, stance, _r} <- PacketReader.read_bits(r, 5),
+         do: {:ok, %{pet_id: pet_id, stance: stance}}
   end
 
   defp do_read(:client_summon_vanity_pet, r) do
