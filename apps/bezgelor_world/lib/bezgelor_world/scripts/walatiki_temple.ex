@@ -125,7 +125,6 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
 
   @doc false
   def announce, do: @announce
-  end
 
   @impl true
   def on_timer(:tick, _data, ctx) do
