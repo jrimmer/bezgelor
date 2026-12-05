@@ -315,6 +315,10 @@
     ],
     "improved": [
       {
+        "text": "Quests: in Spatial Anomaly, the anomaly now leaves a green residue on its way that boosts your jump, so you can follow it up the cliff, and catching it saves you from the fall back down.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "Many quests of levels 31 to 50 in Wilderrun, Murkmire, Malgrave and Grimvault now have the characters and objects they need where the marker points. Some inside caves and buildings cannot be reached yet.",
         "credit": "Reported by players"
       },
