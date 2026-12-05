@@ -1502,19 +1502,38 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   Whether `position` in world `world_id` is inside one of the objective's map
   markers: within the WorldLocation2 radius (at least #{@min_radius}, since most
   markers are points with radius 1) horizontally, and within its
-  maxVerticalDistance (or the radius, at least #{@min_height}) vertically.
+  maxVerticalDistance (or the radius, at least #{@min_height}) vertically; or
+  inside one of its designed columns (`Quest.DesignedAreas`: the ground under a
+  marker in the air).
   """
-  def at_location?(objective, world_id, {x, y, z}) do
-    Enum.any?(Map.get(objective, :locations, []), fn id ->
-      case Store.get_world_location(id) do
-        {:ok, %{worldId: ^world_id} = l} ->
-          radius = max(l.radius || 0.0, @min_radius)
-          vertical = Map.get(l, :maxVerticalDistance) || 0.0
-          height = if vertical > 0, do: vertical, else: max(radius, @min_height)
+  def at_location?(objective, world_id, {x, y, z} = position) do
+    in_column?(objective, world_id, position) or
+      Enum.any?(Map.get(objective, :locations, []), fn id ->
+        case Store.get_world_location(id) do
+          {:ok, %{worldId: ^world_id} = l} ->
+            radius = max(l.radius || 0.0, @min_radius)
+            vertical = Map.get(l, :maxVerticalDistance) || 0.0
+            height = if vertical > 0, do: vertical, else: max(radius, @min_height)
 
+            dx = x - l.position0
+            dz = z - l.position2
+            dx * dx + dz * dz <= radius * radius and abs(y - l.position1) <= height
+
+          _ ->
+            false
+        end
+      end)
+  end
+
+  defp in_column?(objective, world_id, {x, y, z}) do
+    Enum.any?(Map.get(objective, :columns, []), fn column ->
+      case Store.get_world_location(column.world_location) do
+        {:ok, %{worldId: ^world_id} = l} ->
           dx = x - l.position0
           dz = z - l.position2
-          dx * dx + dz * dz <= radius * radius and abs(y - l.position1) <= height
+
+          dx * dx + dz * dz <= column.radius * column.radius and y <= l.position1 and
+            l.position1 - y <= column.depth
 
         _ ->
           false
