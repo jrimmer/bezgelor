@@ -1,0 +1,2250 @@
+{
+ "_comment": "Scientist scan targets recorded by Jabbithole (path_mission_creatures), matched to Creature2 by name and world; written by tools/ground_truth/jabbithole_scan_targets.py, do not edit. Added to path_mission_targets.json's scans by BezgelorData.Paths.scan_targets/1.",
+ "provenance": "reference",
+ "missions": {
+  "42": {
+   "creatures": [
+    18680
+   ],
+   "unresolved": [
+    "Hacked Dominion Turret (world 426)"
+   ]
+  },
+  "66": {
+   "creatures": [
+    34872
+   ],
+   "unresolved": []
+  },
+  "67": {
+   "creatures": [
+    9597,
+    9598,
+    9599,
+    9800,
+    10529,
+    23450,
+    23456,
+    61486,
+    61496,
+    61528
+   ],
+   "unresolved": []
+  },
+  "68": {
+   "creatures": [
+    9570,
+    9573,
+    23319,
+    61494
+   ],
+   "unresolved": []
+  },
+  "70": {
+   "creatures": [
+    10519
+   ],
+   "unresolved": []
+  },
+  "71": {
+   "creatures": [
+    10509
+   ],
+   "unresolved": []
+  },
+  "160": {
+   "creatures": [
+    15888,
+    50815
+   ],
+   "unresolved": []
+  },
+  "167": {
+   "creatures": [
+    24168
+   ],
+   "unresolved": []
+  },
+  "183": {
+   "creatures": [
+    24134,
+    24135,
+    24136,
+    24398
+   ],
+   "unresolved": []
+  },
+  "187": {
+   "creatures": [
+    12804,
+    13007,
+    13008,
+    25374,
+    52330,
+    61986,
+    61994,
+    61995
+   ],
+   "unresolved": []
+  },
+  "188": {
+   "creatures": [
+    13058
+   ],
+   "unresolved": []
+  },
+  "189": {
+   "creatures": [
+    24744
+   ],
+   "unresolved": []
+  },
+  "190": {
+   "creatures": [
+    24754
+   ],
+   "unresolved": []
+  },
+  "201": {
+   "creatures": [
+    12754,
+    17286,
+    17287,
+    17288,
+    61549,
+    61550
+   ],
+   "unresolved": [
+    "Highly Irradiated Icetail Leaper (world 51)",
+    "Highly Irradiated Icetail Pouncer (world 51)",
+    "Highly Irradiated Icetail Slayer (world 51)",
+    "Highly Irradiated Snoglug (world 51)"
+   ]
+  },
+  "218": {
+   "creatures": [
+    13369,
+    48810,
+    48811,
+    48812,
+    48813,
+    48814,
+    48815,
+    48816,
+    48817,
+    48818
+   ],
+   "unresolved": []
+  },
+  "235": {
+   "creatures": [
+    13725,
+    26252,
+    62007,
+    62013
+   ],
+   "unresolved": []
+  },
+  "237": {
+   "creatures": [
+    13831,
+    26154,
+    26155,
+    26793,
+    27146,
+    39023,
+    52415,
+    62023,
+    62026
+   ],
+   "unresolved": []
+  },
+  "262": {
+   "creatures": [
+    14110
+   ],
+   "unresolved": [
+    "Darkspur Terminal (world 51)"
+   ]
+  },
+  "264": {
+   "creatures": [
+    4148,
+    20215,
+    20937,
+    61561,
+    61566,
+    61624
+   ],
+   "unresolved": []
+  },
+  "266": {
+   "creatures": [
+    19560
+   ],
+   "unresolved": []
+  },
+  "301": {
+   "creatures": [
+    14559
+   ],
+   "unresolved": []
+  },
+  "425": {
+   "creatures": [
+    16699,
+    16700,
+    18588
+   ],
+   "unresolved": []
+  },
+  "426": {
+   "creatures": [
+    14464,
+    14468,
+    16610,
+    16611,
+    16612,
+    16613,
+    16639,
+    16640,
+    16648,
+    16808,
+    48837,
+    61640,
+    61641,
+    61749,
+    61750
+   ],
+   "unresolved": []
+  },
+  "427": {
+   "creatures": [
+    14573,
+    16778,
+    35134,
+    48834,
+    61638,
+    61748
+   ],
+   "unresolved": []
+  },
+  "648": {
+   "creatures": [
+    11907,
+    11910,
+    11912,
+    36884
+   ],
+   "unresolved": [
+    "Fierce Skeech Scratcher (world 426)",
+    "Skeech Frostlord (world 426)"
+   ]
+  },
+  "696": {
+   "creatures": [
+    17094,
+    17097,
+    17098,
+    17099,
+    19549,
+    48836
+   ],
+   "unresolved": []
+  },
+  "697": {
+   "creatures": [
+    19491
+   ],
+   "unresolved": []
+  },
+  "698": {
+   "creatures": [
+    19474,
+    19484
+   ],
+   "unresolved": []
+  },
+  "699": {
+   "creatures": [
+    19489
+   ],
+   "unresolved": []
+  },
+  "701": {
+   "creatures": [
+    14811
+   ],
+   "unresolved": []
+  },
+  "702": {
+   "creatures": [
+    19328,
+    21727,
+    61698,
+    61699,
+    61738,
+    61739,
+    61740
+   ],
+   "unresolved": []
+  },
+  "706": {
+   "creatures": [
+    19574
+   ],
+   "unresolved": []
+  },
+  "707": {
+   "creatures": [
+    17086,
+    17087,
+    17088,
+    17089,
+    21644,
+    21922,
+    21923,
+    48823,
+    59836,
+    59837,
+    59838,
+    59839,
+    61623,
+    61734,
+    61754
+   ],
+   "unresolved": []
+  },
+  "708": {
+   "creatures": [
+    15263,
+    17336,
+    17504,
+    17505,
+    22299,
+    36722,
+    36726,
+    36751,
+    36755,
+    36809,
+    61705
+   ],
+   "unresolved": []
+  },
+  "709": {
+   "creatures": [
+    19368,
+    21769,
+    23464
+   ],
+   "unresolved": []
+  },
+  "710": {
+   "creatures": [
+    21064,
+    48451
+   ],
+   "unresolved": []
+  },
+  "711": {
+   "creatures": [
+    19635
+   ],
+   "unresolved": []
+  },
+  "712": {
+   "creatures": [
+    19637
+   ],
+   "unresolved": []
+  },
+  "777": {
+   "creatures": [
+    20575,
+    53388,
+    61867,
+    61868
+   ],
+   "unresolved": [
+    "Silversnout Girrok (world 51)"
+   ]
+  },
+  "778": {
+   "creatures": [
+    19887,
+    20775,
+    20776,
+    20779,
+    22609,
+    61864
+   ],
+   "unresolved": [
+    "Permafrost (world 51)"
+   ]
+  },
+  "779": {
+   "creatures": [
+    19874,
+    22643,
+    53393,
+    61861,
+    61862
+   ],
+   "unresolved": []
+  },
+  "780": {
+   "creatures": [
+    19893,
+    20914,
+    22600,
+    61869
+   ],
+   "unresolved": []
+  },
+  "781": {
+   "creatures": [
+    19889,
+    20778,
+    20994
+   ],
+   "unresolved": []
+  },
+  "782": {
+   "creatures": [
+    19949,
+    22613
+   ],
+   "unresolved": []
+  },
+  "814": {
+   "creatures": [
+    21518,
+    62079
+   ],
+   "unresolved": []
+  },
+  "826": {
+   "creatures": [
+    19377,
+    21001,
+    21955,
+    61579
+   ],
+   "unresolved": []
+  },
+  "827": {
+   "creatures": [
+    13763,
+    14136,
+    20931,
+    20932,
+    61576,
+    61601
+   ],
+   "unresolved": []
+  },
+  "871": {
+   "creatures": [
+    19887,
+    20775,
+    20776,
+    20779,
+    22609,
+    61864
+   ],
+   "unresolved": [
+    "Permafrost (world 51)",
+    "Territorial Icetail (world None)"
+   ]
+  },
+  "872": {
+   "creatures": [
+    19893,
+    22600,
+    22605
+   ],
+   "unresolved": []
+  },
+  "873": {
+   "creatures": [
+    22606,
+    53388,
+    61867,
+    61868
+   ],
+   "unresolved": [
+    "Silversnout Girrok (world 51)"
+   ]
+  },
+  "874": {
+   "creatures": [
+    19874,
+    22643,
+    53393,
+    61861,
+    61862
+   ],
+   "unresolved": []
+  },
+  "875": {
+   "creatures": [
+    19949,
+    22613
+   ],
+   "unresolved": []
+  },
+  "877": {
+   "creatures": [
+    19885,
+    22611
+   ],
+   "unresolved": []
+  },
+  "1033": {
+   "creatures": [
+    23883,
+    23884,
+    26974,
+    34099
+   ],
+   "unresolved": []
+  },
+  "1048": {
+   "creatures": [
+    24322
+   ],
+   "unresolved": []
+  },
+  "1056": {
+   "creatures": [
+    24056,
+    24140,
+    24141,
+    24216,
+    24244,
+    24425,
+    32065,
+    32067,
+    32069,
+    38084
+   ],
+   "unresolved": []
+  },
+  "1057": {
+   "creatures": [
+    38162
+   ],
+   "unresolved": [
+    "Hacked Battlebot (world 870)"
+   ]
+  },
+  "1103": {
+   "creatures": [
+    25403
+   ],
+   "unresolved": []
+  },
+  "1106": {
+   "creatures": [
+    24067,
+    29692,
+    61872,
+    61875
+   ],
+   "unresolved": []
+  },
+  "1107": {
+   "creatures": [
+    24068
+   ],
+   "unresolved": []
+  },
+  "1153": {
+   "creatures": [
+    25048
+   ],
+   "unresolved": []
+  },
+  "1182": {
+   "creatures": [
+    25040,
+    40876
+   ],
+   "unresolved": []
+  },
+  "1251": {
+   "creatures": [
+    19638,
+    30182
+   ],
+   "unresolved": []
+  },
+  "1262": {
+   "creatures": [
+    26209
+   ],
+   "unresolved": []
+  },
+  "1293": {
+   "creatures": [
+    25998,
+    25999,
+    26001,
+    26002,
+    26005,
+    61939,
+    61942
+   ],
+   "unresolved": []
+  },
+  "1294": {
+   "creatures": [
+    25994,
+    25997,
+    61944,
+    61947
+   ],
+   "unresolved": []
+  },
+  "1298": {
+   "creatures": [
+    26460,
+    26461,
+    26865
+   ],
+   "unresolved": []
+  },
+  "1302": {
+   "creatures": [
+    26472
+   ],
+   "unresolved": []
+  },
+  "1303": {
+   "creatures": [
+    26472
+   ],
+   "unresolved": []
+  },
+  "1305": {
+   "creatures": [
+    26039
+   ],
+   "unresolved": []
+  },
+  "1307": {
+   "creatures": [
+    26039
+   ],
+   "unresolved": []
+  },
+  "1322": {
+   "creatures": [
+    26189
+   ],
+   "unresolved": []
+  },
+  "1331": {
+   "creatures": [
+    26587
+   ],
+   "unresolved": [
+    "Calmwater Tidebringer (world None)"
+   ]
+  },
+  "1334": {
+   "creatures": [
+    26587
+   ],
+   "unresolved": []
+  },
+  "1345": {
+   "creatures": [
+    12507,
+    26159,
+    26160,
+    26182,
+    26444,
+    61545,
+    61546,
+    61594,
+    61595
+   ],
+   "unresolved": [
+    "Risen Girrok (world 22)"
+   ]
+  },
+  "1362": {
+   "creatures": [
+    26510
+   ],
+   "unresolved": []
+  },
+  "1365": {
+   "creatures": [
+    26756
+   ],
+   "unresolved": []
+  },
+  "1366": {
+   "creatures": [
+    12347,
+    50892,
+    61542,
+    61591
+   ],
+   "unresolved": []
+  },
+  "1370": {
+   "creatures": [
+    26788
+   ],
+   "unresolved": [
+    "Hacked Exile Turret (world 1387)"
+   ]
+  },
+  "1516": {
+   "creatures": [
+    28318
+   ],
+   "unresolved": []
+  },
+  "1517": {
+   "creatures": [
+    28317
+   ],
+   "unresolved": []
+  },
+  "1518": {
+   "creatures": [
+    28320
+   ],
+   "unresolved": [
+    "Active Firestorm Fuel Canister (world 990)"
+   ]
+  },
+  "1534": {
+   "creatures": [
+    28943,
+    61837,
+    62095
+   ],
+   "unresolved": [
+    "Farside Hookfoot (world None)"
+   ]
+  },
+  "1535": {
+   "creatures": [
+    28759
+   ],
+   "unresolved": []
+  },
+  "1558": {
+   "creatures": [
+    27773
+   ],
+   "unresolved": [
+    "Derelict Maintenance Construct (world 1421)"
+   ]
+  },
+  "1559": {
+   "creatures": [
+    27375
+   ],
+   "unresolved": []
+  },
+  "1560": {
+   "creatures": [
+    44766
+   ],
+   "unresolved": [
+    "Derelict Silo Squirg (world 1421)",
+    "Derelict Squirg (world 1421)",
+    "Derelict Squirg Overseer (world 1421)"
+   ]
+  },
+  "1561": {
+   "creatures": [
+    27765,
+    27769,
+    27770,
+    27771,
+    28508,
+    28893,
+    45273,
+    45274,
+    50578,
+    53758,
+    61845,
+    61847,
+    61848,
+    62073,
+    62075
+   ],
+   "unresolved": []
+  },
+  "1562": {
+   "creatures": [
+    28517
+   ],
+   "unresolved": []
+  },
+  "1567": {
+   "creatures": [],
+   "unresolved": [
+    "Wilderrun Splorg (world 22)"
+   ]
+  },
+  "1576": {
+   "creatures": [
+    25040,
+    40876
+   ],
+   "unresolved": []
+  },
+  "1585": {
+   "creatures": [
+    29030
+   ],
+   "unresolved": []
+  },
+  "1586": {
+   "creatures": [
+    29040
+   ],
+   "unresolved": []
+  },
+  "1612": {
+   "creatures": [
+    27860,
+    29200
+   ],
+   "unresolved": []
+  },
+  "1615": {
+   "creatures": [
+    27410,
+    27411,
+    27412,
+    62054,
+    62058
+   ],
+   "unresolved": []
+  },
+  "1616": {
+   "creatures": [
+    27465,
+    27507,
+    27669
+   ],
+   "unresolved": []
+  },
+  "1628": {
+   "creatures": [
+    29364
+   ],
+   "unresolved": []
+  },
+  "1632": {
+   "creatures": [
+    27487,
+    27489,
+    61886
+   ],
+   "unresolved": []
+  },
+  "1663": {
+   "creatures": [
+    29691
+   ],
+   "unresolved": []
+  },
+  "1665": {
+   "creatures": [
+    49830
+   ],
+   "unresolved": [
+    "Pell Drum (world 22)"
+   ]
+  },
+  "1666": {
+   "creatures": [
+    29690,
+    29712,
+    44599,
+    49194
+   ],
+   "unresolved": []
+  },
+  "1675": {
+   "creatures": [
+    29821,
+    29823,
+    44377,
+    61839,
+    62099,
+    62104
+   ],
+   "unresolved": []
+  },
+  "1686": {
+   "creatures": [
+    26088,
+    26091,
+    26187,
+    26188,
+    26453,
+    26587,
+    26748,
+    27141,
+    27303
+   ],
+   "unresolved": [
+    "Calmwater Lightningbringer (world None)",
+    "Calmwater Rain-Warrior (world None)",
+    "Calmwater Rainwarrior (world None)",
+    "Calmwater Tidebringer (world None)",
+    "Doomtide Stormstriker (world None)"
+   ]
+  },
+  "1692": {
+   "creatures": [
+    32718
+   ],
+   "unresolved": []
+  },
+  "1693": {
+   "creatures": [
+    31370,
+    31371
+   ],
+   "unresolved": []
+  },
+  "1694": {
+   "creatures": [
+    30267,
+    61535,
+    61598,
+    61599
+   ],
+   "unresolved": []
+  },
+  "1695": {
+   "creatures": [
+    30615
+   ],
+   "unresolved": []
+  },
+  "1702": {
+   "creatures": [
+    30653,
+    30655,
+    30656,
+    30657,
+    30658,
+    30659,
+    30661,
+    30663
+   ],
+   "unresolved": []
+  },
+  "1707": {
+   "creatures": [
+    30784
+   ],
+   "unresolved": []
+  },
+  "1714": {
+   "creatures": [
+    31073
+   ],
+   "unresolved": []
+  },
+  "1719": {
+   "creatures": [
+    31124,
+    31448,
+    31463
+   ],
+   "unresolved": []
+  },
+  "1724": {
+   "creatures": [
+    31153
+   ],
+   "unresolved": []
+  },
+  "1725": {
+   "creatures": [
+    31161
+   ],
+   "unresolved": []
+  },
+  "1738": {
+   "creatures": [
+    33895
+   ],
+   "unresolved": []
+  },
+  "1745": {
+   "creatures": [
+    31497,
+    31513,
+    31514,
+    31515,
+    31516
+   ],
+   "unresolved": []
+  },
+  "1748": {
+   "creatures": [
+    30266,
+    30270,
+    30282,
+    30285,
+    31533,
+    54551,
+    61460,
+    61475,
+    61627,
+    61631
+   ],
+   "unresolved": []
+  },
+  "1750": {
+   "creatures": [
+    30339,
+    30445,
+    30471,
+    30596,
+    30618,
+    31566
+   ],
+   "unresolved": []
+  },
+  "1751": {
+   "creatures": [
+    31606
+   ],
+   "unresolved": []
+  },
+  "1752": {
+   "creatures": [
+    31627
+   ],
+   "unresolved": []
+  },
+  "1755": {
+   "creatures": [
+    30481,
+    30482,
+    30634,
+    30649,
+    31894,
+    37591,
+    41207,
+    41273,
+    51001,
+    61981,
+    61983
+   ],
+   "unresolved": []
+  },
+  "1806": {
+   "creatures": [
+    33037
+   ],
+   "unresolved": []
+  },
+  "1807": {
+   "creatures": [
+    32521
+   ],
+   "unresolved": []
+  },
+  "1828": {
+   "creatures": [
+    32789,
+    32790,
+    32791,
+    32792,
+    33785,
+    33786
+   ],
+   "unresolved": []
+  },
+  "1830": {
+   "creatures": [
+    33411,
+    33412,
+    45892
+   ],
+   "unresolved": []
+  },
+  "1840": {
+   "creatures": [
+    32477,
+    32478,
+    32479,
+    32508,
+    32553,
+    61449,
+    61454
+   ],
+   "unresolved": []
+  },
+  "1841": {
+   "creatures": [
+    17687,
+    17848,
+    33464,
+    33493,
+    33515,
+    45547
+   ],
+   "unresolved": [
+    "Medic Station (world None)"
+   ]
+  },
+  "1845": {
+   "creatures": [],
+   "unresolved": [
+    "Water of Life (world 51)"
+   ]
+  },
+  "1847": {
+   "creatures": [
+    32497,
+    32502,
+    32689,
+    33059,
+    33233,
+    33234,
+    33367,
+    41732,
+    41734,
+    41752,
+    45603,
+    61456,
+    61458
+   ],
+   "unresolved": []
+  },
+  "1854": {
+   "creatures": [
+    33653,
+    33654
+   ],
+   "unresolved": []
+  },
+  "1859": {
+   "creatures": [
+    33823
+   ],
+   "unresolved": []
+  },
+  "1887": {
+   "creatures": [
+    31171
+   ],
+   "unresolved": []
+  },
+  "1937": {
+   "creatures": [
+    34732,
+    34735,
+    34871,
+    41889,
+    61814,
+    61815
+   ],
+   "unresolved": []
+  },
+  "1941": {
+   "creatures": [
+    42435,
+    42436,
+    42438,
+    42441,
+    42442
+   ],
+   "unresolved": []
+  },
+  "1942": {
+   "creatures": [
+    35261
+   ],
+   "unresolved": []
+  },
+  "1946": {
+   "creatures": [
+    34833,
+    34835,
+    34836,
+    34840,
+    34894,
+    61776,
+    61777,
+    61796
+   ],
+   "unresolved": []
+  },
+  "1947": {
+   "creatures": [
+    35270
+   ],
+   "unresolved": []
+  },
+  "1950": {
+   "creatures": [
+    34739,
+    34741,
+    34742,
+    34806,
+    34937,
+    34938
+   ],
+   "unresolved": [
+    "Facility X1-BB Administrator (world None)"
+   ]
+  },
+  "1952": {
+   "creatures": [
+    34807
+   ],
+   "unresolved": []
+  },
+  "1953": {
+   "creatures": [
+    35308
+   ],
+   "unresolved": [
+    "Repaired Probebot (world 1061)"
+   ]
+  },
+  "1958": {
+   "creatures": [
+    24035,
+    24036,
+    24037,
+    24038
+   ],
+   "unresolved": []
+  },
+  "1978": {
+   "creatures": [
+    21558,
+    21559,
+    21560,
+    37640,
+    37641,
+    37642
+   ],
+   "unresolved": []
+  },
+  "2007": {
+   "creatures": [
+    31382
+   ],
+   "unresolved": []
+  },
+  "2044": {
+   "creatures": [
+    35919,
+    35961,
+    35962,
+    35964,
+    35970,
+    62088,
+    62106
+   ],
+   "unresolved": []
+  },
+  "2060": {
+   "creatures": [],
+   "unresolved": [
+    "Hidden Disturbance (world 1061)"
+   ]
+  },
+  "2065": {
+   "creatures": [
+    35920,
+    35980,
+    35982,
+    36008,
+    62097,
+    62101,
+    62112
+   ],
+   "unresolved": []
+  },
+  "2067": {
+   "creatures": [
+    61722,
+    61723,
+    61725,
+    61726,
+    61729,
+    63422
+   ],
+   "unresolved": []
+  },
+  "2068": {
+   "creatures": [
+    36817
+   ],
+   "unresolved": []
+  },
+  "2085": {
+   "creatures": [
+    35889,
+    35890,
+    35893,
+    35895,
+    35914,
+    35916,
+    35921,
+    35983,
+    36113,
+    36114,
+    36115,
+    36923,
+    37056,
+    37057,
+    37369,
+    50742,
+    62089,
+    62090,
+    62093,
+    62098,
+    62107,
+    62110,
+    62115,
+    62116
+   ],
+   "unresolved": [
+    "Scourwind Priestess (world 1061)"
+   ]
+  },
+  "2087": {
+   "creatures": [
+    36894
+   ],
+   "unresolved": []
+  },
+  "2088": {
+   "creatures": [
+    35343,
+    36581,
+    36765,
+    48236,
+    58626
+   ],
+   "unresolved": []
+  },
+  "2132": {
+   "creatures": [
+    37471,
+    37473
+   ],
+   "unresolved": []
+  },
+  "2133": {
+   "creatures": [
+    37503,
+    37504,
+    37505
+   ],
+   "unresolved": [
+    "Recorded Holostation Terminal (world None)"
+   ]
+  },
+  "2138": {
+   "creatures": [
+    19377,
+    21001,
+    21003,
+    21004,
+    21558,
+    21559,
+    21560,
+    21955,
+    35251,
+    37640,
+    37641,
+    37642,
+    61579
+   ],
+   "unresolved": []
+  },
+  "2139": {
+   "creatures": [
+    20995,
+    20997,
+    21534,
+    35216,
+    37643,
+    37648,
+    37649,
+    61508,
+    61578
+   ],
+   "unresolved": []
+  },
+  "2211": {
+   "creatures": [
+    37962,
+    37963,
+    37964,
+    37965,
+    37969,
+    38054,
+    38057,
+    38059,
+    38071,
+    38073,
+    38074,
+    38079,
+    38082,
+    38083,
+    38086,
+    38087,
+    38092,
+    38214,
+    38579,
+    38582,
+    39407,
+    39513,
+    39644,
+    46330,
+    46411,
+    47661,
+    48126,
+    48127,
+    48144,
+    48145,
+    48146,
+    48147,
+    48148,
+    48149,
+    48151,
+    48152,
+    48153,
+    48154,
+    48155,
+    48157,
+    48158,
+    48186,
+    48187,
+    48188,
+    48189,
+    48398,
+    48477,
+    48478,
+    48479,
+    48892,
+    49369,
+    49372,
+    49374,
+    49387,
+    49493,
+    49543,
+    49642,
+    50501,
+    50502,
+    50558,
+    51988,
+    51993,
+    51994,
+    51995,
+    52005,
+    52781,
+    52782,
+    52787,
+    53089,
+    53090,
+    53103,
+    53104,
+    53105,
+    53113,
+    53114,
+    53297,
+    54601,
+    54697,
+    56489,
+    56490,
+    56501,
+    56801,
+    58254,
+    58256,
+    58258,
+    58259,
+    58261,
+    58278,
+    58279,
+    58280,
+    58493,
+    58541,
+    58542,
+    58557,
+    58620,
+    58674,
+    58709,
+    58710,
+    58879,
+    62126,
+    62130,
+    62131,
+    62183,
+    62190,
+    62192,
+    62193,
+    62194,
+    62197,
+    62199,
+    62200,
+    62201,
+    62206,
+    62207,
+    62212,
+    62213,
+    62214,
+    62221,
+    63161,
+    63197,
+    63743,
+    63744
+   ],
+   "unresolved": [
+    "Biophage Illusion (world 1061)",
+    "Corrupted Goliath (world 1061)",
+    "Skeletal Girrok (world 1061)",
+    "Ultraform Reaper (world None)",
+    "Warptooth Lord (world 1061)"
+   ]
+  },
+  "2212": {
+   "creatures": [
+    49867
+   ],
+   "unresolved": [
+    "Frozen Corpse (world 1061)"
+   ]
+  },
+  "2215": {
+   "creatures": [
+    48126,
+    49493
+   ],
+   "unresolved": []
+  },
+  "2216": {
+   "creatures": [
+    39200
+   ],
+   "unresolved": []
+  },
+  "2218": {
+   "creatures": [
+    38109,
+    38113,
+    49731
+   ],
+   "unresolved": [
+    "Aspect of Water (world 1421)",
+    "Embodiment of Purity (world 1421)",
+    "Embodiment of Strength (world 1421)",
+    "Embodiment of Vitality (world 1421)",
+    "Essence of Life (world 1421)"
+   ]
+  },
+  "2219": {
+   "creatures": [
+    38109,
+    38113
+   ],
+   "unresolved": [
+    "Embodiment of Purity (world 1421)",
+    "Embodiment of Strength (world 1421)",
+    "Embodiment of Vitality (world 1421)",
+    "Essence of Life (world 1421)"
+   ]
+  },
+  "2222": {
+   "creatures": [
+    39217
+   ],
+   "unresolved": []
+  },
+  "2226": {
+   "creatures": [
+    38112
+   ],
+   "unresolved": []
+  },
+  "2246": {
+   "creatures": [
+    39326
+   ],
+   "unresolved": []
+  },
+  "2247": {
+   "creatures": [
+    39203,
+    39209,
+    59190,
+    62006,
+    62057
+   ],
+   "unresolved": []
+  },
+  "2249": {
+   "creatures": [
+    38207,
+    38231,
+    38232,
+    38290,
+    38291,
+    38292,
+    38299,
+    38308,
+    38311,
+    38312,
+    38318,
+    38319,
+    38320,
+    38346,
+    38414,
+    38537,
+    39067,
+    39210,
+    39642,
+    40168,
+    48749,
+    60326,
+    61991,
+    61997,
+    61999,
+    62009,
+    62012,
+    62051,
+    62056
+   ],
+   "unresolved": []
+  },
+  "2254": {
+   "creatures": [
+    39363
+   ],
+   "unresolved": []
+  },
+  "2255": {
+   "creatures": [
+    39363
+   ],
+   "unresolved": []
+  },
+  "2262": {
+   "creatures": [
+    39380
+   ],
+   "unresolved": []
+  },
+  "2289": {
+   "creatures": [
+    39568,
+    39571,
+    39578,
+    39586,
+    39633
+   ],
+   "unresolved": []
+  },
+  "2292": {
+   "creatures": [
+    38096,
+    38100,
+    38105,
+    43923,
+    50629,
+    61780,
+    62027,
+    62029
+   ],
+   "unresolved": []
+  },
+  "2329": {
+   "creatures": [
+    38051,
+    38061
+   ],
+   "unresolved": []
+  },
+  "2340": {
+   "creatures": [
+    38381,
+    38384,
+    38386,
+    38387,
+    40474,
+    61958,
+    61959,
+    61963,
+    61965,
+    61969,
+    62028,
+    62031,
+    62033,
+    62036,
+    62041
+   ],
+   "unresolved": [
+    "Restless Echo (world 22)"
+   ]
+  },
+  "2341": {
+   "creatures": [
+    27678,
+    28167,
+    28379,
+    37924,
+    39168,
+    39172,
+    39173,
+    39174,
+    39693,
+    39794,
+    39795,
+    39796,
+    50189,
+    55083
+   ],
+   "unresolved": [
+    "Torine Greatsword (world 22)"
+   ]
+  },
+  "2350": {
+   "creatures": [
+    39891
+   ],
+   "unresolved": []
+  },
+  "2362": {
+   "creatures": [
+    27527,
+    29783,
+    38231,
+    38232,
+    38291,
+    38292,
+    38299,
+    38346,
+    38347,
+    38348,
+    61900,
+    61933,
+    61991,
+    62025
+   ],
+   "unresolved": []
+  },
+  "2373": {
+   "creatures": [
+    40580,
+    40596,
+    40597,
+    40598,
+    40601,
+    40603,
+    40604,
+    40606,
+    40639,
+    40640,
+    40641,
+    40642,
+    40643,
+    40644,
+    40645,
+    40646
+   ],
+   "unresolved": []
+  },
+  "2391": {
+   "creatures": [
+    37962,
+    37963,
+    37964,
+    37965,
+    37969,
+    38054,
+    38057,
+    38059,
+    38071,
+    38073,
+    38074,
+    38079,
+    38082,
+    38083,
+    38086,
+    38087,
+    38092,
+    38214,
+    38579,
+    38582,
+    39516,
+    39644,
+    46330,
+    46411,
+    46451,
+    46576,
+    47661,
+    48126,
+    48127,
+    48144,
+    48145,
+    48146,
+    48147,
+    48148,
+    48149,
+    48151,
+    48152,
+    48153,
+    48154,
+    48155,
+    48157,
+    48158,
+    48159,
+    48160,
+    48161,
+    48163,
+    48186,
+    48187,
+    48188,
+    48189,
+    48398,
+    48477,
+    48478,
+    48479,
+    48892,
+    49369,
+    49372,
+    49374,
+    49387,
+    49493,
+    49543,
+    49642,
+    49825,
+    50501,
+    50502,
+    51599,
+    52781,
+    52782,
+    52787,
+    52831,
+    52840,
+    52863,
+    53103,
+    53104,
+    53106,
+    53114,
+    53115,
+    54697,
+    56489,
+    56490,
+    56501,
+    56801,
+    58253,
+    58254,
+    58256,
+    58258,
+    58259,
+    58261,
+    58277,
+    58278,
+    58279,
+    58280,
+    58493,
+    58541,
+    58542,
+    58557,
+    58620,
+    58674,
+    58709,
+    58710,
+    58879,
+    62130,
+    62131,
+    62183,
+    62190,
+    62192,
+    62193,
+    62194,
+    62197,
+    62199,
+    62200,
+    62201,
+    62203,
+    62206,
+    62207,
+    62212,
+    62213,
+    62214,
+    62221,
+    62228,
+    63161,
+    63728,
+    63743,
+    63744
+   ],
+   "unresolved": [
+    "Biophage Illusion (world 1061)",
+    "Crazed Champion (world None)",
+    "Skeletal Girrok (world 1061)",
+    "Ultraform Reaper (world None)",
+    "Warptooth Lord (world 1061)"
+   ]
+  },
+  "2392": {
+   "creatures": [
+    48126,
+    49493
+   ],
+   "unresolved": []
+  },
+  "2404": {
+   "creatures": [
+    49875
+   ],
+   "unresolved": [
+    "Frozen Corpse (world 1061)"
+   ]
+  },
+  "2456": {
+   "creatures": [
+    38538,
+    38973,
+    38974,
+    38975,
+    38976,
+    38977,
+    38978,
+    38981,
+    39066,
+    48154,
+    48155,
+    48157,
+    48158,
+    58892
+   ],
+   "unresolved": []
+  },
+  "2457": {
+   "creatures": [
+    38641,
+    38642,
+    40097,
+    40098,
+    40102,
+    40103,
+    40104,
+    40106,
+    40110,
+    40111,
+    48159,
+    48160,
+    48161,
+    48163,
+    50560,
+    50562,
+    58920,
+    58921
+   ],
+   "unresolved": []
+  },
+  "2466": {
+   "creatures": [
+    42026
+   ],
+   "unresolved": []
+  },
+  "2468": {
+   "creatures": [
+    42026
+   ],
+   "unresolved": []
+  },
+  "2590": {
+   "creatures": [
+    50512,
+    50557,
+    50558
+   ],
+   "unresolved": []
+  },
+  "3058": {
+   "creatures": [
+    46098
+   ],
+   "unresolved": []
+  },
+  "3060": {
+   "creatures": [
+    27526,
+    27685,
+    27700,
+    28156,
+    61941,
+    61943,
+    61945
+   ],
+   "unresolved": [
+    "Wildfall Swordsman (world 22)"
+   ]
+  },
+  "3067": {
+   "creatures": [
+    49468
+   ],
+   "unresolved": []
+  },
+  "3071": {
+   "creatures": [
+    32491,
+    32492,
+    32512,
+    34385,
+    47656,
+    47898,
+    47935
+   ],
+   "unresolved": []
+  },
+  "3118": {
+   "creatures": [
+    40897,
+    46506,
+    50498,
+    50667
+   ],
+   "unresolved": [
+    "Starblight Corruptor (world 1061)"
+   ]
+  },
+  "3119": {
+   "creatures": [
+    46506,
+    47597,
+    50498,
+    50667
+   ],
+   "unresolved": [
+    "Starblight Corruptor (world 1061)"
+   ]
+  },
+  "3122": {
+   "creatures": [
+    50790,
+    56641,
+    56642,
+    56643,
+    56895,
+    65772
+   ],
+   "unresolved": []
+  },
+  "3137": {
+   "creatures": [
+    41883,
+    41884,
+    43249,
+    51743
+   ],
+   "unresolved": []
+  },
+  "3156": {
+   "creatures": [],
+   "unresolved": [
+    "Sparking Wire (world 51)"
+   ]
+  },
+  "3158": {
+   "creatures": [
+    53092,
+    53097,
+    53098,
+    53100,
+    53101,
+    60089
+   ],
+   "unresolved": []
+  },
+  "3159": {
+   "creatures": [
+    53082
+   ],
+   "unresolved": []
+  },
+  "3168": {
+   "creatures": [
+    51965,
+    51966,
+    51969,
+    51971,
+    51974,
+    51975
+   ],
+   "unresolved": [
+    "Frostburn Gronyx (world 1061)",
+    "Frostburn Gronyx (world None)",
+    "Lavaflow Magma (world 1061)",
+    "Lavaflow Magma (world None)",
+    "Primal Blaze (world None)",
+    "Primal Byte (world 1061)",
+    "Primal Byte (world None)",
+    "Primal Geode (world 1061)",
+    "Primal Geode (world None)",
+    "Primal Spirit (world 1061)",
+    "Primal Spirit (world None)",
+    "Primal Torrent (world None)",
+    "Primal Vortex (world 1061)",
+    "Primal Vortex (world None)"
+   ]
+  },
+  "3176": {
+   "creatures": [
+    53334
+   ],
+   "unresolved": []
+  },
+  "3178": {
+   "creatures": [],
+   "unresolved": [
+    "Exanite Eruption (world 1061)"
+   ]
+  },
+  "3184": {
+   "creatures": [],
+   "unresolved": [
+    "Hoogle Statue (world 51)"
+   ]
+  },
+  "3188": {
+   "creatures": [
+    37962,
+    37963,
+    37969,
+    38054,
+    38057,
+    38079,
+    38082,
+    38083,
+    38092,
+    46411,
+    46576,
+    48144,
+    48145,
+    48146,
+    48147,
+    48148,
+    49387,
+    49642,
+    53103,
+    56801,
+    58674,
+    58879,
+    62183
+   ],
+   "unresolved": []
+  },
+  "3198": {
+   "creatures": [
+    37962,
+    37963,
+    37969,
+    38054,
+    38057,
+    38079,
+    38082,
+    38083,
+    38092,
+    46411,
+    48144,
+    48145,
+    48146,
+    48147,
+    48148,
+    49387,
+    49642,
+    53103,
+    56801,
+    58674,
+    58879,
+    62183
+   ],
+   "unresolved": []
+  },
+  "3218": {
+   "creatures": [
+    54491,
+    54492,
+    54494,
+    54497,
+    61725,
+    63422
+   ],
+   "unresolved": []
+  },
+  "3225": {
+   "creatures": [
+    54491,
+    54492,
+    54494,
+    54497,
+    61725,
+    63422
+   ],
+   "unresolved": []
+  },
+  "3227": {
+   "creatures": [],
+   "unresolved": [
+    "Exanite Eruption (world 1061)"
+   ]
+  },
+  "3242": {
+   "creatures": [
+    56558
+   ],
+   "unresolved": []
+  },
+  "3247": {
+   "creatures": [
+    56644,
+    56645,
+    56646,
+    56647,
+    56648,
+    56649
+   ],
+   "unresolved": []
+  },
+  "3254": {
+   "creatures": [
+    56694,
+    56705
+   ],
+   "unresolved": []
+  },
+  "3269": {
+   "creatures": [
+    42811,
+    53428,
+    56122,
+    56777,
+    62418,
+    63237
+   ],
+   "unresolved": []
+  }
+ }
+}
