@@ -241,7 +241,7 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
   # A boss token (ClientCastGuildBossToken, through Zone.Instance.map_signal/3): the team needs its Boss Summoner
   # plug standing, at least at the token's HousingWarplotBossToken minimumUpgradeTierEnum; one token leaves the
   # war party's vault and the player casts its summon.
-  def on_signal(:boss_token, %{player: player, guild: gid, item_id: item_id}, ctx) do
+  def on_signal(:boss_token, %{player: player, guild: gid, item_id: item_id} = data, ctx) do
     s = state(ctx)
 
     with false <- s.done,
@@ -253,7 +253,7 @@ defmodule BezgelorWorld.Scripts.WarplotMatch do
            end),
          {:ok, spell4_id} <- BezgelorWorld.Guild.BossTokens.take(gid, item_id) do
       # The zone's own process: a cast, handled after this hook.
-      BezgelorWorld.Zone.Instance.cast_spell(Context.zone(ctx), player, %{spell4_id: spell4_id})
+      BezgelorWorld.Zone.Instance.cast_spell(Context.zone(ctx), player, %{spell4_id: spell4_id, client_cast_id: Map.get(data, :cast_id, 0)})
       [{:log, :info, "Warplot: team #{team} summons with boss token #{item_id}"}]
     else
       _ -> :ok

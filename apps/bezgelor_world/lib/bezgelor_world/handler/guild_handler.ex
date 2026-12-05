@@ -164,7 +164,7 @@ defmodule BezgelorWorld.Handler.GuildHandler do
          guid when is_integer(guid) <- session[:entity_guid],
          %{} <- BossTokens.token(m.item_id) do
       zone = {world_id, session[:instance_id] || 1}
-      BezgelorWorld.Zone.Instance.map_signal(zone, :boss_token, %{player: guid, guild: gid, item_id: m.item_id})
+      BezgelorWorld.Zone.Instance.map_signal(zone, :boss_token, %{player: guid, guild: gid, item_id: m.item_id, cast_id: m.data})
       {:ok, state}
     else
       other ->
