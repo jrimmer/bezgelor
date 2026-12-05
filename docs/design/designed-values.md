@@ -3946,6 +3946,14 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   Caretaker hologram, 23584, is visible only with that zone's objective 4853), and the constructs of the other
   Exo-Labs, each with a report of its own. Status: derived (the texts, the achievements, from the video and the
   client tables), designed (the scan info 762, scanned once per visit, the lines to the scanner only).
+- **The Eldan Statue** (2026-12-05). The Northern Wilds' Eldan Statue (Creature2 37219, "Eldan Statue - Scientist
+  Scan - NorthernWilds", behind the Dominion camp of Bloodbloom Vale) is a lore target (`Path.LoreScans`) with its own
+  scan info, 497: a raw scan (scientistCreatureFlags 128, prerequisiteIdRawScan 2966) whose buff, the Eldan Infusion
+  (49501), goes to the scanner as any info's buff does. A lore target can now be `repeatable`: it stays scannable after a
+  scan, as a walkthrough video of the zone's Scientist missions has the statue scanned again to renew its effect. The
+  statue then casts its Eldan Power (40380: 4 s, a 9-unit circle on friendly units, UnitProperty 35 and 36 x1.05 for 10
+  minutes; `Scripts.EldanStatue`). Status: derived (the info, the buffs), designed (that the statue casts 40380 at the
+  scan, which no table ties to the info; the statue's other worlds are not lore targets).
 
 ## Travel and taxis
 

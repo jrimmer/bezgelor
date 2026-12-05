@@ -12,6 +12,10 @@
     ],
     "improved": [
       {
+        "text": "Northern Wilds: Scientists can scan the Eldan Statue behind the Dominion camp of Bloodbloom Vale. The scan gives the Eldan Infusion and the statue's Eldan Power to players nearby, and the statue can be scanned again.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "Everstar Grove: a Scientist's scanbot can now scan the Eldan Information Construct in Exo-Lab 71. The Caretaker reads the lab's progress report in the chat, and the scan awards More Information Than You Require and Information Construct.",
         "credit": "Community contribution"
       },

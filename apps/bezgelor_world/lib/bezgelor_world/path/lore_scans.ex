@@ -7,7 +7,8 @@ defmodule BezgelorWorld.Path.LoreScans do
   then marks the unit scannable for the player (ServerPathScientistAddCreatureInfoToCreature with the
   mission's PathScientistCreatureInfo) and the scanbot scans it. A lore target is scanned the same way
   without one: the server marks it with the `creature_info` given here, the scanbot scans it once per
-  visit, and the unit's own scripts hear the scan (`on_activate(player, unit, :scan, ctx)`,
+  visit (or each time, a `repeatable` target), the info's own buff (spell4IdBuff00) goes to the
+  scanner, and the unit's own scripts hear the scan (`on_activate(player, unit, :scan, ctx)`,
   `Zone.ScriptHooks.unit_used/5`). Which achievements a scan awards is in
   `BezgelorWorld.Progress.ScriptedAwards.for_scan/2`.
 
@@ -23,10 +24,15 @@ defmodule BezgelorWorld.Path.LoreScans do
   (389, 45, 150) did not.
   """
 
-  # {world_id, creature_id} => %{creature_info: PathScientistCreatureInfo id}
+  # {world_id, creature_id} => %{creature_info: PathScientistCreatureInfo id, repeatable: boolean}
   @targets %{
     # The Eldan Information Construct of Exo-Lab 71, the Arboretum (Everstar Grove, world 990)
-    {990, 25_040} => %{creature_info: 762}
+    {990, 25_040} => %{creature_info: 762},
+    # The Eldan Statue of the Northern Wilds (37219, "Eldan Statue - Scientist Scan - NorthernWilds"):
+    # its own info, 497, is a raw scan (scientistCreatureFlags 128, prerequisiteIdRawScan 2966) whose
+    # buff is the Eldan Infusion (49501); the statue's Eldan Power (40380) is
+    # `Scripts.EldanStatue`. Scanned again to renew it.
+    {426, 37_219} => %{creature_info: 497, repeatable: true}
   }
 
   @doc "The lore target of `creature_id` in world `world_id`, or nil."
