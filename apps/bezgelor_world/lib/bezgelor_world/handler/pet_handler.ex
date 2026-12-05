@@ -46,8 +46,20 @@ defmodule BezgelorWorld.Handler.PetHandler do
 
     @impl true
     def handle(payload, state) do
-      Session.run(:client_pet_command, ClientPet, payload, state, fn ctx, %{command: command} ->
-        BezgelorWorld.Handler.PetHandler.order(ctx, {:command, command})
+      Session.run(:client_pet_command, ClientPet, payload, state, fn ctx, %{slot: slot, index: index} ->
+        BezgelorWorld.Handler.PetHandler.order(ctx, {:button, slot, index})
+      end)
+    end
+  end
+
+  defmodule BarCommand do
+    @moduledoc false
+    @behaviour BezgelorProtocol.Handler
+
+    @impl true
+    def handle(payload, state) do
+      Session.run(:client_pet_bar_command, ClientPet, payload, state, fn ctx, %{slot: slot, index: index} ->
+        BezgelorWorld.Handler.PetHandler.order(ctx, {:button, slot, index})
       end)
     end
   end

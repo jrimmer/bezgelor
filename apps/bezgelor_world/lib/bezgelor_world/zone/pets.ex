@@ -34,11 +34,14 @@ defmodule BezgelorWorld.Zone.Pets do
       ServerPetSpawned (all five stances valid). When the last bot goes, slots 2 and 3 are
       hidden (set 0, unit 0) before ServerPetDespawned, slot 1 after.
     * **Orders** (the bots only), from the bot bar and `Pet_SetStance`:
-        * ClientPetCommand 0 "attack your target foe": the bots attack the owner's target
+        * A pet bar button (ClientPetCommand for a type 11 shortcut, ClientPetBarCommand
+          0x0073 for type 12) carries its bar's slot and its index; the command is that
+          button's objectId: 0 "attack your target foe": the bots attack the owner's target
           until it dies, whatever their stance; 1 "stop their current actions and return to
           you": the order, the held spot and the owner's current target are dropped (they
-          take it again when the owner picks another); 3 "Bot Command (Despawn)": dismissed.
-          The meanings are the buttons' own tooltips.
+          take it again when the owner picks another); 2 Dismiss (the client's
+          GetPetDismissCommand looks for a pet's type 11 objectId 2 button): from slot 2 or 3
+          only that bar's bot goes, from slot 1 every bot. 0 and 1 by the buttons' tooltips.
         * Go To Location (41693, NPCForceAIMovement): they go to its ground point and hold it.
         * ClientPetSetStance, answered with ServerPetStanceChanged (a stance is one bit, see
           `@stances`): Assist (the default) attacks the owner's target; Stay as Assist, from
@@ -336,10 +339,26 @@ defmodule BezgelorWorld.Zone.Pets do
   `{:stance, pet, stance}` (ClientPetSetStance, pet 0 for every bot) or `{:go_to, point}`.
   """
   @spec order(map(), non_neg_integer(), tuple(), integer()) :: map()
-  def order(state, owner, {:command, 3}, _now),
-    do: dismiss_where(state, owner, fn _guid, pet -> bot?(pet) end)
+  # A pet bar button (ClientPetCommand / ClientPetBarCommand): the bar shown in `slot` and the
+  # button's objectId there. Slots 2 and 3 are one bot's (set 499, Dismiss): their commands go to it.
+  def order(state, owner, {:button, slot, index}, now) do
+    info = state.player_info[owner]
 
-  def order(state, owner, {:command, 0}, now) do
+    with {set, unit} <- bar_in_slot(info, slot),
+         {type, command} when type in [11, 12] <- BezgelorData.Store.action_bar_shortcut(set, index) do
+      order(state, owner, {:command, command, if(slot in [2, 3], do: unit)}, now)
+    else
+      _ -> state
+    end
+  end
+
+  def order(state, owner, {:command, command}, now), do: order(state, owner, {:command, command, nil}, now)
+
+  # Dismiss (objectId 2): the client's GetPetDismissCommand finds a pet's type 11 objectId 2 button.
+  def order(state, owner, {:command, 2, only}, _now),
+    do: dismiss_where(state, owner, fn guid, pet -> bot?(pet) and only in [nil, guid] end)
+
+  def order(state, owner, {:command, 0, _only}, now) do
     with %{} = info <- state.player_info[owner],
          %{guid: target} <- unit_target(state, info, Map.get(info, :target), now),
          do:
@@ -347,7 +366,7 @@ defmodule BezgelorWorld.Zone.Pets do
          else: (_ -> state)
   end
 
-  def order(state, owner, {:command, 1}, _now) do
+  def order(state, owner, {:command, 1, _only}, _now) do
     target = get_in(state.player_info, [owner, :target])
 
     update_bots(state, owner, fn _guid, pet ->
@@ -642,6 +661,19 @@ defmodule BezgelorWorld.Zone.Pets do
         id > 0,
         uniq: true,
         do: id
+  end
+
+  # The bot bar shown in `slot` and its unit (see @bot_bar), or nil.
+  defp bar_in_slot(info, slot) do
+    bots = info |> Map.get(:pets, %{}) |> Enum.filter(fn {_, p} -> bot?(p) end) |> Enum.map(&elem(&1, 0)) |> Enum.sort()
+
+    case {slot, bots} do
+      {_, []} -> nil
+      {1, [first | _]} -> {@bot_bar, first}
+      {2, [first | _]} -> {@bot_command_bar, first}
+      {3, [_, second | _]} -> {@bot_command_bar, second}
+      _ -> nil
+    end
   end
 
   @doc "The ActionBarShortcutSet the pets show in ShortcutSet slot `slot` (the bot bar in 1), or nil."

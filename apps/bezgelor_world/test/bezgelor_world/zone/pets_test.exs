@@ -117,7 +117,7 @@ defmodule BezgelorWorld.Zone.PetsTest do
     assert bar(2, 0, 0) in replaced
     assert bar(1, 299, bot(state)) in replaced
 
-    state = Pets.order(state, @owner, {:command, 3}, 0)
+    state = Pets.order(state, @owner, {:button, 2, 0}, 0)
     gone = sent()
     assert bar(1, 0, 0) in gone
     # The summon cast's listed effect goes with its pet (the client counts the bot active by it).
@@ -143,7 +143,7 @@ defmodule BezgelorWorld.Zone.PetsTest do
     state = put_in(state.player_info[@owner][:auras], %{1 => aura})
     state = summon(state, @artillerybot_summon, @artillerybot, 3)
     sent()
-    Pets.order(state, @owner, {:command, 3}, 0)
+    Pets.order(state, @owner, {:button, 2, 0}, 0)
     assert bar(409) in sent()
   end
 

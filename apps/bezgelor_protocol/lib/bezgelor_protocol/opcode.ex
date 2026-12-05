@@ -106,7 +106,11 @@ defmodule BezgelorProtocol.Opcode do
     # A pet command button of the pet bar (ActionBarShortcutSet shortcut type 11): two u32, the
     # client's pack function 0x14007ec70 (the name is ours; it sits between ServerPendingWorldRemoval
     # 0x0689 and ServerPetCustomisationFailed 0x068B in the client's alphabetical message ids).
-    {:client_pet_command, 0x068A, "ClientPetCommand"}
+    {:client_pet_command, 0x068A, "ClientPetCommand"},
+    # The same two u32 (ShortcutSet slot, button index), sent for a shortcut of type 12 (the pet bar
+    # set 299's commands) where type 11 sends 0x068A: registered beside it with the same pack
+    # function. The name is ours.
+    {:client_pet_bar_command, 0x0073, "ClientPetBarCommand"}
   ]
 
   # NexusForever has two names for 0x07DF; prefer the one our code uses.
