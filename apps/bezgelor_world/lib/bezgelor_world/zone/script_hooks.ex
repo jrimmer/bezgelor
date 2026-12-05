@@ -43,6 +43,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   # NF WorldEntity.NpcSay / NpcYell ranges; ChatChannelType NPCSay, NPCYell, NPCWhisper
   @say_range 155.0
   @yell_range 310.0
+  # A voiced line's range (ServerStoryTextUnit: a recorded line carries 60.0).
+  @speak_range 60.0
   @npc_say 20
   @npc_yell 21
   @npc_whisper 22
@@ -1011,6 +1013,24 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp apply_action(state, key, {:yell, who, text}, _e),
     do: talk(state, key, who, text, @npc_yell, @yell_range)
+
+  # A voiced line (LocalizedText id, or a list: one at random): ServerStoryTextUnit to the players within its
+  # range; the client shows it over the unit and plays the row's voice.
+  defp apply_action(state, key, {:speak, who, text_ids}, _e) do
+    text_id = if is_list(text_ids), do: Enum.random(text_ids), else: text_ids
+
+    for guid <- units(state, key, who), %{entity: _} = c <- [creature(state, guid)] do
+      position = CreatureCombat.current_position(c, now())
+      data = encode(%World.ServerStoryTextUnit{text_id: text_id, unit_id: guid, range: @speak_range})
+
+      for {pg, %{connection: conn}} <- state.player_info,
+          %Entity{position: pp} <- [state.entities[pg]],
+          Context.distance(pp, position) <= @speak_range,
+          do: Connection.send_packet(conn, :server_story_text_unit, data)
+    end
+
+    state
+  end
 
   defp apply_action(state, key, {:whisper, who, player, text}, _e) do
     for guid <- units(state, key, who),

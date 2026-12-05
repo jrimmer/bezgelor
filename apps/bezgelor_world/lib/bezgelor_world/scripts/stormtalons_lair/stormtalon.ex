@@ -22,6 +22,9 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
       14 m from them takes damage (39796, ring 14-100 m around the target,
       derived) while strikes chase the rod (39891).
     * Outside Static Wave his interrupt armor is infinite (reference [ST]).
+    * Since update 1.0.9 he walks to the arena's centre before Thunder Call and Static Wave.
+    * His voiced lines (`StormtalonsLair.Voice`): Static Wave start / success / interrupted, Lightning Rod,
+      Lightning Storm, death.
 
   Script state for the simulator: `rod_target` (the player the Lightning Rod
   marks), `wave` (a Static Wave is being cast).
@@ -31,6 +34,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
   require Logger
 
   alias BezgelorWorld.Script.Encounter
+  alias BezgelorWorld.Scripts.StormtalonsLair.Voice
 
   @thunder_call 39_633
   @thunder_call_eye 39_800
@@ -44,6 +48,10 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
   @lightning_rod 39_793
   @rod_ms 15_000
   @stacks_for_storm 5
+  # The arena's centre (WorldLocation2 12736, the arena volume's own point): since update 1.0.9 he goes there
+  # before Thunder Call and Static Wave. How long the walk is given is designed.
+  @centre {54.267151, -11.571093, 257.232056}
+  @walk_ms 3_000
 
   @impl true
   def on_load(ctx) do
@@ -56,24 +64,33 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
   @impl true
   def on_signal("static_wave", _data, ctx) do
     Logger.info("[Script] Stormtalon: Static Wave", zone_id: ctx.world_id)
-    # Thunder Call proxies Static Wave itself (Spell4 39633 -> 39681, derived):
-    # the window opens when it executes (on_spell_hit), or after
-    # @thunder_call_ms if it didn't (then the wave is cast directly).
-    {[{:cast, :self, @thunder_call, :self}, {:timer, :wave_start, @thunder_call_ms}], %{state(ctx) | wave: :calling}}
+    # He walks to the arena's centre first (update 1.0.9), then Thunder Call.
+    {[{:move_to, :self, @centre}, {:timer, :thunder_call, @walk_ms}], %{state(ctx) | wave: :walking}}
   end
 
   def on_signal("eye_of_the_storm", _data, ctx) do
     Logger.info("[Script] Stormtalon: Eye of the Storm", zone_id: ctx.world_id)
     Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Stormtalon", mechanic: "eye_of_the_storm", outcome: "started"})
-    {[{:auto_attack, :self, false}, {:cast, :self, @thunder_call_eye, :self}], %{state(ctx) | eye: true}}
+    {[{:auto_attack, :self, false}, {:move_to, :self, @centre}, {:timer, :thunder_call_eye, @walk_ms}], %{state(ctx) | eye: true}}
   end
 
   def on_signal(name, data, ctx), do: super(name, data, ctx)
 
+  # At the centre: Thunder Call proxies Static Wave itself (Spell4 39633 -> 39681, derived): the window opens
+  # when it executes (on_spell_hit), or after @thunder_call_ms if it didn't (then the wave is cast directly).
   @impl true
+  def on_timer(:thunder_call, _data, ctx) do
+    if state(ctx).wave == :walking,
+      do: {[{:cast, :self, @thunder_call, :self}, {:timer, :wave_start, @thunder_call_ms}], %{state(ctx) | wave: :calling}},
+      else: :ok
+  end
+
+  def on_timer(:thunder_call_eye, _data, ctx),
+    do: if(state(ctx).eye, do: [{:cast, :self, @thunder_call_eye, :self}], else: :ok)
+
   def on_timer(:wave_start, _data, ctx) do
     if state(ctx).wave == :calling,
-      do: {[{:cast, :self, @static_wave, :self} | wave_window(ctx)], %{state(ctx) | wave: true}},
+      do: {[{:cast, :self, @static_wave, :self}, Voice.line(:stormtalon, :static_wave_start) | wave_window(ctx)], %{state(ctx) | wave: true}},
       else: :ok
   end
 
@@ -85,6 +102,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
       # Reference: a completed Static Wave wipes the group (40014's own coefficient is 4.0 normal).
       {[
          {:set_interrupt_armor, :self, -1},
+         Voice.line(:stormtalon, :static_wave_success),
          {:cast, :self, @static_wave_explosion, :self},
          {:hurt, {:players_in_range, 70.0}, 10_000_000, :self}
        ], %{state(ctx) | wave: false}}
@@ -102,7 +120,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
     if state(ctx).wave == true and @static_wave in spell4_ids do
       Logger.info("[Script] Stormtalon: Static Wave interrupted", zone_id: ctx.world_id)
       Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Stormtalon", mechanic: "static_wave", outcome: "interrupted"})
-      {[{:cancel_timer, :wave_end}, {:set_interrupt_armor, :self, -1}], %{state(ctx) | wave: false}}
+      {[{:cancel_timer, :wave_end}, {:set_interrupt_armor, :self, -1}, Voice.line(:stormtalon, :static_wave_interrupted)],
+       %{state(ctx) | wave: false}}
     else
       :ok
     end
@@ -120,17 +139,18 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
 
     cond do
       spell4_id == @thunder_call and s.wave == :calling ->
-        {[{:cancel_timer, :wave_start} | wave_window(ctx)], %{s | wave: true}}
+        {[{:cancel_timer, :wave_start}, Voice.line(:stormtalon, :static_wave_start) | wave_window(ctx)], %{s | wave: true}}
 
       spell4_id in @static_charge and s.stacks + 1 >= @stacks_for_storm ->
-        {[{:cast, :self, @lightning_storm, Encounter.resolve_target(:random_player, ctx)}], %{s | stacks: 0}}
+        {[{:cast, :self, @lightning_storm, Encounter.resolve_target(:random_player, ctx)}, Voice.line(:stormtalon, :lightning_storm)],
+         %{s | stacks: 0}}
 
       spell4_id in @static_charge ->
         {[], %{s | stacks: s.stacks + 1}}
 
       spell4_id == @lightning_rod ->
         target = Enum.find(hit, &(&1 != ctx.owner))
-        {[{:timer, :rod_over, @rod_ms}], %{s | rod_target: target}}
+        {[{:timer, :rod_over, @rod_ms}, Voice.line(:stormtalon, :lightning_rod)], %{s | rod_target: target}}
 
       true ->
         :ok
@@ -140,10 +160,14 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
   @impl true
   def on_evade(ctx) do
     Encounter.chain(super(ctx), ctx, fn ctx ->
-      {[{:set_interrupt_armor, :self, -1}],
+      {[{:set_interrupt_armor, :self, -1}, {:cancel_timer, :thunder_call}, {:cancel_timer, :thunder_call_eye}],
        Map.merge(state(ctx), %{stacks: 0, wave: false, rod_target: nil, eye: false})}
     end)
   end
+
+  @impl true
+  def on_death(killer, ctx),
+    do: Encounter.chain(super(killer, ctx), ctx, fn _ -> [Voice.line(:stormtalon, :death)] end)
 end
 
 defmodule BezgelorWorld.Scripts.StormtalonsLair.ArenaTrigger do

@@ -29,6 +29,8 @@ defmodule BezgelorWorld.Script.Actions do
       units (NF `WorldEntity.NpcSay`)
     * `{:yell, who, text}` - NPCYell (21) to players within 310 units (NF `NpcYell`)
     * `{:whisper, who, player, text}` - NPCWhisper (22) to one player
+    * `{:speak, who, text_id | [text_id]}` - a voiced line: ServerStoryTextUnit (a LocalizedText id, one of a
+      list at random) to players within 60 m; the client plays the row's voice (soundEventId)
     * `{:emote, who, emote_id}` - an animated emote (ServerEmote, Emotes.tbl id)
 
   ## Creatures
@@ -191,7 +193,7 @@ defmodule BezgelorWorld.Script.Actions do
   @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol stop hold
             set_faction set_flags set_leash auto_attack set_interrupt_armor fixate threat_reset
             evade set_health kill door advance_objective quest_objective teleport cinematic
-            public_event set_phase world_phase timer cancel_timer cancel_timers signal packet sound set_vital log
+            public_event set_phase world_phase timer cancel_timer cancel_timers signal packet sound set_vital speak log
             path_mission finish quest_push quest_finish tutorial match lua_event remove_aura pvp hurt push
             set_max_health set_damage_scale talking_head use_unit stand_state award touch)a
 

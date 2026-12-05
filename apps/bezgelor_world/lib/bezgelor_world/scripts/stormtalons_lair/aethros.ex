@@ -29,6 +29,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
   require Logger
 
   alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Scripts.StormtalonsLair.Voice
 
   @air_shift 26_621
   @gust %{"normal" => 17_316, "veteran" => 34_707}
@@ -59,7 +60,9 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
 
   @impl true
   def on_enter_combat(target, ctx) do
-    Encounter.chain(super(target, ctx), ctx, fn _ -> [{:signal, :map, :aethros_engaged, nil}] end)
+    Encounter.chain(super(target, ctx), ctx, fn _ ->
+      [{:signal, :map, :aethros_engaged, nil}, Voice.line(:aethros, :introduction)]
+    end)
   end
 
   @impl true
@@ -74,6 +77,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
        {:auto_attack, :self, false},
        {:hold, :self, 120_000},
        {:yell, :self, "Aethros starts to dissipate!"},
+       Voice.line(:aethros, :air_shift),
        {:spawn, id, {:around, :self, 15.0}, %{count: @gusts, tag: :gusts, aggro: true}},
        {:signal, :map, :gusts_spawned, nil}
      ], %{state(ctx) | stage: :gusts}}
@@ -98,7 +102,10 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
        {:set_flags, :self, %{invulnerable: false, passive: false}},
        {:set_interrupt_armor, :self, @tempest_armor[difficulty]},
        {:cast, :self, @tempest[difficulty], :self},
-       {:timer, :tempest_end, ms + 300}
+       {:timer, :tempest_end, ms + 300},
+       # The Gauntlet channel's line: its first, second and third time ("The Storm is almost upon you!",
+       # "Soon the Storm will ravage you.", "The power of the Storm is growing.": Gauntlet Channel 75 / 50 / 25).
+       Voice.line(:aethros, Enum.at([:gauntlet_75, :gauntlet_50, :gauntlet_25], min(state(ctx).tempests, 2)))
      ], %{state(ctx) | stage: :tempest}}
   end
 
@@ -109,7 +116,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
     if s.stage == :tempest and Enum.any?(spell4_ids, &(&1 in Map.values(@tempest))) do
       Logger.info("[Script] Aethros: Tempest interrupted", zone_id: ctx.world_id)
       Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Aethros", mechanic: "tempest", outcome: "interrupted"})
-      after_tempest(%{ctx | state: s})
+      Encounter.chain(after_tempest(%{ctx | state: s}), ctx, fn _ -> [Voice.line(:aethros, :gauntlet_interrupted)] end)
     else
       :ok
     end
@@ -125,7 +132,10 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
 
     Encounter.chain(Encounter.on_signal(:phase, next, ctx), ctx, fn ctx ->
       base = [{:cancel_timer, :tempest_end}, {:set_interrupt_armor, :self, -1}, {:auto_attack, :self, @autos}]
-      if next == 5 and not Map.get(state(ctx), :twisters, false), do: {base ++ twisters(ctx), Map.put(state(ctx), :twisters, true)}, else: base
+      # The whirlwinds come: "Enough! You will not pass. My whirlwinds will shatter you." (Gauntlet Intro).
+      if next == 5 and not Map.get(state(ctx), :twisters, false),
+        do: {base ++ twisters(ctx) ++ [Voice.line(:aethros, :gauntlet_intro)], Map.put(state(ctx), :twisters, true)},
+        else: base
     end)
   end
 
@@ -146,7 +156,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
       Logger.info("[Script] Aethros: Tempest completed: the group is blown away", zone_id: ctx.world_id)
       Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Aethros", mechanic: "tempest", outcome: "completed"})
       # Reference: a completed Tempest wipes the group (the spell's own damage is 2.0 coefficient).
-      [{:hurt, {:players_in_range, 200.0}, 10_000_000, :self}]
+      [Voice.line(:aethros, :gauntlet_success), {:hurt, {:players_in_range, 200.0}, 10_000_000, :self}]
     else
       :ok
     end
@@ -168,8 +178,13 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
 
   @impl true
   def on_death(killer, ctx) do
-    Encounter.chain(super(killer, ctx), ctx, fn ctx -> cleanup(ctx) end)
+    Encounter.chain(super(killer, ctx), ctx, fn ctx -> cleanup(ctx) ++ [Voice.line(:aethros, :death)] end)
   end
+
+  # Torrent (36028): "Feel the fury of Aethros."
+  @impl true
+  def on_cast_completed(36_028, _targets, _ctx), do: [Voice.line(:aethros, :torrent)]
+  def on_cast_completed(_spell4_id, _targets, _ctx), do: :ok
 
   defp cleanup(ctx) do
     [{:despawn, {:spawned, :gusts}}, {:cancel_timer, :tempest_end}] ++
