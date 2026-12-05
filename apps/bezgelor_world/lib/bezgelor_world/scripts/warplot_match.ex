@@ -1,0 +1,177 @@
+defmodule BezgelorWorld.Scripts.WarplotMatch do
+  @moduledoc """
+  A Warplot match (world 1610): the map script that runs `BezgelorWorld.Pvp.Warplot` with the data of
+  `priv/data/instances/warplots.json` (the `pvp` block).
+
+  What it does, in the order of a match:
+
+    * **load**: the four generators (Creature2 36217 Red, 36214 Blue), at the rear of each base;
+    * **initialized**: public event 253 starts; each team's Energy objective (1494 Red, 1495 Blue) is set to the
+      full pool, each generator objective (1389 / 1390 Red, 1387 / 1388 Blue) to its generator's health, the
+      Nano-Pak objectives (2441 Red, 2463 Blue) to 0;
+    * **in progress**: every second the upkeep drains both teams' Energy, the living players near each Nano-Pak
+      node capture it (objectives 1605-1609, owned by team 6 Red / 7 Blue), the owned nodes pay Nano-Paks and
+      the generator objectives follow their generators' health. A player's death and a generator's
+      destruction drain its team's Energy;
+    * a team at 0 Energy, or without generators, loses; the match finishes (`{:match, :finish, ...}`) and the
+      public event completes.
+
+  The Warplots window (Warplots.lua) draws the two Energy bars and the four generators from these objectives.
+  """
+  use BezgelorWorld.Script, map: 1610
+
+  alias BezgelorWorld.Pvp.Warplot
+  alias BezgelorWorld.Script.Context
+
+  @event 253
+  @tick_ms 1_000
+  # PublicEventTeam of a match team: Red 0 -> 6, Blue 1 -> 7.
+  @event_team %{0 => 6, 1 => 7}
+  # The generators stand still and never attack (they are objectives, not fighters).
+  @fixed %{stationary: true, passive: true}
+
+  @impl true
+  def on_load(_ctx) do
+    c = config()
+
+    actions =
+      for g <- c["generators"] do
+        {:spawn, g["creature_id"], List.to_tuple(g["position"]), tag: tag(g["team"], g["side"]), yaw: 0.0}
+      end ++ for(g <- c["generators"], do: {:set_flags, {:spawned, tag(g["team"], g["side"])}, @fixed})
+
+    {actions, %{match: Warplot.new(node_ids(c)), done: false}}
+  end
+
+  @impl true
+  def on_pvp_match_state(:initialized, ctx) do
+    c = config()
+    s = state(ctx)
+
+    [{:public_event, :start, @event}] ++
+      for team <- [0, 1] do
+        {:public_event, :set, @event, {energy_obj(c, team), s.match.energy[team]}}
+      end ++
+      for team <- [0, 1], do: {:public_event, :set, @event, {paks_obj(c, team), 0}}
+  end
+
+  def on_pvp_match_state(:in_progress, ctx) do
+    c = config()
+
+    gens =
+      for g <- c["generators"],
+          guid <- Context.spawned(ctx, tag(g["team"], g["side"])),
+          %{max_health: max} <- [Context.creature(ctx, guid)],
+          do: {:public_event, :activate, @event, {generator_obj(c, g["team"], g["side"]), max || 1}}
+
+    gens ++ [{:timer, :tick, @tick_ms}]
+  end
+
+  def on_pvp_match_state(_state, _ctx), do: :ok
+
+  @impl true
+  def on_pvp_match_finish(winner, reason, ctx) do
+    s = state(ctx)
+    result = if winner == :draw or reason == :cancelled, do: :failure, else: :success
+    {[{:cancel_timer, :tick}, {:public_event, :complete, @event, result}], %{s | done: true}}
+  end
+
+  @impl true
+  def on_timer(:tick, _data, ctx) do
+    s = state(ctx)
+
+    if s.done do
+      :ok
+    else
+      c = config()
+      {match, events} = Warplot.tick(s.match, presence(ctx, c))
+      {translate(events, c) ++ generator_health(ctx, c) ++ finish(match) ++ [{:timer, :tick, @tick_ms}],
+       %{s | match: match, done: match.winner != nil}}
+    end
+  end
+
+  def on_timer(_name, _data, _ctx), do: :ok
+
+  # A player's death drains its team's Energy; a generator's destruction counts against its team.
+  @impl true
+  def on_unit_death(%{type: :player} = unit, _killer, ctx) do
+    s = state(ctx)
+
+    case Context.player(ctx, unit.guid) do
+      %{team: team} when team in [0, 1] and not s.done -> apply_events(s, Warplot.death(s.match, team))
+      _ -> :ok
+    end
+  end
+
+  def on_unit_death(%{creature_id: cid} = unit, _killer, ctx) when cid in [36214, 36217] do
+    s = state(ctx)
+    c = config()
+
+    case Enum.find(c["generators"], &(unit.guid in Context.spawned(ctx, tag(&1["team"], &1["side"])))) do
+      %{"team" => team, "side" => side} when not s.done ->
+        apply_events(s, Warplot.generator_destroyed(s.match, team, String.to_existing_atom(side)))
+
+      _ ->
+        :ok
+    end
+  end
+
+  def on_unit_death(_unit, _killer, _ctx), do: :ok
+
+  # -- helpers -------------------------------------------------------------------------------
+
+  defp apply_events(s, {match, events}) do
+    c = config()
+    {translate(events, c) ++ finish(match), %{s | match: match, done: match.winner != nil}}
+  end
+
+  defp finish(%Warplot{winner: nil}), do: []
+  defp finish(%Warplot{winner: winner}), do: [{:match, :finish, {:pvp, winner, :completed}}]
+
+  defp translate(events, c) do
+    Enum.flat_map(events, fn
+      {:energy, team, left} -> [{:public_event, :set, @event, {energy_obj(c, team), left}}]
+      {:paks, team, paks} -> [{:public_event, :set, @event, {paks_obj(c, team), paks}}]
+      {:node_captured, obj, team} -> [{:public_event, :owner, @event, {obj, @event_team[team]}}]
+      {:generator_destroyed, team, side} -> [{:public_event, :set, @event, {generator_obj(c, team, to_string(side)), 0}}]
+      {:won, team, why} -> [{:log, :info, "Warplot: #{inspect(team)} wins (#{why})"}]
+      _ -> []
+    end)
+  end
+
+  # The generator objectives follow their generators' health (the window draws them).
+  defp generator_health(ctx, c) do
+    for g <- c["generators"],
+        guid <- Context.spawned(ctx, tag(g["team"], g["side"])),
+        %{health: hp, alive?: true} <- [Context.creature(ctx, guid)],
+        do: {:public_event, :set, @event, {generator_obj(c, g["team"], g["side"]), hp}}
+  end
+
+  # The living players of each team within a node's radius: %{objective_id => %{team => count}}.
+  defp presence(ctx, c) do
+    radius = get_in(c, ["node_radius", "value"]) || 15.0
+    players = for p <- Context.players(ctx), p.alive?, p.team in [0, 1], do: p
+
+    Map.new(c["nano_pak_nodes"], fn n ->
+      pos = List.to_tuple(n["position"])
+      near = Enum.filter(players, &(Context.distance(&1.position, pos) <= radius))
+      {n["objective_id"], Enum.frequencies_by(near, & &1.team)}
+    end)
+  end
+
+  defp node_ids(c), do: for(n <- c["nano_pak_nodes"], do: n["objective_id"])
+
+  defp energy_obj(c, 0), do: c["energy_objectives"]["red"]
+  defp energy_obj(c, 1), do: c["energy_objectives"]["blue"]
+  defp paks_obj(c, 0), do: c["nano_pak_objectives"]["red"]
+  defp paks_obj(c, 1), do: c["nano_pak_objectives"]["blue"]
+  defp generator_obj(c, team, side), do: c["generator_objectives"]["#{if team == 0, do: "red", else: "blue"}_#{side}"]
+
+  defp tag(team, side), do: :"generator_#{team}_#{side}"
+
+  defp config do
+    case BezgelorData.Instances.get("warplots") do
+      %{"pvp" => pvp} -> pvp
+      _ -> raise "warplots instance data missing"
+    end
+  end
+end

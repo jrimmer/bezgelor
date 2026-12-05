@@ -78,11 +78,17 @@ defmodule BezgelorWorld.Matching.Rules do
   def arena?(match_type), do: match_type in [3, 6]
 
   @doc """
-  Can the server run the PvP match type? Unrated battlegrounds (0) and open
-  arenas (6: the Slaughterdome). Rated battlegrounds (5) and rated arenas (3)
-  need ratings and arena teams (guilds of type ArenaTeam), warplots (4) their own maps.
+  Can the server run the PvP match type? Unrated battlegrounds (0), open
+  arenas (6: the Slaughterdome) and Warplots (4: world 1610, `BezgelorWorld.Scripts.WarplotMatch`).
+  Rated battlegrounds (5) and rated arenas (3) need ratings and arena teams (guilds of type ArenaTeam).
   """
-  def pvp_built?(match_type), do: match_type in [0, 6]
+  def pvp_built?(match_type), do: match_type in [0, 4, 6]
+
+  @doc """
+  Are the match type's teams made of whole queue requests (each side one or more groups, not one faction)?
+  Arenas, and Warplots: a war party queues as its group and fights another.
+  """
+  def whole_teams?(match_type), do: arena?(match_type) or match_type == 4
 
   @doc """
   Are roles enforced (one tank, one healer, three damage dealers) for the

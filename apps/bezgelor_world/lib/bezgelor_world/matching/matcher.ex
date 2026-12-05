@@ -70,7 +70,7 @@ defmodule BezgelorWorld.Matching.Matcher do
     maps = map_order(anchor, opts)
 
     cond do
-      maps != [] and Rules.arena?(hd(maps).match_type) -> try_arena(anchor, sorted, maps, opts)
+      maps != [] and Rules.whole_teams?(hd(maps).match_type) -> try_arena(anchor, sorted, maps, opts)
       maps != [] and Rules.pvp?(hd(maps).match_type) -> try_pvp(anchor, sorted, maps, opts)
       true -> try_pve(anchor, sorted, opts)
     end

@@ -152,6 +152,8 @@ defmodule BezgelorWorld.Matching.Pvp do
   end
 
   defp ends_at(pvp, :preparation, now), do: now + pvp.prep_ms
+  # A match type without a time limit (matchTimeMS 0: Warplots end on Energy or generators) never expires.
+  defp ends_at(%{match_ms: ms}, :in_progress, _now) when ms in [0, nil], do: nil
   defp ends_at(pvp, :in_progress, now), do: now + pvp.match_ms
   defp ends_at(_pvp, _state, _now), do: nil
 
