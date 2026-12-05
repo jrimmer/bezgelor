@@ -3427,7 +3427,13 @@ position can be read and edited; `BezgelorWorld.DesignedSpawns` loads it and
 `Zone.Creatures` spawns the entries with the captured ones). Re-run the tool
 after changing a rule below. Every entry's `label` says which rule gave its
 position; the tool's `unplaced` list names the creatures it could not place
-and why.
+and why. A creature it would list unplaced that Jabbithole's users saw for that quest stands at the
+median of those sightings (`jabbithole_positions.json`, `tools/ground_truth/jabbithole_positions.py`,
+provenance reference; 2026-12-05): kept only when all the sightings in the world lie within 25 units,
+and placed with no area. Checked against the client: for 180 creatures the tool places from markers
+and locations, the sightings' median lies within 3.7 units of the designed spot for half and within
+21.5 for three quarters. 17 spawns for 16 creatures (Overseer Tongo of 3506, Director Kalea of 5548,
+Explorer Vectra of 6005, Agent Infivan of 9130, ...).
 
 - **The band reaches level 50: Wilderrun, Murkmire, Malgrave and Grimvault are levelling zones** (2026-12-02, player
   reports 618, 622 and 630, Wilderrun level 32-36): `MAX_LEVEL` is 50 (it was 30), and Wilderrun, Murkmire, Malgrave,
@@ -3630,7 +3636,20 @@ and why.
   `beacon`, quest id 0): seven in the worlds above (Levian Bay's 1356, five of
   Alizar and Eastern continent missions). Basis: the mission's own location is
   where the client shows the event; nothing says the beacon stood exactly at
-  its centre. Status: designed (guess for the exact spot).
+  its centre. Status: designed (guess for the exact spot). Since 2026-12-05 in
+  any world the server spawns (Grimvault's Disturbed Wildlife 2512 and Terrible
+  Tremors 3224 in 1061), and not for a holdout whose waves name no creature
+  (Distressed Wildlife 2513).
+- **A Soldier Assassinate, Demolition, Rescue or SWAT mission whose beacon the
+  captures lack gets it at the mission's first location** (PathMission
+  `worldLocation2Id00`; role `beacon`, quest id 0; 2026-12-05): 17 missions of
+  Whitevale, Wilderrun and Grimvault, which never started without it
+  (`Missions.awaits_beacon?/2`). Where another unit holds the spot, the beacon
+  takes the first free place on a 3-unit ring round it. Basis: the 134 captured
+  beacons of such missions stand within 0.3 units of that location for half
+  and 1.0 for nine in ten; Jabbithole's database (its users' copy) saw the
+  missing ones there too (Assassination: Foulwatch Sentry at 124, -1082, -4551,
+  WorldLocation2 32706). Status: derived.
 - **Givers, receivers and objective targets the captures lack get the client's
   own pointer** (2026-10-16, the level 1-15 coverage audit): the sweep found
   121 quest creatures and path mission targets no world data spawns. A receiver
