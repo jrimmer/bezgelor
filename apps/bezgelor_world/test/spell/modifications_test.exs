@@ -7,8 +7,8 @@ defmodule BezgelorWorld.Spell.ModificationsTest do
   @flame %{id: 36_821, base_spell_id: 0, cast_time: 1250}
 
   test "a ModifySpell aura changes the cast time of the spells it names" do
-    assert Modifications.apply_cast_time(@flame, %{auras: [78_231]}).cast_time == 0
-    assert Modifications.apply_cast_time(@flame, %{auras: []}).cast_time == 1250
+    assert Modifications.apply(@flame, %{auras: [78_231]}).cast_time == 0
+    assert Modifications.apply(@flame, %{auras: []}).cast_time == 1250
   end
 
   # "Nano Field - T4 Free Cost" (73025) takes 20 off the cost of Nano Field (Spell4Base 23531).

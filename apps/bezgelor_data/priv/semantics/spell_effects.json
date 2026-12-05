@@ -9309,7 +9309,7 @@
     },
     "55": {
       "name": "ModifySpell",
-      "meaning": "While the unit is under the aura, changes other spells for it: the spells named by dataBits00 (a Spell4Base, its tiers) or, when 0, dataBits01 (a Spell4GroupList); what changes is in Spell4Modification (by spell4EffectsId): modificationParameterEnum 0 cast time, 2 range, 3 cooldown, 8/9 cost 0/1, 13 threat; type 0 value x data00 + data01, 1 x data00, 2 becomes data00; by priority.",
+      "meaning": "While the unit is under the aura, changes other spells for it: the spells named by dataBits00 (a Spell4Base, its tiers) or, when 0, dataBits01 (a Spell4GroupList); what changes is in Spell4Modification (by spell4EffectsId): modificationParameterEnum 0 cast time, 2 range, 3 cooldown, 8/9 cost 0/1, 11 channel length, 12 channel pulse, 13 threat (5/6 most likely missile speeds); type 0 value x data00 + data01, 1 x data00, 2 becomes data00; data02 a ceiling when data03 is 0; by priority.",
       "status": "probable",
       "hypotheses": [],
       "evidence": [
@@ -9349,7 +9349,7 @@
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "Parameters 5, 6, 11, 12, 17 (one spell each or rows without an effect) and data02/data03 are not established.",
+      "next_experiment": "5/6 (Fusion Probe x 0 on five bolts, all with a missileSpeed) and 11/12 (rows whose effect is gone: +750/+3000, -250) are read from their data only; 17 belongs to a spell not in Spell4; data02 with data03 1 reads no consistent way.",
       "columns": {
         "dataBits00": {
           "name": "spell4BaseId",

@@ -5,10 +5,13 @@ defmodule BezgelorWorld.Spell.Modifications do
   `dataBits01` (a Spell4Group). What changes is in Spell4Modification, by `spell4EffectsId`:
 
     * `modificationParameterEnum`: 0 cast time, 2 maximum range ("Improved Range - Impact and Barrage":
-      +5 m), 3 cooldown, 8 the first cost (innateCost0), 9 the second cost (innateCost1), 13 the threat
-      multiplier (the others are not applied: 11 and 12 belong to rows whose effect no longer exists, 5, 6
-      and 17 to one spell each);
+      +5 m), 3 cooldown, 8 the first cost (innateCost0), 9 the second cost (innateCost1: x 0.95 on Flash,
+      whose second cost is its 80 focus), 11 channel length (+750 / +3000 ms), 12 channel pulse (-250 ms),
+      13 the threat multiplier. 5 and 6 (Fusion Probe: x 0 on five bolts, all with a missileSpeed) are most
+      likely missile speed and minimum missile speed: missiles fly at once here, nothing to change. 17 belongs
+      to a spell that is not in Spell4;
     * `modificationTypeEnum`: 0 value x `data00` + `data01`, 1 value x `data00`, 2 the value becomes `data00`;
+    * `data02` is a ceiling when `data03` is 0;
     * rows apply in `priority` order, the result never under 0.
 
   Pyrokinetic Flame (castTime 1250) under 78231 (cast time x 1.0 - 1250) goes off at once; "Nano Field - T4
@@ -22,21 +25,31 @@ defmodule BezgelorWorld.Spell.Modifications do
   @range 2
   @cooldown 3
   @cost 8
+  @channel_max_time 11
+  @channel_pulse_time 12
   @threat 13
 
-  @doc "Spell4 `spell4` (a map with `:id`, `:base_spell_id`, `:cast_time`) with the cast time `unit`'s auras give it."
-  @spec apply_cast_time(map(), map()) :: map()
-  def apply_cast_time(%{cast_time: ms} = spell4, unit) when is_integer(ms),
-    do: %{spell4 | cast_time: modified(@cast_time, ms, spell4, unit)}
+  # The Spell4 fields a cast reads, by parameter.
+  @fields [
+    {:cast_time, @cast_time},
+    {:max_range, @range},
+    {:channel_max_time, @channel_max_time},
+    {:channel_pulse_time, @channel_pulse_time}
+  ]
 
-  def apply_cast_time(spell4, _unit), do: spell4
-
-  @doc "Spell4 `spell4` with the maximum range (`:max_range`, metres) `unit`'s auras give it."
-  @spec apply_range(map(), map()) :: map()
-  def apply_range(%{max_range: m} = spell4, unit) when is_number(m) and m > 0,
-    do: %{spell4 | max_range: modified(@range, m * 1.0, spell4, unit)}
-
-  def apply_range(spell4, _unit), do: spell4
+  @doc """
+  Spell4 `spell4` (a map with `:id`, `:base_spell_id`) with the cast time, range and channel times `unit`'s
+  auras give it. A field the spell does not set (absent or 0) stays as it is.
+  """
+  @spec apply(map(), map()) :: map()
+  def apply(spell4, unit) do
+    Enum.reduce(@fields, spell4, fn {field, parameter}, acc ->
+      case Map.get(acc, field) do
+        v when is_number(v) and v > 0 -> Map.put(acc, field, modified(parameter, v, spell4, unit))
+        _ -> acc
+      end
+    end)
+  end
 
   @doc "A cooldown in ms of `spell4` for `unit`, with its ModifySpell changes."
   @spec cooldown(non_neg_integer(), map(), map()) :: non_neg_integer()
@@ -78,7 +91,14 @@ defmodule BezgelorWorld.Spell.Modifications do
       2 -> d0
       _ -> v
     end
+    |> cap(Map.get(row, :data02, 0) || 0, Map.get(row, :data03, 0) || 0)
   end
+
+  # data02 with data03 0 is a ceiling: every such row raises the value (x 1.25 to at most 500, +750 to at
+  # most 100000). With data03 1 the rows lower it and data02 reads no consistent way (x 0.5 with 100000),
+  # so it is left out.
+  defp cap(v, ceiling, flag) when ceiling > 0 and flag == 0, do: min(v, ceiling)
+  defp cap(v, _ceiling, _flag), do: v
 
   # The Spell4Modification rows of every ModifySpell row of the unit's auras that names `spell4`.
   defp rows_for(unit, spell4) do
