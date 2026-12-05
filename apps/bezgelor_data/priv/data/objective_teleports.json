@@ -429,6 +429,42 @@
    "derived": "the end of Spline2 20065, which nothing else uses (no TaxiRoute, no captured creature, no vehicle route): it starts 5 m from the hoverbike's spawn (6021, 1260.1 -948.0 -2344.8) and ends 13 m from the quest's receiver (WorldLocation2 23404, Grimveil Enclave, zone 1577) after 808 m, the ride of the quest's Taxi hoverbike (Creature2 60248, no spawn); the yaw is the spline's last heading (atan2(-dx, -dz) of its last two nodes). The ride itself is not flown: the player is moved to its end. Production report 830."
   },
   {
+   "creature": 45102,
+   "quest": null,
+   "label": "Tremor Ridge, the way back: the 'Ship Controls - Algoroc to Northern Wilds' aboard the ship from Camp Icefury (Algoroc, world 51)",
+   "to": {
+    "world_id": 426,
+    "zone_id": 648,
+    "position": [
+     4110.71,
+     -658.6249,
+     -5145.48
+    ],
+    "yaw": 18.2
+   },
+   "provenance": "guess",
+   "basis": "chosen by the project: no table names where the controls land. The Northern Wilds arrival of the New Player Experience (instances/new-player-experience.json, destinations), where every new Exile Human or Granok starts, by the console to the Everstar Grove (Creature2 70172). The other candidate is Camp Icefury's ships, where the trip out left (Ship Controls 27196, WorldLocation2 45401), inside the camp's fence (Creature2 16799), which stays shut until its panel is used.",
+   "derived": "the controls' activate spell (Spell4 44225) is a yes/no with an Activate effect only, so nothing in the client data moves the player; the client offers them to Exile characters (prerequisiteIdAnimState 19). Player reports 1199, 1258: the prompt asks to go to the Northern Wilds and nothing happens. No quest gate."
+  },
+  {
+   "creature": 45366,
+   "quest": null,
+   "label": "Bloodfire Village, the way back: the 'Transportation Console: Crimson Isle' (Deradune, world 22)",
+   "to": {
+    "world_id": 870,
+    "zone_id": 1236,
+    "position": [
+     -8261.398,
+     -995.471,
+     -242.3648
+    ],
+    "yaw": -126.9
+   },
+   "provenance": "guess",
+   "basis": "chosen by the project: no table names where the console lands. The Crimson Isle arrival of the New Player Experience (instances/new-player-experience.json, destinations), where every new Draken or Chua starts, by the console to Levian Bay (Creature2 70173). The other candidate is the Ship Controls the trip out left from (Creature2 39962, WorldLocation2 18014 on the dock), 1 km east of it.",
+   "derived": "the console's activate spell (Spell4 44419) is a yes/no with an Activate effect only, so nothing in the client data moves the player; the client offers it to Dominion characters (prerequisiteIdAnimState 18). Player reports 283, 1212: no way back to Crimson Isle. No quest gate."
+  },
+  {
    "objective": 8051,
    "quest": 5398,
    "label": "The Ascendant Champion: 'Use the Eldan Teleporter in the Truthbound Encampment to find Settler Cyros - Q5478 Flavor - Whitevale Tract 2.5 - BB1 and the Truthbound Harbinger'",
