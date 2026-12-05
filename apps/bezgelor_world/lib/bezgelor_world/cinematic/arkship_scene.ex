@@ -33,6 +33,38 @@ defmodule BezgelorWorld.Cinematic.ArkshipScene do
   end
 
   @doc """
+  A scene built as the recorded retail ones are: its actors (the `GCNNN - ...` Creature2 scene models) stand at
+  the viewer's position (the scene is self-contained: stage, props and camera rig), the camera rides the camera
+  actor's attachments `first_attach`, `first_attach + 1`, ... from each cut's start (the cut table of the camera
+  model, `.m3`), and the sounds play on the viewer. `scene`: `:duration`, `:actors` (Creature2 ids), `:camera`
+  (index in `:actors`), `:cuts` (ms), `:first_attach` (7 in the recorded scenes), `:sounds`.
+  """
+  def build_actors(viewer, %{duration: duration, actors: ids, camera: index, cuts: cuts, sounds: sounds} = scene) do
+    position = Map.get(viewer, :position, {0.0, 0.0, 0.0})
+    actors = for id <- ids, do: actor(id, 0x6, :math.pi(), position)
+    rig = Enum.at(actors, index)
+    first = Map.get(scene, :first_attach, 7)
+
+    camera =
+      cuts
+      |> Enum.with_index()
+      |> Enum.reduce([], fn {at, i}, cam ->
+        cam |> camera_attach(rig, at, first + i) |> camera_transition(at, 0, 1500, 0, 1500)
+      end)
+
+    c =
+      new(id: 0, duration: duration, flags: 0x7, cancel: 2)
+      |> start_transition(transition(0, 0x1, 2, 1500, 0, 1500))
+      |> end_transition(transition(duration - 1500, 0x0, 0))
+      |> scale_transition(2, 1500, 0, 1500)
+
+    actors
+    |> Enum.reduce(c, &add_actor(&2, &1))
+    |> add_camera(camera)
+    |> add_keyframes(for {ve, delay} <- sounds, do: visual_effect(ve, viewer.guid, delay: delay))
+  end
+
+  @doc """
   The scene sound at 0, then the voiced lines (`{visual_effect_id, length_ms}`) one after the other from
   `start` ms: `{visual_effect_id, delay_ms}` pairs.
   """

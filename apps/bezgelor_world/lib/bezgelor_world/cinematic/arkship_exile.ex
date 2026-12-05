@@ -1,9 +1,11 @@
 defmodule BezgelorWorld.Cinematic.ArkshipExileCryo do
   @moduledoc """
   gc069, the Exile arkship's cryo awakening (the Gambler's Ruin, world 1537): played when the character wakes
-  in its cryopod after the Cryo Awakening Protocol. Scene sound VisualEffect 27675 (Play_gc069_Exilecryo_SoundFX,
-  91.38 s); the Cryo Operator's five lines (30521-30524, 30526) then Deadeye Brightland's five (30638, 30637,
-  30639-30641); cameras: the cryopods' splines 16701 and 16429 (9.9 s each). See `ArkshipScene`.
+  in its cryopod after the Cryo Awakening Protocol. Its actors, at the player: the Cryo System (48117,
+  Cine_ExileArcShip_WakingFromCryo) and the Dead Body (50689), whose model carries the camera: its cut table
+  (89 s, 10 cuts) gives the attachments 7-16 and their starts. Scene sound VisualEffect 27675
+  (Play_gc069_Exilecryo_SoundFX, 91.38 s); the Cryo Operator's five lines (30521-30524, 30526) then Deadeye
+  Brightland's five (30638, 30637, 30639-30641). See `ArkshipScene.build_actors/2`.
   """
   use BezgelorWorld.Cinematic
   alias BezgelorWorld.Cinematic.ArkshipScene
@@ -24,9 +26,11 @@ defmodule BezgelorWorld.Cinematic.ArkshipExileCryo do
   @impl true
   def build(viewer),
     do:
-      ArkshipScene.build(viewer, %{
-        duration: 91_380,
-        cameras: [{16_701, 0}, {16_429, 9_900}],
+      ArkshipScene.build_actors(viewer, %{
+        duration: 89_000,
+        actors: [48_117, 50_689],
+        camera: 1,
+        cuts: [0, 8_267, 15_500, 26_667, 33_067, 39_133, 47_100, 64_800, 70_700, 75_300],
         sounds: ArkshipScene.sequence(27_675, @lines)
       })
 end
@@ -34,8 +38,9 @@ end
 defmodule BezgelorWorld.Cinematic.ArkshipExileSadie do
   @moduledoc """
   dc035, Sadie wakes from cryo (Cryo Crisis, the Cryo Controls used): VisualEffect 28866
-  (Play_dc035_SadieCryoWakeup_SoundFX, 18.5 s), Deadeye's line 30643 (6.06 s); camera: spline 16428, which
-  starts at the Cryo Controls (10 s).
+  (Play_dc035_SadieCryoWakeup_SoundFX, 18.5 s), Deadeye's line 30643 (6.06 s). Its actors, at the player: the
+  Camera (52457), Deadeye (52452), Sadie (52453) and the Props (52456); the camera model has no cut table: one
+  shot on its first attachment.
   """
   use BezgelorWorld.Cinematic
   alias BezgelorWorld.Cinematic.ArkshipScene
@@ -43,9 +48,11 @@ defmodule BezgelorWorld.Cinematic.ArkshipExileSadie do
   @impl true
   def build(viewer),
     do:
-      ArkshipScene.build(viewer, %{
+      ArkshipScene.build_actors(viewer, %{
         duration: 18_500,
-        cameras: [{16_428, 0}],
+        actors: [52_457, 52_452, 52_453, 52_456],
+        camera: 0,
+        cuts: [0],
         sounds: ArkshipScene.sequence(28_866, [{30_643, 6_060}])
       })
 end
