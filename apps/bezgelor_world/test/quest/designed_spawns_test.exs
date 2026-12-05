@@ -190,6 +190,24 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert label =~ "holdout path mission 1356"
   end
 
+  test "a quest NPC no capture saw stands beside its copy at the quest (Flight Recruitment 8874: Adra 50371)" do
+    # Flight Recruiter Adra 48772 (captured in Wilderrun) gives 8874; the quest is handed in to
+    # Adra 50371, another row of the same person, which no world had. The client builds the
+    # hand-in from 50371's own questIdReceive, so 48772 cannot take it: 50371 stands beside her.
+    assert 50_371 in Relations.receivers(8874)
+    refute 48_772 in Relations.receivers(8874)
+
+    {:ok, store} = Store.get_creature_spawns(22)
+    [copy | _] = for s <- store.creature_spawns, s.creature_id == 48_772, do: List.wrap(s.position)
+
+    assert [%{position: pos, label: label, quest_id: 8874}] =
+             Enum.filter(DesignedSpawns.for_world(22), &(&1.creature_id == 50_371))
+
+    assert label =~ "beside its copy 48772"
+    d = Enum.zip_with(pos, copy, &((&1 - &2) ** 2)) |> Enum.sum() |> :math.sqrt()
+    assert d >= 1.0 and d <= 4.0
+  end
+
   test "a chain quest's giver the captures lack stands at the receiver location (Save the Keepers 6304: Queen Myala Everstar 28789, who then gives Mender Bender 6306)" do
     assert 28_789 in DesignedSpawns.creature_ids(990)
 
@@ -392,9 +410,50 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
       end
     end
 
-    test "every guessed entry is marked a guess" do
+    test "every guessed entry is marked a guess, and every sighted one reference" do
       for e <- designed_entries() do
-        assert e["provenance"] == if(e["basis"] =~ ~r/: guess$/, do: "guess", else: "derived")
+        expected =
+          cond do
+            String.starts_with?(e["basis"], "Jabbithole's database") -> "reference"
+            e["basis"] =~ ~r/: guess$/ -> "guess"
+            true -> "derived"
+          end
+
+        assert e["provenance"] == expected
+      end
+    end
+
+    test "a quest creature no client row places stands where Jabbithole's users saw it (Overseer Tongo, 3506)" do
+      # Overseer Tongo gives 3506 and was listed unplaced: no quest it follows, no marker. Jabbithole
+      # saw him once, in Auroria (world 22).
+      assert [tongo] =
+               Enum.filter(
+                 designed_entries(),
+                 &(&1["creature_id"] == 11_285 and &1["quest_id"] == 3506)
+               )
+
+      assert %{"world_id" => 22, "role" => "giver", "provenance" => "reference"} = tongo
+      assert tongo["position"] == [-5071.0, -948.0, -1543.0]
+
+      refute Enum.any?(
+               designed_unplaced(),
+               &(&1["creature_id"] == 11_285 and &1["quest_id"] == 3506)
+             )
+
+      sighted =
+        Path.join(Application.app_dir(:bezgelor_data, "priv/data"), "jabbithole_positions.json")
+        |> File.read!()
+        |> Jason.decode!()
+
+      assert sighted["provenance"] == "reference"
+
+      for e <- designed_entries(), e["provenance"] == "reference" do
+        assert Enum.any?(
+                 sighted["positions"],
+                 &(&1["creature_id"] == e["creature_id"] and &1["quest_id"] == e["quest_id"] and
+                     &1["position"] == e["position"])
+               ),
+               "creature #{e["creature_id"]} of #{e["quest_id"]}"
       end
     end
   end

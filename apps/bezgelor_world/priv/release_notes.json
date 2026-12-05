@@ -315,6 +315,10 @@
     ],
     "improved": [
       {
+        "text": "Quests: fourteen quests in Thayd, Illium, Whitevale, Wilderrun, Grimvault, Auroria and Star-Comm Basin whose giver or receiver never appeared now have that character in place.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "Many quests of levels 31 to 50 in Wilderrun, Murkmire, Malgrave and Grimvault now have the characters and objects they need where the marker points. Some inside caves and buildings cannot be reached yet.",
         "credit": "Reported by players"
       },

@@ -1064,6 +1064,31 @@
   },
   {
    "world_id": 22,
+   "creature_id": 11285,
+   "entity_type": 10,
+   "position": [
+    -5071.0,
+    -948.0,
+    -1543.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 25513,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 3506,
+   "role": "giver",
+   "basis": "Jabbithole's database (its users' copy): the median of 1 sightings of the creature in world 22, all within 25 units (Jabbithole creature 3785)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
    "creature_id": 11923,
    "entity_type": 0,
    "position": [
@@ -2439,6 +2464,31 @@
   },
   {
    "world_id": 22,
+   "creature_id": 25088,
+   "entity_type": 0,
+   "position": [
+    -2374.0,
+    -917.0,
+    -1167.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 27264,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 14,
+   "respawn_time_ms": 0,
+   "quest_id": 5548,
+   "role": "giver",
+   "basis": "Jabbithole's database (its users' copy): the median of 1 sightings of the creature in world 22, all within 25 units (Jabbithole creature 2349)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
    "creature_id": 7030,
    "entity_type": 0,
    "position": [
@@ -3264,6 +3314,31 @@
   },
   {
    "world_id": 22,
+   "creature_id": 26205,
+   "entity_type": 10,
+   "position": [
+    -5141.28,
+    -1150.422,
+    410.08
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 24983,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 13,
+   "respawn_time_ms": 0,
+   "quest_id": 5905,
+   "role": "receiver",
+   "basis": "quest 5905 receiver beside its copy 26204 (the same name, 0 units from the quest)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
    "creature_id": 40187,
    "entity_type": 10,
    "position": [
@@ -3486,6 +3561,31 @@
    "role": "giver",
    "basis": "quest 5940 giver at the first objective marker (WorldLocation2 8410)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 26779,
+   "entity_type": 0,
+   "position": [
+    -1841.0,
+    -866.0,
+    -2260.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 25700,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 15,
+   "respawn_time_ms": 0,
+   "quest_id": 6005,
+   "role": "giver",
+   "basis": "Jabbithole's database (its users' copy): the median of 1 sightings of the creature in world 22, all within 25 units (Jabbithole creature 5675)",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
@@ -4511,6 +4611,31 @@
    "role": "activate",
    "basis": "objective 9866 marker WorldLocation2 22094 (activate of 1)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 28662,
+   "entity_type": 10,
+   "position": [
+    2352.0,
+    -724.0,
+    -3172.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 24322,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 33,
+   "respawn_time_ms": 0,
+   "quest_id": 6424,
+   "role": "giver",
+   "basis": "Jabbithole's database (its users' copy): the median of 1 sightings of the creature in world 22, all within 25 units (Jabbithole creature 10193)",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
@@ -7839,6 +7964,31 @@
   },
   {
    "world_id": 22,
+   "creature_id": 40517,
+   "entity_type": 0,
+   "position": [
+    1002.0,
+    -587.0,
+    -4119.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 25705,
+   "faction1": 963,
+   "faction2": 963,
+   "level": 40,
+   "respawn_time_ms": 0,
+   "quest_id": 7795,
+   "role": "giver",
+   "basis": "Jabbithole's database (its users' copy): the median of 1 sightings of the creature in world 22, all within 25 units (Jabbithole creature 12752)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
    "creature_id": 37928,
    "entity_type": 0,
    "position": [
@@ -8764,6 +8914,81 @@
   },
   {
    "world_id": 22,
+   "creature_id": 61415,
+   "entity_type": 0,
+   "position": [
+    -3251.0,
+    -1026.0,
+    -1827.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 34802,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 8873,
+   "role": "receiver",
+   "basis": "Jabbithole's database (its users' copy): the median of 2 sightings of the creature in world 22, all within 25 units (Jabbithole creature 2328, 29513)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50371,
+   "entity_type": 0,
+   "position": [
+    2178.489,
+    -843.452,
+    -1655.577
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 27195,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 34,
+   "respawn_time_ms": 0,
+   "quest_id": 8874,
+   "role": "receiver",
+   "basis": "quest 8874 receiver beside its copy 48772 (the same name, 0 units from the quest)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 50372,
+   "entity_type": 0,
+   "position": [
+    1433.607,
+    -719.867,
+    -1997.152
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29675,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 8875,
+   "role": "receiver",
+   "basis": "quest 8875 receiver beside its copy 48794 (the same name, 0 units from the quest)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
    "creature_id": 49672,
    "entity_type": 10,
    "position": [
@@ -9064,6 +9289,31 @@
   },
   {
    "world_id": 22,
+   "creature_id": 53803,
+   "entity_type": 32,
+   "position": [
+    -3389.0,
+    -1033.0,
+    -1663.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28700,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9138,
+   "role": "activate",
+   "basis": "Jabbithole's database (its users' copy): the median of 2 sightings of the creature in world 22, all within 25 units (Jabbithole creature 24131, 30118)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
    "creature_id": 53836,
    "entity_type": 32,
    "position": [
@@ -9114,6 +9364,31 @@
   },
   {
    "world_id": 22,
+   "creature_id": 53837,
+   "entity_type": 32,
+   "position": [
+    -3381.0,
+    -1032.0,
+    -1653.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 21375,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9144,
+   "role": "activate",
+   "basis": "Jabbithole's database (its users' copy): the median of 2 sightings of the creature in world 22, all within 25 units (Jabbithole creature 5966, 30120)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
    "creature_id": 53856,
    "entity_type": 32,
    "position": [
@@ -9135,6 +9410,56 @@
    "quest_id": 9146,
    "role": "activate",
    "basis": "objective 16504 has no marker: QuestDirection 2160 entry 3427, WorldLocation2 42353 (activate of 1)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 56354,
+   "entity_type": 0,
+   "position": [
+    -970.155,
+    -853.607,
+    -779.503
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 24957,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9227,
+   "role": "giver",
+   "basis": "quest 9227 giver beside its copy 30755 (the same name, 0 units from the quest)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 58309,
+   "entity_type": 0,
+   "position": [
+    -3452.958,
+    -884.965,
+    -462.198
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 33165,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 30,
+   "respawn_time_ms": 0,
+   "quest_id": 9277,
+   "role": "talk",
+   "basis": "quest 9277 talk beside its copy 53609 (the same name, 0 units from the quest)",
    "provenance": "derived"
   },
   {
@@ -9735,6 +10060,31 @@
    "quest_id": 10097,
    "role": "giver",
    "basis": "quest 10097 giver at the first objective marker (WorldLocation2 50602)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 71302,
+   "entity_type": 10,
+   "position": [
+    -3682.912,
+    -851.33,
+    -1044.044
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 34802,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 10097,
+   "role": "receiver",
+   "basis": "quest 10097 receiver beside its copy 71075 (the same name, 0 units from the quest)",
    "provenance": "derived"
   },
   {
@@ -15160,6 +15510,31 @@
    "quest_id": 5044,
    "role": "receiver",
    "basis": "quest 5044 receiver location (WorldLocation2 36760)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21861,
+   "entity_type": 0,
+   "position": [
+    5380.774,
+    -1018.287,
+    -455.838
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 23187,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 5045,
+   "role": "receiver",
+   "basis": "quest 5045 receiver beside its copy 44797 (the same name, 0 units from the quest)",
    "provenance": "derived"
   },
   {
@@ -23435,6 +23810,31 @@
    "quest_id": 7590,
    "role": "giver",
    "basis": "quest 7590 giver at the receiver location of the quest it follows, 7025 (WorldLocation2 25828)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 24285,
+   "entity_type": 10,
+   "position": [
+    3452.366,
+    -937.864,
+    -416.337
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 25399,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7598,
+   "role": "receiver",
+   "basis": "quest 7598 receiver beside its copy 25256 (the same name, 0 units from the quest)",
    "provenance": "derived"
   },
   {
@@ -32414,6 +32814,31 @@
   },
   {
    "world_id": 51,
+   "creature_id": 46666,
+   "entity_type": 0,
+   "position": [
+    2889.0,
+    -929.5,
+    -2304.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29088,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 8813,
+   "role": "receiver",
+   "basis": "Jabbithole's database (its users' copy): the median of 2 sightings of the creature in world 51, all within 25 units (Jabbithole creature 1507)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
    "creature_id": 46664,
    "entity_type": 0,
    "position": [
@@ -32964,6 +33389,31 @@
   },
   {
    "world_id": 51,
+   "creature_id": 56782,
+   "entity_type": 0,
+   "position": [
+    3917.275,
+    -776.211,
+    -2376.977
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 26849,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9270,
+   "role": "talk",
+   "basis": "quest 9270 talk beside its copy 53598 (the same name, 0 units from the quest)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 59956,
    "entity_type": 0,
    "position": [
@@ -32985,6 +33435,31 @@
    "quest_id": 9471,
    "role": "receiver",
    "basis": "quest 9471 receiver location (WorldLocation2 36731)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 58369,
+   "entity_type": 0,
+   "position": [
+    4002.56,
+    -803.212,
+    -2322.35
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 25105,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9595,
+   "role": "receiver",
+   "basis": "quest 9595 receiver beside its copy 70779 (the same name, 9 units from the quest)",
    "provenance": "derived"
   },
   {
@@ -33285,6 +33760,31 @@
    "quest_id": 10096,
    "role": "giver",
    "basis": "quest 10096 giver at the first objective marker (WorldLocation2 50601)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 71301,
+   "entity_type": 10,
+   "position": [
+    3953.328,
+    -817.675,
+    -2658.634
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 34801,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 10096,
+   "role": "receiver",
+   "basis": "quest 10096 receiver beside its copy 71073 (the same name, 0 units from the quest)",
    "provenance": "derived"
   },
   {
@@ -33864,6 +34364,31 @@
   },
   {
    "world_id": 870,
+   "creature_id": 53725,
+   "entity_type": 0,
+   "position": [
+    -7661.0,
+    -992.0,
+    46.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 30265,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 3,
+   "respawn_time_ms": 0,
+   "quest_id": 9134,
+   "role": "giver",
+   "basis": "Jabbithole's database (its users' copy): the median of 1 sightings of the creature in world 870, all within 25 units (Jabbithole creature 7260)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 870,
    "creature_id": 54661,
    "entity_type": 10,
    "position": [
@@ -34385,6 +34910,31 @@
    "quest_id": 6438,
    "role": "receiver",
    "basis": "quest 6438 alternate receiver location (WorldLocation2 45293): no receiver of the quest within 50 m of it",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 47750,
+   "entity_type": 0,
+   "position": [
+    -314.126,
+    -940.309,
+    -2346.315
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 27878,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 6762,
+   "role": "talk",
+   "basis": "quest 6762 talk beside its copy 46618 (the same name, 35 units from the quest)",
    "provenance": "derived"
   },
   {
@@ -37989,6 +38539,31 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 59878,
+   "entity_type": 0,
+   "position": [
+    1535.124,
+    -1530.258,
+    -4271.071
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 27340,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 48,
+   "respawn_time_ms": 0,
+   "quest_id": 7887,
+   "role": "giver",
+   "basis": "quest 7887 giver beside its copy 38380 (the same name, 0 units from the quest)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
    "creature_id": 50243,
    "entity_type": 0,
    "position": [
@@ -38411,6 +38986,31 @@
    "role": "receiver",
    "basis": "quest 7966 receiver location (WorldLocation2 32749)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 48079,
+   "entity_type": 10,
+   "position": [
+    728.0,
+    -982.0,
+    -1699.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 32770,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7972,
+   "role": "giver",
+   "basis": "Jabbithole's database (its users' copy): the median of 1 sightings of the creature in world 1061, all within 25 units (Jabbithole creature 14020)",
+   "provenance": "reference"
   },
   {
    "world_id": 1061,
@@ -42989,6 +43589,31 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 59954,
+   "entity_type": 0,
+   "position": [
+    2234.0,
+    -1094.0,
+    -5116.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 30441,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9050,
+   "role": "giver",
+   "basis": "Jabbithole's database (its users' copy): the median of 1 sightings of the creature in world 1061, all within 25 units (Jabbithole creature 21778)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
    "creature_id": 52555,
    "entity_type": 0,
    "position": [
@@ -43336,6 +43961,31 @@
    "role": "talk",
    "basis": "objective 16352 marker WorldLocation2 41860 (talk of 1)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54073,
+   "entity_type": 0,
+   "position": [
+    3273.0,
+    -972.0,
+    -6017.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 27749,
+   "faction1": 1140,
+   "faction2": 1140,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9074,
+   "role": "giver",
+   "basis": "Jabbithole's database (its users' copy): the median of 1 sightings of the creature in world 1061, all within 25 units (Jabbithole creature 21832)",
+   "provenance": "reference"
   },
   {
    "world_id": 1061,
@@ -43714,6 +44364,31 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 59955,
+   "entity_type": 0,
+   "position": [
+    2179.294,
+    -1075.424,
+    -5378.087
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 30439,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9117,
+   "role": "giver",
+   "basis": "quest 9117 giver beside its copy 54236 (the same name, 0 units from the quest)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
    "creature_id": 54239,
    "entity_type": 0,
    "position": [
@@ -43736,6 +44411,56 @@
    "role": "talk",
    "basis": "objective 16465 marker WorldLocation2 42924 (talk of 1)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53797,
+   "entity_type": 10,
+   "position": [
+    -1184.0,
+    -1038.0,
+    -5328.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28700,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9138,
+   "role": "giver",
+   "basis": "Jabbithole's database (its users' copy): the median of 2 sightings of the creature in world 1061, all within 25 units (Jabbithole creature 9588, 29989)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 53851,
+   "entity_type": 10,
+   "position": [
+    -148.0,
+    -768.0,
+    -5235.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28700,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9147,
+   "role": "giver",
+   "basis": "Jabbithole's database (its users' copy): the median of 3 sightings of the creature in world 1061, all within 25 units (Jabbithole creature 7788, 29470)",
+   "provenance": "reference"
   },
   {
    "world_id": 1061,
@@ -44439,6 +45164,31 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 57114,
+   "entity_type": 0,
+   "position": [
+    4037.508,
+    -992.389,
+    -4794.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 26446,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9185,
+   "role": "receiver",
+   "basis": "quest 9185 receiver beside its copy 54749 (the same name, 3 units from the quest)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
    "creature_id": 57124,
    "entity_type": 10,
    "position": [
@@ -44536,6 +45286,31 @@
    "role": "receiver",
    "basis": "quest 9190 receiver location (WorldLocation2 43095)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 56098,
+   "entity_type": 0,
+   "position": [
+    5095.0,
+    -831.0,
+    -3822.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 27880,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9191,
+   "role": "receiver",
+   "basis": "Jabbithole's database (its users' copy): the median of 2 sightings of the creature in world 1061, all within 25 units (Jabbithole creature 26614)",
+   "provenance": "reference"
   },
   {
    "world_id": 1061,
@@ -44860,6 +45635,31 @@
    "quest_id": 9614,
    "role": "talk",
    "basis": "objective 18422 marker WorldLocation2 46790 (talk of 1)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 66066,
+   "entity_type": 0,
+   "position": [
+    3981.416,
+    -933.959,
+    -4359.992
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22825,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9707,
+   "role": "receiver",
+   "basis": "quest 9707 receiver beside its copy 56578 (the same name, 25 units from the quest)",
    "provenance": "derived"
   },
   {
@@ -45964,6 +46764,31 @@
   },
   {
    "world_id": 1387,
+   "creature_id": 53655,
+   "entity_type": 0,
+   "position": [
+    -3780.0,
+    -995.0,
+    -6337.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 30261,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 3,
+   "respawn_time_ms": 0,
+   "quest_id": 9130,
+   "role": "giver",
+   "basis": "Jabbithole's database (its users' copy): the median of 1 sightings of the creature in world 1387, all within 25 units (Jabbithole creature 6693)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1387,
    "creature_id": 71137,
    "entity_type": 0,
    "position": [
@@ -46035,6 +46860,31 @@
    "quest_id": 10090,
    "role": "giver",
    "basis": "quest 10090 giver inside WorldZone 1304 (accept prerequisite 15516): at the receiver location (WorldLocation2 50341)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1634,
+   "creature_id": 71182,
+   "entity_type": 0,
+   "position": [
+    -1561.116,
+    242.701,
+    -1097.462
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28019,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7018,
+   "role": "talk",
+   "basis": "quest 7018 talk beside its copy 52557 (the same name, 0 units from the quest)",
    "provenance": "derived"
   },
   {
@@ -46164,12 +47014,6 @@
   }
  ],
  "unplaced": [
-  {
-   "creature_id": 11285,
-   "role": "giver",
-   "quest_id": 3506,
-   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-  },
   {
    "creature_id": 13800,
    "role": "receiver",
@@ -47515,12 +48359,6 @@
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
   },
   {
-   "creature_id": 21861,
-   "role": "receiver",
-   "quest_id": 5045,
-   "reason": "no receiver location in Quest2, and no other source row"
-  },
-  {
    "creature_id": 22128,
    "role": "kill",
    "quest_id": 5079,
@@ -47557,12 +48395,6 @@
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
   },
   {
-   "creature_id": 25088,
-   "role": "giver",
-   "quest_id": 5548,
-   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-  },
-  {
    "creature_id": 25202,
    "role": "giver",
    "quest_id": 8117,
@@ -47578,18 +48410,6 @@
    "creature_id": 25811,
    "role": "giver",
    "quest_id": 5822,
-   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-  },
-  {
-   "creature_id": 26205,
-   "role": "receiver",
-   "quest_id": 5905,
-   "reason": "no receiver location in Quest2, and no other source row"
-  },
-  {
-   "creature_id": 26779,
-   "role": "giver",
-   "quest_id": 6005,
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
   },
   {
@@ -48563,12 +49383,6 @@
    "role": "activate",
    "quest_id": 6497,
    "reason": "objective 10067 has no map marker in a world the server spawns"
-  },
-  {
-   "creature_id": 28662,
-   "role": "giver",
-   "quest_id": 6424,
-   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
   },
   {
    "creature_id": 28729,
@@ -52093,12 +52907,6 @@
    "reason": "objective 14645 has no map marker in a world the server spawns"
   },
   {
-   "creature_id": 40517,
-   "role": "giver",
-   "quest_id": 7795,
-   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-  },
-  {
    "creature_id": 40913,
    "role": "activate",
    "quest_id": 7925,
@@ -52651,18 +53459,6 @@
    "reason": "objective 15770 has no map marker in a world the server spawns"
   },
   {
-   "creature_id": 46666,
-   "role": "receiver",
-   "quest_id": 8813,
-   "reason": "no receiver location in Quest2, and no other source row"
-  },
-  {
-   "creature_id": 48079,
-   "role": "giver",
-   "quest_id": 7972,
-   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-  },
-  {
    "creature_id": 49731,
    "role": "activate",
    "quest_id": 7925,
@@ -52891,12 +53687,6 @@
    "reason": "no receiver location in Quest2, and no other source row"
   },
   {
-   "creature_id": 53655,
-   "role": "giver",
-   "quest_id": 9130,
-   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-  },
-  {
    "creature_id": 53656,
    "role": "giver",
    "quest_id": 9131,
@@ -52912,12 +53702,6 @@
    "creature_id": 53716,
    "role": "giver",
    "quest_id": 9133,
-   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-  },
-  {
-   "creature_id": 53725,
-   "role": "giver",
-   "quest_id": 9134,
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
   },
   {
@@ -52951,39 +53735,15 @@
    "reason": "objective 10068 has no map marker in a world the server spawns"
   },
   {
-   "creature_id": 53797,
-   "role": "giver",
-   "quest_id": 9138,
-   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-  },
-  {
-   "creature_id": 53803,
-   "role": "activate",
-   "quest_id": 9138,
-   "reason": "objective 16492 has no map marker in a world the server spawns"
-  },
-  {
    "creature_id": 53833,
    "role": "giver",
    "quest_id": 9144,
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
   },
   {
-   "creature_id": 53837,
-   "role": "activate",
-   "quest_id": 9144,
-   "reason": "objective 16502 has no map marker in a world the server spawns"
-  },
-  {
    "creature_id": 53849,
    "role": "giver",
    "quest_id": 9145,
-   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-  },
-  {
-   "creature_id": 53851,
-   "role": "giver",
-   "quest_id": 9147,
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
   },
   {
@@ -53002,12 +53762,6 @@
    "creature_id": 53919,
    "role": "giver",
    "quest_id": 8147,
-   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-  },
-  {
-   "creature_id": 54073,
-   "role": "giver",
-   "quest_id": 9074,
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
   },
   {
@@ -53071,12 +53825,6 @@
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
   },
   {
-   "creature_id": 56098,
-   "role": "receiver",
-   "quest_id": 9191,
-   "reason": "no receiver location in Quest2, and no other source row"
-  },
-  {
    "creature_id": 56166,
    "role": "giver",
    "quest_id": 9203,
@@ -53101,12 +53849,6 @@
    "reason": "no receiver location in Quest2, and no other source row"
   },
   {
-   "creature_id": 56354,
-   "role": "giver",
-   "quest_id": 9227,
-   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-  },
-  {
    "creature_id": 56363,
    "role": "path",
    "quest_id": 1574,
@@ -53125,39 +53867,15 @@
    "reason": "no receiver location in Quest2, and no other source row"
   },
   {
-   "creature_id": 57114,
-   "role": "receiver",
-   "quest_id": 9185,
-   "reason": "no receiver location in Quest2, and no other source row"
-  },
-  {
    "creature_id": 58369,
    "role": "receiver",
    "quest_id": 9594,
    "reason": "receiver location WorldLocation2 44498 is in world 2979, which the server does not spawn"
   },
   {
-   "creature_id": 58369,
-   "role": "receiver",
-   "quest_id": 9595,
-   "reason": "receiver location WorldLocation2 44498 is in world 2979, which the server does not spawn"
-  },
-  {
    "creature_id": 58747,
    "role": "giver",
    "quest_id": 9444,
-   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-  },
-  {
-   "creature_id": 59954,
-   "role": "giver",
-   "quest_id": 9050,
-   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-  },
-  {
-   "creature_id": 59955,
-   "role": "giver",
-   "quest_id": 9117,
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
   },
   {
@@ -54407,18 +55125,6 @@
    "role": "kill",
    "quest_id": 10424,
    "reason": "objective 21111 has no map marker in a world the server spawns"
-  },
-  {
-   "creature_id": 71301,
-   "role": "receiver",
-   "quest_id": 10096,
-   "reason": "no receiver location in Quest2, and no other source row"
-  },
-  {
-   "creature_id": 71302,
-   "role": "receiver",
-   "quest_id": 10097,
-   "reason": "no receiver location in Quest2, and no other source row"
   },
   {
    "creature_id": 71326,
