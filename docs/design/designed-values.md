@@ -6958,6 +6958,14 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   their slot has room; crafting takes from the satchel first, then the bags.
   Basis: retail behaviour (the satchel fills from gathering). Where:
   `Zone.Loot.to_satchel/4`, `Crafting.Materials.plan/4`. Status: designed.
+- **CollectItem objectives count crafting materials in the satchel as well as
+  the bags; the turn-in takes them from the bags first, then the satchel.** An
+  abandon still takes the quest's items from the bags only, so gathered stock in
+  the satchel stays. Basis: gathered materials go to the satchel, so a count of
+  the bags alone cannot be met by gathering; the order and the abandon rule are
+  ours (bags first keeps the turn-in's free-slot check right). Where:
+  `Zone.PlayerQuests` (`collected_changed`), `Quest.ItemRewards`. Status:
+  designed.
 - **A grid additive lands at a uniformly random point of its radius around
   the estimate.** The client draws the circle; the server owns the cursor.
   Where: `Crafting.Grid.apply_additive/3`. Status: designed; client check.
