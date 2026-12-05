@@ -30,7 +30,7 @@ defmodule BezgelorWorld.Zone.ElderootCinematicsTest do
         start_zone(
           world_id: 990,
           instance_id: 853_000 + System.unique_integer([:positive]),
-          scripts: [{:quest, [6302, 8784], ElderootCinematics, nil}]
+          scripts: [{:map, :all, ElderootCinematics, nil}]
         )
 
       {:ok, id: id, zone: zone}

@@ -9,6 +9,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### ✨ New Features
 
+- Everstar Grove: after Elderoot burns, the refuge now shows the attack: fires in the camp and on his crown, dead and weeping settlers, settlers fleeing and Dominion ships over the grove. (Community contribution)
 - Everstar Grove: waking Elderoot at the Espernetic Interface and listening to him now play their cinematics, the tree waking up and the Dominion attack that burns it. (Community contribution)
 - Northern Wilds: handing in Empowered Tower now plays the cinematic of the Ancient Tower powering up. (Community contribution)
 - Exiles and Dominion can now group together and use the group finder together for PvE content; retail added this late, in 2016. It is on by default; a server can turn it off. Whispers, trades and duels between the factions are still refused. (Community contribution)
