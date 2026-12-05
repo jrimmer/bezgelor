@@ -135,6 +135,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @magic_damage 3
 
   # CombatResult
+  @avoid 0
   @critical 1
   @hit 2
 
@@ -169,7 +170,10 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     deflect = rating_percent(victim, @rating_avoid_increase)
     strikethrough = rating_percent(attacker, @rating_avoid_reduce)
 
-    if success?(max(deflect - strikethrough, 0.0), random) do
+    # ForcedAction auras (type 24): the caster picks one (`Spell.ForcedActions`) and passes its result.
+    forced = Keyword.get(opts, :forced_result)
+
+    if forced == @avoid or (forced != @hit and success?(max(deflect - strikethrough, 0.0), random)) do
       :deflect
     else
       # A DistributedDamage row's share for this unit (`opts[:share]`, Spell.Caster).
@@ -189,7 +193,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       # A Multi-Hit is a second, smaller hit: a share of the hit before the crit.
       # Damage-over-time ticks do not Multi-Hit (designed).
       multi = if Keyword.get(opts, :periodic, false), do: nil, else: multi_hit(attacker, base, damage, random)
-      {damage, result} = crit(attacker, victim, damage, random)
+      {damage, result} = crit(attacker, victim, damage, random, forced == @critical)
       {damage, glance} = glance(victim, damage, random)
 
       # ShieldMitigationMax is a share of the hit: kept within 0-100%, so a
@@ -642,10 +646,10 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     rating_value(1234, level(victim), rating, base)
   end
 
-  defp crit(attacker, victim, damage, random) do
+  defp crit(attacker, victim, damage, random, forced \\ false) do
     rate = rating_percent(attacker, @rating_crit_chance_increase) - rating_percent(victim, @rating_crit_chance_decrease)
 
-    if rate > 0 and success?(rate, random) do
+    if forced or (rate > 0 and success?(rate, random)) do
       # A crit never deals less than the hit (severity at least 100%);
       # critical mitigation shrinks the bonus.
       severity = max(rating_percent(attacker, @rating_crit_severity_increase), 1.0)

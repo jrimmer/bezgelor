@@ -1172,8 +1172,9 @@
         },
         "24": {
           "name": "CasterShieldCapacity2",
-          "meaning": "Not read by the client's value formula (it contributes 0 there); what the server did with it is not known.",
-          "status": "unknown",
+          "meaning": "Forces the combat result of attacks, in the client's CodeEnumCombatResult (Avoid 0, Critical 1, Hit 2): dataBits00 the result, dataBits03 the chance (a float; the older rows hold the integer 1 and count the result from 1: 1 miss, 2 critical, 3 hit), dataBits02 0 the holder's attacks / 1 attacks against the holder, dataBits01 how many attacks (-1/999 all while it lasts), dataBits04 2 direct attacks only.",
+
+          "status": "probable",
           "evidence": [
             {
               "kind": "client-decompile",
@@ -1192,7 +1193,11 @@
               "note": "0 parameter slots use it"
             }
           ],
-          "consumers": [],
+          "consumers": [
+        "BezgelorWorld.Spell.ForcedActions",
+        "BezgelorWorld.Spell.DamageCalculator",
+        "BezgelorWorld.Spell.Caster"
+      ],
           "tests": [],
           "hypotheses": [],
           "next_experiment": "",
