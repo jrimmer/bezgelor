@@ -3344,10 +3344,12 @@
     },
     "4": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 4,
+      "routes": {
+        "evaluated": 4
+      },
       "rows": 299,
-      "unhandled_count": 299,
+      "unhandled_count": 295,
       "unhandled_sample": [
         633,
         1097,
@@ -7437,9 +7439,9 @@
       "handled": 16899,
       "routes": {
         "action": 1460,
-        "gated": 1987,
+        "gated": 1989,
         "listed": 348,
-        "proxy": 13104
+        "proxy": 13102
       },
       "rows": 16929,
       "static_handled": 16929,
@@ -8617,8 +8619,8 @@
       "errors": [],
       "handled": 29406,
       "routes": {
-        "action": 27300,
-        "gated": 1573,
+        "action": 27269,
+        "gated": 1604,
         "listed": 533
       },
       "rows": 29445,

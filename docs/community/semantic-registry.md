@@ -11,7 +11,7 @@ Statuses: **established** (the client's code or several independent sources agre
 | subsystem | values | established | probable | hypothesis | unknown | handled generically | special cases |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7752 of 10031 (77%) | 4 |
-| Prerequisites | 273 | 35 | 19 | 173 | 46 | 36516 of 49184 (74%) | 0 |
+| Prerequisites | 273 | 35 | 19 | 173 | 46 | 36520 of 49184 (74%) | 0 |
 | Spell effects | 151 | 15 | 38 | 18 | 80 | 119141 of 131010 (91%) | 4 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1248 of 3703 (34%) | 156 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 0 |
@@ -135,7 +135,7 @@ Registry: [`apps/bezgelor_data/priv/semantics/prerequisites.json`](../../apps/be
 
 Coverage (data conditions our implementation handles generically, from the generalisation test):
 
-* all conditions: **36516 of 49184** (74%);
+* all conditions: **36520 of 49184** (74%);
 * conditions of established or probable values: **35751 of 35971** (99%);
 * special cases: **2** registered; the lint finds 0 per-id code paths in the implementation (0 unlisted).
 
@@ -146,7 +146,7 @@ Handled means our code has a generic route that could complete the condition; wh
 | 1 | Level | established | 959 | 100% | `BezgelorWorld.Spell.Prerequisite` |
 | 2 | Race | established | 166 | 100% | `BezgelorWorld.Spell.Prerequisite` |
 | 3 | Class | established | 360 | 100% | `BezgelorWorld.Spell.Prerequisite` |
-| 4 | Faction | hypothesis | 299 | 0% |  |
+| 4 | Faction | hypothesis | 299 | 1% |  |
 | 5 | Reputation | hypothesis | 308 | 0% |  |
 | 6 | QuestState | established | 8790 | 100% | `BezgelorWorld.Spell.Prerequisite`, `BezgelorWorld.Zone.PlayerQuests` |
 | 7 | AchievementState | established | 1096 | 100% | `BezgelorWorld.Spell.Prerequisite`, `BezgelorWorld.Progress.Engine` |
