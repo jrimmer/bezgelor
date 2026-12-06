@@ -55,10 +55,10 @@ class Terrain:
         cell = self._u32(grid + ((math.floor(tz / 32) % 16) * 16 + math.floor(tx / 32) % 16) * 4)
         if not cell: return None
         self.f.seek(cell); h = self.f.read(17 * 17 * 2)
-        v = lambda vx, vz: struct.unpack_from('<H', h, (vz * 17 + vx) * 2)[0] / 8 - 2048
+        raw = lambda vx, vz: struct.unpack_from('<H', h, (vz * 17 + vx) * 2)[0]
+        v = lambda vx, vz: None if raw(vx, vz) & 0x8000 else raw(vx, vz) / 8 - 2048   # bit 0x8000: a hole, no terrain
         vx, vz = math.floor(tx / 2), math.floor(tz / 2); lx, lz = vx % 16, vz % 16
-        q = (v(lx, lz), v(lx + 1, lz), v(lx, lz + 1), v(lx + 1, lz + 1))
-        if max(q) - min(q) > 50: return None   # a hole in the heightmap (one vertex thousands of metres off): no terrain here
+        if None in (v(lx, lz), v(lx + 1, lz), v(lx, lz + 1), v(lx + 1, lz + 1)): return None
         sx, sz = tx / 2 - vx, tz / 2 - vz
         p1, p2 = v(lx + 1, lz), v(lx, lz + 1)
         if sx + sz < 1:
@@ -131,7 +131,9 @@ def main():
     groups = {}
     for s in mine:
         m = re.search(r'WorldLocation2 (\d+)', s.get('basis', ''))
-        groups.setdefault((int(m.group(1)) if m else None, s.get('role'), s.get('quest_id')), []).append(s)
+        # a unit with no marker (Jabbithole population) is its own group, round its own position
+        key = (int(m.group(1)), s.get('role'), s.get('quest_id')) if m else (-len(groups) - 1, s.get('role'), s.get('quest_id'))
+        groups.setdefault(key, []).append(s)
     placed = []   # every unit laid out so far: no two closer than 1.5 m
     moved = 0
     for (mid, role, _q), units in sorted(groups.items(), key=lambda g: (g[0][0] or 0, str(g[0][1]), g[0][2] or 0)):
