@@ -94,6 +94,11 @@ Of the **25,210** pieces of generated data on this page, **3,270** (13.0%) come 
 Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
 
 Of the **25,216** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,885** (51.1%) are worked out from retail data by a rule of ours, and **9,061** (35.9%) are our best guess.
+<!-- provenance-counts: reference=3270 derived=12885 guess=9060 -->
+
+Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
+
+Of the **25,215** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,885** (51.1%) are worked out from retail data by a rule of ours, and **9,060** (35.9%) are our best guess.
 
 | How sure we are | What it means | Records | Share |
 |---|---|---:|---:|
@@ -185,6 +190,9 @@ Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,061 | 35.9% |
 
 Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
+| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,060 | 35.9% |
+
+Besides the data, 1,945 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 539 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -313,6 +321,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,218 | 6,744 | 38.5% | 35 / 206 |
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 210 | 10.0% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,211 | 6,721 | 38.4% | 36 / 207 |
+| [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 165 | 8.0% | 32 / 154 |
+| [Instances and bosses](#instances-and-bosses) | 568 | 10,211 | 6,728 | 38.4% | 35 / 206 |
 | [PvP](#pvp) | 4 | 23 | 30 | 52.6% | 24 / 63 |
 | [Economy and items](#economy-and-items) | 422 | 19 | 1,527 | 77.6% | 22 / 189 |
 | [Economy and items](#economy-and-items) | 244 | 25 | 1,705 | 86.4% | 22 / 190 |
@@ -366,6 +376,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 3,270 | 12,885 | 9,061 | 35.9% | 530 / 1,920 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 653 |
 | **All** | 3,270 | 12,885 | 9,054 | 35.9% | 530 / 1,920 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 320 / 677 |
+| **All** | 3,270 | 12,885 | 9,060 | 35.9% | 539 / 1,945 |
 
 ## Combat and classes
 
@@ -1121,6 +1133,11 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
 | [Designed spawns](#designed-spawns) | `designed_spawns.json` | 1,847 | 0 | 1,784 | 63 | mostly spawns 63 |
+Creatures we placed for quest objectives the client names but does not locate. 1,854 records in 4 files: reference 0, derived 1,788, guess 66.
+
+| Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
+|---|---|---:|---:|---:|---:|---|
+| [Designed spawns](#designed-spawns) | `designed_spawns.json` | 1,845 | 0 | 1,783 | 62 | mostly spawns 62 |
 | [Designed scenery](#designed-scenery) | `designed_scenery.json` | 7 | 0 | 5 | 2 | mostly spawns 2 |
 | [Designed lifts](#designed-lifts) | `designed_lifts.json` | 1 | 0 | 0 | 1 | mostly lifts 1 |
 | Designed spawn moves | `designed_spawn_moves.json` | 1 | 0 | 0 | 1 | Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks): each move names where a reporting player stood or the terrain under the unit; |
@@ -1131,6 +1148,7 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 
 `designed_spawns.json`: reference 284, derived 1,802, guess 63.
 `designed_spawns.json`: reference 0, derived 1,784, guess 63.
+`designed_spawns.json`: reference 0, derived 1,783, guess 62.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -1207,6 +1225,7 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 | `spawns[361]` | Leg Bone of Shala-Boog Display | objective 16488 has no marker: around the quest giver 53681: guess |
 | `spawns[363]` | Warhammer of Ugreth Foe-Breaker Display | objective 16499 has no marker: around the quest giver 53840: guess |
 | `spawns[379, 1326]` (2) | Freight Supervisor Lola | beside the quest giver 68637 (no receiver location in Quest2): guess |
+| `spawns[379, 1324]` (2) | Freight Supervisor Lola | beside the quest giver 68637 (no receiver location in Quest2): guess |
 | `spawns[414]` | Captain Thokov | objective 4869 has no marker in this world: Captain Thokov at the Deadstar attack site north of Tremor Ridge (a Deceased Deadstar lies there), 40 m from the quest giver: guess |
 | `spawns[415]` | Skull's Eye Escape Pod Terminal | objective 4871 has no marker: around the quest giver 16622: guess |
 | `spawns[435]` | Boss Xagg | objective 6189 has no marker: around the quest giver 16597: guess |
@@ -1233,6 +1252,11 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 | `spawns[1339]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Xenobite Egg 12836 at (4931.8, -709.2, -5676.1), not on the ring players found inside the cave walls: guess |
 | `spawns[1353]` | Researcher Zum | quest 5684 receiver on the ground (WorldLocation2 24644, 3 m east): the receiver location stands 75 m above the terrain, where the client shows no floor: guess |
 | `spawns[1499]` | Broken Cryo Pod | top-up to count 5 for objective 14435, which has no marker or direction: beside the captured spawn of 39370: guess |
+| `spawns[1335]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Xenobite 15728 at (4899.3, -709.5, -5682.6), not on the ring players found inside the cave walls: guess |
+| `spawns[1336]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Skeech Scratcher 11910 at (4919.9, -709.1, -5670.8), not on the ring players found inside the cave walls: guess |
+| `spawns[1337]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Xenobite Egg 12836 at (4931.8, -709.2, -5676.1), not on the ring players found inside the cave walls: guess |
+| `spawns[1351]` | Researcher Zum | quest 5684 receiver on the ground (WorldLocation2 24644, 3 m east): the receiver location stands 75 m above the terrain, where the client shows no floor: guess |
+| `spawns[1497]` | Broken Cryo Pod | top-up to count 5 for objective 14435, which has no marker or direction: beside the captured spawn of 39370: guess |
 
 #### Designed scenery
 
@@ -3707,7 +3731,7 @@ Five-player instances, nearly all from the Dominion and Exile story arcs. 6,262 
 
 ### Dungeons
 
-Five-player instances at level 15 and above. 4,141 records in 9 files: reference 113, derived 2,717, guess 1,311.
+Five-player instances at level 15 and above. 4,148 records in 9 files: reference 113, derived 2,717, guess 1,318.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
@@ -3717,7 +3741,7 @@ Five-player instances at level 15 and above. 4,141 records in 9 files: reference
 | [Ruins of Kel Voreth](#ruins-of-kel-voreth) | `instances/ruins-of-kel-voreth.json` | 456 | 23 | 254 | 179 | mostly spawns 96, trash 45, encounters 33 |
 | [Public event dungeons](#public-event-dungeons) | `public_event_dungeons.json` | 145 | 0 | 0 | 145 | mostly events 145 |
 | [Stormtalon's Lair](#stormtalons-lair) | `instances/stormtalons-lair.json` | 379 | 23 | 274 | 82 | mostly spawns 58, encounters 18, doors 4 |
-| [Protogames Academy](#protogames-academy) | `instances/protogames-academy.json` | 376 | 9 | 295 | 72 | mostly encounters 42, trash 15, spawns 9 |
+| [Protogames Academy](#protogames-academy) | `instances/protogames-academy.json` | 383 | 9 | 295 | 79 | mostly encounters 42, trash 15, spawns 9 |
 | Dungeon waypoints | `dungeon_waypoints.json` | 1 | 0 | 0 | 1 | Hand-written placeholder navigation points with no source in the client tables. |
 | Mythic affixes | `mythic_affixes.json` | 1 | 0 | 0 | 1 | Mythic affixes are a Bezgelor design (WildStar had no keystone system); every number is chosen. |
 
@@ -4718,23 +4742,23 @@ Five-player instances at level 15 and above. 4,141 records in 9 files: reference
 
 #### Protogames Academy
 
-`instances/protogames-academy.json`: reference 9, derived 295, guess 72.
+`instances/protogames-academy.json`: reference 9, derived 295, guess 79.
 
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
-| `entrances[0]` | Protogames Academy | Objective 4490 anchors at WorldLocation2 48842 r15.; instance start (Basic Confrontation Zone gather point) |
+| `entrances[0]` | Protogames Academy | WorldLocation2 48284, one of the two anchors of zone 4509 "Protogames Academy" (derived). A group arrives in a small saucer with the Start Button in front of it: a tester's recollection of the live dungeon, and the spot was checked on... |
 | `entrances[1]` | Protogames Academy | NF world DB captures: creature 67845 (InstancePortal 170) in Algoroc (nf-worlddb/repo/Alizar/Algoroc.sql line 29989, world 51), Celestion (line 40599), Ellevar (Olyssia/Ellevar.sql line 31020, world 22) and Deradune (line 31890). |
-| `entrances[2]` | Protogames Academy | Creature2 69790 "\[UPJ\] Exit Protogames Academy - Exit Instance Portal" (InstancePortal 188, portal type 3 = exit); beside the Phineas gather point WL48850 of the last room (guess) |
-| `spawns[0]` | Invulnotron | Objective 4342 anchor WL50173 (derived). Phase 0: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess) |
-| `spawns[1]` | Gromka the Flamewitch | Objective 4496 anchor WL48386 (derived). Phase 1: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess) |
-| `spawns[2]` | Iruki Boldbeard | Objective 4495 anchor WL48346 (derived). Phase 2: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess) |
-| `spawns[3]` | Seek-N-Slaughter | Objective 4497 arena anchor WL50174 r49 (derived). Phase 3: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess) |
-| `spawns[4]` | Icebox Mk. 2 | Objective 4498, same arena (derived). Phase 4: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess) |
-| `spawns[5]` | Super-Invulnotron | Objective 4499, same arena (derived). Phase 5: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess) |
-| `spawns[6]` | Wrathbone | Objective 4346 anchor WL50175 r37 (derived). Phase 6: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess) |
-| `spawns[7]` | Exit Protogames Academy | Creature2 69790 (InstancePortal 188), by the Phineas gather point WL48850 (guess). Entity type 14 (portal) with the display of the entrance portal of the Ruins of Kel Voreth (guess). |
-| `spawns[8]` | Exit Protogames Academy | Creature2 69790 (InstancePortal 188): an exit beside the start (WL49006), so that a group can leave before the first pull (guess). Entity type 14 (portal) with the display of the entrance portal of the Ruins of Kel Voreth (guess). |
+| `doors[0]` | Protogames Academy | Creature2 68396 "\[UPJ\] e4346 - Room 3 - Gate \[DNT\]" (CreationTypeEnum 4, a Door; an invisible display: derived) is created on the map prop 6589041, PRP_Trap_DrakkenPitBone_Brown_Door_001 (the map's PROp records: position, rotation and... |
+| `spawns[0]` | Start Button | Creature2 68339 "\[UPJ\] w3173 - Protogames Academy Initiation Button" (activate spell 77481, 3 s cast, range 5 m; objective 4341, derived). Placed on the client by a tester from a player's recollection of the live dungeon, a little in... |
+| `spawns[1]` | Exit Panel | Creature2 67330 "Exit Panel - UP and UPJ Exit Portal - Ultimate Protogames / Protogames Academy" (activate spell 79522 "Exit Protogames", an Activate effect, range 5 m: derived). |
+| `spawns[2]` | Invulnotron | Objective 4342 anchor WL50173 (derived). Phase 1: the map script spawns it when the boss before it is down (the first one when the Start Button is pressed), because the rooms overlap and the three Seminar bosses share one arena (guess) |
+| `spawns[3]` | Gromka the Flamewitch | Objective 4496 anchor WL48386 (derived). Phase 2: the map script spawns it when the boss before it is down (the first one when the Start Button is pressed), because the rooms overlap and the three Seminar bosses share one arena (guess) |
+| `spawns[4]` | Iruki Boldbeard | Objective 4495 anchor WL48346 (derived). Phase 3: the map script spawns it when the boss before it is down (the first one when the Start Button is pressed), because the rooms overlap and the three Seminar bosses share one arena (guess) |
+| `spawns[5]` | Seek-N-Slaughter | Objective 4497 arena anchor WL50174 r49 (derived). Phase 4: the map script spawns it when the boss before it is down (the first one when the Start Button is pressed), because the rooms overlap and the three Seminar bosses share one... |
+| `spawns[6]` | Icebox Mk. 2 | Objective 4498, same arena (derived). Phase 5: the map script spawns it when the boss before it is down (the first one when the Start Button is pressed), because the rooms overlap and the three Seminar bosses share one arena (guess) |
+| `spawns[7]` | Super-Invulnotron | Objective 4499, same arena (derived). Phase 6: the map script spawns it when the boss before it is down (the first one when the Start Button is pressed), because the rooms overlap and the three Seminar bosses share one arena (guess) |
+| `spawns[8]` | Wrathbone | Objective 4346 anchor WL50175 r37 (derived). Phase 7: the map script spawns it when the boss before it is down (the first one when the Start Button is pressed), because the rooms overlap and the three Seminar bosses share one arena (guess) |
 | `encounters[0].script` | Invulnotron | derived (spells, interrupt armor, Moment of Opportunity) / reference (health, the cycle, 4 interrupts, tether and disarm) / guess (cadence, health thresholds of the cycles, what failing does, veteran); |
 | `encounters[0].script.encounter.phases[1]` | 2 | guess (the order is the guide's, the thresholds ours); The second cast (tether): pushed back and tethered at the start of the cast (https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/) |
 | `encounters[0].script.encounter.phases[2]` | 3 | guess (the order is the guide's, the thresholds ours); The third cast (subdue): pushed back and disarmed (https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/) |
@@ -4794,7 +4818,14 @@ Five-player instances at level 15 and above. 4,141 records in 9 files: reference
 | `trash[6].script.encounter.abilities[0]` | Burn | derived (spell: phys 0.25 / 1.2) / guess (cadence); Spell4 76774; the kit is the Spell4 rows named for the encounter (derived), the cadence is ours |
 | `medals` | Protogames Academy | Timer bonus 4960 within 23 minutes (derived, objective 4960, 2500 points). Thresholds are ours: bronze 4000 (every boss), silver 6500 (+ the bonus), gold 10000 (+ no deaths); see public_event_dungeons.json event 667. |
 | `routes.gromka_room` | Protogames Academy | The middle of Gromka's room: halfway between the anchors of her two Teleport spells (76207 top WL48386, 76206 bottom WL48385, derived). The Flame Waves start 40 m to each side of the axis and walk to the mirror point (guess: the width... |
-| `routes.transfers` | Protogames Academy | Between assessments the group takes a teleporter (objectives 4500 / 4501). The teleporter creatures are not captured: after a boss falls and the loot has been taken (20 s) the map script puts the group at the gather volume of the next... |
+| `routes.holocrypts` | Protogames Academy | Creature2 36495 "\[Dungeon\] Generic Holocrypt - Repairs" (guess: the dungeon has no Holo-Crypt of its own in the tables). `stations`: one on each platform of the first room, one in the Seminar and one in the Review Zone, there from the... |
+| `routes.tutors` | Protogames Academy | Creature2 69838 / 69839 (HEALER), 69840 / 69841 (TANK), 69842 / 69844 (DPS): the "Role Holo NPC" of the Exiles and of the Dominion (visibility prerequisites 19 and 18: faction 167 and 166), and 69845 "\[UPJ\] Holobase - Holo Role NPCs"... |
+| `routes.transfers` | Protogames Academy | Between assessments the group goes on to the next one: WL48843 (4493, Gromka), WL48842 (4492, Iruki), WL48846 (4491 / 4494, the Seminar) and WL48850 (4345, Phineas and Wrathbone); positions derived (WorldLocation2). |
+| `routes.transfers.launcher` | Protogames Academy | Creature2 67539 "\[UPJ\] Room 1 - Launcher \[DNT\]" and its spells are the client's (derived): Launcher (Target Selection) 76174 proxies Launcher (Telegraph) 76175, a 10 m circle (TelegraphDamage 14043) with no end (duration 0xFFFFFFFF)... |
+| `routes.transfers.exit` | Protogames Academy | Creature2 69790 "\[UPJ\] Exit Protogames Academy - Exit Instance Portal" (InstancePortal 188, portal type 3 = exit; CreationTypeEnum 14, an InstancePortal: derived), with its own display. |
+| `routes.transfers.teleporter` | Protogames Academy | The group walks into a teleporter to reach the Intermediate Survival Seminar and the Mandatory Review Zone (a tester's review of recordings of the live dungeon, 2026-12-05; guess: no recording is cited). |
+| `routes.intro` | Protogames Academy | From a player's recollection of the live dungeon (guess: no recording): when the Start Button is pressed Phineas A. Rotostar and two camera bots appear in the saucer, he says his welcome, everyone dissolves into particles, the screen... |
+| `routes.scenes` | Protogames Academy | Scenes of `BezgelorWorld.Script.Scene`, each tuned on the client with `/c scene use <name>`. phineas1, phineas2, phineas3: Phineas A. Rotostar (Creature2 68342) at the first ready circle of the Basic Confrontation Zone, of the... |
 
 ### Expeditions
 
@@ -7798,6 +7829,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 657 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 301 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 654 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 297 designed with a stated basis, 3 deviations from NexusForever, 43 taken from the client.
 653 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 297 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
+677 entries in the [designed-values register](../design/designed-values.md): 320 guess or to tune, 312 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7827,6 +7859,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Player commands for everyone (`!remember`, `!stuck`, `!why`, `!progress`) | 16 | 6 | 10 | 0 | 0 |
 | Protogames Academy (dungeon, Level 1 and 2) | 21 | 13 | 7 | 0 | 1 |
 | Protostar's SuperMall-in-the-Sky (Winterfest) | 5 | 0 | 5 | 0 | 0 |
+| Protogames Academy (dungeon, Level 1 and 2) | 46 | 22 | 23 | 0 | 1 |
 | Provenance and the WildStar delta | 4 | 0 | 4 | 0 | 0 |
 | Redmoon Terror (raid, Levels 1-3) | 31 | 18 | 13 | 0 | 0 |
 | Roles and permissions | 8 | 0 | 8 | 0 | 0 |
@@ -7954,6 +7987,15 @@ The guesses and the values still to tune:
 | Protogames Academy (dungeon, Level 1 and 2) | Super-Invulnotron: shielded from the first wave; each wave brings an Energized Generator and three Botherbots; destroying the generator shatters the shield (... | guess |
 | Protogames Academy (dungeon, Level 1 and 2) | Wrathbone: transitions at 66% (Elemental Swarm, 33 s) and 33% (Meteor Storm, 30 s; veteran Elemental Storm), untouchable while they last, he runs to where he... | guess |
 | Protogames Academy (dungeon, Level 1 and 2) | Magma Shards: eight units at 4 m/s outward for 6 s, a 2 m circle every 1.5 s (the retail units moved along eight angles for 10 s). | guess |
+| Protogames Academy (dungeon, Level 1 and 2) | To the Seminar and the Review Zone the group walks into a teleporter (2026-12-05). | guess |
+| Protogames Academy (dungeon, Level 1 and 2) | The group arrives in the Review Zone at the zone's own anchor, and the exit portal appears when Wrathbone falls (2026-12-05). | guess |
+| Protogames Academy (dungeon, Level 1 and 2) | The gate of Wrathbone's arena is a door on the map's own gate prop (2026-12-05). | guess |
+| Protogames Academy (dungeon, Level 1 and 2) | The Seminar's role holograms (2026-12-05). | guess |
+| Protogames Academy (dungeon, Level 1 and 2) | Phineas at the first ready circle of each area (2026-12-05). | guess |
+| Protogames Academy (dungeon, Level 1 and 2) | Wrathbone gets up in the fire (2026-12-05). | guess |
+| Protogames Academy (dungeon, Level 1 and 2) | Bosses appear with their birth sequence (2026-12-05). | guess |
+| Protogames Academy (dungeon, Level 1 and 2) | Taking a teleporter plays the welcome scene's exit (2026-12-05). | guess |
+| Protogames Academy (dungeon, Level 1 and 2) | The Seminar: arrival, ready circle and teleporter (2026-12-05). | guess |
 | Protogames Academy (dungeon, Level 1 and 2) | Medals by points: bronze 4000 (every boss), silver 6500 (+ the 23-minute bonus 4960), gold 10000 (+ Immortal, no deaths). | designed (to tune with the medal window) |
 | Redmoon Terror (raid, Levels 1-3) | Start on the deck at WorldLocation2 52907 (51.9, 732.1, -298.8) | guess (client check) |
 | Redmoon Terror (raid, Levels 1-3) | The Navigation Core (a holo panel) starts the simulation when a player activates it: Alpha Cassus appears at the panel's place and the three planets on rings... | guess |

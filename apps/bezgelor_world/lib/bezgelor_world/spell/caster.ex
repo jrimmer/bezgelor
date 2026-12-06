@@ -1489,6 +1489,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
         params = %{
           taxi_node: Map.get(cast, :taxi_node),
+          visual_only: Map.get(cast, :visual_only, false),
           phase: step.phase,
           emm: emm,
           root_spell4_id: root_spell4_id(cast, spell4),
@@ -2699,6 +2700,8 @@ defmodule BezgelorWorld.Spell.Caster do
       taxi_node: Map.get(request, :taxi_node),
       # A periodic proxy's tick from an aura that holds stacks (`periodic_tick/3`).
       stacks: Map.get(request, :stacks, 1),
+      # (a cast for its visuals alone, `visual_only: true`: a staged scene's; no effect row runs)
+      visual_only: Map.get(request, :visual_only, false),
       started_at: now,
       # How much earlier than the effect delay a player's Go went out (`start/6`): what the
       # effects, the proxies and the Finish add back.
@@ -3402,8 +3405,7 @@ defmodule BezgelorWorld.Spell.Caster do
     phase = Map.get(params, :phase, -1)
     emm = Map.get(params, :emm)
 
-    spell4.id
-    |> Store.get_spell4_effects()
+    if(params[:visual_only], do: [], else: Store.get_spell4_effects(spell4.id))
     # AddSpellEffect (58): rows the caster's auras add to this spell's base.
     |> Kernel.++(BezgelorWorld.Spell.Modifications.added_effects(spell4, caster_unit))
     # A multiphase execution runs its phase's effects; an EMM spend picks

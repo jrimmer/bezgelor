@@ -1222,6 +1222,156 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     move(c, current_position(c, now), to, (speed || profile(c).run_speed) / 1, now)
   end
 
+  # Movement mode Free (ServerEntityCommand SetMode: 0 Walk, 1 Swim, 2 Slide, 3 Free).
+  @mode_free 3
+
+  @doc """
+  Turn a creature where it stands to look at a point (a script's `{:face, who, position}`): a SetRotation
+  that the client blends to. A unit's forward is -Z at yaw 0, so the yaw to a point is `atan2(-dx, -dz)`;
+  the pitch is the angle of the line to the point above (positive) or below the horizontal (guess: the
+  sign; a hovering camera is the first unit we tilt). A unit in the Walk movement mode stays upright
+  whatever pitch it is sent (a tester saw the yaw alone applied), so a tilted unit is put in the Free
+  mode (3) first (guess: that the mode is what holds it upright).
+
+  With `ms` the turn takes that long: rotation keys every 100 ms on the entity clock, the shorter way
+  round, as the keyed rotation of NexusForever's forced movement (`BezgelorProtocol.Teleport`). Without
+  it the client blends to the rotation at its own rate.
+  """
+  @spec script_face(map(), {float(), float(), float()}, integer(), non_neg_integer() | nil) :: map()
+  def script_face(c, {tx, ty, tz}, now, ms \\ nil) do
+    {x, y, z} = current_position(c, now)
+
+    if x == tx and z == tz do
+      c
+    else
+      yaw = :math.atan2(-(tx - x), -(tz - z))
+      pitch = :math.atan2(ty - y, :math.sqrt((tx - x) * (tx - x) + (tz - z) * (tz - z)))
+      mode = if abs(pitch) > 0.01, do: [%{type: :set_mode, mode: @mode_free}], else: []
+
+      turn =
+        if is_integer(ms) and ms > 0 do
+          {yaw0, pitch0, _} = c.entity.rotation || {0.0, 0.0, 0.0}
+          # (the shorter way round: the difference of the yaws within half a turn)
+          dyaw = :math.atan2(:math.sin(yaw - yaw0), :math.cos(yaw - yaw0))
+          clock = BezgelorCore.EntityClock.now()
+          steps = max(ceil(ms / 100), 1)
+
+          keys =
+            for i <- 0..steps do
+              f = i / steps
+              {rem(clock + round(f * ms), 0x1_0000_0000), {yaw0 + dyaw * f, pitch0 + (pitch - pitch0) * f, 0.0}}
+            end
+
+          %{type: :set_rotation_keys, keys: keys, blend: false}
+        else
+          %{type: :set_rotation, rotation: {yaw, pitch, 0.0}, blend: true}
+        end
+
+      send_commands(c, mode ++ [turn])
+      put_in(c.entity.rotation, {yaw, pitch, 0.0})
+    end
+  end
+
+  @doc """
+  Put a creature through the poses of a scene's track (a script's `{:pose, who, samples}`,
+  `BezgelorWorld.Script.Scene.samples/4`): `[{ms_from_now, position, look_point}]`, the first at 0. One
+  sample puts it there at once. Several are one motion: a path through the positions at the speed that
+  takes the time of the last sample, and rotation keys (entity clock) that keep it looking at each
+  sample's point on the way, so it moves and turns together. A unit that tilts is in the Free movement mode
+  (hovering units: nothing holds it upright).
+  """
+  @spec script_pose(map(), [{non_neg_integer(), {float(), float(), float()}, {float(), float(), float()}}], integer()) :: map()
+  def script_pose(c, samples, now), do: script_pose(c, samples, now, [])
+
+  @doc "`script_pose/3`; with `still: true` the unit is carried through the motion: its state is set to none, so it makes no movement of its own."
+  def script_pose(c, [{_, position, look}], _now, opts) do
+    rotation = look_rotation(position, look, c.entity.rotation)
+
+    # (a carried unit has no state from the first: the same before a motion as after it)
+    send_commands(c, free(c, [rotation]) ++ if(opts[:still], do: [%{type: :set_state, state: 0}], else: []) ++ [
+      %{type: :set_move_defaults, blend: false},
+      %{type: :set_position, position: position, blend: false},
+      %{type: :set_rotation, rotation: rotation, blend: false}
+    ])
+
+    c |> Map.put(:move, nil) |> carried_mark(opts) |> then(&%{&1 | entity: %{&1.entity | position: position, rotation: rotation}})
+  end
+
+  def script_pose(c, [{_, from, _} | _] = samples, now, opts) do
+    {ms, to, _} = List.last(samples)
+    path = samples |> Enum.map(&elem(&1, 1)) |> Enum.dedup()
+    length = path |> Enum.chunk_every(2, 1, :discard) |> Enum.map(fn [a, b] -> distance(a, b) end) |> Enum.sum()
+    clock = BezgelorCore.EntityClock.now()
+
+    {rotations, _} =
+      Enum.map_reduce(samples, c.entity.rotation, fn {at, position, look}, last ->
+        rotation = look_rotation(position, look, last)
+        {{rem(clock + at, 0x1_0000_0000), rotation}, rotation}
+      end)
+
+    {_, final} = List.last(rotations)
+
+    travel =
+      if length > 0.01 and ms > 0 do
+        # (no state flag: not Move, so no run; the client draws it where its path is)
+        if(opts[:still], do: [%{type: :set_state, state: 0}], else: []) ++
+          [
+            %{type: :set_move_defaults, blend: false},
+            %{type: :set_position_path, positions: path, speed: length / (ms / 1000), spline_type: :linear, spline_mode: :one_shot, offset: 0, blend: true}
+          ]
+      else
+        []
+      end
+
+    turn =
+      if rotations |> Enum.map(&elem(&1, 1)) |> Enum.uniq() |> length() > 1,
+        do: [%{type: :set_rotation_keys, keys: rotations, blend: false}],
+        else: [%{type: :set_rotation, rotation: final, blend: false}]
+
+    send_commands(c, free(c, Enum.map(rotations, &elem(&1, 1))) ++ travel ++ turn)
+
+    c
+    |> carried_mark(opts)
+    |> Map.put(:move, if(travel == [], do: nil, else: %{from: from, to: to, started_at: now, arrives_at: now + ms}))
+    |> then(&%{&1 | entity: %{&1.entity | position: to, rotation: final}})
+  end
+
+  # (a carried unit is marked: who sees it later is told that it is held where it is, `CreatureView.packets_for/1`)
+  defp carried_mark(c, opts), do: if(opts[:still], do: Map.put(c, :still, true), else: c)
+
+  # A unit that tilts (or has, in this scene) is in the Free mode; one that stays upright keeps its own (a walker
+  # standing on the floor).
+  defp free(c, rotations) do
+    tilted? = Enum.any?(rotations ++ [c.entity.rotation || {0.0, 0.0, 0.0}], fn {_, pitch, _} -> abs(pitch) > 0.01 end)
+    if tilted?, do: [%{type: :set_mode, mode: @mode_free}], else: []
+  end
+
+  # The rotation that looks from a position at a point: forward is -Z at yaw 0, the pitch is the angle above
+  # the horizontal; straight above or below, the yaw it had.
+  defp look_rotation({x, y, z}, {tx, ty, tz}, last) do
+    flat = :math.sqrt((tx - x) * (tx - x) + (tz - z) * (tz - z))
+    yaw = if flat < 0.001, do: elem(last || {0.0, 0.0, 0.0}, 0), else: :math.atan2(-(tx - x), -(tz - z))
+    {yaw, :math.atan2(ty - y, max(flat, 0.001)), 0.0}
+  end
+
+  @doc """
+  A creature a script moved about is an ordinary one again where it is (a script's `{:settle, who}`): its state the
+  client's default (on the ground), nothing holding it, and that place its home.
+  """
+  @spec script_settle(map(), integer()) :: map()
+  def script_settle(c, _now) do
+    # (where its last motion ends: a motion that has a moment left to run is not cut short of its end)
+    position = c.entity.position
+    send_commands(c, CreatureMovement.stop_commands(position))
+
+    c
+    |> Map.put(:move, nil)
+    |> Map.delete(:still)
+    |> Map.delete(:leash_position)
+    |> Map.put(:spawn_position, position)
+    |> then(&%{&1 | entity: %{&1.entity | position: position}})
+  end
+
   @doc "Stop a moving creature where it is now (a script's `{:stop, who}`)."
   @spec script_stop(map(), integer()) :: map()
   def script_stop(c, now), do: held(c, now)

@@ -22,6 +22,9 @@ defmodule BezgelorWorld.Script.Actions do
 
   Text is a string or `{:text_id, id}` (a localized text from the client's
   tables, English), or a list of those (one is picked at random each time).
+  `:say` and `:yell` also take `{:line, id}`: the client looks the text up itself
+  (ServerStoryTextUnit), in its own language, with the line's voice-over and the
+  visual a `$(self.visual=...)` token names.
 
   ## Talk
 
@@ -55,10 +58,17 @@ defmodule BezgelorWorld.Script.Actions do
       creature cast it at `who`.
     * `{:move_to, who, {x, y, z}}`, `{:move_to, who, position, speed}` - walk
       or run there (ServerEntityCommand path)
+    * `{:face, who, {x, y, z}}` - turn where it stands to look at the point (yaw and pitch);
+      `{:face, who, {x, y, z}, ms}` takes `ms` over the turn
     * `{:patrol, who, [positions], opts}` - patrol the points (`speed:`,
       `mode: :cyclic | :back_and_forth`)
+    * `{:pose, who, [{ms, position, look}]}` - a scene's track (`BezgelorWorld.Script.Scene`): one
+      sample puts it at the position looking at the point; several are one motion through them;
+      `{:pose, who, samples, :still}` carries it (no movement animation of its own)
     * `{:stop, who}`
     * `{:hold, who, ms}` - stand still, no swings, for `ms`
+    * `{:settle, who}` - a unit a script has moved about (`:pose`) is an ordinary creature again where it is: on the
+      ground, that place its home (where it resets to), and it attacks its target or the nearest living player
     * `{:set_faction, who, faction_id}` - ServerEntityFaction (NF `SetFaction`)
     * `{:set_flags, who, %{...}}` - server-side behaviour flags, merged:
       `invulnerable` (damage refused), `passive` (never aggroes),
@@ -84,6 +94,7 @@ defmodule BezgelorWorld.Script.Actions do
       scripted kill)
     * `{:door, who, :open | :close}` - a door's StandState (State1 open, State0
       closed; NF `DoorEntity`)
+    * `{:stand_state, who, state, emote_id}` - a StandState with the Emotes row whose animation it holds
     * `{:stand_state, who, state}` - any StandState to viewers (ServerEntityStandState): the
       Northern Wilds drop pods go 3 (landing), 0 (open), their doors 3 and 4
 
@@ -109,6 +120,7 @@ defmodule BezgelorWorld.Script.Actions do
       rewards and no receiver
     * `{:tutorial, player, tutorial_id}` - show a Tutorial.tbl popup
       (ServerTutorial, recorded by the progress tracker)
+    * `{:leave_instance, player}` - out of the instance, to where the player came in from
     * `{:teleport, player, location}` - `%{world_id, position, rotation}` or
       `{:world_location, id}` (WorldLocation2)
     * `{:cinematic, player, module}` - play a `BezgelorWorld.Cinematic`,
@@ -162,6 +174,16 @@ defmodule BezgelorWorld.Script.Actions do
       which nothing in the event stream completes) to the players of `player`; one already
       completed is left as it is; `{:award, player, achievement_id, bit}` sets one row (`bit`, 0-31)
       of a scripted checklist achievement, which completes when its rows are all set
+    * `{:visual_effect, who, visual_effect_id}` - play a VisualEffect row on units or players with no
+      spell (a creature's own materialise or dissolve visual)
+    * `{:fade, who}` - a player's screen fades to black, over the UI too, and stays black until
+      `{:fade_end, who}`
+    * `{:screen_effect, who, full_screen_effect_id}` - a FullScreenEffect row over a player's screen (2 the
+      black shutter, 19 the black vignette, 7 the white shutter; the UI stays), until
+      `{:screen_effect_end, who, id}`
+    * `{:visual_effect_end, who, visual_effect_id}` - end one that lasts until it is ended (a sky)
+    * `{:visual, who, spell4_id}` - players cast the spell on themselves for its visuals alone
+      (no effect of it runs: a staged scene's dissolve)
     * `{:pvp, :stat, who, stat, amount}` - add to a scoreboard stat (`:objectives`,
       or a stat of `PublicEventData`)
     * `{:pvp, :objective, who, kind, team, score}` - an objective event for the
@@ -170,7 +192,13 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:pvp, :start, team, %{position, yaw}}` - move a team's start (respawn waves
       use it); `{:pvp, :regroup}` - everybody goes to their start, the dead come back
     * `{:push, who, {x, y, z}}` - put players at a position in the zone without a
-      world change (an ejector panel's blast); everybody sees it as a SetPosition
+      world change (an ejector panel's blast, a launcher's flight): the player's own
+      client is moved with its control taken and given back, the others see a
+      SetPosition; `{:push, who, position, loading_screen: true}` shows the client's
+      loading screen on the way (a far push, where the surroundings have to load);
+      `flight: %{ms: ms, height: metres}` flies the player there along an arc first
+      (a launcher's throw), for everybody to see; its landing does no fall damage
+      unless the flight says `fall_damage: true`
 
   ## Flavour
 
@@ -193,9 +221,11 @@ defmodule BezgelorWorld.Script.Actions do
   @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol stop hold
             set_faction set_flags set_leash auto_attack set_interrupt_armor fixate threat_reset
             evade set_health kill door advance_objective quest_objective teleport cinematic
-            public_event set_phase world_phase timer cancel_timer cancel_timers signal packet sound set_vital speak log
-            path_mission finish quest_push quest_finish tutorial match lua_event remove_aura pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit stand_state award touch)a
+            public_event set_phase world_phase timer cancel_timer cancel_timers signal packet sound set_vital
+            speak log path_mission finish quest_push quest_finish tutorial match lua_event remove_aura pvp hurt
+            push set_max_health set_damage_scale talking_head use_unit stand_state award touch visual
+            visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end settle
+            pose face)a
 
   @doc "Every action verb."
   def verbs, do: @verbs

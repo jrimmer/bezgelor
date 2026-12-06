@@ -331,6 +331,35 @@ defmodule BezgelorProtocol.Connection do
     {:noreply, state}
   end
 
+  # The zone carried the player somewhere itself (a script's push: a launcher, an ejector, a
+  # transfer between rooms): the player's own client only follows a position while the server
+  # holds the unit's control (BezgelorProtocol.Teleport.carried/3).
+  def handle_info({:server_carried, position, opts}, state) do
+    {packets, state} = BezgelorProtocol.Teleport.carried(state, position, opts)
+
+    # A carry that flies lands when its time is over.
+    with %{ms: ms} <- state.session_data[:carry_flight],
+         do: Process.send_after(self(), {:server_carry_landed}, round(ms))
+
+    state =
+      Enum.reduce(packets, state, fn {opcode, payload}, acc ->
+        do_send_encrypted_world_packet(acc, opcode, payload)
+      end)
+
+    {:noreply, state}
+  end
+
+  def handle_info({:server_carry_landed}, state) do
+    {packets, state} = BezgelorProtocol.Teleport.landed(state)
+
+    state =
+      Enum.reduce(packets, state, fn {opcode, payload}, acc ->
+        do_send_encrypted_world_packet(acc, opcode, payload)
+      end)
+
+    {:noreply, state}
+  end
+
   # A portal can rebuild the ability inventory before the outgoing zone's
   # messages reach this mailbox. Discard both its slots and its packets.
   def handle_info(
