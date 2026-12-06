@@ -339,7 +339,9 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
       {info, out} = PlayerPaths.request(info, {:force_change, 3})
       oracle!(out)
 
-      assert [<<0>>] = payloads(out, :server_path_change_result)
+      # No request to answer: the client's PlayerPath addon reads a change result into the Mission
+      # Log window it asked from, and raises an Addon Error when that window isn't open.
+      assert payloads(out, :server_path_change_result) == []
       assert [{:all, :server_set_unit_path_type, _}] =
                Enum.filter(out, &match?({_, :server_set_unit_path_type, _}, &1))
 
@@ -358,6 +360,21 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
       assert [<<0xA6>>] = payloads(out, :server_path_change_result)
       {_info, out} = PlayerPaths.change_path(info, 0, true)
       assert [<<0xA4>>] = payloads(out, :server_path_change_result)
+    end
+
+    test "the player's own change to an unlocked path, off cooldown, is answered Ok first" do
+      {info, _} = PlayerPaths.entered(info(), @northern_wilds_sub)
+      {info, _} = PlayerPaths.request(info, {:force_unlock, 2})
+
+      {info, out} = PlayerPaths.change_path(info, 2, false)
+      oracle!(out)
+
+      assert [<<0>>] = payloads(out, :server_path_change_result)
+      ops = opcodes(out)
+      assert Enum.find_index(ops, &(&1 == :server_path_change_result)) <
+               Enum.find_index(ops, &(&1 == :server_set_unit_path_type))
+
+      assert info.path.active == 2
     end
 
     test "the active path again is refused" do
