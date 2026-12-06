@@ -7,6 +7,13 @@
 - Collection addons are downloaded file by file (file list from the GitHub API, files from
   raw.githubusercontent.com, pinned to one commit) instead of as a repository archive, so an
   install fetches only the addon's own folders.
+- Linux game start: `bezgelor-launcher` now gets a clean environment (the AppImage's
+  PYTHONHOME, library, GTK and data paths removed, which broke umu-run/Proton), uses the server
+  from `~/.config/bezgelor/linux.conf` unless another server is set in the launcher, and a refused
+  start (no umu-run, client not found, no 32-bit loader …) is reported with its error instead of
+  "WildStar started." The launch command runs off the UI thread.
+- `bezgelor-linux.sh play`: a `/lang XX` after `--` replaces the default `/lang en` instead of
+  being added as a second one.
 
 ## 2.0.0 — 2026-12-05
 
