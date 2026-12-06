@@ -87,10 +87,12 @@ defmodule BezgelorWorld.Spell.PrerequisitePositionalTest do
     test "every condition has a rule, through nested prerequisites" do
       assert Prerequisite.handled?(@inside)
       assert Prerequisite.handled?(7667)
-      # 281: one condition of type 38, which has no rule.
-      refute Prerequisite.handled?(281)
+      # 634: one condition of type 47, which has no rule.
+      refute Prerequisite.handled?(634)
+      # 3657: OtherPrerequisite (11) of two rows, one with a type 47 condition.
+      refute Prerequisite.handled?(3657)
       # 710: OtherPrerequisite (11) of 708 and 709, whose conditions are type 38.
-      refute Prerequisite.handled?(710)
+      assert Prerequisite.handled?(710)
       refute Prerequisite.handled?(0)
       refute Prerequisite.handled?(nil)
     end

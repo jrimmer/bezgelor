@@ -6841,7 +6841,9 @@
    "tests": []
   },
   "246": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -6862,24 +6864,22 @@
      "kind": "data-correlation",
      "note": "793 conditions; comparisons {2: 793}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 246"
-     ],
-     "statement": "The condition tests what the failure text names ('Inventory requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049d240",
+     "source": "WildStar64.exe 1.7.8.16042: case 246 (0x1404a29da) calls manager vtable +0x130 = 0x14049d240(unit, comparison, value): inventory FUN_1403ac590(inv, 0x707, value), Equal returns it, NotEqual its negation",
+     "note": "type 14 passes 0x303; bits 2 and 10 add the third container (PlayerBank) and the fourth; 791 of the 793 values are Item2 ids"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Inventory requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The item `value` is held (Equal) or not (NotEqual), equipped, in the bags or in the bank; any other comparison fails. Same scan as ItemOnCharacter (14) with the bank added; `objectId` is unread.",
    "name": "Inventory",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "248": {
    "consumers": [],
@@ -8992,7 +8992,9 @@
    ]
   },
   "38": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -9013,24 +9015,22 @@
      "kind": "data-correlation",
      "note": "1182 conditions; comparisons {1: 1020, 2: 162}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 38"
-     ],
-     "statement": "The condition tests what the failure text names ('Incorrect creature'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049ecc0",
+     "source": "WildStar64.exe 1.7.8.16042: case 38 (0x1404a371a) calls manager vtable +0x350 = 0x14049ecc0(unit, comparison, value): the dword at *(unit+0x18), 0 when null, == value; Equal returns it, NotEqual its negation, other comparisons 0",
+     "note": "1154 of the 1182 values are Creature2 ids"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Incorrect creature'.",
+   "hypotheses": [],
+   "meaning": "The unit is Creature2 `value` (Equal) or is not (NotEqual); any other comparison fails. The client reads the id of the unit's creature record (0 for a player); `objectId` is unread.",
    "name": "IsCreature",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "39": {
    "consumers": [

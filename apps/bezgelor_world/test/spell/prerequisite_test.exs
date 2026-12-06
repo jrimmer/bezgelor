@@ -139,6 +139,20 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       refute Prerequisite.met?(4106, %{level: 1})
     end
 
+    test "type 38 (IsCreature) is the unit's Creature2 id (client 0x14049ecc0)" do
+      # 281: Equal 5768.
+      assert Prerequisite.met?(281, %{creature_id: 5768})
+      refute Prerequisite.met?(281, %{creature_id: 5769})
+      refute Prerequisite.met?(281, %{type: :player})
+    end
+
+    test "type 246 (Inventory) is an item held, the bank included (client 0x14049d240)" do
+      # 33391: NotEqual 40689.
+      assert Prerequisite.met?(33_391, %{items: [1, 2]})
+      refute Prerequisite.met?(33_391, %{items: [40_689]})
+      refute Prerequisite.met?(33_391, %{items: [], bank_items: [40_689]})
+    end
+
     test "QuestState 0 is a quest not taken, or botched, mentioned, abandoned or ignored (13264: 4834 Equal 0)" do
       assert Prerequisite.met?(13264, %{quests: QuestLog.new()})
       refute Prerequisite.met?(13264, %{quests: QuestLog.new([%{id: 4834, state: 1}])})

@@ -118,6 +118,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       ...). NexusForever names it and has no check. The server reads the equipped items
       and the bags (`:items`, or the unit's `:character_id`, whose saved inventory is
       loaded when a condition of this type is evaluated); the bank is not counted.
+    * 246 Inventory ("Inventory requirement not met") - as 14, the bank counted too: the
+      client's function (0x14049d240, slot 0x130) runs the same scan with the flags 0x707.
+      All 793 conditions are NotEqual (the player must not hold the item already). The
+      server reads the bank from the saved inventory, or a unit's `:bank_items`.
+    * 38 IsCreature ("Incorrect creature") - the unit is Creature2 `value` (Equal) or is
+      not (NotEqual); any other comparison is false. The client's function (0x14049ecc0,
+      slot 0x350) reads the id of the unit's creature record, 0 for a player. Reads
+      `:creature_id`.
     * 22, 23, 33, 34, 35, 36 QuestObjective0 to QuestObjective5 ("Quest objective
       requirements not met") - the progress of objective 0 to 5 of the quest `objectId`,
       compared with `value` by any comparison. The client's function (0x14049f4d0, slot
@@ -209,6 +217,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   @type_level 1
   @type_item_on_character 14
+  @type_inventory 246
+  @type_is_creature 38
   @type_quest_objective_progress [22, 23, 33, 34, 35, 36]
   @type_in_sub_zone 26
   @type_random_percent 37
@@ -304,6 +314,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_spell_stack_by_other,
                    @type_positional,
                    @type_item_on_character,
+                   @type_inventory,
+                   @type_is_creature,
                    @type_in_sub_zone,
                    @type_random_percent,
                    @type_quest_objective,
@@ -822,6 +834,26 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
+  # Inventory (246, 793 conditions, all NotEqual): as ItemOnCharacter (14), with the bank.
+  # The client's function (0x14049d240, manager vtable slot 0x130) calls the same
+  # inventory scan, FUN_1403ac590, with the flags 0x707 where 14 passes 0x303: the
+  # added bits 2 and 10 select the third container (the bank, InventoryLocation 2)
+  # and the fourth. `value` is the Item2 id (791 of the 793 are), `objectId` unread.
+  defp condition_met?({@type_inventory, comparison, _object_id, item_id}, unit) do
+    case item_ids(unit, [0, 1, 2]) do
+      nil -> :unhandled
+      items -> yes_no(comparison, item_id in items)
+    end
+  end
+
+  # IsCreature (38, 1182 conditions; "Incorrect creature"): the unit is Creature2 `value`.
+  # The client's function (0x14049ecc0, manager vtable slot 0x350) reads the id at the
+  # start of the unit's creature record (unit +0x18; none, as for a player, reads 0)
+  # and answers Equal or NotEqual; any other comparison is false. `objectId` is unread.
+  # 1154 of the 1182 values are Creature2 ids.
+  defp condition_met?({@type_is_creature, comparison, _object_id, creature_id}, unit),
+    do: yes_no(comparison, (Map.get(unit, :creature_id) || 0) == creature_id)
+
   # InSubZone (26): the unit's WorldZone is `value` or inside it.
   defp condition_met?({@type_in_sub_zone, comparison, _object_id, zone_id}, %{
          world_zone_id: current
@@ -983,19 +1015,25 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   # The item ids on the character: `:items` (a set), else the saved inventory of `:character_id`.
-  defp item_ids(%{items: items}), do: items
+  defp item_ids(unit), do: item_ids(unit, [0, 1])
 
-  defp item_ids(%{character_id: id}) when is_integer(id) do
+  # The item ids in the InventoryLocations given (0 equipped, 1 bags, 2 bank). A
+  # unit's `:items` are its equipped and bag items, `:bank_items` its bank.
+  defp item_ids(%{items: items} = unit, locations) do
+    if 2 in locations, do: Enum.concat(items, Map.get(unit, :bank_items) || []), else: items
+  end
+
+  defp item_ids(%{character_id: id}, locations) when is_integer(id) do
     model = BezgelorWorld.Inventory.load(id)
 
     for {location, bag} <- model.bags,
-        location in [0, 1],
+        location in locations,
         {_index, item} <- bag.items,
         into: MapSet.new(),
         do: item.item_id
   end
 
-  defp item_ids(_unit), do: nil
+  defp item_ids(_unit, _locations), do: nil
 
   # A unit without :aura_stacks: each aura it lists counts 1.
   defp stacks_from_auras(unit) do
