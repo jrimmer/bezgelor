@@ -183,9 +183,73 @@
    },
    "provenance": "guess",
    "basis": "no marker stands on this platform, so the spot is computed: on the two platforms that have an arrival marker (WorldLocation2 49914 against 49620, 36729 against 49618) the marker is 13.2 m from the platform's ship marker and 7.8 m below it, at the same angle to the ship's heading, and faces 83 to 85 degrees off it. The same offset and facing from this platform's ship marker (WorldLocation2 49619)."
+  },
+  {
+   "creature": 67501,
+   "to": {
+    "world_location": 49748
+   },
+   "provenance": "guess",
+   "basis": "WorldLocation2 49748 is the lower marker of a pair made with the ships (49635 is above it). Which faction lands there is a guess. Chosen among the candidate markers in a client test on 2026-12-03. No way back: the zone has no ship home, so a player leaves by recall (the bind point, set at a capital terminal)."
+  },
+  {
+   "creature": 67489,
+   "to": {
+    "world_location": 49747
+   },
+   "provenance": "guess",
+   "basis": "WorldLocation2 49747 is the lower marker of a pair made with the ships (49636 is above it). Which faction lands there is a guess. Chosen among the candidate markers in a client test on 2026-12-03. No way back: the zone has no ship home, so a player leaves by recall (the bind point, set at a capital terminal)."
+  },
+  {
+   "creature": 67491,
+   "to": {
+    "world_location": 53011
+   },
+   "provenance": "guess",
+   "basis": "WorldLocation2 53011 is a facing marker in the faction's camp; no table links it to the ship. Chosen among the candidate markers in a client test on 2026-12-03. No way back: the zone has no ship home, so a player leaves by recall (the bind point, set at a capital terminal)."
+  },
+  {
+   "creature": 67480,
+   "to": {
+    "world_location": 53009
+   },
+   "provenance": "guess",
+   "basis": "WorldLocation2 53009 is a facing marker in the faction's camp, the counterpart of 53011; no table links it to the ship. Chosen among the candidate markers in a client test on 2026-12-03. No way back: the zone has no ship home, so a player leaves by recall (the bind point, set at a capital terminal)."
+  },
+  {
+   "creature": 70783,
+   "to": {
+    "world_location": 49948
+   },
+   "provenance": "derived",
+   "basis": "WorldLocation2 49948 is in the place a quest's text sends the player to. The world has no captured units. No table links the marker to the ship. Chosen among the candidate markers in a client test on 2026-12-03. No way back: the zone has no ship home, so a player leaves by recall (the bind point, set at a capital terminal)."
+  },
+  {
+   "creature": 70782,
+   "to": {
+    "world_location": 49948
+   },
+   "provenance": "derived",
+   "basis": "WorldLocation2 49948 is in the place a quest's text sends the player to. The world has no captured units. No table links the marker to the ship. Chosen among the candidate markers in a client test on 2026-12-03. No way back: the zone has no ship home, so a player leaves by recall (the bind point, set at a capital terminal)."
+  },
+  {
+   "creature": 70781,
+   "to": {
+    "world_location": 49914
+   },
+   "provenance": "guess",
+   "basis": "Designed return, the default way back of a one-way ship (2026-12-05): the unit stands beside its one-way arrival (designed_scenery.json) and takes the player to the faction's departure dock, Spaceport Alpha, Illium (WorldLocation2 49914). The landing is the return ships' own dock (Blighthaven and Wilderrun return to it). Not client-tested."
+  },
+  {
+   "creature": 70780,
+   "to": {
+    "world_location": 49939
+   },
+   "provenance": "guess",
+   "basis": "Designed return, the default way back of a one-way ship (2026-12-05): the unit stands beside its one-way arrival (designed_scenery.json) and takes the player to the faction's departure dock, Spaceport Horizon, Thayd (WorldLocation2 49939). The landing is the return ships' own dock (Blighthaven and Wilderrun return to it). Not client-tested."
   }
  ],
- "held_back_reason": "These zones have no captured units and no ship back, so a player who went there could only leave by recall. Move an entry to `ships` when its zone has a way back.",
+ "held_back_reason": "These zones have no captured units and no ship back, so a player who went there could only leave by recall. Farside (67492, 67487) stays held back: no landing was tested there. Move an entry to `ships` when its zone has a way back.",
  "held_back": [
   {
    "creature": 67492,
@@ -202,54 +266,6 @@
    },
    "provenance": "derived",
    "basis": "the Teleport effect of the client's older spell for the same trip (Spell4 44076) names WorldLocation2 36742. That the later ship kept it is an assumption. Chosen among the candidate markers in a client test on 2026-12-03."
-  },
-  {
-   "creature": 67501,
-   "to": {
-    "world_location": 49748
-   },
-   "provenance": "guess",
-   "basis": "WorldLocation2 49748 is the lower marker of a pair made with the ships (49635 is above it). Which faction lands there is a guess. Chosen among the candidate markers in a client test on 2026-12-03."
-  },
-  {
-   "creature": 67489,
-   "to": {
-    "world_location": 49747
-   },
-   "provenance": "guess",
-   "basis": "WorldLocation2 49747 is the lower marker of a pair made with the ships (49636 is above it). Which faction lands there is a guess. Chosen among the candidate markers in a client test on 2026-12-03."
-  },
-  {
-   "creature": 67491,
-   "to": {
-    "world_location": 53011
-   },
-   "provenance": "guess",
-   "basis": "WorldLocation2 53011 is a facing marker in the faction's camp; no table links it to the ship. Chosen among the candidate markers in a client test on 2026-12-03."
-  },
-  {
-   "creature": 67480,
-   "to": {
-    "world_location": 53009
-   },
-   "provenance": "guess",
-   "basis": "WorldLocation2 53009 is a facing marker in the faction's camp, the counterpart of 53011; no table links it to the ship. Chosen among the candidate markers in a client test on 2026-12-03."
-  },
-  {
-   "creature": 70783,
-   "to": {
-    "world_location": 49948
-   },
-   "provenance": "derived",
-   "basis": "WorldLocation2 49948 is in the place a quest's text sends the player to. The world has no captured units. No table links the marker to the ship. Chosen among the candidate markers in a client test on 2026-12-03."
-  },
-  {
-   "creature": 70782,
-   "to": {
-    "world_location": 49948
-   },
-   "provenance": "derived",
-   "basis": "WorldLocation2 49948 is in the place a quest's text sends the player to. The world has no captured units. No table links the marker to the ship. Chosen among the candidate markers in a client test on 2026-12-03."
   }
  ]
 }

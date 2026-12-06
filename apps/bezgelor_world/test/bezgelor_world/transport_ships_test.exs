@@ -38,7 +38,7 @@ defmodule BezgelorWorld.TransportShipsTest do
 
   test "every ship in the table is a clickable portal with a destination in a world that exists" do
     ships = TransportShips.all()
-    assert map_size(ships) == 22
+    assert map_size(ships) == 30
 
     for {creature_id, %{to: to}} <- ships do
       assert PortalPads.clickable_portal?(creature_id), "#{creature_id} is not a clickable portal"
@@ -48,9 +48,55 @@ defmodule BezgelorWorld.TransportShipsTest do
     end
   end
 
-  test "the ships to zones with no way back are held back" do
-    # Farside, Northern Wastes, Crimson Badlands, Arcterra (Illium's and Thayd's panels).
-    for ship <- [67_492, 67_487, 67_501, 67_489, 67_491, 67_480, 70_783, 70_782] do
+  # Northern Wastes (world 1658), Crimson Badlands (world 2997) and Arcterra (world 3335) are reached
+  # one way only: the ship has no return, and the player leaves by recall to a bind point.
+  test "the ships to Northern Wastes, Crimson Badlands and Arcterra go one way, into their worlds" do
+    for {ship, world} <- [{67_501, 1658}, {67_489, 1658}, {67_491, 2997}, {67_480, 2997}, {70_783, 3335}, {70_782, 3335}] do
+      assert %{to: %{world_id: ^world}} = TransportShips.get(ship)
+      assert {:ok, %{direction: :travel}} = Instances.portal(ship)
+    end
+  end
+
+  # The default way back of each one-way ship (designed, 2026-12-05): a return unit beside the ship's arrival,
+  # which takes the player to the faction's departure dock. Illium's returns go to Spaceport Alpha (49914),
+  # Thayd's to Spaceport Horizon (49939). The units are the client's Arcterra terminals (70780, 70781).
+  test "each one-way arrival has a return unit that leads back to the departure dock" do
+    returns = [
+      {70_781, 49_914, 49_748, 1658},
+      {70_780, 49_939, 49_747, 1658},
+      {70_781, 49_914, 53_011, 2997},
+      {70_780, 49_939, 53_009, 2997},
+      {70_781, 49_914, 49_948, 3335},
+      {70_780, 49_939, 49_948, 3335}
+    ]
+
+    for {creature, dock, arrival, world} <- returns do
+      {:ok, d} = BezgelorData.Store.get_world_location(dock)
+      assert %{to: %{world_id: world_of_dock, position: p}} = TransportShips.get(creature)
+      assert world_of_dock == d.worldId
+      assert_in_delta elem(p, 0), d.position0, 0.01
+      assert_in_delta elem(p, 1), d.position1, 0.01
+      assert_in_delta elem(p, 2), d.position2, 0.01
+      assert {:ok, %{direction: :travel}} = Instances.portal(creature)
+      {:ok, l} = BezgelorData.Store.get_world_location(arrival)
+      assert l.worldId == world
+
+      spawn =
+        Enum.find(BezgelorWorld.DesignedSpawns.for_world(world), fn s ->
+          s.creature_id == creature and
+            Enum.zip(s.position, [l.position0, l.position1, l.position2])
+            |> Enum.map(fn {a, b} -> (a - b) * (a - b) end)
+            |> Enum.sum()
+            |> then(&(&1 <= 16.0))
+        end)
+
+      assert spawn, "no return unit #{creature} within 4 m of arrival #{arrival} in world #{world}"
+    end
+  end
+
+  test "Farside's ships are still held back: no landing was tested there" do
+    # Farside (Illium's and Thayd's panels).
+    for ship <- [67_492, 67_487] do
       assert TransportShips.get(ship) == nil
       assert {:error, :unknown_destination} = Instances.portal(ship)
     end

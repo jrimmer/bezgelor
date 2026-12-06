@@ -4661,9 +4661,12 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   (Malgrave 40705 and 40707, Blighthaven 49902 and 49901, the Defile 49899 and 49900), a marker in the place a
   quest's text names (Wilderrun 21660 and 21659, Arcterra 49948 for both factions), and a guess for Northern
   Wastes (49748, 49747) and Crimson Badlands (53011, 53009); each entry's `basis` says which. Farside, Northern
-  Wastes, Crimson Badlands and Arcterra have no captured units and no ship back, so their eight entries are held
-  back (`held_back` in the file, which the server does not read) and those panels stay refused until the zones have
-  a way back. The return ships are entries too: those of Malgrave, Grimvault, Blighthaven and the Defile arrive on
+  Wastes, Crimson Badlands and Arcterra have no captured units and no ship back. Owner decision (2026-12-05): the
+  six ships to Northern Wastes (67501, 67489; world 1658), Crimson Badlands (67491, 67480; world 2997) and Arcterra
+  (70783, 70782; world 3335) are open, one way only, with no return: a player leaves by recall to a bind point. Their
+  landings are the entries' own (Northern Wastes and Crimson Badlands: guesses of which camp each faction lands at,
+  see their basis; Arcterra: derived). Farside's two ships (67492, 67487) stay in `held_back`, which the server does
+  not read, and their panels stay refused. The return ships are entries too: those of Malgrave, Grimvault, Blighthaven and the Defile arrive on
   a raised platform of Spaceport Alpha (WorldLocation2 49914) or, for Thayd, in Spaceport Horizon (49939, with
   Wilderrun's). Wilderrun's ship to Illium arrives on the north platform, which has no marker: -3575.2 -862.3
   -538.0, facing as computed from the two platforms that have one (the marker is 13.2 m from the platform's ship
@@ -11065,3 +11068,14 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   start did not crash at a later login, so the cause is not proven. 5000 ms is designed; no client message says the
   loading screen is gone. Where: `BezgelorWorld.Zone.Arrival` (`config :bezgelor_world, :arrival_grace_ms`). Status:
   designed.
+
+## Default way back of the one-way ships (2026-12-05)
+
+- **Return units at Northern Wastes, Crimson Badlands and Arcterra** (ships 67501, 67489, 67491, 67480, 70783, 70782;
+  owner decision). The zones have no client return unit, so each arrival gets one, placed by hand in
+  `designed_scenery.json` 3 m from the arrival marker: the Illium arrival gets the client's Arcterra terminal
+  Creature2 70781 ("Ship to Illium"), the Thayd arrival Creature2 70780 ("Ship to Thayd"). Their transport entries
+  (`transport_ships.json`) take the player to the faction's departure dock: Spaceport Alpha (WorldLocation2 49914,
+  Illium) and Spaceport Horizon (49939, Thayd), the docks the other return ships use. At Arcterra both units stand
+  at the one arrival, 3 m apart (the Illium one east, the Thayd one west). Status: designed; the placement and the
+  3 m offset are guesses about the terrain, not client-tested. Where: `designed_scenery.json`, `transport_ships.json`.
