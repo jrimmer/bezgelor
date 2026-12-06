@@ -11771,6 +11771,17 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   such aura goes (no capture shows how retail ended a spell's bar); a button casts its spell when it is a spell
   (shortcut type 6) of the newest such aura's set; the item is created with its charges full (`BezgelorWorld.Inventory`),
   ItemUpdateReason 9 (SpellEffect). Status: derived (the fields), designed (the bar's end).
+- **Public event units from Jabbithole** (2026-12-06). An open-world event's Exterminate or KillEventObjectiveUnit
+  objective whose text names no creature ("Wipe out your Enemies", "Destroy the strange Meteorite Creatures") takes
+  the creatures Jabbithole's players recorded in that event (`public_event_units_reference.json`, written by
+  `tools/ground_truth/jabbithole_event_units.py` from public_event_creatures, matched to Creature2 by name and world;
+  provenance reference for the list). `tools/research/open_world_events.py` reads them after the objective's own
+  text, name matches, TargetGroup and captured creatures of the area, and before the nearest far-away creature of a
+  word of the text, which it replaced in 5 events (Hidden Mine, Hidden DRED Lab, Buzzbing Hive, Overrun Exo-Lab). A
+  creature another objective of the event names (its boss) is left out. Designed: when none stands in the area the
+  event spawns the weakest recorded kind (Creature2Difficulty, then the most captured in the world). Seven events
+  gain a definition: Security Avatar Shutdown, Hidden Mine (263), the four Hidden Caverns of Galeras and Meteorite
+  Crash.
 
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the
