@@ -149,6 +149,10 @@
     ],
     "fixed": [
       {
+        "text": "Items you have bound now still count as soulbound after you log back in, so equipping them no longer asks you to bind them again.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "The Stuck window's Resurrect button now works: after a 10 second cast you die, and the death window offers only Wake at Holo-Crypt, which takes you away. It cannot be used in combat, and it is greyed for 20 minutes after use.",
         "credit": "Community contribution"
       },
