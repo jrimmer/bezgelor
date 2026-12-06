@@ -2874,7 +2874,19 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   what one player saw of another's), or the client's handling of the node
   events. Where: `tools/escort_routes/generate.py`, `priv/data/escort_routes.json`,
   `escorts.ex`, `scripts/escorts.ex` (`@tick_ms`, `@wait_ms`), `zone/instance.ex`
-  `ride_over/3`, `hide_unit_for/3`. The testers' shortcuts take a tester to
+  `ride_over/3`, `hide_unit_for/3`. (8) **Jumps** (4526, player reports
+  1192, 1208): Spline2 3377 leaves the ground upward after travelled nodes
+  **11** and **17**, about 15 m each time. A follower within **15 m** of the
+  foot (sideways), once the Anomaly has gone up, is given Spell4 **24881**
+  ("Anomaly Chaser - Q3827 - Jump and Speed boost": JumpHeight x5, gravity
+  x0.3, speed x2, 10 s) and **79423** ("Northern Wilds - Q4526", a slow fall,
+  10 s; it does not raise the jump), again every **5 s** while they stay.
+  Basis: the spline against the terrain heights; the quest's closing text (the
+  player leaps to great heights under the anomaly's influence). Which spells
+  and nodes retail used is not known (24881 names quest 3827, which is not in
+  the client's quest table). Whether 24881 clears both rises is untested in
+  the client. Where: `escort_routes.json` `jumps`, `escorts.ex` (`@jump_range`,
+  `@jump_again_ms`), `scripts/escorts.ex`. Status: guess. The testers' shortcuts take a tester to
   where the escort starts (`TeleportShortcuts`): `/c tp next` (and `quest
   setup ... next`) with an escort open goes to its route's start (a watch: its
   end; a ride: its vehicle), not the objective's marker, which is where the
