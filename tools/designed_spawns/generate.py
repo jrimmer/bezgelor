@@ -1417,8 +1417,7 @@ def main():
     # Soldier missions (Assassinate 4, Demolition 5, Rescue 6, SWAT 7) whose beacon (Creature2.pathMissionIdSoldier,
     # the unit the player presses F on to take the mission) the captures lack: the beacon stands at the mission's
     # first location (PathMission worldLocation2Id00), as the captured ones do (134 captured beacons: within 0.3 m
-    # of it for half, 1.0 m for nine in ten). Jabbithole's users saw the beacons the captures lack there too
-    # (Assassination: Foulwatch Sentry, Rescue Op: Strained Defenses). Without a beacon the mission never starts.
+    # of it for half, 1.0 m for nine in ten). Without a beacon the mission never starts.
     soldier_missions = json.load(open(DATA + 'path_mission_targets.json')).get('soldier_missions', {})
     for mid in sorted(soldier_missions, key=int):
         m = path_mission_rows.get(int(mid))

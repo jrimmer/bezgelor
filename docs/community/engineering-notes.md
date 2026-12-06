@@ -25,8 +25,7 @@ Notes: [Quest reward items and the game version](#quest-reward-items-and-the-gam
 
 **Verdict: Rejected.** Replacing the client's quest reward items with the archive's: the lists differ because the game changed, and the client is the later version.
 
-**What we tried.** The archived Jabbithole quest pages disagree with our reward items for 64 quests
-([#239](https://github.com/jrimmer/bezgelor/issues/239)). Jabbithole's database, in its users' copy ("data
+**What we tried.** The archived Jabbithole quest pages disagree with our reward items for 64 quests. Jabbithole's database, in its users' copy ("data
 reloaded"), names for each reward row the Quest2Reward row it was seen as, the item, and the game version it was last
 seen in. `tools/ground_truth/jabbithole_quest_rewards.py` compares those rows with the client's Quest2Reward table.
 
@@ -43,7 +42,8 @@ credits differ, so it does not settle those.
 **What we did not test.** Which game version our client is: the newer item ids point to a version after Drop 5, and the
 client's build was not dated. Reward currencies and reputation.
 
-**Next.** Close the reward item part of #239 as version changes; keep the six quests open.
+**Next.** The reward items stay as the client has them. The six quests whose level, giver, experience or credits
+differ are still open.
 
 ## Many test players on one server (2026-10-26)
 

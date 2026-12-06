@@ -3875,9 +3875,7 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   (`Missions.awaits_beacon?/2`). Where another unit holds the spot, the beacon
   takes the first free place on a 3-unit ring round it. Basis: the 134 captured
   beacons of such missions stand within 0.3 units of that location for half
-  and 1.0 for nine in ten; Jabbithole's database (its users' copy) saw the
-  missing ones there too (Assassination: Foulwatch Sentry at 124, -1082, -4551,
-  WorldLocation2 32706). Status: derived.
+  and 1.0 for nine in ten. Status: derived.
 - **Givers, receivers and objective targets the captures lack get the client's
   own pointer** (2026-10-16, the level 1-15 coverage audit): the sweep found
   121 quest creatures and path mission targets no world data spawns. A receiver
@@ -4676,14 +4674,14 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   has no visibility prerequisite). Our choices: the 4-unit range; a taken flag stays gone while the player is in the
   zone (nothing is stored); the path is read when the player enters the world. Not done: the red arrows toward the
   next flag. Status: designed (range, how long a flag stays taken), derived (the creature, the buff).
-- **The Eldan Statue** (2026-12-05). The Northern Wilds' Eldan Statue (Creature2 37219, "Eldan Statue - Scientist
-  Scan - NorthernWilds", behind the Dominion camp of Bloodbloom Vale) is a lore target (`Path.LoreScans`) with its own
-  scan info, 497: a raw scan (scientistCreatureFlags 128, prerequisiteIdRawScan 2966) whose buff, the Eldan Infusion
+- **The Eldan Statue** (2026-12-05). The Northern Wilds' Eldan Statue (Creature2 37219, behind the Dominion camp of
+  Bloodbloom Vale) is a lore target (`Path.LoreScans`) with scan info 497: a raw scan (scientistCreatureFlags 128, prerequisiteIdRawScan 2966) whose buff, the Eldan Infusion
   (49501), goes to the scanner as any info's buff does. A lore target can now be `repeatable`: it stays scannable after a
   scan, as a walkthrough video of the zone's Scientist missions has the statue scanned again to renew its effect. The
   statue then casts its Eldan Power (40380: 4 s, a 9-unit circle on friendly units, UnitProperty 35 and 36 x1.05 for 10
-  minutes; `Scripts.EldanStatue`). Status: derived (the info, the buffs), designed (that the statue casts 40380 at the
-  scan, which no table ties to the info; the statue's other worlds are not lore targets).
+  minutes; `Scripts.EldanStatue`). Status: derived (the buffs of the info and the spell), designed (that info 497 marks
+  this statue and that it casts 40380 at the scan, which no client table ties together; the statue's other worlds are
+  not lore targets). Sources on how retail did it are welcome.
 
 ## Travel and taxis
 
@@ -6762,6 +6760,7 @@ Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
 - `General (2) with target 0 whose area has challenge NPCs counts touching them instead (Flitterfly Chaser, 410)` — the challenge NPCs are the Creature2 rows whose description reads "CHnnn ... Challenge NPC" (derived from the client data; only 410 has any: 28977 "CH410 - Everstar Butterfly - Challenge NPC", 129 spawns in world 990); tier 6 (ChallengeTier 929) and achievement 3505 "Flitter Flyin'" (type 12, value 6) agree. A catch is coming within 3.5 units (3D) of a flitterfly: it gives the Butterfly Buff (Spell4 50157, refreshed), counts one, starts the unlocked challenge anywhere in its area (no start place needed), steps 3505 (`{:scripted_step, id}`) and hides that flitterfly from the catcher for 5 minutes; reaching the indicator no longer counts — `Scripts.EverstarFlitterfly` (`catch_range/0`, `back_ms/0`, `buff/0`), `Challenge.touch_creatures/1`, `ScriptedAwards.for_touch/1` — designed (range, hide time), derived (the NPCs, buff, tier, achievement) (2026-12-04)
 - `General (2) with target 0 whose area has challenge NPCs counts touching them instead (Flitterfly Chaser, 410)` — the challenge NPCs are the Creature2 rows whose description reads "CHnnn ... Challenge NPC" (derived from the client data; only 410 has any: 28977 "CH410 - Everstar Butterfly - Challenge NPC", 129 spawns in world 990); tier 6 (ChallengeTier 929) and achievement 3505 "Flitter Flyin'" (type 12, value 6, "You smacked 6 flitterflies") agree. A catch is coming within 3.5 units (3D) of a flitterfly: it gives the Butterfly Buff (Spell4 50157, refreshed), counts one, starts the unlocked challenge anywhere in its area (no start place needed), steps 3505 (`{:scripted_step, id}`) and hides that flitterfly from the catcher for 5 minutes; reaching the indicator no longer counts — `Scripts.EverstarFlitterfly` (`catch_range/0`, `back_ms/0`, `buff/0`), `Challenge.touch_creatures/1`, `ScriptedAwards.for_touch/1` — designed (range, hide time), derived (the NPCs, buff, tier, achievement) (2026-12-04)
 - `General (2) with target 0 and a reward pane counts the uses of the pane's units (13 challenges: Frantic Field Medicine 112, Minefield Mayhem 114, Explosive Beginnings 302, Stinger Extraction 359, Tunnel Vision 472, Webwood Cocktail Party 516, Burn the Bodies 522, Picking the Desert Rose 552, Where There's Smoke 581, Garr Egg Squish 664, Spider Egg Poacher 986, It Looked Back! 1090, The Price of Clean Energy 1114)` — the client names nothing to count (target 0) but its targetGroupIdRewardPane lists the units the progress text names, as for Item and Collect challenges; Jabbithole's database (its users' copy, challenge_creatures) recorded the same units for the six of these it covers. Not when the challenge is time-tiered (Pulp-Gulp Guzzler 666) or its first tier is 0 (743, 753, 1078): they keep the indicator. Using a pane unit counts, reaching the indicator does not — `Challenge` (`pane_counts?/1`) — derived (2026-12-05)
+- `General (2) with target 0 and a reward pane counts the uses of the pane's units (13 challenges: Frantic Field Medicine 112, Minefield Mayhem 114, Explosive Beginnings 302, Stinger Extraction 359, Tunnel Vision 472, Webwood Cocktail Party 516, Burn the Bodies 522, Picking the Desert Rose 552, Where There's Smoke 581, Garr Egg Squish 664, Spider Egg Poacher 986, It Looked Back! 1090, The Price of Clean Energy 1114)` — the client names nothing to count (target 0) but its targetGroupIdRewardPane lists the units the progress text names, as for Item and Collect challenges; Not when the challenge is time-tiered (Pulp-Gulp Guzzler 666) or its first tier is 0 (743, 753, 1078): they keep the indicator. Using a pane unit counts, reaching the indicator does not — `Challenge` (`pane_counts?/1`) — derived (2026-12-05)
 - `Ability (1) counts each executed cast of the target spell` — the target is a Spell4 id (45 of 45 rows) — `Challenge.counts?/2` — designed
 - `Time-tiered (0x08): the goal is tier 0 (at least 1); silver and gold need tier 1 and tier 2 ms left` — the client computes Duration - tierGoal - elapsed for these — `Challenge.time_tiers/2` — derived (client)
 - `The timer running out with a tier reached completes the challenge with that tier (TimerExpired, then Completed)` — the client's TimerExpired shows "Time Expired: ... Achieved" when CurrentTier > 0 — `Challenge.tick/3` — derived (client)

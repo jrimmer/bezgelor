@@ -138,6 +138,19 @@ Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,055 | 35.9% |
 
 Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
+<!-- provenance-counts: reference=3735 derived=12904 guess=8876 -->
+
+Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
+
+Of the **25,515** pieces of generated data on this page, **3,735** (14.6%) come straight from retail sources, **12,904** (50.6%) are worked out from retail data by a rule of ours, and **8,876** (34.8%) are our best guess.
+
+| How sure we are | What it means | Records | Share |
+|---|---|---:|---:|
+| **reference** | Taken from a retail source: a client table row, the NexusForever world database, or a cited record | 3,735 | 14.6% |
+| **derived** | Worked out from client data by a rule we wrote | 12,904 | 50.6% |
+| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 8,876 | 34.8% |
+
+Besides the data, 1,922 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -247,6 +260,9 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,874 | 166 | 8.1% | 32 / 153 |
 | [Open world and spawns](#open-world-and-spawns) | 13 | 1,873 | 166 | 8.1% | 32 / 153 |
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 176 | 8.5% | 32 / 153 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 162 | 255 | 324 | 43.7% | 30 / 187 |
+| [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
+| [Open world and spawns](#open-world-and-spawns) | 298 | 1,892 | 166 | 7.0% | 32 / 154 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,211 | 6,721 | 38.4% | 35 / 206 |
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 166 | 8.1% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,217 | 6,721 | 38.4% | 35 / 206 |
@@ -296,6 +312,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 3,270 | 12,885 | 9,055 | 35.9% | 530 / 1,920 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 653 |
 | **All** | 3,270 | 12,885 | 9,054 | 35.9% | 530 / 1,920 |
+| **All** | 3,735 | 12,904 | 8,876 | 34.8% | 530 / 1,922 |
 
 ## Combat and classes
 
@@ -649,11 +666,13 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 186 entries in the [designed-values register](../design/designed-values.md): 30 guess or to tune, 123 designed with a stated basis, 12 deviations from NexusForever, 21 taken from the client.
 187 entries in the [designed-values register](../design/designed-values.md): 30 guess or to tune, 124 designed with a stated basis, 12 deviations from NexusForever, 21 taken from the client.
 186 entries in the [designed-values register](../design/designed-values.md): 31 guess or to tune, 123 designed with a stated basis, 12 deviations from NexusForever, 20 taken from the client.
+187 entries in the [designed-values register](../design/designed-values.md): 30 guess or to tune, 123 designed with a stated basis, 12 deviations from NexusForever, 22 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Achievements, titles and reputation | 20 | 4 | 13 | 2 | 1 |
 | Challenges | 20 | 2 | 14 | 0 | 4 |
+| Challenges | 19 | 2 | 13 | 0 | 4 |
 | Experience and progression | 8 | 0 | 3 | 3 | 2 |
 | Lore, exploration and tutorials | 14 | 1 | 10 | 3 | 0 |
 | Paths | 31 | 7 | 20 | 0 | 4 |
@@ -1005,16 +1024,11 @@ Open-world public events the server runs. 63 records in 2 files: reference 0, de
 
 ### Quest spawns
 
-Creatures we placed for quest objectives the client names but does not locate. 2,141 records in 6 files: reference 286, derived 1,788, guess 67.
+Creatures we placed for quest objectives the client names but does not locate. 2,160 records in 6 files: reference 286, derived 1,807, guess 67.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
-| [Designed spawns](#designed-spawns) | `designed_spawns.json` | 2,130 | 284 | 1,783 | 63 | mostly spawns 63 |
-Creatures we placed for quest objectives the client names but does not locate. 1,892 records in 5 files: reference 18, derived 1,807, guess 67.
-
-| Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
-|---|---|---:|---:|---:|---:|---|
-| [Designed spawns](#designed-spawns) | `designed_spawns.json` | 1,882 | 17 | 1,802 | 63 | mostly spawns 63 |
+| [Designed spawns](#designed-spawns) | `designed_spawns.json` | 2,149 | 284 | 1,802 | 63 | mostly spawns 63 |
 | [Designed scenery](#designed-scenery) | `designed_scenery.json` | 7 | 0 | 5 | 2 | mostly spawns 2 |
 Creatures we placed for quest objectives the client names but does not locate. 1,899 records in 4 files: reference 0, derived 1,788, guess 111.
 Creatures we placed for quest objectives the client names but does not locate. 1,856 records in 4 files: reference 1, derived 1,788, guess 67.
@@ -1033,110 +1047,60 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 
 #### Designed spawns
 
-`designed_spawns.json`: reference 284, derived 1,783, guess 63.
-`designed_spawns.json`: reference 17, derived 1,802, guess 63.
+`designed_spawns.json`: reference 284, derived 1,802, guess 63.
 
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
-| `spawns[84]` | Firewalker Jarrok | objective 7882 has no marker: at the holder Creature2 9885 of the quest's "free" objective (kill of 1): guess |
-| `spawns[90]` | Captured Dominion Guard | beside the quest giver 11921 (no receiver location in Quest2): guess |
-| `spawns[91]` | - | objective 4668 has no marker: around the quest giver 11923: guess |
-| `spawns[167]` | DATACUBE: Fail-Safe Mechanism | objective 8502 has no marker: around the quest giver 24797: guess |
-| `spawns[222]` | Varonia Cazalon | objective 9737 has no marker: around the quest giver 28221: guess |
-| `spawns[231]` | Captain Milo | beside the quest giver 52800 (no receiver location in Quest2): guess |
-| `spawns[269]` | Lifter | objective 13428 has no marker: around the quest giver 30484: guess |
-| `spawns[298]` | Cortex Breachscale | objective 10444 has no marker: around the quest giver 30567: guess |
-| `spawns[299]` | Data Center: Eldan Tech | objective 12554 has no marker: around the quest giver 30567: guess |
-| `spawns[300]` | Data Center: Ikthian Tech | objective 12555 has no marker: around the quest giver 30567: guess |
-| `spawns[302]` | Ikthian Transport Controls | objective 11538 has no marker: around the quest giver 30567: guess |
-| `spawns[312]` | Cortex Prime Whitewater | objective 10438 has no marker: around the quest giver 31943: guess |
-| `spawns[313]` | Corrigan Doon | beside the quest giver 31943 (no receiver location in Quest2): guess |
-| `spawns[321]` | Recombinated Canimid | objective 12614 has no marker: around the quest giver 32509: guess |
-| `spawns[353]` | Captain Tolben | beside the quest giver 45254 (no receiver location in Quest2): guess |
-| `spawns[388–395]` (8) | Astrovoid Prisoner, Rioting Prisoner | objective 15863 has no marker: around the quest giver 47366: guess |
-| `spawns[401]` | Chancellor Juro Takigurian | beside the quest giver 48664 (no receiver location in Quest2): guess |
-| `spawns[409]` | Sylphia Barkberry | beside the quest giver 51921 (no receiver location in Quest2): guess |
-| `spawns[412]` | Stormseeker Tech-Tome Display | objective 16485 has no marker: around the quest giver 53366: guess |
-| `spawns[413]` | Artemis Zin | beside the quest giver 53366 (no receiver location in Quest2): guess |
-| `spawns[414]` | Leg Bone of Shala-Boog Display | objective 16488 has no marker: around the quest giver 53681: guess |
-| `spawns[417]` | Warhammer of Ugreth Foe-Breaker Display | objective 16499 has no marker: around the quest giver 53840: guess |
-| `spawns[434, 1562]` (2) | Freight Supervisor Lola | beside the quest giver 68637 (no receiver location in Quest2): guess |
-| `spawns[650]` | Captain Thokov | objective 4869 has no marker in this world: Captain Thokov at the Deadstar attack site north of Tremor Ridge (a Deceased Deadstar lies there), 40 m from the quest giver: guess |
-| `spawns[651]` | Skull's Eye Escape Pod Terminal | objective 4871 has no marker: around the quest giver 16622: guess |
-| `spawns[671]` | Boss Xagg | objective 6189 has no marker: around the quest giver 16597: guess |
-| `spawns[672]` | Dust Stalker's Bridge Controls | objective 7637 has no marker: around the quest giver 16597: guess |
-| `spawns[673]` | Dust Stalker's Access Panel | objective 7638 has no marker: around the quest giver 16597: guess |
-| `spawns[788]` | Primal Air Draft | objective 6913 has no marker: around the quest giver 18489: guess |
-| `spawns[806–807]` (2) | Potential Recruit | top-up to count 3 for objective 6989, which has no marker or direction: beside the captured spawn of 18876: guess |
-| `spawns[862]` | Bar Patron | objective 7465 has no marker: around the quest giver 21658: guess |
-| `spawns[863]` | Bar Patron | objective 8848 has no marker: around the quest giver 21658: guess |
-| `spawns[888–890]` (3) | Snowshadow Saboteur | objective 7781 has no marker: around the quest giver 19935: guess |
-| `spawns[898]` | Axis Venin | objective 7334 has no marker: around the quest giver 20093: guess |
-| `spawns[899]` | Bunker Entrance | objective 7704 has no marker: around the quest giver 20093: guess |
-| `spawns[941]` | Captain Tolben | beside the quest giver 22455 (no receiver location in Quest2): guess |
-| `spawns[1121–1122]` (2) | Axiom | objective 12547 has no marker: around the quest giver 32230: guess |
-| `spawns[1170]` | Captain Milo | beside the quest giver 23532 (no receiver location in Quest2): guess |
-| `spawns[1510]` | Power Generator | objective 15366 has no marker: around the quest giver 43325: guess |
-| `spawns[1528]` | Odd Squirg | beside the quest giver 46520 (no receiver location in Quest2): guess |
-| `spawns[1536–1538]` (3) | Dominion Tracker, Dominion Tracking Lizard | objective 16453 has no marker: around the quest giver 47363: guess |
-| `spawns[1547]` | Artemis Zin | beside the quest giver 53812 (no receiver location in Quest2): guess |
-| `spawns[1548]` | Megadroid Positronic Chip Display | objective 16493 has no marker: around the quest giver 53812: guess |
-| `spawns[1560]` | Wrathbone | objective 18782 has no marker: around the quest giver 68467: guess |
-| `spawns[1573]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Xenobite 15728 at (4899.3, -709.5, -5682.6), not on the ring players found inside the cave walls: guess |
-| `spawns[1574]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Skeech Scratcher 11910 at (4919.9, -709.1, -5670.8), not on the ring players found inside the cave walls: guess |
-| `spawns[1575]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Xenobite Egg 12836 at (4931.8, -709.2, -5676.1), not on the ring players found inside the cave walls: guess |
-| `spawns[1589]` | Researcher Zum | quest 5684 receiver on the ground (WorldLocation2 24644, 3 m east): the receiver location stands 75 m above the terrain, where the client shows no floor: guess |
-| `spawns[1775]` | Broken Cryo Pod | top-up to count 5 for objective 14435, which has no marker or direction: beside the captured spawn of 39370: guess |
-| `spawns[39]` | Firewalker Jarrok | objective 7882 has no marker: at the holder Creature2 9885 of the quest's "free" objective (kill of 1): guess |
-| `spawns[45]` | Captured Dominion Guard | beside the quest giver 11921 (no receiver location in Quest2): guess |
-| `spawns[46]` | - | objective 4668 has no marker: around the quest giver 11923: guess |
-| `spawns[122]` | DATACUBE: Fail-Safe Mechanism | objective 8502 has no marker: around the quest giver 24797: guess |
-| `spawns[177]` | Varonia Cazalon | objective 9737 has no marker: around the quest giver 28221: guess |
-| `spawns[186]` | Captain Milo | beside the quest giver 52800 (no receiver location in Quest2): guess |
-| `spawns[224]` | Lifter | objective 13428 has no marker: around the quest giver 30484: guess |
-| `spawns[253]` | Cortex Breachscale | objective 10444 has no marker: around the quest giver 30567: guess |
-| `spawns[254]` | Data Center: Eldan Tech | objective 12554 has no marker: around the quest giver 30567: guess |
-| `spawns[255]` | Data Center: Ikthian Tech | objective 12555 has no marker: around the quest giver 30567: guess |
-| `spawns[257]` | Ikthian Transport Controls | objective 11538 has no marker: around the quest giver 30567: guess |
-| `spawns[267]` | Cortex Prime Whitewater | objective 10438 has no marker: around the quest giver 31943: guess |
-| `spawns[268]` | Corrigan Doon | beside the quest giver 31943 (no receiver location in Quest2): guess |
-| `spawns[276]` | Recombinated Canimid | objective 12614 has no marker: around the quest giver 32509: guess |
-| `spawns[308]` | Captain Tolben | beside the quest giver 45254 (no receiver location in Quest2): guess |
-| `spawns[343–350]` (8) | Astrovoid Prisoner, Rioting Prisoner | objective 15863 has no marker: around the quest giver 47366: guess |
-| `spawns[356]` | Chancellor Juro Takigurian | beside the quest giver 48664 (no receiver location in Quest2): guess |
-| `spawns[364]` | Sylphia Barkberry | beside the quest giver 51921 (no receiver location in Quest2): guess |
-| `spawns[367]` | Stormseeker Tech-Tome Display | objective 16485 has no marker: around the quest giver 53366: guess |
-| `spawns[368]` | Artemis Zin | beside the quest giver 53366 (no receiver location in Quest2): guess |
-| `spawns[369]` | Leg Bone of Shala-Boog Display | objective 16488 has no marker: around the quest giver 53681: guess |
-| `spawns[372]` | Warhammer of Ugreth Foe-Breaker Display | objective 16499 has no marker: around the quest giver 53840: guess |
-| `spawns[389, 1344]` (2) | Freight Supervisor Lola | beside the quest giver 68637 (no receiver location in Quest2): guess |
-| `spawns[432]` | Captain Thokov | objective 4869 has no marker in this world: Captain Thokov at the Deadstar attack site north of Tremor Ridge (a Deceased Deadstar lies there), 40 m from the quest giver: guess |
-| `spawns[433]` | Skull's Eye Escape Pod Terminal | objective 4871 has no marker: around the quest giver 16622: guess |
-| `spawns[453]` | Boss Xagg | objective 6189 has no marker: around the quest giver 16597: guess |
-| `spawns[454]` | Dust Stalker's Bridge Controls | objective 7637 has no marker: around the quest giver 16597: guess |
-| `spawns[455]` | Dust Stalker's Access Panel | objective 7638 has no marker: around the quest giver 16597: guess |
-| `spawns[570]` | Primal Air Draft | objective 6913 has no marker: around the quest giver 18489: guess |
-| `spawns[588–589]` (2) | Potential Recruit | top-up to count 3 for objective 6989, which has no marker or direction: beside the captured spawn of 18876: guess |
-| `spawns[644]` | Bar Patron | objective 7465 has no marker: around the quest giver 21658: guess |
-| `spawns[645]` | Bar Patron | objective 8848 has no marker: around the quest giver 21658: guess |
-| `spawns[670–672]` (3) | Snowshadow Saboteur | objective 7781 has no marker: around the quest giver 19935: guess |
-| `spawns[680]` | Axis Venin | objective 7334 has no marker: around the quest giver 20093: guess |
-| `spawns[681]` | Bunker Entrance | objective 7704 has no marker: around the quest giver 20093: guess |
-| `spawns[723]` | Captain Tolben | beside the quest giver 22455 (no receiver location in Quest2): guess |
-| `spawns[903–904]` (2) | Axiom | objective 12547 has no marker: around the quest giver 32230: guess |
-| `spawns[952]` | Captain Milo | beside the quest giver 23532 (no receiver location in Quest2): guess |
-| `spawns[1292]` | Power Generator | objective 15366 has no marker: around the quest giver 43325: guess |
-| `spawns[1310]` | Odd Squirg | beside the quest giver 46520 (no receiver location in Quest2): guess |
-| `spawns[1318–1320]` (3) | Dominion Tracker, Dominion Tracking Lizard | objective 16453 has no marker: around the quest giver 47363: guess |
-| `spawns[1329]` | Artemis Zin | beside the quest giver 53812 (no receiver location in Quest2): guess |
-| `spawns[1330]` | Megadroid Positronic Chip Display | objective 16493 has no marker: around the quest giver 53812: guess |
-| `spawns[1342]` | Wrathbone | objective 18782 has no marker: around the quest giver 68467: guess |
-| `spawns[1355]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Xenobite 15728 at (4899.3, -709.5, -5682.6), not on the ring players found inside the cave walls: guess |
-| `spawns[1356]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Skeech Scratcher 11910 at (4919.9, -709.1, -5670.8), not on the ring players found inside the cave walls: guess |
-| `spawns[1357]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Xenobite Egg 12836 at (4931.8, -709.2, -5676.1), not on the ring players found inside the cave walls: guess |
-| `spawns[1371]` | Researcher Zum | quest 5684 receiver on the ground (WorldLocation2 24644, 3 m east): the receiver location stands 75 m above the terrain, where the client shows no floor: guess |
-| `spawns[1527]` | Broken Cryo Pod | top-up to count 5 for objective 14435, which has no marker or direction: beside the captured spawn of 39370: guess |
+| `spawns[86]` | Firewalker Jarrok | objective 7882 has no marker: at the holder Creature2 9885 of the quest's "free" objective (kill of 1): guess |
+| `spawns[92]` | Captured Dominion Guard | beside the quest giver 11921 (no receiver location in Quest2): guess |
+| `spawns[93]` | - | objective 4668 has no marker: around the quest giver 11923: guess |
+| `spawns[169]` | DATACUBE: Fail-Safe Mechanism | objective 8502 has no marker: around the quest giver 24797: guess |
+| `spawns[224]` | Varonia Cazalon | objective 9737 has no marker: around the quest giver 28221: guess |
+| `spawns[233]` | Captain Milo | beside the quest giver 52800 (no receiver location in Quest2): guess |
+| `spawns[271]` | Lifter | objective 13428 has no marker: around the quest giver 30484: guess |
+| `spawns[300]` | Cortex Breachscale | objective 10444 has no marker: around the quest giver 30567: guess |
+| `spawns[301]` | Data Center: Eldan Tech | objective 12554 has no marker: around the quest giver 30567: guess |
+| `spawns[302]` | Data Center: Ikthian Tech | objective 12555 has no marker: around the quest giver 30567: guess |
+| `spawns[304]` | Ikthian Transport Controls | objective 11538 has no marker: around the quest giver 30567: guess |
+| `spawns[314]` | Cortex Prime Whitewater | objective 10438 has no marker: around the quest giver 31943: guess |
+| `spawns[315]` | Corrigan Doon | beside the quest giver 31943 (no receiver location in Quest2): guess |
+| `spawns[323]` | Recombinated Canimid | objective 12614 has no marker: around the quest giver 32509: guess |
+| `spawns[355]` | Captain Tolben | beside the quest giver 45254 (no receiver location in Quest2): guess |
+| `spawns[390–397]` (8) | Astrovoid Prisoner, Rioting Prisoner | objective 15863 has no marker: around the quest giver 47366: guess |
+| `spawns[403]` | Chancellor Juro Takigurian | beside the quest giver 48664 (no receiver location in Quest2): guess |
+| `spawns[411]` | Sylphia Barkberry | beside the quest giver 51921 (no receiver location in Quest2): guess |
+| `spawns[414]` | Stormseeker Tech-Tome Display | objective 16485 has no marker: around the quest giver 53366: guess |
+| `spawns[415]` | Artemis Zin | beside the quest giver 53366 (no receiver location in Quest2): guess |
+| `spawns[416]` | Leg Bone of Shala-Boog Display | objective 16488 has no marker: around the quest giver 53681: guess |
+| `spawns[419]` | Warhammer of Ugreth Foe-Breaker Display | objective 16499 has no marker: around the quest giver 53840: guess |
+| `spawns[436, 1572]` (2) | Freight Supervisor Lola | beside the quest giver 68637 (no receiver location in Quest2): guess |
+| `spawns[660]` | Captain Thokov | objective 4869 has no marker in this world: Captain Thokov at the Deadstar attack site north of Tremor Ridge (a Deceased Deadstar lies there), 40 m from the quest giver: guess |
+| `spawns[661]` | Skull's Eye Escape Pod Terminal | objective 4871 has no marker: around the quest giver 16622: guess |
+| `spawns[681]` | Boss Xagg | objective 6189 has no marker: around the quest giver 16597: guess |
+| `spawns[682]` | Dust Stalker's Bridge Controls | objective 7637 has no marker: around the quest giver 16597: guess |
+| `spawns[683]` | Dust Stalker's Access Panel | objective 7638 has no marker: around the quest giver 16597: guess |
+| `spawns[798]` | Primal Air Draft | objective 6913 has no marker: around the quest giver 18489: guess |
+| `spawns[816–817]` (2) | Potential Recruit | top-up to count 3 for objective 6989, which has no marker or direction: beside the captured spawn of 18876: guess |
+| `spawns[872]` | Bar Patron | objective 7465 has no marker: around the quest giver 21658: guess |
+| `spawns[873]` | Bar Patron | objective 8848 has no marker: around the quest giver 21658: guess |
+| `spawns[898–900]` (3) | Snowshadow Saboteur | objective 7781 has no marker: around the quest giver 19935: guess |
+| `spawns[908]` | Axis Venin | objective 7334 has no marker: around the quest giver 20093: guess |
+| `spawns[909]` | Bunker Entrance | objective 7704 has no marker: around the quest giver 20093: guess |
+| `spawns[951]` | Captain Tolben | beside the quest giver 22455 (no receiver location in Quest2): guess |
+| `spawns[1131–1132]` (2) | Axiom | objective 12547 has no marker: around the quest giver 32230: guess |
+| `spawns[1180]` | Captain Milo | beside the quest giver 23532 (no receiver location in Quest2): guess |
+| `spawns[1520]` | Power Generator | objective 15366 has no marker: around the quest giver 43325: guess |
+| `spawns[1538]` | Odd Squirg | beside the quest giver 46520 (no receiver location in Quest2): guess |
+| `spawns[1546–1548]` (3) | Dominion Tracker, Dominion Tracking Lizard | objective 16453 has no marker: around the quest giver 47363: guess |
+| `spawns[1557]` | Artemis Zin | beside the quest giver 53812 (no receiver location in Quest2): guess |
+| `spawns[1558]` | Megadroid Positronic Chip Display | objective 16493 has no marker: around the quest giver 53812: guess |
+| `spawns[1570]` | Wrathbone | objective 18782 has no marker: around the quest giver 68467: guess |
+| `spawns[1583]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Xenobite 15728 at (4899.3, -709.5, -5682.6), not on the ring players found inside the cave walls: guess |
+| `spawns[1584]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Skeech Scratcher 11910 at (4919.9, -709.1, -5670.8), not on the ring players found inside the cave walls: guess |
+| `spawns[1585]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Xenobite Egg 12836 at (4931.8, -709.2, -5676.1), not on the ring players found inside the cave walls: guess |
+| `spawns[1599]` | Researcher Zum | quest 5684 receiver on the ground (WorldLocation2 24644, 3 m east): the receiver location stands 75 m above the terrain, where the client shows no floor: guess |
+| `spawns[1794]` | Broken Cryo Pod | top-up to count 5 for objective 14435, which has no marker or direction: beside the captured spawn of 39370: guess |
 
 #### Designed scenery
 

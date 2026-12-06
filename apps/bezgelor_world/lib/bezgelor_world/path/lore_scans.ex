@@ -30,18 +30,17 @@ defmodule BezgelorWorld.Path.LoreScans do
     {990, 25_040} => %{creature_info: 762},
     # The three Tower Control Panels of the Ancient Tower (Northern Wilds, world 426): each scan
     # ticks a row of "Tower Control Panels" (3362), `Scripts.AncientTowerConsoles`. 506 is a raw
-    # scan info with no buff, loot or mission (prerequisiteIdRawScan 2966, as 497 of the Everstar
-    # Grove's Eldan Statue): a NexusForever-based server marked the consoles with it and the
+    # scan info with no buff, loot or mission (prerequisiteIdRawScan 2966, as 497, the Northern
+    # Wilds' Eldan Statue's): a NexusForever-based server marked the consoles with it and the
     # client showed the scan icon.
     {426, 11_181} => %{creature_info: 506},
     {426, 11_188} => %{creature_info: 506},
     {426, 11_189} => %{creature_info: 506},
     # The same construct in Exo-Lab 729 (Northern Wilds, world 426), with the same info
     {426, 25_040} => %{creature_info: 762},
-    # The Eldan Statue of the Northern Wilds (37219, "Eldan Statue - Scientist Scan - NorthernWilds"):
-    # its own info, 497, is a raw scan (scientistCreatureFlags 128, prerequisiteIdRawScan 2966) whose
-    # buff is the Eldan Infusion (49501); the statue's Eldan Power (40380) is
-    # `Scripts.EldanStatue`. Scanned again to renew it.
+    # The Eldan Statue of the Northern Wilds (37219). Info 497, chosen for it (designed), is a raw scan
+    # (scientistCreatureFlags 128, prerequisiteIdRawScan 2966) whose buff is the Eldan Infusion (49501);
+    # the statue's Eldan Power (40380) is `Scripts.EldanStatue`. Scanned again to renew it.
     {426, 37_219} => %{creature_info: 497, repeatable: true}
   }
 

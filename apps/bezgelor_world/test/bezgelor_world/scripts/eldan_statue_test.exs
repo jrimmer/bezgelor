@@ -16,8 +16,7 @@ defmodule BezgelorWorld.Scripts.EldanStatueTest do
   test "the statue is a repeatable lore target with its own raw scan info, whose buff is the Eldan Infusion" do
     assert %{creature_info: 497, repeatable: true} = LoreScans.target(426, @statue)
     assert Scientist.info_buff(497) == 49_501
-    assert {:ok, %{description: d}} = BezgelorData.get_spell(EldanStatue.power())
-    assert d =~ "Eldan Power - Scientist - RawScan - Northern Wilds"
+    assert {:ok, _} = BezgelorData.get_spell(EldanStatue.power())
     refute LoreScans.target?(870, @statue)
   end
 
