@@ -404,6 +404,10 @@
       {
         "text": "Settler: an improvement built at a depot now appears beside it while it lasts, such as a buff station, the bank box, the Exile mortar team or the Aurin War Council.",
         "credit": "Community contribution"
+      },
+      {
+        "text": "Explorer: in the Northern Wilds, the Unusual Rock and the Hidden Path switches now reveal a way of stones up to the vistas of Direct Survivors to Camp and Sniper Support.",
+        "credit": "Community contribution"
       }
     ],
     "fixed": [
