@@ -65,6 +65,10 @@
       {
         "text": "Disguise spells that change your faction now work: the Crowe Bandit Disguise makes you one of the bandits while it lasts, and other quest spells that change your faction for a while now do so.",
         "credit": "Community contribution"
+      },
+      {
+        "text": "The Advanced and Expert Riding Licenses now work: using one teaches the riding skill for good, takes you off your mount, and your next ride is faster.",
+        "credit": "Community contribution"
       }
     ],
     "improved": [
