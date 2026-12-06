@@ -358,6 +358,19 @@ Within each area the most gameplay-relevant entries come first.
   `bezgelor_protocol/packets/world/server_entity_create.ex`. Status: designed
   placeholder, to replace (see inventory research TODO on
   ServerEntityPropertiesUpdate).
+- **Lifesteal heals for its share of what a hit takes off health and
+  shield.** A player's lifesteal (RatingLifesteal 25 over BaseLifesteal 137
+  through GameFormula 1233, the value the character sheet shows) heals the
+  player for that share of each hit's damage to the victim's health and
+  shield, direct hits and damage-over-time ticks alike. What an absorb takes
+  and overkill do not count. The heal is capped at full health and a dead
+  player gets none. Creatures' lifesteal is not applied. No combat-log line is
+  sent for it (the client's lifesteal entry, CombatLogLifeSteal, was not
+  checked against the client). Before, lifesteal was computed and never
+  healed (the Stalker's +5%, a player report). Basis: the stat's meaning is the
+  client's; which part of a hit counts, and leaving creatures out, are ours.
+  Where: `Spell.Caster` `lifesteal_heal/2`, `Spell.DamageCalculator.lifesteal/1`.
+  Status: designed.
 
 - **Lifesteal heals for its share of what a hit takes off health and
   shield.** A player's lifesteal (RatingLifesteal 25 over BaseLifesteal 137
@@ -435,6 +448,28 @@ Within each area the most gameplay-relevant entries come first.
   `spell/caster.ex` `cc_breaks/2`, `zone/instance.ex` `run_periodic_auras/2`.
   Status: client table and text; absorbed hits and script damage designed.
   First proposed in #451.
+- **A damage, transference or proxy row's target prerequisite is checked when every condition of it has a
+  rule (2026-12-02).** These rows never read `prerequisiteIdTargetApply` (2,631 damage rows carry one, 461 in
+  class spells), so both rows of a pair landed: the Stalker's Stagger hit "in front" (5734) and "not in front"
+  (5735), a bonus under 30% health came with the plain hit. The prerequisite is now evaluated on the target
+  with the caster as the other unit (`Prerequisite.met?/3`); one with a condition this server has no rule for
+  leaves the row applied, as before. Lasting effects already checked it; they now pass the caster too. Where:
+  `Spell.Caster.target_apply?/3`, `Spell.Prerequisite.handled?/1`, `Spell.AuraEffects.apply/7`. Status:
+  designed.
+- **A held toggle is not pressed again (2026-12-02).** A held ability key is pressed again every 200 ms
+  until its release (`Spell.Caster.hold_key/3`), and a tap often lasts longer than that: the press that
+  turned Augmented Blade off was followed by one that turned it back on (player report). An ability whose
+  press removes its own Spell4Base while it is on (a proxy's SpellForceRemove of the base: Augmented Blade) is
+  a toggle and is never repeated. Where: `Spell.Caster.hold_key/3` (`toggle_base?/1`). Status: designed.
+- **Positional prerequisites (type 108) are cones round the unit, measured from straight behind it
+  (2026-12-02).** PositionalRequirement row `objectId` (DB/PositionalRequirement.tbl, 52 rows: `angleCenter`,
+  `angleRange`, `flags`): the other unit stands within `angleCenter` +- `angleRange` / 2 degrees of the
+  bearing straight behind the unit (row 1, 0 +- 45, is the "90 Degrees Rearward Cone"; row 53, 180 +- 70, the
+  front the Stagger rows test). With no other unit, or no row (the table not extracted yet), Equal fails and
+  NotEqual holds: the plain branch, as before, never a guessed cone that could invert a pair. `flags` is not
+  read. A proc's condition gets the other unit of
+  its event. Where: `Spell.Prerequisite` (type 108), `BezgelorData.Store.positional_requirement/1`,
+  `tools/tbl_extractor/extract_game_data.py`. Status: designed (the client's function is not read).
 - **Movement cancels only a Stationary cast:** a cast is cancelled by the
   caster's movement (CastResult CasterMovement) only when its spell has
   Spell4 propertyFlags 0x200, for every cast method: a single cast still in
@@ -1236,6 +1271,56 @@ Within each area the most gameplay-relevant entries come first.
   targeting players. Retail's cadence and the scale of its values are not in the client. Where:
   `zone/creature_combat.ex` `sync_threat_list/2`, `show_threat_list/2`, `clear_threat_list/2`.
   Status: designed.
+- **Staged fights: creatures placed squaring off spar while no player is involved (2026-12-02).** The
+  Northern Wilds Landing Site's Crash Survivors (11172 / 11173, Friendly To All 219) and the Yeti Snowstalkers
+  made for them (51126 "... - Survivor", faction 1208, Beloved towards 219 by Faction2Relationship 2363, so
+  neither may hurt the other) stand in 28 pairs 1.4 to 5.8 m apart, each facing the other within a few
+  degrees, and stood still. Rule: two spawned creatures that fight (an auto-attack and a difficulty; not an
+  object, critter, unit drawn as an object (uiFlags 0xAF), scene prop, corpse, quest-scene creature or
+  scripted unit; not one its description names a captive, prisoner, scan target, quest NPC or livestock),
+  standing (no patrol path), within 6 m, each facing the other within 35 degrees (a unit faces atan2(dx, dz) =
+  yaw + 180 degrees, as the Landing Site pairs and the telegraph code's "ahead" agree), where players may fight
+  one and not the other (`Faction.units_hostile?/2`: the yetis, not the survivors at peace with everyone) or
+  their factions are hostile to each other; each spars with its nearest such partner, staying put (it doesn't
+  wander). While both are idle and alive each swings its auto-attack at the other every 3 to 5 s:
+  ServerSpellStart, a ServerSpellGo naming the partner (TargetInfo flags 0x6, the hit reaction) with no effect,
+  and ServerSpellFinish a tick later, to the players within 40 m who see both, weapons out once per bout (a
+  swing after 6 s without one starts a new bout). Sent to every player in view at first, the Landing Site's
+  56 fighters filled the client's sound channels and the music and ambience cut out (player report). No damage,
+  threat or combat state; a player engaging either one, or a death, stops it until both are idle again. A survey of every
+  zone pairs 180 fighters: the Landing Site's 28 yetis and survivors, Whitevale's prison riot and the
+  Gas'N'Guzzle raid, Galeras' "Endless Combat" troopers, Everstar Grove's Bloodbloom Vale defense, Auroria's
+  Blackheart rushers, the Grimvault Tract 1.2 battle, Algoroc's miners and brawlers; captors and captives, a
+  farmer's roan and quest NPCs in conversation are left out. Where: `BezgelorWorld.Zone.Sparring`,
+  `Zone.Creatures` (idle tick), `Zone.Instance` (marking at load); `config :bezgelor_world, :sparring, false`
+  turns it off. Status: designed.
+- **Corpses never fight (2026-12-02).** Dead bodies spawned as creatures aggroed and fought back (a "Fallen
+  Soldier" attacked a player; the Landing Site's Dead Crash Victims hit back and dropped loot). The client
+  tables have no "drawn dead" field the server can read; the designers' names have: a corpse word (corpse,
+  dead, deceased, remains, carcass, cadaver, body, slain) in the description's name part or in the name
+  players see, or "fallen" with a flavor, corpse, prop or quest object label. About 200 spawned creatures.
+  One with something to use (an activate spell or text, a quest, a path mission) keeps it and never starts a
+  fight (`corpse`); one with nothing to use is a scene prop (never attackable). A corpse a quest asks players
+  to kill stays a creature (`Faction.kill_target?/1`). Where: `Zone.SceneProps.mark/2`, `row_corpse?/1`,
+  `Zone.CreatureCombat.aggro_target/3`. Status: designed.
+- **A humanoid creature swings an attack its model can animate (2026-12-02).** Humanoid NPC models get the
+  shared "[AUTO-ATTACK](ct) Humanoid Shared 1H Sword" (5960) from the extraction, but many models have no
+  animation for it: the Granok Mercenaries (model 7) and the Crash Survivors (models 8, 9) hit players with no
+  swing on screen (player report). When the sequence the attack plays (`Store.spell_sequence/2`, for the
+  display's model and weapon) has no Hit event in the model (`Store.model_event_ms/3`), the creature takes the
+  first shared humanoid attack that has one: its weapon's (2H 32867, Pistol 27545, Claws 2605, Rifle 2764 by its
+  ModelSequenceByWeapon index), the unarmed 5649 for a display that holds none (a 2H swing on empty hands
+  showed a sword that wasn't there), then 1H Sword 5960, 2H, Pistol, Rifle, Unarmed, Claws (both models above
+  hold nothing in their display or outfit: unarmed, Hit at 767 / 467 ms). A family's own attack,
+  a model with none of them and an unknown display are left as they were. Sparring and the parameterless-row
+  damage use the same attack. Where: `Zone.CreatureCombat.auto_attacks/2` (`playable_attack/2`). Status:
+  designed.
+- **A creature's damage row with nothing to compute from hits like its auto-attack, times 1.5 (2026-12-02).**
+  12,488 damage rows of non-player spells have no stat, level or base part (the yetis' 3943: a x6 multiplier
+  of nothing), so they hit for 0. Such a row of a creature (no parameter at all, value 0) deals what the
+  creature's auto-attack's first damage row with parameters would, times 1.5, before variance, mitigation and
+  the realm's creature damage multiplier. A player's parameterless row still deals 0. Where:
+  `Spell.DamageCalculator.calculate/4`, `auto_attack_damage/2`. Status: designed.
 - **A creature fights only a player whose client is shown it, and it can see**
   (test reports 36, 37 and 51, "something invisible is hitting me"). One rule,
   either way between a player and a creature:
@@ -1712,6 +1797,13 @@ Within each area the most gameplay-relevant entries come first.
   with no capture (`jabbithole`). `designed` is a hand-written override, where
   an empty list turns abilities off. Summoned pets and Spell4 ids missing from
   the client table are left out. Of a list, the creature leaves out its auto-attacks, spells
+- **Unscripted creatures cast their abilities, not only their auto-attack.**
+  Which spells a creature casts is not in the client tables (Creature2Action
+  has no cast action; NexusForever has none either), so the lists come from
+  the archived Jabbithole creature pages (`ground_truth/jabbithole_creatures.json`,
+  reference, when that file is present) and from `creature_abilities.json`
+  (designed overrides, which replace the archived list; an empty list turns
+  abilities off). Of a list, the creature leaves out its auto-attacks, spells
   whose description says "Auto-Attack" or "Passive", spells with no
   Spell4Effects rows, and spells another listed spell casts through a Proxy
   effect. Scripted creatures (an encounter block, a script's flags or
@@ -1776,6 +1868,15 @@ Within each area the most gameplay-relevant entries come first.
   every period, are ours. The Exile Mine (24251) has no trigger: one would also
   catch the player disarming it. Where: `Zone.Hazards`; checked by
   `test/bezgelor_world/zone/hazards_test.exs`. Status: designed.
+- **Opening threat: at least 100, and the pull's own threat is kept.** The
+  unit a creature enters combat with has at least 100 threat (an aggro with no
+  blow yet); threat it already has, such as the hit that pulled the creature,
+  is kept. Before, entering combat replaced the pull's threat with 100, so a
+  300 damage opener counted as 100 and a second player's 250 hit took the
+  creature; entering combat again (a script's attack) also reset the target's
+  earned threat to 100. Basis: the 100 is the existing seed, its value is ours.
+  Where: `BezgelorCore.AI` `@opening_threat`, `enter_combat/2`. Status:
+  designed.
 
 ## Death, corpses, respawn
 
@@ -11451,6 +11552,24 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   (300 s). Where: `speed_pads.json`, `SpeedPads.moved/6`, `Zone.Instance` (`apply_state_action/3`). Status:
   derived (critter, spells, boost), designed (touch, one player per critter, the despawn).
 
+- **The Speed Boost critters boost the player who touches them, then leave for their respawn time (2026-12-02).**
+  Creature2 62476 "Speed Boost" (the small burning figures running about the Northern Wilds Landing Site, Levian
+  Bay and Blighthaven: 84 spawns on patrol paths) ran about doing nothing: retail gave each its Speed Boost Aura
+  (Spell4 72260, castMethod Aura, never ending), a Proxy of Speed Boost (72259: MoveSpeedMultiplier x2.0 for
+  5000 ms) on one unit per execution, and nothing in the client tables links the creature to that aura (its
+  target prerequisite 37876 is missing from this client's table too). The critter's record (`on_foot`, `moving`,
+  `despawn`) fires for any player, mounted or not, whose movement passes within its radius (display hitRadius
+  1.0 x modelScale 2.0) of where the critter is now, casts 72259 on that player and despawns the critter, as its
+  own Speed Boost Despawn (72261, DespawnUnit on the caster) does; it comes back after its spawn's respawn time
+  (300 s). Where: `speed_pads.json`, `SpeedPads.moved/6`, `Zone.Instance` (`apply_state_action/3`). Status:
+  derived (critter, spells, boost), designed (touch, one player per critter, the despawn).
+- **The Explorer trail markers buff an Explorer who runs through them (2026-12-02).** 47945 Trailblazing (1,161
+  spawns), 49872 Skyblazing (250), 60274 Cloudblazing (27) and the Grimvault special node 54101 have no activate
+  spell; each casts the Spell4 of its own internal name ("PathExplorer Trailblazing - x5 Stackable Runspeed
+  Travel Buff" -> 46279, MoveSpeedMultiplier and MountSpeedMultiplier for 10 s; Skyblazing 47899 adds jump height,
+  gravity and a safe fall). They fire for a player whose active path is Explorer (`path` "explorer"): the
+  markers are the Explorer path's ("PathExplorer"), though the spells carry no path requirement of their own.
+  Where: `speed_pads.json`, `SpeedPads.moved/6`. Status: derived (pairs), designed (Explorer only, touch).
 - **Feature switch:** `config :bezgelor_world, :speed_pads, false` turns every pad off. Status: designed.
 - **A server outside dev and test refuses to start with `gm_commands_for_all` on.** Everyone being an
   administrator is a development convenience; a public server with it on is a mistake, so the boot stops with an

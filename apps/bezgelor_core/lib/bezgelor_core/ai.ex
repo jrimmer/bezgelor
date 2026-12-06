@@ -422,7 +422,10 @@ defmodule BezgelorCore.AI do
   Check if wandering movement is complete.
   """
   @spec wander_complete?(t(), integer()) :: boolean()
-  def wander_complete?(%__MODULE__{state: :wandering, movement_start_time: start, movement_duration: duration}, now) do
+  def wander_complete?(
+        %__MODULE__{state: :wandering, movement_start_time: start, movement_duration: duration},
+        now
+      ) do
     now - start >= duration
   end
 
@@ -691,7 +694,9 @@ defmodule BezgelorCore.AI do
 
       {i, d, n} ->
         waypoint = Enum.at(ai.patrol_waypoints, i)
-        {next_i, next_d} = get_next_patrol_state(%{ai | patrol_current_index: i, patrol_direction: d})
+
+        {next_i, next_d} =
+          get_next_patrol_state(%{ai | patrol_current_index: i, patrol_direction: d})
 
         stop? =
           Map.get(waypoint, :pause_ms, 0) > 0 or next_i == i or n + 1 >= max_run
