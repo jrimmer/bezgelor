@@ -233,6 +233,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # Creature2: 8,194 of 8,658 spells have the row, always on the primary target,
   # targetFlags 2). When the spell succeeds on the unit, the unit was used.
   @effect_activate 0x07
+  @effect_pet_cast_spell 0x6F
   @effect_teleport 0x41
   @effect_rapid_transport 0x8B
   # HousingTeleport (NexusForever SpellEffectType 0x16, no handler): Recall -
@@ -248,6 +249,18 @@ defmodule BezgelorWorld.Spell.Caster do
   # GiveSchematic (NexusForever SpellEffectType 0x26): dataBits00 the TradeskillSchematic2
   @effect_give_schematic 0x26
   @effect_title_grant 0x42
+  # AchievementAdvance: dataBits00 is the Achievement, dataBits01 the progress
+  # (0 in two rows: one step); the player it hits advances it (Progress.Engine).
+  @effect_achievement_advance 0x5C
+  # GiveItemToPlayer: dataBits00 is the Item2, dataBits01 the count (at least one).
+  @effect_give_item_to_player 0x2B
+  # AddSpell: the player it hits learns Spell4 dataBits00 (the Riding Licenses' Riding Skill
+  # passives); Disembark: the player it hits leaves its mount.
+  @effect_add_spell 0x39
+  @effect_disembark 0x84
+
+  # PathXpModify: the player it hits gains dataBits00 path experience.
+  @effect_path_xp_modify 0x5D
   # Limited Action Set progress: UnlockActionBar (dataBits00 the action set; the
   # "Class - Action Set N Unlock" spells), GiveAbilityPointsToPlayer (dataBits00
   # tier points), UnlockInlaidAugment (dataBits00 the AMP), GiveAugmentPowerToPlayer
@@ -3307,6 +3320,19 @@ defmodule BezgelorWorld.Spell.Caster do
       # unit, so the unit was used: `{:unit_activated, player, unit}` credits its
       # quest, path and activity objectives (Zone.Instance.unit_activated/3). Only a
       # player's cast on a creature counts; a creature's cast with the row does not.
+      # PetCastSpell (NexusForever has no handler): the player's pets of the summon spell
+      # dataBits00 cast dataBits01 (the Engineer's "Artillery Bot - Player Cast - Barrage": the
+      # Artillerybot of 42814 casts its target finder 49502). The zone finds the pets.
+      type == @effect_pet_cast_spell ->
+        pet_casts =
+          for t <- targets,
+              Bitwise.band(t.flags, flags) != 0 and Map.get(t.unit, :type) == :player,
+              Map.get(effect, :dataBits00, 0) > 0 and Map.get(effect, :dataBits01, 0) > 0,
+              do:
+                {:pet_cast, t.unit.guid, Map.get(effect, :dataBits00), Map.get(effect, :dataBits01)}
+
+        {targets, actions ++ pet_casts, proxies}
+
       type == @effect_activate and Map.get(caster_unit, :type) == :player ->
         activations =
           for t <- targets,
@@ -3365,6 +3391,73 @@ defmodule BezgelorWorld.Spell.Caster do
                  Map.get(spell4, :id, 0)}
 
         {targets, actions ++ requests, proxies}
+
+      # AchievementAdvance: each player it hits advances achievement dataBits00 by
+      # dataBits01 (at least one): `{:achievement_advance, target, id, amount}`.
+      type == @effect_achievement_advance ->
+        achievement_id = Map.get(effect, :dataBits00, 0)
+        amount = max(Map.get(effect, :dataBits01, 1), 1)
+
+        advances =
+          for t <- targets,
+              Bitwise.band(t.flags, flags) != 0 and achievement_id != 0 and
+                Map.get(t.unit, :type) == :player,
+              do: {:achievement_advance, t.unit.guid, achievement_id, amount}
+
+        {targets, actions ++ advances, proxies}
+
+      # GiveItemToPlayer: each player it hits gets dataBits01 (at least one) of Item2
+      # dataBits00 (the Soldier's Weapon Locker: 55643 gives the Atom Neutralizer Gun 37259):
+      # `{:give_item, target, item_id, count}` (`Zone.Instance`).
+      type == @effect_give_item_to_player ->
+        item_id = Map.get(effect, :dataBits00, 0)
+        count = max(Map.get(effect, :dataBits01, 1), 1)
+
+        gifts =
+          for t <- targets,
+              Bitwise.band(t.flags, flags) != 0 and item_id != 0 and
+                Map.get(t.unit, :type) == :player,
+              do: {:give_item, t.unit.guid, item_id, count}
+
+        {targets, actions ++ gifts, proxies}
+
+      # AddSpell: each player it hits learns Spell4 dataBits00 (`{:learn_spell, target, id}`):
+      # the Advanced and Expert Riding Licenses (60333, 60338) teach the Riding Skill passives
+      # 75441 and 75442, which modify the MountSpeedMultiplier while the player rides
+      # (`Zone.Mounts`).
+      type == @effect_add_spell ->
+        spell = Map.get(effect, :dataBits00, 0)
+
+        learns =
+          for t <- targets,
+              Bitwise.band(t.flags, flags) != 0 and spell != 0 and
+                Map.get(t.unit, :type) == :player,
+              do: {:learn_spell, t.unit.guid, spell}
+
+        {targets, actions ++ learns, proxies}
+
+      # Disembark: each player it hits leaves its mount (the Riding Licenses end with it, so the
+      # next summon rides at the new speed).
+      type == @effect_disembark ->
+        dismounts =
+          for t <- targets,
+              Bitwise.band(t.flags, flags) != 0 and Map.get(t.unit, :type) == :player,
+              do: {:dismount, t.unit.guid}
+
+        {targets, actions ++ dismounts, proxies}
+
+      # PathXpModify: each player it hits gains dataBits00 experience on its active path
+      # (`{:path_xp, target, amount}`): "Uncovering Discovery" 1, "Path XP Reward - Battlegrounds"
+      # 10, "PTR Path Level Up" 30.
+      type == @effect_path_xp_modify ->
+        amount = Map.get(effect, :dataBits00, 0)
+
+        gains =
+          for t <- targets,
+              Bitwise.band(t.flags, flags) != 0 and amount > 0 and Map.get(t.unit, :type) == :player,
+              do: {:path_xp, t.unit.guid, amount}
+
+        {targets, actions ++ gains, proxies}
 
       # TitleGrant (NexusForever HandleEffectTitleGrant): dataBits00 is the
       # CharacterTitle, granted to each player it hits.

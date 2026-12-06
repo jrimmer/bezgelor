@@ -10960,6 +10960,74 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   awarding events from the achievement text and quest data); the gate is read from the client and matches production,
   not yet seen in a client (GM test: `/c achievement grant 1730` beside the controls).
 
+- **AchievementAdvance spell effect** (2026-12-05). Spell4Effects type 0x5C (48 rows) advances an achievement of each
+  player it hits: dataBits00 is the Achievement, dataBits01 the progress ("Snow Smash" 3504 from the Northern Wilds
+  avalanche, "The Big Cheese" 4245, "Spines of Doom" 4217 with value 15, the emotes at capital NPCs 4778-4791). Read
+  from the rows, as the Wildstarproject's NexusForever server does. Our choices: a progress of 0 (two rows, both for
+  "Great Balls of Fire!" 5305, value 0) counts as one, and the count completes the achievement at its value, at one
+  when it has none (`Progress.Engine`). Status: derived.
+- **Items from spells** (2026-12-05). GiveItemToPlayer (Spell4Effects 43, 38 rows) gives dataBits01 (at least one) of
+  Item2 dataBits00 to each player it hits: the Soldier's Weapon Locker (55640) hands out its four weapons this way
+  (55643 gives the Atom Neutralizer Gun 37259, then 60906, 60907, 60909), from the buttons of its bar (ActionBarSet;
+  showing that bar is another change's). Our choices: the item is created with its charges full
+  (`BezgelorWorld.Inventory`), ItemUpdateReason 9 (SpellEffect); with full bags the player gets the
+  inventory-full error and nothing. Status: derived.
+- **SpellCounter** (2026-12-05). Spell4Effects type 2 (200 rows, nearly all creature counterspells: "[Neutralizer] ...
+  - Counterspell", "[Nuker] ...") stops the cast of the unit it hits, as an interrupting crowd control does
+  (`Spell.AuraEffects`), as the NexusForever handler does (SpellCountered). dataBits01 to dataBits03 (3000-5000 ms, the
+  same value as a float, 1 to 15) are not read: they may be a lockout of the countered spell's school, which no data
+  settles. Status: derived (the stop), the rest unread.
+- **Riding licences: AddSpell and Disembark** (2026-12-05). The Advanced and Expert Riding Licenses (items 49296 and
+  49297, spells 60333 and 60338) are an AddSpell (Spell4Effects 57: dataBits00 the Spell4 taught, 75441 and 75442, the
+  Riding Skill passives, each a UnitPropertyModifier of the MountSpeedMultiplier, 191) and a Disembark (132). Neither
+  effect did anything: the licence was used up and the mounts kept their speed. A taught spell is kept in the
+  character's collection (type "spell", `BezgelorDb.Collections`); a taught spell that modifies the MountSpeedMultiplier
+  is cast on the pilot with the riding skill and mount sprint at each summon (`Zone.Mounts.riding_spells/1`), as
+  NexusForever casts a learned passive again at login. Disembark takes the player off its mount (63 rows: the licences,
+  the vehicles' dismount spell, the power maps' collect buffs). Status: derived from the rows and the item texts; that
+  the passive counts only while riding is the riding skill's own rule here.
+- **Experience spell effects** (2026-12-05). RewardPropertyModifier (Spell4Effects 50, 197 rows) on a player lasts as an
+  aura carrying its RewardProperty (dataBits00) and the float dataBits02; the experience one (RewardProperty 1) is added
+  to the player's XP gains while it lasts (`Zone.PlayerQuests.grant_xp/3`): the Settler's Experience Stations, +0.1 for
+  10, 20 or 30 minutes, as NexusForever's handler reads them. An entitlement buff's bonus stays counted once (it was
+  already applied at world entry, `Zone.EntitlementHooks`). The other properties (7 reputation, 2, 4, 5) ride on the
+  aura and are not applied yet. PathXpModify (93, 5 rows) gives dataBits00 path experience ("Uncovering Discovery" 1,
+  battleground reward 10, "PTR Path Level Up" 30, the experience the second level asks). Status: derived from the rows;
+  dataBits05 of the stations (60) is not read.
+- **ReputationModify** (2026-12-06). Spell4Effects 37 (70 rows): dataBits00 a Faction2, dataBits01 a float amount.
+  With dataBits02 1 (13 rows, "Add Reputation - Gallow" +100, "Reputation - Q418 - The Bloodied - Add Reputation"
+  +32000) the player gains that reputation through the tracker (source `{:spell, spell4}`). The 56 lasting rows
+  override the player's standing with the faction while they last: the zone sends ServerReputationOverrideAdd and,
+  when the aura goes, ServerReputationOverrideRemove (NexusForever's packets; the client reads the overrides before
+  the reputation), and the player's spell unit reads the overridden standing. Designed: a creature does not start a
+  fight with a player whose override changes its standing with the creature's faction to friendly or neutral
+  (`Zone.CreatureCombat`; "Settler Buff - Auroria Tract 1 - Canimid No Aggro" +32000 with 882, "q2164 - Friendly
+  To Garr"), as the spells' names say; the client data says nothing of creature aggression. The one row with neither
+  (72900, -32000 with 1275, no duration) does nothing.
+
+- **FactionSet** (2026-12-05). FactionSet (Spell4Effects 9, 186 rows) on a player lasts as an aura carrying the
+  Faction2 dataBits00 (`faction_set`); while it lasts the player is of that faction for the zone's combat and spell
+  checks, the newest such aura winning, and everyone is sent ServerEntityFaction when it lands and when it goes (the
+  character's own faction comes back), as NexusForever's SetTemporaryFaction/RemoveTemporaryFaction do. Uses: quest
+  disguises ("Q893 - Item - Crowe Bandit Disguise", Faction2 276), "Q932 - Make player neutral to pumera" (290), the
+  brawling faction change (981/982). Status: derived from the rows and NexusForever; a creature target keeps its own
+  faction (the aura rides on it but nothing reads it yet).
+- **TrueLevel prerequisite** (2026-12-06). PrerequisiteType 177 ("True level requirement not met", 220 conditions) is
+  the unit's own level, unscaled (`:true_level` when a unit carries one; Bezgelor scales no level, so it is `:level`),
+  compared with `value` as Level (1) is. Its main use is prerequisite 27883 (TrueLevel >= 30), the CasterApply of the
+  ForcedMove and CCStateSet rows of 59 creature telegraphs (Warpig Barbed Charge, Girrok Hurl Boulder, Skug Queen
+  Burrowed Blitz): a creature below level 30 hits without its knock-down or root, one of 30 or more lands it. Before,
+  the condition had no rule, so those rows never landed. Quests 10642/10643 ask for TrueLevel 50. Status: the failure
+  text and the data; the client's case 177 is not read (no mentoring here, so the two levels agree).
+- **PetCastSpell** (2026-12-06). Spell4Effects 111 (191 rows, the Engineer's bot commands): dataBits00 is the summon
+  spell whose SummonPet made the pet (Artillerybot 42814, Repair Bot 42810, Bruiser Bot 42894), dataBits01 the spell
+  the pet casts ("Engineer - Artillery Bot - Player Cast - Barrage" 35123: the Artillerybot casts its target finder
+  49502). Every row is on the caster (targetFlags 1). The zone has the owner's pets of that summon cast the spell
+  (`{:pet_cast, owner, summon, spell}`), at the owner's target when it has one, else at the pet itself (designed: the
+  data names no target; the bots' target finder spells pick their own). No pet, nothing. dataBits03-05 (1, 1, 1 on the
+  command rows) are not read. The AMP rows (58755, "Artillery bot - AMP") carry the AMP's prerequisite as their
+  CasterApply, so they only cast with the AMP taken.
+
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the
   Icefury Fence Door (16799, an invisible door unit, entity type 4). The door IS in the captured data (4488.4, -701.5,
