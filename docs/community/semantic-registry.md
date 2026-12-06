@@ -11,7 +11,7 @@ Statuses: **established** (the client's code or several independent sources agre
 | subsystem | values | established | probable | hypothesis | unknown | handled generically | special cases |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7752 of 10031 (77%) | 4 |
-| Prerequisites | 273 | 35 | 19 | 173 | 46 | 36516 of 49184 (74%) | 0 |
+| Prerequisites | 273 | 35 | 19 | 173 | 46 | 36736 of 49184 (75%) | 0 |
 | Spell effects | 151 | 15 | 38 | 18 | 80 | 119141 of 131010 (91%) | 4 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1248 of 3703 (34%) | 156 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 0 |
@@ -135,8 +135,8 @@ Registry: [`apps/bezgelor_data/priv/semantics/prerequisites.json`](../../apps/be
 
 Coverage (data conditions our implementation handles generically, from the generalisation test):
 
-* all conditions: **36516 of 49184** (74%);
-* conditions of established or probable values: **35751 of 35971** (99%);
+* all conditions: **36736 of 49184** (75%);
+* conditions of established or probable values: **35971 of 35971** (100%);
 * special cases: **2** registered; the lint finds 0 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the condition; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
@@ -290,7 +290,7 @@ Handled means our code has a generic route that could complete the condition; wh
 | 171 | ScavengerHuntUnit | probable | 6 | 100% | `BezgelorWorld.Spell.Prerequisite` |
 | 175 | TradeSkill | hypothesis | 1 | 100% |  |
 | 176 | ChallengeObject | hypothesis | 25 | 0% |  |
-| 177 | TrueLevel | probable | 220 | 0% | `BezgelorData.Abilities.slot_unlock/1` |
+| 177 | TrueLevel | probable | 220 | 100% | `BezgelorData.Abilities.slot_unlock/1`, `BezgelorWorld.Spell.Prerequisite` |
 | 178 | Item7 | hypothesis | 2 | 100% |  |
 | 179 | Unknown179 | probable | 41 | 100% | `BezgelorWorld.Spell.Prerequisite` |
 | 180 | Unknown180 | hypothesis | 143 | 0% |  |
@@ -380,9 +380,7 @@ Types in PrerequisiteType.tbl that no Prerequisite row uses (41) are in the regi
 
 ### Generalisation test: established or probable values with conditions we don't handle
 
-| prerequisiteTypeId | name | unhandled | errors | sample ids |
-|---:|---|---:|---:|---|
-| 177 | TrueLevel | 220 of 220 | 0 | 8235, 8236, 8237, 8238, 8239, 8240, 8241, 8242 |
+None.
 
 ### Special cases (per-id code paths)
 
