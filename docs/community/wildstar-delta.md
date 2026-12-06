@@ -84,6 +84,10 @@ Of the **25,225** pieces of generated data on this page, **3,278** (13.0%) come 
 | How sure we are | What it means | Records | Share |
 |---|---|---:|---:|
 | **reference** | Taken from a retail source: a client table row, the NexusForever world database, or a cited record | 3,278 | 13.0% |
+
+| How sure we are | What it means | Records | Share |
+|---|---|---:|---:|
+| **reference** | Taken from a retail source: a client table row, the NexusForever world database, or a cited record | 3,271 | 13.0% |
 | **derived** | Worked out from client data by a rule we wrote | 12,885 | 51.1% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,062 | 35.9% |
 
@@ -225,6 +229,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Open world and spawns](#open-world-and-spawns) | 298 | 1,873 | 166 | 7.1% | 32 / 153 |
 | [Open world and spawns](#open-world-and-spawns) | 30 | 1,892 | 166 | 8.0% | 32 / 154 |
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,874 | 166 | 8.1% | 32 / 153 |
+| [Open world and spawns](#open-world-and-spawns) | 13 | 1,873 | 166 | 8.1% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,211 | 6,721 | 38.4% | 35 / 206 |
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 166 | 8.1% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,217 | 6,721 | 38.4% | 35 / 206 |
@@ -265,6 +270,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 3,270 | 12,894 | 9,077 | 36.0% | 530 / 1,922 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 312 / 653 |
 | **All** | 3,270 | 12,885 | 9,098 | 36.0% | 532 / 1,921 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 653 |
+| **All** | 3,271 | 12,885 | 9,054 | 35.9% | 530 / 1,920 |
 
 ## Combat and classes
 
@@ -986,11 +993,13 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 | [Designed spawns](#designed-spawns) | `designed_spawns.json` | 1,882 | 17 | 1,802 | 63 | mostly spawns 63 |
 | [Designed scenery](#designed-scenery) | `designed_scenery.json` | 7 | 0 | 5 | 2 | mostly spawns 2 |
 Creatures we placed for quest objectives the client names but does not locate. 1,899 records in 4 files: reference 0, derived 1,788, guess 111.
+Creatures we placed for quest objectives the client names but does not locate. 1,856 records in 4 files: reference 1, derived 1,788, guess 67.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
 | [Designed spawns](#designed-spawns) | `designed_spawns.json` | 1,846 | 0 | 1,783 | 63 | mostly spawns 63 |
 | [Designed scenery](#designed-scenery) | `designed_scenery.json` | 51 | 0 | 5 | 46 | mostly spawns 46 |
+| [Designed scenery](#designed-scenery) | `designed_scenery.json` | 8 | 1 | 5 | 2 | mostly spawns 2 |
 | [Designed lifts](#designed-lifts) | `designed_lifts.json` | 1 | 0 | 0 | 1 | mostly lifts 1 |
 | Designed spawn moves | `designed_spawn_moves.json` | 1 | 0 | 0 | 1 | Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks): each move names where a reporting player stood or the terrain under the unit; |
 | Jabbithole challenge units | `jabbithole_challenge_units.json` | 1 | 1 | 0 | 0 | Where Jabbithole's users saw the objects challenges count (reward pane units) that the captures lack (the coordinates table of Jabbithole's database, its users' copy): every sighting within 300... |
@@ -1106,6 +1115,7 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 #### Designed scenery
 
 `designed_scenery.json`: reference 0, derived 5, guess 46.
+`designed_scenery.json`: reference 1, derived 5, guess 2.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -7650,6 +7660,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 654 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 297 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 655 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 299 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 653 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
+653 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 43 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7666,6 +7677,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Flavour: communicator talking heads and death commentary | 7 | 3 | 3 | 0 | 1 |
 | Genetic Archives (raid, Levels 1-3) | 23 | 10 | 13 | 0 | 0 |
 | Holotable | 12 | 3 | 8 | 0 | 1 |
+| Holotable | 12 | 2 | 8 | 0 | 2 |
 | Initialization Core Y-83 (raid, Levels 1-3) | 18 | 13 | 5 | 0 | 0 |
 | Logging, testing and tooling | 2 | 0 | 2 | 0 | 0 |
 | Login notices (character select and in game) | 12 | 2 | 10 | 0 | 0 |

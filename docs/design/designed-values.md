@@ -11410,6 +11410,14 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   the height rising and falling by 6 m (`Scripts.ElderootRefugeAftermath`). The ruins stay out of the player's view
   while GC037 plays and come back when the client reports it ended, or 51.5 s after it started
   (`Scripts.ElderootCinematics`). Status: guess (the positions, models, poses and movements).
+- **Northern Wilds trophy achievements** (2026-12-05). "Slay Frosty" (3488, type 5) has one checklist row, the Skeech
+  Frostlord (Creature2 11917), whom neither the capture nor any client table places. `designed_scenery.json` puts him at
+  the median of Jabbithole's 163 sightings of him in world 426 (5001, -720, -5723; half within 4.1 m of it), so the
+  existing kill checklist completes on his death. "Xeno Evil" (3475, "You retrieved the Coldburrow Xenobreeder's head")
+  is type 9, whose checklist rows are Item2 ids in 86 of its 88 achievements (here Xenobreeder's Head, 6954).
+  `AchievementTypes` now counts type 9 as items obtained: a row is set when its item enters the character's inventory,
+  from any source (`item.acquired`, `Progress.Feed`). Status: reference (the Frostlord's position); derived (type 9 from
+  the rows' ids and the achievements' texts; that any source counts is our choice).
 
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the

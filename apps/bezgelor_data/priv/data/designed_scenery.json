@@ -1,5 +1,5 @@
 {
- "_comment": "Scenery the client's world shows that neither the captures nor tools/designed_spawns/generate.py have, written by hand (docs/design/designed-values.md, 'Camp Icefury's Dominion ships', 'Camp Icefury fence', 'Exo-Lab 729' and 'Elderoot Refuge aftermath'). Same entry shape as designed_spawns.json; loaded with it by BezgelorWorld.DesignedSpawns.",
+ "_comment": "Scenery the client's world shows that neither the captures nor tools/designed_spawns/generate.py have, written by hand (docs/design/designed-values.md, 'Camp Icefury's Dominion ships', 'Camp Icefury fence', 'Exo-Lab 729', 'Elderoot Refuge aftermath' and 'Northern Wilds trophy achievements'). Same entry shape as designed_spawns.json; loaded with it by BezgelorWorld.DesignedSpawns.",
  "spawns": [
   {
    "world_id": 426,
@@ -1313,6 +1313,31 @@
    "role": "scenery",
    "basis": "Livingroot Keeper (Scorched) (Creature2 28826), shown once 8784 is achieved or completed (prerequisiteIdVisibility 10009). No capture or table places it (nor its living versions): beside the captured NPCs of the refuge camp at their ground height, lying (StandState 9). Positions from the Wildstarproject's NexusForever world data: guess",
    "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 11917,
+   "entity_type": 0,
+   "position": [
+    5001.0,
+    -720.0,
+    -5723.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 597,
+   "display_info": 22979,
+   "faction1": 463,
+   "faction2": 463,
+   "level": 5,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "The Skeech Frostlord (Creature2 11917, 'Skeech Frostlord - Northern Wilds - RangedDPS [NW-CBC]', level 5, faction 463), whose kill is the one checklist row of achievement 3488 'Slay Frosty' ('Kill the Frostlord in the Skeech Cave'). Neither the capture nor any client table places him, so the achievement could not be earned. Jabbithole's database has 163 sightings of him in world 426 (its two 'Skeech Frostlord' rows there); he stands at their median, rounded to the metre as they are, at the bottom of Coldburrow Cavern (zone 597): half the sightings lie within 4.1 m of it, 154 within 25 m, the rest where players pulled him. Display from his Creature2DisplayGroup (25566, its one entry). Position: reference",
+   "provenance": "reference"
   }
  ]
 }
