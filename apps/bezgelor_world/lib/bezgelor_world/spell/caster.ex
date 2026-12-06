@@ -234,11 +234,11 @@ defmodule BezgelorWorld.Spell.Caster do
   @effect_heal 0x0A
   @effect_transference 0x05
   # Effect types the server lists in ServerSpellGo without acting on them: SpellCounter 2, ActionBarSet 23,
-  # ForcedAction 24, TradeSkillProfession 41, GiveLootTableToPlayer 44, ModifyCreatureFlags 60,
+  # ForcedAction 24, TradeSkillProfession 41, GiveLootTableToPlayer 44,
   # ChangeIcon 75, ItemVisualSwap 76, ChangeDisplayName 82, PathActionExplorerDig 85, NpcForceFacing 89,
   # MimicDisplayName 99, MimicDisguise 100, SettlerCampfire 105, RestedXpDecorBonus 109,
   # ModifyRestedXP 134, HousingPlantSeed 135, VectorSlide 142 (the player is slid locally), UnitPropertyConversion 145.
-  @listed_only_types [2, 23, 24, 41, 44, 60, 75, 76, 82, 85, 89, 99, 100, 105, 109, 134, 135, 142, 145]
+  @listed_only_types [2, 23, 24, 41, 44, 75, 76, 82, 85, 89, 99, 100, 105, 109, 134, 135, 142, 145]
 
   @effect_proxy 0x1A
   @effect_proxy_linear_ae 0x13

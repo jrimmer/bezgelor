@@ -117,6 +117,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_forced_action 0x18
   # FactionSet: the target takes Faction2 dataBits00 while it lasts
   @effect_faction_set 0x09
+  # ModifyCreatureFlags: a word of the unit's flags gets bits while it lasts (ServerUnitFlags)
+  @effect_modify_creature_flags 0x3C
   # Kill: the target dies at once
   @effect_kill 0x95
   # SpellImmunity: the holder is immune to a Spell4, a Spell4Base or a spell type
@@ -164,6 +166,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_add_spell_effect,
     @effect_forced_action,
     @effect_faction_set,
+    @effect_modify_creature_flags,
     @effect_spell_immunity,
     @effect_hazard_enable,
     @effect_hazard_suspend,
@@ -446,6 +449,22 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   defp run(@effect_faction_set, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{faction_set: Map.get(effect, :dataBits00, 0), faction_before: Map.get(t.unit, :faction)})
 
+  # ModifyCreatureFlags (60) on a creature, while it lasts: the bits dataBits03 join word dataBits02 of
+  # its ServerUnitFlags (1 the second, ui, word: 0x4020 Rumble, Snap Trap, Deep Bore; 0x20 Undermine),
+  # sent when it lands and again without them when it ends (AuraPackets). The creature's own flags
+  # (BezgelorData.UnitFlags) are kept on the aura as the base.
+  defp run(@effect_modify_creature_flags, effect, effect_id, t, index, spell4, caster, acc) do
+    bits = Map.get(effect, :dataBits03, 0) || 0
+
+    if bits > 0 and Map.get(t.unit, :type) != :player do
+      base = BezgelorData.UnitFlags.get(Map.get(t.unit, :creature_id)) || {0, 0}
+      extra = %{unit_flags: {Map.get(effect, :dataBits02, 0) || 0, bits}, unit_flags_base: base}
+      lasting(effect, effect_id, t, index, spell4, caster, acc, extra)
+    else
+      acc
+    end
+  end
+
   # Kill (149): the target loses all its health at once (Generic Kill Self Immediately, a boss's own death
   # step, an add's despawn by death). No data columns.
   # SpellImmunity (32): while it lasts the holder is immune to the spells dataBits01 names, by
@@ -695,19 +714,6 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         })
 
       true ->
-        acc
-    end
-  end
-
-  # FactionSet (9): while it lasts the unit is of Faction2 dataBits00 (`faction_set`): a quest's
-  # disguise ("Q893 - Item - Crowe Bandit Disguise"), "Make player neutral to pumera", a
-  # brawl's faction change. The zone applies it to players (`Zone.PlayerAuras.faction/1`).
-  defp run(@effect_faction_set, effect, effect_id, t, index, spell4, caster, acc) do
-    case Map.get(effect, :dataBits00, 0) do
-      faction when faction > 0 ->
-        lasting(effect, effect_id, t, index, spell4, caster, acc, %{faction_set: faction})
-
-      _ ->
         acc
     end
   end

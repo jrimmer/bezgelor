@@ -91,7 +91,35 @@ defmodule BezgelorWorld.Spell.AuraPackets do
           acc
       end)
 
-    Enum.reverse(packets) ++ faction(guid, events, auras)
+    Enum.reverse(packets) ++ faction(guid, events, auras) ++ unit_flags(guid, events, auras)
+  end
+
+  # ModifyCreatureFlags: when such an aura lands or goes, the unit's flags again: its own (kept on the aura)
+  # with the bits of the ModifyCreatureFlags auras it still holds (word 0 the flags, 1 the ui flags).
+  defp unit_flags(guid, events, auras) do
+    base =
+      Enum.find_value(events, fn
+        {:added, %{unit_flags_base: b}} -> b
+        {:removed, %{unit_flags_base: b}, _} -> b
+        _ -> nil
+      end)
+
+    case base do
+      {flags, ui} ->
+        {flags, ui} =
+          auras
+          |> Map.values()
+          |> Enum.reduce({flags, ui}, fn
+            %{unit_flags: {1, bits}}, {f, u} -> {f, Bitwise.bor(u, bits)}
+            %{unit_flags: {_, bits}}, {f, u} -> {Bitwise.bor(f, bits), u}
+            _, acc -> acc
+          end)
+
+        [encode(%BezgelorProtocol.Packets.World.ServerUnitFlags{unit_id: guid, flags: flags, ui_flags: ui})]
+
+      nil ->
+        []
+    end
   end
 
   # FactionSet: the unit's faction when a FactionSet aura lands (ServerEntityFaction, the latest one's), and
