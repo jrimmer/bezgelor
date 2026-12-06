@@ -82,12 +82,20 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   """
   @spec check_persistence(map(), non_neg_integer(), map()) :: {map(), outbound(), map()}
   def check_persistence(info, guid, unit) do
-    failing = fn a -> Enum.any?(Map.get(a, :persistence, []), &(not Prerequisite.met?(&1, unit))) end
+    # The other unit of a check is the aura's caster: a count of the stacks "the other unit put on
+    # it" (type 60) reads the caster's own (Kinetic Rage 79757 on the Warrior, prerequisite 38758).
+    failing = fn a ->
+      unit = with_caster(unit, Map.get(a, :caster_guid))
+      Enum.any?(Map.get(a, :persistence, []), &(not Prerequisite.met?(&1, unit)))
+    end
 
     if Enum.any?(Map.values(auras(info)), &(Map.get(&1, :persistence, []) != [])),
       do: remove(info, guid, failing, :persistence),
       else: {info, [], %{}}
   end
+
+  defp with_caster(unit, nil), do: unit
+  defp with_caster(unit, caster_guid), do: Map.put(unit, :prerequisite_other, caster_guid)
 
   @doc "Periodic auras due a tick: `{info, due}`."
   @spec advance_ticks(map(), integer()) :: {map(), [map()]}

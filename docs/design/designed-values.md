@@ -1129,6 +1129,21 @@ Within each area the most gameplay-relevant entries come first.
   Basis: derived (the link), designed (the moment: the tooltip says the buff
   comes after eating). Where: `spell/food_buffs.ex`, `spell/designed_links.ex`
   `on_finish/1`. Status: derived, designed.
+- **Crowd control in the combat log (CombatLogCCState) carries two values of
+  ours.** An entry for a state that goes is sent with removed set and
+  CCStateApplyRulesResult 10: the client's enum ends at 9
+  (DiminishingReturns_TriggerCap; registered from 0x140753940, and
+  NexusForever's CCStateApplyRulesResult agrees), its Lua ignores the result
+  of a removal on oneself, and for another unit only 0 would float text. The
+  cast data's combat result is 8 (NexusForever lists 0-7; the client's use of
+  it in these entries was not found). The other results are the enum's: 0 a
+  state that landed, 4 infinite interrupt armor, 5 armor that took a point
+  (Target_InterruptArmorReduced), 7 a stacking refusal, 9 the Taunt and Pacify
+  cap. The interrupt armor field is 1 on a hit armor blocked (the server takes
+  one point per hit; CCStateSet `dataBits03` gives other counts, not read) and
+  0 otherwise. Where: `spell/aura_packets.ex` `cc_result/1`, `cc_log/5`;
+  `zone/instance.ex` `:interrupt_armor_hit`. Status: designed (10 and 8),
+  client (the rest).
 - **Stacks count: modifiers, periodic vital changes and SpellForceRemove**
   (2026-12-03). An aura that holds stacks (Spell4StackGroup cap above 1) is
   worth its stacks:
@@ -1170,6 +1185,17 @@ Within each area the most gameplay-relevant entries come first.
   Rage 79757 is "> 0" (prerequisite 38758). What sets 60 apart from 59 in the
   client is not known. Where: `spell/prerequisite.ex`. Status: guess (same
   rule as 59 until the client's case is read).
+- **Persistence checks name the aura's caster as the other unit** (2026-12-04).
+  Prerequisite type 60 counts the stacks of an aura that the other unit put on
+  the unit. A persistence prerequisite is checked with the aura's caster as
+  that other unit, so a caster's own stacks count: Augmented Blade's stack
+  removal (82838) lasts while Kinetic Rage 79757 is "> 0" (prerequisite 38758),
+  stacks the Warrior put on itself. Before, the check named no other unit and
+  every type 60 comparison but NotEqual failed there. Which unit the client
+  passes for a persistence check is not read from it. Where:
+  `zone/player_auras.ex` `check_persistence/3`, `spell/aura_effects.ex`
+  `caster_persistence_holds?/2`. Status: guess; the Warrior toggle tests
+  (`test/combat/warrior_toggles_test.exs`) hold with it.
 - **Proc trigger 87: one of the holder's class resources changed**
   (2026-12-03). Read from its 31 rows: Augmented Blade's and Power Link's "ON"
   spells cast their "Spell Remove" under prerequisite 37374 (Kinetic Energy
