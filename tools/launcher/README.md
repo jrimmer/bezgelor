@@ -36,10 +36,11 @@ The previous Windows batch launcher is kept in [`archive/`](archive/).
   website.
 - **Addons:** Git (GitHub, GitLab, Codeberg, Gitea) and CurseForge by project URL (no API key;
   metadata via [CFWidget](https://www.cfwidget.com/)); update check, update all, remove;
-  manually installed addons are listed. Recommended: Bezgelor Field Kit, BezLFG and the curated
-  [WildstarAddons](https://github.com/voxan-dev/WildstarAddons) collection — read from its
-  `manifest.json` at start, so new addons there appear without a launcher update; addon
-  packages with several folders (ForgeUI, CandyUI) are installed as a whole.
+  manually installed addons are listed. Recommended: Bezgelor Field Kit, BezLFG and the curated addon collection in this
+  repository's [`addons/`](../../addons) folder — read from `addons/manifest.json` at start, so
+  new addons there appear without a launcher update; only the files of the chosen addon are
+  downloaded, not the repository; addon packages with several folders (ForgeUI, CandyUI) are
+  installed as a whole.
 - **Themes:** Nexus, Blighthaven, Whitevale, Crimson Isle, Everstar Grove (Settings).
 - **Account:** sign in once in the launcher (checked in the background, no window); dashboard, characters, bug reports and account
   settings open in a portal window that signs in by itself and goes straight to the page.

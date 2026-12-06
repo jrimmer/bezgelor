@@ -86,7 +86,11 @@ fn describe(e: reqwest::Error) -> String {
     format!("network error ({e})")
 }
 
-pub async fn get(url: &str, allowed: &[String], timeout_s: u64) -> Result<(Vec<u8>, HeaderMap), String> {
+pub async fn get(
+    url: &str,
+    allowed: &[String],
+    timeout_s: u64,
+) -> Result<(Vec<u8>, HeaderMap), String> {
     let u = check_url(url, allowed)?;
     let resp = client()
         .get(u)

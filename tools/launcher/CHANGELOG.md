@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The recommended addon collection moved into this repository (`addons/`, list in
+  `addons/manifest.json`); the separate WildstarAddons repository is no longer used.
+- Collection addons are downloaded file by file (file list from the GitHub API, files from
+  raw.githubusercontent.com, pinned to one commit) instead of as a repository archive, so an
+  install fetches only the addon's own folders.
+
 ## 2.0.0 — 2026-12-05
 
 Rewritten with Tauri 2: one code base for Windows, Linux and macOS. Moved into the Bezgelor repository

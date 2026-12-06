@@ -18,15 +18,21 @@ pub fn find_exe(dir: &str) -> Option<PathBuf> {
         return None;
     }
     let d = Path::new(dir.trim());
-    [d.join("Client64").join("WildStar64.exe"), d.join("WildStar64.exe")]
-        .into_iter()
-        .find(|p| p.is_file())
+    [
+        d.join("Client64").join("WildStar64.exe"),
+        d.join("WildStar64.exe"),
+    ]
+    .into_iter()
+    .find(|p| p.is_file())
 }
 
 /// The folder holding Client64 (Bezgelor's "client folder").
 pub fn client_dir_of(exe: &Path) -> PathBuf {
     let d = exe.parent().unwrap_or(exe);
-    if d.file_name().map(|n| n.to_string_lossy().eq_ignore_ascii_case("client64")).unwrap_or(false) {
+    if d.file_name()
+        .map(|n| n.to_string_lossy().eq_ignore_ascii_case("client64"))
+        .unwrap_or(false)
+    {
         d.parent().unwrap_or(d).to_path_buf()
     } else {
         d.to_path_buf()
@@ -37,14 +43,22 @@ pub fn client_dir_of(exe: &Path) -> PathBuf {
 /// Game languages installed in the client: `Patch/ClientData<EN|DE|FR>.archive`
 /// and `.index` next to Client64. Empty when there is no Patch folder (unknown).
 pub fn installed_langs(game_dir: &str) -> Vec<String> {
-    let Some(exe) = find_exe(game_dir) else { return Vec::new() };
+    let Some(exe) = find_exe(game_dir) else {
+        return Vec::new();
+    };
     let patch = client_dir_of(&exe).join("Patch");
-    let Ok(rd) = std::fs::read_dir(&patch) else { return Vec::new() };
-    let names: Vec<String> = rd.flatten().map(|e| e.file_name().to_string_lossy().to_lowercase()).collect();
+    let Ok(rd) = std::fs::read_dir(&patch) else {
+        return Vec::new();
+    };
+    let names: Vec<String> = rd
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().to_lowercase())
+        .collect();
     ["en", "de", "fr"]
         .iter()
         .filter(|l| {
-            names.contains(&format!("clientdata{l}.archive")) && names.contains(&format!("clientdata{l}.index"))
+            names.contains(&format!("clientdata{l}.archive"))
+                && names.contains(&format!("clientdata{l}.index"))
         })
         .map(|l| l.to_string())
         .collect()
@@ -56,18 +70,26 @@ pub fn launch_args(host: &str, lang: &str) -> String {
 }
 
 fn home() -> PathBuf {
-    std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from).unwrap_or_default()
+    std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
+        .unwrap_or_default()
 }
 
 fn xdg(var: &str, default: &str) -> PathBuf {
-    std::env::var_os(var).map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| home().join(default))
+    std::env::var_os(var)
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .unwrap_or_else(|| home().join(default))
 }
 
 /// SERVER / CLIENT_DIR / PREFIX from ~/.config/bezgelor/linux.conf, with the
 /// installer's defaults (read as text, never sourced).
 pub fn bezgelor_linux_conf() -> (String, PathBuf, PathBuf) {
     let data = xdg("XDG_DATA_HOME", ".local/share");
-    let conf = xdg("XDG_CONFIG_HOME", ".config").join("bezgelor").join("linux.conf");
+    let conf = xdg("XDG_CONFIG_HOME", ".config")
+        .join("bezgelor")
+        .join("linux.conf");
     let (mut server, mut client, mut prefix) = (String::new(), String::new(), String::new());
     if let Ok(text) = std::fs::read_to_string(conf) {
         let re = regex::Regex::new(r#"^(SERVER|CLIENT_DIR|PREFIX)="(.*)"\s*$"#).unwrap();
@@ -81,8 +103,16 @@ pub fn bezgelor_linux_conf() -> (String, PathBuf, PathBuf) {
             }
         }
     }
-    let prefix = if prefix.is_empty() { data.join("bezgelor").join("prefix") } else { PathBuf::from(prefix) };
-    let client = if client.is_empty() { data.join("bezgelor").join("client") } else { PathBuf::from(client) };
+    let prefix = if prefix.is_empty() {
+        data.join("bezgelor").join("prefix")
+    } else {
+        PathBuf::from(prefix)
+    };
+    let client = if client.is_empty() {
+        data.join("bezgelor").join("client")
+    } else {
+        PathBuf::from(client)
+    };
     (server, client, prefix)
 }
 
@@ -100,7 +130,10 @@ pub fn find_bezgelor_launcher() -> Option<PathBuf> {
 #[cfg(unix)]
 fn is_executable(p: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
-    p.is_file() && std::fs::metadata(p).map(|m| m.permissions().mode() & 0o111 != 0).unwrap_or(false)
+    p.is_file()
+        && std::fs::metadata(p)
+            .map(|m| m.permissions().mode() & 0o111 != 0)
+            .unwrap_or(false)
 }
 #[cfg(not(unix))]
 fn is_executable(p: &Path) -> bool {
@@ -150,12 +183,16 @@ pub fn default_addons_dir(cfg: &Map<String, Value>) -> String {
             .join("Addons")
     } else if cfg!(target_os = "linux") {
         // Proton runs the game as Windows user "steamuser" inside the prefix.
-        bezgelor_linux_conf().2.join("drive_c/users/steamuser/AppData/Roaming/NCSOFT/WildStar/Addons")
+        bezgelor_linux_conf()
+            .2
+            .join("drive_c/users/steamuser/AppData/Roaming/NCSOFT/WildStar/Addons")
     } else {
         // CrossOver bottles use the Windows user "crossover".
-        let prefix = get_str(cfg, "mac_prefix").map(PathBuf::from).unwrap_or_else(|| {
-            home().join("Library/Application Support/CrossOver/Bottles/WildStar")
-        });
+        let prefix = get_str(cfg, "mac_prefix")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| {
+                home().join("Library/Application Support/CrossOver/Bottles/WildStar")
+            });
         prefix.join("drive_c/users/crossover/AppData/Roaming/NCSOFT/WildStar/Addons")
     };
     p.to_string_lossy().to_string()
@@ -179,10 +216,17 @@ pub fn launch(cfg: &Map<String, Value>) -> Result<(), String> {
 }
 
 #[cfg(windows)]
-fn launch_platform(exe: &Path, host: &str, lang: &str, _cfg: &Map<String, Value>) -> Result<(), String> {
+fn launch_platform(
+    exe: &Path,
+    host: &str,
+    lang: &str,
+    _cfg: &Map<String, Value>,
+) -> Result<(), String> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Foundation::CloseHandle;
-    use windows_sys::Win32::System::Threading::{CreateProcessW, PROCESS_INFORMATION, STARTUPINFOW};
+    use windows_sys::Win32::System::Threading::{
+        CreateProcessW, PROCESS_INFORMATION, STARTUPINFOW,
+    };
 
     fn wide(s: &std::ffi::OsStr) -> Vec<u16> {
         s.encode_wide().chain(std::iter::once(0)).collect()
@@ -210,7 +254,10 @@ fn launch_platform(exe: &Path, host: &str, lang: &str, _cfg: &Map<String, Value>
         )
     };
     if ok == 0 {
-        return Err(format!("CreateProcess failed: {}", std::io::Error::last_os_error()));
+        return Err(format!(
+            "CreateProcess failed: {}",
+            std::io::Error::last_os_error()
+        ));
     }
     unsafe {
         CloseHandle(pi.hThread);
@@ -220,11 +267,17 @@ fn launch_platform(exe: &Path, host: &str, lang: &str, _cfg: &Map<String, Value>
 }
 
 #[cfg(target_os = "linux")]
-fn launch_platform(exe: &Path, host: &str, lang: &str, _cfg: &Map<String, Value>) -> Result<(), String> {
+fn launch_platform(
+    exe: &Path,
+    host: &str,
+    lang: &str,
+    _cfg: &Map<String, Value>,
+) -> Result<(), String> {
     use std::os::unix::process::CommandExt;
     let launcher = find_bezgelor_launcher().ok_or("linux_no_launcher")?;
     let mut cmd = std::process::Command::new(launcher);
-    cmd.args(["play", "--server", host, "--client-dir"]).arg(client_dir_of(exe));
+    cmd.args(["play", "--server", host, "--client-dir"])
+        .arg(client_dir_of(exe));
     if lang != "en" {
         // bezgelor-launcher always passes /lang en; arguments after -- are appended
         cmd.args(["--", "/lang", lang]);
@@ -237,7 +290,12 @@ fn launch_platform(exe: &Path, host: &str, lang: &str, _cfg: &Map<String, Value>
 }
 
 #[cfg(target_os = "macos")]
-fn launch_platform(exe: &Path, host: &str, lang: &str, cfg: &Map<String, Value>) -> Result<(), String> {
+fn launch_platform(
+    exe: &Path,
+    host: &str,
+    lang: &str,
+    cfg: &Map<String, Value>,
+) -> Result<(), String> {
     use std::os::unix::process::CommandExt;
     let script = get_str(cfg, "mac_script").ok_or("mac_no_script")?;
     let wine = get_str(cfg, "mac_wine").ok_or("mac_no_wine")?;
@@ -250,7 +308,10 @@ fn launch_platform(exe: &Path, host: &str, lang: &str, cfg: &Map<String, Value>)
     cmd.env("WILDSTAR_WINE", wine)
         .env("WILDSTAR_PREFIX", prefix)
         .env("WILDSTAR_CLIENT_DIR", client_dir_of(exe))
-        .env("WILDSTAR_WINE_ARGS", get_str(cfg, "mac_wine_args").unwrap_or_default())
+        .env(
+            "WILDSTAR_WINE_ARGS",
+            get_str(cfg, "mac_wine_args").unwrap_or_default(),
+        )
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -275,10 +336,19 @@ mod tests {
         assert_eq!(client_dir_of(&exe), t.path().join("WS"));
         assert!(installed_langs(&t.path().join("WS").to_string_lossy()).is_empty());
         std::fs::create_dir_all(t.path().join("WS/Patch")).unwrap();
-        for f in ["ClientDataEN.archive", "ClientDataEN.index", "ClientDataDE.archive", "ClientDataDE.index", "ClientDataFR.index"] {
+        for f in [
+            "ClientDataEN.archive",
+            "ClientDataEN.index",
+            "ClientDataDE.archive",
+            "ClientDataDE.index",
+            "ClientDataFR.index",
+        ] {
             std::fs::write(t.path().join("WS/Patch").join(f), b"").unwrap();
         }
-        assert_eq!(installed_langs(&t.path().join("WS").to_string_lossy()), vec!["en", "de"]);
+        assert_eq!(
+            installed_langs(&t.path().join("WS").to_string_lossy()),
+            vec!["en", "de"]
+        );
         let exe2 = find_exe(&t.path().join("WS/Client64").to_string_lossy()).unwrap();
         assert_eq!(client_dir_of(&exe2), t.path().join("WS"));
     }

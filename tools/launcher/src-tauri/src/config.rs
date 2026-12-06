@@ -16,7 +16,10 @@ pub struct Config {
 impl Config {
     pub fn new(dir: PathBuf) -> Self {
         let _ = fs::create_dir_all(&dir);
-        Config { path: dir.join("config.json"), lock: Mutex::new(()) }
+        Config {
+            path: dir.join("config.json"),
+            lock: Mutex::new(()),
+        }
     }
 
     fn read(&self) -> Map<String, Value> {
@@ -48,7 +51,11 @@ impl Config {
 }
 
 pub fn get_str(cfg: &Map<String, Value>, key: &str) -> Option<String> {
-    cfg.get(key).and_then(|v| v.as_str()).map(str::trim).filter(|s| !s.is_empty()).map(String::from)
+    cfg.get(key)
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from)
 }
 
 /// The server's base URL: HTTPS only, no trailing slash; anything else falls back to the default.

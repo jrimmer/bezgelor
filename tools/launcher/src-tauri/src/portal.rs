@@ -76,12 +76,22 @@ const LOGIN_JS: &str = r#"
 
 fn login_script(c: &Creds) -> String {
     LOGIN_JS
-        .replace("%EMAIL%", &serde_json::to_string(&c.email).unwrap_or_default())
-        .replace("%PASSWORD%", &serde_json::to_string(&c.password).unwrap_or_default())
+        .replace(
+            "%EMAIL%",
+            &serde_json::to_string(&c.email).unwrap_or_default(),
+        )
+        .replace(
+            "%PASSWORD%",
+            &serde_json::to_string(&c.password).unwrap_or_default(),
+        )
 }
 
 fn status(app: &AppHandle, status: &str, message: &str) {
-    let _ = app.emit_to("main", "portal-status", json!({ "status": status, "message": message }));
+    let _ = app.emit_to(
+        "main",
+        "portal-status",
+        json!({ "status": status, "message": message }),
+    );
 }
 
 /// After the result of a hidden sign-in check: show the window for a two-factor
@@ -113,7 +123,12 @@ fn on_loaded(window: &WebviewWindow, loaded: &url::Url) {
     if st.done {
         return;
     }
-    if path.starts_with("/login") && loaded.query().map(|q| q.contains("password")).unwrap_or(false) {
+    if path.starts_with("/login")
+        && loaded
+            .query()
+            .map(|q| q.contains("password"))
+            .unwrap_or(false)
+    {
         st.done = true;
         status(&app, "fail", "form was sent without LiveView");
         finish_verify(&app, &mut st, "fail");
@@ -153,7 +168,13 @@ fn on_loaded(window: &WebviewWindow, loaded: &url::Url) {
     }
 }
 
-pub fn open(app: &AppHandle, url: url::Url, creds: Option<Creds>, server: &str, visible: bool) -> Result<(), String> {
+pub fn open(
+    app: &AppHandle,
+    url: url::Url,
+    creds: Option<Creds>,
+    server: &str,
+    visible: bool,
+) -> Result<(), String> {
     if !visible {
         // a check always starts in a fresh hidden window
         if let Some(w) = app.get_webview_window(LABEL) {
@@ -170,7 +191,10 @@ pub fn open(app: &AppHandle, url: url::Url, creds: Option<Creds>, server: &str, 
         st.verify = !visible;
         // The portal may call `portal_report`, and only from the server's own pages.
         if st.capability_for.as_deref() != Some(server) {
-            let id: String = server.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+            let id: String = server
+                .chars()
+                .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+                .collect();
             let cap = tauri::ipc::CapabilityBuilder::new(format!("portal-{id}"))
                 .remote(format!("{server}/*"))
                 .window(LABEL)

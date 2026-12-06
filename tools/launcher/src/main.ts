@@ -48,8 +48,9 @@ interface Scan {
   sources: Record<string, SourceEntry>;
 }
 
-// Curated addon collection (GitHub repo with manifest.json + addons/<folder>/).
-const COLLECTION_REPO = "https://github.com/voxan-dev/WildstarAddons";
+// Curated addon collection: addons/manifest.json + addons/<folder>/ in the Bezgelor repository.
+const COLLECTION_REPO = "https://github.com/jrimmer/bezgelor";
+const COLLECTION_PAGE = `${COLLECTION_REPO}/tree/main/addons`;
 
 interface CollectionEntry {
   name: string;
@@ -451,7 +452,7 @@ function addonsPanel(): HTMLElement {
     }
     if (S.collection === null) list.append(h("div", { class: "msg" }, tr("loading")));
     else {
-      list.append(h("div", { class: "msg", style: "font-size:12px" }, tr("collection_note"), " ", link("github.com/voxan-dev/WildstarAddons", COLLECTION_REPO)));
+      list.append(h("div", { class: "msg", style: "font-size:12px" }, tr("collection_note"), " ", link("github.com/jrimmer/bezgelor/tree/main/addons", COLLECTION_PAGE)));
     }
   }
   return h("div", { style: "display:flex;flex-direction:column;flex:1;min-height:0" }, bar, list);

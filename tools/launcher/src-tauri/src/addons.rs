@@ -14,7 +14,7 @@ use std::path::{Component, Path, PathBuf};
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Source {
     /// "git" | "curseforge" | "url" | "collection"
-    /// (collection: `url` = "<GitHub repo URL>#<addon name>", one entry of the repo's manifest.json)
+    /// (collection: `url` = "<GitHub repo URL>#<addon name>", one entry of the repo's addons/manifest.json)
     pub kind: String,
     pub url: String,
     #[serde(default)]
@@ -51,13 +51,19 @@ pub fn read_toc(dir: &Path) -> Option<(Option<String>, Option<String>)> {
     let text = text.trim_start_matches('\u{feff}');
     let doc = roxmltree::Document::parse(text).ok()?;
     let root = doc.root_element();
-    let attr = |k: &str| root.attribute(k).map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+    let attr = |k: &str| {
+        root.attribute(k)
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+    };
     Some((attr("Name"), attr("Author")))
 }
 
 pub fn scan(dir: &Path) -> Vec<Installed> {
     let mut out = Vec::new();
-    let Ok(rd) = fs::read_dir(dir) else { return out };
+    let Ok(rd) = fs::read_dir(dir) else {
+        return out;
+    };
     for e in rd.flatten() {
         let p = e.path();
         let folder = e.file_name().to_string_lossy().to_string();
@@ -65,7 +71,11 @@ pub fn scan(dir: &Path) -> Vec<Installed> {
             continue;
         }
         let (name, author) = read_toc(&p).unwrap_or((None, None));
-        out.push(Installed { title: name.unwrap_or_else(|| folder.clone()), folder, author });
+        out.push(Installed {
+            title: name.unwrap_or_else(|| folder.clone()),
+            folder,
+            author,
+        });
     }
     out.sort_by_key(|a| a.folder.to_lowercase());
     out
@@ -84,12 +94,19 @@ pub fn source_key(kind: &str, url: &str) -> String {
 const GIT_HOSTS: &[&str] = &["github.com", "gitlab.com", "gitea.com", "codeberg.org"];
 
 pub fn is_git_url(url: &str) -> bool {
-    let Ok(u) = url::Url::parse(url.trim()) else { return false };
+    let Ok(u) = url::Url::parse(url.trim()) else {
+        return false;
+    };
     let host = u.host_str().unwrap_or("").to_lowercase();
-    let segs = u.path_segments().map(|s| s.filter(|x| !x.is_empty()).count()).unwrap_or(0);
+    let segs = u
+        .path_segments()
+        .map(|s| s.filter(|x| !x.is_empty()).count())
+        .unwrap_or(0);
     u.scheme() == "https"
         && segs >= 2
-        && GIT_HOSTS.iter().any(|h| host == *h || host.ends_with(&format!(".{h}")))
+        && GIT_HOSTS
+            .iter()
+            .any(|h| host == *h || host.ends_with(&format!(".{h}")))
 }
 
 /// (kind, repo_url, owner, repo, api_base)
@@ -99,7 +116,11 @@ pub fn git_parts(url: &str) -> Result<(String, String, String, String, String), 
     }
     let u = url::Url::parse(url.trim()).map_err(|e| e.to_string())?;
     let host = u.host_str().unwrap_or("").to_lowercase();
-    let segs: Vec<&str> = u.path_segments().unwrap().filter(|s| !s.is_empty()).collect();
+    let segs: Vec<&str> = u
+        .path_segments()
+        .unwrap()
+        .filter(|s| !s.is_empty())
+        .collect();
     let owner = segs[0].to_string();
     let repo = segs[1].trim_end_matches(".git").to_string();
     let origin = format!("https://{host}");
@@ -115,13 +136,16 @@ pub fn git_parts(url: &str) -> Result<(String, String, String, String, String), 
 }
 
 pub fn cf_slug(url: &str) -> Option<String> {
-    let re = Regex::new(r"^https://(?:www\.)?curseforge\.com/wildstar/ws-addons/([A-Za-z0-9_\-]+)").unwrap();
+    let re = Regex::new(r"^https://(?:www\.)?curseforge\.com/wildstar/ws-addons/([A-Za-z0-9_\-]+)")
+        .unwrap();
     re.captures(url.trim()).map(|c| c[1].to_string())
 }
 
 fn cf_download_urls(mod_id: i64, file_id: i64, name: &str) -> Vec<String> {
     let (a, b) = (file_id / 1000, file_id % 1000);
-    let fname: String = url::form_urlencoded::byte_serialize(name.as_bytes()).collect::<String>().replace('+', "%20");
+    let fname: String = url::form_urlencoded::byte_serialize(name.as_bytes())
+        .collect::<String>()
+        .replace('+', "%20");
     vec![
         format!("https://edge.forgecdn.net/files/{a}/{b}/{fname}"),
         format!("https://mediafilez.forgecdn.net/files/{a}/{b}/{fname}"),
@@ -129,11 +153,16 @@ fn cf_download_urls(mod_id: i64, file_id: i64, name: &str) -> Vec<String> {
     ]
 }
 
-// ── collections: a GitHub repo with manifest.json + addons/<folder>/ ─────────
+// ── collections: a GitHub repo with addons/manifest.json + addons/<folder>/ ──
+
+/// Folder of a collection repository that holds manifest.json and the addon folders.
+pub const COLLECTION_DIR: &str = "addons";
 
 /// "https://github.com/o/r#Name" → (repo_url, owner, repo, name)
 pub fn collection_parts(url: &str) -> Result<(String, String, String, String), String> {
-    let (repo_url, name) = url.split_once('#').ok_or("collection URL without addon name")?;
+    let (repo_url, name) = url
+        .split_once('#')
+        .ok_or("collection URL without addon name")?;
     let (kind, repo_url, owner, repo, _) = git_parts(repo_url)?;
     if kind != "github" {
         return Err("collections must be on GitHub".into());
@@ -148,18 +177,145 @@ pub fn collection_parts(url: &str) -> Result<(String, String, String, String), S
 pub async fn collection_manifest(repo_url: &str, site_host: &str) -> Result<Value, String> {
     let (_, _, owner, repo, _) = git_parts(repo_url)?;
     let api = net::hosts(net::API_HOSTS, site_host);
-    net::get_json(&format!("https://raw.githubusercontent.com/{owner}/{repo}/HEAD/manifest.json"), &api).await
+    net::get_json(
+        &format!(
+            "https://raw.githubusercontent.com/{owner}/{repo}/HEAD/{COLLECTION_DIR}/manifest.json"
+        ),
+        &api,
+    )
+    .await
+}
+
+/// File paths (relative to `addons/`) of the blobs in a GitHub tree listing; symlinks are skipped.
+pub fn tree_blobs(tree: &Value) -> Vec<String> {
+    tree["tree"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter(|e| e["type"] == "blob" && e["mode"] != "120000")
+                .filter_map(|e| e["path"].as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Latest commit of the collection repository and the files below its `addons/` folder.
+/// Three GitHub API calls; kept for 10 minutes so installing several addons of the
+/// collection does not run into the API limit.
+async fn collection_tree(
+    base: &str,
+    owner: &str,
+    repo: &str,
+    api: &[String],
+) -> Result<(String, Vec<String>), String> {
+    use std::sync::Mutex;
+    use std::time::{Duration, Instant};
+    static CACHE: Mutex<Option<(String, Instant, String, Vec<String>)>> = Mutex::new(None);
+    let key = format!("{owner}/{repo}");
+    if let Some((k, t, c, f)) = CACHE.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        if *k == key && t.elapsed() < Duration::from_secs(600) {
+            return Ok((c.clone(), f.clone()));
+        }
+    }
+    let commit = net::get_json(&format!("{base}/repos/{owner}/{repo}/commits/HEAD"), api).await?;
+    let sha = commit["sha"].as_str().ok_or("no commit found")?.to_string();
+    let root_sha = commit["commit"]["tree"]["sha"]
+        .as_str()
+        .ok_or("no tree in commit")?;
+    let root = net::get_json(
+        &format!("{base}/repos/{owner}/{repo}/git/trees/{root_sha}"),
+        api,
+    )
+    .await?;
+    let dir_sha = root["tree"]
+        .as_array()
+        .and_then(|a| {
+            a.iter()
+                .find(|e| e["path"] == COLLECTION_DIR && e["type"] == "tree")
+        })
+        .and_then(|e| e["sha"].as_str())
+        .ok_or("repository has no addons/ folder")?
+        .to_string();
+    let tree = net::get_json(
+        &format!("{base}/repos/{owner}/{repo}/git/trees/{dir_sha}?recursive=1"),
+        api,
+    )
+    .await?;
+    if tree["truncated"].as_bool() == Some(true) {
+        return Err("addon file list truncated by GitHub".into());
+    }
+    let files = tree_blobs(&tree);
+    *CACHE.lock().unwrap_or_else(|e| e.into_inner()) =
+        Some((key, Instant::now(), sha.clone(), files.clone()));
+    Ok((sha, files))
+}
+
+/// Downloads only the files of `folders` from the collection's `addons/` folder
+/// (file list from the GitHub API, files from raw.githubusercontent.com, pinned to
+/// one commit) into `dest/addons/<folder>/` — not the whole repository.
+pub async fn collection_fetch(
+    repo_url: &str,
+    folders: &[String],
+    dest: &Path,
+    site_host: &str,
+) -> Result<(), String> {
+    let (_, _, owner, repo, base) = git_parts(repo_url)?;
+    if let Some(f) = folders.iter().find(|f| !is_plain_name(f)) {
+        return Err(format!("invalid folder name {f}"));
+    }
+    let api = net::hosts(net::API_HOSTS, site_host);
+    let (commit, files) = collection_tree(&base, &owner, &repo, &api).await?;
+    for path in files.iter().filter(|p| {
+        folders
+            .iter()
+            .any(|f| p.split('/').next() == Some(f.as_str()))
+    }) {
+        let rel = Path::new(path);
+        if rel.components().any(|c| !matches!(c, Component::Normal(_))) {
+            continue;
+        }
+        let mut u =
+            url::Url::parse("https://raw.githubusercontent.com/").map_err(|e| e.to_string())?;
+        u.path_segments_mut()
+            .map_err(|_| "bad URL")?
+            .pop_if_empty()
+            .extend([
+                owner.as_str(),
+                repo.as_str(),
+                commit.as_str(),
+                COLLECTION_DIR,
+            ])
+            .extend(path.split('/'));
+        let (bytes, _) = net::get(u.as_str(), &api, 60)
+            .await
+            .map_err(|e| format!("{path}: {e}"))?;
+        let target = dest.join(COLLECTION_DIR).join(rel);
+        if let Some(parent) = target.parent() {
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        fs::write(&target, bytes).map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 fn manifest_entry<'a>(manifest: &'a Value, name: &str) -> Option<&'a Value> {
-    manifest["addons"].as_array()?.iter().find(|a| a["name"].as_str() == Some(name))
+    manifest["addons"]
+        .as_array()?
+        .iter()
+        .find(|a| a["name"].as_str() == Some(name))
 }
 
 /// The folders a collection entry consists of, from the manifest.
 pub fn manifest_folders(entry: &Value) -> Vec<String> {
     entry["folders"]
         .as_array()
-        .map(|a| a.iter().filter_map(|v| v.as_str()).filter(|f| is_plain_name(f)).map(String::from).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(|v| v.as_str())
+                .filter(|f| is_plain_name(f))
+                .map(String::from)
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -170,22 +326,32 @@ pub async fn resolve(src: &Source, site_host: &str) -> Result<Remote, String> {
         "git" => {
             let (kind, repo_url, owner, repo, base) = git_parts(&src.url)?;
             let sha = match kind.as_str() {
-                "github" => net::get_json(&format!("{base}/repos/{owner}/{repo}/commits?per_page=1"), &api)
-                    .await?
-                    .get(0)
-                    .and_then(|c| c["sha"].as_str().map(String::from)),
+                "github" => net::get_json(
+                    &format!("{base}/repos/{owner}/{repo}/commits?per_page=1"),
+                    &api,
+                )
+                .await?
+                .get(0)
+                .and_then(|c| c["sha"].as_str().map(String::from)),
                 "gitlab" => {
                     let proj: String =
-                        url::form_urlencoded::byte_serialize(format!("{owner}/{repo}").as_bytes()).collect();
-                    net::get_json(&format!("{base}/projects/{proj}/repository/commits?per_page=1"), &api)
-                        .await?
-                        .get(0)
-                        .and_then(|c| c["id"].as_str().map(String::from))
-                }
-                _ => net::get_json(&format!("{base}/repos/{owner}/{repo}/commits?limit=1"), &api)
+                        url::form_urlencoded::byte_serialize(format!("{owner}/{repo}").as_bytes())
+                            .collect();
+                    net::get_json(
+                        &format!("{base}/projects/{proj}/repository/commits?per_page=1"),
+                        &api,
+                    )
                     .await?
                     .get(0)
-                    .and_then(|c| c["sha"].as_str().map(String::from)),
+                    .and_then(|c| c["id"].as_str().map(String::from))
+                }
+                _ => net::get_json(
+                    &format!("{base}/repos/{owner}/{repo}/commits?limit=1"),
+                    &api,
+                )
+                .await?
+                .get(0)
+                .and_then(|c| c["sha"].as_str().map(String::from)),
             }
             .ok_or("no commits found")?;
             let zip = if kind == "gitlab" {
@@ -193,11 +359,20 @@ pub async fn resolve(src: &Source, site_host: &str) -> Result<Remote, String> {
             } else {
                 format!("{repo_url}/archive/{sha}.zip")
             };
-            Ok(Remote { label: sha[..8.min(sha.len())].to_string(), reference: sha, title: Some(repo), downloads: vec![zip] })
+            Ok(Remote {
+                label: sha[..8.min(sha.len())].to_string(),
+                reference: sha,
+                title: Some(repo),
+                downloads: vec![zip],
+            })
         }
         "curseforge" => {
             let slug = cf_slug(&src.url).ok_or("not a CurseForge WildStar project URL")?;
-            let info = net::get_json(&format!("https://api.cfwidget.com/wildstar/ws-addons/{slug}"), &api).await?;
+            let info = net::get_json(
+                &format!("https://api.cfwidget.com/wildstar/ws-addons/{slug}"),
+                &api,
+            )
+            .await?;
             let file = info
                 .get("download")
                 .filter(|f| f.is_object())
@@ -215,16 +390,22 @@ pub async fn resolve(src: &Source, site_host: &str) -> Result<Remote, String> {
         "collection" => {
             let (repo_url, _, _, name) = collection_parts(&src.url)?;
             let manifest = collection_manifest(&repo_url, site_host).await?;
-            let entry = manifest_entry(&manifest, &name).ok_or_else(|| format!("{name} is not in the collection"))?;
+            let entry = manifest_entry(&manifest, &name)
+                .ok_or_else(|| format!("{name} is not in the collection"))?;
             let version = entry["version"].as_str().unwrap_or("").trim().to_string();
             let folders = manifest_folders(entry);
-            let label = if version.is_empty() { "–".to_string() } else { version.clone() };
+            let label = if version.is_empty() {
+                "–".to_string()
+            } else {
+                version.clone()
+            };
             Ok(Remote {
                 // a change of version or of the folder list counts as an update
                 reference: format!("{version}|{}", folders.join(",")),
                 label,
                 title: Some(name),
-                downloads: vec![format!("{repo_url}/archive/HEAD.zip"), format!("{repo_url}/archive/refs/heads/main.zip")],
+                // files are fetched one by one with collection_fetch, not as an archive
+                downloads: Vec::new(),
             })
         }
         "url" => {
@@ -270,21 +451,30 @@ pub async fn download(remote: &Remote, site_host: &str) -> Result<Vec<u8>, Strin
 fn sanitize(name: &str) -> String {
     let s: String = name
         .chars()
-        .filter(|c| !matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') && !c.is_control())
+        .filter(|c| {
+            !matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') && !c.is_control()
+        })
         .collect();
     let s = s.trim_matches(|c| c == ' ' || c == '.').to_string();
-    if s.is_empty() { "Addon".into() } else { s }
+    if s.is_empty() {
+        "Addon".into()
+    } else {
+        s
+    }
 }
 
 /// Extracts the archive into `dest`, skipping absolute paths and `..` (zip-slip).
 fn safe_extract(data: &[u8], dest: &Path) -> Result<(), String> {
-    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(data)).map_err(|e| format!("corrupt archive: {e}"))?;
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(data))
+        .map_err(|e| format!("corrupt archive: {e}"))?;
     for i in 0..zip.len() {
         let mut f = zip.by_index(i).map_err(|e| e.to_string())?;
         if f.is_dir() {
             continue;
         }
-        let Some(rel) = f.enclosed_name() else { continue };
+        let Some(rel) = f.enclosed_name() else {
+            continue;
+        };
         if rel.components().any(|c| !matches!(c, Component::Normal(_))) {
             continue;
         }
@@ -305,7 +495,11 @@ fn find_addon_roots(dir: &Path, out: &mut Vec<PathBuf>) {
         return;
     }
     let Ok(rd) = fs::read_dir(dir) else { return };
-    let mut subdirs: Vec<PathBuf> = rd.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+    let mut subdirs: Vec<PathBuf> = rd
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_dir())
+        .collect();
     subdirs.sort();
     for d in subdirs {
         find_addon_roots(&d, out);
@@ -362,14 +556,21 @@ pub fn install_archive(
     if roots.is_empty() {
         return Err("no addon (toc.xml) found in the archive".into());
     }
-    let top: Vec<_> = fs::read_dir(tmp.path()).map_err(|e| e.to_string())?.flatten().collect();
+    let top: Vec<_> = fs::read_dir(tmp.path())
+        .map_err(|e| e.to_string())?
+        .flatten()
+        .collect();
     let mut installed = Vec::new();
     for r in roots {
         let rel = r.strip_prefix(tmp.path()).unwrap_or(&r);
-        let name = if rel.as_os_str().is_empty() || (is_git && top.len() == 1 && rel.components().count() == 1) {
+        let name = if rel.as_os_str().is_empty()
+            || (is_git && top.len() == 1 && rel.components().count() == 1)
+        {
             default_name.to_string()
         } else {
-            r.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| default_name.into())
+            r.file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_else(|| default_name.into())
         };
         let name = sanitize(&name);
         let dest = addons_dir.join(&name);
@@ -397,6 +598,7 @@ pub fn install_archive(
 
 /// Installs the given folders from `addons/` of a collection archive
 /// ("<repo>-<ref>/addons/<folder>/"), replacing older copies.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn install_collection(
     data: &[u8],
     folders: &[String],
@@ -406,14 +608,33 @@ pub fn install_collection(
     if folders.is_empty() {
         return Err("no folders listed for this addon".into());
     }
-    fs::create_dir_all(addons_dir).map_err(|e| format!("cannot create addon folder: {e}"))?;
     let tmp = tempfile::tempdir().map_err(|e| e.to_string())?;
     safe_extract(data, tmp.path())?;
-    let root = [tmp.path().join("addons")]
+    let root = [tmp.path().join(COLLECTION_DIR)]
         .into_iter()
-        .chain(fs::read_dir(tmp.path()).map_err(|e| e.to_string())?.flatten().map(|e| e.path().join("addons")))
+        .chain(
+            fs::read_dir(tmp.path())
+                .map_err(|e| e.to_string())?
+                .flatten()
+                .map(|e| e.path().join(COLLECTION_DIR)),
+        )
         .find(|p| p.is_dir())
         .ok_or("archive has no addons/ folder")?;
+    install_collection_dir(&root, folders, old_folders, addons_dir)
+}
+
+/// Installs the given folders from a local copy of a collection's `addons/` folder
+/// (`root`), replacing older copies.
+pub fn install_collection_dir(
+    root: &Path,
+    folders: &[String],
+    old_folders: &[String],
+    addons_dir: &Path,
+) -> Result<Vec<String>, String> {
+    if folders.is_empty() {
+        return Err("no folders listed for this addon".into());
+    }
+    fs::create_dir_all(addons_dir).map_err(|e| format!("cannot create addon folder: {e}"))?;
     for f in folders {
         if !is_plain_name(f) || toc_path(&root.join(f)).is_none() {
             return Err(format!("{f} missing in the collection archive"));
@@ -501,16 +722,67 @@ mod tests {
     fn installs_git_cf_multi_flat() {
         let d = tempfile::tempdir().unwrap();
         let a = d.path();
-        assert_eq!(install_archive(&mkzip(&[("BezLFG-abc/toc.xml", TOC), ("BezLFG-abc/a.lua", "x")]), true, "BezLFG", &[], a).unwrap(), vec!["BezLFG"]);
-        assert_eq!(install_archive(&mkzip(&[("Medicate/toc.xml", TOC)]), false, "Medicate", &[], a).unwrap(), vec!["Medicate"]);
-        assert_eq!(install_archive(&mkzip(&[("F-1/ForgeUI/toc.xml", TOC), ("F-1/ForgeUI_Bars/toc.xml", TOC)]), true, "ForgeUI", &[], a).unwrap(), vec!["ForgeUI", "ForgeUI_Bars"]);
-        assert_eq!(install_archive(&mkzip(&[("toc.xml", TOC)]), false, "Flat", &[], a).unwrap(), vec!["Flat"]);
-        assert!(install_archive(&mkzip(&[("../evil/toc.xml", TOC)]), false, "Evil", &[], a).is_err());
+        assert_eq!(
+            install_archive(
+                &mkzip(&[("BezLFG-abc/toc.xml", TOC), ("BezLFG-abc/a.lua", "x")]),
+                true,
+                "BezLFG",
+                &[],
+                a
+            )
+            .unwrap(),
+            vec!["BezLFG"]
+        );
+        assert_eq!(
+            install_archive(
+                &mkzip(&[("Medicate/toc.xml", TOC)]),
+                false,
+                "Medicate",
+                &[],
+                a
+            )
+            .unwrap(),
+            vec!["Medicate"]
+        );
+        assert_eq!(
+            install_archive(
+                &mkzip(&[
+                    ("F-1/ForgeUI/toc.xml", TOC),
+                    ("F-1/ForgeUI_Bars/toc.xml", TOC)
+                ]),
+                true,
+                "ForgeUI",
+                &[],
+                a
+            )
+            .unwrap(),
+            vec!["ForgeUI", "ForgeUI_Bars"]
+        );
+        assert_eq!(
+            install_archive(&mkzip(&[("toc.xml", TOC)]), false, "Flat", &[], a).unwrap(),
+            vec!["Flat"]
+        );
+        assert!(
+            install_archive(&mkzip(&[("../evil/toc.xml", TOC)]), false, "Evil", &[], a).is_err()
+        );
         assert!(!a.parent().unwrap().join("evil").exists());
-        let names: Vec<String> = scan(a).into_iter().map(|i| format!("{}={}", i.folder, i.title)).collect();
+        let names: Vec<String> = scan(a)
+            .into_iter()
+            .map(|i| format!("{}={}", i.folder, i.title))
+            .collect();
         assert!(names.contains(&"BezLFG=BezLFG".to_string()));
         // update removes folders that are gone
-        assert_eq!(install_archive(&mkzip(&[("F-2/ForgeUI/toc.xml", TOC)]), true, "ForgeUI", &["ForgeUI".into(), "ForgeUI_Bars".into()], a).unwrap(), vec!["ForgeUI"]);
+        assert_eq!(
+            install_archive(
+                &mkzip(&[("F-2/ForgeUI/toc.xml", TOC)]),
+                true,
+                "ForgeUI",
+                &["ForgeUI".into(), "ForgeUI_Bars".into()],
+                a
+            )
+            .unwrap(),
+            vec!["ForgeUI"]
+        );
         assert!(!a.join("ForgeUI_Bars").exists());
     }
 
@@ -523,13 +795,30 @@ mod tests {
             ("WildstarAddons-abc/addons/ForgeUI_Bars/toc.xml", TOC),
             ("WildstarAddons-abc/addons/Other/toc.xml", TOC),
         ]);
-        let got = install_collection(&z, &["ForgeUI".into(), "ForgeUI_Bars".into()], &[], d.path()).unwrap();
+        let got = install_collection(
+            &z,
+            &["ForgeUI".into(), "ForgeUI_Bars".into()],
+            &[],
+            d.path(),
+        )
+        .unwrap();
         assert_eq!(got, vec!["ForgeUI", "ForgeUI_Bars"]);
         assert!(!d.path().join("Other").exists());
         assert!(install_collection(&z, &["Missing".into()], &[], d.path()).is_err());
         assert!(install_collection(&z, &["../x".into()], &[], d.path()).is_err());
-        let (repo, _, _, name) = collection_parts("https://github.com/voxan-dev/WildstarAddons#ForgeUI").unwrap();
-        assert_eq!((repo.as_str(), name.as_str()), ("https://github.com/voxan-dev/WildstarAddons", "ForgeUI"));
+        let (repo, _, _, name) =
+            collection_parts("https://github.com/jrimmer/bezgelor#ForgeUI").unwrap();
+        assert_eq!(
+            (repo.as_str(), name.as_str()),
+            ("https://github.com/jrimmer/bezgelor", "ForgeUI")
+        );
+        let tree = serde_json::json!({ "tree": [
+            { "path": "ForgeUI", "type": "tree", "mode": "040000" },
+            { "path": "ForgeUI/toc.xml", "type": "blob", "mode": "100644" },
+            { "path": "ForgeUI/link", "type": "blob", "mode": "120000" },
+            { "path": "manifest.json", "type": "blob", "mode": "100644" },
+        ]});
+        assert_eq!(tree_blobs(&tree), vec!["ForgeUI/toc.xml", "manifest.json"]);
     }
 
     #[test]
@@ -537,9 +826,18 @@ mod tests {
         assert!(is_git_url("https://github.com/voxan-dev/BezLFG"));
         assert!(!is_git_url("http://github.com/a/b"));
         assert!(!is_git_url("https://evil.com/a/b"));
-        assert_eq!(cf_slug("https://www.curseforge.com/wildstar/ws-addons/medicate/files/1").as_deref(), Some("medicate"));
-        assert_eq!(cf_download_urls(1, 2261188, "Medicate 1.7.zip")[0], "https://edge.forgecdn.net/files/2261/188/Medicate%201.7.zip");
-        assert_eq!(cf_download_urls(1, 2260012, "a.zip")[0], "https://edge.forgecdn.net/files/2260/12/a.zip");
+        assert_eq!(
+            cf_slug("https://www.curseforge.com/wildstar/ws-addons/medicate/files/1").as_deref(),
+            Some("medicate")
+        );
+        assert_eq!(
+            cf_download_urls(1, 2261188, "Medicate 1.7.zip")[0],
+            "https://edge.forgecdn.net/files/2261/188/Medicate%201.7.zip"
+        );
+        assert_eq!(
+            cf_download_urls(1, 2260012, "a.zip")[0],
+            "https://edge.forgecdn.net/files/2260/12/a.zip"
+        );
         assert!(!is_plain_name("../x"));
         assert!(is_plain_name("BezLFG"));
     }

@@ -2,8 +2,8 @@ fn main() {
     // Every app command is listed, so each needs an explicit permission: the main
     // window gets all of them (capabilities/main.json), the portal window — which
     // shows the server's own pages — gets only `portal_report`, added at runtime.
-    tauri_build::try_build(
-        tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&[
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
+        tauri_build::AppManifest::new().commands(&[
             "app_info",
             "get_config",
             "set_config",
@@ -24,7 +24,7 @@ fn main() {
             "portal_open",
             "portal_verify",
             "portal_report",
-        ])),
-    )
+        ]),
+    ))
     .expect("failed to run tauri-build");
 }

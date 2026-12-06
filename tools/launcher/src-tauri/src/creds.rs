@@ -15,13 +15,22 @@ pub struct Creds {
 }
 
 fn saved_email(cfg: &Config) -> Option<String> {
-    cfg.load().get("portal_login").and_then(|v| v["email"].as_str()).map(String::from)
+    cfg.load()
+        .get("portal_login")
+        .and_then(|v| v["email"].as_str())
+        .map(String::from)
 }
 
 pub fn load_saved(cfg: &Config) -> Option<Creds> {
     let email = saved_email(cfg)?;
-    let pw = keyring::Entry::new(SERVICE, &email).ok()?.get_password().ok()?;
-    Some(Creds { email, password: pw })
+    let pw = keyring::Entry::new(SERVICE, &email)
+        .ok()?
+        .get_password()
+        .ok()?;
+    Some(Creds {
+        email,
+        password: pw,
+    })
 }
 
 pub fn save(cfg: &Config, c: &Creds) -> Result<(), String> {
