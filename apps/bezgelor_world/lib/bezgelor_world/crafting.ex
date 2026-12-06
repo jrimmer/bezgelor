@@ -541,19 +541,12 @@ defmodule BezgelorWorld.Crafting do
     end
   end
 
-  # Runecrafting needs an engraving station, a universal schematic (flag 0x4,
-  # tier 0) a Master Craftsman: neither is spawned yet, so those take any
-  # crafting station (designed). Otherwise a station creature that serves the
-  # tradeskill (Creature2.tradeSkillIdStation, 0xFFFFFFFF for every one) within
+  # A station creature that serves the schematic (`station_serves?/2`) within
   # reach (BezgelorWorld.Interaction).
   defp station_ok?(session, schematic, unit_id) when is_integer(unit_id) and unit_id > 0 do
     case Interaction.unit(session, unit_id) do
       {:ok, %{creature_id: creature_id, position: position}} ->
-        serves? =
-          Data.station_serves?(creature_id, schematic.tradeSkillId) or
-            (Data.station(creature_id) != nil and schematic.tradeSkillId == Data.id(:runecrafting))
-
-        serves? and Interaction.in_range?(session, position)
+        station_serves?(creature_id, schematic) and Interaction.in_range?(session, position)
 
       :error ->
         false
@@ -561,6 +554,39 @@ defmodule BezgelorWorld.Crafting do
   end
 
   defp station_ok?(_session, _schematic, _unit_id), do: false
+
+  # Creature2.activationFlags 0x400000: the Runecrafting Stations (the global one, the
+  # Dorian one and the personal one; no other creature has it).
+  @engraving_station_flag 0x400000
+
+  @doc """
+  Does the station creature serve the schematic? A runecrafting schematic is
+  made at an engraving station (Creature2 `activationFlags` 0x400000): the
+  client names the unit of its engraving interaction in the craft message
+  (`CraftingLib.CraftItem`, WildStar64 `0x1405a1970`: interaction 0x4F for
+  tradeskill 22, 0x2C for the others). A crafting station is also accepted for
+  runes (designed, as before). Every other schematic takes a station creature
+  that serves its tradeskill (Creature2.tradeSkillIdStation, 0xFFFFFFFF for
+  every one); the Master Craftsman a universal schematic (flag 0x4, tier 0)
+  wants in the client is not spawned, so those take a crafting station too.
+  """
+  @spec station_serves?(non_neg_integer() | nil, map()) :: boolean()
+  def station_serves?(creature_id, schematic) when is_integer(creature_id) do
+    if schematic.tradeSkillId == Data.id(:runecrafting) do
+      engraving_station?(creature_id) or Data.station(creature_id) != nil
+    else
+      Data.station_serves?(creature_id, schematic.tradeSkillId)
+    end
+  end
+
+  def station_serves?(_creature_id, _schematic), do: false
+
+  defp engraving_station?(creature_id) do
+    case BezgelorData.Store.get_creature_full(creature_id) do
+      {:ok, %{activationFlags: flags}} when is_integer(flags) -> Bitwise.band(flags, @engraving_station_flag) != 0
+      _ -> false
+    end
+  end
 
   defp materials_available(cid, needs) do
     model = Inventory.load(cid)
