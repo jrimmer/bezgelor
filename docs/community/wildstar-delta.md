@@ -74,10 +74,11 @@ Bezgelor is a WildStar server built from what the game client and earlier commun
 
 Of the **25,210** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,885** (51.1%) are worked out from retail data by a rule of ours, and **9,055** (35.9%) are our best guess.
 <!-- provenance-counts: reference=3270 derived=12894 guess=9079 -->
+<!-- provenance-counts: reference=3270 derived=12894 guess=9080 -->
 
 Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
 
-Of the **25,243** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,894** (51.1%) are worked out from retail data by a rule of ours, and **9,079** (36.0%) are our best guess.
+Of the **25,244** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,894** (51.1%) are worked out from retail data by a rule of ours, and **9,080** (36.0%) are our best guess.
 
 | How sure we are | What it means | Records | Share |
 |---|---|---:|---:|
@@ -121,7 +122,7 @@ Besides the data, 1,921 behaviours and numbers are chosen in code (a swing timer
 Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 531 of them are guesses or still to be tuned.
 | **derived** | Worked out from client data by a rule we wrote | 12,894 | 51.1% |
-| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,079 | 36.0% |
+| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,080 | 36.0% |
 
 Besides the data, 1,922 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 <!-- provenance-counts: reference=3270 derived=12885 guess=9098 -->
@@ -157,6 +158,7 @@ Of the **25,515** pieces of generated data on this page, **3,735** (14.6%) come 
 
 Besides the data, 1,922 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 Besides the data, 1,923 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
+Besides the data, 1,924 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -276,6 +278,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 166 | 8.1% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 576 | 10,211 | 6,729 | 38.4% | 35 / 206 |
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,875 | 166 | 8.1% | 32 / 153 |
+| [Open world and spawns](#open-world-and-spawns) | 12 | 1,875 | 167 | 8.1% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,218 | 6,744 | 38.5% | 35 / 206 |
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 210 | 10.0% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,211 | 6,721 | 38.4% | 36 / 207 |
@@ -322,6 +325,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 3,735 | 12,904 | 8,876 | 34.8% | 530 / 1,922 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 656 |
 | **All** | 3,270 | 12,894 | 9,079 | 36.0% | 530 / 1,923 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 657 |
+| **All** | 3,270 | 12,894 | 9,080 | 36.0% | 530 / 1,924 |
 
 ## Combat and classes
 
@@ -919,12 +924,22 @@ The guesses, from `eldan_teleporters.json`:
 1 record in 1 file: reference 0, derived 1, guess 0.
 ### Live events
 
-2 records in 2 files: reference 0, derived 2, guess 0.
+3 records in 3 files: reference 0, derived 2, guess 1.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
+| [Designed event calendar](#designed-event-calendar) | `designed_event_calendar.json` | 1 | 0 | 0 | 1 | mostly rules 1 |
 | Designed live event spawns | `designed_live_event_spawns.json` | 1 | 0 | 1 | 0 | The units a live event puts in the open world, at WorldLocation2 rows the client's quest data names for them (each entry says which). Ids and positions only. |
 | Designed live events | `designed_live_events.json` | 1 | 0 | 1 | 0 | no guesses |
+
+#### Designed event calendar
+
+`designed_event_calendar.json`: reference 0, derived 0, guess 1.
+
+<!-- guesses -->
+| Where | What | Basis |
+|---|---|---|
+| `rules[0]` | - | A chosen date. The 2015 announcement ran Winterfest from 16 December to 1 January and ended it at 11:59pm PST... |
 
 ### Map prop bindings
 
@@ -7670,6 +7685,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 653 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 653 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 43 taken from the client.
 656 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 300 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
+657 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 301 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7696,7 +7712,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Player bug reports (`!bug`, the client windows, the br tracker) | 17 | 3 | 14 | 0 | 0 |
 | Player commands for everyone (`!remember`, `!stuck`, `!why`, `!progress`) | 16 | 6 | 10 | 0 | 0 |
 | Protogames Academy (dungeon, Level 1 and 2) | 21 | 13 | 7 | 0 | 1 |
-| Protostar's SuperMall-in-the-Sky (Winterfest) | 4 | 0 | 4 | 0 | 0 |
+| Protostar's SuperMall-in-the-Sky (Winterfest) | 5 | 0 | 5 | 0 | 0 |
 | Provenance and the WildStar delta | 4 | 0 | 4 | 0 | 0 |
 | Redmoon Terror (raid, Levels 1-3) | 31 | 18 | 13 | 0 | 0 |
 | Roles and permissions | 8 | 0 | 8 | 0 | 0 |

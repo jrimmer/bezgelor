@@ -11723,3 +11723,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   9829 and 9830). The client gives the step no unit, place or event: retail's server counted it. Ours counts at Papa
   Phineas' hologram (WorldLocation2 49321, 15 m), after the Grand Entrance step. Where: `designed_quest_areas.json`.
   Status: designed. It may move to the mall's events once they are built.
+- **Winterfest's dates** (2026-12-05): 16 December to 1 January inclusive, every year, bounded at midnight UTC-8, in
+  `designed_event_calendar.json`; the calendar checks every 60 s. A chosen date: the 2015 retail run
+  ([the announcement](https://web.archive.org/web/20151219011600/http://www.wildstar-online.com:80/en/news/2015-12-16-winterfest-is-here-december-16january-1)).
+  Status: designed.

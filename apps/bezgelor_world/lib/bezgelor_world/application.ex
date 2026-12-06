@@ -101,6 +101,12 @@ defmodule BezgelorWorld.Application do
       BezgelorWorld.Social.Supervisor
     ]
 
+    # The dates of the live events: turns holidays on and off (docs/design/live-events.md).
+    base_children =
+      if BezgelorWorld.LiveEvents.Calendar.enabled?(),
+        do: base_children ++ [BezgelorWorld.LiveEvents.Calendar],
+        else: base_children
+
     # Player-to-player trades: a registry by character id and a supervisor for the
     # per-pair trade processes (BezgelorWorld.Trade).
     base_children = base_children ++ BezgelorWorld.Trade.children()

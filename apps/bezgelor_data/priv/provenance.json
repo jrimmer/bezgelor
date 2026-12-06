@@ -236,6 +236,12 @@
    "sections": [
     "events"
    ]
+  },
+  "designed_event_calendar.json": {
+   "area": "Open world and spawns: Live events",
+   "sections": [
+    "rules"
+   ]
   }
  },
  "files": {

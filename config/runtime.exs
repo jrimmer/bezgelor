@@ -168,10 +168,16 @@ if System.get_env("STOREFRONT_JOKES") in ~w(1 true on yes) do
 end
 
 # Live events (holidays) that are on (docs/design/live-events.md): LIVE_EVENTS, comma separated ids
-# of apps/bezgelor_data/priv/data/designed_live_events.json (`winterfest`). Unset, none.
+# of apps/bezgelor_data/priv/data/designed_live_events.json (`winterfest`). Unset, none. These are on
+# whatever the calendar says. LIVE_EVENT_CALENDAR is a calendar file of your own, or `off`; unset, the
+# shipped dates (designed_event_calendar.json).
 if live_events = System.get_env("LIVE_EVENTS") do
   config :bezgelor_world,
     live_events: live_events |> String.split(",", trim: true) |> Enum.map(&String.trim/1)
+end
+
+if calendar = System.get_env("LIVE_EVENT_CALENDAR") do
+  config :bezgelor_world, live_event_calendar: if(calendar == "off", do: false, else: calendar)
 end
 
 # The server instance this node runs (docs/design/instances.md). INSTANCE_NAME labels it
