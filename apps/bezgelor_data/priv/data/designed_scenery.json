@@ -1588,6 +1588,156 @@
    "role": "scenery",
    "basis": "Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23000, the Elderoot Fire model as its group gives it). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
    "provenance": "guess"
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 70781,
+   "entity_type": 10,
+   "position": [
+    -28240.338,
+    -697.968,
+    -28705.889
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1798,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Designed return (default way back, 2026-12-05): the one-way ship arrives at WorldLocation2 49748; the return unit (Creature2 70781, the client's Arcterra terminal) stands 3 m from it and takes the player back to the faction's departure dock: Spaceport Alpha (WorldLocation2 49914). Northern Wastes, from Illium (ship 67501).",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 70780,
+   "entity_type": 10,
+   "position": [
+    -28659.592,
+    -658.415,
+    -28696.439
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1787,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Designed return (default way back, 2026-12-05): the one-way ship arrives at WorldLocation2 49747; the return unit (Creature2 70780, the client's Arcterra terminal) stands 3 m from it and takes the player back to the faction's departure dock: Spaceport Horizon (WorldLocation2 49939). Northern Wastes, from Thayd (ship 67489).",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 70781,
+   "entity_type": 10,
+   "position": [
+    -22492.9,
+    -940.192,
+    -27821.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1969,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Designed return (default way back, 2026-12-05): the one-way ship arrives at WorldLocation2 53011; the return unit (Creature2 70781, the client's Arcterra terminal) stands 3 m from it and takes the player back to the faction's departure dock: Spaceport Alpha (WorldLocation2 49914). Crimson Badlands, from Illium (ship 67491).",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 70780,
+   "entity_type": 10,
+   "position": [
+    -21972.199,
+    -969.184,
+    -28302.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1968,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Designed return (default way back, 2026-12-05): the one-way ship arrives at WorldLocation2 53009; the return unit (Creature2 70780, the client's Arcterra terminal) stands 3 m from it and takes the player back to the faction's departure dock: Spaceport Horizon (WorldLocation2 49939). Crimson Badlands, from Thayd (ship 67480).",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70781,
+   "entity_type": 10,
+   "position": [
+    -145.0,
+    -897.667,
+    -237.72
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4767,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Designed return (default way back, 2026-12-05): the one-way ship arrives at WorldLocation2 49948; the return unit (Creature2 70781, the client's Arcterra terminal) stands 3 m from it and takes the player back to the faction's departure dock: Spaceport Alpha (WorldLocation2 49914). Arcterra, from Illium (ship 70783).",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70780,
+   "entity_type": 10,
+   "position": [
+    -151.0,
+    -897.667,
+    -237.72
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4767,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Designed return (default way back, 2026-12-05): the one-way ship arrives at WorldLocation2 49948; the return unit (Creature2 70780, the client's Arcterra terminal) stands 3 m from it and takes the player back to the faction's departure dock: Spaceport Horizon (WorldLocation2 49939). Arcterra, from Thayd (ship 70782).",
+   "provenance": "guess"
   }
  ]
 }

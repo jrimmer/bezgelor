@@ -5019,6 +5019,48 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   that have one (the marker is 13.2 m from the platform's ship marker, 7.8 m below it, at the same angle to the
   ship's heading). The Transport to Star-Comm Basin (70678, 70681) has no entry and stays refused. Where:
   `BezgelorWorld.TransportShips`, `Instances.portal/1` (`direction: :travel`).
+- **Transport ships: the capitals' ship terminals** (2026-12-03, a player report). Illium's Whitevale terminal
+  (Creature2 67494) is an InstancePortal object whose InstancePortal row (165) is of type 1, so the client offers
+  the click, but the row names no map and the unit's activate spells (Spell4 76133 and 76134) have an Activate
+  effect only: nothing in the client data moves the player, and the click was refused with GenericError
+  InstanceNotFound. One table, `transport_ships.json`, gives such a unit its place in the open world, a
+  WorldLocation2 or an explicit world, zone, position and yaw, and says how it was found. 67494 lands on
+  WorldLocation2 32543 (world 51, zone 1151, 1779.948 -998.343 -734.381), the arrival of the client's older spell
+  for the same trip (Spell4 42153), and Thayd's 67490 on 37803 (world 51, zone 1099), the arrival of Spell4 45066.
+  Provenance derived: that the later ship kept the older spell's arrival is an assumption, checked in a client on
+  2026-12-03. No level gate. The other ships of the two spaceports follow the same way, each on a marker chosen
+  among candidates in a client test: the arrival of an older transportation spell where the client has one (Farside
+  36743 and 36742, Grimvault 44957 and 44999), the marker beside the return ship where one stands at the landing
+  (Malgrave 40705 and 40707, Blighthaven 49902 and 49901, the Defile 49899 and 49900), a marker in the place a
+  quest's text names (Wilderrun 21660 and 21659, Arcterra 49948 for both factions), and a guess for Northern
+  Wastes (49748, 49747) and Crimson Badlands (53011, 53009); each entry's `basis` says which. Farside, Northern
+  Wastes, Crimson Badlands and Arcterra have no captured units and no ship back. Owner decision (2026-12-05): the
+  six ships to Northern Wastes (67501, 67489; world 1658), Crimson Badlands (67491, 67480; world 2997) and Arcterra
+  (70783, 70782; world 3335) are open, one way only, with no return: a player leaves by recall to a bind point. Their
+  landings are the entries' own (Northern Wastes and Crimson Badlands: guesses of which camp each faction lands at,
+  see their basis; Arcterra: derived). Farside's two ships (67492, 67487) stay in `held_back`, which the server does
+  not read, and their panels stay refused. The return ships are entries too: those of Malgrave, Grimvault, Blighthaven and the Defile arrive on
+  a raised platform of Spaceport Alpha (WorldLocation2 49914) or, for Thayd, in Spaceport Horizon (49939, with
+  Wilderrun's). Wilderrun's ship to Illium arrives on the north platform, which has no marker: -3575.2 -862.3
+  -538.0, facing as computed from the two platforms that have one (the marker is 13.2 m from the platform's ship
+  marker, 7.8 m below it, at the same angle to the ship's heading). The Star-Comm Basin transports (70678, 70681)
+  have no entry and stay refused. Where: `BezgelorWorld.TransportShips`, `Instances.portal/1`
+  (`direction: :travel`).
+- **Objective teleports: the Transits to Palaver Point, "Walk Like a Pirate Day" (10588, 10593)** (2026-12-05, a
+  tester's report: the transit was refused with unknown_destination). "Use the Transit to Palaver Point" (21450
+  Exile, 21465 Dominion) is an EnterZone (6016, Palaver Point, world 3519 `Map\MordechaiReturns`). The transits
+  (Creature2 75392 in Deadstar Ravine, 75404 in Owanee Basin) are instance portals whose InstancePortal row (262,
+  type 1) names no world, and whose activate spell (87494, a yes/no) is Activate only, so nothing moved the player.
+  Both are exit units for anyone now, landing on WorldLocation2 53094 (Palaver Point, zone 6016, yaw 149.6), 28 m
+  from the marker of the next step (53096); the transits' own activate prerequisite (43950) decides who can use
+  them. Provenance guess: no client row links the transit to 53094; it is the location the tester reported, and it
+  has a facing, as an arrival does (53138 and 53139 are the zone's other faced locations). Tested in the client:
+  the Exile transit lands in Palaver Point. Where: `objective_teleports.json` (hand-written entries),
+  `ObjectiveTeleports.exit_unit/2`, `Instances.portal_or_exit_unit/1`. The step counts on arrival: world 3519 has
+  no zone map and the client reports zone 0 there (retest r21 P3), so the destination's zone (6016) is the zone the
+  player arrives in (`BezgelorProtocol.Teleport`, a world change into a world without a zone map). Status:
+  designed. The way back (Creature2 75407 "Transit to Algoroc", 75406 "Transit to Deradune") and the units of
+  Palaver Point (world 3519 has no spawns) are not part of this entry.
 - **Objective teleports: the way back from Celestion to Everstar Grove** (2026-12-01, a player report after 1.1.0,
   world 51 zone 2447). The portal beside the Celestion arrival (Creature2 37049, the same model as the Portal to
   Celestion 32269) casts Spell4 44214, a yes/no whose effects are Activate and a RavelSignal for retail's script, so
@@ -11661,3 +11703,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   default (nothing is taken); `FALL_DAMAGE=on` takes it. Where: `BezgelorCore.Fall`, `BezgelorWorld.Zone.FallDamage`.
   Status: guess.
 
+## Default way back of the one-way ships (2026-12-05)
+
+- **Return units at Northern Wastes, Crimson Badlands and Arcterra** (ships 67501, 67489, 67491, 67480, 70783, 70782;
+  owner decision). The zones have no client return unit, so each arrival gets one, placed by hand in
+  `designed_scenery.json` 3 m from the arrival marker: the Illium arrival gets the client's Arcterra terminal
+  Creature2 70781 ("Ship to Illium"), the Thayd arrival Creature2 70780 ("Ship to Thayd"). Their transport entries
+  (`transport_ships.json`) take the player to the faction's departure dock: Spaceport Alpha (WorldLocation2 49914,
+  Illium) and Spaceport Horizon (49939, Thayd), the docks the other return ships use. At Arcterra both units stand
+  at the one arrival, 3 m apart (the Illium one east, the Thayd one west). Status: designed; the placement and the
+  3 m offset are guesses about the terrain, not client-tested. Where: `designed_scenery.json`, `transport_ships.json`.

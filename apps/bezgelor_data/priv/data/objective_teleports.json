@@ -695,28 +695,6 @@
    "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 46010 in zone 4368, WorldLocation2 46290 in zone 4235, WorldLocation2 46288 in zone 122."
   },
   {
-   "objective": 21196,
-   "quest": 10491,
-   "label": "Just the Beginning: 'Take the Transport Ship in Thayd to Crimson Badlands or Northern Wastes'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 47459 (Thayd - Ship to Wilderrun - NPC Transport Terminal to Wilderrun - LM/KLW) is an instance portal (InstancePortal 160) the server knows no destination for; Creature2 51207 (Thayd - Ship to Malgrave - NPC Transport Terminal to Malgrave - RR/KLW) is an instance portal (InstancePortal 158) the server knows no destination for; Creature2 67480 (Thayd - Ship to Crimson Badlands - NPC Transport Terminal to Crimson Badlands - CM1) is an instance portal (InstancePortal 155) the server knows no destination for; Creature2 67487 (Thayd - Ship to Farside - NPC Transport Terminal to Farside - CM1) is an instance portal (InstancePortal 156) the server knows no destination for; Creature2 67488 (Thayd - Ship to Grimvault - NPC Transport Terminal to Grimvault - CM1) is an instance portal (InstancePortal 157) the server knows no destination for; Creature2 67489 (Thayd - Ship to Northern Wastes - NPC Transport Terminal to Northern Wastes - CM1) is an instance portal (InstancePortal 167) the server knows no destination for; Creature2 67490 (Thayd - Ship to Whitevale - NPC Transport Terminal to Whitevale - CM1) is an instance portal (InstancePortal 159) the server knows no destination for; Creature2 70681 (Thayd - Transport to Star-Comm Basin - STH) is an instance portal (InstancePortal 176) the server knows no destination for."
-  },
-  {
-   "objective": 21198,
-   "quest": 10492,
-   "label": "Just the Beginning: 'Take the Transport Ship in Illium to Crimson Badlands or Northern Wastes'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 47505 (Illium - Ship to Wilderrun - NPC Transport Terminal to Wilderrun - LM) is an instance portal (InstancePortal 166) the server knows no destination for; Creature2 67491 (Illium - Ship to Crimson Badlands - NPC Transport Terminal to Crimson Badlands - CM1) is an instance portal (InstancePortal 161) the server knows no destination for; Creature2 67501 (Illium - Ship to Northern Wastes - NPC Transport Terminal to Northern Wastes - CM1) is an instance portal (InstancePortal 168) the server knows no destination for; Creature2 70678 (Illium - Transport to Star-Comm Basin - Console) is an instance portal (InstancePortal 177) the server knows no destination for; Creature2 70783 (Illium - Ship to Arcterra - NPC Transport Terminal to Arcterra - KMS) is an instance portal (InstancePortal 225) the server knows no destination for."
-  },
-  {
    "creature": 24827,
    "quest": null,
    "label": "Explorer door 25: Explorer Shiphand Hull Door - Whitevale - Tract 3 - Explorer path ENTER - KMS",
@@ -1241,6 +1219,24 @@
     70993
    ],
    "world": 3404
+  },
+  {
+   "objective": 21196,
+   "quest": 10491,
+   "by": "unit",
+   "creatures": [
+    67480,
+    67489
+   ]
+  },
+  {
+   "objective": 21198,
+   "quest": 10492,
+   "by": "unit",
+   "creatures": [
+    67491,
+    67501
+   ]
   }
  ]
 }
