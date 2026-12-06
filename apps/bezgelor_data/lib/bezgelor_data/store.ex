@@ -253,6 +253,8 @@ defmodule BezgelorData.Store do
     :positional_requirements,
     # A crowd-control state's numbers (CCStateAdditionalData: the Tether's length), by id
     :cc_state_additional_data,
+    # The bars ServerShowActionBar shows (ActionBarShortcutSet: shortcutTypeNN, objectIdNN), by id
+    :action_bar_shortcut_sets,
     # Client-side interaction windows (ClientSideInteraction: type, time limit), by Spell4Base clientSideInteractionId
     :client_side_interactions,
     # Emotes (the words that play them, `universalCommand00/01`), by Emotes id (ClientEmote)
@@ -1714,6 +1716,26 @@ defmodule BezgelorData.Store do
   end
 
   def cc_state_additional_data(_id), do: nil
+
+  @doc """
+  Button `index` (0-11) of ActionBarShortcutSet `set_id`: `{shortcut_type, object_id}`
+  (types 6 and 10 name a Spell4), or `nil` when the slot is empty or the table is missing.
+  """
+  @spec action_bar_shortcut(non_neg_integer(), non_neg_integer()) ::
+          {non_neg_integer(), non_neg_integer()} | nil
+  def action_bar_shortcut(set_id, index) when is_integer(set_id) and index in 0..11 do
+    n = index |> Integer.to_string() |> String.pad_leading(2, "0")
+
+    with {:ok, row} <- get(:action_bar_shortcut_sets, set_id),
+         type when is_integer(type) and type > 0 <-
+           Map.get(row, String.to_atom("shortcutType" <> n)) do
+      {type, Map.get(row, String.to_atom("objectId" <> n), 0)}
+    else
+      _ -> nil
+    end
+  end
+
+  def action_bar_shortcut(_set_id, _index), do: nil
 
   @doc """
   The missile the client times a Spell4's hits by: its first client missile (Spell4
@@ -3265,6 +3287,13 @@ defmodule BezgelorData.Store do
           :positional_requirements,
           "PositionalRequirement.json",
           "positionalrequirement"
+        )
+      end,
+      fn ->
+        load_client_table(
+          :action_bar_shortcut_sets,
+          "ActionBarShortcutSet.json",
+          "actionbarshortcutset"
         )
       end,
       fn ->
