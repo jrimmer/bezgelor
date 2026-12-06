@@ -10363,6 +10363,9 @@ how the steps are ordered where the tables do not say, every wave size and caden
 - **The Gauntlet: a run is the Proving Ground, the Swarm Pit, the Chamber of Choices, Faction Friction and the Main Event's three rounds (the Goon Squad, Slice and Dice, the Shock King), then the
   Safe Zone; both factions' trios stand in Faction Friction; "Brick" Braggor is an announcer on normal and not built as the veteran final boss.** Basis: derived (the objectives and creatures; the
   retail run chose among more arenas and fights), reference (the 2014-07-31 notes: players are teleported to the start of the gauntlet). Status: guess.
+- **The Gauntlet opens with talking to Pilot Taboro (objective 1821), then everyone into the shuttle's airlock (1818, WorldLocation2 38909); the airlock's success takes the group to the Proving
+  Ground.** Basis: derived (1821 carries the client's start flag, PublicEventObjective flags 0x1, and 1818 does not), guess (that the airlock follows the talk; the order was the other way round before).
+  Lead from michaeln23's contributed instance scripts, checked against our tables. Where: `tools/research/shiphand_gauntlet.py` `SEQ`, `PHASE_ON`. Status: guess.
 - **Bosses and trash use the ability lists of their archived Jabbithole pages; the casts are ours: in the order the page lists them, the first at 5 s and the next 4.5 s later (trash: 3 s and 3.5 s), each
   repeating every max(cooldown, 4.5 s x count + 6 s) (trash: 3.5 s x count + 4 s), at most 40 s; auto-attacks and proxies are not rotation spells; a ground-targeted spell ("GTAE", a positional AoE) is cast by an
   invisible unit placed on a random player, a circle on the caster ("PBAE") on the boss, the rest at its target.** Basis: reference (the lists), derived (the spells), guess (the cadence). Where:

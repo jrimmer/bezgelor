@@ -51,6 +51,7 @@ Of the **25,215** pieces of generated data on this page, **3,270** (13.0%) come 
 
 Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 Besides the data, 1,921 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 531 of them are guesses or still to be tuned.
+Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 531 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -172,6 +173,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 3,270 | 12,885 | 9,054 | 35.9% | 530 / 1,920 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 312 / 654 |
 | **All** | 3,270 | 12,891 | 9,054 | 35.9% | 531 / 1,921 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 312 / 653 |
+| **All** | 3,270 | 12,885 | 9,054 | 35.9% | 531 / 1,920 |
 
 ## Combat and classes
 
@@ -7416,6 +7419,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 653 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 296 designed with a stated basis, 4 deviations from NexusForever, 42 taken from the client.
 654 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 297 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
+653 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7443,7 +7447,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Redmoon Terror (raid, Levels 1-3) | 31 | 18 | 13 | 0 | 0 |
 | Roles and permissions | 8 | 0 | 8 | 0 | 0 |
 | Sanctuary of the Swordmaiden (dungeon, Level 1 and 2) | 17 | 2 | 14 | 0 | 1 |
-| Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | 17 | 15 | 1 | 0 | 1 |
+| Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | 18 | 16 | 1 | 0 | 1 |
 | Skullcano (dungeon, Level 1 and 2) | 17 | 1 | 16 | 0 | 0 |
 | Speed pads | 15 | 2 | 9 | 0 | 4 |
 | The Bay of Betrayal (adventure, Level 1 and 2) | 28 | 27 | 0 | 0 | 1 |
@@ -7592,6 +7596,7 @@ The guesses and the values still to tune:
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Space Madness (Level 1+): the lab's four waves (objective 1662, the last the lab event boss Exact Change 3.0) and the air scrubbers' six (2115: a fire, elect... | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Deep Space Exploration: the ship is shown in three positions (right side up, on end, upside down) and the Steel Serpent; the group is teleported between the ... | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | The Gauntlet: a run is the Proving Ground, the Swarm Pit, the Chamber of Choices, Faction Friction and the Main Event's three rounds (the Goon Squad, Slice a... | guess |
+| Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | The Gauntlet opens with talking to Pilot Taboro (objective 1821), then everyone into the shuttle's airlock (1818, WorldLocation2 38909); the airlock's succes... | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Bosses and trash use the ability lists of their archived Jabbithole pages; the casts are ours: in the order the page lists them, the first at 5 s and the nex... | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Boss health is the archived page's (the high end of its range; the low end when the page pools the veteran row, which the veteran page's value shows); the da... | reference (health) / guess (scale) |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | The gold medal needs every optional objective the mission builds and its timer (18 to 50 minutes: the retail "within the time remaining for a chance to recei... | guess |
