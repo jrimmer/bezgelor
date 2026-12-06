@@ -1968,6 +1968,11 @@ defmodule BezgelorWorld.Spell.Caster do
     |> Enum.any?(&(Map.get(&1, :effectType, 0) != @fluff and CastMethod.in_phase?(&1, phase)))
   end
 
+  @doc "CooldownReset (108) on a player other than the caster: every running cooldown ends."
+  @spec reset_cooldowns(t(), integer()) :: {t(), list()}
+  def reset_cooldowns(%__MODULE__{} = caster, now),
+    do: modify_cooldowns(caster, [{:modify_cooldown, -1, 0, 3, 0.0}], now)
+
   # ModifySpellCooldown (SupportEffects, Spell.CooldownModifier): each of the
   # caster's running cooldowns the selector matches, whatever tier it was
   # cast at, gets the mode's new remaining time.

@@ -3724,6 +3724,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:absorb, _, _, _}), do: true
   defp state_action?({:consume_absorb, _, _}), do: true
   defp state_action?({:forced_move, _, _}), do: true
+  defp state_action?({:reset_cooldowns, _}), do: true
   defp state_action?({:unit_activated, _, _}), do: true
   defp state_action?({:set_busy, _, _, _}), do: true
   defp state_action?({:despawn_unit, _, _}), do: true
@@ -4096,6 +4097,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp apply_state_action(state, _guid, {:forced_move, target, position}),
     do: forced_move(state, target, position)
+
+  # CooldownReset (108, Spell.SupportEffects) on another player.
+  defp apply_state_action(state, _guid, {:reset_cooldowns, target}),
+    do: update_caster(state, target, fn caster -> Caster.reset_cooldowns(caster, now()) end)
 
   defp apply_state_action(state, guid, {:damage, target_guid, amount, source})
        when is_map_key(state.player_info, target_guid) do

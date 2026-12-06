@@ -30,8 +30,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     * CooldownReset (108) on the caster: every running cooldown ends, as
       `{:modify_cooldown, -1, 0, 3, 0.0}` (any spell, set to 0). The client does the same
       and reads none of the row's data: Revitalize (Selene Holdout, a wave completed).
-      Only the caster's own cooldowns for now, like ModifySpellCooldown; Revitalize also
-      targets the allies around it.
+      Another player it hits gets `{:reset_cooldowns, guid}` (Revitalize targets the
+      allies around it); a creature has no cooldowns to reset.
     * Fluff (17): nothing, but listed in ServerSpellGo like NexusForever's
       empty Fluff handler (the client plays its visuals).
     * RavelSignal (81): nothing, listed in ServerSpellGo for the client. The client has a
@@ -323,7 +323,10 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}),
        actions ++ [{:modify_cooldown, -1, 0, 3, 0.0}], proxies}
     else
-      acc
+      info = %{entry: effect, effect_unique_id: effect_id}
+
+      {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}),
+       actions ++ [{:reset_cooldowns, t.unit.guid}], proxies}
     end
   end
 
