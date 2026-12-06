@@ -9699,7 +9699,8 @@
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 14 spells.",
+      "next_experiment": "Unused by the final game: its 14 spells are prototypes or deprecated (the Elementalist class, the Shadow Monk item talent, [DEPRECATE] rows) and no table gives them. dataBits03 (0/1/2) is not read.",
+
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
