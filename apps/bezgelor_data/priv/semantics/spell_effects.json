@@ -9921,7 +9921,9 @@
           "note": "75 rows in 72 spells; 34 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
