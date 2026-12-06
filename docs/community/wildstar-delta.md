@@ -7527,7 +7527,7 @@ The guesses and the values still to tune:
 | Datascape (raid, Levels 1-3) | Enhancement sequences at 70 % and 30 %: 1,500,000-health pillars (3 then 4 a side), +1 stack of 4 % damage every 5 s (max 20), a pillar's Meltdown removes 5,... | guess |
 | Datascape (raid, Levels 1-3) | Maelstrom Authority: six platforms 100 m apart along +x from the anchor; Shatter at 3 s and every 75 s; whoever is within 75 m of the old platform is moved t... | guess |
 | Datascape (raid, Levels 1-3) | Limbo Infomatrix: three Keepers of Sands on a 25 m ring; Exhaust at 30 s then 60 s with Desiccate (interrupt or the raid dies); a wave of two antlions every ... | guess |
-| Datascape (raid, Levels 1-3) | Gloomclaw: burrow at each shield threshold for a wave of 7-12 creatures (700,000 health each) for up to 60 s; sections 105 m apart along z; Rupture completed... | guess |
+| Datascape (raid, Levels 1-3) | Gloomclaw: burrow at each shield threshold for a wave of 7-12 creatures (700,000 health each) for up to 60 s; he comes up at the client's section points (Wor... | guess |
 | Datascape (raid, Levels 1-3) | Volatility Lattice: Exit Power +1 per 4 s, +4 per Null and Void solved; four 200,000-health Circuit Breakers on a 22 m ring switched off (activated or killed... | guess |
 | Datascape (raid, Levels 1-3) | Elemental Guardians: within 30 m of its partner a guardian heals back 90 % of the damage it takes; Life pairs share one health percent; Avatus incoming at th... | guess |
 | Datascape (raid, Levels 1-3) | The guardians' kits: each (element, partner) has the spells of the pair table with its published timers, the rest on a guessed cadence; the pairs' own mechan... | guess |

@@ -171,6 +171,11 @@ the elementals and Avatus.
 
 - **Creatures:** boss **30498**, Corruption Pool 45310, Manifestation of Fear 45331. Adds include Strain Parasites, Corrupted Fraz, Gloomclaw Skurge, Corrupted Ravager and Volatile Maulers. **derived**. Wiki HP 54.6M, cut to 48M on 10/02/2014. **reference**
 - **Anchor:** 23396 (4311.7, -569.5, -16753.9), Corrupted Assembly Corridor (6 sections, 4209-4214). **derived**
+- **Sections:** WorldLocation2 24136 (4214, z -16650.8), 24137 (4213, -16722.9), 24138 (4212, -16811.3), 24139
+  (4211, -16901.5), 24140 (4210, -16998.4), 24141 (4209, -17069.1): one radius-1 point per section WorldZone on
+  the corridor's axis (x 4310.5). He comes up at 24136, then 24138-24141 (`Datascape.Gloomclaw`); the order is
+  ours. Before December 2026 the sections were guessed 105 m apart along z, which put the last one about 105 m
+  past the corridor's end. **derived** (points), **guess** (order)
 - **Composition:** 3 tanks, 3-5 healers, 12-14 DPS. **reference** (https://web.archive.org/web/20171128115239/https://www.origination-jabbit.com/index.php/Guides/--ds/Gloomclaw/)
 
 | Ability | Spell4 | Telegraph (derived) | Timing | Notes | Label |

@@ -49,6 +49,9 @@ defmodule BezgelorWorld.Script.DatascapeTest do
   defp doc, do: Instances.for_world(@world)
   defp labelled?(provenance), do: provenance in ~w(derived reference guess)
 
+  defp assert_near({ax, ay, az}, {bx, by, bz}),
+    do: assert(abs(ax - bx) < 0.001 and abs(ay - by) < 0.001 and abs(az - bz) < 0.001, "#{inspect({ax, ay, az})} is not #{inspect({bx, by, bz})}")
+
   # -- the data --------------------------------------------------------------------------------
 
   describe "the data" do
@@ -197,8 +200,14 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       assert MaelstromAuthority.platform({100.0, -250.0, 50.0}, 2) == {300.0, -250.0, 50.0}
       assert MaelstromAuthority.next_weather(:air, &hd/1) == :ice
       refute MaelstromAuthority.next_weather(:ice) == :ice
-      assert Gloomclaw.section({0.0, 0.0, 0.0}, 1) == {0.0, 0.0, 105.0}
-      assert Gloomclaw.section({0.0, 0.0, 0.0}, 2) == {0.0, 0.0, -105.0}
+      # The sections are the client's WorldLocation2 24136-24141 (4214, then 4212 down to 4209); the last
+      # one is the corridor's end, not 105 m past it.
+      anchor = {4311.714355, -569.46875, -16753.925781}
+      assert Gloomclaw.section(anchor, 0) == anchor
+      assert_near(Gloomclaw.section(anchor, 1), {4310.5, -569.40863, -16650.84375})
+      assert_near(Gloomclaw.section(anchor, 2), {4310.5, -567.817261, -16811.261719})
+      assert_near(Gloomclaw.section(anchor, 5), {4310.5, -567.828918, -17069.050781})
+      assert_near(Gloomclaw.section({0.0, 0.0, 0.0}, 1), {-1.214355, 0.06012, 103.082031})
       assert length(Gloomclaw.wave_units(1)) == 3 and length(Gloomclaw.wave_units(4)) == 5
       assert LimboInfomatrix.dehydration_points(100, 2) == 70
       assert LimboInfomatrix.dehydration_points(10, 5) == 0
