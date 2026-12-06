@@ -4512,12 +4512,12 @@
       "unhandled": 81
     },
     "no_definition": {
-      "events": 349,
-      "handled": 537,
+      "events": 342,
+      "handled": 536,
       "no_event": 0,
-      "rows": 2041,
+      "rows": 2030,
       "scripted": 0,
-      "unhandled": 1504
+      "unhandled": 1494
     },
     "no_event_row": {
       "events": 16,
@@ -4528,10 +4528,10 @@
       "unhandled": 0
     },
     "open_world": {
-      "events": 63,
-      "handled": 151,
+      "events": 70,
+      "handled": 162,
       "no_event": 0,
-      "rows": 177,
+      "rows": 188,
       "scripted": 0,
       "unhandled": 26
     }
@@ -4852,14 +4852,14 @@
     "20": {
       "also_scripted": 0,
       "errors": [],
-      "handled": 39,
+      "handled": 45,
       "no_event": 1,
       "routes": {
-        "event_unit": 39
+        "event_unit": 45
       },
       "rows": 350,
       "scripted": 0,
-      "unhandled_count": 310,
+      "unhandled_count": 304,
       "unhandled_sample": [
         50,
         63,
@@ -5205,14 +5205,14 @@
     "5": {
       "also_scripted": 0,
       "errors": [],
-      "handled": 7,
+      "handled": 9,
       "no_event": 18,
       "routes": {
-        "enter": 7
+        "enter": 9
       },
       "rows": 1068,
       "scripted": 111,
-      "unhandled_count": 932,
+      "unhandled_count": 930,
       "unhandled_sample": [
         35,
         36,
@@ -5296,14 +5296,14 @@
     "8": {
       "also_scripted": 0,
       "errors": [],
-      "handled": 18,
+      "handled": 20,
       "no_event": 5,
       "routes": {
-        "event_unit": 18
+        "event_unit": 20
       },
       "rows": 268,
       "scripted": 0,
-      "unhandled_count": 245,
+      "unhandled_count": 243,
       "unhandled_sample": [
         13,
         37,
@@ -5326,10 +5326,10 @@
         772,
         793,
         966,
-        978,
-        979,
         986,
-        987
+        987,
+        1029,
+        1030
       ]
     },
     "9": {
