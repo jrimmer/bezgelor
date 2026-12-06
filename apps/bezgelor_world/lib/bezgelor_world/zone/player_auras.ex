@@ -11,6 +11,8 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     * `:stealth` - `:entered` / `:left` (procs 217 / 218, creatures lose
       the player);
     * `:interrupt_armor` - the new total when it changed (Stat 21 went out);
+    * `:faction` - `{:set, faction}` or `:restored` when a FactionSet aura changed the player's
+      faction (`faction/1`);
     * `:absorb_gone` - an absorb shield's aura went (clear the pool);
     * `:cc` - CC states that landed (interrupt the player's cast);
     * `:events` - the raw `Spell.Auras` events.
@@ -174,6 +176,24 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     {info, packets ++ stealth ++ armor, changes}
   end
 
+  @doc """
+  The Faction2 a FactionSet aura gives the player (the newest such aura's), or nil: the player is
+  of its character's faction.
+  """
+  @spec faction(map()) :: non_neg_integer() | nil
+  def faction(info), do: info |> auras() |> faction_of()
+
+  defp faction_of(auras) do
+    auras
+    |> Map.values()
+    |> Enum.filter(&is_integer(Map.get(&1, :faction_set)))
+    |> Enum.max_by(&Map.get(&1, :effect_unique_id, 0), fn -> nil end)
+    |> case do
+      nil -> nil
+      aura -> aura.faction_set
+    end
+  end
+
   @doc "ServerUnitStealth (0x08F5) for a unit, to everyone who sees it."
   @spec stealth_packet(non_neg_integer(), boolean()) :: {:to_all, atom(), binary()}
   def stealth_packet(guid, stealthed?) do
@@ -204,8 +224,16 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     armor_before = Auras.interrupt_armor(before)
     armor_after = Auras.interrupt_armor(after_auras)
 
+    faction =
+      case {faction_of(before), faction_of(after_auras)} do
+        {same, same} -> nil
+        {_, nil} -> :restored
+        {_, set} -> {:set, set}
+      end
+
     %{events: events, properties: properties}
     |> put_if(stealth != nil, :stealth, stealth)
+    |> put_if(faction != nil, :faction, faction)
     |> put_if(armor_before != armor_after, :interrupt_armor, armor_after)
     # (A re-cast shield replaces the old aura but keeps its new pool.)
     |> put_if(

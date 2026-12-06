@@ -4583,7 +4583,7 @@ defmodule BezgelorWorld.Zone.Instance do
        %{
          position: entity.position,
          hit_radius: 1.0,
-         faction: Map.get(info.character, :faction_id) || 166,
+         faction: PlayerAuras.faction(info) || Map.get(info.character, :faction_id) || 166,
          alive?: (entity.health || 0) > 0,
          level: entity.level || 1,
          connection: info.connection,
@@ -6166,6 +6166,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
     entity
     |> Unit.from_player(info.character, properties, info.spells, info.vitals, extra)
+    |> then(fn unit ->
+      case PlayerAuras.faction(info) do
+        nil -> unit
+        faction -> Map.put(unit, :faction, faction)
+      end
+    end)
     |> Map.put(:auras, Enum.map(auras, & &1.spell4_id))
     |> then(&Map.put(&1, :faction, BezgelorWorld.Spell.Auras.faction(Map.get(info, :auras, %{})) || &1.faction))
     |> Map.put(:aura_stacks, BezgelorWorld.Spell.Auras.stack_counts(Map.get(info, :auras, %{})))

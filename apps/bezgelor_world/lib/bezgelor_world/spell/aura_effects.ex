@@ -35,6 +35,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       holder's `aura_casters` when its caster and holder hit or heal each other.
     * ForcedAction (24): a plain aura; `BezgelorWorld.Spell.ForcedActions` forces the result (avoid,
       critical, hit) of the holder's attacks or of the attacks against it.
+    * FactionSet (9): `faction_set` dataBits00, the Faction2 the unit is of while it lasts
+      (players: `BezgelorWorld.Zone.PlayerAuras.faction/1`).
     * AggroImmune (77): `aggro_immune: true` while it has an end (`aggro_immune_row?/1`):
       creatures don't start a fight with a player who holds it
       (`BezgelorWorld.Zone.CreatureCombat.aggro_target/3`).
@@ -651,6 +653,19 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       |> add_action({:summon_pet, caster.guid, %{effect: effect, spell4_id: spell4.id}})
     else
       acc
+    end
+  end
+
+  # FactionSet (9): while it lasts the unit is of Faction2 dataBits00 (`faction_set`): a quest's
+  # disguise ("Q893 - Item - Crowe Bandit Disguise"), "Make player neutral to pumera", a
+  # brawl's faction change. The zone applies it to players (`Zone.PlayerAuras.faction/1`).
+  defp run(@effect_faction_set, effect, effect_id, t, index, spell4, caster, acc) do
+    case Map.get(effect, :dataBits00, 0) do
+      faction when faction > 0 ->
+        lasting(effect, effect_id, t, index, spell4, caster, acc, %{faction_set: faction})
+
+      _ ->
+        acc
     end
   end
 

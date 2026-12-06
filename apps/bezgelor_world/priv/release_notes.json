@@ -61,6 +61,10 @@
       {
         "text": "Achievements that a spell advances can now be earned, such as Snow Smash from the Northern Wilds avalanche, The Big Cheese in Thayd, Spines of Doom and the emotes at capital NPCs.",
         "credit": "Community contribution"
+      },
+      {
+        "text": "Disguise spells that change your faction now work: the Crowe Bandit Disguise makes you one of the bandits while it lasts, and other quest spells that change your faction for a while now do so.",
+        "credit": "Community contribution"
       }
     ],
     "improved": [

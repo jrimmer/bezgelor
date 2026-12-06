@@ -17,6 +17,8 @@ Statuses: **established** (the client's code or several independent sources agre
 | Spell effects | 151 | 15 | 38 | 18 | 80 | 119141 of 131010 (91%) | 5 |
 | Prerequisites | 273 | 35 | 19 | 173 | 46 | 36516 of 49184 (74%) | 0 |
 | Spell effects | 151 | 15 | 38 | 18 | 80 | 119187 of 131010 (91%) | 4 |
+| Prerequisites | 273 | 35 | 19 | 173 | 46 | 36516 of 49184 (74%) | 0 |
+| Spell effects | 151 | 15 | 38 | 18 | 80 | 119322 of 131010 (91%) | 4 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1248 of 3703 (34%) | 156 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 0 |
 
@@ -451,6 +453,8 @@ Coverage (data rows our implementation handles generically, from the generalisat
 * special cases: **5** registered; the lint finds 5 per-id code paths in the implementation (0 unlisted).
 * all rows: **119187 of 131010** (91%);
 * rows of established or probable values: **108705 of 112099** (97%);
+* all rows: **119322 of 131010** (91%);
+* rows of established or probable values: **108840 of 112099** (97%);
 * special cases: **4** registered; the lint finds 4 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
@@ -466,7 +470,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 6 | SummonVehicle | unknown | 12 | 0% |  |
 | 7 | Activate | unknown | 2711 | 100% |  |
 | 8 | Damage | established | 29445 | 100% | `BezgelorWorld.Spell.Caster.run_effect/6`, `BezgelorWorld.Spell.DamageCalculator.calculate/4` +1 |
-| 9 | FactionSet | probable | 186 | 0% |  |
+| 9 | FactionSet | probable | 186 | 97% |  |
 | 10 | Heal | established | 3098 | 100% | `BezgelorWorld.Spell.SupportEffects.apply/9`, `BezgelorWorld.Spell.DamageCalculator.heal/4` +1 |
 | 11 | UnitPropertyModifier | established | 20105 | 99% | `BezgelorWorld.Spell.AuraEffects`, `BezgelorWorld.Spell.PropertyModifiers` |
 | 12 | DistanceDependentDamage | probable | 10 | 0% | `BezgelorWorld.Spell.DamageCalculator.base_value/3` |
@@ -596,6 +600,7 @@ Types in the client's SpellEffectType enum that no Spell4Effects row uses (17) a
 
 `EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 119285 of the 131010 rows handled or visual; the dispatch handles 119341. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
 `EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 119153 of the 131010 rows handled or visual; the dispatch handles 119187. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
+`EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 119266 of the 131010 rows handled or visual; the dispatch handles 119322. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
 
 ### Per-type data columns: established or probable
 
@@ -666,7 +671,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | 3 | ForcedMove | 735 of 4645 | 0 | 1536, 1611, 1613, 1615, 1619, 1621, 1623, 1627 |
 | 4 | CCStateSet | 463 of 7185 | 0 | 2087, 2408, 2409, 4199, 4523, 5797, 7533, 7817 |
 | 8 | Damage | 39 of 29445 | 0 | 852, 3138, 6512, 9960, 42958, 48887, 50037, 50097 |
-| 9 | FactionSet | 186 of 186 | 0 | 429, 1323, 1432, 1529, 1766, 2796, 3259, 6741 |
+| 9 | FactionSet | 5 of 186 | 0 | 75668, 192140, 192143, 193232, 193233 |
 | 11 | UnitPropertyModifier | 147 of 20105 | 0 | 2404, 2405, 2406, 61539, 61540, 61541, 72478, 81195 |
 | 12 | DistanceDependentDamage | 10 of 10 | 0 | 48592, 53306, 53743, 53746, 55227, 55689, 65180, 81233 |
 | 14 | Proc | 31 of 3498 | 0 | 4435, 35478, 53791, 92542, 106000, 115276, 117192, 117193 |

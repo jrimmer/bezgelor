@@ -294,6 +294,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 312 / 653 |
 | **All** | 3,270 | 12,885 | 9,064 | 35.9% | 531 / 1,920 |
 | **All** | 3,270 | 12,885 | 9,055 | 35.9% | 530 / 1,920 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 653 |
+| **All** | 3,270 | 12,885 | 9,054 | 35.9% | 530 / 1,920 |
 
 ## Combat and classes
 
@@ -7692,6 +7694,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 653 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 653 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 43 taken from the client.
 653 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
+653 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 43 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
