@@ -1962,6 +1962,13 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
                })
              ]}
 
+          # A currency the server keeps no balance for (no CharacterCurrency column): nothing to
+          # credit, and the rest of the reward and the turn-in go ahead. Logged once per currency,
+          # not on every turn-in (designed-values.md).
+          {:error, {:unsupported_currency, _}} ->
+            warn_untracked_currency(currency_type)
+            {info, []}
+
           {:error, reason} ->
             Logger.warning(
               "[Quest] Currency #{currency_type} x#{amount} not added: #{inspect(reason)}"
@@ -2097,6 +2104,21 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp perform(info, {:unhandled_reward, type, reward_id}) do
     Logger.warning("[Quest] Unhandled quest reward type #{type} (Quest2Reward #{reward_id})")
     {info, []}
+  end
+
+  # A quest currency reward in a currency with no column (`perform/2`): said once per currency.
+  defp warn_untracked_currency(currency_type) do
+    key = {__MODULE__, :untracked_currency, currency_type}
+
+    if :persistent_term.get(key, false) == false do
+      :persistent_term.put(key, true)
+
+      Logger.warning(
+        "[Quest] Currency #{currency_type} is not kept by the server; quest rewards in it are not granted (logged once)"
+      )
+    end
+
+    :ok
   end
 
   defp store(info, fun) do
