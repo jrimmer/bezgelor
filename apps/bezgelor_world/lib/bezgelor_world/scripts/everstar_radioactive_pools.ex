@@ -81,15 +81,15 @@ defmodule BezgelorWorld.Scripts.EverstarRadioactivePools do
   defp script_actions(entry, meter, actions, p) do
     Enum.flat_map(actions, fn
       :enable ->
-        [action_packet(p, ServerHazardAction.enable())]
+        [action_packet(p, :enabled)]
 
       :update ->
-        [{:packet, p.guid, list(entry, meter)}, action_packet(p, ServerHazardAction.updated())]
+        [{:packet, p.guid, list(entry, meter)}, action_packet(p, :updated)]
 
       :remove ->
         [
           {:packet, p.guid, %ServerHazardList{hazards: []}},
-          action_packet(p, ServerHazardAction.remove())
+          action_packet(p, :removed)
         ]
 
       {:start_spell, spell} ->
@@ -110,20 +110,12 @@ defmodule BezgelorWorld.Scripts.EverstarRadioactivePools do
   end
 
   defp action_packet(p, action),
-    do: {:packet, p.guid, %ServerHazardAction{hazard_id: @hazard, action: action}}
+    do: {:packet, p.guid, %ServerHazardAction{id: @hazard, action: action}}
 
+  # The meter on the player (`ServerHazardList`: its unit, 0xFFFFFFFF, and its flags by default).
   defp list(entry, meter) do
     %ServerHazardList{
-      hazards: [
-        ServerHazardList.hazard(
-          hazard_id: @hazard,
-          type: entry.hazardTypeEnum,
-          meter: meter.value,
-          max: entry.meterMaxValue,
-          current_threshold: meter.tier,
-          proc_spell4_id: Hazard.spell(entry, meter.tier) || 0
-        )
-      ]
+      hazards: [%{id: @hazard, type: entry.hazardTypeEnum, meter: meter.value, max: entry.meterMaxValue}]
     }
   end
 end

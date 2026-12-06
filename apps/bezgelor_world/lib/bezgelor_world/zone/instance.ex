@@ -1623,23 +1623,24 @@ defmodule BezgelorWorld.Zone.Instance do
     state =
       case state.player_info[guid] do
         %{character: character, connection: connection} = info ->
-          {added, packets} =
+          {slots, _added, packets} =
             AbilityPackets.matrix_packets(
               character,
               Map.get(info, :primal_matrix) || %{},
               nodes,
               Map.get(info.spells, :amp_ids),
-              length(info.spells.abilities)
+              info.spells.abilities
             )
 
-          Enum.each(packets, fn {opcode, data} -> Connection.send_packet(connection, opcode, data) end)
-          if added != [], do: send(connection, {:abilities_added, added})
+          # As a level up's (`leveled_up/3`): the connection takes the new slots with the packets.
+          if packets != [],
+            do: Connection.update_ability_slots(connection, info[:map_entry_ref], slots, packets)
 
           # Its ability points (type-2 rewards) count in the total: the points are sent again.
           level = (state.entities[guid] && state.entities[guid].level) || Map.get(character, :level) || 1
           spec = BezgelorWorld.Ability.Persistence.load(Map.put(character, :primal_matrix, nodes))
           send_packet_to_player(state, guid, AbilityPackets.ability_points_packet(spec, level))
-          info = update_in(info.spells.abilities, &(&1 ++ added))
+          info = put_in(info.spells.abilities, slots)
           put_in(state.player_info[guid], Map.put(info, :primal_matrix, nodes))
 
         _ ->

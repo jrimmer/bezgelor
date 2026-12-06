@@ -3763,6 +3763,7 @@ defmodule BezgelorWorld.Spell.Caster do
         amount = max(Map.get(effect, :dataBits01, 1), 1)
 
         advances =
+          for t <- targets,
               Bitwise.band(t.flags, flags) != 0 and achievement_id != 0 and
                 Map.get(t.unit, :type) == :player,
               do: {:achievement_advance, t.unit.guid, achievement_id, amount}

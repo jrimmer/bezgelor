@@ -839,14 +839,15 @@ defmodule BezgelorProtocol.AbilityPackets do
 
   @doc """
   The abilities a Primal Matrix save unlocks (SpellLevel rows gated by its nodes) for a character
-  whose allocations go from `old_nodes` to `new_nodes`, and their packets, as `level_up_packets/4`.
+  whose allocations go from `old_nodes` to `new_nodes`, placed against the player's current Ability
+  `slots` as `grant_level_up_abilities/4` does: the new slot list, the bases placed and their packets.
   """
-  @spec matrix_packets(map(), map(), map(), [non_neg_integer()] | nil, non_neg_integer() | nil) ::
-          {[non_neg_integer()], [{atom(), binary()}]}
-  def matrix_packets(character, old_nodes, new_nodes, amp_ids \\ nil, first_index \\ nil) do
+  @spec matrix_packets(map(), map(), map(), [non_neg_integer()] | nil, [learned_slot()] | nil) ::
+          {[learned_slot()], [non_neg_integer()], [{atom(), binary()}]}
+  def matrix_packets(character, old_nodes, new_nodes, amp_ids \\ nil, slots \\ nil) do
     before = abilities(Map.put(character, :primal_matrix, old_nodes), amp_ids)
     new = abilities(Map.put(character, :primal_matrix, new_nodes), amp_ids) -- before
-    {new, added_packets(character, first_index || length(before), new)}
+    grant_abilities(character, slots || before, new)
   end
 
   @doc """
