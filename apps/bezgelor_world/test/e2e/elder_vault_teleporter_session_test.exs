@@ -1,7 +1,8 @@
 defmodule BezgelorWorld.E2E.ElderVaultTeleporterSessionTest do
   @moduledoc """
   Owner report 45 (bez-ucl), over the wire with the real pair: the Eldan Teleporters of the Elder Vault in Levian
-  Bay (world 1387, `wl19336-wl20473`: the pad in Surfskitter Cave and the pad inside the vault). The report: "Using
+  Bay (world 1387: the pad in Surfskitter Cave, `wl19336-wl20473:in`, the pad inside the vault, and the way up
+  from it to Star-Comm Station, `wl19318-wl20473:out`). The report: "Using
   this teleporter puts me under the destination teleporter, and there's no teleportation effect"; the dev log showed
   each step carried the player twice.
 

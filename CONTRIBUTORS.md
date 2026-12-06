@@ -22,6 +22,7 @@ name otherwise, linked to their GitHub account when they have one.
     refill, diving out of a knockdown, the checks before a cast, and the Stuck window's Resurrect button.
   * The Empowered Tower cinematic, the Exile Mines' disarmed mines, and spell prerequisites for houses, duels, pets
     and scavenger hunts.
+  * Levian Bay: the way from The Elder Vault back up to Star-Comm Station, from retail packet captures.
 * LostMyLeg - Discord
   * Creatures casting their abilities in a fight.
   * A player's weapon trail and swing sound play with the attack.

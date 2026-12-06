@@ -4892,9 +4892,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   because The Elder Vault (zone 1309) is a child zone of Star-Comm Station (1306). The objective move of 1.1.0
   (9206, below) fires once, when the step completes, so a player who did the step on 1.0, or who left the vault,
   could not get back in. The pad (`wl19318-wl20473:in`) carries anyone onto the hub pad's marker (20473), the
-  arrival of the Surfskitter Cave door and of the 9206 move. It has no reverse (`one_way` says why): the hub pad
-  is already the cave door's inner end, and which outside pad it led back to in retail is not in the data. The
-  9206 move stays: it fires at the edge of the step's 15 m area, before the player reaches the pad's sphere. A
+  arrival of the Surfskitter Cave door and of the 9206 move. It has a reverse, the hub pad's way out (next entry).
+  The 9206 move stays: it fires at the edge of the step's 15 m area, before the player reaches the pad's sphere. A
   movement update that completes the step and reaches the pad together moves the player once: an objective move
   disarms the pads the player stands in, as an arrival does (`Zone.Instance` `carry_to`).
   Where: `eldan_teleporters.json`, `tools/teleporters/generate.py`, `test/bezgelor_world/zone/enter_the_station_test.exs`.
@@ -4903,6 +4902,17 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   captured on map prop 1547489) is spawned shut, and its controller (33456) opens it: read from the unit
   descriptions (derived). It shuts 10 minutes after the last use (our choice). Where:
   `scripts/nanite_repository_door.ex`.
+- **The Elder Vault's hub pad leads up to Star-Comm Station; the Surfskitter Cave door only leads in**
+  (2026-12-05, player reports 403, 984, 1158, 1196, 1211 on Levian Bay; the pairing is pull request 432 by
+  quanticascience, from retail packet captures). The quest directions pair the hub pad (WorldLocation2 20473) with
+  the Surfskitter Cave door, which left a player in the vault with no way back to the station. The hub pad now
+  pairs with the Star-Comm surface pad (`wl19318-wl20473:out`, rule `captured`), and `wl19336-wl20473:in` is one way.
+  The landing (-2690.8 -1027.7 -5877.9) is where a captured world change into world 1387 puts the player, beside the
+  pad's console and about 9 units from the pad's middle, so arriving does not set off the way down. That capture
+  comes from world 3460, which may be the new player tutorial: it shows where retail stood a player on that pad,
+  not that the trip came from the vault. Where: `tools/teleporters/generate.py`, `eldan_teleporters.json`.
+  Status: derived (the landing, from captures) / guess (that retail's hub pad led there). A recording of the trip up
+  would settle it.
 - **A pad end is moved to the captured pad unit within 30 units** (the invisible unit "Generic Invisible Creature -
   Simple", Creature2 21956, or a unit described as a teleporter), because the retail captures put those
   at each Exo-Lab door and a map marker can be 15 units off the pad. Two ends closer than 12 units are not a door;
