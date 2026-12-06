@@ -165,10 +165,11 @@ defmodule BezgelorData.Terrain do
   end
 
   @doc false
-  # Height in a cell's 17 x 17 raw heights (z outer, x inner; value / 8 - 2048)
+  # Height in a cell's 17 x 17 raw heights (z outer, x inner; (value & 0x7FFF) / 8 - 2048)
   # at true coordinates `tx`, `tz` (world + 64 * 512): NexusForever
-  # MapFileCell.GetTerrainHeight.
-  @spec interpolate(binary(), number(), number()) :: float()
+  # MapFileCell.GetTerrainHeight. Bit 0x8000 of a height marks a hole (no terrain at
+  # that point: a ship, a space map, a cave mouth): nil there, as with no cell.
+  @spec interpolate(binary(), number(), number()) :: float() | nil
   def interpolate(heights, tx, tz) do
     vx = floor(tx / 2)
     vz = floor(tz / 2)
@@ -182,17 +183,17 @@ defmodule BezgelorData.Terrain do
 
     if sx + sz < 1 do
       p0 = vertex(heights, lx, lz)
-      p0 + (p1 - p0) * sx + (p2 - p0) * sz
+      if nil in [p0, p1, p2], do: nil, else: p0 + (p1 - p0) * sx + (p2 - p0) * sz
     else
       p3 = vertex(heights, lx + 1, lz + 1)
-      p3 + (p1 - p3) * (1 - sz) + (p2 - p3) * (1 - sx)
+      if nil in [p1, p2, p3], do: nil, else: p3 + (p1 - p3) * (1 - sz) + (p2 - p3) * (1 - sx)
     end
   end
 
   defp vertex(heights, x, z) do
     offset = (z * 17 + x) * 2
     <<_::binary-size(offset), raw::little-16, _::binary>> = heights
-    raw / 8 - 2048
+    if Bitwise.band(raw, 0x8000) != 0, do: nil, else: raw / 8 - 2048
   end
 
   # Logged once per map and reason, so a server without terrain files says so
