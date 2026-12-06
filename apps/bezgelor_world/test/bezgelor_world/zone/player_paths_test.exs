@@ -195,7 +195,7 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
     assert Enum.all?([33, 34, 156], &info.path.missions[&1].completed)
   end
 
-  describe "an episode is sent once per path log (client crash in OnPlayerPathRefresh, 2026-12-03)" do
+  describe "an episode is sent once per map entry (client crashes in OnPlayerPathRefresh, 2026-12-03 and 2026-12-06)" do
     # The client deletes the episode it holds before building the one a second
     # ServerPathEpisodeProgress describes, and its path UI reads the deleted one.
     defp sent_episodes(out), do: for(data <- payloads(out, :server_path_episode_progress), do: elem(episode_header(data), 0))
@@ -246,10 +246,42 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
       assert opcodes(out) == [:server_path_set_current_episode]
     end
 
-    test "a new path log (map entry) sends them again" do
+    test "a new map entry sends them again (its ServerChangeWorld emptied the client's)" do
       {info, _} = PlayerPaths.entered(with_algoroc_progress(), @algoroc)
       {_info, out} = PlayerPaths.entered(info, @algoroc)
       assert sent_episodes(out) == [40]
+    end
+
+    test "a path change back and forth sends each path's episode once: the path log keeps the client's" do
+      # Northern Wilds: Soldier episode 8, Explorer episode 9.
+      {info, out} = PlayerPaths.entered(info(), @northern_wilds_sub)
+      assert sent_episodes(out) == [8]
+
+      {info, out} = PlayerPaths.request(info, {:force_change, 3})
+      oracle!(out)
+      assert :server_path_initialise in opcodes(out)
+      assert sent_episodes(out) == [9]
+      assert current_episode(payloads(out, :server_path_set_current_episode)) == 9
+
+      {info, out} = PlayerPaths.request(info, {:force_change, 0})
+      oracle!(out)
+      assert :server_path_initialise in opcodes(out)
+      assert sent_episodes(out) == []
+      assert current_episode(payloads(out, :server_path_set_current_episode)) == 8
+      assert info.path.episode == 8
+
+      {_info, out} = PlayerPaths.request(info, {:force_change, 3})
+      assert sent_episodes(out) == []
+      assert current_episode(payloads(out, :server_path_set_current_episode)) == 9
+    end
+
+    test "a path unlock doesn't send the episodes the client holds" do
+      {info, _} = PlayerPaths.entered(with_algoroc_progress(), @algoroc)
+      {_info, out} = PlayerPaths.request(info, {:force_unlock, 2})
+      oracle!(out)
+      assert :server_path_initialise in opcodes(out)
+      assert sent_episodes(out) == []
+      assert current_episode(payloads(out, :server_path_set_current_episode)) == 40
     end
   end
 

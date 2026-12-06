@@ -2399,7 +2399,7 @@ defmodule BezgelorWorld.Zone.Instance do
     # A Provisionary mount licence's buff with time left goes back on (Zone.RentalMountHooks).
     state = BezgelorWorld.Zone.RentalMountHooks.entered(state, entity.guid)
 
-    # The path episodes of the player's zone (the map entry's ServerPathInitialise
+    # The path episodes of the player's zone (the map entry's ServerChangeWorld
     # cleared the client's).
     # With them, what every change of the quest log credits, credited now: a log saved short
     # of it (a terminal step of a player bound there already, PlayerQuests.credit_bound_terminal)
