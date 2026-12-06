@@ -63,6 +63,11 @@ Of the **25,215** pieces of generated data on this page, **3,270** (13.0%) come 
 Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
 
 Of the **25,241** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,894** (51.1%) are worked out from retail data by a rule of ours, and **9,077** (36.0%) are our best guess.
+<!-- provenance-counts: reference=3270 derived=12885 guess=9064 -->
+
+Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
+
+Of the **25,219** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,885** (51.1%) are worked out from retail data by a rule of ours, and **9,064** (35.9%) are our best guess.
 
 | How sure we are | What it means | Records | Share |
 |---|---|---:|---:|
@@ -122,6 +127,9 @@ Of the **25,253** pieces of generated data on this page, **3,270** (12.9%) come 
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,098 | 36.0% |
 
 Besides the data, 1,921 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 532 of them are guesses or still to be tuned.
+| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,064 | 35.9% |
+
+Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 531 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -230,6 +238,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Open world and spawns](#open-world-and-spawns) | 30 | 1,892 | 166 | 8.0% | 32 / 154 |
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,874 | 166 | 8.1% | 32 / 153 |
 | [Open world and spawns](#open-world-and-spawns) | 13 | 1,873 | 166 | 8.1% | 32 / 153 |
+| [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 176 | 8.5% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,211 | 6,721 | 38.4% | 35 / 206 |
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 166 | 8.1% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,217 | 6,721 | 38.4% | 35 / 206 |
@@ -272,6 +281,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 3,270 | 12,885 | 9,098 | 36.0% | 532 / 1,921 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 653 |
 | **All** | 3,271 | 12,885 | 9,054 | 35.9% | 530 / 1,920 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 312 / 653 |
+| **All** | 3,270 | 12,885 | 9,064 | 35.9% | 531 / 1,920 |
 
 ## Combat and classes
 
@@ -994,12 +1005,14 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 | [Designed scenery](#designed-scenery) | `designed_scenery.json` | 7 | 0 | 5 | 2 | mostly spawns 2 |
 Creatures we placed for quest objectives the client names but does not locate. 1,899 records in 4 files: reference 0, derived 1,788, guess 111.
 Creatures we placed for quest objectives the client names but does not locate. 1,856 records in 4 files: reference 1, derived 1,788, guess 67.
+Creatures we placed for quest objectives the client names but does not locate. 1,865 records in 4 files: reference 0, derived 1,788, guess 77.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
 | [Designed spawns](#designed-spawns) | `designed_spawns.json` | 1,846 | 0 | 1,783 | 63 | mostly spawns 63 |
 | [Designed scenery](#designed-scenery) | `designed_scenery.json` | 51 | 0 | 5 | 46 | mostly spawns 46 |
 | [Designed scenery](#designed-scenery) | `designed_scenery.json` | 8 | 1 | 5 | 2 | mostly spawns 2 |
+| [Designed scenery](#designed-scenery) | `designed_scenery.json` | 17 | 0 | 5 | 12 | mostly spawns 12 |
 | [Designed lifts](#designed-lifts) | `designed_lifts.json` | 1 | 0 | 0 | 1 | mostly lifts 1 |
 | Designed spawn moves | `designed_spawn_moves.json` | 1 | 0 | 0 | 1 | Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks): each move names where a reporting player stood or the terrain under the unit; |
 | Jabbithole challenge units | `jabbithole_challenge_units.json` | 1 | 1 | 0 | 0 | Where Jabbithole's users saw the objects challenges count (reward pane units) that the captures lack (the coordinates table of Jabbithole's database, its users' copy): every sighting within 300... |
@@ -1116,6 +1129,7 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 
 `designed_scenery.json`: reference 0, derived 5, guess 46.
 `designed_scenery.json`: reference 1, derived 5, guess 2.
+`designed_scenery.json`: reference 0, derived 5, guess 12.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -1140,6 +1154,10 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 | `spawns[42]` | Dead Elderoot Refuge Defender | Dead settler or defender of Elderoot Refuge (Creature2 46022, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). |
 | `spawns[43–45]` (3) | Firestorm Attack Ship | Firestorm Attack Ship (Creature2 36051), a Dominion ship over the grove once 8784 is achieved (prerequisiteIdVisibility 18402); it flies a closed loop (BezgelorWorld.Scripts.ElderootRefugeAftermath). |
 | `spawns[46–50]` (5) | Livingroot Keeper | Livingroot Keeper (Scorched) (Creature2 28826), shown once 8784 is achieved or completed (prerequisiteIdVisibility 10009). No capture or table places it (nor its living versions): beside the captured NPCs of the refuge camp at their... |
+| `spawns[7]` | Cucaracha Wreckage 1 | Cucaracha Wreckage 1 (Creature2 13659, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. |
+| `spawns[8]` | Cucaracha Wreckage 2 | Cucaracha Wreckage 2 (Creature2 13660, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. |
+| `spawns[9]` | Cucaracha Wreckage 3 | Cucaracha Wreckage 3 (Creature2 13661, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. |
+| `spawns[10–16]` (7) | Cucaracha Fire 1 | Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. |
 
 #### Designed lifts
 
@@ -7661,6 +7679,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 655 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 299 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 653 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 653 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 43 taken from the client.
+653 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7774,6 +7793,7 @@ The guesses and the values still to tune:
 | Genetic Archives (raid, Levels 1-3) | Exit portal 54969 at WorldLocation2 46459 when Ohmna dies | guess |
 | Holotable | A placement borrows its height from within 30 m, and a borrow over 10 m is flagged. | designed, to tune |
 | Holotable | Elderoot Refuge aftermath | guess (the positions, models, poses and movements) |
+| Holotable | Cucaracha wreck | guess (the positions, and that they appear with 3673) |
 | Holotable | Landing Site drop pods | guess for the timings and StandStates; that the pod is closed in State0 and open in Stand is not tried in a client |
 | Initialization Core Y-83 (raid, Levels 1-3) | Start in the External Access Chamber at WorldLocation2 45914 (1269.3, -762.69, 1372.2); an Exit Panel (70392) 6 m from it and one in the boss room after the ... | guess (client check) |
 | Initialization Core Y-83 (raid, Levels 1-3) | Six Control Panels alternate sides of the Central Access Corridor, each activated once; six unlock the Quarantine Door; the door opens when activated (the cl... | guess |

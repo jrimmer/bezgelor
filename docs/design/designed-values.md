@@ -11418,6 +11418,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `AchievementTypes` now counts type 9 as items obtained: a row is set when its item enters the character's inventory,
   from any source (`item.acquired`, `Progress.Feed`). Status: reference (the Frostlord's position); derived (type 9 from
   the rows' ids and the achievements' texts; that any source counts is our choice).
+- **Cucaracha wreck** (2026-12-05). The rescue ship of "Contact with Thayd" (3673) is shot down after it takes off
+  from the landing zone of Settler's Reach. Its pieces (Creature2 13659-13661, "Cucaracha Wreckage 1-3 - Northern
+  Wilds - Prop") and fires (13662) carry no visibility prerequisite and no capture or table places them.
+  `designed_scenery.json` lays the three pieces and seven fires over about 40 m around (4367, -746, -5605), 32 m south
+  of the landing zone's signal flares, as on the Wildstarproject's NexusForever server (a walkthrough video shows a
+  large dark fin standing up and fires about it); `Zone.VisibilityGates` shows them once 3673 is achieved or completed
+  (prerequisite 3564). Status: guess (the positions, and that they appear with 3673).
 
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the
