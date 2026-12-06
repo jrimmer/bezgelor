@@ -8,7 +8,10 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
     * `world_locations` - WorldLocation2 ids; `Quest.Info` gives them to the objective as its map markers,
       so being inside one completes it like any marker (`ObjectiveRules.at_location?/3`);
     * `zones` - WorldZone ids; entering one of them (or a sub-zone, `PlayerQuests.zone_entered/4`)
-      completes the objective, for places the data names only as a zone.
+      completes the objective, for places the data names only as a zone;
+    * `columns` - the ground under a marker in the air: being within `radius` of WorldLocation2
+      `world_location` sideways, no higher than it and at most `depth` below, completes the objective
+      (`ObjectiveRules.at_location?/3`). The client's map shows the marker, so this is where it sends.
 
   A record with `"also": true` adds its places to an objective that has markers of its own (the
   objective completes at either): for a marker the player cannot reach, such as Spatial Anomaly's
@@ -47,6 +50,10 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
          quest_id: a["quest_id"],
          world_locations: a["world_locations"] || [],
          zones: a["zones"] || [],
+         columns:
+           for c <- a["columns"] || [] do
+             %{world_location: c["world_location"], radius: c["radius"], depth: c["depth"]}
+           end,
          also: a["also"] == true,
          provenance: a["provenance"],
          basis: a["basis"]

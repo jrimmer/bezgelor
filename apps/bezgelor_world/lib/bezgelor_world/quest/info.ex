@@ -188,7 +188,10 @@ defmodule BezgelorWorld.Quest.Info do
       # `travel_locations`: where `/c tp next` goes. Only the designed places, not the markers that
       # stand high above the ground (Spatial Anomaly 5684), whichever is nearer to the player.
       %{also: true} = area ->
-        o |> Map.put(:locations, area.world_locations ++ locations) |> Map.put(:travel_locations, area.world_locations)
+        o
+        |> Map.put(:locations, area.world_locations ++ locations)
+        |> Map.put(:travel_locations, area.world_locations)
+        |> Map.put(:columns, area.columns)
 
       _ ->
         o
