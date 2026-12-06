@@ -114,11 +114,11 @@ defmodule BezgelorProtocol.CreatureView do
     movement =
       cond do
         platform = platform_movement(creature_state) -> [platform]
-          spline = spline_movement(creature_state) -> [spline]
-          ai.state in [:patrol, :wandering] and length(ai.movement_path || []) > 1 ->
-            build_movement_packet(creature_state)
-          true -> []
-        end
+        spline = spline_movement(creature_state) -> [spline]
+        ai.state in [:patrol, :wandering] and length(ai.movement_path || []) > 1 ->
+          build_movement_packet(creature_state)
+        true -> []
+      end
 
     # Not for a corpse: death clears a unit's effects for those who watched.
     effects =
