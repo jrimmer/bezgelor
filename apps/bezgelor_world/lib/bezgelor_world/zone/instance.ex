@@ -6643,9 +6643,14 @@ defmodule BezgelorWorld.Zone.Instance do
            ),
          %{} = info <- state.player_info[guid],
          [_ | _] = objectives <- objective_infos(info_log(info), objective_ids) do
+      # Only a unit the effect did use counts: the Activate row may be aimed at the units of a
+      # telegraph the cast had none in (targetFlags 4: the Cosmoling Cryoflash 33426, cast at a
+      # Cosmoling, hit it as its primary target), and then the cast's unit is the nearest one.
       Enum.any?(hit, fn unit_id ->
         creature_id = creature_id_of(Creatures.get(state.zone_creatures, unit_id, now()))
-        is_integer(creature_id) and activation_counts?(objectives, creature_id)
+
+        is_integer(creature_id) and activation_counts?(objectives, creature_id) and
+          PlayerQuests.unit_spent?(info, creature_id, unit_key(state, unit_id, creature_id))
       end)
     else
       _ -> false

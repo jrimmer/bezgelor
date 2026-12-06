@@ -3038,6 +3038,18 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (`sync_quest_abilities`), `handler/quest_handler.ex` `CastObjectiveAbility`.
   Status: designed, client check pending (is the button drawn, does the key
   cast?).
+- **Quest abilities with an Activate effect (2026-12-06).** `tools/quest_zone_abilities.py`'s fifth
+  rule (derived): a quest-tagged, tooltip-bearing Spell4 granted by no table, with an Activate (0x07)
+  effect, is the ability of every SucceedCSI objective whose `data` creature has no activate spell and
+  is the unit of a SucceedCSI objective of the tagged quest. It links the Cosmoling Cryoflash (33426,
+  Cosmoling Chaser 6410 and its repeatable copies 6532, 9652, 9653), the Cosmotail Cryoflash (32661,
+  Cosmotail on the Rocks 6250, 6533, 9650, 9651), Inspire with the Code (42715, Call Out the Code 8170)
+  and the Confusion Ray (36403, Q6948's three officers); the reach is each spell's targetMaxRange. Those
+  spells' Activate rows aim at the units of a telegraph (targetFlags 4), which a cast at the unit does
+  not fill, so the zone counts the cast for the nearest unit in reach unless the effect did use the
+  unit it hit (`Zone.Instance.activated_own_unit?/4` now checks the unit was used, not only that the
+  spell has the effect).
+
 - **Quest abilities a zone calls for (bez-c57, bez-tk6): a quest-tagged spell
   nothing grants is the ability of the objective whose marker zone its cast
   prerequisite names; a cast is for the nearest of the objective's units within

@@ -385,9 +385,13 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
       do: :depot
   end
 
+  # The objective's area: the client row's WorldLocation2, else the definition's `locations` (an area
+  # the client table leaves out, PublicEvent.new/3 puts it on the objective).
+  defp area(d, event), do: event.objectives[d.id].def.location
+
   # Members in the objective's WorldLocation2 area (Zone.PublicEvents.presence/2 needs the row).
   defp stimulus(:participants_in_trigger_volume, d, event, _ctx) do
-    if exists?(:world_locations, d.location) do
+    if exists?(:world_locations, area(d, event)) do
       {event, _} = PublicEvent.join(event, @player, 0)
       if event |> PublicEvent.tick(1_000, %{d.id => max(d.count, 1)}) |> reacted?(d.id), do: :presence
     end
@@ -398,9 +402,10 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
     if event.objectives[d.id].status == :succeeded, do: :timer
   end
 
-  # A script objective a definition completes by standing in its area (`enter`).
-  defp stimulus(type, d, event, _ctx) when type in @script_types do
-    if d.id in Map.get(event.definition, :enter, []) and exists?(:world_locations, d.location) do
+  # A script objective, or a Turnstile ("Get to the Meatlocker"), a definition completes by standing
+  # in its area (`enter`: PublicEvent.tick/3 reads it whatever the type).
+  defp stimulus(type, d, event, _ctx) when type in @script_types or type == :turnstile do
+    if d.id in Map.get(event.definition, :enter, []) and exists?(:world_locations, area(d, event)) do
       {event, _} = PublicEvent.join(event, @player, 0)
       {event, _} = PublicEvent.tick(event, 1_000, %{d.id => 1})
       if event.objectives[d.id].status == :succeeded, do: :enter

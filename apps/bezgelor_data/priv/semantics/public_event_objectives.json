@@ -5000,7 +5000,8 @@
     }
    ],
    "consumers": [
-    "BezgelorWorld.ClientObjectiveDisplay (test support model)"
+    "BezgelorWorld.ClientObjectiveDisplay (test support model)",
+    "BezgelorWorld.PublicEvent.tick/3 (a definition's `enter`: the gate is passed when a member stands in its area)"
    ],
    "tests": [
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
@@ -5017,7 +5018,7 @@
      "reason": "A dungeon or expedition script names objective 329 (type 19, Main) of event 148 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
     }
    ],
-   "next_experiment": "Decide what increments it (a trigger volume entered once per player?).",
+   "next_experiment": "Decide what increments it where no definition lists it in `enter` (a trigger volume entered once per player?); 38 of the 67 rows have no WorldLocation2.",
    "columns": {
     "objectId": {
      "name": "objectId",
