@@ -213,7 +213,6 @@ defmodule BezgelorProtocol.PacketRegistry do
       client_cinematic_camera_subject_pos_vel: Handler.CameraSubjectHandler,
       client_cinematic_camera_subject_spline: Handler.CameraSubjectHandler,
       client_cinematic_camera_subject_unit: Handler.CameraSubjectHandler,
-      client_unknown_0x00FB: Handler.Unknown0x00FBHandler,
       # The client's acknowledgement of a ServerMovementControl (named Server0635 in NexusForever)
       client_unknown_0x0635: Handler.MovementControlAckHandler
     }
