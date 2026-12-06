@@ -485,6 +485,20 @@ Within each area the most gameplay-relevant entries come first.
   cooldown spent; the game leans towards the fight, so no refusal and no
   stop-start. Where: `stationary_cast_grace_ms` and `stationary_cast_drift_m`
   (config, `spell/caster.ex` `moved/3`). Status: designed, to tune.
+- **Another ability ends a running channel:** when a player presses an ability
+  and its cast starts, every Channeled (castMethod 1) cast of theirs still
+  pending ends with ServerSpellInterrupted1 SpellCancelled (report 995:
+  Electrocute and Target Acquisition ran on beside the next ability). A press
+  that is refused leaves the channel; one waiting behind a global cooldown ends
+  it when it fires, so a queued press can cut a channel's last pulse (Discharge:
+  1,250 ms against the abilities' global cooldown). Left alone: ChanneledField
+  casts (placed fields: Voidspring, Restraint, Energy Auger, Annihilation);
+  casts the player did not press (proxies, procs); a held key's repeats; item
+  uses; unit activations; and spells with a global cooldown of their own
+  (GlobalCooldownEnum 2: the default attacks, which the client resends while the
+  button is held). Abilities off the global cooldown (enum 3, e.g. Kick) end it
+  too. Basis: the owner's decision (2026-12-05); no table or client rule for it
+  was read. Where: `spell/caster.ex` `end_channels/4`. Status: designed.
 - **Stack types (Spell4StackGroup.stackTypeEnum):** 0 and 2 count a group's
   applications per caster, 1 and 3 across casters; 4 and 5 (and group 2, the
   default for 26,699 spells) don't group. The same spell again replaces its

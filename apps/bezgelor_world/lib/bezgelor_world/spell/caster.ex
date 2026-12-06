@@ -486,6 +486,8 @@ defmodule BezgelorWorld.Spell.Caster do
           do: cancel_pending_activation(caster, cast_request.activate_unit, unit),
           else: {caster, []}
 
+      {caster, channel_actions} = end_channels(caster, spell4, cast_request, unit)
+
       cast_id = next_cast_id()
       {caster, actions} = start(caster, spell4, cast_request, unit, now, cast_id)
       {caster, charge_actions} = use_charge(caster, spell4, cast_request)
@@ -494,7 +496,7 @@ defmodule BezgelorWorld.Spell.Caster do
         with {:open_charge, s, rows} <- threshold, do: {:open_charge, s, rows, cast_request}
 
       {caster, threshold_actions} = advance_threshold(caster, threshold, cast_id, unit, now)
-      {caster, cancel_actions ++ actions ++ charge_actions ++ threshold_actions}
+      {caster, cancel_actions ++ channel_actions ++ actions ++ charge_actions ++ threshold_actions}
     else
       # A press while a ChargeRelease spell charges (a quick second tap, or the
       # zone's repeat of a held key): it keeps charging, and a release just
@@ -2430,6 +2432,34 @@ defmodule BezgelorWorld.Spell.Caster do
   defp starting_channel(%{global_cooldown_enum: @gcd_own}), do: @gcd_own
   defp starting_channel(%{global_cooldown_enum: @gcd_none}), do: nil
   defp starting_channel(_spell4), do: @gcd_abilities
+
+  # A player's press of another ability ends the channel they are running (report 995; designed,
+  # docs/design/designed-values.md): the channel is interrupted as by ClientSpellStopCast when
+  # the new cast starts, so a refused press, or one still waiting behind a global cooldown,
+  # leaves it. Only Channeled spells: a ChanneledField is a placed field the player does not
+  # stand channeling (Voidspring, Restraint). Not for casts the player did not press (proxies,
+  # procs), a held key's repeat, item uses, activations, or the casts with a global cooldown of
+  # their own (the default attack, which the client resends while the button is held).
+  defp end_channels(caster, spell4, request, unit) do
+    ends? =
+      Map.get(unit, :type) != :creature and user_initiated?(request) and not activation?(request) and
+        is_nil(Map.get(request, :item_use)) and Map.get(request, :held_resend) != true and
+        Map.get(spell4, :global_cooldown_enum) != @gcd_own
+
+    if ends? do
+      {caster, actions, _stopped} =
+        interrupt_matching(
+          caster,
+          &(CastMethod.of(&1) == CastMethod.channeled()),
+          @cast_result_spell_cancelled,
+          Map.get(unit, :guid)
+        )
+
+      {caster, actions}
+    else
+      {caster, []}
+    end
+  end
 
   # The Esper's and the Engineer's default attacks (Psyblade Strike 960, Heavy Shot 40510:
   # the Class table's spell4IdAttackPrimary00) are the only class default attacks with no
