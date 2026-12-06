@@ -412,7 +412,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
       assert sighted["provenance"] == "reference"
 
-      for e <- designed_entries(), e["provenance"] == "reference" do
+      for e <- designed_entries(), e["provenance"] == "reference", e["quest_id"] > 0 do
         assert Enum.any?(
                  sighted["positions"],
                  &(&1["creature_id"] == e["creature_id"] and &1["quest_id"] == e["quest_id"] and
@@ -421,6 +421,62 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
                "creature #{e["creature_id"]} of #{e["quest_id"]}"
       end
     end
+  end
+
+  test "a challenge's objects stand where Jabbithole's users saw them (Don't Drink and Fly, 446)" do
+    # The beer cans of Don't Drink and Fly (446, reward pane unit 30049) were never captured; those
+    # of Radiant Contraband (443, 30048) were, and every captured one is a Jabbithole sighting.
+    assert %{reward_pane: pane} = BezgelorWorld.Challenge.info(446)
+    assert {:ok, %{data0: 30_049}} = Store.get(:target_groups, pane)
+
+    cans = Enum.filter(designed_entries(), &(&1["creature_id"] == 30_049))
+    assert length(cans) > 40
+
+    for c <- cans do
+      assert %{
+               "world_id" => 22,
+               "role" => "activate",
+               "provenance" => "reference",
+               "quest_id" => 0
+             } = c
+
+      assert c["respawn_time_ms"] > 0
+    end
+
+    units =
+      Path.join(
+        Application.app_dir(:bezgelor_data, "priv/data"),
+        "jabbithole_challenge_units.json"
+      )
+      |> File.read!()
+      |> Jason.decode!()
+
+    assert units["provenance"] == "reference"
+
+    for e <- designed_entries(), e["provenance"] == "reference", e["quest_id"] == 0 do
+      assert Enum.any?(
+               units["units"],
+               &(&1["creature_id"] == e["creature_id"] and &1["world_id"] == e["world_id"] and
+                   e["position"] in &1["positions"])
+             ),
+             "creature #{e["creature_id"]} at #{inspect(e["position"])}"
+    end
+  end
+
+  test "a Combat challenge none of whose creatures the world has gets them where they were seen (Grubling Gluttony 111)" do
+    assert %{type: 0, target: target} = BezgelorWorld.Challenge.info(111)
+    assert {:ok, %{type: 1, data0: 57_171}} = Store.get(:target_groups, target)
+
+    grublings = Enum.filter(designed_entries(), &(&1["creature_id"] == 57_171))
+    assert length(grublings) > 40
+
+    for g <- grublings do
+      assert %{"world_id" => 51, "role" => "kill", "provenance" => "reference", "quest_id" => 0} = g
+      assert g["respawn_time_ms"] > 0
+    end
+
+    # Incorruptible (657): its illusions come with the Bio-Phage effect, so none stands.
+    refute Enum.any?(designed_entries(), &(&1["creature_id"] == 39_516))
   end
 
   test "an activation objective is topped up to its count on its own marker (6170: 4 units of 16655)" do

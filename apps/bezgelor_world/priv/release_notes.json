@@ -384,7 +384,11 @@
       },
       "/c why on a character or object the game offers you no use of now says so and gives the reason.",
       "/c why on a creature your quest ability works on, such as a Rowsdower in Rowsdower at Stake, now first tells you to target it and press the button beside the quest step.",
-      "The website has a new look: the top of every page shows whether the server is online, how many players are on and the current release, and the home page has a new layout that opens on a different picture of Nexus each time."
+      "The website has a new look: the top of every page shows whether the server is online, how many players are on and the current release, and the home page has a new layout that opens on a different picture of Nexus each time.",
+      {
+        "text": "Challenges: the objects and creatures of eight challenges, such as the beer cans of Don't Drink and Fly, the fallen fruit of Fruit of the Bloom and the Grublings of Grubling Gluttony, now appear in the world.",
+        "credit": "Community contribution"
+      }
     ],
     "fixed": [
       {

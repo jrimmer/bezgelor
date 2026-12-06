@@ -3640,6 +3640,19 @@ and placed with no area. Checked against the client: for 180 creatures the tool 
 and locations, the sightings' median lies within 3.7 units of the designed spot for half and within
 21.5 for three quarters. 17 spawns for 16 creatures (Overseer Tongo of 3506, Director Kalea of 5548,
 Explorer Vectra of 6005, Agent Infivan of 9130, ...).
+The objects a challenge counts (its reward pane's units: an activation spell, no combat difficulty) that
+the world does not spawn stand at every place Jabbithole's users saw one within 300 units of the
+challenge's indicator, one spawn per sighting (sightings within 2 units are one), respawning after 60 s
+(`jabbithole_challenge_units.json`, `tools/ground_truth/jabbithole_challenge_units.py`, provenance
+reference; 2026-12-05). A name two challenges' units share goes to the nearest indicator. Checked against
+the objects the captures do spawn: every captured Desert Rose, Tunnelweb Shinies, Shiny Pearl and Snoglug
+Egg lies within 3 units of a sighting (median 1.0 to 1.2). 196 spawns for 12 units of 6 challenges (Don't
+Drink and Fly 446, Fruit of the Bloom 517, Imbuement: Eager Egg Hunt 1026, IMBUEMENT: The Eldan Giant
+1031, Disarming Fingers 1088, Another Scruffy Mess 1106).
+A Combat challenge none of whose target's creatures the world spawns gets them the same way, fought
+where they were seen (role kill, 60 s respawn; 2026-12-05): 61 Grublings for Grubling Gluttony 111
+and 10 Primal Essences of Air for Up in the Air 1010. Not a challenge marked "[Deprecate]", nor
+Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
 
 - **The band reaches level 50: Wilderrun, Murkmire, Malgrave and Grimvault are levelling zones** (2026-12-02, player
   reports 618, 622 and 630, Wilderrun level 32-36): `MAX_LEVEL` is 50 (it was 30), and Wilderrun, Murkmire, Malgrave,

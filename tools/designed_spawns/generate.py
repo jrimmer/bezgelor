@@ -1630,6 +1630,27 @@ def main():
 
     place_sighted()
 
+    # The objects a challenge counts (its reward pane's units) that the captures lack, at each place
+    # Jabbithole's users saw one (tools/ground_truth/jabbithole_challenge_units.py): the roses of
+    # Picking the Desert Rose 552, the shinies of Tunnel Vision 472, and the creatures a Combat challenge
+    # has its players fight (role kill). One spawn per sighting; they stand closer than NEARBY, so each
+    # is a repeat.
+    def place_challenge_units():
+        path = DATA + 'jabbithole_challenge_units.json'
+        if not os.path.exists(path):
+            return
+        for e in json.load(open(path))['units']:
+            if e['creature_id'] not in creatures:
+                continue
+            label = ("Jabbithole's database (its users' copy): a place its users saw this unit challenge %d counts "
+                     "(in its reward pane, or a Combat challenge's target) in world %d (Jabbithole creature %s)" % (
+                         e['challenge_id'], e['world_id'], ', '.join(map(str, e['jabbithole_creatures']))))
+            for pos in e['positions']:
+                place(e['world_id'], e['creature_id'], tuple(pos), 0, 0, e.get('role', 'activate'), label, RESPAWN_MS,
+                      repeat=True, provenance='reference')
+
+    place_challenge_units()
+
     # A receiver that only receives, placed at a hand-in where another receiver of the same
     # quest stands (one a later rule placed as the quest's giver): two copies of one NPC side
     # by side, either of which takes the hand-in. Scout Furlo 10278 gives and receives 3297

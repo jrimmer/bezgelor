@@ -258,6 +258,11 @@
    "provenance": "reference",
    "basis": "Where Jabbithole's users saw quest creatures the captures lack (the coordinates table of Jabbithole's database, its users' copy): the median of a creature's sightings in a world, kept when they all lie within 25 units; written by tools/ground_truth/jabbithole_positions.py."
   },
+  "jabbithole_challenge_units.json": {
+   "area": "Open world and spawns: Quest spawns",
+   "provenance": "reference",
+   "basis": "Where Jabbithole's users saw the objects challenges count (reward pane units) that the captures lack (the coordinates table of Jabbithole's database, its users' copy): every sighting within 300 units of the challenge's indicator, one per object; written by tools/ground_truth/jabbithole_challenge_units.py."
+  },
   "loot/families.json": {
    "area": "Economy: Loot",
    "provenance": "guess",
