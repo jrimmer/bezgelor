@@ -303,7 +303,7 @@ All Raid Prime 20, tier 11 (est. 19.4M), **derived**. Mechanics are
 
 | Miniboss | Id | Anchor (derived) | Mechanics (reference) |
 |---|---|---|---|
-| Optimized Memory Probes P2-Z / TX-67 / ED-1 (Oculus) | 31667, Fragmented Memory 48826 | 22028 (619, -205, -508) / 22029 (952, -205, -174) / 22030 (619, -205, 159) | Induced Latency, Fragmented Memory Purge, Obliteration Beam at 75/50/25% |
+| Optimized Memory Probes P2-Z / TX-67 / ED-1 (Oculus) | 31667 / 61818 / 61819 (objectives 648 / 649 / 650), Fragmented Memory 48826 | 22028 (619, -205, -508) / 22029 (952, -205, -174) / 22030 (619, -205, 159) | Induced Latency, Fragmented Memory Purge, Obliteration Beam at 75/50/25% |
 | Bio-Enhanced Broodmother (Earth) | 31885 | 39122 (3002, -794, 3402) | spider; Toxic Web |
 | Fully-Optimized Canimid (Earth) | 48168 | 39123 (3463, -817, 3282) | Terra Spike |
 | Logic Guided Rockslide (Earth) | 48171 | 39124 (3585, -792, 3544) | Fissure Challenge "Seismic Stomper": plug 3 fissures in 60s (2517, 60000 ms) |

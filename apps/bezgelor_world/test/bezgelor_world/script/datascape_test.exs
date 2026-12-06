@@ -343,7 +343,10 @@ defmodule BezgelorWorld.Script.DatascapeTest do
         assert unit(zone, ElementalGuardian.id_of(g), {x, y, z}, 30.0), "#{g} in #{v}"
       end
 
-      for {_, 31_667} <- [{1, 31_667}], do: assert(creatures_of(zone, 31_667, {619.0, -205.0, -508.0}, 10.0) != [])
+      # The Oculus probes P2-Z, TX-67 and ED-1 at the anchors of the objectives that name them (648-650).
+      for {probe, at} <- [{31_667, {619.0, -205.0, -508.0}}, {61_818, {952.0, -205.0, -174.0}}, {61_819, {619.0, -205.0, 159.0}}],
+          do: assert(creatures_of(zone, probe, at, 10.0) != [], "probe #{probe}")
+
       assert creatures_of(zone, 31_669, {60.0, -227.0, -100.0}, 10.0) != [], "an Anti-Viral Core Protector pack"
       assert script_errors(zone) == []
     end
@@ -578,6 +581,20 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       fire(zone, Raid, nil, :on_activate, [view, console, :interact])
       assert map_state(zone).console[player] == 1
       assert Enum.all?(Raid.destinations(), fn {k, _, _, unlock} -> (k in [:alpha, :beta, :delta]) == (unlock == :branch) end)
+      drain_packets()
+    end
+
+    test "an Oculus probe's death advances the objective that names it: TX-67 (61818) is 649, ED-1 (61819) is 650" do
+      zone = raid_zone()
+
+      fire(zone, Raid, nil, :on_unit_death, [%{type: :creature, creature_id: 61_818, guid: 1, position: {0.0, 0.0, 0.0}}, nil])
+      assert eventually(fn -> status_of(zone, 649) == :succeeded end, 3_000), "TX-67's objective"
+      refute status_of(zone, 648) == :succeeded
+      refute status_of(zone, 650) == :succeeded
+
+      fire(zone, Raid, nil, :on_unit_death, [%{type: :creature, creature_id: 61_819, guid: 2, position: {0.0, 0.0, 0.0}}, nil])
+      assert eventually(fn -> status_of(zone, 650) == :succeeded end, 3_000), "ED-1's objective"
+      refute status_of(zone, 648) == :succeeded
       drain_packets()
     end
 
