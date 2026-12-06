@@ -36,6 +36,10 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       the player may loot within dataBits00 metres (a float: 5 Whimfiber Catcher, 30 Proto-Coin -
       Vacuum Loot) as the Vacuum key does (`Zone.Loot.request/3`). dataBits01 is 360 or 0 (an arc
       in degrees, 0 on the rows with no arc), so no arc is checked.
+    * NpcForceFacing (89) on a creature caster: it turns by dataBits00 degrees (a float) from the
+      way it faces, at the phase of the row: `{:hold_facing, yaw}`, held until the cast is done
+      (Deploy the Mines! turns -45 then -90 three times, a phase a second). Only mode 0
+      (dataBits01); mode 1 rows (Furious Swings: 2 and 300 in dataBits02-03) are not turned.
     * Fluff (17): nothing, but listed in ServerSpellGo like NexusForever's
       empty Fluff handler (the client plays its visuals).
     * RavelSignal (81): nothing, listed in ServerSpellGo for the client. The client has a
@@ -65,6 +69,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @effect_modify_spell_cooldown 0x49
   @effect_cooldown_reset 0x6C
   @effect_vacuum_loot 0x3E
+  @effect_npc_force_facing 0x59
   @effect_proxy_random_exclusive 0x60
   @effect_heal_shields 0x76
   @effect_modify_ability_charges 0x5A
@@ -82,6 +87,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       @effect_modify_spell_cooldown,
       @effect_cooldown_reset,
       @effect_vacuum_loot,
+      @effect_npc_force_facing,
       @effect_proxy_random_exclusive,
       @effect_heal_shields,
       @effect_modify_ability_charges,
@@ -347,6 +353,22 @@ defmodule BezgelorWorld.Spell.SupportEffects do
        actions ++ [{:vacuum_loot, t.unit.guid, radius}], proxies}
     else
       acc
+    end
+  end
+
+  def apply(@effect_npc_force_facing, effect, effect_id, t, index, _spell4, caster_unit, _opts, acc) do
+    {targets, actions, proxies} = acc
+    info = %{entry: effect, effect_unique_id: effect_id}
+    targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
+
+    if t.unit.guid == caster_unit.guid and Map.get(caster_unit, :type) != :player and
+         (Map.get(effect, :dataBits01) || 0) == 0 do
+      turn = bits_to_float(Map.get(effect, :dataBits00) || 0) * :math.pi() / 180
+      yaw = yaw(caster_unit) + turn
+      yaw = :math.atan2(:math.sin(yaw), :math.cos(yaw))
+      {targets, actions ++ [{:hold_facing, yaw}], proxies}
+    else
+      {targets, actions, proxies}
     end
   end
 
