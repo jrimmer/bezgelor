@@ -497,8 +497,15 @@ defmodule BezgelorWorld.Quest.Info do
 
   # QuestObjectiveType values the client keeps as a checklist (WildStar64.exe 1.7.8.16042,
   # FUN_1405517a0: types 10, 13, 14 ActivateTargetGroupChecklist and 18 TalkToTargetGroup
-  # always; 27 and 28 only for some data, left out here).
+  # always; 27 and 28 by their data, `@soldier_activate_types`).
   @checklist_types [10, 13, 14, 18]
+
+  # Types 27 and 28 name a PathSoldierActivate row (`data`): FUN_1405517a0 reads the row
+  # (FUN_140223380, the "PathSoldierActivate" table) and keeps the objective as a checklist when
+  # its soldierActivateModeEnum (+0x10) is 1 or 2. Five objectives are: the cages of "Kidnappings"
+  # (4520, objective 6181, row 217: 13677 x 6, captured with indices 0-13), 7191, 7192, 7381, 7647.
+  @soldier_activate_types [27, 28]
+  @soldier_activate_checklist_modes [1, 2]
 
   @doc """
   Does the client read this objective's progress as a checklist: a bitmask with one bit
@@ -508,8 +515,18 @@ defmodule BezgelorWorld.Quest.Info do
   bit says whether that unit is done (prerequisite type 94, FUN_14049f5b0 ->
   FUN_140611680: `progress & (1 << idx)` for `idx` < 32). A plain count of 1 sets bit 0:
   every unit with index 0 looks done.
+
+  Types 27 and 28 are checklists when their PathSoldierActivate row's mode is 1 or 2: sent as a
+  count, "Kidnappings" (4520) showed 6 cages opened as 0b110, two bits of six (33 %).
   """
   @spec checklist?(objective()) :: boolean()
+  def checklist?(%{type: type} = objective) when type in @soldier_activate_types do
+    case BezgelorData.Store.get(:path_soldier_activates, Map.get(objective, :data, 0)) do
+      {:ok, %{soldierActivateModeEnum: mode}} -> mode in @soldier_activate_checklist_modes
+      _ -> false
+    end
+  end
+
   def checklist?(objective), do: objective.type in @checklist_types
 
   @doc false
