@@ -51,6 +51,18 @@ Of the **25,215** pieces of generated data on this page, **3,270** (13.0%) come 
 
 Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 Besides the data, 1,921 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 531 of them are guesses or still to be tuned.
+<!-- provenance-counts: reference=3278 derived=12885 guess=9062 -->
+
+Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
+
+Of the **25,225** pieces of generated data on this page, **3,278** (13.0%) come straight from retail sources, **12,885** (51.1%) are worked out from retail data by a rule of ours, and **9,062** (35.9%) are our best guess.
+
+| How sure we are | What it means | Records | Share |
+|---|---|---:|---:|
+| **reference** | Taken from a retail source: a client table row, the NexusForever world database, or a cited record | 3,278 | 13.0% |
+| **derived** | Worked out from client data by a rule we wrote | 12,885 | 51.1% |
+| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,062 | 35.9% |
+
 Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 531 of them are guesses or still to be tuned.
 
 ## Contents
@@ -156,6 +168,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,211 | 6,721 | 38.4% | 35 / 206 |
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 166 | 8.1% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,217 | 6,721 | 38.4% | 35 / 206 |
+| [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 166 | 8.1% | 32 / 153 |
+| [Instances and bosses](#instances-and-bosses) | 576 | 10,211 | 6,729 | 38.4% | 35 / 206 |
 | [PvP](#pvp) | 4 | 23 | 30 | 52.6% | 24 / 63 |
 | [Economy and items](#economy-and-items) | 422 | 19 | 1,527 | 77.6% | 22 / 189 |
 | [Economy and items](#economy-and-items) | 244 | 25 | 1,705 | 86.4% | 22 / 190 |
@@ -175,6 +189,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 3,270 | 12,891 | 9,054 | 35.9% | 531 / 1,921 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 312 / 653 |
 | **All** | 3,270 | 12,885 | 9,054 | 35.9% | 531 / 1,920 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 312 / 653 |
+| **All** | 3,278 | 12,885 | 9,062 | 35.9% | 531 / 1,920 |
 
 ## Combat and classes
 
@@ -5063,18 +5079,18 @@ Small instanced maps, each a single room or event. 46 records in 2 files: refere
 
 ### Raids
 
-Twenty- and forty-player instances. 4,856 records in 4 files: reference 309, derived 3,715, guess 832.
+Twenty- and forty-player instances. 4,872 records in 4 files: reference 317, derived 3,715, guess 840.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
-| [Datascape](#datascape) | `instances/datascape.json` | 2,118 | 118 | 1,704 | 296 | mostly encounters 83, trash 73, units 70 |
+| [Datascape](#datascape) | `instances/datascape.json` | 2,134 | 126 | 1,704 | 304 | mostly encounters 83, units 78, trash 73 |
 | [Redmoon Terror](#redmoon-terror) | `instances/redmoon-terror.json` | 1,336 | 75 | 1,008 | 253 | mostly spawns 94, encounters 73, trash 42 |
 | [Genetic Archives](#genetic-archives) | `instances/genetic-archives.json` | 1,185 | 98 | 851 | 236 | mostly spawns 68, trash 68, encounters 66 |
 | [Initialization Core Y-83](#initialization-core-y-83) | `instances/initialization-core-y83.json` | 217 | 18 | 152 | 47 | mostly spawns 20, trash 18, encounters 5 |
 
 #### Datascape
 
-`instances/datascape.json`: reference 118, derived 1,704, guess 296.
+`instances/datascape.json`: reference 126, derived 1,704, guess 304.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -5087,9 +5103,9 @@ Twenty- and forty-player instances. 4,856 records in 4 files: reference 309, der
 | `spawns[4–6]` (3) | keeper_of_sands-1, keeper_of_sands-2, keeper_of_sands-3 | Keepers of Sands (mirages, https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Limbo-infomatrix/) on a 25 m ring around the room anchor WorldLocation2 19784 (derived); the ring is a guess |
 | `spawns[7]` | avatus_wdb | Avatus (WDB), untargetable; objective 394 anchor 22042 (derived) |
 | `spawns[8]` | avatus | the Oculus memory core 24071 (derived) = the RaidCore room centre (618.21, -174.2); y from the anchor |
-| `spawns[9]` | optimized_memory_probe-648 | objective 648 anchor WorldLocation2 22028 (derived, docs/raids/datascape.md "Minibosses and wings"); the probe is the same Creature2 at all three |
-| `spawns[10]` | optimized_memory_probe-649 | objective 649 anchor WorldLocation2 22029 (derived, docs/raids/datascape.md "Minibosses and wings"); the probe is the same Creature2 at all three |
-| `spawns[11]` | optimized_memory_probe-650 | objective 650 anchor WorldLocation2 22030 (derived, docs/raids/datascape.md "Minibosses and wings"); the probe is the same Creature2 at all three |
+| `spawns[9]` | optimized_memory_probe-648 | objective 648 anchor WorldLocation2 22028 (derived, docs/raids/datascape.md "Minibosses and wings"); Creature2 31667 is the probe the objective names (derived: PROBE_NAMES) |
+| `spawns[10]` | optimized_memory_probe-649 | objective 649 anchor WorldLocation2 22029 (derived, docs/raids/datascape.md "Minibosses and wings"); Creature2 61818 is the probe the objective names (derived: PROBE_NAMES) |
+| `spawns[11]` | optimized_memory_probe-650 | objective 650 anchor WorldLocation2 22030 (derived, docs/raids/datascape.md "Minibosses and wings"); Creature2 61819 is the probe the objective names (derived: PROBE_NAMES) |
 | `spawns[12]` | bio_enhanced_broodmother | objective 387 anchor WorldLocation2 39122 (derived) |
 | `spawns[13]` | fully_optimized_canimid | objective 1876 anchor WorldLocation2 39123 (derived) |
 | `spawns[14]` | logic_guided_rockslide | objective 1877 anchor WorldLocation2 39124 (derived) |
@@ -5340,6 +5356,14 @@ Twenty- and forty-player instances. 4,856 records in 4 files: reference 309, der
 | `units[11].script.encounter.abilities[9]` | Combinatorial Genomics | derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / guess (cadence); Spell4 47900, Mnemesis with Visceralus |
 | `units[11].script.encounter.abilities[10]` | Alphanumeric Hash | derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / guess (cadence); Spell4 47587, Mnemesis with Visceralus |
 | `units[11].script.encounter.abilities[11]` | Derezzify | derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / guess (cadence); Spell4 47739, Mnemesis with Visceralus |
+| `units[12].script` | Optimized Memory Probe TX-67 | derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); |
+| `units[12].script.encounter.abilities[0]` | Induced Latency | derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (snare cones) / guess (cadence: no published timer); Spell4 71846 cones 20 m |
+| `units[12].script.encounter.abilities[1]` | Fragmented Memory Purge | derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (adds, Fragmented Memory 48826) / guess (cadence: no published timer); Spell4 47028 (cast 3 s) -> 47030 summons 48826 |
+| `units[12].script.encounter.abilities[2]` | Demagnetize | derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / guess (cadence: no published timer); Spell4 71550 (cast 6 s, circle r13.5) |
+| `units[13].script` | Optimized Memory Probe ED-1 | derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); |
+| `units[13].script.encounter.abilities[0]` | Induced Latency | derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (snare cones) / guess (cadence: no published timer); Spell4 71846 cones 20 m |
+| `units[13].script.encounter.abilities[1]` | Fragmented Memory Purge | derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (adds, Fragmented Memory 48826) / guess (cadence: no published timer); Spell4 47028 (cast 3 s) -> 47030 summons 48826 |
+| `units[13].script.encounter.abilities[2]` | Demagnetize | derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / guess (cadence: no published timer); Spell4 71550 (cast 6 s, circle r13.5) |
 
 #### Redmoon Terror
 
@@ -7429,7 +7453,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Arrival grace | 1 | 0 | 1 | 0 | 0 |
 | Codebase scope (F1 cleanup) | 7 | 0 | 7 | 0 | 0 |
 | Crimelords of Whitevale (adventure, Level 1 and 2) | 25 | 14 | 10 | 0 | 1 |
-| Datascape (raid, Levels 1-3) | 28 | 17 | 11 | 0 | 0 |
+| Datascape (raid, Levels 1-3) | 29 | 18 | 11 | 0 | 0 |
 | Event stream (F12) | 23 | 1 | 21 | 1 | 0 |
 | Flavour: communicator talking heads and death commentary | 9 | 4 | 4 | 0 | 1 |
 | Genetic Archives (raid, Levels 1-3) | 23 | 10 | 13 | 0 | 0 |
@@ -7509,6 +7533,7 @@ The guesses and the values still to tune:
 | Datascape (raid, Levels 1-3) | The guardians' kits: each (element, partner) has the spells of the pair table with its published timers, the rest on a guessed cadence; the pairs' own mechan... | guess |
 | Datascape (raid, Levels 1-3) | Avatus: grids 21 s then 112 / 112 / 81 s by main phase; Hands (phase 1) or Cannons (2, 3) 22 s into a phase for 93 / 93 / 64 s; portals at 75 and 50 % with 9... | guess |
 | Datascape (raid, Levels 1-3) | Trash: thirteen packs on 4 m rings near the rooms' anchors; the Escher room's minibosses and skeledroids at WorldLocation2 19752; the three Oculus probes at ... | guess |
+| Datascape (raid, Levels 1-3) | The Oculus probes are three creatures: P2-Z (31667) at objective 648's anchor 22028, TX-67 (61818) at 649's anchor 22029, ED-1 (61819) at 650's anchor 22030;... | derived / guess |
 | Datascape (raid, Levels 1-3) | Exit portal 65316 beside the memory core when Avatus dies | guess |
 | Event stream (F12) | Gross abuse detectors (`{threshold, window}`): logins per account 10/5 min, per IP hash 20/5 min, connections per IP hash 30/1 min (a login is three), charac... | to tune. |
 | Flavour: communicator talking heads and death commentary | When each instance line plays (talking_heads.json, 65 triggers in Protogames Academy, Ultimate Protogames, Ruins of Kel Voreth, Stormtalon's Lair and Skullcano) | derived / guess |
