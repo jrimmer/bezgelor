@@ -1712,6 +1712,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       %{stat_id: 0, value: health} when health >= 1 -> trunc(health)
       _ -> nil
     end)
+  end
 
   defp node_health(_spawn_def), do: nil
 

@@ -4391,6 +4391,8 @@ defmodule BezgelorWorld.Spell.Caster do
     case BezgelorWorld.Zone.Harvest.refusal(victim, caster_unit) do
       nil -> land_damage(victim, caster_unit, effect, spell4, info, tool_pulse(opts, victim, caster_unit, spell4))
       reason -> {Map.put(info, :dropped, true), [{:node_refused, caster_unit.guid, victim.guid, reason}]}
+    end
+  end
 
   # A gathering tool's pulse on its node lands the client's own share of the node's health, times
   # the configured multiplier (Harvest.Tools).
