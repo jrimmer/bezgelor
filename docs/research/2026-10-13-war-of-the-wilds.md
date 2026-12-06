@@ -118,3 +118,9 @@ See the client-test issue #319.
 Client test: #319. Leftovers (enhancement): #313 the map (control points, lanes, guard packs), #314 the armies, promotions and the army level, #315 champion kits and AI, #316 boss
 mechanics, #317 rookie challenge / achievements / rewards / hub / ending / action bars, #318 Level 3. The registry lint (#242) finds no per-id objective references in the new
 scripts: the objectives are read from the adventure block (data).
+
+Entrance candidate (not adopted): contributed world data (michaeln23) starts the group at WorldLocation2 38048, the middle of a
+five-row line 38046-38050 in the Coldburrow Cavern (zone 4361, about 4.6 units apart, one facing): a party's arrival formation by its
+look. Ours is 20275 (QuestDirectionEntry 1417, about 60 units east). It is not taken because our intro builds its energy node on
+38047, the second row of that line, with three Rootbrutes round it: arriving there would put the group in the intro's first fight.
+Moving the start means moving the intro's node too; a client check of where the group lands decides both.

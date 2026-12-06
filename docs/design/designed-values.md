@@ -9609,8 +9609,10 @@ cadences, the thresholds and the rule that picks the next event are ours.** [WOA
   achievements "under 60 minutes" and "no team deaths", category 82; [WOA] "medals combine deaths, completion time and notoriety"),
   guess that these objectives are the medals; notoriety is not built. Where: event 146's `points`, `hold_unless_failed`, `thresholds`.
   Status: guess.
-- **The start is the Blood Scions Clubhouse (WorldLocation2 32286); the instance is entered with `!instance enter 1323` or the Sim Core
-  51915 in Wilderrun.** Basis: derived (anchor, portal), guess (that the retail run began there). Status: guess.
+- **The start is in the Blood Scions Clubhouse at WorldLocation2 32423 (facing 34.3 degrees), 75 units from the clubhouse anchor 32286
+  that the "Get to the clubhouse" objectives use as their goal; the instance is entered with `!instance enter 1323` or the Sim Core
+  51915 in Wilderrun.** Basis: derived (the rows, portal), guess (that the retail run began there; 32423 is the start in contributed
+  world data, michaeln23; until 2026-12 the start was 32286 itself). Status: guess.
 - **The city's base population: three packs of three of each gang near its scouting anchor, eight citizens at the Null Point.**
   Basis: guess. Status: guess.
 
@@ -10238,9 +10240,11 @@ public record, a 2014 guide) or **guess**. NF means NexusForever.
   says carriers move slower; the spell tables do not show it. Where:
   `Scripts.WalatikiTemple`. Status: derived.
 - **Totem and mask positions: the base centres (WorldLocation2 25090 at z=-40 and
-  25091 at z=294 for the totems), team starts behind them (7190, 7191); Red
-  at the south base, Blue at the north.** Basis: guess (the map is symmetric
-  about z=127; the table does not label its WorldLocation2 rows). Where:
+  25091 at z=294 for the totems); the team starts are 7188 and 7189, the two rows
+  of the sub-zone 4471 that carry a facing (until 2026-12 7190 and 7191, behind
+  the bases); Red at the south base, Blue at the north.** Basis: guess (the map is
+  symmetric about its centre; the table does not label its WorldLocation2 rows; the
+  starts follow contributed world data, michaeln23). Where:
   `priv/data/instances/walatiki-temple.json`. Status: guess (client test).
 - **Totems and masks are invulnerable, passive and stationary objects.** Basis:
   designed. Where: `Scripts.WalatikiTemple`. Status: designed.
