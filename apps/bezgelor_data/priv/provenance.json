@@ -247,6 +247,11 @@
    "provenance": "reference",
    "basis": "Respawn delays reported by a contributor (quanticascience) as measured from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and milliseconds only."
   },
+  "jabbithole_positions.json": {
+   "area": "Open world and spawns: Quest spawns",
+   "provenance": "reference",
+   "basis": "Where Jabbithole's users saw quest creatures the captures lack (the coordinates table of Jabbithole's database, its users' copy): the median of a creature's sightings in a world, kept when they all lie within 25 units; written by tools/ground_truth/jabbithole_positions.py."
+  },
   "loot/families.json": {
    "area": "Economy: Loot",
    "provenance": "guess",
