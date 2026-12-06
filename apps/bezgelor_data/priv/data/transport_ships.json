@@ -299,20 +299,109 @@
    "basis": "the quest text 'Access a Ship in Spaceport Horizon in Thayd to secure transport to Shiverskull Tower' links WorldLocation2 49948 (world 3335, zone 4767, Shiverskull Tower). The world has no captured units. Chosen among the candidate markers in a client test on 2026-12-03."
   },
   {
-   "creature": 70781,
+   "creature": 46182,
    "to": {
-    "world_location": 49914
+    "world_id": 51,
+    "zone_id": 0,
+    "position": [
+     4044.405,
+     -803.212,
+     -2312.362
+    ],
+    "yaw": 0.0
    },
-   "provenance": "guess",
-   "basis": "Designed return, the default way back of a one-way ship (2026-12-05): the unit stands beside its one-way arrival (designed_scenery.json) and takes the player to the faction's departure dock, Spaceport Alpha, Illium (WorldLocation2 49914). The landing is the return ships' own dock (Blighthaven and Wilderrun return to it). Not client-tested."
+   "provenance": "derived",
+   "basis": "Default way back of a one-way ship (2026-12-05): from the captured unit 67490 of the departure, 3 m from it (the player's standing spot; derived from the captured position of the departure unit, not from a client table)."
+  },
+  {
+   "creature": 46183,
+   "to": {
+    "world_id": 22,
+    "zone_id": 0,
+    "position": [
+     -3541.163,
+     -878.089,
+     -846.581
+    ],
+    "yaw": 0.0
+   },
+   "provenance": "derived",
+   "basis": "Default way back of a one-way ship (2026-12-05): from the captured unit 67501 of the departure, 3 m from it (the player's standing spot; derived from the captured position of the departure unit, not from a client table)."
+  },
+  {
+   "creature": 46184,
+   "to": {
+    "world_id": 51,
+    "zone_id": 0,
+    "position": [
+     4063.186,
+     -803.212,
+     -2312.189
+    ],
+    "yaw": 0.0
+   },
+   "provenance": "derived",
+   "basis": "Default way back of a one-way ship (2026-12-05): from the captured unit 67489 of the departure, 3 m from it (the player's standing spot; derived from the captured position of the departure unit, not from a client table)."
+  },
+  {
+   "creature": 46185,
+   "to": {
+    "world_id": 22,
+    "zone_id": 0,
+    "position": [
+     -3553.434,
+     -878.089,
+     -571.046
+    ],
+    "yaw": 0.0
+   },
+   "provenance": "derived",
+   "basis": "Default way back of a one-way ship (2026-12-05): from the captured unit 67491 of the departure, 3 m from it (the player's standing spot; derived from the captured position of the departure unit, not from a client table)."
   },
   {
    "creature": 70780,
    "to": {
-    "world_location": 49939
+    "world_id": 51,
+    "zone_id": 0,
+    "position": [
+     4038.109,
+     -803.212,
+     -2312.685
+    ],
+    "yaw": 0.0
    },
-   "provenance": "guess",
-   "basis": "Designed return, the default way back of a one-way ship (2026-12-05): the unit stands beside its one-way arrival (designed_scenery.json) and takes the player to the faction's departure dock, Spaceport Horizon, Thayd (WorldLocation2 49939). The landing is the return ships' own dock (Blighthaven and Wilderrun return to it). Not client-tested."
+   "provenance": "derived",
+   "basis": "Default way back of a one-way ship (2026-12-05): from the captured unit 67480 of the departure, 3 m from it (the player's standing spot; derived from the captured position of the departure unit, not from a client table)."
+  },
+  {
+   "creature": 70781,
+   "to": {
+    "world_id": 22,
+    "zone_id": 0,
+    "position": [
+     -3535.62,
+     -878.089,
+     -852.46
+    ],
+    "yaw": 0.0
+   },
+   "provenance": "derived",
+   "basis": "Default way back of a one-way ship (2026-12-05): from the captured unit 70783 of the departure, 3 m from it (the player's standing spot; derived from the captured position of the departure unit, not from a client table)."
+  },
+  {
+   "creature": 44777,
+   "to": {
+    "world_id": 51,
+    "zone_id": 0,
+    "position": [
+     3999.56,
+     -803.212,
+     -2322.35
+    ],
+    "yaw": 0.0
+   },
+   "provenance": "derived",
+   "basis": "Default way back of a one-way ship (2026-12-05): from the captured unit 70782 of the departure, 3 m from it (the player's standing spot; derived from the captured position of the departure unit, not from a client table)."
   }
  ],
  "held_back_reason": "These zones have no captured units and no ship back, so a player who went there could only leave by recall. Farside (67492, 67487) stays held back: no landing was tested there. Move an entry to `ships` when its zone has a way back.",

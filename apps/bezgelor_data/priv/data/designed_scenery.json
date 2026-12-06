@@ -1590,81 +1590,6 @@
    "provenance": "guess"
   },
   {
-   "world_id": 1658,
-   "creature_id": 70781,
-   "entity_type": 10,
-   "position": [
-    -28240.338,
-    -697.968,
-    -28705.889
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1798,
-   "display_info": 24632,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 0,
-   "quest_id": 0,
-   "role": "scenery",
-   "basis": "Designed return (default way back, 2026-12-05): the one-way ship arrives at WorldLocation2 49748; the return unit (Creature2 70781, the client's Arcterra terminal) stands 3 m from it and takes the player back to the faction's departure dock: Spaceport Alpha (WorldLocation2 49914). Northern Wastes, from Illium (ship 67501).",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 1658,
-   "creature_id": 70780,
-   "entity_type": 10,
-   "position": [
-    -28659.592,
-    -658.415,
-    -28696.439
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1787,
-   "display_info": 24632,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 0,
-   "quest_id": 0,
-   "role": "scenery",
-   "basis": "Designed return (default way back, 2026-12-05): the one-way ship arrives at WorldLocation2 49747; the return unit (Creature2 70780, the client's Arcterra terminal) stands 3 m from it and takes the player back to the faction's departure dock: Spaceport Horizon (WorldLocation2 49939). Northern Wastes, from Thayd (ship 67489).",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 70781,
-   "entity_type": 10,
-   "position": [
-    -22492.9,
-    -940.192,
-    -27821.1
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1969,
-   "display_info": 24632,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 0,
-   "quest_id": 0,
-   "role": "scenery",
-   "basis": "Designed return (default way back, 2026-12-05): the one-way ship arrives at WorldLocation2 53011; the return unit (Creature2 70781, the client's Arcterra terminal) stands 3 m from it and takes the player back to the faction's departure dock: Spaceport Alpha (WorldLocation2 49914). Crimson Badlands, from Illium (ship 67491).",
-   "provenance": "guess"
-  },
-  {
    "world_id": 2997,
    "creature_id": 70780,
    "entity_type": 10,
@@ -1686,7 +1611,7 @@
    "respawn_time_ms": 0,
    "quest_id": 0,
    "role": "scenery",
-   "basis": "Designed return (default way back, 2026-12-05): the one-way ship arrives at WorldLocation2 53009; the return unit (Creature2 70780, the client's Arcterra terminal) stands 3 m from it and takes the player back to the faction's departure dock: Spaceport Horizon (WorldLocation2 49939). Crimson Badlands, from Thayd (ship 67480).",
+   "basis": "Default way back of a one-way ship (2026-12-05): the one-way ship 67480 arrives here; the unit (Creature2 70780, a client portal row the captures do not use) stands 3 m from the arrival and returns the player to the departure unit 67480's spot. Placement a designed value.",
    "provenance": "guess"
   },
   {
@@ -1711,32 +1636,7 @@
    "respawn_time_ms": 0,
    "quest_id": 0,
    "role": "scenery",
-   "basis": "Designed return (default way back, 2026-12-05): the one-way ship arrives at WorldLocation2 49948; the return unit (Creature2 70781, the client's Arcterra terminal) stands 3 m from it and takes the player back to the faction's departure dock: Spaceport Alpha (WorldLocation2 49914). Arcterra, from Illium (ship 70783).",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 3335,
-   "creature_id": 70780,
-   "entity_type": 10,
-   "position": [
-    -151.0,
-    -897.667,
-    -237.72
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 4767,
-   "display_info": 24632,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 0,
-   "quest_id": 0,
-   "role": "scenery",
-   "basis": "Designed return (default way back, 2026-12-05): the one-way ship arrives at WorldLocation2 49948; the return unit (Creature2 70780, the client's Arcterra terminal) stands 3 m from it and takes the player back to the faction's departure dock: Spaceport Horizon (WorldLocation2 49939). Arcterra, from Thayd (ship 70782).",
+   "basis": "Default way back of a one-way ship (2026-12-05): the one-way ship 70783 arrives here; the unit (Creature2 70781, a client portal row the captures do not use) stands 3 m from the arrival and returns the player to the departure unit 70783's spot. Placement a designed value.",
    "provenance": "guess"
   }
  ]

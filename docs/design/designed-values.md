@@ -11705,11 +11705,18 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
 
 ## Default way back of the one-way ships (2026-12-05)
 
-- **Return units at Northern Wastes, Crimson Badlands and Arcterra** (ships 67501, 67489, 67491, 67480, 70783, 70782;
-  owner decision). The zones have no client return unit, so each arrival gets one, placed by hand in
-  `designed_scenery.json` 3 m from the arrival marker: the Illium arrival gets the client's Arcterra terminal
-  Creature2 70781 ("Ship to Illium"), the Thayd arrival Creature2 70780 ("Ship to Thayd"). Their transport entries
-  (`transport_ships.json`) take the player to the faction's departure dock: Spaceport Alpha (WorldLocation2 49914,
-  Illium) and Spaceport Horizon (49939, Thayd), the docks the other return ships use. At Arcterra both units stand
-  at the one arrival, 3 m apart (the Illium one east, the Thayd one west). Status: designed; the placement and the
-  3 m offset are guesses about the terrain, not client-tested. Where: `designed_scenery.json`, `transport_ships.json`.
+- **Derived way back of a one-way ship** (owner rule: "if we don't have a record of the way back, default to where
+  it left from"). `tools/transport_returns/generate.py` finds each ship of `transport_ships.json` whose destination
+  has no recorded way back (no ship of the table departs within 120 m of it, and no captured unit within 30 m of it
+  moves a player) and adds: a clickable return unit 3 m from the arrival, and a ship entry that takes the player 3 m
+  from the departure unit. The destination is derived: the departure unit's captured position (the terminal the
+  player stood at), so the entry's provenance is "derived"; the return unit's placement (3 m from the arrival) and
+  the choice of the unit are designed and labelled "guess". A recorded way back always wins: the generator adds
+  nothing where one exists. Regenerate with the tool; it replaces the returns it wrote before.
+- **The return units**: Creature2 portal rows that nothing else uses (no capture, designed spawn or quest object,
+  because a ship entry applies to every unit of its creature), the terminal model first, then rows the client names
+  as transportation, one per departure (`designed_scenery.json`, role "scenery"). Two returns at one arrival stand
+  3 m on opposite sides. Their names are the client's own and can be other places (Halon Ring, Farside): the
+  displayed name is a limitation, not a placement.
+- **Not covered**: transports without a knowable fixed departure, or quest-gated, instance or scripted moves, stay
+  as they are (see the PR).
