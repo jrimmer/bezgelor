@@ -74,7 +74,7 @@ world's terrain file they keep their marker's height.
 
 `--check` writes nothing and exits 1 when the checked-in file differs from what the tool would write.
 """
-TABLE_ONLY_WORLDS = {3335}
+TABLE_ONLY_WORLDS = {3335, 1658, 2997, 2979, 1421}
 
 import argparse
 import collections
@@ -95,7 +95,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools', 'terrain'))
 # and the quests of the world's own faction or both: Exile Northern Wilds (426),
 # Everstar Grove (990) and Alizar (51); Dominion Levian Bay (1387), Crimson Isle
 # (870) and the Eastern continent (22).
-FACTION_ENUM_OF_WORLD = {426: (0, 2), 990: (0, 2), 51: (0, 2), 1387: (1, 2), 870: (1, 2), 22: (1, 2), 3335: (0, 1, 2)}
+FACTION_ENUM_OF_WORLD = {426: (0, 2), 990: (0, 2), 51: (0, 2), 1387: (1, 2), 870: (1, 2), 22: (1, 2), 3335: (0, 1, 2), 1658: (0, 1, 2), 2997: (0, 1, 2), 2979: (0, 1, 2), 1421: (0, 1, 2)}
 WORLDS = list(FACTION_ENUM_OF_WORLD)
 # Levels 1-50: the whole levelling path (raised from 30 in 1.1.2).
 MAX_LEVEL = 50
@@ -156,7 +156,8 @@ def repeats(q):
 # and Star-Comm Basin are listed so their quests are considered, but their worlds (1421, 3335, 2979) have no spawns: their
 # units are listed unplaced, with that reason.
 LEVELLING_ZONES = {'Northern Wilds', 'Algoroc', 'Celestion', 'Everstar Grove', 'Crimson Isle', 'Levian Bay', 'Deradune', 'Ellevar', 'Galeras', 'Auroria', 'Whitevale',
-                   'Wilderrun', 'Farside', 'Murkmire', 'Malgrave', 'Grimvault', 'Arcterra', 'Star-Comm Basin'}
+                   'Wilderrun', 'Farside', 'Murkmire', 'Malgrave', 'Grimvault', 'Arcterra', 'Star-Comm Basin',
+                   'Northern Wastes', 'Crimson Badlands'}
 # The capital cities hold the same faction's low-level quests (the coverage sweep covers them).
 CAPITAL_ZONES = {'Thayd', 'Illium'}
 
@@ -275,6 +276,9 @@ def main():
     objectives = {o['ID']: o for o in load('quest_objectives.json')}
     groups = {g['ID']: g for g in load('TargetGroup.json')}
     wl = {w['ID']: w for w in load('world_locations.json')}
+    # The zones of TABLE_ONLY_WORLDS are mostly daily quests: their repeatable quests are placed too.
+    PLACED_REPEATABLES.update((qid, 'daily of a zone with no spawn data') for qid, q in quests.items()
+                              if (wl.get(q.get('WorldLocation2IdReceiver', 0)) or {}).get('worldId') in TABLE_ONLY_WORLDS)
     prerequisites = {p['ID']: p for p in load('prerequisites.json')}
     directions = {d['ID']: d for d in load('QuestDirection.json')}
     direction_entries = {e['ID']: e for e in load('QuestDirectionEntry.json')}
@@ -885,7 +889,7 @@ def main():
                     cid = sp.get('creature_id')
                     instance_bosses.update(cid.values() if isinstance(cid, dict) else [cid])
     spawn_worlds -= instance_worlds
-    # Open worlds with no spawn data, filled from the tables alone (Arcterra: only its world boss has a file).
+    # Open worlds with no spawn data, filled from the tables alone (Arcterra, Northern Wastes, Crimson Badlands, Star-Comm Basin, Farside).
     spawn_worlds |= TABLE_ONLY_WORLDS
     unplaced = []
 
