@@ -62,7 +62,8 @@ class Terrain:
 
 
 class Props:
-    """Blocking props as discs in 64 m cells."""
+    """Blocking props as solids in 64 m cells: a disc (footprint) between a bottom and a top height. A unit standing on
+    a prop (an asteroid of Farside, a platform) is above its top, not inside it."""
     def __init__(self, path):
         self.cells = {}
         if not path or not os.path.exists(path): return
@@ -71,22 +72,24 @@ class Props:
             rad = next((b for rx, b in BLOCKERS if re.search(rx, r['model'], re.I)), None)
             if rad is None: continue
             x, y, z, s = float(r['wx']), float(r['wy']), float(r['wz']), float(r['wscale'] or 1)
-            if not re.search(r'\\Tree', r['model'], re.I): rad = self._footprint(r['model']) or rad
-            disc = (x, y, z, rad * max(s, 0.3))
-            self.cells.setdefault((int(x // 64), int(z // 64)), []).append(disc)
+            box = self._box(r['model'])
+            if box and not re.search(r'\\Tree', r['model'], re.I): rad = box[0]
+            lo, hi = (box[1] * s, box[2] * s) if box else (-rad, rad + 6)
+            self.cells.setdefault((int(x // 64), int(z // 64)), []).append((x, y + lo, z, rad * max(s, 0.3), y + hi))
 
     _sizes = {}
 
-    def _footprint(self, model):
-        """The model's own ground footprint (m, before the prop's scale): 60 % of the mean half-width of its .m3
-        bounding box (header +0x390, D:/export/tools/m3_analyse.bornes); None when unreadable or spilling over
-        150 m (effects in the box). Trees keep a trunk radius: their box is the crown."""
+    def _box(self, model):
+        """(footprint, bottom, top) of the model in its own frame (m, before the prop's scale), from its .m3 bounding
+        box (header +0x390, D:/export/tools/m3_analyse.bornes): footprint = 60 % of the mean half-width, at most
+        40 m. None when unreadable or spilling over 150 m (effects in the box). Trees keep a trunk radius: their box
+        is the crown."""
         if model not in self._sizes:
             try:
                 with open(os.path.join(EXPORT, model.replace('\\', '/')), 'rb') as f: d = f.read(0x3b0)
                 v = struct.unpack_from('<8f', d, 0x390) if d[:4] == b'LDOM' else None
                 w = v and ((v[4] - v[0]) + (v[6] - v[2])) / 4
-                self._sizes[model] = min(0.6 * w, 40.0) if w and 0 < w < 150 else None
+                self._sizes[model] = (min(0.6 * w, 40.0), v[1], v[5]) if w and 0 < w < 150 else None
             except OSError:
                 self._sizes[model] = None
         return self._sizes[model]
@@ -94,8 +97,9 @@ class Props:
     def blocked(self, x, y, z):
         for dx in (-1, 0, 1):
             for dz in (-1, 0, 1):
-                for px, py, pz, r in self.cells.get((int(x // 64) + dx, int(z // 64) + dz), ()):
-                    if (x - px) ** 2 + (z - pz) ** 2 < r * r and abs(y - py) < r + 6: return True
+                for px, bottom, pz, r, top in self.cells.get((int(x // 64) + dx, int(z // 64) + dz), ()):
+                    # inside: within the footprint and between its bottom and 1 m under its top (standing on it is fine)
+                    if (x - px) ** 2 + (z - pz) ** 2 < r * r and bottom - 2 < y < top - 1: return True
         return False
 
 
@@ -141,7 +145,9 @@ def main():
                 h = terrain.height(x, z) if on_ground else None
                 y = h if h is not None else centre[1]
                 k += 1
-                if k > 400 or (not props.blocked(x, y, z) and all((x - p[0]) ** 2 + (z - p[2]) ** 2 >= 2.25 for p in placed)): break
+                free = all((x - p[0]) ** 2 + (z - p[2]) ** 2 + (y - p[1]) ** 2 >= 2.25 for p in placed)
+                # no free place out of the props after 400 tries: a free place on a prop rather than on another unit
+                if k > 1200 or (free and (k > 400 or not props.blocked(x, y, z))): break
             new = [round(x, 3), round(y, 3), round(z, 3)]
             if new != [round(v, 3) for v in s['position']]:
                 moved += 1
