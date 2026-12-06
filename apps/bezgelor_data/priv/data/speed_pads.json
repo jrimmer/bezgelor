@@ -123,6 +123,34 @@
         "provenance": "guess",
         "basis": "Centred on the cap's top, 2.9 m above the spawn point, 3.2 m round: anywhere on the cap is inside, a player on the ground beside the stem is not (1.5 m from the stem's axis is 3.27 m from the centre). The cap is the mushroom's mesh (display 26872 at scale 1.0, Creature2 modelScale 1.0: PRP_Mushroom_JumpShroom_000.m3), whose bounds, read from the file's header, run -2.94 to 3.08 sideways, -2.99 to 3.05 front to back and -0.76 to 2.90 up; the same reading puts the Water Temple pad's top within 0.01 m of its map marker. A player standing on the cap is 2.9 to 4.2 m from the spawn point, so the first trigger, 2.5 m round the spawn point, never reached one (round 11, case D2). To tune from the near-miss log."
       }
+    },
+    {
+      "creature_id": 37681,
+      "spell4_id": 40649,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 37681 \"Jumpshroom - Sylvan Glade ONLY (smaller size) - Celestion - Tract 2 - KMS\" and Spell4 40649 \"Jumpshroom Spell - Celestion - Tract 1, Tract 2, Tract 3 - KMS\": the same tag; the smaller Sylvan Glade mushroom (modelScale 0.9) of the same tract.",
+      "trigger": {
+        "radius": 2.88,
+        "center_height": 2.61,
+        "provenance": "guess",
+        "basis": "The Celestion Jumpshroom's cap trigger (37703: 3.2 m round, centred 2.9 m up) scaled by this mushroom's modelScale 0.9: the same mesh (display 29050). To tune from the near-miss log."
+      }
+    },
+    {
+      "creature_id": 51462,
+      "spell4_id": 52236,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 51462 \"Jumpshroom - Grimvault T3 Settler Buff - RVN\" and Spell4 52236 \"Jumpshroom Spell - Grimvault T3 - RVN\": the same tag (Grimvault T3, RVN).",
+      "trigger": {
+        "radius": 3.2,
+        "center_height": 2.9,
+        "provenance": "guess",
+        "basis": "The Celestion Jumpshroom's cap trigger (37703: 3.2 m round, centred 2.9 m up) scaled by this mushroom's modelScale 1.0: the same mesh (display 29050). To tune from the near-miss log."
+      }
     }
   ]
 }

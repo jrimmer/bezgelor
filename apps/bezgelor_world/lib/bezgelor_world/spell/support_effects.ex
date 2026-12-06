@@ -262,15 +262,22 @@ defmodule BezgelorWorld.Spell.SupportEffects do
           nil
       end
 
-    case destination do
-      nil ->
-        acc
+    info = %{entry: effect, effect_unique_id: effect_id}
 
-      destination ->
-        info = %{entry: effect, effect_unique_id: effect_id}
-
+    cond do
+      destination != nil ->
         {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}),
          actions ++ [{:forced_move, t.unit.guid, destination}], proxies}
+
+      # A player the server does not move itself (a jump pad's launch, mode 11, and the other
+      # modes with no server rule): the effect is listed in ServerSpellGo all the same, and the
+      # player's client moves its own unit from it, as it does for every forced-move mode on the
+      # player it controls.
+      Map.get(t.unit, :type) == :player ->
+        {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions, proxies}
+
+      true ->
+        acc
     end
   end
 

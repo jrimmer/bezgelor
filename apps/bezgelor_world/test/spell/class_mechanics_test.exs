@@ -730,6 +730,18 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
 
     # Its Stun (Proxy 30436, delayTime 140) lands on the path before the blink (ForcedMove, 200):
     # the move waits for its own delay (bez-h1e7).
+    # A jump pad's launch (ForcedMove mode 11): the server does not move the player, the effect is
+    # listed for the player's client, which moves its own unit.
+    test "a forced move the server has no rule for is listed for a player, not moved by the server" do
+      unit = player(7, %{})
+      row = %{effectType: 3, dataBits00: 11, dataBits02: 1_065_353_216, delayTime: 0}
+      t = %{unit: unit, effects: [], flags: 0}
+      {[t2], actions, []} =
+        BezgelorWorld.Spell.SupportEffects.apply(3, row, 1, t, 0, %{}, unit, [], {[t], [], []})
+      assert [%{entry: ^row}] = t2.effects
+      assert actions == []
+    end
+
     test "Gate stuns the enemy on its path, then blinks 60 ms later" do
       enemy = creature(1, ahead(5.0))
       unit = player(7, %{})
