@@ -503,7 +503,9 @@ defmodule BezgelorWorld.Instances do
          }}
 
       ship = BezgelorWorld.TransportShips.get(creature_id) ->
-        {:ok, %{creature_id: creature_id, instance_portal_id: portal_id, type: type, direction: :travel, to: ship.to}}
+        {:ok,
+         %{creature_id: creature_id, instance_portal_id: portal_id, type: type, direction: :travel, to: ship.to}
+         |> Map.merge(Map.take(ship, [:faction]))}
 
       true ->
         {:error, :unknown_destination}
@@ -537,11 +539,21 @@ defmodule BezgelorWorld.Instances do
 
   # A transport ship: to its place in the open world.
   defp use_portal(state, _unit_id, %{direction: :travel, to: to} = portal) do
-    Logger.info("[Portal] #{state.session_data[:character_name]} takes transport ship #{portal.creature_id}")
+    faction_id = get_in(state.session_data, [:character, Access.key(:faction_id)])
 
-    case BezgelorProtocol.Teleport.teleport_to(state, Map.put(to, :source, :portal)) do
-      {:ok, packets, state} -> {packets, state}
-      {:error, _why, packets, state} -> {packets, state}
+    if BezgelorWorld.TransportShips.allowed?(portal, faction_id) do
+      Logger.info("[Portal] #{state.session_data[:character_name]} takes transport ship #{portal.creature_id}")
+
+      case BezgelorProtocol.Teleport.teleport_to(state, Map.put(to, :source, :portal)) do
+        {:ok, packets, state} -> {packets, state}
+        {:error, _why, packets, state} -> {packets, state}
+      end
+    else
+      Logger.info(
+        "[Portal] #{state.session_data[:character_name]} (faction #{faction_id}) cannot use ship #{portal.creature_id}: other faction's"
+      )
+
+      {[], state}
     end
   end
 
