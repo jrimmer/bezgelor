@@ -207,6 +207,19 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert script_state(zone, "StormtalonsLair").aethros_dead
   end
 
+  # Stormtalon's Thunder Call: `:timer` fires the "Thunder Call / Static Wave"
+  # ability (2 in the JSON; a boss in the middle of a cast puts it off, so until the
+  # call starts); otherwise its signal (after an interrupt the MoO stuns him for
+  # the rest of the channel, and the timer would wait that out).
+  defp thunder_call(zone, st, how \\ :signal) do
+    fire =
+      if how == :timer,
+        do: fn -> trigger(zone, "Stormtalon", :on_timer, [{:ability, 2}, nil]) end,
+        else: fn -> trigger(zone, "Stormtalon", :on_signal, ["static_wave", nil]) end
+
+    assert eventually(fn -> fire.() && state_of(zone, st).wave != false end, 3_000)
+  end
+
   defp interrupt(zone, players, boss) do
     {bx, by, bz} = Instance.get_creature(zone, boss).entity.position
     offset = BezgelorWorld.CombatCase.ahead({0.0, 0.0, 0.0}, 0.0, 2.5)
@@ -256,7 +269,10 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert eventually(fn -> objective(zone, 314) == :active end, 2_000)
 
     {:ok, :damaged, _} = damage(zone, st, p1, 1)
+    # Static Wave comes on a timer (retail logs: ~14 s, then every ~35 s), not at a health.
     health_to(zone, st, p1, 86)
+    refute state_of(zone, st).wave
+    thunder_call(zone, st, :timer)
     assert state_of(zone, st).wave
     assert_action(zone, {:cast, :self, 39_633, _})
     # Thunder Call proxies Static Wave: its window opens when it executes.
@@ -274,6 +290,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
 
     # The second wave runs out: the explosion.
     health_to(zone, st, p1, 60)
+    thunder_call(zone, st)
     assert eventually(fn -> state_of(zone, st).wave == true end, 5_000)
     trigger(zone, "Stormtalon", :on_timer, [:wave_end, nil])
     assert_action(zone, {:cast, :self, 40_014, _})
@@ -285,6 +302,12 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     health_to(zone, st, p1, 49)
     assert state_of(zone, st).eye
     assert_action(zone, {:auto_attack, :self, false})
+    # A Lightning Rod 5 s after the Eye's Thunder Call, and after each Thunder Call in it.
+    assert_action(zone, {:timer, :rod, 5_000})
+    trigger(zone, "Stormtalon", :on_timer, [:rod, nil])
+    assert_action(zone, {:cast, :self, 39_793, _})
+    thunder_call(zone, st)
+    assert eventually(fn -> Enum.count(actions(zone), &match?({_, {:timer, :rod, 5_000}}, &1)) >= 2 end, 2_000)
 
     {:ok, :killed, _} = kill(zone, st, p1)
     assert eventually(fn -> match?(%{145 => %{status: :success}}, public_events(zone)) or public_events(zone)[145] == nil end, 3_000)
