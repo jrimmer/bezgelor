@@ -6064,13 +6064,13 @@
     },
     "5": {
       "errors": [],
-      "handled": 1079,
+      "handled": 1081,
       "routes": {
         "equip": 12,
         "escort": 9,
         "event": 536,
         "follows_previous": 2,
-        "location": 330,
+        "location": 332,
         "quest_ability": 4,
         "redeem": 1,
         "reputation": 3,
@@ -6079,7 +6079,7 @@
         "undriven": 73
       },
       "rows": 1556,
-      "unhandled_count": 477,
+      "unhandled_count": 475,
       "unhandled_sample": [
         1962,
         1978,

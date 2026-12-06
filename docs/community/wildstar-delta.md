@@ -73,6 +73,11 @@ Of the **25,219** pieces of generated data on this page, **3,270** (13.0%) come 
 Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
 
 Of the **25,210** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,885** (51.1%) are worked out from retail data by a rule of ours, and **9,055** (35.9%) are our best guess.
+<!-- provenance-counts: reference=3270 derived=12894 guess=9079 -->
+
+Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
+
+Of the **25,243** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,894** (51.1%) are worked out from retail data by a rule of ours, and **9,079** (36.0%) are our best guess.
 
 | How sure we are | What it means | Records | Share |
 |---|---|---:|---:|
@@ -116,7 +121,7 @@ Besides the data, 1,921 behaviours and numbers are chosen in code (a swing timer
 Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 531 of them are guesses or still to be tuned.
 | **derived** | Worked out from client data by a rule we wrote | 12,894 | 51.1% |
-| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,077 | 36.0% |
+| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,079 | 36.0% |
 
 Besides the data, 1,922 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 <!-- provenance-counts: reference=3270 derived=12885 guess=9098 -->
@@ -151,6 +156,7 @@ Of the **25,515** pieces of generated data on this page, **3,735** (14.6%) come 
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 8,876 | 34.8% |
 
 Besides the data, 1,922 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
+Besides the data, 1,923 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -254,6 +260,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Quests, paths and progression](#quests-paths-and-progression) | 161 | 255 | 324 | 43.8% | 30 / 187 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 161 | 259 | 326 | 43.7% | 30 / 186 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 161 | 255 | 324 | 43.8% | 31 / 186 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 161 | 255 | 326 | 43.9% | 30 / 185 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 298 | 1,873 | 166 | 7.1% | 32 / 153 |
 | [Open world and spawns](#open-world-and-spawns) | 30 | 1,892 | 166 | 8.0% | 32 / 154 |
@@ -313,6 +320,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 653 |
 | **All** | 3,270 | 12,885 | 9,054 | 35.9% | 530 / 1,920 |
 | **All** | 3,735 | 12,904 | 8,876 | 34.8% | 530 / 1,922 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 656 |
+| **All** | 3,270 | 12,894 | 9,079 | 36.0% | 530 / 1,923 |
 
 ## Combat and classes
 
@@ -392,7 +401,7 @@ Quest rules and rewards come from the client tables. Path missions (Soldier hold
 
 ### Area objectives
 
-Quest objectives whose area we placed. 7 records in 1 file: reference 0, derived 3, guess 4.
+Quest objectives whose area we placed. 9 records in 1 file: reference 0, derived 3, guess 6.
 
 The guesses, from `designed_quest_areas.json`:
 
@@ -403,6 +412,7 @@ The guesses, from `designed_quest_areas.json`:
 | `areas[4]` | - | Who We Shaped You To Be (level 30). 'Head up to the Observation Exo-Lab XC1 Altar' (text Location:33698, not in WorldLocation2). Zone 2221 'Observation Exo-Lab XC1' (see 14979) is the only place the data names; |
 | `areas[5]` | - | Quest 8259 (no title text, level 29). 'Investigate the Dreg cave in Bloodwater Bay' (Location:33293, not in WorldLocation2). Its QuestDirection 490 has three entries and no WorldLocation2, only WorldZone 2335 'Bloodwater Cavern' (parent... |
 | `areas[6]` | - | Spatial Anomaly (Crimson Isle, level 3): 'Follow the Spatial Anomaly and Try to Catch It' completes at WorldLocation2 18214 (-7690.9, -863.6, -596.6), beside Researcher Zum on a plateau 75 m above the ground (terrain -939 there); |
+| `areas[7–8]` (2) | - | To the Lofty Outlet (level 10). An ActivateEntity with no data, TargetGroup, marker or direction: 'see all there is to see at the SuperMall', which retail's server script counted. |
 
 ### Collect item drops
 
@@ -7659,6 +7669,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 653 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 43 taken from the client.
 653 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 653 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 43 taken from the client.
+656 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 300 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7685,7 +7696,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Player bug reports (`!bug`, the client windows, the br tracker) | 17 | 3 | 14 | 0 | 0 |
 | Player commands for everyone (`!remember`, `!stuck`, `!why`, `!progress`) | 16 | 6 | 10 | 0 | 0 |
 | Protogames Academy (dungeon, Level 1 and 2) | 21 | 13 | 7 | 0 | 1 |
-| Protostar's SuperMall-in-the-Sky (Winterfest) | 3 | 0 | 3 | 0 | 0 |
+| Protostar's SuperMall-in-the-Sky (Winterfest) | 4 | 0 | 4 | 0 | 0 |
 | Provenance and the WildStar delta | 4 | 0 | 4 | 0 | 0 |
 | Redmoon Terror (raid, Levels 1-3) | 31 | 18 | 13 | 0 | 0 |
 | Roles and permissions | 8 | 0 | 8 | 0 | 0 |

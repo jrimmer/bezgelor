@@ -11,6 +11,7 @@ defmodule BezgelorDb.Schema.CharacterCurrency do
   - Crafting Vouchers: Tradeskill currency
   - War Coins: Warplot currency
   - Shade Silver: Shade's Eve event
+  - ColdCash: Winterfest
   - Protostar Promissory Notes: Protostar event
   - Crimson, Cobalt, Viridian and Violet Essence: the Primal Matrix's (CurrencyType 11-14)
   """
@@ -35,7 +36,8 @@ defmodule BezgelorDb.Schema.CharacterCurrency do
     :crimson_essence,
     :cobalt_essence,
     :viridian_essence,
-    :violet_essence
+    :violet_essence,
+    :cold_cash
   ]
 
   @currency_info %{
@@ -51,7 +53,9 @@ defmodule BezgelorDb.Schema.CharacterCurrency do
     crimson_essence: %{name: "Crimson Essence", icon: "hero-beaker", max: nil},
     cobalt_essence: %{name: "Cobalt Essence", icon: "hero-beaker", max: nil},
     viridian_essence: %{name: "Viridian Essence", icon: "hero-beaker", max: nil},
-    violet_essence: %{name: "Violet Essence", icon: "hero-beaker", max: nil}
+    violet_essence: %{name: "Violet Essence", icon: "hero-beaker", max: nil},
+    # CurrencyType 9 capAmount
+    cold_cash: %{name: "ColdCash", icon: "hero-gift", max: 5_000}
   }
 
   schema "character_currencies" do
@@ -70,6 +74,7 @@ defmodule BezgelorDb.Schema.CharacterCurrency do
     field :cobalt_essence, :integer, default: 0
     field :viridian_essence, :integer, default: 0
     field :violet_essence, :integer, default: 0
+    field :cold_cash, :integer, default: 0
 
     timestamps(type: :utc_datetime)
   end

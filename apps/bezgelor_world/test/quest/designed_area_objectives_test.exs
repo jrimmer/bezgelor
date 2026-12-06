@@ -51,7 +51,8 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
     test "the file has one record per objective, each labelled with its evidence" do
       areas = DesignedAreas.all()
       # (6570, 6571: The Final Showdown's hidden chamber and the lair's way in, beside the quest's marker.)
-      assert Enum.sort(Map.keys(areas)) == [6570, 6571, 8476, 10202, 13714, 14979, 15016, 15096, 18773]
+      assert Enum.sort(Map.keys(areas)) ==
+               [6570, 6571, 8476, 10202, 13714, 14979, 15016, 15096, 18773, 18799, 18801]
 
       for {id, a} <- areas do
         assert a.provenance in ["derived", "guess"], "objective #{id}"

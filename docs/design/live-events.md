@@ -30,6 +30,14 @@ Terrain: `tools/terrain/extract_terrain.py` includes the maps of the events' own
 `ProtostarWinterfest.bzt` and `.bzz` beside its other terrain files. Upper floors of the mall are partly props, which
 the server cannot see.
 
+ColdCash is CurrencyType 9, a character currency capped at the client's 5,000 (`character_currencies.cold_cash`),
+sent with the character's money at login and with each change. `/c currency character add coldcash <amount>` grants
+it for testing.
+
+Quests: "To the Lofty Outlet" (9829 Dominion, 9830 Exile; level 10, daily) is given and received by Papa Phineas in
+the capital. Its first step is entering the Grand Entrance; the second, "see all there is to see", counts at Papa
+Phineas' hologram in the mall (designed). It pays 50 ColdCash.
+
 Not built: the mall's events, its vendor, holiday dailies in the cities, city decoration.
 
 ## Not Winterfest

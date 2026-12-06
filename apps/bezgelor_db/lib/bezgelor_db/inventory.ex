@@ -646,7 +646,8 @@ defmodule BezgelorDb.Inventory do
     11 => :crimson_essence,
     12 => :cobalt_essence,
     13 => :viridian_essence,
-    14 => :violet_essence
+    14 => :violet_essence,
+    9 => :cold_cash
   }
 
   @doc "Currency column for a NexusForever CurrencyType id (nil if not stored)."
