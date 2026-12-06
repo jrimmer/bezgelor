@@ -1094,7 +1094,8 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
 
   # 251: the 2v2 rating (no row tests only this type).
   test "251: the 2v2 rating" do
-    assert is_list(BezgelorWorld.Spell.Prerequisite.read_keys())
+    assert %{required: req, optional: opt} = BezgelorWorld.Spell.Prerequisite.read_keys()
+    assert is_list(req) and is_list(opt)
   end
 
 
@@ -1109,7 +1110,8 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
 
   # 253: the 5v5 rating (no row tests only this type).
   test "253: the 5v5 rating" do
-    assert is_list(BezgelorWorld.Spell.Prerequisite.read_keys())
+    assert %{required: req, optional: opt} = BezgelorWorld.Spell.Prerequisite.read_keys()
+    assert is_list(req) and is_list(opt)
   end
 
 

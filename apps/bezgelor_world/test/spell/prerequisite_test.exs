@@ -250,8 +250,9 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       assert 118 in Prerequisite.handled_types()
       assert 120 in Prerequisite.handled_types()
 
-      # 119 and 200 stay unhandled (registry: decoded, but the client objects' answers are unknown).
-      for type <- [119, 200], do: refute(type in Prerequisite.handled_types())
+      # 119 (a creature's checklist bit) and 200 (the objective's checklist mask) have their rules now.
+      assert 119 in Prerequisite.handled_types()
+      assert 200 in Prerequisite.handled_types()
     end
 
     # Type 120 (#312), FUN_1404a0760: the event is active and the team the player joined (the client's

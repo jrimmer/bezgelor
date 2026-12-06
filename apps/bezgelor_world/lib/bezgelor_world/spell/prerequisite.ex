@@ -113,8 +113,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       (1, 2, 3, 4, 5, 8, 9) are PublicEventTeam ids (1 Public Team, 4 Exiles,
       5 Dominion, 8 Attacker, 9 Defender). Gargantua's Lethargic (Spell4 82929)
       persists while 38825 holds: event 852 on team 1, in combat.
-      119 and 200 are decoded in the registry but stay unhandled: what the
-      client's objective objects return for them is not known.
+      119 (a creature's checklist bit) and 200 (the objective's checklist mask) are handled below.
     * 14 ItemOnCharacter ("Inventory requirement not met") - the item `value` is on the
       character (Equal) or is not (NotEqual); any other comparison is false. The
       client's function (WildStar64.exe 0x14049d200, vtable slot 0x128 of the
@@ -850,11 +849,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   def handled_types, do: @handled_types
 
   # Faction (4) on a gathering node (the moduledoc); any other faction value is unhandled.
-  defp condition_met?({@type_node_faction, comparison, _object_id, value}, unit) do
-    if node_faction?(value),
-      do: compare_value(comparison, Map.get(unit, :faction), value),
-      else: :unhandled
-  end
+  # The client's function (0x14049c620) compares the unit's faction with `value` for any value
+  # (Equal / NotEqual, any other comparison false); limiting it to gathering-node factions left
+  # every other row unhandled and hid the unit-faction clause below, which could never be reached.
+  defp condition_met?({@type_node_faction, comparison, _object_id, value}, unit),
+    do: equal_only(comparison, (Map.get(unit, :faction) || 0) == value)
 
   # InTargetGroup (44): the unit's Creature2 in TargetGroup `value`, or its faction in a faction
   # group (the moduledoc). A player is in none of the creature groups.
@@ -2770,11 +2769,6 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       value
     )
   end
-
-  # 4 Faction ("Faction requirement not met"): the unit's faction Equal / NotEqual `value`; no faction
-  # reads as 0.
-  defp condition_met?({@type_unit_faction, comparison, _object_id, value}, unit),
-    do: equal_only(comparison, (Map.get(unit, :faction) || 0) == value)
 
   # 5 Reputation ("Reputation requirement not met"): the unit's reputation with Faction2 `objectId`
   # against `value`, any comparison (as a float); none reads as 0.
