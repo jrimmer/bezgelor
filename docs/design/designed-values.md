@@ -2305,6 +2305,18 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `reward_entry/2`, `zone/player_quests.ex` `perform/2`, `quest/store.ex` `add_account_currency/4`. Status:
   designed (to confirm in the client: the Omnibits count after "A Claim to Stake").
 
+- **A character currency quest reward (Quest2Reward type 3) in a currency the server keeps no balance for is not
+  granted, and the turn-in completes anyway; the log says so once per currency.** Every CurrencyType with a
+  `character_currencies` column (`BezgelorDb.Inventory.currency_field/1`: 1 Credits, 2 Renown, 3 Elder Gems, 4
+  Crafting Vouchers, 5 Prestige, 6 Shade's Eve, 7 Glory) is credited. A quest-reward currency without a column (on
+  this change CurrencyType 9, the Winterfest holiday currency, 16 quest rewards; a column for it is under way) is
+  dropped from the reward rather than undoing the turn-in. Before, any currency outside 1, 5 and 7 rolled the turn-in
+  back, so the 577 quests that pay Crafting Vouchers (mostly work orders and other tradeskill quests) could not be
+  completed (production: 272 rolled-back turn-ins of quests 5091, 9026, 9028, 9438, 9469 in a week). A database
+  failure on a kept currency still undoes the turn-in. Basis: none for retail (retail had every currency); our choice
+  that a currency we cannot hold must not block a quest. Where: `quest/db_store.ex` `add_currency/3`,
+  `zone/player_quests.ex` `perform/2` (`warn_untracked_currency/1`). Status: designed.
+
 - **Group finder reward rotations** (`reward_rotations.json`): the listed rotations are played in turn, 1 hour,
   2 hours or a day long by content type (a day turns at 10:00 UTC). Finishing the content's public event pays once
   per character and rotation: base x 7 of the rotation's essence (the base is the type's essence per point times the
