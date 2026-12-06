@@ -196,7 +196,8 @@
       {
         "text": "Linux: the game starts instead of the old NCSOFT patcher when the client was copied through a zip.",
         "credit": "Community contribution"
-      }
+      },
+      "When the server ends your session (a kick by a game master, a suspended account), the game now tells you why instead of reporting a lost connection."
     ],
     "fixed": [
       "A vendor's window now shows the prices the vendor charges and pays: items for sale were listed at a quarter of their price, and items you sell at four times what the vendor gives.",

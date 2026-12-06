@@ -45,6 +45,7 @@ defmodule BezgelorProtocol.Connection do
   require Logger
 
   alias BezgelorProtocol.{Framing, HeldCalls, Opcode, PacketStats, PacketWriter}
+  alias BezgelorProtocol.Packets.World.ServerForceKick
   alias BezgelorCrypto.PacketCrypt
   alias BezgelorDb.Characters
 
@@ -207,6 +208,7 @@ defmodule BezgelorProtocol.Connection do
       "[#{server_name(state.connection_type)}] Disconnecting client: packet flood (#{state.session_data[:client_addr]})"
     )
 
+    state = say_why(state, :packet_flood)
     {:stop, :normal, disconnect_reason(state, :packet_flood)}
   end
 
@@ -217,8 +219,19 @@ defmodule BezgelorProtocol.Connection do
       "[#{server_name(state.connection_type)}] Disconnecting client: #{inspect(reason)}"
     )
 
+    state = say_why(state, reason)
     {:stop, :normal, disconnect_reason(state, :kick)}
   end
+
+  # A world connection the server ends on purpose tells the client why first (ServerForceKick),
+  # so the player sees the reason instead of a lost connection. The message is sent before the
+  # connection stops, so it reaches the client ahead of the close (that the client shows it
+  # rather than its lost-connection text is not yet confirmed in game).
+  defp say_why(%{connection_type: :world} = state, reason) do
+    deliver_packet(state, %ServerForceKick{reason: ServerForceKick.for_disconnect(reason)})
+  end
+
+  defp say_why(state, _reason), do: state
 
   # The zone removed a creature from this player's view (a corpse despawned)
   # or introduced one (a respawn): keep the visible set the creature view
