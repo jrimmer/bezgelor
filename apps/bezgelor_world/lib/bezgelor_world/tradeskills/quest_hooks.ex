@@ -8,8 +8,8 @@ defmodule BezgelorWorld.Tradeskills.QuestHooks do
   | QuestObjectiveType | Data | Advanced by |
   |---|---|---|
   | 33 CraftSchematic | schematic | each craft of that schematic (or of the variant the cursor landed on) |
-  | 38 ObtainSchematic | schematic | the count of the schematic's output item in the bags (like CollectItem) |
-  | 4 CollectItem | item | the item count in the bags |
+  | 38 ObtainSchematic | schematic | the count of the schematic's output item (like CollectItem) |
+  | 4 CollectItem | item | the item count in the bags plus, for a crafting material, the supply satchel |
   | 37 LearnTradeskill | 0 | learning a tradeskill |
 
   The reward of such a quest is the quest system's (experience, Crafting

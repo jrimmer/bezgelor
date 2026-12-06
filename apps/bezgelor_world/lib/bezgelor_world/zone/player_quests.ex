@@ -23,8 +23,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   }
 
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
-  alias BezgelorWorld.Imbuements
-  alias BezgelorWorld.Inventory
+  alias BezgelorWorld.{Imbuements, Inventory, SupplySatchel}
 
   alias BezgelorWorld.Quest.{
     Abilities,
@@ -896,7 +895,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       {info, []}
   end
 
-  # CollectItem objectives recount `item_ids` (or `:all`) from the bags.
+  # CollectItem objectives recount `item_ids` (or `:all`) from the bags and, for crafting
+  # materials, the supply satchel (gathered and looted materials go there).
   defp collected_changed(info, item_ids) do
     wanted =
       for {_quest, info_q} <- accepted_quests(log(info)),
@@ -916,8 +916,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       {wanted, id} ->
         model = Inventory.load(id)
 
+        satchel =
+          if Enum.any?(wanted, &SupplySatchel.material_id/1), do: SupplySatchel.load(id), else: %{}
+
         Enum.reduce(wanted, {info, []}, fn item_id, {info, out} ->
-          count = Inventory.item_count(model, item_id)
+          count = Inventory.item_count(model, item_id) + SupplySatchel.count(satchel, item_id)
           match? = fn _q, o -> Info.collect_item(o) == item_id end
 
           {info, more} =
