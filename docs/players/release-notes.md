@@ -17,6 +17,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### ⬆️ Improvements
 
+- Walatiki Temple: the objective tracker now shows Prepare for Battle during the countdown, as the Slaughterdome does. (Community contribution)
 - The store now shows the retail catalog: the categories, offers and prices the game sold at the end, with their discounts. (Community contribution)
 - The Action Set Builder now lists the abilities AMPs unlock, shown locked, until the AMP is saved with Use Set. (Reported by players)
 - Damage over time now shows a damage number over the target on every tick, not only on the first hit. (Community contribution)

@@ -27,6 +27,10 @@
     ],
     "improved": [
       {
+        "text": "Walatiki Temple: the objective tracker now shows Prepare for Battle during the countdown, as the Slaughterdome does.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "The store now shows the retail catalog: the categories, offers and prices the game sold at the end, with their discounts.",
         "credit": "Community contribution"
       },

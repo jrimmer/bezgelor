@@ -10207,6 +10207,14 @@ public record, a 2014 guide) or **guess**. NF means NexusForever.
 
 ### Walatiki Temple: capture the mask
 
+- **The sub event 366 ("Complete the Battleground") starts with the match:
+  "Prepare for Battle" (1392) during the countdown, then "Participate in the
+  Smash and Grab" (1383) while the match is in progress; it ends with the match.**
+  Basis: derived (PublicEvent 366 of world 797 and its two objectives, the same
+  shape as the Slaughterdome's 209-211, flags 0x9 and 0x18); when each objective
+  turns is the Slaughterdome's rule (designed). Where:
+  `Scripts.WalatikiTemple.on_pvp_match_state/2`, `public_event_pvp.json`.
+  Status: derived (event), designed (timing).
 - **First to 5 masks wins.** Basis: derived (objectives 775 and 776, "Collect
   Five Moodie Masks", event 217). Where: `Pvp.Rules.mask/0` (`:pvp_mask`).
   Status: derived.

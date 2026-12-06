@@ -116,6 +116,9 @@ z=127); which row is which is a **guess**.
   team activates it; the thief's team can take it up again.
 * **The client's HUD** (`MatchTracker.lua`) is driven by LuaEvents 54-60 with the
   arguments the Lua reads (`Pvp.Mask.lua_events/1`, `lua_drop/1`; documented there).
+* **The sub event**: 366 "Complete the Battleground" starts with 217; its "Prepare
+  for Battle" (1392) shows in the countdown and "Participate in the Smash and Grab"
+  (1383, the client's text) once the gates open, as the Slaughterdome's sub events do.
 * **Scoreboard**: public event 217 (objectives 775 and 776, five each); per player
   damage, kills, deaths, healing, damage and healing received, assists, kill streak,
   Masks Placed and Masks Stolen (the table's custom stats).
