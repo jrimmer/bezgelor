@@ -26,6 +26,7 @@ HOME = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')
 SPACING = {'kill': 6.0, 'activate': 3.0, 'beacon': 3.0}
 ON_GROUND = 3.0          # a marker this close to the terrain stands on it
 GOLDEN = math.pi * (3 - math.sqrt(5))
+EXPORT = os.environ.get('WILDSTAR_EXPORT', 'D:/export')   # the extracted game files (Art/...)
 # disc radius (m, times the prop's scale) by model path; props not listed (lights, effects, flowers) never block
 BLOCKERS = [(r'\\Structure\\', 8.0), (r'Rock.*(Large|Huge|Cliff|Formation)', 5.0), (r'\\Rock\\', 2.0),
             (r'\\Tree', 1.5), (r'Crate|Barrel|Tent|Wall|Fence|Pillar|Statue|Ship|Wreck', 2.0)]
@@ -70,8 +71,25 @@ class Props:
             rad = next((b for rx, b in BLOCKERS if re.search(rx, r['model'], re.I)), None)
             if rad is None: continue
             x, y, z, s = float(r['wx']), float(r['wy']), float(r['wz']), float(r['wscale'] or 1)
+            if not re.search(r'\\Tree', r['model'], re.I): rad = self._footprint(r['model']) or rad
             disc = (x, y, z, rad * max(s, 0.3))
             self.cells.setdefault((int(x // 64), int(z // 64)), []).append(disc)
+
+    _sizes = {}
+
+    def _footprint(self, model):
+        """The model's own ground footprint (m, before the prop's scale): 60 % of the mean half-width of its .m3
+        bounding box (header +0x390, D:/export/tools/m3_analyse.bornes); None when unreadable or spilling over
+        150 m (effects in the box). Trees keep a trunk radius: their box is the crown."""
+        if model not in self._sizes:
+            try:
+                with open(os.path.join(EXPORT, model.replace('\\', '/')), 'rb') as f: d = f.read(0x3b0)
+                v = struct.unpack_from('<8f', d, 0x390) if d[:4] == b'LDOM' else None
+                w = v and ((v[4] - v[0]) + (v[6] - v[2])) / 4
+                self._sizes[model] = min(0.6 * w, 40.0) if w and 0 < w < 150 else None
+            except OSError:
+                self._sizes[model] = None
+        return self._sizes[model]
 
     def blocked(self, x, y, z):
         for dx in (-1, 0, 1):
