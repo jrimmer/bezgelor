@@ -1789,6 +1789,18 @@ docs/research/2026-10-14-death-and-flavour.md.
   speakers); the moment was in retail's server scripts, so each trigger is read from its line's
   text and the order of the rows; each record says derived (the text names the moment) or guess —
   `tools/talking_heads/build.py`, `BezgelorWorld.Scripts.TalkingHeads` — derived / guess
+- `Lines whose prerequisite needs an objective active (PrerequisiteType 118) play when our event
+  definition activates that objective: Redmoon Terror's Ish'amel, Engineer, Mordechai, Star-Eater
+  and Laveka rows (8108, 8111, 8085/8113/8119, 8136, 8152, 8153), 6 triggers` — the client row says
+  the line belongs to that objective; an OR prerequisite plays at the first of its objectives to
+  open, an AND at the last; rows already true when the event starts (our definition opens Redmoon's
+  bonus objectives at the start, retail room by room: 8080, 8082-8084, 8102-8107, 8137-8148) and
+  Shade's Eve's 7152/7154/7155 (no event definition) are left out (`build.py --report`) —
+  `tools/talking_heads/build.py` `objective_lines/8` — derived (rows and objective), guess (the
+  moment within the objective)
+- `An objective trigger plays once per instance` — an objective reports itself active again with
+  each bit of progress (`PublicEvent`), which would repeat the line — `Scripts.TalkingHeads` —
+  designed
 - `Arrival lines (enter, zone, near) play once per character per instance, to that player; the
   others to every player in the instance` — a briefing is for the one who arrives; a boss's fall
   is for the group — `Scripts.TalkingHeads` — designed
