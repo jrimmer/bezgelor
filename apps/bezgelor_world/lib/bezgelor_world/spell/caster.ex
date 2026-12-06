@@ -233,6 +233,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # Creature2: 8,194 of 8,658 spells have the row, always on the primary target,
   # targetFlags 2). When the spell succeeds on the unit, the unit was used.
   @effect_activate 0x07
+  @effect_pet_cast_spell 0x6F
   @effect_teleport 0x41
   @effect_rapid_transport 0x8B
   # HousingTeleport (NexusForever SpellEffectType 0x16, no handler): Recall -
@@ -3307,6 +3308,19 @@ defmodule BezgelorWorld.Spell.Caster do
       # unit, so the unit was used: `{:unit_activated, player, unit}` credits its
       # quest, path and activity objectives (Zone.Instance.unit_activated/3). Only a
       # player's cast on a creature counts; a creature's cast with the row does not.
+      # PetCastSpell (NexusForever has no handler): the player's pets of the summon spell
+      # dataBits00 cast dataBits01 (the Engineer's "Artillery Bot - Player Cast - Barrage": the
+      # Artillerybot of 42814 casts its target finder 49502). The zone finds the pets.
+      type == @effect_pet_cast_spell ->
+        pet_casts =
+          for t <- targets,
+              Bitwise.band(t.flags, flags) != 0 and Map.get(t.unit, :type) == :player,
+              Map.get(effect, :dataBits00, 0) > 0 and Map.get(effect, :dataBits01, 0) > 0,
+              do:
+                {:pet_cast, t.unit.guid, Map.get(effect, :dataBits00), Map.get(effect, :dataBits01)}
+
+        {targets, actions ++ pet_casts, proxies}
+
       type == @effect_activate and Map.get(caster_unit, :type) == :player ->
         activations =
           for t <- targets,

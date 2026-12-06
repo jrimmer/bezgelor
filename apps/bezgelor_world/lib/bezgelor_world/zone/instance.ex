@@ -3411,6 +3411,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # Caster actions that change the zone's state (applied in order after the
   # caster is stored) rather than only sending packets or scheduling.
   defp state_action?({:modify_vital, _, _, _}), do: true
+  defp state_action?({:pet_cast, _, _, _}), do: true
   defp state_action?({:dealt_crit, _, _, _}), do: true
   defp state_action?({:dealt_heal, _, _, _}), do: true
   defp state_action?({:damage, _, _, _}), do: true
@@ -3440,6 +3441,28 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:summon_creature, _, _}), do: true
   defp state_action?({:support_stuck, _, _}), do: true
   defp state_action?(action) when is_tuple(action), do: elem(action, 0) in @aura_actions
+
+  # PetCastSpell (Spell.Caster): the owner's pets of that summon spell cast the spell, at the
+  # owner's target when it has one (the bots' "target finder" spells pick their own), else at
+  # themselves. A pet that is gone or dead does nothing.
+  defp apply_state_action(state, _guid, {:pet_cast, owner, summon_spell4_id, spell4_id}) do
+    case state.player_info[owner] do
+      %{} = info ->
+        target = Map.get(info, :target) || 0
+
+        info
+        |> Map.get(:pets, %{})
+        |> Enum.filter(fn {_pet, p} -> p.spell4_id == summon_spell4_id end)
+        |> Enum.reduce(state, fn {pet, _}, state ->
+          Logger.debug("[Pets] #{pet} of #{owner} casts #{spell4_id}")
+          request = %{spell4_id: spell4_id, target_id: if(target > 0, do: target, else: pet), user_initiated: false}
+          update_creature_caster(state, pet, &Caster.cast(&1, request, &2, now()))
+        end)
+
+      _ ->
+        state
+    end
+  end
 
   defp apply_state_action(state, _guid, {:modify_vital, target, vital, delta}),
     do: modify_vital(state, target, vital, delta)
