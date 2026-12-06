@@ -13,8 +13,6 @@ Statuses: **established** (the client's code or several independent sources agre
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7752 of 10031 (77%) | 4 |
 | Prerequisites | 273 | 35 | 19 | 173 | 46 | 36520 of 49184 (74%) | 0 |
 | Spell effects | 151 | 15 | 38 | 18 | 80 | 119141 of 131010 (91%) | 4 |
-| Prerequisites | 273 | 35 | 19 | 173 | 46 | 36516 of 49184 (74%) | 0 |
-| Spell effects | 151 | 15 | 38 | 18 | 80 | 119341 of 131010 (91%) | 4 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1248 of 3703 (34%) | 156 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 0 |
 
