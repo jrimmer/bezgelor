@@ -53,6 +53,11 @@ Of the **25,215** pieces of generated data on this page, **3,270** (13.0%) come 
 Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
 
 Of the **25,210** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,886** (51.1%) are worked out from retail data by a rule of ours, and **9,054** (35.9%) are our best guess.
+<!-- provenance-counts: reference=3270 derived=12889 guess=9056 -->
+
+Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
+
+Of the **25,215** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,889** (51.1%) are worked out from retail data by a rule of ours, and **9,056** (35.9%) are our best guess.
 
 | How sure we are | What it means | Records | Share |
 |---|---|---:|---:|
@@ -86,6 +91,10 @@ Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,054 | 35.9% |
 
 Besides the data, 1,921 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 531 of them are guesses or still to be tuned.
+| **derived** | Worked out from client data by a rule we wrote | 12,889 | 51.1% |
+| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,056 | 35.9% |
+
+Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -186,6 +195,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Quests, paths and progression](#quests-paths-and-progression) | 162 | 255 | 324 | 43.7% | 30 / 185 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 161 | 255 | 324 | 43.8% | 30 / 186 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 161 | 255 | 324 | 43.8% | 30 / 187 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 161 | 259 | 326 | 43.7% | 30 / 186 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 298 | 1,873 | 166 | 7.1% | 32 / 153 |
 | [Open world and spawns](#open-world-and-spawns) | 30 | 1,892 | 166 | 8.0% | 32 / 154 |
@@ -220,6 +230,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 3,288 | 12,904 | 9,054 | 35.9% | 530 / 1,920 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 312 / 654 |
 | **All** | 3,270 | 12,886 | 9,054 | 35.9% | 531 / 1,921 |
+| **All** | 3,270 | 12,889 | 9,056 | 35.9% | 530 / 1,920 |
 
 ## Combat and classes
 
@@ -340,11 +351,13 @@ The guesses, from `escort_routes.json`:
 ### Path missions
 
 Soldier holdouts, Scientist scans and Soldier missions. 524 records in 2 files: reference 87, derived 157, guess 280.
+Soldier holdouts, Scientist scans and Soldier missions. 529 records in 2 files: reference 86, derived 161, guess 282.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
 | [Path mission targets](#path-mission-targets) | `path_mission_targets.json` | 523 | 86 | 157 | 280 | mostly scans 138, holdouts 97, soldier_missions 45 |
 | Scan targets reference | `scan_targets_reference.json` | 1 | 1 | 0 | 0 | The creatures Jabbithole's database recorded for each Scientist scan mission (path_mission_creatures, from players' addons), matched to Creature2 by name and world; |
+| [Settler structures](#settler-structures) | `settler_structures.json` | 6 | 0 | 4 | 2 | mostly groups 2 |
 
 #### Path mission targets
 
@@ -506,6 +519,16 @@ Soldier holdouts, Scientist scans and Soldier missions. 524 records in 2 files: 
 | `soldier_missions.3166` | ASSASSINATION: Fluffy | Beacons: Creature2.pathMissionIdSoldier. Tool spell picked among 4 Spell4 tagged M3166 (Path - Soldier type, 'base' first, then lowest id): M3166 - Fluffy Vomit - Grimvault T3 - Snoglug - Tier 1. |
 | `soldier_missions.3172` | DEMOLITION: Staving Off Disaster | Beacons: Creature2.pathMissionIdSoldier. Tool spell picked among 3 Spell4 tagged M3172 (Path - Soldier type, 'base' first, then lowest id): M3172 - Algoroc - T2 - Demo - Rockridge Hollow - white noise - Tier 1. |
 | `soldier_missions.3245` | DEMOLITION: Strained Eggs | Beacons: Creature2.pathMissionIdSoldier. Tool spell picked among 3 Spell4 tagged M3245 (Path - Soldier type, 'base' first, then lowest id): M3245 - Grimvault - T4 - Strain Spawner - Bsy + Dspwn 10s - Tier 1. |
+
+#### Settler structures
+
+`settler_structures.json`: reference 0, derived 4, guess 2.
+
+<!-- guesses -->
+| Where | What | Basis |
+|---|---|---|
+| `groups[2]` | Militia Outpost (Coldburrow) | No creature points at it (display spell 40033 has no effect). A recording of the zone's Settler path says it 'spawns a small barricade and two soldiers': the generic 'Unbuilt Barricade' 30221 and two 'Pioneering League Rifleman' 14226 |
+| `groups[5]` | Aurin War Council (Everstar Grove) | Display spell 41399 has no effect. A recording of the Settler path (6:20 to 6:47) shows, once built: Commander Durek at a holo table (51371 'Everstar Grove - Commander Durek - Settler - Flavor Holo'), a Basic Shield Capacity Booster... |
 
 ### Quest abilities
 

@@ -4516,6 +4516,19 @@ messages; everything below is ours.
   x tier and civil service tasks within 15 units of the depot. Improvements
   are zone memory (lost on restart). BuildResult 0 built, 1 refused. Status:
   designed.
+- **Settler structures** (2026-12-05): while an improvement stands, its
+  structure stands too, and goes when it ends; building another tier replaces
+  it. The structure of a tier is the creature whose activation spell is the
+  tier's display spell and whose description starts "Settler Template -
+  Improvement" or "Settler Improvement" (the Basic Max Health Station 25864 of
+  the Maximum Health Booster); of several, the one whose description names the
+  tier ("Tier2"), then the builder's faction, then the lowest id. Status:
+  derived. Where the client names none, `settler_structures.json` does, each
+  group with its basis and provenance (the bank box, the Exile Mortar Strike
+  Team, the Militia Outpost, the Aurin War Council). It stands at the group's
+  display point when that is more than 3 units from the depot, else on a
+  7-unit ring round the depot, each group at its own angle, on the terrain;
+  each unit faces the depot. Status: designed. `Path.SettlerStructures`.
 - **Settler projects:** project resource creatures (6 per resource, 30-unit
   ring around the builder) give one stack each (up to maxStackCount) and cast
   the carry spell; turning in at the builder credits the mission with the

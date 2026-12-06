@@ -126,6 +126,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Soldier: 17 missions in Whitevale, Wilderrun and Grimvault, and two Grimvault holdouts, now have their beacon, so they can be started. (Community contribution)
 - Quests: steps that ask you to collect something from a creature only their text names, such as in Tresayne's Late Arrival, now count when you use or defeat it. (Community contribution)
 - Everstar Grove: the Radioactive Pools round the Dawngrazer Rampage vista are dangerous again. Standing in them fills a radiation meter, and the higher it climbs the harder the radiation poisons you. (Community contribution)
+- Settler: an improvement built at a depot now appears beside it while it lasts, such as a buff station, the bank box, the Exile mortar team or the Aurin War Council. (Community contribution)
 - Many quests of levels 31 to 50 in Wilderrun, Murkmire, Malgrave and Grimvault now have the characters and objects they need where the marker points. Some inside caves and buildings cannot be reached yet. (Reported by players)
 - A Healing Hand: the Injured Radiant Guards, and other quest characters set around a marker, now stand on the ground instead of floating above it or sinking into it, so you can click them. (Reported by players)
 - Northern Wilds: the Granok mercenaries now arrive in drop pods at the Landing Site and run to the camp. The pods' fall is not shown yet. (Community contribution)

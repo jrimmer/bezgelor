@@ -1,449 +1,454 @@
 {
- "_comment": "Provenance registry (docs/design/provenance.md). Read by BezgelorData.Provenance (the data-app test) and tools/provenance/report.py. `records`: files whose records carry `provenance` + `basis` themselves (`sections` name the top-level lists or maps that hold the records; instances/*.json are handled by their `kind`). `files`: generated files classified as a whole. `excluded`: raw client-table extracts and imports of retail data, reference by definition. Every JSON file under priv/data must appear in exactly one of these.",
- "classes": [
-  "reference",
-  "derived",
-  "guess"
- ],
- "instance_areas": {
-  "dungeon": "Instances and bosses: Dungeons",
-  "raid": "Instances and bosses: Raids",
-  "adventure": "Instances and bosses: Adventures",
-  "expedition": "Instances and bosses: Expeditions",
-  "micro": "Instances and bosses: Micro instances",
-  "tutorial": "New player experience",
-  "pvp": "PvP: Battlegrounds",
-  "world_boss": "Instances and bosses: World bosses"
- },
- "instance_default_area": "Instances and bosses: World bosses",
- "instance_sections": [
-  "entrances",
-  "objectives",
-  "anchors",
-  "spawns",
-  "doors",
-  "trash",
-  "trash_abilities",
-  "encounters",
-  "minibosses",
-  "events",
-  "instances"
- ],
- "records": {
-  "creature_abilities.json": {
-   "area": "Combat and classes: Creature abilities",
-   "sections": [
-    "creatures"
-   ]
+  "_comment": "Provenance registry (docs/design/provenance.md). Read by BezgelorData.Provenance (the data-app test) and tools/provenance/report.py. `records`: files whose records carry `provenance` + `basis` themselves (`sections` name the top-level lists or maps that hold the records; instances/*.json are handled by their `kind`). `files`: generated files classified as a whole. `excluded`: raw client-table extracts and imports of retail data, reference by definition. Every JSON file under priv/data must appear in exactly one of these.",
+  "classes": [
+    "reference",
+    "derived",
+    "guess"
+  ],
+  "instance_areas": {
+    "dungeon": "Instances and bosses: Dungeons",
+    "raid": "Instances and bosses: Raids",
+    "adventure": "Instances and bosses: Adventures",
+    "expedition": "Instances and bosses: Expeditions",
+    "micro": "Instances and bosses: Micro instances",
+    "tutorial": "New player experience",
+    "pvp": "PvP: Battlegrounds",
+    "world_boss": "Instances and bosses: World bosses"
   },
-  "housing_residence_plugs.json": {
-   "area": "Housing",
-   "sections": [
-    "plugs"
-   ]
+  "instance_default_area": "Instances and bosses: World bosses",
+  "instance_sections": [
+    "entrances",
+    "objectives",
+    "anchors",
+    "spawns",
+    "doors",
+    "trash",
+    "trash_abilities",
+    "encounters",
+    "minibosses",
+    "events",
+    "instances"
+  ],
+  "records": {
+    "creature_abilities.json": {
+      "area": "Combat and classes: Creature abilities",
+      "sections": [
+        "creatures"
+      ]
+    },
+    "housing_residence_plugs.json": {
+      "area": "Housing",
+      "sections": [
+        "plugs"
+      ]
+    },
+    "housing_plot_sockets.json": {
+      "area": "Housing",
+      "sections": [
+        "sockets"
+      ]
+    },
+    "designed_spawns.json": {
+      "area": "Open world and spawns: Quest spawns",
+      "sections": [
+        "spawns"
+      ]
+    },
+    "hazard_areas.json": {
+      "area": "Open world and spawns: Environmental hazards",
+      "provenance": "derived",
+      "basis": "The Everstar Grove's Radioactive Pools (Hazard 190): the weights of the terrain layer 644 EverstarGroveTech_Eldan_Plasma of the client's Eastern map, sampled at 34 by 34 vertices from each cell's blend map; a point is in a pool at a weight of 0.5 or more (a choice)."
+    },
+    "designed_scenery.json": {
+      "area": "Open world and spawns: Quest spawns",
+      "sections": [
+        "spawns"
+      ]
+    },
+    "designed_lifts.json": {
+      "area": "Open world and spawns: Quest spawns",
+      "sections": [
+        "lifts"
+      ]
+    },
+    "designed_quest_areas.json": {
+      "area": "Quests: Area objectives",
+      "sections": [
+        "areas"
+      ]
+    },
+    "designed_calls.json": {
+      "area": "Quests: Designed calls",
+      "sections": [
+        "calls"
+      ]
+    },
+    "quest_starter_drops.json": {
+      "area": "Quests: Starter item drops",
+      "sections": [
+        "drops"
+      ]
+    },
+    "designed_vendor_stock.json": {
+      "area": "Economy: Vendors",
+      "sections": [
+        "additions"
+      ]
+    },
+    "designed_collect_drops.json": {
+      "area": "Quests: Collect item drops",
+      "sections": [
+        "drops"
+      ]
+    },
+    "quest_zone_abilities.json": {
+      "area": "Quests: Quest abilities",
+      "sections": [
+        "abilities"
+      ]
+    },
+    "eldan_teleporters.json": {
+      "area": "Open world and spawns: Eldan Teleporters",
+      "sections": [
+        "teleporters"
+      ]
+    },
+    "public_event_definitions.json": {
+      "area": "Open world and spawns: Public events",
+      "sections": [
+        "events"
+      ]
+    },
+    "public_event_open_world.json": {
+      "area": "Open world and spawns: Public events",
+      "sections": [
+        "events"
+      ]
+    },
+    "public_event_dungeons.json": {
+      "area": "Instances and bosses: Dungeons",
+      "sections": [
+        "events"
+      ]
+    },
+    "public_event_expeditions.json": {
+      "area": "Instances and bosses: Expeditions",
+      "sections": [
+        "events"
+      ]
+    },
+    "public_event_pvp.json": {
+      "area": "PvP: Battlegrounds",
+      "sections": [
+        "events"
+      ]
+    },
+    "path_mission_targets.json": {
+      "area": "Quests and paths: Path missions",
+      "sections": [
+        "holdouts",
+        "scans",
+        "soldier_missions"
+      ]
+    },
+    "vendor_stock.json": {
+      "area": "Economy: Vendors",
+      "sections": [
+        "vendor_stock"
+      ]
+    },
+    "talking_heads.json": {
+      "area": "Instances and bosses: Talking heads",
+      "sections": [
+        "triggers"
+      ]
+    },
+    "speed_pads.json": {
+      "area": "Open world and spawns: Speed pads",
+      "sections": [
+        "speed_pads"
+      ]
+    },
+    "taxi_vehicles.json": {
+      "area": "Open world and spawns: Taxi vehicles",
+      "sections": [
+        "taxi_vehicles"
+      ]
+    },
+    "vehicle_routes.json": {
+      "area": "Open world and spawns: Quest vehicle routes",
+      "sections": [
+        "vehicle_routes"
+      ]
+    },
+    "escort_routes.json": {
+      "area": "Quests: Escort and tour routes",
+      "sections": [
+        "escort_routes"
+      ]
+    },
+    "spell_effect_overrides.json": {
+      "area": "Open world and spawns: Speed pads",
+      "sections": [
+        "overrides"
+      ]
+    },
+    "designed_food_buffs.json": {
+      "area": "Economy: Food buffs",
+      "sections": [
+        "buffs"
+      ]
+    },
+    "loot/path.json": {
+      "area": "Economy: Loot",
+      "sections": [
+        "items",
+        "creatures"
+      ]
+    },
+    "objective_teleports.json": {
+      "area": "Quests: Teleporter steps",
+      "sections": [
+        "teleports"
+      ]
+    },
+    "prop_bindings.json": {
+      "area": "Open world and spawns: Map prop bindings",
+      "sections": [
+        "bindings",
+        "designed_units"
+      ]
+    },
+    "transport_ships.json": {
+      "area": "Quests: Teleporter steps",
+      "sections": [
+        "ships",
+        "held_back"
+      ]
+    },
+    "settler_structures.json": {
+      "area": "Quests and paths: Path missions",
+      "provenance": "derived",
+      "basis": "The structures of Settler improvements the client names no creature for, each group with its own basis and provenance (derived where a creature's description names the improvement, guess where only a recording of the path shows it)."
+    }
   },
-  "housing_plot_sockets.json": {
-   "area": "Housing",
-   "sections": [
-    "sockets"
-   ]
-  },
-  "designed_spawns.json": {
-   "area": "Open world and spawns: Quest spawns",
-   "sections": [
-    "spawns"
-   ]
-  },
-  "hazard_areas.json": {
-   "area": "Open world and spawns: Environmental hazards",
-   "provenance": "derived",
-   "basis": "The Everstar Grove's Radioactive Pools (Hazard 190): the weights of the terrain layer 644 EverstarGroveTech_Eldan_Plasma of the client's Eastern map, sampled at 34 by 34 vertices from each cell's blend map; a point is in a pool at a weight of 0.5 or more (a choice)."
-  },
-  "designed_scenery.json": {
-   "area": "Open world and spawns: Quest spawns",
-   "sections": [
-    "spawns"
-   ]
-  },
-  "designed_lifts.json": {
-   "area": "Open world and spawns: Quest spawns",
-   "sections": [
-    "lifts"
-   ]
-  },
-  "designed_quest_areas.json": {
-   "area": "Quests: Area objectives",
-   "sections": [
-    "areas"
-   ]
-  },
-  "designed_calls.json": {
-   "area": "Quests: Designed calls",
-   "sections": [
-    "calls"
-   ]
-  },
-  "quest_starter_drops.json": {
-   "area": "Quests: Starter item drops",
-   "sections": [
-    "drops"
-   ]
-  },
-  "designed_vendor_stock.json": {
-   "area": "Economy: Vendors",
-   "sections": [
-    "additions"
-   ]
-  },
-  "designed_collect_drops.json": {
-   "area": "Quests: Collect item drops",
-   "sections": [
-    "drops"
-   ]
-  },
-  "quest_zone_abilities.json": {
-   "area": "Quests: Quest abilities",
-   "sections": [
-    "abilities"
-   ]
-  },
-  "eldan_teleporters.json": {
-   "area": "Open world and spawns: Eldan Teleporters",
-   "sections": [
-    "teleporters"
-   ]
-  },
-  "public_event_definitions.json": {
-   "area": "Open world and spawns: Public events",
-   "sections": [
-    "events"
-   ]
-  },
-  "public_event_open_world.json": {
-   "area": "Open world and spawns: Public events",
-   "sections": [
-    "events"
-   ]
-  },
-  "public_event_dungeons.json": {
-   "area": "Instances and bosses: Dungeons",
-   "sections": [
-    "events"
-   ]
-  },
-  "public_event_expeditions.json": {
-   "area": "Instances and bosses: Expeditions",
-   "sections": [
-    "events"
-   ]
-  },
-  "public_event_pvp.json": {
-   "area": "PvP: Battlegrounds",
-   "sections": [
-    "events"
-   ]
-  },
-  "path_mission_targets.json": {
-   "area": "Quests and paths: Path missions",
-   "sections": [
-    "holdouts",
-    "scans",
-    "soldier_missions"
-   ]
-  },
-  "vendor_stock.json": {
-   "area": "Economy: Vendors",
-   "sections": [
-    "vendor_stock"
-   ]
-  },
-  "talking_heads.json": {
-   "area": "Instances and bosses: Talking heads",
-   "sections": [
-    "triggers"
-   ]
-  },
-  "speed_pads.json": {
-   "area": "Open world and spawns: Speed pads",
-   "sections": [
-    "speed_pads"
-   ]
-  },
-  "taxi_vehicles.json": {
-   "area": "Open world and spawns: Taxi vehicles",
-   "sections": [
-    "taxi_vehicles"
-   ]
-  },
-  "vehicle_routes.json": {
-   "area": "Open world and spawns: Quest vehicle routes",
-   "sections": [
-    "vehicle_routes"
-   ]
-  },
-  "escort_routes.json": {
-   "area": "Quests: Escort and tour routes",
-   "sections": [
-    "escort_routes"
-   ]
-  },
-  "spell_effect_overrides.json": {
-   "area": "Open world and spawns: Speed pads",
-   "sections": [
-    "overrides"
-   ]
-  },
-  "designed_food_buffs.json": {
-   "area": "Economy: Food buffs",
-   "sections": [
-    "buffs"
-   ]
-  },
-  "loot/path.json": {
-   "area": "Economy: Loot",
-   "sections": [
-    "items",
-    "creatures"
-   ]
-  },
-  "objective_teleports.json": {
-   "area": "Quests: Teleporter steps",
-   "sections": [
-    "teleports"
-   ]
-  },
-  "prop_bindings.json": {
-   "area": "Open world and spawns: Map prop bindings",
-   "sections": [
-    "bindings",
-    "designed_units"
-   ]
-  },
-  "transport_ships.json": {
-   "area": "Quests: Teleporter steps",
-   "sections": [
-    "ships",
-    "held_back"
-   ]
-  }
- },
- "files": {
-  "store_catalog.json": {
-    "area": "Economy: Store catalog",
-    "provenance": "reference",
-    "basis": "The store catalog a contributor (quanticascience) reports retail sold at the end, from retail packet captures: categories, offers, prices, and the store's own names and descriptions, which are the game publisher's text and are included by the maintainer's decision. Not checked by us."
-  },
-  "reward_rotations.json": {
-   "area": "Economy: Reward rotations",
-   "provenance": "reference",
-   "basis": "The group finder rotations a contributor (quanticascience) reports retail offered, from retail packet captures, in the order they came. Accepted on the contributor's account: the captures and the script are not published and the list has not been checked by us. Ids only."
-  },
-  "creature_ambient_emotes.json": {
-   "area": "Open world and spawns: Creature ambient emotes",
-   "provenance": "reference",
-   "basis": "Emotes, weights and gaps per creature reported by a contributor (quanticascience) as counted from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and numbers only."
-  },
-  "creature_visual_effects.json": {
-   "area": "Open world and spawns: Creature visual effects",
-   "provenance": "reference",
-   "basis": "VisualEffect ids per creature reported by a contributor (quanticascience) as seen in retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Effects with a duration in VisualEffect are left out. Ids only."
-  },
-  "creature_unit_flags.json": {
-   "area": "Open world and spawns: Creature unit flags",
-   "provenance": "reference",
-   "basis": "Flag bits reported by a contributor (quanticascience) as seen in retail packet captures, added to or removed from the client's own columns. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. What the bits change on screen is not established."
-  },
-  "creature_respawns.json": {
-   "area": "Open world and spawns: Respawn delays",
-   "provenance": "reference",
-   "basis": "Respawn delays reported by a contributor (quanticascience) as measured from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and milliseconds only."
-  },
-  "jabbithole_positions.json": {
-   "area": "Open world and spawns: Quest spawns",
-   "provenance": "reference",
-   "basis": "Where Jabbithole's users saw quest creatures the captures lack (the coordinates table of Jabbithole's database, its users' copy): the median of a creature's sightings in a world, kept when they all lie within 25 units; written by tools/ground_truth/jabbithole_positions.py."
-  },
-  "jabbithole_challenge_units.json": {
-   "area": "Open world and spawns: Quest spawns",
-   "provenance": "reference",
-   "basis": "Where Jabbithole's users saw the objects challenges count (reward pane units) that the captures lack (the coordinates table of Jabbithole's database, its users' copy): every sighting within 300 units of the challenge's indicator, one per object; written by tools/ground_truth/jabbithole_challenge_units.py."
-  },
-  "loot/families.json": {
-   "area": "Economy: Loot",
-   "provenance": "guess",
-   "basis": "Drop pools per creature family are built by rule from Item2, Creature2 and Quest2Reward rows; which creature drops which pool, and the rates, are designed (docs/design/designed-values.md, Loot). Archived Jabbithole creature pages (crowd-sourced by an addon, 2014-2016) list what a creature dropped, but each percentage is the item's share of that creature's recorded drops (Stormtalon: the shares of 244 rows sum to exactly 629/629), not a per-kill rate, so they can settle which pools a creature draws from and not the rates (http://web.archive.org/web/20140626055410/http://www.jabbithole.com/npcs/stormtalon-19; docs/research/2026-10-12-ground-truth-sources.md)."
-  },
-  "loot/gear.json": {
-   "area": "Economy: Loot",
-   "provenance": "guess",
-   "basis": "The gear pool is every Item2 row of qualities 3 to 6 with proficiency data; its use as a drop pool and the quality weights are designed."
-  },
-  "loot/materials.json": {
-   "area": "Economy: Loot",
-   "provenance": "guess",
-   "basis": "Material tiers per creature family are designed from item names; retail drop tables are not in the client."
-  },
-  "loot/pinata.json": {
-   "area": "Economy: Loot",
-   "provenance": "derived",
-   "basis": "LootPinataInfo rows from the client tables."
-  },
-  "loot/meta.json": {
-   "area": "Economy: Loot",
-   "provenance": "derived",
-   "basis": "Generator metadata: table hashes and counts (tools/loot/generate_loot_tables.py)."
-  },
-  "housing_props.json": {
-   "area": "Housing",
-   "provenance": "derived",
-   "basis": "Creature2 and Creature2DisplayGroupEntry client tables (tools/housing/generate_props.py)."
-  },
-  "entity_vendors.json": {
-   "area": "Economy: Vendors",
-   "provenance": "reference",
-   "basis": "NexusForever world database (retail captures), imported by tools/spawn_importer/nf_vendor_import.py."
-  },
-  "creature_spawns.json": {
-   "area": "Open world and spawns: Creature spawns",
-   "provenance": "reference",
-   "basis": "NexusForever world database (retail captures), converted by tools/spawn_importer/nexusforever_converter.py."
-  },
-  "scan_targets_reference.json": {
-   "area": "Quests and paths: Path missions",
-   "provenance": "reference",
-   "basis": "The creatures Jabbithole's database recorded for each Scientist scan mission (path_mission_creatures, from players' addons), matched to Creature2 by name and world; written by tools/ground_truth/jabbithole_scan_targets.py from the data reloaded users' copy of the database."
-  },
-  "entity_splines.json": {
-   "area": "Open world and spawns: Creature spawns",
-   "provenance": "reference",
-   "basis": "NexusForever world database spline assignments (tools/import_entity_splines.py)."
-  },
-  "npc_vendors.json": {
-   "area": "Economy: Vendors",
-   "provenance": "guess",
-   "basis": "Vendor type and price multipliers are assigned from creature affiliation names (tools/vendor_inventory_generator.py); the retail vendor list is not in the client."
-  },
-  "dungeon_waypoints.json": {
-   "area": "Instances and bosses: Dungeons",
-   "provenance": "guess",
-   "basis": "Hand-written placeholder navigation points with no source in the client tables."
-  },
-  "patrol_paths.json": {
-   "area": "Open world and spawns: Creature spawns",
-   "provenance": "guess",
-   "basis": "Hand-written placeholder patrol routes with no source in the client tables."
-  },
-  "warplot_plugs.json": {
-   "area": "PvP: Warplots and arenas",
-   "provenance": "guess",
-   "basis": "Plug list, costs and settings are hand-written; only the plug idea comes from the game."
-  },
-  "mythic_affixes.json": {
-   "area": "Instances and bosses: Dungeons",
-   "provenance": "guess",
-   "basis": "Mythic affixes are a Bezgelor design (WildStar had no keystone system); every number is chosen."
-  },
-  "guess_index.json": {
-   "area": "Server and tooling",
-   "provenance": "derived",
-   "basis": "What !guess tells a player, summarised from the fidelity map (tools/community/fidelity_map.py, instance_results.py) and the labelled guesses of the instance data (tools/provenance/guess_index.py); it adds no facts of its own."
-  },
-  "ground_truth/jabbithole_creatures.json": {
-   "area": "Open world and spawns: Retail facts (ground truth)",
-   "provenance": "reference",
-   "basis": "Level, health range, rank, eliteness, reaction and ability list of NPC pages of Jabbithole (crowd-sourced database, 2014-2017) as archived by the Wayback Machine; one entry per Creature2 id, each fact with its snapshot URL, snapshot time and the game version Jabbithole records (tools/ground_truth/build_facts.py)."
-  },
-  "ground_truth/jabbithole_drops.json": {
-   "area": "Open world and spawns: Retail facts (ground truth)",
-   "provenance": "reference",
-   "basis": "Recorded drops per creature from archived Jabbithole NPC pages: item id, how many of the recorded drops were that item, and the total recorded. Shares of recorded drops, not per-kill rates (tools/ground_truth/build_facts.py)."
-  },
-  "ground_truth/jabbithole_item_drops.json": {
-   "area": "Open world and spawns: Retail facts (ground truth)",
-   "provenance": "reference",
-   "basis": "The Dropped-by table of each quest starter item's archived Jabbithole item page: the dropping NPC's page, its zone and level range, the recorded counts, and the Creature2 ids it maps to by name, zone and level (tools/ground_truth/build_facts.py)."
-  },
-  "ground_truth/jabbithole_vendors.json": {
-   "area": "Open world and spawns: Retail facts (ground truth)",
-   "provenance": "reference",
-   "basis": "Vendor stock (item id and price) per vendor creature from archived Jabbithole NPC pages (tools/ground_truth/build_facts.py)."
-  },
-  "ground_truth/jabbithole_quests.json": {
-   "area": "Open world and spawns: Retail facts (ground truth)",
-   "provenance": "reference",
-   "basis": "Level, minimum level, XP, givers, receivers and reward items of archived Jabbithole quest pages, keyed by Quest2 id (tools/ground_truth/build_facts.py)."
-  },
-  "ground_truth/guide_facts.json": {
-   "area": "Open world and spawns: Retail facts (ground truth)",
-   "provenance": "reference",
-   "basis": "Boss health, interrupt armor, thresholds and loot rules read from Dulfy guides and patch notes (July 2014) as archived by the Wayback Machine; a fact is kept only when the cited page contains the number (tools/ground_truth/guide_facts.py)."
-  },
-  "designed_spawn_moves.json": {
-   "area": "Open world and spawns: Quest spawns",
-   "provenance": "guess",
-   "basis": "Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks): each move names where a reporting player stood or the terrain under the unit; docs/design/designed-values.md."
-  },
-  "designed_holotable.json": {
-   "area": "Server and tooling: Holotable",
-   "provenance": "guess",
-   "basis": "Settings we chose for Holotable's map levels (the file's _comment; docs/design/designed-values.md, Holotable)."
-  },
-  "designed_destination_texts.json": {
-   "area": "New player experience: Docking bay consoles",
-   "provenance": "guess",
-   "basis": "Designed text, not retail: what a New Player Experience docking bay console tells the player about its destination (the file's _comment)."
-  }
- },
- "excluded": {
-  "pattern_pascal_case": "Files whose name starts with an upper-case letter are TblExtractor output of one client .tbl table (tools/tbl_extractor/extract_game_data.py): reference by definition.",
   "files": {
-   "achievement_categories.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "achievement_checklists.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "achievements.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "bind_points.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "challenge_tiers.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "challenges.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "creature_affiliations.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "creature_auto_attacks.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "creature_display_attacks.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "creature_datacubes.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "creatures.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "creatures_part1.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "creatures_part2.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "creatures_part3.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "creatures_part4.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "gossip_entries.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "gossip_sets.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "items.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "item_specials.json": "Extract of client tables (tools/tbl_extractor/item_special.py)",
-   "mount_creatures.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "Creature2DisplayGroupEntry.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "Creature2OutfitGroupEntry.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "path_episodes.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "path_missions.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "path_rewards.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "prerequisites.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "public_event_bomb_deployments.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "public_event_custom_stats.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "public_event_depots.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "public_event_gather_resources.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "public_event_objectives.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "public_event_teams.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "public_event_virtual_item_depots.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "public_event_votes.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "public_events.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "quest_categories.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "quest_hubs.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "quest_objectives.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "quest_rewards.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "quests.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "spells.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "texts.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "vanity_pet_creatures.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "virtual_items.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "world_locations.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "zone_tutorials.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
-   "zones.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)"
+    "store_catalog.json": {
+      "area": "Economy: Store catalog",
+      "provenance": "reference",
+      "basis": "The store catalog a contributor (quanticascience) reports retail sold at the end, from retail packet captures: categories, offers, prices, and the store's own names and descriptions, which are the game publisher's text and are included by the maintainer's decision. Not checked by us."
+    },
+    "reward_rotations.json": {
+      "area": "Economy: Reward rotations",
+      "provenance": "reference",
+      "basis": "The group finder rotations a contributor (quanticascience) reports retail offered, from retail packet captures, in the order they came. Accepted on the contributor's account: the captures and the script are not published and the list has not been checked by us. Ids only."
+    },
+    "creature_ambient_emotes.json": {
+      "area": "Open world and spawns: Creature ambient emotes",
+      "provenance": "reference",
+      "basis": "Emotes, weights and gaps per creature reported by a contributor (quanticascience) as counted from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and numbers only."
+    },
+    "creature_visual_effects.json": {
+      "area": "Open world and spawns: Creature visual effects",
+      "provenance": "reference",
+      "basis": "VisualEffect ids per creature reported by a contributor (quanticascience) as seen in retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Effects with a duration in VisualEffect are left out. Ids only."
+    },
+    "creature_unit_flags.json": {
+      "area": "Open world and spawns: Creature unit flags",
+      "provenance": "reference",
+      "basis": "Flag bits reported by a contributor (quanticascience) as seen in retail packet captures, added to or removed from the client's own columns. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. What the bits change on screen is not established."
+    },
+    "creature_respawns.json": {
+      "area": "Open world and spawns: Respawn delays",
+      "provenance": "reference",
+      "basis": "Respawn delays reported by a contributor (quanticascience) as measured from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and milliseconds only."
+    },
+    "jabbithole_positions.json": {
+      "area": "Open world and spawns: Quest spawns",
+      "provenance": "reference",
+      "basis": "Where Jabbithole's users saw quest creatures the captures lack (the coordinates table of Jabbithole's database, its users' copy): the median of a creature's sightings in a world, kept when they all lie within 25 units; written by tools/ground_truth/jabbithole_positions.py."
+    },
+    "jabbithole_challenge_units.json": {
+      "area": "Open world and spawns: Quest spawns",
+      "provenance": "reference",
+      "basis": "Where Jabbithole's users saw the objects challenges count (reward pane units) that the captures lack (the coordinates table of Jabbithole's database, its users' copy): every sighting within 300 units of the challenge's indicator, one per object; written by tools/ground_truth/jabbithole_challenge_units.py."
+    },
+    "loot/families.json": {
+      "area": "Economy: Loot",
+      "provenance": "guess",
+      "basis": "Drop pools per creature family are built by rule from Item2, Creature2 and Quest2Reward rows; which creature drops which pool, and the rates, are designed (docs/design/designed-values.md, Loot). Archived Jabbithole creature pages (crowd-sourced by an addon, 2014-2016) list what a creature dropped, but each percentage is the item's share of that creature's recorded drops (Stormtalon: the shares of 244 rows sum to exactly 629/629), not a per-kill rate, so they can settle which pools a creature draws from and not the rates (http://web.archive.org/web/20140626055410/http://www.jabbithole.com/npcs/stormtalon-19; docs/research/2026-10-12-ground-truth-sources.md)."
+    },
+    "loot/gear.json": {
+      "area": "Economy: Loot",
+      "provenance": "guess",
+      "basis": "The gear pool is every Item2 row of qualities 3 to 6 with proficiency data; its use as a drop pool and the quality weights are designed."
+    },
+    "loot/materials.json": {
+      "area": "Economy: Loot",
+      "provenance": "guess",
+      "basis": "Material tiers per creature family are designed from item names; retail drop tables are not in the client."
+    },
+    "loot/pinata.json": {
+      "area": "Economy: Loot",
+      "provenance": "derived",
+      "basis": "LootPinataInfo rows from the client tables."
+    },
+    "loot/meta.json": {
+      "area": "Economy: Loot",
+      "provenance": "derived",
+      "basis": "Generator metadata: table hashes and counts (tools/loot/generate_loot_tables.py)."
+    },
+    "housing_props.json": {
+      "area": "Housing",
+      "provenance": "derived",
+      "basis": "Creature2 and Creature2DisplayGroupEntry client tables (tools/housing/generate_props.py)."
+    },
+    "entity_vendors.json": {
+      "area": "Economy: Vendors",
+      "provenance": "reference",
+      "basis": "NexusForever world database (retail captures), imported by tools/spawn_importer/nf_vendor_import.py."
+    },
+    "creature_spawns.json": {
+      "area": "Open world and spawns: Creature spawns",
+      "provenance": "reference",
+      "basis": "NexusForever world database (retail captures), converted by tools/spawn_importer/nexusforever_converter.py."
+    },
+    "scan_targets_reference.json": {
+      "area": "Quests and paths: Path missions",
+      "provenance": "reference",
+      "basis": "The creatures Jabbithole's database recorded for each Scientist scan mission (path_mission_creatures, from players' addons), matched to Creature2 by name and world; written by tools/ground_truth/jabbithole_scan_targets.py from the data reloaded users' copy of the database."
+    },
+    "entity_splines.json": {
+      "area": "Open world and spawns: Creature spawns",
+      "provenance": "reference",
+      "basis": "NexusForever world database spline assignments (tools/import_entity_splines.py)."
+    },
+    "npc_vendors.json": {
+      "area": "Economy: Vendors",
+      "provenance": "guess",
+      "basis": "Vendor type and price multipliers are assigned from creature affiliation names (tools/vendor_inventory_generator.py); the retail vendor list is not in the client."
+    },
+    "dungeon_waypoints.json": {
+      "area": "Instances and bosses: Dungeons",
+      "provenance": "guess",
+      "basis": "Hand-written placeholder navigation points with no source in the client tables."
+    },
+    "patrol_paths.json": {
+      "area": "Open world and spawns: Creature spawns",
+      "provenance": "guess",
+      "basis": "Hand-written placeholder patrol routes with no source in the client tables."
+    },
+    "warplot_plugs.json": {
+      "area": "PvP: Warplots and arenas",
+      "provenance": "guess",
+      "basis": "Plug list, costs and settings are hand-written; only the plug idea comes from the game."
+    },
+    "mythic_affixes.json": {
+      "area": "Instances and bosses: Dungeons",
+      "provenance": "guess",
+      "basis": "Mythic affixes are a Bezgelor design (WildStar had no keystone system); every number is chosen."
+    },
+    "guess_index.json": {
+      "area": "Server and tooling",
+      "provenance": "derived",
+      "basis": "What !guess tells a player, summarised from the fidelity map (tools/community/fidelity_map.py, instance_results.py) and the labelled guesses of the instance data (tools/provenance/guess_index.py); it adds no facts of its own."
+    },
+    "ground_truth/jabbithole_creatures.json": {
+      "area": "Open world and spawns: Retail facts (ground truth)",
+      "provenance": "reference",
+      "basis": "Level, health range, rank, eliteness, reaction and ability list of NPC pages of Jabbithole (crowd-sourced database, 2014-2017) as archived by the Wayback Machine; one entry per Creature2 id, each fact with its snapshot URL, snapshot time and the game version Jabbithole records (tools/ground_truth/build_facts.py)."
+    },
+    "ground_truth/jabbithole_drops.json": {
+      "area": "Open world and spawns: Retail facts (ground truth)",
+      "provenance": "reference",
+      "basis": "Recorded drops per creature from archived Jabbithole NPC pages: item id, how many of the recorded drops were that item, and the total recorded. Shares of recorded drops, not per-kill rates (tools/ground_truth/build_facts.py)."
+    },
+    "ground_truth/jabbithole_item_drops.json": {
+      "area": "Open world and spawns: Retail facts (ground truth)",
+      "provenance": "reference",
+      "basis": "The Dropped-by table of each quest starter item's archived Jabbithole item page: the dropping NPC's page, its zone and level range, the recorded counts, and the Creature2 ids it maps to by name, zone and level (tools/ground_truth/build_facts.py)."
+    },
+    "ground_truth/jabbithole_vendors.json": {
+      "area": "Open world and spawns: Retail facts (ground truth)",
+      "provenance": "reference",
+      "basis": "Vendor stock (item id and price) per vendor creature from archived Jabbithole NPC pages (tools/ground_truth/build_facts.py)."
+    },
+    "ground_truth/jabbithole_quests.json": {
+      "area": "Open world and spawns: Retail facts (ground truth)",
+      "provenance": "reference",
+      "basis": "Level, minimum level, XP, givers, receivers and reward items of archived Jabbithole quest pages, keyed by Quest2 id (tools/ground_truth/build_facts.py)."
+    },
+    "ground_truth/guide_facts.json": {
+      "area": "Open world and spawns: Retail facts (ground truth)",
+      "provenance": "reference",
+      "basis": "Boss health, interrupt armor, thresholds and loot rules read from Dulfy guides and patch notes (July 2014) as archived by the Wayback Machine; a fact is kept only when the cited page contains the number (tools/ground_truth/guide_facts.py)."
+    },
+    "designed_spawn_moves.json": {
+      "area": "Open world and spawns: Quest spawns",
+      "provenance": "guess",
+      "basis": "Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks): each move names where a reporting player stood or the terrain under the unit; docs/design/designed-values.md."
+    },
+    "designed_holotable.json": {
+      "area": "Server and tooling: Holotable",
+      "provenance": "guess",
+      "basis": "Settings we chose for Holotable's map levels (the file's _comment; docs/design/designed-values.md, Holotable)."
+    },
+    "designed_destination_texts.json": {
+      "area": "New player experience: Docking bay consoles",
+      "provenance": "guess",
+      "basis": "Designed text, not retail: what a New Player Experience docking bay console tells the player about its destination (the file's _comment)."
+    }
+  },
+  "excluded": {
+    "pattern_pascal_case": "Files whose name starts with an upper-case letter are TblExtractor output of one client .tbl table (tools/tbl_extractor/extract_game_data.py): reference by definition.",
+    "files": {
+      "achievement_categories.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "achievement_checklists.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "achievements.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "bind_points.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "challenge_tiers.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "challenges.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "creature_affiliations.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "creature_auto_attacks.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "creature_display_attacks.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "creature_datacubes.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "creatures.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "creatures_part1.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "creatures_part2.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "creatures_part3.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "creatures_part4.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "gossip_entries.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "gossip_sets.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "items.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "item_specials.json": "Extract of client tables (tools/tbl_extractor/item_special.py)",
+      "mount_creatures.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "Creature2DisplayGroupEntry.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "Creature2OutfitGroupEntry.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "path_episodes.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "path_missions.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "path_rewards.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "prerequisites.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "public_event_bomb_deployments.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "public_event_custom_stats.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "public_event_depots.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "public_event_gather_resources.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "public_event_objectives.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "public_event_teams.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "public_event_virtual_item_depots.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "public_event_votes.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "public_events.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "quest_categories.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "quest_hubs.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "quest_objectives.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "quest_rewards.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "quests.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "spells.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "texts.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "vanity_pet_creatures.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "virtual_items.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "world_locations.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "zone_tutorials.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+      "zones.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)"
+    }
   }
- }
 }

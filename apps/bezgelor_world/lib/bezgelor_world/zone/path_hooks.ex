@@ -25,6 +25,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   alias BezgelorCore.Entity
   alias BezgelorData.Paths, as: PathData
+  alias BezgelorWorld.Path.SettlerStructures
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorProtocol.Packets.World, as: W
   alias BezgelorWorld.Path.{Explorer, LoreScans, Missions, Scientist, Settler}
@@ -56,6 +57,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         resource_nodes: %{},
         respawns: [],
         improvements: %{},
+        structures: %{},
         next_pulse: nil,
         projects: %{},
         project_nodes: %{},
@@ -556,6 +558,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
     broadcast_status(state, group, standing)
     broadcast_near(state, depot_pos, depot_info(depot, group, standing))
 
+    state = put_up_structure(state, group, tier, depot_pos, Map.get(info.character, :faction_id), effect)
+
     state = pulse_improvement(state, depot_pos, improvement, effect)
 
     # The builder's hub mission, and civil service tasks at this depot.
@@ -575,6 +579,53 @@ defmodule BezgelorWorld.Zone.PathHooks do
         effect.(state, {:path_mission, guid, row.id, {:bit, bit}})
       end)
     end)
+  end
+
+  # The structure of an improvement beside its depot (`BezgelorWorld.Path.SettlerStructures`): put up
+  # when built, replaced when another tier is built, taken down when the improvement ends.
+  defp put_up_structure(state, group, tier, depot_pos, faction_id, effect) do
+    structures = Map.get(hooks(state).settler, :structures, %{})
+
+    case structures[group.id] do
+      %{tier: ^tier} ->
+        state
+
+      _ ->
+        state = take_down_structure(state, group.id)
+        units = SettlerStructures.units(group, tier, faction_id)
+        depot_groups = PathData.improvement_groups_for_depot(group.creature2IdDepot)
+
+        {state, guids} =
+          group
+          |> SettlerStructures.placed(depot_groups, depot_pos, state.zone_id, units)
+          |> Enum.reduce({state, []}, fn {creature, position, yaw}, {state, guids} ->
+            case spawn(state, creature, position, effect, yaw) do
+              {state, nil} -> {state, guids}
+              {state, guid} -> {state, [guid | guids]}
+            end
+          end)
+
+        if guids != [],
+          do: Logger.info("[Path] Settler improvement #{group.id} tier #{tier} put up #{length(guids)} unit(s)")
+
+        h = hooks(state)
+        structures = Map.put(Map.get(h.settler, :structures, %{}), group.id, %{tier: tier, guids: guids})
+        put(state, %{h | settler: Map.put(h.settler, :structures, structures)})
+    end
+  end
+
+  defp take_down_structure(state, group_id) do
+    h = hooks(state)
+    structures = Map.get(h.settler, :structures, %{})
+
+    case Map.pop(structures, group_id) do
+      {nil, _} ->
+        state
+
+      {%{guids: guids}, rest} ->
+        state = put(state, %{h | settler: Map.put(h.settler, :structures, rest)})
+        Enum.reduce(guids, state, &despawn(&2, &1))
+    end
   end
 
   # Cast an improvement's spell on the players near its depot (buff stations).
@@ -1345,6 +1396,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
     for {id, _} <- expired, do: Logger.info("[Path] Settler improvement #{id} expired")
     state = put(state, %{h | settler: %{h.settler | improvements: Map.new(standing)}})
+    state = Enum.reduce(expired, state, fn {id, _}, state -> take_down_structure(state, id) end)
 
     if due?(h.settler.next_pulse, now) and standing != [] do
       h = hooks(state)
@@ -1412,11 +1464,13 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   # ---------------------------------------------------------------------------
 
-  defp spawn(state, creature_id, {x, y, z}, effect) do
+  defp spawn(state, creature_id, position, effect, yaw \\ 0.0)
+
+  defp spawn(state, creature_id, {x, y, z}, effect, yaw) do
     case Creatures.spawn_dynamic(state.zone_creatures, %{
            creature_id: creature_id,
            position: [x, y, z],
-           rotation: {0.0, 0.0, 0.0}
+           rotation: {yaw, 0.0, 0.0}
          }) do
       {{:ok, guid}, cs} ->
         state = effect.(%{state | zone_creatures: cs}, {:introduce_creature, guid})

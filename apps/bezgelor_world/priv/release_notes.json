@@ -400,6 +400,10 @@
       {
         "text": "Everstar Grove: the Radioactive Pools round the Dawngrazer Rampage vista are dangerous again. Standing in them fills a radiation meter, and the higher it climbs the harder the radiation poisons you.",
         "credit": "Community contribution"
+      },
+      {
+        "text": "Settler: an improvement built at a depot now appears beside it while it lasts, such as a buff station, the bank box, the Exile mortar team or the Aurin War Council.",
+        "credit": "Community contribution"
       }
     ],
     "fixed": [
