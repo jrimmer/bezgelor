@@ -27,7 +27,8 @@ defmodule BezgelorProtocol.ClientOracle.GroupPacketsTest do
     ServerGroupRequestJoinResult,
     ServerGroupSendReadyCheck,
     ServerGroupUpdatePlayerRealm,
-    ServerQuestShared
+    ServerQuestShared,
+    ServerQuestShareResult
   }
 
   @tester %{
@@ -201,6 +202,15 @@ defmodule BezgelorProtocol.ClientOracle.GroupPacketsTest do
 
   test "ServerQuestShared",
     do: check(ServerQuestShared, %ServerQuestShared{sharer_unit_id: 101, quest_id: 5486})
+
+  test "ServerQuestShareResult",
+    do:
+      check(ServerQuestShareResult, %ServerQuestShareResult{
+        quest_id: 5486,
+        audience: 1,
+        result: 26,
+        unit_id: 101
+      })
 
   test "ServerGroupReferral",
     do:

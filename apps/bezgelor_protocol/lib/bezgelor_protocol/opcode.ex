@@ -133,7 +133,7 @@ defmodule BezgelorProtocol.Opcode do
     # three floats. The server's (handler string ZoneMapPing): identity, Vector3.
     {:client_zone_map_ping, 0x0459, "ClientZoneMapPing"},
     {:server_zone_map_ping, 0x045A, "ServerZoneMapPing"},
-    # Quest 15, 3, 32, 32 (handler string "quest").
+    # Quest 15, 3, 32, 32 (handler string "quest"); sent by BezgelorWorld.Group.QuestShare.
     {:server_quest_share_result, 0x0461, "ServerQuestShareResult"},
     # GroupLib.GotoGroupInstance (group 64) and SetInstanceDifficulty (group 64,
     # difficulty 2); the server's 64, 32, 2 (layout only).
