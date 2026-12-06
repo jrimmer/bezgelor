@@ -22,6 +22,7 @@ Statuses: **established** (the client's code or several independent sources agre
 | Prerequisites | 273 | 35 | 19 | 173 | 46 | 36516 of 49184 (74%) | 0 |
 | Spell effects | 151 | 15 | 38 | 18 | 80 | 119322 of 131010 (91%) | 4 |
 | Spell effects | 151 | 15 | 38 | 18 | 80 | 119208 of 131010 (91%) | 4 |
+| Spell effects | 151 | 15 | 38 | 18 | 80 | 119343 of 131010 (91%) | 4 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1248 of 3703 (34%) | 156 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 0 |
 
@@ -459,6 +460,8 @@ Coverage (data rows our implementation handles generically, from the generalisat
 * rows of established or probable values: **108705 of 112099** (97%);
 * all rows: **119322 of 131010** (91%);
 * rows of established or probable values: **108840 of 112099** (97%);
+* all rows: **119343 of 131010** (91%);
+* rows of established or probable values: **108856 of 112099** (97%);
 * special cases: **4** registered; the lint finds 4 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
@@ -513,7 +516,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 47 | ThreatTransfer | probable | 32 | 53% |  |
 | 48 | WarplotTeleport | unknown | 2 | 0% |  |
 | 49 | CraftItem | unknown | 1 | 0% |  |
-| 50 | RewardPropertyModifier | probable | 197 | 0% | `BezgelorWorld.Account.EntitlementEffects`, `BezgelorWorld.Housing.Buffs` |
+| 50 | RewardPropertyModifier | probable | 197 | 100% | `BezgelorWorld.Account.EntitlementEffects`, `BezgelorWorld.Housing.Buffs` |
 | 51 | SpellForceRemoveChanneled | unknown | 175 | 100% |  |
 | 52 | ModifyInterruptArmor | probable | 38 | 87% | `BezgelorWorld.Spell.AuraEffects`, `BezgelorWorld.Spell.InterruptArmor` |
 | 53 | SpellDispel | hypothesis | 168 | 100% | `BezgelorWorld.Spell.AuraEffects` |
@@ -550,6 +553,8 @@ Handled means our code has a generic route that could complete the row; whether 
 | 90 | ModifyAbilityCharges | hypothesis | 12 | 100% | `BezgelorWorld.Spell.SupportEffects` |
 | 92 | AchievementAdvance | probable | 48 | 96% |  |
 | 93 | PathXpModify | unknown | 5 | 0% |  |
+| 92 | AchievementAdvance | probable | 48 | 0% |  |
+| 93 | PathXpModify | unknown | 5 | 100% |  |
 | 94 | ProxyChannelVariableTime | probable | 86 | 0% | `BezgelorWorld.Spell.EffectCoverage.closure/1` |
 | 95 | FullScreenEffect | probable | 136 | 99% | `BezgelorWorld.Spell.AuraEffects.apply/7`, `BezgelorWorld.Spell.EffectCoverage.outcome/1` |
 | 96 | ProxyRandomExclusive | probable | 195 | 100% | `BezgelorWorld.Spell.SupportEffects` |
@@ -606,6 +611,7 @@ Types in the client's SpellEffectType enum that no Spell4Effects row uses (17) a
 `EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 119153 of the 131010 rows handled or visual; the dispatch handles 119187. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
 `EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 119266 of the 131010 rows handled or visual; the dispatch handles 119322. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
 `EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 119152 of the 131010 rows handled or visual; the dispatch handles 119208. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
+`EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 119287 of the 131010 rows handled or visual; the dispatch handles 119343. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
 
 ### Per-type data columns: established or probable
 
@@ -688,7 +694,6 @@ Every type's used columns have an entry in the registry (with the data's statist
 | 37 | ReputationModify | 70 of 70 | 0 | 5376, 7484, 7654, 44081, 44805, 45016, 46528, 46530 |
 | 43 | GiveItemToPlayer | 38 of 38 | 0 | 7497, 7816, 36844, 37018, 37019, 45698, 66071, 66204 |
 | 47 | ThreatTransfer | 15 of 32 | 0 | 67420, 67425, 67853, 70783, 85699, 86139, 89971, 91470 |
-| 50 | RewardPropertyModifier | 197 of 197 | 0 | 6131, 6132, 6133, 9719, 9724, 10900, 10934, 10951 |
 | 52 | ModifyInterruptArmor | 5 of 38 | 0 | 125840, 127966, 127967, 127968, 127969 |
 | 65 | Teleport | 1 of 389 | 0 | 15653 |
 | 73 | ModifySpellCooldown | 34 of 522 | 0 | 125955, 125969, 179929, 179932, 192334, 207203, 207204, 207205 |
@@ -710,6 +715,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 |---|---|---|---|
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2585` | id list attribute `@fields_at_caster` | 35_526 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2586` | id list attribute `@fields_at_caster` | 35_526 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2584` | id list attribute `@fields_at_caster` | 35_526 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:36` | id list attribute `@links` | 22522, 42148, 25951, 78061 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:114` | id list attribute `@only_triggers` | 58_450, 52_081 | #463 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:63` | id list attribute `@ravel_signal_left_out` | 44_214 | #746 |

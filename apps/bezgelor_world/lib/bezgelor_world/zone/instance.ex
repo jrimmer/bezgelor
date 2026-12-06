@@ -3810,6 +3810,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:change_plane, _, _, _}), do: true
   defp state_action?({:temporarily_unflag_pvp, _, _}), do: true
   defp state_action?({:achievement_advance, _, _, _}), do: true
+  defp state_action?({:path_xp, _, _}), do: true
   defp state_action?({:resurrect_request, _, _, _, _}), do: true
   defp state_action?({:appearance_effect, _, _, _}), do: true
   defp state_action?({:heal, _, _}), do: true
@@ -3954,6 +3955,10 @@ defmodule BezgelorWorld.Zone.Instance do
     publish_progress(state, target, {:achievement_advance, achievement_id, amount})
     state
   end
+
+  # PathXpModify: path experience on the player's active path (Zone.PlayerPaths).
+  defp apply_state_action(state, _guid, {:path_xp, target, amount}),
+    do: update_quests(state, target, &PlayerPaths.add_xp(&1, amount))
 
   # TitleGrant: the player's tracker adds the title (and tells the client).
   defp apply_state_action(state, _guid, {:change_phase, target, phases_in, visible}),

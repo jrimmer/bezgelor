@@ -11546,6 +11546,14 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   NexusForever casts a learned passive again at login. Disembark takes the player off its mount (63 rows: the licences,
   the vehicles' dismount spell, the power maps' collect buffs). Status: derived from the rows and the item texts; that
   the passive counts only while riding is the riding skill's own rule here.
+- **Experience spell effects** (2026-12-05). RewardPropertyModifier (Spell4Effects 50, 197 rows) on a player lasts as an
+  aura carrying its RewardProperty (dataBits00) and the float dataBits02; the experience one (RewardProperty 1) is added
+  to the player's XP gains while it lasts (`Zone.PlayerQuests.grant_xp/3`): the Settler's Experience Stations, +0.1 for
+  10, 20 or 30 minutes, as NexusForever's handler reads them. An entitlement buff's bonus stays counted once (it was
+  already applied at world entry, `Zone.EntitlementHooks`). The other properties (7 reputation, 2, 4, 5) ride on the
+  aura and are not applied yet. PathXpModify (93, 5 rows) gives dataBits00 path experience ("Uncovering Discovery" 1,
+  battleground reward 10, "PTR Path Level Up" 30, the experience the second level asks). Status: derived from the rows;
+  dataBits05 of the stations (60) is not read.
 
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the

@@ -233,9 +233,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # Effect types the server lists in ServerSpellGo without acting on them: SpellCounter 2, ActionBarSet 23,
   # ForcedAction 24, TradeSkillProfession 41, GiveLootTableToPlayer 44, ModifyCreatureFlags 60,
   # ChangeIcon 75, ItemVisualSwap 76, ChangeDisplayName 82, PathActionExplorerDig 85, NpcForceFacing 89,
-  # PathXpModify 93, MimicDisplayName 99, MimicDisguise 100, SettlerCampfire 105, RestedXpDecorBonus 109,
+  # MimicDisplayName 99, MimicDisguise 100, SettlerCampfire 105, RestedXpDecorBonus 109,
   # ModifyRestedXP 134, HousingPlantSeed 135, VectorSlide 142 (the player is slid locally), UnitPropertyConversion 145.
-  @listed_only_types [2, 23, 24, 41, 44, 60, 75, 76, 82, 85, 89, 93, 99, 100, 105, 109, 134, 135, 142, 145]
+  @listed_only_types [2, 23, 24, 41, 44, 60, 75, 76, 82, 85, 89, 99, 100, 105, 109, 134, 135, 142, 145]
 
   @effect_proxy 0x1A
   @effect_proxy_linear_ae 0x13
@@ -280,6 +280,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # AchievementAdvance: dataBits00 is the Achievement, dataBits01 the progress
   # (0 in two rows: one step); the player it hits advances it (Progress.Engine).
   @effect_achievement_advance 0x5C
+  # PathXpModify: the player it hits gains dataBits00 path experience.
+  @effect_path_xp_modify 0x5D
   # Limited Action Set progress: UnlockActionBar (dataBits00 the action set; the
   # "Class - Action Set N Unlock" spells), GiveAbilityPointsToPlayer (dataBits00
   # tier points), UnlockInlaidAugment (dataBits00 the AMP), GiveAugmentPowerToPlayer
@@ -3615,6 +3617,19 @@ defmodule BezgelorWorld.Spell.Caster do
               do: {:achievement_advance, t.unit.guid, achievement_id, amount}
 
         {targets, actions ++ advances, proxies}
+
+      # PathXpModify: each player it hits gains dataBits00 experience on its active path
+      # (`{:path_xp, target, amount}`): "Uncovering Discovery" 1, "Path XP Reward - Battlegrounds"
+      # 10, "PTR Path Level Up" 30.
+      type == @effect_path_xp_modify ->
+        amount = Map.get(effect, :dataBits00, 0)
+
+        gains =
+          for t <- targets,
+              Bitwise.band(t.flags, flags) != 0 and amount > 0 and Map.get(t.unit, :type) == :player,
+              do: {:path_xp, t.unit.guid, amount}
+
+        {targets, actions ++ gains, proxies}
 
       # TitleGrant (NexusForever HandleEffectTitleGrant): dataBits00 is the
       # CharacterTitle, granted to each player it hits.

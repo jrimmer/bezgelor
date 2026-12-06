@@ -69,6 +69,10 @@
       {
         "text": "The Advanced and Expert Riding Licenses now work: using one teaches the riding skill for good, takes you off your mount, and your next ride is faster.",
         "credit": "Community contribution"
+      },
+      {
+        "text": "The Settler's Experience Stations now raise the experience you gain while their buff lasts, and spells that give path experience now give it.",
+        "credit": "Community contribution"
       }
     ],
     "improved": [

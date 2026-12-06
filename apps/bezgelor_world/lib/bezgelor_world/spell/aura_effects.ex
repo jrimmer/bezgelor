@@ -37,6 +37,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       critical, hit) of the holder's attacks or of the attacks against it.
     * FactionSet (9): `faction_set` dataBits00, the Faction2 the unit is of while it lasts
       (players: `BezgelorWorld.Zone.PlayerAuras.faction/1`).
+    * RewardPropertyModifier (50), on a player: `reward_bonus` {RewardProperty dataBits00, the
+      float dataBits02}; the experience one (1) raises the player's XP gains while it lasts.
     * AggroImmune (77): `aggro_immune: true` while it has an end (`aggro_immune_row?/1`):
       creatures don't start a fight with a player who holds it
       (`BezgelorWorld.Zone.CreatureCombat.aggro_target/3`).
@@ -130,6 +132,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # ExpReason Spell (CodeEnumExpReason from Load 0: Cheat 1, KillCreature 2, Quest 3, ClusterBonus 4, Spell 5)
   @exp_reason_spell 5
   @effect_spell_counter 0x02
+  @effect_reward_property_modifier 0x32
 
   @flag_until_removed 0x2
   # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
@@ -160,7 +163,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_hazard_enable,
     @effect_hazard_suspend,
     @effect_hazard_modify,
-    @effect_action_bar_set
+    @effect_action_bar_set,
+    @effect_reward_property_modifier
   ]
 
   @instant [
@@ -667,6 +671,21 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       _ ->
         acc
     end
+  end
+
+  # RewardPropertyModifier (50), on a player while it lasts: `reward_bonus` {dataBits00 the
+  # RewardProperty, dataBits02 as a float}, added to what that property rewards: 1 the experience
+  # (the Settler's Experience Stations: +0.1 for 10, 20 or 30 minutes), 7 the reputation. The zone
+  # reads the experience one (`Zone.PlayerQuests.grant_xp/3`).
+  defp run(@effect_reward_property_modifier, effect, effect_id, t, index, spell4, caster, acc) do
+    <<bonus::float-32>> = <<Map.get(effect, :dataBits02, 0)::unsigned-32>>
+
+    if Map.get(t.unit, :type) == :player,
+      do:
+        lasting(effect, effect_id, t, index, spell4, caster, acc, %{
+          reward_bonus: {Map.get(effect, :dataBits00, 0), bonus}
+        }),
+      else: acc
   end
 
   defp run(_type, _effect, _effect_id, _t, _index, _spell4, _caster, acc), do: acc
