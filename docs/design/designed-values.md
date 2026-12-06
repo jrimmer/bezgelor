@@ -11055,6 +11055,27 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   telegraph nor AoE constraints, so the aura's proxy reaches no one; the runner that runs a player over casts 33659 at
   them instead (a creature's spell with no telegraph hits its primary target). Status: designed (the herds, timings, watch range,
   collision), derived (the lanes, the spells, the speed, the achievement).
+- **Northern Wilds avalanche** (2026-12-05). Snow and ice slide down the slope above the path from the Crash Site to
+  the Ancient Tower (World Zone 651) and knock down the players they reach, who get achievement 3504 "Snow Smash" (type
+  12, World Zone 35). Derived from the client data: the unit, Creature2 15615 "Avalanche - Northern Wilds - Explorer
+  Event"; the lanes, Spline2 3873, 3916 and 3915 (world 426, 277, 199 and 321 units, each from the heights down to
+  the path); the knockdown, Spell4 26298 "Knockdown - Avalanche Proxy" (CC state 8 for 2.5 s, magic damage, the
+  hazard regeneration debuff 40192, and an AchievementAdvance row for 3504, which the server does not run, so the
+  script awards it); and the per-player cooldown, 2.5 s, the length of 26327 "Knockdown - Avalanche Proxy Fluff
+  (prevent reapplication)", whose presence refuses the knockdown (prerequisite 4887). Reference: the speed, 30 units/s,
+  that of the captured units riding the three splines (NexusForever world database, `creature_spawns.json`, spawns
+  495-497). The captured units stay unspawned (an Explorer event the server does not run, `Zone.SceneProps`); the
+  script spawns its own for each slide and removes them at the bottom. Our choices (guess): the three lanes are one
+  slide of three avalanches, one per lane, 2 s apart; a slide 15-45 s after the zone loads, then every 60-120 s, only
+  while a player is within 100 units of a point of Spline2 3873 (else checked again every 10 s); an avalanche leaves
+  2 s after the time its lane takes; a player within 7 units horizontally and 7 vertically of an avalanche is caught
+  (basis: the 7-unit range of the test spell 26259 "Avalanche - Knockdown and Damage", whose proxy is the knockdown).
+  No player is spared: neither the unit's rows nor the knockdown's prerequisites end the slides after a quest. The
+  camera shake 26265 is not cast. The damage is the spell's own: in the zone test a level 3 player (600 health) loses
+  about 325 health to one knockdown, so two in a row can kill a new character; the 2.5 s cooldown and one lane per
+  avalanche make that rare, not impossible.
+  Where: `Scripts.NorthernWildsAvalanche`, on `Script.TimedHazard`. Status: designed (the slide, timings, watch range,
+  collision), derived (the unit, lanes, spells, cooldown, achievement), reference (the speed).
 
 ## Arrival grace
 
