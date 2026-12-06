@@ -392,6 +392,10 @@
       {
         "text": "Soldier: 17 missions in Whitevale, Wilderrun and Grimvault, and two Grimvault holdouts, now have their beacon, so they can be started.",
         "credit": "Community contribution"
+      },
+      {
+        "text": "Quests: steps that ask you to collect something from a creature only their text names, such as in Tresayne's Late Arrival, now count when you use or defeat it.",
+        "credit": "Community contribution"
       }
     ],
     "fixed": [
