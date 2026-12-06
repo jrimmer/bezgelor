@@ -3788,6 +3788,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:change_phase, _, _, _}), do: true
   defp state_action?({:change_plane, _, _, _}), do: true
   defp state_action?({:temporarily_unflag_pvp, _, _}), do: true
+  defp state_action?({:achievement_advance, _, _, _}), do: true
   defp state_action?({:resurrect_request, _, _, _, _}), do: true
   defp state_action?({:appearance_effect, _, _, _}), do: true
   defp state_action?({:heal, _, _}), do: true
@@ -3921,6 +3922,12 @@ defmodule BezgelorWorld.Zone.Instance do
          {:resurrect_request, target, caster, fraction, spell4_id}
        ),
        do: DeathHooks.rez_request(state, target, caster, fraction, spell4_id)
+
+  # AchievementAdvance: the player's tracker advances the achievement.
+  defp apply_state_action(state, _guid, {:achievement_advance, target, achievement_id, amount}) do
+    publish_progress(state, target, {:achievement_advance, achievement_id, amount})
+    state
+  end
 
   # TitleGrant: the player's tracker adds the title (and tells the client).
   defp apply_state_action(state, _guid, {:change_phase, target, phases_in, visible}),

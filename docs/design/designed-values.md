@@ -11443,6 +11443,12 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   of the landing zone's signal flares, as on the Wildstarproject's NexusForever server (a walkthrough video shows a
   large dark fin standing up and fires about it); `Zone.VisibilityGates` shows them once 3673 is achieved or completed
   (prerequisite 3564). Status: guess (the positions, and that they appear with 3673).
+- **AchievementAdvance spell effect** (2026-12-05). Spell4Effects type 0x5C (48 rows) advances an achievement of each
+  player it hits: dataBits00 is the Achievement, dataBits01 the progress ("Snow Smash" 3504 from the Northern Wilds
+  avalanche, "The Big Cheese" 4245, "Spines of Doom" 4217 with value 15, the emotes at capital NPCs 4778-4791). Read
+  from the rows, as the Wildstarproject's NexusForever server does. Our choices: a progress of 0 (two rows, both for
+  "Great Balls of Fire!" 5305, value 0) counts as one, and the count completes the achievement at its value, at one
+  when it has none (`Progress.Engine`). Status: derived.
 
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the
