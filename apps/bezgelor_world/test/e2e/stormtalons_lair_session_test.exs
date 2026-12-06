@@ -290,6 +290,8 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
     leader =
       Enum.reduce([14, 26], leader, fn pct, leader ->
         leader = damage(leader, st, pct)
+        # Static Wave comes on a timer (every ~35 s), not at a health: its turn here.
+        trigger(zone, st, stormtalon, :on_signal, ["static_wave", nil])
         until(fn -> state_of(zone, st, stormtalon).wave end, "Static Wave")
         Process.sleep(3_000)
         trigger(zone, st, stormtalon, :on_interrupted, [[39_681]])

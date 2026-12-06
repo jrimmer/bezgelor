@@ -391,7 +391,9 @@ objectives.
      derived; +5% after Reloaded, was 10%, reference [RL]): at 5 stacks he casts
      **Lightning Storm** (39825 -> 39826: 3 m pools for 10 s, derived), which
      removes the stacks (derived: SpellForceRemove 39613) (reference, [ST]).
-3. **Static Wave, twice above 50%** (~87% and ~61% on veteran, reference [DU]):
+3. **Static Wave every ~35 s** (retail combat logs on wildstarlogs.com, four
+   kills: first at 13-15 s, then every 33-39 s for the whole fight; [DU]'s ~87% and
+   ~61% on veteran are where the first two fell):
    he walks to the centre and casts **Thunder Call** (39633: knockback, then stun
    77340 2.5 s and knockdown 77339 1.5 s, derived); **Static Wave** (39681) is a
    10 s channel whose ring closes from 63-70 m to 0-70 m in 1 s steps (derived,
@@ -671,7 +673,7 @@ Built from this doc (`docs/research/2026-10-12-stormtalons-lair.md`):
 | Static Wisp rings | 2 at 24 m, 5 at 32 m, 1 at 6 m, 1 at 14 m | reference counts, guess radii |
 | Aethros Gusts / Tempest | 3 / 30 s normal, 15 s veteran, IA 2 / 3 | reference / derived / reference |
 | Thunderbolt / Torrent cadence | 12 s / 16 s | guess |
-| Stormtalon Static Wave / Eye thresholds | 87%, 61% / 50% | reference ([DU] veteran) used for normal: guess |
+| Stormtalon Static Wave / Eye | every ~35 s from ~14 s / 50% | reference (retail combat logs) / reference ([DU] veteran) used for normal: guess |
 | Static Wave interrupt armor | 2 normal, 4 veteran (client 3 / 5 read as interrupts needed) | reference |
 | Lightning Strike / Static Charge / Lightning Rod cadence | 10 s / 12 s / 22 s | guess |
 | Boss health (normal) | Blade-Wind 117,600 (reference); Aethros 220,000, Stormtalon 650,000, minibosses 260,000 (reference 137,300 / 170,500 / 128,375) | reference / designed (simulator, unlimited-resource bots) |
