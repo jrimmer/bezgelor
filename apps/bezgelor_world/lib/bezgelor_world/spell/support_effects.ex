@@ -303,7 +303,23 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions ++ [action],
        proxies}
     else
-      acc
+      # On another unit (targetFlags 2 or 4): that unit's cooldowns change, as the client's apply
+      # walks the cooldowns of the unit the effect lands on (Spell.CooldownModifier). The
+      # Spellslinger's Affinity heal takes 0.5 or 1 s off the healed ally's spell group 8; the
+      # Engineer's bots set their owner's Blitz and Artillery commands to 3 s.
+      if Map.get(t.unit, :type) in [:player, :creature] do
+        info = %{entry: effect, effect_unique_id: effect_id}
+
+        action =
+          {:modify_cooldown_of, t.unit.guid, Map.get(effect, :dataBits00) || 0,
+           Map.get(effect, :dataBits01) || 0, Map.get(effect, :dataBits02) || 0,
+           bits_to_float(Map.get(effect, :dataBits03) || 0)}
+
+        {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions ++ [action],
+         proxies}
+      else
+        acc
+      end
     end
   end
 

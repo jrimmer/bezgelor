@@ -12,7 +12,7 @@ Statuses: **established** (the client's code or several independent sources agre
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7752 of 10031 (77%) | 4 |
 | Prerequisites | 273 | 35 | 19 | 173 | 46 | 36516 of 49184 (74%) | 0 |
-| Spell effects | 151 | 15 | 38 | 18 | 80 | 119141 of 131010 (91%) | 4 |
+| Spell effects | 151 | 15 | 38 | 18 | 80 | 119175 of 131010 (91%) | 4 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1248 of 3703 (34%) | 156 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 0 |
 
@@ -442,8 +442,8 @@ Registry: [`apps/bezgelor_data/priv/semantics/spell_effects.json`](../../apps/be
 
 Coverage (data rows our implementation handles generically, from the generalisation test):
 
-* all rows: **119141 of 131010** (91%);
-* rows of established or probable values: **108659 of 112099** (97%);
+* all rows: **119175 of 131010** (91%);
+* rows of established or probable values: **108693 of 112099** (97%);
 * special cases: **4** registered; the lint finds 4 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
@@ -516,7 +516,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 68 | VendorPriceModifier | unknown | 3 | 0% |  |
 | 69 | ApplyLASChanges | unknown | 1 | 0% |  |
 | 71 | FacilityModification | hypothesis | 771 | 63% | `BezgelorWorld.Spell.AuraEffects` |
-| 73 | ModifySpellCooldown | probable | 522 | 93% | `BezgelorWorld.Spell.SupportEffects` |
+| 73 | ModifySpellCooldown | probable | 522 | 100% | `BezgelorWorld.Spell.SupportEffects` |
 | 75 | ChangeIcon | unknown | 23 | 0% |  |
 | 76 | ItemVisualSwap | hypothesis | 1542 | 0% |  |
 | 77 | AggroImmune | hypothesis | 67 | 100% | `BezgelorWorld.Spell.AuraEffects`, `BezgelorWorld.Zone.CreatureCombat` |
@@ -587,7 +587,7 @@ Handled means our code has a generic route that could complete the row; whether 
 
 Types in the client's SpellEffectType enum that no Spell4Effects row uses (17) are in the registry but not in this table.
 
-`EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 119085 of the 131010 rows handled or visual; the dispatch handles 119141. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
+`EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 119085 of the 131010 rows handled or visual; the dispatch handles 119175. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
 
 ### Per-type data columns: established or probable
 
@@ -673,7 +673,6 @@ Every type's used columns have an entry in the registry (with the data's statist
 | 50 | RewardPropertyModifier | 197 of 197 | 0 | 6131, 6132, 6133, 9719, 9724, 10900, 10934, 10951 |
 | 52 | ModifyInterruptArmor | 5 of 38 | 0 | 125840, 127966, 127967, 127968, 127969 |
 | 65 | Teleport | 1 of 389 | 0 | 15653 |
-| 73 | ModifySpellCooldown | 34 of 522 | 0 | 125955, 125969, 179929, 179932, 192334, 207203, 207204, 207205 |
 | 79 | SpellEffectImmunity | 5 of 229 | 0 | 109176, 109178, 109179, 109181, 109183 |
 | 92 | AchievementAdvance | 48 of 48 | 0 | 125982, 126234, 131694, 133317, 148835, 148840, 148844, 148866 |
 | 94 | ProxyChannelVariableTime | 86 of 86 | 0 | 35137, 48688, 49051, 49052, 49053, 49054, 49055, 49059 |
@@ -690,7 +689,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 
 | where | kind | ids | issue |
 |---|---|---|---|
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2582` | id list attribute `@fields_at_caster` | 35_526 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2591` | id list attribute `@fields_at_caster` | 35_526 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:36` | id list attribute `@links` | 22522, 42148, 25951, 78061 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:114` | id list attribute `@only_triggers` | 58_450, 52_081 | #463 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:64` | id list attribute `@riding_spells` | 52539, 80530 | #238 |

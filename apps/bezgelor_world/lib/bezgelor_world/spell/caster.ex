@@ -1912,6 +1912,15 @@ defmodule BezgelorWorld.Spell.Caster do
     |> Enum.any?(&(Map.get(&1, :effectType, 0) != @fluff and CastMethod.in_phase?(&1, phase)))
   end
 
+  @doc """
+  ModifySpellCooldown on a unit other than the caster (`{:modify_cooldown_of, ...}` from
+  `Spell.SupportEffects`): the unit's own running cooldowns change, as the caster's do for its own
+  rows. Returns the caster and the ServerSpellCooldownStart packets for its client.
+  """
+  @spec modify_cooldown(t(), {integer(), integer(), integer(), float()}, integer()) :: {t(), list()}
+  def modify_cooldown(%__MODULE__{} = caster, {selector, id, mode, value}, now),
+    do: modify_cooldowns(caster, [{:modify_cooldown, selector, id, mode, value}], now)
+
   # ModifySpellCooldown (SupportEffects, Spell.CooldownModifier): each of the
   # caster's running cooldowns the selector matches, whatever tier it was
   # cast at, gets the mode's new remaining time.

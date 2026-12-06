@@ -10960,6 +10960,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   awarding events from the achievement text and quest data); the gate is read from the client and matches production,
   not yet seen in a client (GM test: `/c achievement grant 1730` beside the controls).
 
+- **ModifySpellCooldown on another unit** (2026-12-06). The 34 rows aimed at a unit other than the caster (targetFlags
+  2 or 4) change that unit's running cooldowns, as the caster's own rows change the caster's (`Spell.CooldownModifier`:
+  the client's apply walks the cooldowns of the unit the effect lands on): the Spellslinger's Affinity heal (79080,
+  79104-79111) takes 0.5 or 1 s off the healed ally's spell group 8; the Engineer's bots set Blitz and the Artillery
+  command (Spell4Base 21192, 34051) to 3 s; the Soldier's SMAC reload rows clear its weapons' cooldowns. A player's
+  client is sent the new times (ServerSpellCooldownStart). Status: derived from the client's apply.
+
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the
   Icefury Fence Door (16799, an invisible door unit, entity type 4). The door IS in the captured data (4488.4, -701.5,

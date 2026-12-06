@@ -3411,6 +3411,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # Caster actions that change the zone's state (applied in order after the
   # caster is stored) rather than only sending packets or scheduling.
   defp state_action?({:modify_vital, _, _, _}), do: true
+  defp state_action?({:modify_cooldown_of, _, _, _, _, _}), do: true
   defp state_action?({:dealt_crit, _, _, _}), do: true
   defp state_action?({:dealt_heal, _, _, _}), do: true
   defp state_action?({:damage, _, _, _}), do: true
@@ -3440,6 +3441,24 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:summon_creature, _, _}), do: true
   defp state_action?({:support_stuck, _, _}), do: true
   defp state_action?(action) when is_tuple(action), do: elem(action, 0) in @aura_actions
+
+  # ModifySpellCooldown on another unit (Spell.SupportEffects): its running cooldowns change; a
+  # player's client is sent the new times (ServerSpellCooldownStart).
+  defp apply_state_action(state, _guid, {:modify_cooldown_of, target, selector, id, mode, value}) do
+    mod = {selector, id, mode, value}
+
+    cond do
+      Map.has_key?(state.player_info, target) ->
+        update_caster(state, target, fn caster -> Caster.modify_cooldown(caster, mod, now()) end)
+
+      caster = Map.get(state.creature_casters, target) ->
+        {caster, _packets} = Caster.modify_cooldown(caster, mod, now())
+        %{state | creature_casters: Map.put(state.creature_casters, target, caster)}
+
+      true ->
+        state
+    end
+  end
 
   defp apply_state_action(state, _guid, {:modify_vital, target, vital, delta}),
     do: modify_vital(state, target, vital, delta)
