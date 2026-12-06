@@ -193,6 +193,7 @@ Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,060 | 35.9% |
 
 Besides the data, 1,945 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 539 of them are guesses or still to be tuned.
+Besides the data, 1,928 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -378,6 +379,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 3,270 | 12,885 | 9,054 | 35.9% | 530 / 1,920 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 320 / 677 |
 | **All** | 3,270 | 12,885 | 9,060 | 35.9% | 539 / 1,945 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 661 |
+| **All** | 3,270 | 12,885 | 9,054 | 35.9% | 530 / 1,928 |
 
 ## Combat and classes
 
@@ -7830,6 +7833,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 654 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 297 designed with a stated basis, 3 deviations from NexusForever, 43 taken from the client.
 653 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 297 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 677 entries in the [designed-values register](../design/designed-values.md): 320 guess or to tune, 312 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
+661 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 299 designed with a stated basis, 3 deviations from NexusForever, 48 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7849,6 +7853,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Holotable | 12 | 2 | 8 | 0 | 2 |
 | Holotable | 13 | 2 | 9 | 0 | 2 |
 | Holotable | 12 | 2 | 9 | 0 | 1 |
+| Holotable | 20 | 2 | 11 | 0 | 7 |
 | Initialization Core Y-83 (raid, Levels 1-3) | 18 | 13 | 5 | 0 | 0 |
 | Logging, testing and tooling | 2 | 0 | 2 | 0 | 0 |
 | Login notices (character select and in game) | 12 | 2 | 10 | 0 | 0 |

@@ -111,6 +111,10 @@
       {
         "text": "Creatures of level 30 and above now knock you down, pull you or root you with the telegraphs that are meant to; lower-level creatures still hit without those effects.",
         "credit": "Community contribution"
+      },
+      {
+        "text": "Spells that give an item now give it, such as the weapons of the Soldier's Weapon Locker.",
+        "credit": "Community contribution"
       }
     ],
     "improved": [
