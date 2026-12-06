@@ -17,6 +17,9 @@ defmodule BezgelorWorld.TransportShips do
   (`BezgelorWorld.Zone.PortalPads`): Morek Throg's Lair In and Out, between the hidden chamber of
   First Strike Mine and the lair under it, both in the open world.
 
+  An entry may carry `faction` (166 Dominion, 167 Exile): only that faction's players can use the unit
+  (`allowed?/2`); the click of the other faction does nothing.
+
   Designed (docs/design/designed-values.md, "Transport ships"); every entry says how its
   destination was found. Missing file: no entries.
   """
@@ -60,10 +63,20 @@ defmodule BezgelorWorld.TransportShips do
         to = destination(e["to"]),
         to != nil,
         into: %{},
-        do: {creature, %{creature: creature, to: to, label: e["label"]}}
+        do: {creature, with_faction(%{creature: creature, to: to, label: e["label"]}, e["faction"])}
   end
 
   def parse(_), do: %{}
+
+  # An optional `faction` (166 Dominion, 167 Exile) limits the ship to that faction's players: the derived
+  # returns of the one-way ships (tools/transport_returns/generate.py) carry the faction that made the trip.
+  defp with_faction(entry, faction) when is_integer(faction), do: Map.put(entry, :faction, faction)
+  defp with_faction(entry, _), do: entry
+
+  @doc "True when a player of `faction_id` may use `entry` (an entry without a faction is for everyone)."
+  @spec allowed?(map(), term()) :: boolean()
+  def allowed?(%{faction: faction}, faction_id), do: faction == faction_id
+  def allowed?(_entry, _faction_id), do: true
 
   defp destination(%{"world_location" => id}) when is_integer(id) do
     case Teleport.world_location(id) do

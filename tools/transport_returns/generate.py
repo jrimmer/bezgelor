@@ -16,7 +16,8 @@ zone. The return unit is one of the Creature2 portal rows that nothing else uses
 return's destination is the departure alone: a ship entry is keyed by creature, so a row that stands anywhere
 else (a capture or a designed spawn) or that the client names a quest object is never taken. The terminal model
 goes first, then rows the client names as transportation, then the lowest id. Two returns that share an arrival
-stand on opposite sides of it.
+stand on opposite sides of it. A return carries `faction` (the departure capital's: Illium 166 Dominion, Thayd 167
+Exile) and the server refuses the click to the other faction, so only those who made the trip can undo it.
 
 Regenerating replaces the returns it wrote before (their basis starts with RETURN_TAG); hand-written entries and
 recorded ways are left as they are. Needs the client rows (creatures_part*.json, InstancePortal.json,
@@ -39,6 +40,9 @@ SHIP_LINK_M = 120.0  # a ship departing this close to a destination is the recor
 MOVER_M = 30.0       # a captured mover this close to a destination is a recorded way back there
 OFFSET_M = 3.0       # the return unit and the player stand this far from the arrival and the departure
 TERMINAL_MODEL = 4285
+# The capital a one-way ship departs from belongs to one faction; its return is usable by that faction only
+# (owner decision, test sheet A24, 2026-12-05). 22 is Illium (Dominion, 166), 51 is Thayd (Exile, 167).
+CAPITAL_FACTION = {22: 166, 51: 167}
 
 
 def load_list(path):
@@ -191,6 +195,7 @@ def main():
         })
         ships.append({
             "creature": ret,
+            "faction": CAPITAL_FACTION[dw],
             "to": {"world_id": dw, "zone_id": da, "position": [round(v, 3) for v in dep_at[1]], "yaw": 0.0},
             "provenance": "derived",
             "basis": ("%s (2026-12-05): from the captured unit %d of the departure, 3 m from it (the player's standing "

@@ -11988,6 +11988,11 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   as transportation, one per departure (`designed_scenery.json`, role "scenery"). Two returns at one arrival stand
   3 m on opposite sides. Their names are the client's own and can be other places (Halon Ring, Farside): the
   displayed name is a limitation, not a placement.
+- **A return is for the faction that made the trip** (owner decision, 2026-12-05). Each return entry carries
+  `faction` (166 Dominion for departures from Illium, world 22; 167 Exile for Thayd, world 51), written by the
+  generator with the entry (derived from the departure's capital). `Instances.use_portal` refuses a click from
+  any other faction: nothing happens. The unit is still visible to both factions; hiding it needs a
+  per-faction spawn, which the data does not have.
 - **Not covered**: transports without a knowable fixed departure, or quest-gated, instance or scripted moves, stay
   as they are (see the PR).
 - **"See all there is to see at the SuperMall"** (2026-12-05; objectives 18799 and 18801 of "To the Lofty Outlet"

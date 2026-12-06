@@ -120,6 +120,51 @@ defmodule BezgelorWorld.TransportShipsTest do
     end
   end
 
+  # A return is for the faction that made the trip (test sheet A24): Illium's departures are Dominion (166),
+  # Thayd's are Exile (167). The other faction's click does nothing.
+  test "each return is limited to the faction of its departure capital" do
+    for {ret, faction} <- [
+          {46_182, 167},
+          {46_183, 166},
+          {46_184, 167},
+          {46_185, 166},
+          {70_780, 167},
+          {70_781, 166},
+          {44_777, 167}
+        ] do
+      assert %{faction: ^faction, to: %{world_id: world}} = TransportShips.get(ret)
+      assert world == if(faction == 166, do: 22, else: 51)
+      assert {:ok, %{direction: :travel, faction: ^faction} = portal} = Instances.portal(ret)
+
+      other = if faction == 166, do: 167, else: 166
+      assert TransportShips.allowed?(portal, faction)
+      refute TransportShips.allowed?(portal, other)
+      refute TransportShips.allowed?(portal, nil)
+    end
+  end
+
+  test "a ship without a faction is for everyone, the one-way ships and the capitals' ships included" do
+    for ship <- [67_490, 67_501, 67_494, 47_606] do
+      entry = TransportShips.get(ship)
+      refute Map.has_key?(entry, :faction)
+      assert TransportShips.allowed?(entry, 166)
+      assert TransportShips.allowed?(entry, 167)
+    end
+  end
+
+  test "an entry's faction is read from the table" do
+    table =
+      TransportShips.parse(%{
+        "ships" => [
+          %{"creature" => 1, "faction" => 167, "to" => %{"world_id" => 51, "position" => [1, 2, 3]}},
+          %{"creature" => 2, "to" => %{"world_id" => 51, "position" => [1, 2, 3]}}
+        ]
+      })
+
+    assert %{faction: 167} = table[1]
+    refute Map.has_key?(table[2], :faction)
+  end
+
   defp return_ids, do: [46_182, 46_183, 46_184, 46_185, 70_780, 70_781, 44_777]
 
   defp spawn_position(world, creature) do

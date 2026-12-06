@@ -300,6 +300,7 @@
   },
   {
    "creature": 46182,
+   "faction": 167,
    "to": {
     "world_id": 51,
     "zone_id": 0,
@@ -315,6 +316,7 @@
   },
   {
    "creature": 46183,
+   "faction": 166,
    "to": {
     "world_id": 22,
     "zone_id": 0,
@@ -330,6 +332,7 @@
   },
   {
    "creature": 46184,
+   "faction": 167,
    "to": {
     "world_id": 51,
     "zone_id": 0,
@@ -345,6 +348,7 @@
   },
   {
    "creature": 46185,
+   "faction": 166,
    "to": {
     "world_id": 22,
     "zone_id": 0,
@@ -360,6 +364,7 @@
   },
   {
    "creature": 70780,
+   "faction": 167,
    "to": {
     "world_id": 51,
     "zone_id": 0,
@@ -375,6 +380,7 @@
   },
   {
    "creature": 70781,
+   "faction": 166,
    "to": {
     "world_id": 22,
     "zone_id": 0,
@@ -390,6 +396,7 @@
   },
   {
    "creature": 44777,
+   "faction": 167,
    "to": {
     "world_id": 51,
     "zone_id": 0,
