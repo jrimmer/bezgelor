@@ -10,8 +10,9 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
   Default_Attack_L2R reaches its Hit 533 ms in). For every swing the test times, where the
   client reads them off the socket:
 
-    * the ServerCombatLog and the ServerPlayerHealthUpdate come together (within 50 ms);
-    * they come the swing's Hit time after its ServerSpellGo, not with it.
+    * the swing's ServerSpellGo carries the hit on the player (the client logs it and shows its
+      number from there);
+    * the ServerPlayerHealthUpdate comes the swing's Hit time after that Go, not with it.
 
   (Measured 2026-10-21, before the fix: the health update 0-3 ms after the combat log, both in
   one burst with ServerSpellStart, ServerSpellGo and ServerSpellFinish, so the bar dropped at the
@@ -24,6 +25,7 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
   alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
   alias BezgelorWorld.{CreatureManager, TestClient}
   alias BezgelorWorld.Spell.HitTiming
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 300_000
@@ -32,8 +34,6 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
   @position {4150.8, -724.1, -5382.8}
   @yetis [11945, 11948, 51126]
   @zone {426, 1}
-  # The health update may trail its combat log by no more than this (ms).
-  @together_ms 50
   # How far a hit may come from its Hit time, either side (ms): the zone's timer and the socket.
   @slack_ms 100
 
@@ -84,7 +84,7 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
     {:ok, account: account, email: email, session_key: session_key, character: character}
   end
 
-  test "the health and the combat log come together, when the swing connects", ctx do
+  test "the health comes when the swing connects", ctx do
     client = enter_world(ctx)
     guid = EntityId.player(ctx.character.id)
     yeti = yeti_in_front(guid, 3.0)
@@ -102,27 +102,26 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
     timeline =
       Enum.zip_with(packets, arrivals, fn {name, data}, {name, at} -> {name, data, at} end)
 
-    hits = swings(timeline, yeti.guid)
+    hits = swings(timeline, yeti.guid, guid)
 
     assert length(hits) >= 2,
            "too few hits to measure: #{inspect(Enum.map(arrivals, &elem(&1, 0)) |> Enum.frequencies())}"
 
-    for %{spell4: spell4, go: go, log: log, health: health} <- hits do
+    for %{spell4: spell4, go: go, health: health} <- hits do
       expected =
         HitTiming.animation_ms(%{id: spell4}, %{type: :creature, display_info: yeti.display_info})
 
       assert expected > 0, "spell #{spell4}: no Hit time for the yeti's model"
-      assert abs(health - log) <= @together_ms, "health #{health - log} ms off its combat log"
 
       assert abs(health - go - expected) <= @slack_ms,
              "spell #{spell4}: health #{health - go} ms after the Go, the swing's Hit is at #{expected} ms"
     end
   end
 
-  # Each of the yeti's swings that hit: its spell, when its ServerSpellGo, the first
-  # ServerCombatLog and the first ServerPlayerHealthUpdate after the Go (before its next swing)
+  # Each of the yeti's swings that hit `player` (its ServerSpellGo has damage on it): its spell,
+  # when its Go and the first ServerPlayerHealthUpdate after the Go (before its next swing)
   # arrived.
-  defp swings(timeline, yeti) do
+  defp swings(timeline, yeti, player) do
     timeline
     |> Enum.with_index()
     |> Enum.flat_map(fn
@@ -138,12 +137,12 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
                 _ -> true
               end)
 
-            with {_, _, go} <- Enum.find(rest, &match?({:server_spell_go, _, _}, &1)),
+            with {_, go_data, go} <- Enum.find(rest, &match?({:server_spell_go, _, _}, &1)),
+                 true <- hits?(go_data, player),
                  after_go = Enum.drop_while(rest, &(not match?({:server_spell_go, _, _}, &1))),
-                 {_, _, log} <- Enum.find(after_go, &match?({:server_combat_log, _, _}, &1)),
                  {_, _, health} <-
                    Enum.find(after_go, &match?({:server_player_health_update, _, _}, &1)) do
-              [%{spell4: spell4, go: go, log: log, health: health}]
+              [%{spell4: spell4, go: go, health: health}]
             else
               _ -> []
             end
@@ -155,6 +154,13 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
       _ ->
         []
     end)
+  end
+
+  defp hits?(go_data, player) do
+    Enum.any?(
+      SpellPacketDecode.go(go_data).targets,
+      &(&1.unit_id == player and Enum.any?(&1.effects, fn e -> Map.has_key?(e, :damage) end))
+    )
   end
 
   # ServerSpellStart: cast id, Spell4 (18 bits), root and parent (18 bits each), caster.

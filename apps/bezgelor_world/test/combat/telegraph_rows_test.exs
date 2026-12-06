@@ -15,8 +15,8 @@ defmodule BezgelorWorld.Combat.TelegraphRowsTest do
 
   alias BezgelorCore.Telegraph
   alias BezgelorData.Store
-  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Spell.{Caster, CastMethod, TelegraphRows, Unit}
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 60_000
@@ -33,31 +33,10 @@ defmodule BezgelorWorld.Combat.TelegraphRowsTest do
     {:ok, zone: zone, world_id: world_id}
   end
 
-  # {caster, target, spell4, damage} of the CombatLogDamage entries in `packets`.
+  # {caster, target, spell4, damage} of the hits in `packets`: the damage of each ServerSpellGo,
+  # with the caster and spell from its cast's ServerSpellStart (SpellPacketDecode.hits/1).
   defp damage_entries(packets) do
-    for {:server_combat_log, data} <- packets, entry = damage_entry(data), entry != nil, do: entry
-  end
-
-  defp damage_entry(data) do
-    r = PacketReader.new(data)
-
-    with {:ok, 3, r} <- PacketReader.read_bits(r, 6),
-         {:ok, mitigated, r} <- PacketReader.read_uint32(r),
-         {:ok, _raw, r} <- PacketReader.read_uint32(r),
-         {:ok, shield, r} <- PacketReader.read_uint32(r),
-         {:ok, absorbed, r} <- PacketReader.read_uint32(r),
-         {:ok, _overkill, r} <- PacketReader.read_uint32(r),
-         {:ok, _glance, r} <- PacketReader.read_uint32(r),
-         {:ok, _, r} <- PacketReader.read_bits(r, 3),
-         {:ok, _, r} <- PacketReader.read_bits(r, 3),
-         {:ok, _, r} <- PacketReader.read_bits(r, 8),
-         {:ok, caster, r} <- PacketReader.read_uint32(r),
-         {:ok, target, r} <- PacketReader.read_uint32(r),
-         {:ok, spell4, _} <- PacketReader.read_bits(r, 18) do
-      {caster, target, spell4, mitigated + shield + absorbed}
-    else
-      _ -> nil
-    end
+    for h <- SpellPacketDecode.hits(packets), do: {h.caster_id, h.target_id, h.spell4_id, h.amount}
   end
 
   defp spell4!(id) do

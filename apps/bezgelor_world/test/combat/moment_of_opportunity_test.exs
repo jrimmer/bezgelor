@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Combat.MomentOfOpportunityTest do
   import BezgelorWorld.CombatCase
 
   alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Test.SpellPacketDecode
 
   @kick 38017
   # [Brawler] Yeti - Melee Charged Attack: a 3 s cast.
@@ -29,28 +30,21 @@ defmodule BezgelorWorld.Combat.MomentOfOpportunityTest do
     {cast_id, spell4}
   end
 
-  # CombatLogDamage: type (6), six uint32 amounts, then target_vulnerable.
-  defp damage_log(payload) do
-    case payload |> PacketReader.new() |> PacketReader.read_bits(6) do
-      {:ok, 3, r} ->
-        {:ok, mitigated, r} = PacketReader.read_uint32(r)
-        r = Enum.reduce(1..5, r, fn _, r -> elem(PacketReader.read_uint32(r), 2) end)
-        {:ok, vulnerable, _} = PacketReader.read_bits(r, 1)
-        {mitigated, vulnerable == 1}
-
-      _ ->
-        nil
-    end
-  end
-
-  test "interrupting a creature's cast: the cast bar stops, Moment of Opportunity, +50% damage", ctx do
+  test "interrupting a creature's cast: the cast bar stops, Moment of Opportunity, +50% damage",
+       ctx do
     yaw = 0.0
     player = enter_player(ctx.zone, 1, position: @pos, yaw: yaw, health: 1_000_000)
     creature = spawn_creature(ctx.world_id, ahead(@pos, yaw, 3.0), health: 100_000)
     conn = zone_state(ctx.zone).player_info[player].connection
     view(creature, conn)
 
-    :ok = BezgelorWorld.Zone.Instance.update_creature(ctx.zone, creature, &Map.put(&1, :attack_override, @charged_attack))
+    :ok =
+      BezgelorWorld.Zone.Instance.update_creature(
+        ctx.zone,
+        creature,
+        &Map.put(&1, :attack_override, @charged_attack)
+      )
+
     BezgelorWorld.Zone.Instance.creature_enter_combat(ctx.zone, creature, player)
 
     # It starts the 3 s charged attack.
@@ -58,8 +52,11 @@ defmodule BezgelorWorld.Combat.MomentOfOpportunityTest do
       eventually(
         fn ->
           Enum.find_value(collect(200, 1), fn
-            {:server_spell_start, data} -> (s = spell_start(data)) && elem(s, 1) == @charged_attack && s
-            _ -> nil
+            {:server_spell_start, data} ->
+              (s = spell_start(data)) && elem(s, 1) == @charged_attack && s
+
+            _ ->
+              nil
           end)
         end,
         8_000,
@@ -80,17 +77,23 @@ defmodule BezgelorWorld.Combat.MomentOfOpportunityTest do
     c = creature(ctx.zone, creature)
     assert 9 in BezgelorWorld.Spell.Auras.cc_states(c.auras), "no Vulnerability on the creature"
 
-    # Its health bar is purple: hits on it are flagged vulnerable.
+    # Its health bar is purple, and hits on it land (taking 50% more: damage_calculator_test.exs).
     flush_sent()
     BezgelorWorld.Zone.Instance.set_target(ctx.zone, player, creature)
     Process.sleep(1_100)
     BezgelorWorld.Zone.Instance.default_attack(ctx.zone, player)
 
-    logs = for {:server_combat_log, data} <- collect(1_000, 1), d = damage_log(data), d != nil, do: d
-    assert Enum.any?(logs, fn {_, vulnerable} -> vulnerable end), "no vulnerable hit in #{inspect(logs)}"
+    hits = for h <- SpellPacketDecode.hits(collect(1_000, 1)), h.target_id == creature, do: h
+
+    assert Enum.any?(hits, &(&1.amount > 0)),
+           "no hit on the vulnerable creature in #{inspect(hits)}"
 
     # No swings while it lasts; 4 s later it's gone and the creature fights on.
-    eventually(fn -> 9 not in BezgelorWorld.Spell.Auras.cc_states(creature(ctx.zone, creature).auras) end, 6_000)
+    eventually(
+      fn -> 9 not in BezgelorWorld.Spell.Auras.cc_states(creature(ctx.zone, creature).auras) end,
+      6_000
+    )
+
     assert_consistent(ctx.zone)
   end
 end

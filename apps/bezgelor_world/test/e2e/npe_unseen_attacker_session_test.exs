@@ -7,8 +7,8 @@ defmodule BezgelorWorld.E2E.NpeUnseenAttackerSessionTest do
   positions among the Virtual Defense Daguns (73465): report 37's (69 m from the turret),
   36's (116 m), 51's (115 m, where it filed "invisible") and 29's.
 
-  Every hit the client is told of on its player (CombatLogDamage, deflect or immune, with the
-  player as the target) must come from a unit the client was sent a ServerEntityCreate for and
+  Every hit the client is told of on its player (damage in a ServerSpellGo, a deflect or immune
+  combat log entry, with the player as the target) must come from a unit the client was sent a ServerEntityCreate for and
   not a ServerEntityDestroy since: the attacker is visible, or it does not hit. And once the
   player is out of the turret's reach and sight, the turret has let go of it.
   """
@@ -16,6 +16,7 @@ defmodule BezgelorWorld.E2E.NpeUnseenAttackerSessionTest do
 
   alias BezgelorDb.{Accounts, Characters, Realms, Repo}
   alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.TestClient
   alias BezgelorWorld.Zone.Instance
 
@@ -129,15 +130,34 @@ defmodule BezgelorWorld.E2E.NpeUnseenAttackerSessionTest do
 
         {:server_combat_log, data}, known ->
           case hit(data) do
-            {caster, ^guid} ->
-              Process.put(:hits, (Process.get(:hits) || 0) + 1)
+            {caster, ^guid} -> hit_by(zone, spot, known, guid, caster)
+            _ -> :ok
+          end
 
-              assert caster == guid or MapSet.member?(known, caster),
-                     "at #{inspect(spot)} the player was hit by unit #{caster}, which its client was never shown " <>
-                       "(#{inspect(Instance.get_creature(zone, caster) && Instance.get_creature(zone, caster).entity)})"
+          known
 
-            _ ->
-              :ok
+        # A hit that landed is in its cast's Go; the caster is the cast's, from its Start.
+        {:server_spell_start, data}, known ->
+          start = SpellPacketDecode.start(data)
+
+          Process.put(
+            :casts,
+            Map.put(Process.get(:casts, %{}), start.server_unique_id, start.caster_id)
+          )
+
+          known
+
+        {:server_spell_go, data}, known ->
+          go = SpellPacketDecode.go(data)
+
+          for %{unit_id: ^guid, effects: effects} <- go.targets,
+              Enum.any?(effects, &Map.has_key?(&1, :damage)) do
+            caster = Map.get(Process.get(:casts, %{}), go.server_unique_id)
+
+            assert caster,
+                   "at #{inspect(spot)} the player was hit by cast #{go.server_unique_id}, never started"
+
+            hit_by(zone, spot, known, guid, caster)
           end
 
           known
@@ -151,7 +171,16 @@ defmodule BezgelorWorld.E2E.NpeUnseenAttackerSessionTest do
 
   defp first_uint32(<<guid::little-32, _::bits>>), do: guid
 
+  defp hit_by(zone, spot, known, guid, caster) do
+    Process.put(:hits, (Process.get(:hits) || 0) + 1)
+
+    assert caster == guid or MapSet.member?(known, caster),
+           "at #{inspect(spot)} the player was hit by unit #{caster}, which its client was never shown " <>
+             "(#{inspect(Instance.get_creature(zone, caster) && Instance.get_creature(zone, caster).entity)})"
+  end
+
   # {caster, target} of a combat log entry that is a hit (damage, deflect, immune), else nil.
+  # (Damage comes as an entry only for a damage-over-time tick: a cast's hit is in its Go.)
   defp hit(data) do
     {:ok, type, r} = PacketReader.read_bits(PacketReader.new(data), 6)
 

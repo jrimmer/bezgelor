@@ -4084,8 +4084,20 @@ defmodule BezgelorWorld.Spell.Caster do
             do: consumed ++ [{:consume_shield, victim.guid, d.shield_absorb_amount}],
             else: consumed
 
+        # A cast's hit reaches the client in the cast's ServerSpellGo (its TargetInfo's damage,
+        # and its Multi-Hit as the additional result), and the client logs both from there with
+        # the spell's name (WildStar64.exe 0x140563dc0). Combat log entries for the same hit made
+        # second lines: the damage entry's read "uses Unknown", since for an entry whose caster or
+        # target is a player or a player's unit the client keeps the entry's spell only when
+        # 0x14060b170 finds neither is one (0x1403c3190, case 3). So only a damage-over-time tick,
+        # which has no Go (and no Multi-Hit), sends the entries (`periodic_tick/3`).
+        hit_log =
+          if Keyword.get(opts, :periodic, false),
+            do: [{:to_all, :server_combat_log, log} | multi_log(d, cast_data)],
+            else: []
+
         {Map.put(info, :damage, d),
-         [{:to_all, :server_combat_log, log} | multi_log(d, cast_data)] ++
+         hit_log ++
            consumed ++
            [{:damage, victim.guid, dealt, source}] ++
            threat(victim, caster_unit, effect, dealt) ++

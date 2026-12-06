@@ -382,11 +382,10 @@ Within each area the most gameplay-relevant entries come first.
 - **Multi-Hit** (2026-12-04). Chance and share come from the client's rating formulas (UnitProperty2 29 and 154,
   60 and 112); trigger 251 fires on one. Ours: the extra hit is a share of the hit before the critical roll, after
   armor, damage-taken and Vulnerability; it lands after the main hit on what the absorb and health have left; it does
-  not use the shield or glance; PvP scaling applies to it; damage-over-time ticks do not Multi-Hit. Besides the hit's additional result in
-  ServerSpellGo it has its own combat log entry (the client's CombatLogMultiHit, type 6, laid out as the damage
-  entry), with combat result Hit; when it is the killing blow, its entry and not the main hit's says so. Where:
-  `Spell.DamageCalculator`, `Spell.Caster`, `ServerCombatLog`. Status: designed (the rules, and that the entry is
-  sent for every Multi-Hit), client (the formulas and the entry's layout).
+  not use the shield or glance; PvP scaling applies to it; damage-over-time ticks do not Multi-Hit. It reaches the client as the hit's additional
+  result in ServerSpellGo, which the client logs as a CombatLogMultiHit line; it has no combat log entry of its own
+  (the client logged that as a second line). Where: `Spell.DamageCalculator`, `Spell.Caster`, `SpellTargetInfo`.
+  Status: designed (the rules), client (the formulas, the additional result's layout and the line made from it).
 
 - **Crowd control lasts the holder's CC duration factor, and none at 0.** A
   crowd control's duration on a unit is multiplied by its factor: property 165

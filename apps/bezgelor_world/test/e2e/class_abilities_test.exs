@@ -17,6 +17,7 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
   alias BezgelorData.Store
   alias BezgelorDb.{Accounts, Characters, Realms, Repo}
   alias BezgelorProtocol.{AbilityPackets, PacketReader, PacketWriter, TcpListener}
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.TestClient
 
   @moduletag timeout: 900_000
@@ -56,7 +57,10 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
 
     realm =
       List.first(Realms.list_realms()) ||
-        elem(Realms.create_realm(%{name: "E2E", address: "127.0.0.1", port: 24000, type: :pve}), 1)
+        elem(
+          Realms.create_realm(%{name: "E2E", address: "127.0.0.1", port: 24000, type: :pve}),
+          1
+        )
 
     {:ok, account: account, email: email, session_key: session_key, realm: realm}
   end
@@ -96,7 +100,9 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
       |> TestClient.expect(:server_character_list)
       |> elem(0)
 
-    select = PacketWriter.new() |> PacketWriter.write_uint64(character.id) |> PacketWriter.to_binary()
+    select =
+      PacketWriter.new() |> PacketWriter.write_uint64(character.id) |> PacketWriter.to_binary()
+
     client = TestClient.send_packet(client, :client_character_select, select)
     {client, _} = TestClient.expect(client, :server_player_create, 120_000)
     client = TestClient.send_packet(client, :client_entered_world, <<647::little-16>>)
@@ -134,10 +140,12 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
     player = BezgelorCore.EntityId.player(character.id)
     {:ok, entity} = BezgelorWorld.Zone.Instance.get_entity(zone, player)
     {x, y, z} = entity.position
-    yaw = case entity.rotation do
-      {yaw, _, _} when is_number(yaw) -> yaw
-      _ -> 0.0
-    end
+
+    yaw =
+      case entity.rotation do
+        {yaw, _, _} when is_number(yaw) -> yaw
+        _ -> 0.0
+      end
 
     front = {x - :math.sin(yaw) * 4.0, y, z - :math.cos(yaw) * 4.0}
 
@@ -201,7 +209,12 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
         BezgelorWorld.Zone.Instance.resurrect(zone, player, 0x01)
 
         BezgelorWorld.TestHelpers.wait_until(
-          fn -> match?({:ok, %{health: h}} when h > 0, BezgelorWorld.Zone.Instance.get_entity(zone, player)) end,
+          fn ->
+            match?(
+              {:ok, %{health: h}} when h > 0,
+              BezgelorWorld.Zone.Instance.get_entity(zone, player)
+            )
+          end,
           5_000
         )
 
@@ -226,7 +239,8 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
           chat(client, "!character resource #{vital} #{amount}")
         end)
 
-      client = TestClient.send_packet(client, :client_cast_spell, cast_packet(n, index, target, true))
+      client =
+        TestClient.send_packet(client, :client_cast_spell, cast_packet(n, index, target, true))
 
       # The oracle checks every packet (creatures moving send many), so the
       # client lags the server: wait for this cast's own answer.
@@ -237,8 +251,11 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
           {client, _} = TestClient.expect(client, :server_spell_threshold_start, 120_000)
           {client, _} = TestClient.expect(client, :server_spell_threshold_update, 120_000)
 
-          {TestClient.send_packet(client, :client_cast_spell, cast_packet(n, index, target, false)),
-           [:server_spell_threshold_start, :server_spell_threshold_update]}
+          {TestClient.send_packet(
+             client,
+             :client_cast_spell,
+             cast_packet(n, index, target, false)
+           ), [:server_spell_threshold_start, :server_spell_threshold_update]}
         else
           {client, []}
         end
@@ -259,20 +276,39 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
                  _ -> []
                end),
             do: {:started, id}
+
       ops = charged ++ Enum.map(packets, &elem(&1, 0)) ++ started
-      hits = for {:server_combat_log, data} <- packets, {^player, ^target, id} <- [hit(data)], do: id
+      # The hits: each Go's damage (the press's own cast is known by its ServerSpellConfirmCast,
+      # the rest by their ServerSpellStart) and each deflect's combat log entry.
+      pressed =
+        for {:server_spell_confirm_cast, <<^n::little-32, id::little-32, _::binary>>} <- packets,
+            into: %{},
+            do: {id, {player, spell4.id}}
+
+      hits =
+        for(
+          %{caster_id: ^player, target_id: ^target, spell4_id: id} <-
+            SpellPacketDecode.hits(packets, pressed),
+          do: id
+        ) ++
+          for(
+            {:server_combat_log, data} <- packets,
+            {^player, ^target, id} <- [deflect(data)],
+            do: id
+          )
+
       {{base, spell4.id, spell4.description, outcome, ops, hits}, TestClient.clear(client)}
     end)
   end
 
   defp now_ms, do: System.monotonic_time(:millisecond)
 
-  # A CombatLogDamage (type 3) or CombatLogDeflect (17) entry: {caster, target, spell4}.
-  defp hit(data) do
+  # A CombatLogDeflect (type 17) entry: {caster, target, spell4}.
+  defp deflect(data) do
     reader = PacketReader.new(data)
 
-    with {:ok, type, reader} when type in [3, 17] <- PacketReader.read_bits(reader, 6),
-         {:ok, reader} <- skip_to_cast_data(type, reader),
+    with {:ok, 17, reader} <- PacketReader.read_bits(reader, 6),
+         {:ok, _multi_hit, reader} <- PacketReader.read_bits(reader, 1),
          {:ok, caster, reader} <- PacketReader.read_uint32(reader),
          {:ok, target, reader} <- PacketReader.read_uint32(reader),
          {:ok, spell4, _} <- PacketReader.read_bits(reader, 18) do
@@ -281,22 +317,6 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
       _ -> nil
     end
   end
-
-  # Damage: six uint32 amounts and 14 bits of flags and types; deflect: the multi-hit bit.
-  defp skip_to_cast_data(3, reader) do
-    Enum.reduce_while(1..6, {:ok, reader}, fn _, {:ok, r} ->
-      case PacketReader.read_uint32(r) do
-        {:ok, _, r} -> {:cont, {:ok, r}}
-        error -> {:halt, error}
-      end
-    end)
-    |> case do
-      {:ok, r} -> with {:ok, _, r} <- PacketReader.read_bits(r, 14), do: {:ok, r}
-      error -> error
-    end
-  end
-
-  defp skip_to_cast_data(17, reader), do: with({:ok, _, r} <- PacketReader.read_bits(reader, 1), do: {:ok, r})
 
   defp hits_of(outcomes, base, spell4_id) do
     {_, _, _, _, _, hits} = Enum.find(outcomes, &(elem(&1, 0) == base))
@@ -311,9 +331,14 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
 
     started? =
       Enum.any?(packets, fn
-        {:server_spell_start, payload} -> start_spell(payload) == spell4_id
-        {:server_spell_confirm_cast, <<client_cast_id::little-32, _::binary>>} -> client_cast_id == n
-        _ -> false
+        {:server_spell_start, payload} ->
+          start_spell(payload) == spell4_id
+
+        {:server_spell_confirm_cast, <<client_cast_id::little-32, _::binary>>} ->
+          client_cast_id == n
+
+        _ ->
+          false
       end)
 
     results =
@@ -341,12 +366,23 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
 
     for {base, id, description, outcome, ops, _hits} <- outcomes do
       extra =
-        [:server_spell_go, :server_spell_finish, :server_spell_threshold_start, :server_spell_threshold_update,
-         :server_spell_threshold_clear, :server_spell_ability_charges, :server_combat_log,
-         :server_entity_stat_update_float, :server_player_health_update, :server_entity_command]
+        [
+          :server_spell_go,
+          :server_spell_finish,
+          :server_spell_threshold_start,
+          :server_spell_threshold_update,
+          :server_spell_threshold_clear,
+          :server_spell_ability_charges,
+          :server_combat_log,
+          :server_entity_stat_update_float,
+          :server_player_health_update,
+          :server_entity_command
+        ]
         |> Enum.map(fn op -> {op, Enum.count(ops, &(&1 == op))} end)
         |> Enum.reject(&(elem(&1, 1) == 0))
-        |> Enum.map_join(" ", fn {op, n} -> "#{op |> Atom.to_string() |> String.replace("server_", "")}x#{n}" end)
+        |> Enum.map_join(" ", fn {op, n} ->
+          "#{op |> Atom.to_string() |> String.replace("server_", "")}x#{n}"
+        end)
 
       IO.puts("  #{base}/#{id} #{description}: #{inspect(outcome)} #{extra}")
     end
@@ -428,6 +464,7 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
     assert :server_spell_ability_charges in initial
     {_, _, _, _, ops, _} = Enum.find(outcomes, &(elem(&1, 0) == 28756))
     assert :server_spell_ability_charges in ops
+
     # Telegraph rows (#286): Telekinetic Strike's three rows (a hidden row and two decals) hit once.
     assert hits_of(outcomes, 19102, 32893) == 1
   end

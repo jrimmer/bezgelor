@@ -13,7 +13,6 @@ defmodule BezgelorWorld.BossWire do
   """
   import ExUnit.Assertions
 
-  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.{GroupRun, TestClient}
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
@@ -81,39 +80,14 @@ defmodule BezgelorWorld.BossWire do
   def cast_ids(packets, casters \\ :any),
     do: packets |> casts(casters) |> Enum.map(& &1.spell4_id) |> Enum.uniq()
 
-  @doc "ServerCombatLog damage entries (type 3) in `packets` whose caster is in `casters` (`:any`: all)."
+  @doc """
+  The hits in `packets` whose caster is in `casters` (`:any`: all), from each ServerSpellGo's damage
+  (`SpellPacketDecode.hits/1`): `{caster, target, spell4, amount}`, the amount after mitigation.
+  """
   def hits(packets, casters \\ :any) do
-    for {:server_combat_log, bin} <- packets,
-        {caster, _target, _spell, _amount} = hit <- [damage(bin)],
-        casters == :any or caster in List.wrap(casters),
-        do: hit
-  end
-
-  # A CombatLogDamage entry: six uint32 amounts (the first the damage after mitigation), 14 bits of flags and
-  # types, then the cast data (caster, target, Spell4).
-  defp damage(bin) do
-    r = PacketReader.new(bin)
-
-    with {:ok, 3, r} <- PacketReader.read_bits(r, 6),
-         {:ok, amount, r} <- PacketReader.read_uint32(r),
-         {:ok, r} <- skip_uint32(r, 5),
-         {:ok, _flags, r} <- PacketReader.read_bits(r, 14),
-         {:ok, caster, r} <- PacketReader.read_uint32(r),
-         {:ok, target, r} <- PacketReader.read_uint32(r),
-         {:ok, spell4, _} <- PacketReader.read_bits(r, 18) do
-      {caster, target, spell4, amount}
-    else
-      _ -> nil
-    end
-  end
-
-  defp skip_uint32(r, 0), do: {:ok, r}
-
-  defp skip_uint32(r, n) do
-    case PacketReader.read_uint32(r) do
-      {:ok, _, r} -> skip_uint32(r, n - 1)
-      error -> error
-    end
+    for h <- SpellPacketDecode.hits(packets),
+        casters == :any or h.caster_id in List.wrap(casters),
+        do: {h.caster_id, h.target_id, h.spell4_id, h.damage.adjusted_damage}
   end
 
   @doc "The creature ids of the creatures a client was shown in `packets` (ServerEntityCreate)."

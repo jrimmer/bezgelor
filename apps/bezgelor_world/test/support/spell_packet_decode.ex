@@ -8,6 +8,28 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
 
   alias BezgelorProtocol.PacketReader
 
+  # SpellEffectResult's amounts (SpellTargetInfo.write_amounts/2).
+  @amounts [
+    :raw_damage,
+    :raw_scaled_damage,
+    :absorbed_amount,
+    :shield_absorb_amount,
+    :adjusted_damage,
+    :overkill_amount,
+    :glance_amount
+  ]
+
+  # AdditionalEffectResult's (a Multi-Hit's): its own order (SpellTargetInfo).
+  @additional_amounts [
+    :raw_damage,
+    :adjusted_damage,
+    :overheal,
+    :absorbed_amount,
+    :shield_absorb_amount,
+    :glance_amount,
+    :overkill_amount
+  ]
+
   @doc """
   ServerSpellStart: `%{server_unique_id, spell4_id, caster_id, primary_target_id, field_position,
   initial_positions, telegraphs}` (`initial_positions`: `%{unit_id, flags, position}`).
@@ -64,7 +86,9 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
   @doc """
   ServerSpellGo: `%{server_unique_id, primary_destination, target_ids, targets, initial_positions,
   telegraphs}` (`targets`: `%{unit_id, flags, effects}` in order; `effects`:
-  `%{spell4_effect_id, delay_time}`).
+  `%{spell4_effect_id, delay_time}`, with `:damage` on a damage effect: the SpellEffectResult's
+  amounts, `killed_target`, `combat_result`, `damage_type` and `multi_hit`, the extra hit's
+  amounts (with `overheal`) or nil).
   """
   def go(bin) do
     r = PacketReader.new(bin)
@@ -90,6 +114,46 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
       initial_positions: initial,
       telegraphs: telegraphs
     }
+  end
+
+  @doc """
+  The hits in `packets` (`{opcode, binary}` pairs as a connection received them), from the
+  damage in each ServerSpellGo, with the caster and spell from the cast's ServerSpellStart:
+  `%{caster_id, target_id, spell4_id, amount, damage}` in order. `amount` is what the hit took
+  from the target: health, shield and absorb (`adjusted_damage + shield_absorb_amount +
+  absorbed_amount`). `casts` adds casts `packets` has no Start for (`%{server_unique_id =>
+  {caster_id, spell4_id}}`): the caster's own press, which it hears of by ServerSpellConfirmCast.
+  A Go of a cast it doesn't know gives `caster_id` and `spell4_id` nil.
+  """
+  def hits(packets, casts \\ %{}) do
+    {_casts, hits} =
+      Enum.reduce(packets, {casts, []}, fn
+        {:server_spell_start, bin}, {casts, hits} ->
+          s = start(bin)
+          {Map.put(casts, s.server_unique_id, {s.caster_id, s.spell4_id}), hits}
+
+        {:server_spell_go, bin}, {casts, hits} ->
+          go = go(bin)
+          {caster, spell4} = Map.get(casts, go.server_unique_id, {nil, nil})
+
+          new =
+            for t <- go.targets, %{damage: d} <- t.effects do
+              %{
+                caster_id: caster,
+                target_id: t.unit_id,
+                spell4_id: spell4,
+                amount: d.adjusted_damage + d.shield_absorb_amount + d.absorbed_amount,
+                damage: d
+              }
+            end
+
+          {casts, hits ++ new}
+
+        _, acc ->
+          acc
+      end)
+
+    hits
   end
 
   @doc """
@@ -175,16 +239,39 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
     effect = %{spell4_effect_id: effect_id, delay_time: delay}
 
     if kind == 1 do
-      r = Enum.reduce(1..7, r, fn _, r -> elem(PacketReader.read_uint32(r), 2) end)
-      {:ok, _killed, r} = PacketReader.read_bits(r, 1)
-      {:ok, _result, r} = PacketReader.read_bits(r, 4)
-      {:ok, _type, r} = PacketReader.read_bits(r, 3)
-      {:ok, 0, r} = PacketReader.read_bits(r, 8)
-      {effect, r}
+      {damage, r} = amounts(r)
+      {:ok, killed, r} = PacketReader.read_bits(r, 1)
+      {:ok, result, r} = PacketReader.read_bits(r, 4)
+      {:ok, type, r} = PacketReader.read_bits(r, 3)
+      {:ok, extra, r} = PacketReader.read_bits(r, 8)
+
+      {multi, r} =
+        Enum.reduce(List.duplicate(nil, extra), {nil, r}, fn _, {_, r} ->
+          {hit, r} = amounts(r, @additional_amounts)
+          {:ok, _kind, r} = PacketReader.read_bits(r, 3)
+          {hit, r}
+        end)
+
+      damage =
+        Map.merge(damage, %{
+          killed_target: killed == 1,
+          combat_result: result,
+          damage_type: type,
+          multi_hit: multi
+        })
+
+      {Map.put(effect, :damage, damage), r}
     else
       {:ok, _, r} = PacketReader.read_bits(r, 1)
       {effect, r}
     end
+  end
+
+  defp amounts(r, keys \\ @amounts) do
+    Enum.reduce(keys, {%{}, r}, fn key, {acc, r} ->
+      {:ok, n, r} = PacketReader.read_uint32(r)
+      {Map.put(acc, key, n), r}
+    end)
   end
 
   defp initial_positions(r) do
