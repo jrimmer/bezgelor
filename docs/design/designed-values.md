@@ -1010,6 +1010,19 @@ Within each area the most gameplay-relevant entries come first.
   duration (Geist 15 s) expires. Where: `zone/pets.ex`,
   `zone/creature_combat.ex` `pet_tick/4` (`@pet_follow_distance`,
   `@pet_follow_stop`). Status: designed, to tune.
+- **The bot bars where retail's packet logs do not say:** the bars themselves (ActionBarShortcutSet
+  299 in slot 1, 499 in slots 2 and 3, naming the pet) and their packet order are retail's, from a
+  contributor's packet logs. Ours: when one of two bots goes, only its Dismiss slot is hidden and
+  slot 1 is sent again if it named that bot; the next bot takes the free slot; a third bot gets no
+  Dismiss bar; slot 1 names the bot in the lowest slot; a second summon sends slots 1 and 2 again.
+  Where: `zone/pets.ex` `bar_unit/2`, `show_slot/3`. Status: designed.
+- **What the bots' stances do:** the client names the five stances; the behaviour is ours. Assist
+  (the default) attacks the owner's target. Stay does the same from the spot where it was given.
+  Passive attacks nothing. Defensive attacks the owner's target when it fights the owner, else the
+  nearest creature that does, within 30 m. Aggressive attacks the owner's target, else the nearest
+  hostile creature within 15 m. The attack order overrides the stance until the target dies; stop
+  also leaves the owner's current target alone until another is picked. Where: `zone/pets.ex`
+  `stance_target/6`, `@defend_range`, `@aggro_range`. Status: designed.
 - **The pets of one cast take turns to swing, each facing its target:** the k-th of the n pets
   one cast summons (n: the most Proxy rows one spell has that cast the summon; Spectral Swarm 3)
   makes its first swing k/n of its swing interval late, so the three Phantoms no longer start the
