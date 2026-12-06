@@ -66,6 +66,8 @@ defmodule BezgelorProtocol.Opcode do
     server_unlock_mount_notification: :server_unlock_mount,
     client_item_loot: :client_item_use_loot_bag,
     bi0635: :server0635,
+    # krakal's name for 0x06DF; the table's ServerPrimalMatrix is the atom our packet uses.
+    server_primal_matrix_update: :server_primal_matrix,
     # NexusForever's placeholders for the spline messages named in @extra.
     server081a: :server_spline_add,
     server081b: :server_spline_modify,
@@ -182,7 +184,6 @@ defmodule BezgelorProtocol.Opcode do
     # ServerActionBarSetDynamic starts set 4, unit 32, count 4, not a 32-bit count.
     {:server_elder_points, 0x01A4, "ServerElderPoints"},
     {:server_elder_points_limit_reached, 0x00EE, "ServerElderPointsLimitReached"},
-    {:server_primal_matrix_update, 0x06DF, "ServerPrimalMatrixUpdate"},
     {:server_update_gear_score, 0x01A6, "ServerUpdateGearScore"},
     {:server_prime_levels_achieved, 0x01B2, "ServerPrimeLevelsAchieved"},
     {:server_action_bar_set_dynamic, 0x016B, "ServerActionBarSetDynamic"},
