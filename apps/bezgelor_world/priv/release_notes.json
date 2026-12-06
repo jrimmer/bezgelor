@@ -315,6 +315,10 @@
     ],
     "improved": [
       {
+        "text": "Scientists: scan missions now count the creatures they counted on the live servers, as recorded by Jabbithole. Missions such as Skeech Physiology accept creatures they ignored before, and none loses one.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "Many quests of levels 31 to 50 in Wilderrun, Murkmire, Malgrave and Grimvault now have the characters and objects they need where the marker points. Some inside caves and buildings cannot be reached yet.",
         "credit": "Reported by players"
       },
