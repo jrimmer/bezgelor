@@ -114,7 +114,10 @@ _zone_family = lambda zid: None   # set in main() once the zone tables are read
 # 8873 "Straining to be Heard" (Dominion, level 28, Illium; the audit for levels 26-30): Illium is a capital, not a
 # levelling zone, so a quest above UNGATED_LEVEL was never placed; its receiver 61415 had no spawn although its objective
 # markers (WorldLocation2 40027) are in world 22.
-EXTRA_QUESTS = {8873: 22}
+# 9645 "Rock 'Em Shock 'Em" (Exile, level 10, a Shade's Eve quest in Thayd; player reports 1181, 1272, 1402): its
+# Quest2 zone (WorldZone 1) is no levelling zone, so it was never in scope; its giver and receiver, the Game Facilitator
+# 65383, stood in no world, and its receiver location (WorldLocation2 47258) is in world 51.
+EXTRA_QUESTS = {8873: 22, 9645: 51}
 # Objectives at or below BAND_1_1_LEVEL with no map marker whose unit stands at the first location of the
 # objective's QuestDirection (the client's direction arrow), as above the band, instead of guessed round the quest
 # giver. Each is named after a review, since the rule for the whole band would move ten more 1.1 placements
@@ -137,6 +140,8 @@ PLACED_REPEATABLES = {
     # and an objective marker (WorldLocation2 19297).
     5837: 'Whitevale level 26 daily (Exile): three delivery objects 26429, 26667, 26668, objective marker 19297',
     9105: 'Whitevale level 26 daily (Dominion): the same objects, objective marker 19297',
+    # Production, 2026-12-06: 46 characters held it, none ever handed it in; nobody stood at the hand-in.
+    9645: "Rock 'Em Shock 'Em, Thayd level 10 (Shade's Eve): giver and receiver Game Facilitator 65383 at the receiver location 47258",
 }
 
 
