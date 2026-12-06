@@ -1172,9 +1172,8 @@
         },
         "24": {
           "name": "CasterShieldCapacity2",
-          "meaning": "Forces the combat result of attacks, in the client's CodeEnumCombatResult (Avoid 0, Critical 1, Hit 2): dataBits00 the result, dataBits03 the chance (a float; the older rows hold the integer 1 and count the result from 1: 1 miss, 2 critical, 3 hit), dataBits02 0 the holder's attacks / 1 attacks against the holder, dataBits01 how many attacks (-1/999 all while it lasts), dataBits04 2 direct attacks only.",
-
-          "status": "probable",
+          "meaning": "Not read by the client's value formula (it contributes 0 there); what the server did with it is not known.",
+          "status": "unknown",
           "evidence": [
             {
               "kind": "client-decompile",
@@ -1193,11 +1192,7 @@
               "note": "0 parameter slots use it"
             }
           ],
-          "consumers": [
-        "BezgelorWorld.Spell.ForcedActions",
-        "BezgelorWorld.Spell.DamageCalculator",
-        "BezgelorWorld.Spell.Caster"
-      ],
+          "consumers": [],
           "tests": [],
           "hypotheses": [],
           "next_experiment": "",
@@ -5683,8 +5678,9 @@
     },
     "24": {
       "name": "ForcedAction",
-      "meaning": "Forces the target to act; dataBits03 a chance ('Attacks from Stealth have a $(eff=146910.data03pct) chance to land a Critical Hit'). Not implemented.",
-      "status": "hypothesis",
+      "meaning": "Forces the combat result of attacks, in the client's CodeEnumCombatResult (Avoid 0, Critical 1, Hit 2): dataBits00 the result, dataBits03 the chance (a float; the older rows hold the integer 1 and count the result from 1: 1 miss, 2 critical, 3 hit), dataBits02 0 the holder's attacks / 1 attacks against the holder, dataBits01 how many attacks (-1/999 all while it lasts; 2 to 10 are stacks taken one per attack), dataBits04 2 direct attacks only.",
+
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -5704,7 +5700,12 @@
           "note": "95 rows in 83 spells; 87 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.ForcedActions",
+        "BezgelorWorld.Spell.DamageCalculator",
+        "BezgelorWorld.Spell.Caster",
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
