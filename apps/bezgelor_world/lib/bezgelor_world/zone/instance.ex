@@ -99,6 +99,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.AppearanceHooks
   alias BezgelorWorld.Zone.LoreHooks
   alias BezgelorWorld.Zone.TeleporterHooks
+  alias BezgelorWorld.Zone.LiveEventHooks
   alias BezgelorWorld.Zone.PortalPads
   alias BezgelorWorld.Zone.Lifts
   alias BezgelorWorld.Zone.ClientSideInteractions
@@ -1134,6 +1135,10 @@ defmodule BezgelorWorld.Zone.Instance do
     GenServer.cast(via_tuple(zone_id, instance_id), {:broadcast, message})
   end
 
+  @doc "A live event went on or off (`BezgelorWorld.LiveEvents`): put up or take down its units."
+  @spec live_events_changed(pid()) :: :ok
+  def live_events_changed(instance), do: GenServer.cast(instance, :live_events_changed)
+
   @doc """
   A public event or challenge message from a player (`{:vote, msg}`,
   `{:scoreboard, msg}`, `{:challenge, msg}`; `BezgelorWorld.Zone.ActivityHooks`).
@@ -1460,10 +1465,19 @@ defmodule BezgelorWorld.Zone.Instance do
     # The lifts players ride (Zone.Lifts).
     state = Map.put(state, :lifts, Lifts.index(zone_creatures))
 
+    # The units of the live events that are on (Zone.LiveEventHooks).
+    {state, _added} = LiveEventHooks.sync(state)
     state = ActivityHooks.zone_loaded(state)
     # A residence's instance loads its residence (BezgelorWorld.Zone.HousingHooks).
     state = BezgelorWorld.Zone.HousingHooks.zone_loaded(state)
     {:noreply, ScriptHooks.zone_loaded(state, &script_effect/2)}
+  end
+
+  @impl true
+  def handle_cast(:live_events_changed, state) do
+    {state, added} = LiveEventHooks.sync(state)
+    Enum.each(added, &introduce_creature(state, &1))
+    {:noreply, state}
   end
 
   @impl true

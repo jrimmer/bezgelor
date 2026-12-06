@@ -58,6 +58,11 @@ Of the **25,210** pieces of generated data on this page, **3,270** (13.0%) come 
 Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
 
 Of the **25,215** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,889** (51.1%) are worked out from retail data by a rule of ours, and **9,056** (35.9%) are our best guess.
+<!-- provenance-counts: reference=3270 derived=12894 guess=9077 -->
+
+Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
+
+Of the **25,241** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,894** (51.1%) are worked out from retail data by a rule of ours, and **9,077** (36.0%) are our best guess.
 
 | How sure we are | What it means | Records | Share |
 |---|---|---:|---:|
@@ -96,6 +101,10 @@ Besides the data, 1,921 behaviours and numbers are chosen in code (a swing timer
 
 Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 531 of them are guesses or still to be tuned.
+| **derived** | Worked out from client data by a rule we wrote | 12,894 | 51.1% |
+| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,077 | 36.0% |
+
+Besides the data, 1,922 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -124,6 +133,7 @@ Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer
   * [Creature visual effects](#creature-visual-effects)
   * [Eldan Teleporters](#eldan-teleporters)
   * [Environmental hazards](#environmental-hazards)
+  * [Live events](#live-events)
   * [Map prop bindings](#map-prop-bindings)
   * [Public events](#public-events)
   * [Quest spawns](#quest-spawns)
@@ -207,6 +217,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,217 | 6,721 | 38.4% | 35 / 206 |
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 166 | 8.1% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 576 | 10,211 | 6,729 | 38.4% | 35 / 206 |
+| [Open world and spawns](#open-world-and-spawns) | 12 | 1,875 | 166 | 8.1% | 32 / 153 |
+| [Instances and bosses](#instances-and-bosses) | 568 | 10,218 | 6,744 | 38.5% | 35 / 206 |
 | [PvP](#pvp) | 4 | 23 | 30 | 52.6% | 24 / 63 |
 | [Economy and items](#economy-and-items) | 422 | 19 | 1,527 | 77.6% | 22 / 189 |
 | [Economy and items](#economy-and-items) | 244 | 25 | 1,705 | 86.4% | 22 / 190 |
@@ -234,6 +246,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 3,270 | 12,886 | 9,054 | 35.9% | 531 / 1,921 |
 | **All** | 3,270 | 12,889 | 9,056 | 35.9% | 530 / 1,920 |
 | **All** | 3,270 | 12,885 | 9,054 | 35.9% | 531 / 1,920 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 655 |
+| **All** | 3,270 | 12,894 | 9,077 | 36.0% | 530 / 1,922 |
 
 ## Combat and classes
 
@@ -826,6 +840,14 @@ The guesses, from `eldan_teleporters.json`:
 ### Environmental hazards
 
 1 record in 1 file: reference 0, derived 1, guess 0.
+### Live events
+
+2 records in 2 files: reference 0, derived 2, guess 0.
+
+| Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
+|---|---|---:|---:|---:|---:|---|
+| Designed live event spawns | `designed_live_event_spawns.json` | 1 | 0 | 1 | 0 | The units a live event puts in the open world, at WorldLocation2 rows the client's quest data names for them (each entry says which). Ids and positions only. |
+| Designed live events | `designed_live_events.json` | 1 | 0 | 1 | 0 | no guesses |
 
 ### Map prop bindings
 
@@ -4595,7 +4617,7 @@ Five-player instances at level 15 and above. 4,141 records in 9 files: reference
 
 ### Expeditions
 
-The older group instances, with their rooms and event chains. 1,400 records in 9 files: reference 9, derived 473, guess 918.
+The older group instances, with their rooms and event chains. 1,430 records in 10 files: reference 9, derived 480, guess 941.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
@@ -4606,6 +4628,7 @@ The older group instances, with their rooms and event chains. 1,400 records in 9
 | [Space Madness](#space-madness) | `instances/space-madness.json` | 141 | 1 | 42 | 98 | mostly spawns 39, trash 39, encounters 15 |
 | [Infestation](#infestation) | `instances/infestation.json` | 112 | 1 | 16 | 95 | mostly spawns 71, trash 10, encounters 9 |
 | [Outpost M-13](#outpost-m-13) | `instances/outpost-m-13.json` | 106 | 1 | 11 | 94 | mostly spawns 67, encounters 25, level 1 |
+| [Protostar's SuperMall-in-the-Sky](#protostars-supermall-in-the-sky) | `instances/protostar-supermall.json` | 30 | 0 | 7 | 23 | mostly spawns 22, lockout 1 |
 | [Evil from the Ether](#evil-from-the-ether) | `instances/evil-from-the-ether.json` | 260 | 2 | 249 | 9 | mostly encounters 9 |
 | [Public event expeditions](#public-event-expeditions) | `public_event_expeditions.json` | 9 | 0 | 0 | 9 | mostly events 9 |
 
@@ -5116,6 +5139,25 @@ The older group instances, with their rooms and event chains. 1,400 records in 9
 | `encounters[1].script.encounter.abilities[1]` | Toxic Spew | derived (spell, cooldown 30 s) / guess (first cast); cooldown 30000 ms of Spell4 24544 |
 | `encounters[1].script.encounter.abilities[2]` | Toxic Sludge | derived (spell, cooldown 45 s) / guess (first cast); cooldown 45000 ms of Spell4 24545 |
 | `encounters[1].script.encounter.abilities[3]` | Royal Flop | derived (spell, cooldown 40 s) / guess (first cast); cooldown 40000 ms of Spell4 24551 |
+
+#### Protostar's SuperMall-in-the-Sky
+
+`instances/protostar-supermall.json`: reference 0, derived 7, guess 23.
+
+<!-- guesses -->
+| Where | What | Basis |
+|---|---|---|
+| `lockout` | Protostar's SuperMall-in-the-Sky | a daily quest sends players back every day; expeditions had no lockout |
+| `spawns[0]` | greeter | Designed placement at WorldLocation2 49197, the gather point of the greeter's objective (PublicEventObjective 4388). |
+| `spawns[1]` | exit-portal | At WorldLocation2 49320, a client location between the start (47085) and the greeter, where a note in the data contributed by michaeln23 (Discord) puts the exit portal. Not from a capture. |
+| `spawns[2]` | phineas-hologram | Designed placement at WorldLocation2 49321 on the central floor. The client names no spot for the meet and greet. |
+| `spawns[3]` | phineas-projector | Designed placement under the hologram (phineas-hologram). |
+| `spawns[6–9]` (4) | shopper-entrance-1, shopper-entrance-2, shopper-entrance-3, shopper-entrance-4 | Designed placement beside WorldLocation2 49197, on the terrain floor, facing it. |
+| `spawns[10–12]` (3) | shopper-bogo-1, shopper-bogo-2, shopper-bogo-3 | Designed placement beside WorldLocation2 49063, on the terrain floor, facing it. |
+| `spawns[13–15]` (3) | shopper-tower-1, shopper-tower-2, shopper-tower-3 | Designed placement beside WorldLocation2 49064, on the terrain floor, facing it. |
+| `spawns[16–17]` (2) | shopper-tills-1, shopper-tills-2 | Designed placement beside WorldLocation2 49187, on the terrain floor, facing it. |
+| `spawns[18–19]` (2) | shopper-basement-1, shopper-basement-2 | Designed placement beside WorldLocation2 49199, on the terrain floor, facing it. |
+| `spawns[20–23]` (4) | shopper-doorbuster-1, shopper-doorbuster-2, shopper-doorbuster-3, shopper-doorbuster-4 | Designed placement beside WorldLocation2 48965, on the terrain floor, facing it. |
 
 #### Evil from the Ether
 
@@ -7564,6 +7606,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 654 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 297 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 653 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 654 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 297 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
+655 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 299 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7589,6 +7632,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Player bug reports (`!bug`, the client windows, the br tracker) | 17 | 3 | 14 | 0 | 0 |
 | Player commands for everyone (`!remember`, `!stuck`, `!why`, `!progress`) | 16 | 6 | 10 | 0 | 0 |
 | Protogames Academy (dungeon, Level 1 and 2) | 21 | 13 | 7 | 0 | 1 |
+| Protostar's SuperMall-in-the-Sky (Winterfest) | 3 | 0 | 3 | 0 | 0 |
 | Provenance and the WildStar delta | 4 | 0 | 4 | 0 | 0 |
 | Redmoon Terror (raid, Levels 1-3) | 31 | 18 | 13 | 0 | 0 |
 | Roles and permissions | 8 | 0 | 8 | 0 | 0 |

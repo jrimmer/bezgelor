@@ -544,6 +544,10 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
       ["worldevent" | args] ->
         world_event(args, state)
 
+      # Live events (holidays) on and off (BezgelorWorld.LiveEvents.Commands).
+      ["holiday" | args] ->
+        reply(state, BezgelorWorld.LiveEvents.Commands.run(args, state.session_data))
+
       ["event" | args] ->
         reply(
           state,
@@ -613,6 +617,7 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
             "/c script list|errors|reload|signal <name>|cinematic <name>|damage <percent> | " <>
             "/c loot pinata [nodisplay|unit|notify|faction] [copper]|pinata kill|pinatas [on|off] | " <>
             "/c event list|start <id>|stop <id>|advance <id> <obj> [n]|activate <id> <obj> | " <>
+            "/c holiday [<id> on|off|auto] | " <>
             "/c challenge list|unlock|start|abandon|cooldown <id>|advance <id> [n] | " <>
             "/c guild [create <name>|circle <name>|influence <n>|money <n>|give <tab> <item> [n]|perk <id>|forcerename|disband|leader <name>] | " <>
             "/c bank [buyslot|slots <n>|give <id> [n]] | " <>

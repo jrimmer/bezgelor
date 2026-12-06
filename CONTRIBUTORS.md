@@ -52,5 +52,7 @@ name otherwise, linked to their GitHub account when they have one.
   * Linux: the game starts instead of the old patcher.
 * [voxan-dev](https://github.com/voxan-dev)
   * Reporting a security issue responsibly.
+* michaeln23 - Discord
+  * The SuperMall-in-the-Sky's entrance, the note of where its exit portal stands, and its gather markers.
 
 Contributors are added here when their work is merged. To take part, read [CONTRIBUTING.md](CONTRIBUTING.md).
