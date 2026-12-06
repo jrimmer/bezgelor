@@ -1673,6 +1673,8 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast({:cast_spell, guid, request}, state) do
     now = System.monotonic_time(:millisecond)
     {hold?, request} = Map.pop(request, :hold, false)
+    # A cast can move its caster (a leap): no fall costs anything for a while.
+    state = BezgelorWorld.Zone.FallDamage.exempt(state, guid, now)
     # NexusForever UnitEntity.CastSpell: a user-initiated cast dismounts first.
     state =
       if Map.get(request, :user_initiated, true), do: dismount_player(state, guid), else: state
@@ -1921,7 +1923,7 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast({:player_platform, guid, unit_id}, state) do
     # The unit the player stands on (0: none), kept in its info (prerequisite 90).
     state = update_player_info(state, guid, &Map.put(&1, :platform, if(unit_id > 0, do: unit_id)))
-    {:noreply, Lifts.platform_changed(state, guid, unit_id)}
+    {:noreply, state |> Lifts.platform_changed(guid, unit_id) |> BezgelorWorld.Zone.FallDamage.platform(guid, unit_id)}
   end
 
   def handle_cast({:player_moved, guid, position, rotation}, state) do
@@ -1953,6 +1955,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
         # Its vanity pet follows.
         state = AppearanceHooks.moved(state, guid, position)
+        state = BezgelorWorld.Zone.FallDamage.moved(state, guid, position)
 
         # Only an actual change of position interrupts casts (rotation alone doesn't).
         state =
@@ -6522,6 +6525,8 @@ defmodule BezgelorWorld.Zone.Instance do
         # The connection's copy of the position, which its movement check measures from.
         with %{connection: connection} when is_pid(connection) <- state.player_info[guid],
              do: send(connection, {:server_moved, position})
+
+        state = BezgelorWorld.Zone.FallDamage.exempt(state, guid)
 
         %{
           state

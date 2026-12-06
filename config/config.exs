@@ -173,6 +173,10 @@ config :bezgelor_world,
   # Unscripted creatures cast their listed abilities (creature_abilities.json) in a fight; false:
   # they only auto-attack. CREATURE_ABILITIES overrides it when the server starts (config/runtime.exs).
   creature_abilities: true,
+  # Fall damage (BezgelorWorld.Zone.FallDamage): :off, :log (each fall is logged with what it would
+  # cost; nothing is taken) or :on. FALL_DAMAGE overrides it when the server starts (config/runtime.exs).
+  # The client's own ClientFallingDamage (0x00FB) already takes a fall's damage: :on would take it twice.
+  fall_damage: :log,
   # A player's ServerSpellStart (and ServerSpellConfirmCast) names the caster as primary target
   # only, not as caster: the client pinned a cast's server-placed caster telegraph (the Esper's
   # Telekinetic Strike) where the cast began, beside the one that follows the player. true: name

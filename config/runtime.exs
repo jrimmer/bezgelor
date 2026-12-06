@@ -103,6 +103,13 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("CREATU
   value -> raise "CREATURE_ABILITIES is not true or false: #{inspect(value)}"
 end
 
+# FALL_DAMAGE: off, log (the default) or on (BezgelorWorld.Zone.FallDamage).
+case config_env() != :test && String.downcase(String.trim(System.get_env("FALL_DAMAGE", ""))) do
+  value when value in [false, ""] -> :ok
+  value when value in ~w(off log on) -> config :bezgelor_world, fall_damage: String.to_atom(value)
+  value -> raise "FALL_DAMAGE is not off, log or on: #{inspect(value)}"
+end
+
 # LOGOUT_COUNTDOWN_SECONDS: how long a logout outside a capital or a residence waits. Unset keeps
 # the game's 30 seconds; 0 lets a testing server switch characters at once.
 case config_env() != :test && String.trim(System.get_env("LOGOUT_COUNTDOWN_SECONDS", "")) do
