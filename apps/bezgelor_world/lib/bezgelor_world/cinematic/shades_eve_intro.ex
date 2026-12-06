@@ -1,0 +1,53 @@
+defmodule BezgelorWorld.Cinematic.ShadesEveIntro do
+  @moduledoc """
+  The Shade's Eve instance arrival (world 3044, ShadesEveInstance): GC122 "Shade's Eve Intro", at the start of the
+  Stygian Thicket (WorldZone 4383). Rebuilt from the client's own files, as the Winterfest intro
+  (`ProtostarHolidayIntro`, GC126) is laid out:
+
+    * actors: the four GC122 creatures (Creature2 68002 camera, 68003 and 68004 Shadelings, 68005 props), whose
+      display infos 36771-36774 are the animated models of
+      `Art/Cinematics/Zones/ShadesEve/ShadesEveIntro/Exports/Cine_ShadesEve_ShadesEveIntro__*.m3`;
+    * each plays the whole scene with visual effect 19480 (ModelSequence 5664 `Cinematic_Misc_20`, 39 667 ms in all
+      four models), as GC126's actors play theirs with 45237 (ModelSequence 7832, its whole-scene animation);
+    * the shots: the camera model's `Cinematic_Misc_01`-`05` (9133, 9333, 5200, 4100, 11 767 ms), one shot each,
+      cut at the sum of the ones before, on the camera's attach ids 7-11 (GC126: its `Cinematic_Misc_01`-`08` fall
+      within 0.03-0.67 s of the shots its capture shows, on attach ids 7-14);
+    * the stage: WorldLocation2 46354 (-213.6, -908.5, -292.1), the westmost point of the Stygian Thicket, where
+      the zone begins, facing as that location does; no table names it, as with every server-only place.
+  No subtitle exists for GC122 (no narration among the texts beside its actors' names). 39.7 s, cancellable.
+  """
+  use BezgelorWorld.Cinematic
+
+  @stage {-213.6, -908.5, -292.1}
+  # WorldLocation2 46354's facing (quaternion 0, -0.654, 0, 0.757): its yaw
+  @angle 2 * :math.atan2(-0.654, 0.757)
+  @actors [68_002, 68_003, 68_004, 68_005]
+  @actor_visual 19_480
+  @camera 68_002
+
+  # {delay, attach id}: the camera model's Cinematic_Misc_01-05, each starting where the ones before end
+  @shots [{0, 7}, {9133, 8}, {18_466, 9}, {23_666, 10}, {27_766, 11}]
+
+  @impl true
+  def build(_viewer) do
+    c =
+      new(duration: 39_700, flags: 0x7, cancel: 2)
+      |> start_transition(transition(0, 0x1, 2, 1000, 0, 1000))
+      |> end_transition(transition(38_700, 0x0, 0))
+
+    c =
+      Enum.reduce(@actors, c, fn creature_id, c ->
+        add_actor(c, actor(creature_id, 0x6, @angle, @stage), [visual_effect(@actor_visual)])
+      end)
+
+    camera = get_actor(c, @camera)
+
+    c
+    |> add_camera(
+      Enum.reduce(@shots, [], fn {delay, attach}, cam ->
+        cam |> camera_attach(camera, delay, attach) |> camera_transition(delay, 0, 1500, 0, 1500)
+      end)
+    )
+    |> scale_transition(2, 1500, 0, 1500)
+  end
+end
