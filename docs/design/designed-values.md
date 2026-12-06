@@ -1741,6 +1741,29 @@ Within each area the most gameplay-relevant entries come first.
   (every creature only auto-attacks); off in the test config.
   Status: designed.
 
+## Hazards
+
+- **Idle hazard units cast while a player is in reach.** Lasers, traps and
+  falling rock are at peace with players or drawn as objects, so they never enter
+  a fight and never cast (reports 551, 1058). A designed list gives each one its
+  spell, its reach (ground distance plus the player's hit radius, at most 3 m up
+  or down) and the least time between casts. The spell is the unit's recorded
+  ability; the client tables do not say when a unit casts it.
+
+  | Hazard (Creature2) | Spell4 | Reach | Every |
+  |---|---|---|---|
+  | Eldan Security Beam, moving spot (36198, 33874) | 35998 | 2 m | 1 s |
+  | Snap Trap (31507) | 46537 | 1.5 m | 10 s |
+  | Elderoot Tendril (52367) | 54518 | 6 m | 6 s |
+  | Falling rock (39598) | 38114 | 2.5 m | 8 s |
+  | Lightning strike (38674) | 41004 | 2.5 m | 8 s |
+  | Bee Swarm (46431) | 45211 | 3 m | 6 s |
+
+  Reach follows the spell's telegraph radius where it has one; the rest, and
+  every period, are ours. The Exile Mine (24251) has no trigger: one would also
+  catch the player disarming it. Where: `Zone.Hazards`; checked by
+  `test/bezgelor_world/zone/hazards_test.exs`. Status: designed.
+
 ## Death, corpses, respawn
 
 - **Respawn by rank when the spawn has the importer's 300 s placeholder**
