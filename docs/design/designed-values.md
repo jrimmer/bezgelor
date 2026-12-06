@@ -7082,10 +7082,17 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   (at its tier's TradeskillTier.relearnCost in a swap). Basis: the relearn
   cost being per tier implies retained progress; retail accounts. Where:
   `Tradeskills.Rules.learn/4`. Status: designed.
-- **Every character knows Cooking, Farmer and Runecrafting** (hobby or
-  auto-learn flags), granted at world entry; Fishing (hobby, no schematics or
-  XP, never released) is not. Where: `Tradeskills.Rules:@granted`. Status:
-  designed.
+- **Tradeskills open at level 10, Farming is given at level 10 and
+  Runecrafting at 15; Cooking is still given from level 1.** Basis: the
+  client's texts name level 10 for tradeskills and for Farming and level 15 for
+  Runecrafting. Cooking has the hobby flag but not the auto-learn flag, no level
+  is named for it, and retail had it from a cooking trainer, which this server
+  does not do; giving it from level 1 is ours. Only new learning is held back:
+  a character keeps what it has (a swap below level 10 counts as learning), and
+  a quest that teaches a tradeskill is not gated. Fishing (hobby, no
+  schematics or XP, never released) is not given. Where:
+  `Tradeskills.Rules:@learn_level`, `@granted`. Status: designed (Cooking and
+  the keep rule); the levels are the client's.
 - **XP is capped at the top tier's requiredXp.** Where:
   `Tradeskills.Rules.max_xp/1`. Status: designed.
 - **Craft XP is the craftXp of the schematic's own tier** (lower tiers give

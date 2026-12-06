@@ -6824,6 +6824,11 @@ defmodule BezgelorWorld.Zone.Instance do
       state = cast_for(state, guid, %{spell4_id: @level_up_spell, target_id: guid, user_initiated: false}, now())
 
       SocialHooks.level_changed(character)
+
+      # Farming at level 10, Runecrafting at 15 (BezgelorWorld.Tradeskills.Rules.granted/1)
+      for packet <- BezgelorWorld.Tradeskills.level_up(character.id, old_level, character.level),
+          do: send_packet_to_player(state, guid, packet)
+
       SpecHooks.leveled_up(state, guid, old_level)
     else
       _ -> state

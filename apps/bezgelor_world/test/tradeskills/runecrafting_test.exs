@@ -664,7 +664,7 @@ defmodule BezgelorWorld.RunecraftingTest do
       {_account, character} = account_with_character()
       cid = character.id
       c = %{id: cid, name: character.name, level: 50}
-      Tradeskills.enter_world(cid)
+      Tradeskills.enter_world(cid, 50)
 
       # 4373: Divine Furor Rune: Strikethrough (83545) from 24 Sign of Air, 12 Divine Rune Fragment, 1 Divine Set Focus
       for {item, n} <- [{78_092, 24}, {78_103, 12}, {78_119, 1}] do
