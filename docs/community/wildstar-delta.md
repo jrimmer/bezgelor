@@ -1099,7 +1099,7 @@ Five-player instances, nearly all from the Dominion and Exile story arcs. 6,262 
 | Where | What | Basis |
 |---|---|---|
 | `entrances[0]` | Crimelords of Whitevale | NF world DB capture nf-worlddb/repo/Olyssia/Wilderrun.sql line 30675: creature 51915 "Simulation Entrance" (InstancePortal 92), world 22.; Sim Core entrance (Whitevale Adventure Hub, in Wilderrun) |
-| `entrances[1]` | Crimelords of Whitevale | The Blood Scions Clubhouse (WorldLocation2 32286, r22; objectives 1394 / 1398 / 1411, derived): the adventure begins where the Blood Scions return to find their members killed (reference, \[WOA\]); |
+| `entrances[1]` | Crimelords of Whitevale | WorldLocation2 32423 in the Blood Scions Clubhouse (zone 2244, derived), 75 units from the clubhouse anchor 32286 that objectives 1394 / 1398 / 1411 use as their goal (derived): the adventure begins where the Blood Scions return to find... |
 | `spawns[0, 3, 6]` (3) | Darkspur Goon | A Darkspur pack of the city's base population (Creature2 23808, derived) near the scouting anchor of the gang (WorldLocation2, derived); the pack's place and members are a guess (the archived city had gang members around each headquarters) |
 | `spawns[1, 4, 7]` (3) | Darkspur Gunman | A Darkspur pack of the city's base population (Creature2 23805, derived) near the scouting anchor of the gang (WorldLocation2, derived); the pack's place and members are a guess (the archived city had gang members around each headquarters) |
 | `spawns[2, 5, 8]` (3) | Darkspur Enforcer | A Darkspur pack of the city's base population (Creature2 23807, derived) near the scouting anchor of the gang (WorldLocation2, derived); the pack's place and members are a guess (the archived city had gang members around each headquarters) |
@@ -6127,8 +6127,8 @@ Public events of the battlegrounds. 56 records in 4 files: reference 4, derived 
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
-| `entrances[0]` | Walatiki Temple | WorldLocation2 7190 sits just behind the base at z=-40 (WorldLocation2 25090, radius 8.5); that the Red team starts here, and which end is which team, is a guess. The map is symmetric about z=127. |
-| `entrances[1]` | Walatiki Temple | WorldLocation2 7191 sits just behind the base at z=294 (WorldLocation2 25091, radius 8.5), the mirror of 7190. |
+| `entrances[0]` | Walatiki Temple | WorldLocation2 7188 (derived): one of the two rows of the sub-zone 4471 that carry a facing (the yaw is its facing), north-west of the south base at z=-40 (WorldLocation2 25090, radius 8.5). |
+| `entrances[1]` | Walatiki Temple | WorldLocation2 7189 (derived): the other row of the sub-zone 4471 with a facing, south-east of the north base at z=294 (WorldLocation2 25091, radius 8.5): 7188 turned half round the map's centre. In place of 7191; a guess. |
 | `pvp.totems[0]` | Walatiki Temple | Creature2 10459 is the 'Red Team Moodie Totem' (stolen mask 3010, 'Red Team Moodie Mask'); its place at the south base centre is a guess from WorldLocation2 25090 |
 | `pvp.totems[1]` | Walatiki Temple | Creature2 10416 is the 'Blue Team Moodie Totem' (stolen mask 3011); its place at the north base centre is a guess from WorldLocation2 25091 |
 | `pvp.neutral_mask` | Walatiki Temple | Four WorldLocation2 circles (radius 12) around the map centre at z=127; the public record says a mask appears 'at one of four locations around the bridge and bowl' (Ten Ton Hammer, 10 Walatiki Temple Tips) |
@@ -6163,7 +6163,7 @@ The guesses and the values still to tune:
 | Battlegrounds (Walatiki Temple, Halls of the Bloodsworn) | Neutral Moodie Masks: one at a time (the tracker has one neutral icon), the first when the gates open, the next 120 s after one is placed, at the four WorldL... | to tune |
 | Battlegrounds (Walatiki Temple, Halls of the Bloodsworn) | Stealing: an enemy player activates the totem of the other team while its mask is at home. A dropped stolen mask goes back to its totem after 30 s; its owner... | to tune |
 | Battlegrounds (Walatiki Temple, Halls of the Bloodsworn) | A mask can be placed (neutral or stolen) at the team's own totem whether or not the team's own mask is at home. | to tune |
-| Battlegrounds (Walatiki Temple, Halls of the Bloodsworn) | Totem and mask positions: the base centres (WorldLocation2 25090 at z=-40 and 25091 at z=294 for the totems), team starts behind them (7190, 7191); Red at th... | guess (client test) |
+| Battlegrounds (Walatiki Temple, Halls of the Bloodsworn) | Totem and mask positions: the base centres (WorldLocation2 25090 at z=-40 and 25091 at z=294 for the totems); the team starts are 7188 and 7189, the two rows... | guess (client test) |
 | Battlegrounds (Walatiki Temple, Halls of the Bloodsworn) | A round is won by the first team to 1000 victory points. | derived; the tie-break is a guess |
 | Battlegrounds (Walatiki Temple, Halls of the Bloodsworn) | Every control point a team owns gives it 3 victory points a second. | to tune |
 | Battlegrounds (Walatiki Temple, Halls of the Bloodsworn) | Owning a point: the team with strictly more living players on it (within 10 units in the plane and 8 above or below its floor); a tie, or nobody, changes not... | guess for the details |
@@ -7515,7 +7515,7 @@ The guesses and the values still to tune:
 | Crimelords of Whitevale (adventure, Level 1 and 2) | Interludes: Protect Your Reputation (309) after a Criminal Enterprise, Return to the Null Point (313, the curfew) after a Rollers alliance, a Hostage Rescue ... | guess |
 | Crimelords of Whitevale (adventure, Level 1 and 2) | The finale of the chosen gang (367 Protostar, 368 Redmoon, 369 Darkspur) after "Return to the Clubhouse"; its onslaught is 1483, its boss 1484. | guess |
 | Crimelords of Whitevale (adventure, Level 1 and 2) | Medals: the three unnamed initial objectives 5225-5227 are bronze (holds unless the adventure is lost), silver (unless an hour passes) and gold (unless someb... | guess |
-| Crimelords of Whitevale (adventure, Level 1 and 2) | The start is the Blood Scions Clubhouse (WorldLocation2 32286); the instance is entered with `!instance enter 1323` or the Sim Core 51915 in Wilderrun. | guess |
+| Crimelords of Whitevale (adventure, Level 1 and 2) | The start is in the Blood Scions Clubhouse at WorldLocation2 32423 (facing 34.3 degrees), 75 units from the clubhouse anchor 32286 that the "Get to the clubh... | guess |
 | Crimelords of Whitevale (adventure, Level 1 and 2) | The city's base population: three packs of three of each gang near its scouting anchor, eight citizens at the Null Point. | guess |
 | Datascape (raid, Levels 1-3) | Start at WorldLocation2 47472 (-44.1, -227.2, -54.2) | guess (client check) |
 | Datascape (raid, Levels 1-3) | Boss health = the retail health (Jabbithole archived, applied to est_max_health; Avatus 72,000,016, which the corrected creature formula also gives) or the c... | to tune (Gloomclaw, Maelstrom: designed, simulated) |

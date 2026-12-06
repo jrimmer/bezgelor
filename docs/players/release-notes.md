@@ -32,6 +32,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - The Gauntlet: the objective tracker now asks you to speak to Pilot Taboro first and then gather in the shuttle's airlock, which takes the group to the Proving Ground. (Community contribution)
 - Datascape: the Oculus's three Optimized Memory Probes are now P2-Z, TX-67 and ED-1, each with its own name, and each one counts for the objective that names it. (Community contribution)
 - Datascape: Gloomclaw now comes up at the corridor sections the client places, one in each section of the corridor, instead of points spaced evenly along it. (Community contribution)
+- Walatiki Temple and Crimelords of Whitevale: players arrive at new starting points (the Walatiki team starts, and a spot in the Blood Scions Clubhouse away from the first objective's goal). (Community contribution)
 - The store now shows the retail catalog: the categories, offers and prices the game sold at the end, with their discounts. (Community contribution)
 - The Action Set Builder now lists the abilities AMPs unlock, shown locked, until the AMP is saved with Use Set. (Reported by players)
 - Damage over time now shows a damage number over the target on every tick, not only on the first hit. (Community contribution)
