@@ -974,8 +974,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # not in `@handled_types`, so the target prerequisites that use it stay unchecked.
   defp condition_met?({@type_script_counter, comparison, counter, value}, unit) do
     case Map.get(unit, :script_counters, %{}) do
-      %{^counter => n} -> compare_value(comparison, n, value)
-      _ -> :unhandled
+      %{^counter => n} ->
+        compare_value(comparison, n, value)
+
+      _ ->
+        Logger.debug("Unhandled prerequisite type 76 (no script counter #{counter})")
+        :unhandled
     end
   end
 

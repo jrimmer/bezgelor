@@ -92,7 +92,8 @@ defmodule BezgelorWorld.Script.CastHooksTest do
     assert eventually(fn -> completions(events(zone, guid)) == 1 end, 4_000)
     done = events(zone, guid)
     assert hits(done) == @phases
-    assert List.last(done) == {:completed, @power_surge, []}
+    # (its targets: whoever its AoE takes round the Yeti, Spell.Caster's round_caster)
+    assert {:completed, @power_surge, _targets} = List.last(done)
     assert Enum.count(done, &match?({:interrupted, _}, &1)) == 0
 
     # And no second completion later.
