@@ -396,6 +396,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def track(info, quest_id, tracked),
     do: run(info, :track, quest_id, QuestLog.track(log(info), quest_id, tracked))
 
+  @doc "ClientQuestSetIgnore: ignore a call's quest, or take it back (`QuestLog.set_ignored/3`)."
+  @spec set_ignored(map(), non_neg_integer(), boolean()) :: {map(), outbound()}
+  def set_ignored(info, quest_id, ignored),
+    do: run(info, :ignore, quest_id, QuestLog.set_ignored(log(info), quest_id, ignored))
+
   @doc "Progress objectives of QuestObjectiveType `type` with `data`."
   @spec objective(map(), non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
           {map(), outbound()}
