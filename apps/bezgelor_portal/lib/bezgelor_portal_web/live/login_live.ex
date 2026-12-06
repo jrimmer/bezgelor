@@ -176,6 +176,9 @@ defmodule BezgelorPortalWeb.LoginLive do
       {:error, :invalid_credentials} ->
         {:noreply, assign(socket, error: "Invalid email or password.")}
 
+      {:error, :account_closed} ->
+        {:noreply, assign(socket, error: "This account is closed.")}
+
       {:error, :account_banned} ->
         {:noreply, assign(socket, error: "This account has been permanently banned.")}
 
