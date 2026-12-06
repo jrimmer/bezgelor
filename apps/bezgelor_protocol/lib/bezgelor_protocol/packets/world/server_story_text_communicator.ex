@@ -28,6 +28,7 @@ defmodule BezgelorProtocol.Packets.World.ServerStoryTextCommunicator do
             creature_id: 0,
             duration_ms: 10_000,
             portrait_placement: 0,
+            communicator_kind: 2,
             overlay: 0,
             background: 0
 
@@ -40,7 +41,7 @@ defmodule BezgelorProtocol.Packets.World.ServerStoryTextCommunicator do
      writer
      |> PacketWriter.write_bits(p.text_id, 32)
      |> PacketWriter.write_bits(p.random_text_line_id, 32)
-     |> PacketWriter.write_bits(0, 8)
+     |> PacketWriter.write_bits(p.communicator_kind, 8)
      |> PacketWriter.write_bits(p.creature_id, 18)
      |> PacketWriter.write_bits(p.duration_ms, 32)
      |> PacketWriter.write_bits(p.portrait_placement, 2)

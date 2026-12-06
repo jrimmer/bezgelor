@@ -1176,12 +1176,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  @doc "ClientPathExplorerPowerMapProgress: one orb of a power map."
-  def power_map_progress(state, guid, mission, effect) do
+  @doc "ClientPathExplorerPowerMapProgress: one orb of a power map; the client names the PathExplorerPowerMap (the mission's objectId)."
+  def power_map_progress(state, guid, power_map, effect) do
     with %{} = info <- state.player_info[guid],
-         true <-
-           Enum.any?(PlayerPaths.open_missions(info, [Explorer.power_map_type()]), fn {r, _} ->
-             r.id == mission
+         {%{id: mission}, _} <-
+           Enum.find(PlayerPaths.open_missions(info, [Explorer.power_map_type()]), fn {r, _} ->
+             r.objectId == power_map
            end) do
       send_to(info, %W.ServerPathMissionAdvanced{path_mission_id: mission})
       effect.(state, {:path_mission, guid, mission, {:add, 1}})
