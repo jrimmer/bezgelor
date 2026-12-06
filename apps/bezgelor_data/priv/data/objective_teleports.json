@@ -89,10 +89,19 @@
    "creature": 37049,
    "quest": 6844,
    "label": "The Path to Celestion, the way back: the Portal from Everstar Grove beside the Celestion arrival (world 51; its activation, Spell4 44214, is a yes/no whose effects are Activate and a RavelSignal only)",
-   "to": null,
+   "to": {
+    "world_id": 990,
+    "zone_id": 2432,
+    "position": [
+     666.234,
+     -956.92,
+     -3300.236
+    ],
+    "yaw": -77.502
+   },
    "provenance": "guess",
-   "basis": "to is null, so the server skips the unit and the portal moves nobody: moving the player crashed the client (see unknown)",
-   "unknown": "with this entry moving the player to world 990, zone 2432, 666.234 -956.92 -3300.236, yaw -77.502 (WorldLocation2 38678), the client crashed soon after it arrived in Everstar Grove (in a client test, 2026-12-01). The landing spot is not the cause: a relog at that spot, and a teleport from Celestion to 13 m from it, both load. The trip differs from the working Portal to Celestion in one thing: the ServerSpellGo of Spell4 44214, sent just before the world change, lists a RavelSignal (signal 10785) that 33983 does not have (the two Spell4 rows are otherwise the same). Inferred, not confirmed in the client. Moving the player again needs a client test of a change that avoids that, for example the move after the cast's ServerSpellFinish, or the Go without the RavelSignal.",
+   "basis": "the landing spot of the trip (WorldLocation2 38678, derived below) is a guess by symmetry with the outbound portal's arrival; a retail recording of the trip would settle it. Draft, not client-tested: the Spell4 44214 cast leaves out its RavelSignal row (BezgelorWorld.Spell.SupportEffects), the one difference from the working Portal to Celestion (33983) that is suspected of the crash",
+   "unknown": "in a client test of release 1.1.1 (2026-12-01, sheet case M6) this entry moved the player to world 990, zone 2432, 666.234 -956.92 -3300.236, yaw -77.502, and the client crashed soon after it arrived in Everstar Grove. The landing spot is not the cause: a relog at that spot, and a teleport from Celestion to 13 m from it, both load. The trip differs from the working Portal to Celestion in one thing: the ServerSpellGo of Spell4 44214, sent just before the world change, lists a RavelSignal (signal 10785) that 33983 does not have. Inferred, not confirmed in the client. The draft removes that row from the Go of 44214 only; it has not been client-tested, and the entry stays out of 1.1.4 until one passes (a crash again: restore to null, see the PR).",
    "derived": "the portal (Creature2 37049, captured in Celestion at 882.1 -909.8 -3134.1, the same display group as the Portal to Celestion 32269) offers a yes/no prompt for the trip to Everstar Grove (ClientSideInteraction 796; Spell4 44214 is the transportation consoles' teleport to Everstar, also on the Northern Wilds ship controls 70172 and 70664) and leads back to the Portal to Celestion in Everstar Grove, the pair of the entry above. The landing spot is WorldLocation2 38678 (world 990, zone 2432 Everstar Passage, yaw from its facing), which no table uses: it stands 19.2 m out from 32269 and faces 21.5 degrees off straight away from it, as the unused WorldLocation2 24933 and 38008 stand 23.7 m out from 37049 facing 21.7 degrees off away from it, 5.9 m from the outbound portal's arrival in Celestion. The gate is the same quest as the way there (6844, in the log, achieved or done), so nobody arrives in Everstar Grove without a portal back. Player report after 1.1.0 (world 51, zone 2447)."
   },
   {
