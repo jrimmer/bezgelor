@@ -126,6 +126,10 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
 
     channelers = alive(zone, @channeler)
     assert length(channelers) == 4
+    # Static Field on him for phase 2; Shock's damage tier (Prerequisite type 76) reads the
+    # Channelers alive from his counter 13638.
+    assert eventually(fn -> 40_598 in auras(zone, bw) end, 1_000)
+    assert eventually(fn -> flags(zone, bw)[:counters] == %{13_638 => 4} end, 1_000)
 
     for {c, n} <- Enum.with_index(channelers, 1) do
       guid = c.entity.guid
@@ -146,12 +150,14 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
       end
       {:ok, :killed, _} = kill(zone, guid, player)
       assert eventually(fn -> state_of(zone, bw).down == n end, 2_000)
+      if n < 4, do: assert(eventually(fn -> flags(zone, bw)[:counters] == %{13_638 => 4 - n} end, 1_000))
     end
 
     # 2 + 5 + 1 + 1 wisps (reference counts).
     assert eventually(fn -> length(alive(zone, @wisp)) == 9 end, 2_000)
     assert state_of(zone, bw).phase == 3
     refute flags(zone, bw)[:invulnerable]
+    assert eventually(fn -> 40_598 not in auras(zone, bw) end, 1_000)
 
     {:ok, :killed, _} = kill(zone, bw, player)
     assert eventually(fn -> Instance.get_creature(zone, hd(alive(zone, 35_180)).entity.guid)[:door_open] end, 2_000)

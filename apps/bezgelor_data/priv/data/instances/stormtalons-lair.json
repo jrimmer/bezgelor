@@ -5501,6 +5501,10 @@
          "name": "channel_phase"
         },
         {
+         "cast": 40598,
+         "target": "self"
+        },
+        {
          "flags": {
           "invulnerable": true
          }

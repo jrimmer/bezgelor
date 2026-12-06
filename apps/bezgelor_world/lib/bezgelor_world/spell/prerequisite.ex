@@ -232,6 +232,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_in_combat 28
   @type_unknown50 50
   @type_unknown64 64
+  @type_script_counter 76
   @type_stealth 116
   @type_public_event 117
   @type_public_event_objective 118
@@ -496,7 +497,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :cc_states,
         :dueling?,
         :zone_residence,
-        :hunt_units
+        :hunt_units,
+        :script_counters
       ]
     }
   end
@@ -962,6 +964,20 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_world, comparison, world_id, _value}, %{world_id: current})
        when comparison in [@equal, @not_equal] and is_integer(current),
        do: compare_value(comparison, current, world_id)
+
+  # Unknown76 (NexusForever names it only; the client always fails it, so the server decides):
+  # read here as a counter an encounter script keeps on the unit, `objectId` naming it and
+  # `value` compared with it. Hypothesis from retail combat logs: Blade-Wind's Shock (40599)
+  # picks its damage tier with 13638 = 1..4, and its damage steps down as the Thundercall
+  # Channelers die, so 13638 counts the Channelers alive (StormtalonsLair.BladeWind sets it).
+  # A unit no script gave that counter falls through to `:unhandled`, as before; the type is
+  # not in `@handled_types`, so the target prerequisites that use it stay unchecked.
+  defp condition_met?({@type_script_counter, comparison, counter, value}, unit) do
+    case Map.get(unit, :script_counters, %{}) do
+      %{^counter => n} -> compare_value(comparison, n, value)
+      _ -> :unhandled
+    end
+  end
 
   defp condition_met?({type, _comparison, _object_id, _value}, _unit) do
     Logger.debug("Unhandled prerequisite type #{type}")

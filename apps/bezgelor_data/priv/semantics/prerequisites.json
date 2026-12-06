@@ -10583,7 +10583,9 @@
    "tests": []
   },
   "76": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -10606,13 +10608,29 @@
      "source": "Prerequisite.tbl"
     }
    ],
-   "hypotheses": [],
-   "meaning": "Unknown (generic failure text 'Requirements not met'). The client always fails it: a server-side condition.",
+   "hypotheses": [
+    {
+     "confidence": "medium",
+     "counter_evidence": [
+      "the client returns 0 for it",
+      "objectIds name no client table row (13638 is in none of the tables that also hold 13165-13169 and 14616)"
+     ],
+     "evidence": [
+      "Blade-Wind's Shock 40599 has four damage rows (x0.2, 0.4, 0.6, 0.8) gated by caster prerequisites 16021-16024: type 76, objectId 13638, Equal, values 1-4 (the x0.8 row on 4)",
+      "retail combat logs (wildstarlogs.com, report NXPbdCDTfMjy4pt7 fight 2): Shock's average hit steps down from about 16.5k to 14.5k, 10.6k and 6k at the first tick after each Thundercall Channeler dies (Static Wisps appear at 54.6 s; steps at 58, 74 and 94 s), so 13638 counts the Channelers alive",
+      "other users are encounter mechanics too (Melting Pot PE331 mixing, Gloomclaw's vulnerability), with small objectIds and small values"
+     ],
+     "statement": "A counter an encounter script keeps on the unit: objectId names it, value is compared with it (our reading; the counters are server state)"
+    }
+   ],
+   "meaning": "A server-side counter an encounter script keeps on the unit (objectId the counter, value compared with it); the client always fails it. Read only where a script set the counter (Blade-Wind's 13638, the Channelers alive); elsewhere unhandled.",
    "name": "Unknown76",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "next_experiment": "Find what sets the Melting Pot (13165-13169) and Gloomclaw (14616) counters, and whether any row needs a counter on a player.",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "hypothesis",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_script_counter_test.exs"
+   ]
   },
   "77": {
    "consumers": [
