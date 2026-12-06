@@ -74,6 +74,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 ### 🔧 Fixes
 
 - A vendor's window now shows the prices the vendor charges and pays: items for sale were listed at a quarter of their price, and items you sell at four times what the vendor gives.
+- Items you have bound now still count as soulbound after you log back in, so equipping them no longer asks you to bind them again. (Community contribution)
 - The Stuck window's Resurrect button now works: after a 10 second cast you die, and the death window offers only Wake at Holo-Crypt, which takes you away. It cannot be used in combat, and it is greyed for 20 minutes after use. (Community contribution)
 - Gaining a level while dead no longer leaves you unable to be revived.
 - Telekinetic Storm, Pyrokinetic Flame, Unsteady Miasma and other field abilities now deal their damage every second for their full duration instead of hitting once. (Reported by players)
