@@ -15052,7 +15052,7 @@
     },
     "111": {
       "name": "PetCastSpell",
-      "meaning": "Makes the caster's pet cast Spell4 dataBits00 (191 of 191 values name one). Not dispatched; the closure follows it.",
+      "meaning": "The caster's pets of the summon spell dataBits00 (the Spell4 whose SummonPet made them: Artillerybot 42814, Repair Bot 42810) cast Spell4 dataBits01 (\"Engineer - Artillery Bot - Player Cast - Barrage\" 35123: the bot casts its target finder 49502). The zone has the pets cast it (`Zone.Instance`, `{:pet_cast, ...}`); the closure follows both.",
       "status": "probable",
       "hypotheses": [],
       "evidence": [

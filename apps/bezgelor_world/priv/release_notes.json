@@ -85,6 +85,10 @@
       {
         "text": "Seven more open-world events now run: Security Avatar Shutdown and a Hidden Mine in Algoroc, the four Hidden Caverns of Galeras and the Meteorite Crash in Malgrave; several hidden-area events now fill with the creatures that lived there.",
         "credit": "Community contribution"
+      },
+      {
+        "text": "Engineer: the bot commands (Artillery Bot Barrage, Bruiser Bot Blitz, Repair Bot Shield Boost and the others) now make your bot use its ability.",
+        "credit": "Community contribution"
       }
     ],
     "improved": [

@@ -364,6 +364,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 3,270 | 12,886 | 9,054 | 35.9% | 530 / 1,920 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 653 |
 | **All** | 3,270 | 12,885 | 9,061 | 35.9% | 530 / 1,920 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 653 |
+| **All** | 3,270 | 12,885 | 9,054 | 35.9% | 530 / 1,920 |
 
 ## Combat and classes
 
