@@ -5129,6 +5129,21 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   EnterZone step whose marker and whose zone's exit marker both stand on captured pads is taken through that door
   (rule `enter_zone_pads`, reports 650 and 651). Both ends are the markers; the trigger and the re-arming are the
   pads' (above). Where: `tools/teleporters/generate.py`. Status: designed.
+- **The Bio-Mech Complex floors are pad pairs their directions name both ways** (2026-12-06, reports 1342 and 1086).
+  A direction's later entries tell a player in another zone where to go next. Where the directions to places on one
+  floor send a player on a second floor to a captured pad there, and the directions to places on the second floor
+  send a player on the first to a captured pad there, the two pads are a pair (rule `mutual_directions`, derived).
+  A pad named as the way to more than one floor is the first hop of a longer trip, so a pair starts from a pad named
+  for one floor only. Level One's 25082 pairs with Level Two's 25083 (QuestDirection 140-145, "Language of the
+  Gods" 6885), and Level Two's 25084 with the Recombination Chamber's 25464 (131-133). Both ends are the markers.
+  Where: `tools/teleporters/generate.py`. Status: designed.
+- **A lab inside the zone its door stands in has its door too** (2026-12-06, report 130). The lab-door rule leaves out
+  a lab that is a child zone of the zone outside it. Where a direction lists a lab (or a zone inside it) and then the
+  zone around it, and the second entry's marker stands on a captured pad, that pad is the lab's door and the lab's
+  exit marker the pad inside (rule `lab_in_zone`, derived): the Eldan Teleporter in Scarhide Camp (Crimson Isle,
+  WorldLocation2 19281, directions 2401 and 2402) leads into Exo-Lab 22 (exit marker 20393, 54 units below), and back.
+  Only zones named as labs, only a door on a pad, and never a pad another rule pairs. Where:
+  `tools/teleporters/generate.py`. Status: designed.
 - **Objective teleports: quest steps that move the player where nothing in the client data does** (2026-11-29,
   production reports 7, 9, 16 and 17; bez-8ta3). A "Use the Teleporter" step whose pad has no partner in
   `eldan_teleporters.json`, Ship Controls that launch a ship, a portal whose activate spell is Activate only: the
