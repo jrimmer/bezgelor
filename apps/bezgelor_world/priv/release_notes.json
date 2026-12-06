@@ -27,6 +27,10 @@
     ],
     "improved": [
       {
+        "text": "Datascape: Gloomclaw now comes up at the corridor sections the client places, one in each section of the corridor, instead of points spaced evenly along it.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "The store now shows the retail catalog: the categories, offers and prices the game sold at the end, with their discounts.",
         "credit": "Community contribution"
       },
