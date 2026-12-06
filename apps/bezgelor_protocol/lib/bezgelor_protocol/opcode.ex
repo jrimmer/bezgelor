@@ -113,7 +113,10 @@ defmodule BezgelorProtocol.Opcode do
     {:client_pet_bar_command, 0x0073, "ClientPetBarCommand"},
     # The falling damage the client worked out on landing, a share of the maximum health
     # (Packets.World.ClientFallingDamage). The name is ours.
-    {:client_falling_damage, 0x00FB, "ClientFallingDamage"}
+    {:client_falling_damage, 0x00FB, "ClientFallingDamage"},
+    # The player is under the world's floor, or no longer (Packets.World.ClientFellBelowFloor). The
+    # name is ours.
+    {:client_fell_below_floor, 0x00FC, "ClientFellBelowFloor"}
   ]
 
   # NexusForever has two names for 0x07DF; prefer the one our code uses.

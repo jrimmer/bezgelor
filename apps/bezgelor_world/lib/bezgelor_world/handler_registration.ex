@@ -97,6 +97,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_stuck, StuckHandler},
     # Falling damage the client worked out on landing
     {:client_falling_damage, BezgelorWorld.Handler.FallingDamageHandler},
+    # The player under the world's floor
+    {:client_fell_below_floor, BezgelorWorld.Handler.FellBelowFloorHandler},
     # GameCommand buttons: the recall menu (bind point, house), the housing
     # bar's Escape (from the client; NexusForever: model only)
     {:client_game_command, BezgelorWorld.Handler.GameCommandHandler},

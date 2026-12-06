@@ -951,6 +951,10 @@ defmodule BezgelorWorld.Zone.Instance do
   def falling_damage({zone_id, instance_id}, guid, fraction),
     do: GenServer.cast(via_tuple(zone_id, instance_id), {:falling_damage, guid, fraction})
 
+  @doc "ClientFellBelowFloor: the player is under the world's floor and dies."
+  def fell_below_floor({zone_id, instance_id}, guid),
+    do: GenServer.cast(via_tuple(zone_id, instance_id), {:fell_below_floor, guid})
+
   def bound({zone_id, instance_id}, guid, unit_id, bind_point_id),
     do: GenServer.cast(via_tuple(zone_id, instance_id), {:bound, guid, unit_id, bind_point_id})
 
@@ -2310,6 +2314,18 @@ defmodule BezgelorWorld.Zone.Instance do
         })
 
         {:noreply, damage_player(state, guid, amount, nil)}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
+
+  # A player under the world's floor dies, as from any killing blow with no attacker.
+  def handle_cast({:fell_below_floor, guid}, state) do
+    case state.entities[guid] do
+      %Entity{health: health} when is_integer(health) and health > 0 ->
+        Logger.info("Player #{guid} fell below the floor")
+        {:noreply, damage_player(state, guid, health, nil)}
 
       _ ->
         {:noreply, state}
