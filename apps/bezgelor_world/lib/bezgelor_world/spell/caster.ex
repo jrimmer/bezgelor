@@ -2798,6 +2798,17 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp with_activate_cast_time(spell4, _request), do: spell4
 
+  # A creature's cast on itself with no telegraph and no point takes its AoE targets round the
+  # creature (Blade-Wind's Shock 40599, proxied on himself by Static Field every 4 s: 360 degrees,
+  # 50 m, 5 targets). Such a cast had no "telegraph" target at all; other casts keep theirs.
+  defp round_caster(%{ground_position: {_, _, _}} = cast, _unit), do: cast
+
+  defp round_caster(cast, %{type: :creature, guid: guid, position: {_, _, _} = at}) do
+    if Map.get(cast, :target_id) in [0, nil, guid], do: Map.put(cast, :ground_position, at), else: cast
+  end
+
+  defp round_caster(cast, _unit), do: cast
+
   # A ChargeRelease stage's cast: its press had the global cooldown.
   defp ignores_global_cooldown?(request), do: Map.get(request, :ignore_global_cooldown, false)
 
@@ -2880,7 +2891,7 @@ defmodule BezgelorWorld.Spell.Caster do
       if telegraphs == [],
         do:
           Enum.map(
-            AoeTargets.select(cast, unit, world, &can_damage?/2),
+            AoeTargets.select(round_caster(cast, unit), unit, world, &can_damage?/2),
             &target(@target_telegraph, &1)
           ),
         else: telegraphed

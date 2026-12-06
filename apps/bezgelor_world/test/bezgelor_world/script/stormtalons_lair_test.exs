@@ -75,6 +75,9 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
 
   defp flags(zone, guid), do: Map.get(Instance.get_creature(zone, guid), :script_flags, %{})
 
+  defp auras(zone, guid),
+    do: Instance.get_creature(zone, guid) |> Map.get(:auras, %{}) |> Map.values() |> Enum.map(& &1.spell4_id)
+
   defp warrior(zone, n, position),
     do: enter(zone, connection(), id: 7_800 + n, position: position, login: false, character: [level: 20, class: 1])
 
@@ -123,20 +126,38 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
 
     channelers = alive(zone, @channeler)
     assert length(channelers) == 4
+    # Static Field on him for phase 2; Shock's damage tier (Prerequisite type 76) reads the
+    # Channelers alive from his counter 13638.
+    assert eventually(fn -> 40_598 in auras(zone, bw) end, 1_000)
+    assert eventually(fn -> flags(zone, bw)[:counters] == %{13_638 => 4} end, 1_000)
 
     for {c, n} <- Enum.with_index(channelers, 1) do
       guid = c.entity.guid
-      # A strike lands on the Channeler: its barrier drops for 8.5 s.
+      # Players see the barrier: Sonic Barrier 26613 on the Channeler, cast as phase 2 began.
+      assert eventually(fn -> 26_613 in auras(zone, guid) end, 1_000)
+      # A strike lands on the Channeler: its barrier drops for 8.5 s, and the opening (63171) shows.
       trigger(zone, "Blade-Wind the Invoker", :on_timer, [:strike_land, c.entity.position])
       assert eventually(fn -> not Map.get(flags(zone, guid), :invulnerable, false) end, 1_000)
+      assert eventually(fn -> a = auras(zone, guid); 63_171 in a and 26_613 not in a end, 1_000)
+
+      if n == 1 do
+        # The opening ends: the barrier is back; the next strike opens it again.
+        %{id: id} = Enum.find(script_list(zone), &(&1.owner == guid and &1.module == BezgelorWorld.Scripts.StormtalonsLair.Channeler))
+        Instance.scripts(zone, {:trigger, id, :on_timer, [:barrier, nil]})
+        assert eventually(fn -> 26_613 in auras(zone, guid) and flags(zone, guid)[:invulnerable] end, 1_000)
+        trigger(zone, "Blade-Wind the Invoker", :on_timer, [:strike_land, c.entity.position])
+        assert eventually(fn -> 26_613 not in auras(zone, guid) and not flags(zone, guid)[:invulnerable] end, 1_000)
+      end
       {:ok, :killed, _} = kill(zone, guid, player)
       assert eventually(fn -> state_of(zone, bw).down == n end, 2_000)
+      if n < 4, do: assert(eventually(fn -> flags(zone, bw)[:counters] == %{13_638 => 4 - n} end, 1_000))
     end
 
     # 2 + 5 + 1 + 1 wisps (reference counts).
     assert eventually(fn -> length(alive(zone, @wisp)) == 9 end, 2_000)
     assert state_of(zone, bw).phase == 3
     refute flags(zone, bw)[:invulnerable]
+    assert eventually(fn -> 40_598 not in auras(zone, bw) end, 1_000)
 
     {:ok, :killed, _} = kill(zone, bw, player)
     assert eventually(fn -> Instance.get_creature(zone, hd(alive(zone, 35_180)).entity.guid)[:door_open] end, 2_000)
