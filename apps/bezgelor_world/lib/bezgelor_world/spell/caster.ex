@@ -4389,8 +4389,16 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp rolled_damage_target(victim, caster_unit, effect, spell4, info, opts) do
     case BezgelorWorld.Zone.Harvest.refusal(victim, caster_unit) do
-      nil -> land_damage(victim, caster_unit, effect, spell4, info, opts)
+      nil -> land_damage(victim, caster_unit, effect, spell4, info, tool_pulse(opts, victim, caster_unit, spell4))
       reason -> {Map.put(info, :dropped, true), [{:node_refused, caster_unit.guid, victim.guid, reason}]}
+
+  # A gathering tool's pulse on its node lands the client's own share of the node's health, times
+  # the configured multiplier (Harvest.Tools).
+  defp tool_pulse(opts, victim, caster_unit, spell4) do
+    if BezgelorWorld.Harvest.Tools.node_pulse?(victim, caster_unit, spell4.id),
+      do: Keyword.merge(opts, exact: true, share: BezgelorWorld.Harvest.Tools.configured_multiplier()),
+      else: opts
+  end
 
   defp land_damage(victim, caster_unit, effect, spell4, info, opts) do
     cast_data = fn result ->
