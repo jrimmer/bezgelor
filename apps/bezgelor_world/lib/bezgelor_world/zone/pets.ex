@@ -46,11 +46,12 @@ defmodule BezgelorWorld.Zone.Pets do
           command").
         * Go To Location (41693, NPCForceAIMovement): they go to its ground point and hold it.
         * ClientPetSetStance, answered with ServerPetStanceChanged (a stance is one bit, see
-          `@stances`): Assist (the default) attacks the owner's target; Stay as Assist, from
-          the spot where it was given; Passive attacks nothing; Defensive the owner's target
-          when it fights the owner, else the nearest creature that does (30 m); Aggressive
-          the owner's target, else the nearest hostile creature (15 m). The client names the
-          stances; what each does is designed.
+          `@stances`), as the client's Pet Command spells describe them: Assist (the default)
+          attacks the owner's target, else a foe in combat with the owner (30 m); Stay holds
+          the spot where it was given and fights nothing; Passive ("Follow") follows and
+          fights nothing (retail pets in it cast no attack of their own); Defensive attacks
+          the foes attacking the owner (30 m); Aggressive the owner's target, else any foe
+          in range. The ranges (30 m, 15 m) are designed.
     * **Gone:** with its owner's death, when the owner leaves the zone, by the
       Despawn order and by GM action (`dismiss_all/2`). The owner's client is told
       (ServerPetDespawned) and, with the last pet of its cast, loses the summon's
@@ -543,22 +544,34 @@ defmodule BezgelorWorld.Zone.Pets do
         guid -> unit_target(state, info, guid, now)
       end
 
+    # The stances as the client's own command spells describe them (Pet Command 69594-69598):
+    # Assist "follow you and attack any foe that enters combat with you"; Stay "stay at their current
+    # locations and remain out of combat"; Follow (Passive) "follow you and never enter combat";
+    # Defensive "follow you and attack any foes that attack you"; Aggressive "follow you and attack all
+    # foes which are within their agro range". Retail pets in Follow cast no attack of their own.
     case Map.get(pet, :stance, @assist) do
-      @passive ->
+      stance when stance in [@passive, @stay] ->
         nil
 
+      @assist ->
+        owners || nearest(state, info, pet, c, @defend_range, now, &fighting?(state, &1, owner))
+
       @defensive ->
-        if owners && fighting?(state, owners.guid, owner),
+        if owners && attacking?(state, owners.guid, owner),
           do: owners,
-          else: nearest(state, info, pet, c, @defend_range, now, &fighting?(state, &1, owner))
+          else: nearest(state, info, pet, c, @defend_range, now, &attacking?(state, &1, owner))
 
       @aggressive ->
         owners || nearest(state, info, pet, c, @aggro_range, now, fn _ -> true end)
 
-      _assist_or_stay ->
+      _ ->
         owners
     end
   end
+
+  # A creature whose current target is `owner` (it attacks the owner).
+  defp attacking?(state, guid, owner),
+    do: match?(%{ai: %{target_guid: ^owner}}, Map.get(state.zone_creatures.creatures, guid))
 
   # A creature in combat with `owner` on its threat list.
   defp fighting?(state, guid, owner) do
