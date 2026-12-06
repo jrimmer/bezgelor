@@ -156,7 +156,7 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:lua_event, who, event_id, args}` - a LuaEvent for the client's UI
       (`LuaEvent.tbl`; `ServerQuestLuaEvent`); `args` is a list of ints, bools or
       `{type, value}`
-    * `{:remove_aura, who, spell4_id}` - take an aura off a player
+    * `{:remove_aura, who, spell4_id}` - take an aura off a player or a creature
     * `{:award, player, achievement_id}` - award a scripted achievement (Achievement type 12,
       which nothing in the event stream completes) to the players of `player`; one already
       completed is left as it is; `{:award, player, achievement_id, bit}` sets one row (`bit`, 0-31)

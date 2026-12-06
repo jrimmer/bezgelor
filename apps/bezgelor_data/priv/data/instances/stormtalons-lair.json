@@ -5474,13 +5474,13 @@
        "spell4_id": 39074,
        "target": "target",
        "first_ms": 6000,
-       "every_ms": 18000,
+       "every_ms": 25000,
        "jitter_ms": 2000,
        "phases": [
         3
        ],
-       "basis": "[BW]: replaces Thunder Cross after the last Channeler; cadence guess",
-       "provenance": "guess"
+       "basis": "[BW]: replaces Thunder Cross after the last Channeler. Cadence: retail combat logs (wildstarlogs.com reports FNjgpCqrVL47RzX9 fight 20: hits at 165, 191, 217, 241 s, so about every 25 s)",
+       "provenance": "reference"
       }
      ],
      "phases": [
@@ -5495,6 +5495,10 @@
         {
          "cast": 26633,
          "target": "self"
+        },
+        {
+         "signal": "self",
+         "name": "channel_phase"
         },
         {
          "flags": {

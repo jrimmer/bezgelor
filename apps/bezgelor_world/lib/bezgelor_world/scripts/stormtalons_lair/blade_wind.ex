@@ -137,6 +137,12 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
       else: {wisps, ctx.state}
   end
 
+  # Phase 2 begins (the JSON's on_enter): the Channelers raise their barrier aura (now,
+  # with the group there: a buff reaches a client only with the cast's ServerSpellGo,
+  # so one cast at spawn is never seen).
+  def on_signal("channel_phase", _data, ctx),
+    do: for(c <- live_channelers(ctx), do: {:signal, {:creature, c.guid}, :barrier_up, nil})
+
   def on_signal(name, data, ctx), do: super(name, data, ctx)
 
   # The last Channeler: phase 3 (the runner's), a disarm, a threat reset, his barrier down.
@@ -214,11 +220,21 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Channeler do
   derived) until one of his Lightning Strikes lands on them (`:struck`, from
   `StormtalonsLair.BladeWind`), which drops the barrier for 8.5 s (Spell4
   63171, derived). Their deaths tell Blade-Wind.
+
+  The barrier and the opening are auras as well as the `invulnerable` flag, so
+  players see them: Sonic Barrier 26613 (an absorb) from the start of phase 2
+  (cast then, not at spawn, so the group's clients get it); when
+  struck, what the strike's proxy on the NPC does (63331: SpellForceRemove
+  26613, then Vulnerability 63171, "Static Barrier - MOO", for 8.5 s, derived);
+  the barrier goes back up when the opening ends. 63331 itself is not cast: its
+  effects carry a prerequisite of type 143, which the server does not read.
   """
   use BezgelorWorld.Script, creature: [17_173, 34_702]
 
   @blade_wind [17_160, 33_405]
   @vulnerable_ms 8_500
+  @sonic_barrier 26_613
+  @vulnerability 63_171
 
   # Normal health: designed (the client's formula gives 59,493, Jabbithole's
   # launch value 70,956; 24,000 from the encounter simulator of 2026-10-13: the
@@ -233,14 +249,21 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Channeler do
 
   @impl true
   def on_signal(:struck, _data, _ctx),
-    do: [{:set_flags, :self, %{invulnerable: false}}, {:timer, :barrier, @vulnerable_ms}]
+    do: [
+          {:set_flags, :self, %{invulnerable: false}},
+          {:remove_aura, :self, @sonic_barrier},
+          {:apply_aura, :self, @vulnerability},
+          {:timer, :barrier, @vulnerable_ms}
+        ]
+
+  def on_signal(:barrier_up, _data, _ctx), do: [{:apply_aura, :self, @sonic_barrier}]
 
   def on_signal(_name, _data, _ctx), do: :ok
 
   @impl true
   def on_timer(:barrier, _data, ctx) do
     case owner(ctx) do
-      %{alive?: true} -> [{:set_flags, :self, %{invulnerable: true}}]
+      %{alive?: true} -> [{:set_flags, :self, %{invulnerable: true}}, {:apply_aura, :self, @sonic_barrier}]
       _ -> :ok
     end
   end

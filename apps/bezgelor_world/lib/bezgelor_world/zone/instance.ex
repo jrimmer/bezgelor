@@ -7392,14 +7392,10 @@ defmodule BezgelorWorld.Zone.Instance do
   defp script_effect(state, {:forced_move, guid, position}),
     do: forced_move(state, guid, position)
 
-  # Take an aura off a player (a mask carrier who scored or died).
+  # Take an aura off a player (a mask carrier who scored or died) or a creature (a
+  # Channeler's barrier a strike broke).
   defp script_effect(state, {:remove_aura, guid, spell4_id}),
-    do:
-      change_player_auras(
-        state,
-        guid,
-        &PlayerAuras.remove(&1, guid, {:spell4, spell4_id}, :script)
-      )
+    do: aura_action(state, guid, {:remove_auras, guid, {:spell4, spell4_id}, :script, []})
 
   # A scripted achievement a script awards (`{:award, player, id}`).
   defp script_effect(state, {:award, guid, achievement_id}) do
