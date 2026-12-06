@@ -110,7 +110,10 @@ defmodule BezgelorProtocol.Opcode do
     # The same two u32 (ShortcutSet slot, button index), sent for a shortcut of type 12 (the pet bar
     # set 299's commands) where type 11 sends 0x068A: registered beside it with the same pack
     # function. The name is ours.
-    {:client_pet_bar_command, 0x0073, "ClientPetBarCommand"}
+    {:client_pet_bar_command, 0x0073, "ClientPetBarCommand"},
+    # The falling damage the client worked out on landing, a share of the maximum health
+    # (Packets.World.ClientFallingDamage). The name is ours.
+    {:client_falling_damage, 0x00FB, "ClientFallingDamage"}
   ]
 
   # NexusForever has two names for 0x07DF; prefer the one our code uses.

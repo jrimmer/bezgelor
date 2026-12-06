@@ -95,6 +95,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     # Inspecting another player (NexusForever ClientInspectPlayerRequestHandler)
     {:client_inspect_player_request, BezgelorWorld.Handler.InspectHandler},
     {:client_stuck, StuckHandler},
+    # Falling damage the client worked out on landing
+    {:client_falling_damage, BezgelorWorld.Handler.FallingDamageHandler},
     # GameCommand buttons: the recall menu (bind point, house), the housing
     # bar's Escape (from the client; NexusForever: model only)
     {:client_game_command, BezgelorWorld.Handler.GameCommandHandler},

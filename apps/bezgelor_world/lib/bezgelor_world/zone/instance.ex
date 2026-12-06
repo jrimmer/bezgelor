@@ -947,6 +947,10 @@ defmodule BezgelorWorld.Zone.Instance do
           non_neg_integer(),
           non_neg_integer()
         ) :: :ok
+  @doc "ClientFallingDamage: the player loses `fraction` of its maximum health to a fall."
+  def falling_damage({zone_id, instance_id}, guid, fraction),
+    do: GenServer.cast(via_tuple(zone_id, instance_id), {:falling_damage, guid, fraction})
+
   def bound({zone_id, instance_id}, guid, unit_id, bind_point_id),
     do: GenServer.cast(via_tuple(zone_id, instance_id), {:bound, guid, unit_id, bind_point_id})
 
@@ -2293,6 +2297,24 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:credit_activation, guid, unit_id}, state),
     do: {:noreply, use_unit(state, guid, unit_id)}
+
+  # The falling damage the client worked out on landing: that share of the maximum health, truncated,
+  # logged to the player as CombatLogFallingDamage before the health update.
+  def handle_cast({:falling_damage, guid, fraction}, state) do
+    case state.entities[guid] do
+      %Entity{health: health, max_health: max} when is_integer(health) and health > 0 and fraction > 0 ->
+        amount = trunc(min(fraction, 1.0) * max)
+
+        send_packet_to_player(state, guid, %BezgelorProtocol.Packets.World.ServerCombatLog{
+          entry: {:falling_damage, %{unit_id: guid, amount: amount}}
+        })
+
+        {:noreply, damage_player(state, guid, amount, nil)}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
 
   def handle_cast({:bound, guid, unit_id, bind_point_id}, state) do
     state = use_unit(state, guid, unit_id)

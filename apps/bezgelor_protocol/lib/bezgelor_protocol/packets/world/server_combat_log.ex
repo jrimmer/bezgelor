@@ -34,6 +34,8 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
       CCStateDiminishingReturns id (14 bits), cast data. One entry when the state lands, one when it goes.
     * `{:cc_state_break, %{unit_id, state}}` - CombatLogCCStateBreak (type 2): the unit (uint32) broke out
       of the CCState (5 bits).
+    * `{:falling_damage, %{unit_id, amount}}` - CombatLogFallingDamage (type 8): the unit
+      (uint32) and the health it lost to a fall (uint32).
     * `{:durability_loss, %{unit_id, amount}}` - CombatLogDurabilityLoss (type
       29): unit id (uint32) and an amount (float). The client's combat log shows
       "Your equipped items suffer a minor durability loss" when it is the
@@ -59,6 +61,7 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
   @type_mount 25
   @type_delay_death 10
   @type_durability_loss 29
+  @type_falling_damage 8
 
   defstruct [:entry]
 
@@ -110,6 +113,14 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
      |> PacketWriter.write_uint32(Map.get(h, :absorption, 0))
      |> PacketWriter.write_bits(Map.get(h, :effect_type, 0), 8)
      |> write_cast_data(h.cast_data)}
+  end
+
+  def write(%__MODULE__{entry: {:falling_damage, f}}, writer) do
+    {:ok,
+     writer
+     |> PacketWriter.write_bits(@type_falling_damage, 6)
+     |> PacketWriter.write_bits(f.unit_id, 32)
+     |> PacketWriter.write_bits(f.amount, 32)}
   end
 
   def write(%__MODULE__{entry: {:durability_loss, d}}, writer) do

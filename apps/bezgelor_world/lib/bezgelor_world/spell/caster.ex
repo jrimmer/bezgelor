@@ -2631,8 +2631,8 @@ defmodule BezgelorWorld.Spell.Caster do
     # holds; without it the client drew it along whatever way it saw the creature face, while the
     # hit was tested along the yaw sent. A turret is not turned: the client aims it itself
     # (`Zone.CreatureCombat` `unturned/2`).
-    # ForceFacing (28) with no telegraph: the creature turns to its target as the cast starts (the
-    # retail server sent the caster's SetRotation with its ServerSpellStart, every Stinger Flurry).
+    # ForceFacing (28) with no telegraph: the creature turns to its target as the cast starts, the
+    # SetRotation going out with its ServerSpellStart.
     hold =
       cond do
         start_telegraphs != [] ->
