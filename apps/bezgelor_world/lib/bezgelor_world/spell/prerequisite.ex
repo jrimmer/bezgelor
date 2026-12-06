@@ -238,6 +238,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_public_event_team 120
   @type_faction 243
   @type_vital 73
+  @type_vital_percent 71
+  @type_dead_state 12
   @type_spell_base_id 214
   @type_action_set_spell_base 221
   @type_creature_difficulty 179
@@ -286,6 +288,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_path,
                    @type_unknown64,
                    @type_vital,
+                   @type_vital_percent,
+                   @type_dead_state,
                    @type_world,
                    @type_stealth,
                    @type_public_event,
@@ -528,6 +532,36 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   defp condition_met?({@type_vital, comparison, vital, value}, unit),
     do: compare_value(comparison, Vital.value(unit, vital), value)
+
+  # VitalPercent (71, 166 conditions; the generic failure text "Requirements not met"): vital
+  # `objectId` as a percentage of its maximum compared with `value`. The client (WildStar64.exe
+  # 0x1404a23ad, case 71 of the switch at 0x1404a2100, calls 0x1404a4e30) takes the vital's
+  # value (0x140466520) x 100.0 / its maximum (0x1404667c0) and compares that float with `value`
+  # (0x1404a2010). The rows test Health (1), Shield (3), Focus (15) and the class resources: the
+  # Stalker's Suit Power under 50%, an aura that holds while Health is above 30%. With no
+  # maximum the quotient is NaN or infinite: ordered comparisons fail, "not equal" holds, as for
+  # Health (40).
+  defp condition_met?({@type_vital_percent, comparison, vital, value}, unit) do
+    case Vital.current_and_max(unit, vital) do
+      {current, max} when max > 0 -> compare_value(comparison, current * 100.0 / max, value)
+      _ -> comparison == @not_equal
+    end
+  end
+
+  # DeadState (12, 168 conditions; "Player death state not correct"): the unit is dead (1) or
+  # not (0), Equal or NotEqual `value`. The client (case 12 calls the manager's vtable +0x80,
+  # 0x14049c800) sets the state to 1 when the unit's death fields (+0x250, +0x254) are set or its
+  # state (+0x80) is 23, else 0, and compares it with `value`: Equal (1) and NotEqual (2) only,
+  # any other comparison fails. 140 conditions ask for a living unit (Equal 0).
+  defp condition_met?({@type_dead_state, comparison, _object_id, value}, unit) do
+    dead = if dead?(unit), do: 1, else: 0
+
+    case comparison do
+      @equal -> dead == value
+      @not_equal -> dead != value
+      _ -> false
+    end
+  end
 
   defp condition_met?({@type_under_spell, comparison, _object_id, spell4_id}, unit),
     do: compare_membership(comparison, spell4_id, Map.get(unit, :auras, []))
@@ -1047,6 +1081,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       {residence, cid}
     else
       _ -> nil
+    end
+  end
+
+  # A spell unit is dead when it says so (`alive?: false`, a ghost) or has no health left.
+  defp dead?(unit) do
+    case Map.get(unit, :alive?) do
+      false -> true
+      true -> false
+      nil -> (Map.get(unit, :health) || 1) <= 0
     end
   end
 

@@ -10960,6 +10960,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   awarding events from the achievement text and quest data); the gate is read from the client and matches production,
   not yet seen in a client (GM test: `/c achievement grant 1730` beside the controls).
 
+- **Prerequisite types 71 and 12 without a maximum or a death flag** (2026-12-06): the client reads VitalPercent (71) as vital x 100 / maximum and DeadState (12) from fields the server does not keep. Where a unit has no maximum for the vital, only NotEqual passes; where it carries no `alive?`, no health counts as dead. Retail behaviour for a zero maximum is not observed.
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the
   Icefury Fence Door (16799, an invisible door unit, entity type 4). The door IS in the captured data (4488.4, -701.5,

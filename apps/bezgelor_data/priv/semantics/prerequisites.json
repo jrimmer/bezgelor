@@ -1440,7 +1440,9 @@
    "tests": []
   },
   "12": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -1461,24 +1463,22 @@
      "kind": "data-correlation",
      "note": "168 conditions; comparisons {1: 159, 2: 9}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 12"
-     ],
-     "statement": "The condition tests what the failure text names ('Player death state not correct'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049c800",
+     "source": "WildStar64.exe 1.7.8.16042: case 12 (0x1404a24e7) calls the prerequisite manager's vtable +0x80 (vtable 0x140b67740, slot 0x140b677c0 = 0x14049c800)",
+     "note": "state = unit[+0x250] || unit[+0x254] || unit[+0x80] == 23; Equal: state == value, NotEqual: state != value"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Player death state not correct'.",
+   "hypotheses": [],
+   "meaning": "Whether the unit is dead (1) or not (0), compared Equal or NotEqual with `value`; any other comparison fails. The client counts a unit dead when its death fields (+0x250, +0x254) are set or its state (+0x80) is 23.",
    "name": "DeadState",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "120": {
    "consumers": [
@@ -10457,7 +10457,9 @@
    "tests": []
   },
   "71": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -10478,15 +10480,22 @@
      "kind": "data-correlation",
      "note": "166 conditions; comparisons {1: 14, 2: 3, 3: 27, 4: 35, 5: 38, 6: 49}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "client-decompile",
+     "address": "0x1404a4e30",
+     "source": "WildStar64.exe 1.7.8.16042: case 71 (0x1404a23ad) calls 0x1404a4e30(unit, comparison, objectId, value): the vital getter 0x140466520(objectId) x 100.0 / the maximum getter 0x1404667c0(objectId), compared with (float)value by 0x1404a2010",
+     "note": "both getters are switches on the Vital enum"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text 'Requirements not met').",
-   "name": "Unknown71",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "meaning": "Vital `objectId` as a percentage of its maximum (value x 100.0 / maximum, a float) compared with `value`: Health (1), Shield (3), Focus (15) and the class resources.",
+   "name": "VitalPercent",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "73": {
    "consumers": [

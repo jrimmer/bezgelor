@@ -139,6 +139,32 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       refute Prerequisite.met?(4106, %{level: 1})
     end
 
+    test "type 71 (VitalPercent) is a vital as a percentage of its maximum (client 0x1404a4e30)" do
+      # 7371: Health (1) < 34%.
+      assert Prerequisite.met?(7371, %{health: 330, max_health: 1000})
+      refute Prerequisite.met?(7371, %{health: 340, max_health: 1000})
+      # 20342: Shield (3) < 100%.
+      assert Prerequisite.met?(20_342, %{shield: 50, max_shield: 100})
+      refute Prerequisite.met?(20_342, %{shield: 100, max_shield: 100})
+      # 6909: Resource1 (6) < 50%, its maximum the property ResourceMax_1 (10).
+      assert Prerequisite.met?(6909, %{vitals: %{6 => 40.0}, properties: %{10 => 100.0}})
+      refute Prerequisite.met?(6909, %{vitals: %{6 => 60.0}, properties: %{10 => 100.0}})
+      # 15715: Focus (15) <= 10%, its maximum BaseFocusPool (5).
+      assert Prerequisite.met?(15_715, %{vitals: %{15 => 100.0}, properties: %{5 => 1000.0}})
+      # No maximum: the ordered comparison fails.
+      refute Prerequisite.met?(7371, %{health: 0, max_health: 0})
+    end
+
+    test "type 12 (DeadState) is whether the unit is dead (client 0x14049c800)" do
+      # 896: Equal 0, a living unit; 21: Equal 1, a dead one.
+      assert Prerequisite.met?(896, %{alive?: true, health: 100})
+      refute Prerequisite.met?(896, %{alive?: false, health: 0})
+      assert Prerequisite.met?(21, %{alive?: false, health: 0})
+      refute Prerequisite.met?(21, %{alive?: true, health: 100})
+      # Without the flag, no health is dead.
+      assert Prerequisite.met?(21, %{health: 0})
+    end
+
     test "QuestState 0 is a quest not taken, or botched, mentioned, abandoned or ignored (13264: 4834 Equal 0)" do
       assert Prerequisite.met?(13264, %{quests: QuestLog.new()})
       refute Prerequisite.met?(13264, %{quests: QuestLog.new([%{id: 4834, state: 1}])})
