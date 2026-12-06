@@ -27,6 +27,11 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       mode, value}` for the caster to apply (dataBits00 the selector, 01 the id it
       selects by, 02 the mode, 03 a float; `Spell.CooldownModifier` says what each
       means): Charged Shot C1 clears its cooldown, Impale takes 1.5 s off Punish's.
+    * CooldownReset (108) on the caster: every running cooldown ends, as
+      `{:modify_cooldown, -1, 0, 3, 0.0}` (any spell, set to 0). The client does the same
+      and reads none of the row's data: Revitalize (Selene Holdout, a wave completed).
+      Only the caster's own cooldowns for now, like ModifySpellCooldown; Revitalize also
+      targets the allies around it.
     * Fluff (17): nothing, but listed in ServerSpellGo like NexusForever's
       empty Fluff handler (the client plays its visuals).
     * RavelSignal (81): nothing, listed in ServerSpellGo for the client. The client has a
@@ -54,6 +59,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @effect_fluff 0x11
   @effect_absorption 0x1D
   @effect_modify_spell_cooldown 0x49
+  @effect_cooldown_reset 0x6C
   @effect_proxy_random_exclusive 0x60
   @effect_heal_shields 0x76
   @effect_modify_ability_charges 0x5A
@@ -69,6 +75,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       @effect_fluff,
       @effect_absorption,
       @effect_modify_spell_cooldown,
+      @effect_cooldown_reset,
       @effect_proxy_random_exclusive,
       @effect_heal_shields,
       @effect_modify_ability_charges,
@@ -302,6 +309,19 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
       {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions ++ [action],
        proxies}
+    else
+      acc
+    end
+  end
+
+  def apply(@effect_cooldown_reset, effect, effect_id, t, index, _spell4, caster_unit, _opts, acc) do
+    {targets, actions, proxies} = acc
+
+    if t.unit.guid == caster_unit.guid do
+      info = %{entry: effect, effect_unique_id: effect_id}
+
+      {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}),
+       actions ++ [{:modify_cooldown, -1, 0, 3, 0.0}], proxies}
     else
       acc
     end
