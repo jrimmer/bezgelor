@@ -51,7 +51,7 @@ defmodule BezgelorWorld.Zone.CorpseFall do
 
   import Bitwise
 
-  alias BezgelorData.{Store, Terrain}
+  alias BezgelorData.{Collision, Store}
 
   # Creature2.flags
   @flag_flying 0x20
@@ -109,7 +109,7 @@ defmodule BezgelorWorld.Zone.CorpseFall do
   def landing(world_id, creature_id, {x, y, z}, height_fun)
       when is_number(x) and is_number(y) and is_number(z) do
     if flyer?(creature_id) do
-      height_fun = height_fun || fn hx, hz -> world_id && Terrain.height_at(world_id, hx, hz) end
+      height_fun = height_fun || fn hx, hz -> world_id && Collision.ground(world_id, hx, y, hz) end
       fall_to(height_fun.(x, z), {x, y, z})
     else
       :stay

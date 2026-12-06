@@ -14,10 +14,17 @@ Read from the client's files as the client places them (D:/export/analyse/Map/CA
     field: NGND +0x38 entries -> <name>.N.dgn, 0x80-byte props in the building's frame);
   * type 0 (.m3) not flagged 0x20/0x40 (the client's ray / collision queries skip those): the model's collision
     mesh (header +0x490: 0x40-byte elements, [u64 n, u64 offset] x 4 = submeshes, vertices, u32 indices, tree).
-Output <Map>.bzc in the terrain directory:
-    "BZCL" | version u32 = 1 | cells u32 | cells x (u16 x, u16 z, u32 offset, u32 count)   (x, z = (coord + 32768) / 32)
-    per cell: count x (9 f32: a b c, world x y z; u32 flags: 1 = from a .m3 prop (decor), 0 = building .i3)
-All little-endian; a triangle is listed in every 32 m cell its x-z bounds touch."""
+The +0x490 mesh is checked as a collision mesh by tools/terrain/check_collision.py (NewCentral: 169 of 300 retail
+creatures above the terrain stand on one, median gap 0.00 m).
+Output <Map>.bzc in the terrain directory, every model once and its placements (a few MB, not the hundreds of MB of
+world triangles):
+    "BZCL" | version u32 = 2 | models u32 | instances u32 | cells u32
+    models x (u32 vertices, u32 triangles, u32 flags: 1 = a .m3 decor mesh, 0 = a building .i3), then its vertices
+        (3 f32, the model's frame) and triangles (3 u32)
+    instances x (u32 model, 3 f32 position, 4 f32 rotation (x y z w), f32 scale)
+    cells x (u16 x, u16 z, u32 count, count x u32 instance)   (x, z = (coord + 32768) / 32: every 32 m cell the
+        instance's x-z bounds touch)
+All little-endian. A world point p is p_model = rot(conj(q), p - position) / scale."""
 import argparse, collections, csv, math, os, struct, sys
 
 HOME = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')
@@ -147,30 +154,34 @@ def extract(map_name, export, out_dir):
     csv_path = os.path.join(export, 'analyse/Map/props', map_name + '_props.csv')
     rows = list(csv.DictReader(open(csv_path, encoding='utf-8')))
     models = Models(export)
+    ids, blobs, insts = {}, [], []
     cells = collections.defaultdict(list)
-    ntri = 0
     for m, p, q, s, decor in placed(rows, models):
-        for v, tris in models.mesh(m):
-            w = [rot(q, (a * s, b * s, c * s)) for a, b, c in v]
-            w = [(x + p[0], y + p[1], z + p[2]) for x, y, z in w]
-            for i, j, k in tris:
-                a, b, c = w[i], w[j], w[k]
-                rec = struct.pack('<9fI', *a, *b, *c, 1 if decor else 0)
-                for cx in range(math.floor((min(a[0], b[0], c[0]) + 32768) / 32), math.floor((max(a[0], b[0], c[0]) + 32768) / 32) + 1):
-                    for cz in range(math.floor((min(a[2], b[2], c[2]) + 32768) / 32), math.floor((max(a[2], b[2], c[2]) + 32768) / 32) + 1):
-                        if 0 <= cx < 2048 and 0 <= cz < 2048: cells[(cx, cz)].append(rec)
-                ntri += 1
+        mesh = models.mesh(m)
+        if not mesh: continue
+        if m not in ids:   # the model's submeshes merged into one vertex / triangle list
+            verts, tris = [], []
+            for v, t in mesh:
+                base = len(verts); verts += v; tris += [(i + base, j + base, k + base) for i, j, k in t]
+            ids[m] = len(blobs)
+            blobs.append(struct.pack('<III', len(verts), len(tris), 1 if decor else 0)
+                         + b''.join(struct.pack('<3f', *x) for x in verts) + b''.join(struct.pack('<3I', *t) for t in tris))
+            ids[m, 'r'] = max(math.hypot(x, z) for x, _y, z in verts)
+        inst = len(insts)
+        insts.append(struct.pack('<I8f', ids[m], *p, *q, s))
+        r = ids[m, 'r'] * s + 1
+        for cx in range(math.floor((p[0] - r + 32768) / 32), math.floor((p[0] + r + 32768) / 32) + 1):
+            for cz in range(math.floor((p[2] - r + 32768) / 32), math.floor((p[2] + r + 32768) / 32) + 1):
+                if 0 <= cx < 2048 and 0 <= cz < 2048: cells[(cx, cz)].append(inst)
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, map_name + '.bzc')
-    keys = sorted(cells)
-    head = 12 + 12 * len(keys)
     with open(path, 'wb') as f:
-        f.write(b'BZCL' + struct.pack('<II', 1, len(keys)))
-        off = head
-        for k in keys:
-            f.write(struct.pack('<HHII', k[0], k[1], off, len(cells[k]))); off += 40 * len(cells[k])
-        for k in keys: f.write(b''.join(cells[k]))
-    print(f'{map_name}: {ntri} solid triangles in {len(keys)} cells -> {path} ({os.path.getsize(path) // 2**20} MiB)', flush=True)
+        f.write(b'BZCL' + struct.pack('<IIII', 2, len(blobs), len(insts), len(cells)))
+        f.write(b''.join(blobs)); f.write(b''.join(insts))
+        for k in sorted(cells):
+            f.write(struct.pack('<HHI', k[0], k[1], len(cells[k])) + struct.pack(f'<{len(cells[k])}I', *cells[k]))
+    print(f'{map_name}: {len(blobs)} models, {len(insts)} placements, {len(cells)} cells -> {path} '
+          f'({os.path.getsize(path) / 2**20:.1f} MiB)', flush=True)
 
 
 def main():

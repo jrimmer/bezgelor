@@ -17,7 +17,7 @@ defmodule BezgelorWorld.Zone.FallDamage do
   require Logger
 
   alias BezgelorCore.{Entity, Fall}
-  alias BezgelorData.Terrain
+  alias BezgelorData.Collision
   alias BezgelorProtocol.Packets.World.{ServerCombatLog, ServerEntityHealthUpdate, ServerPlayerHealthUpdate}
 
   # UnitProperty2: JumpHeight, GravityMultiplier, FallingDamageMultiplier, SlowFallMultiplier.
@@ -69,7 +69,9 @@ defmodule BezgelorWorld.Zone.FallDamage do
           state
 
         true ->
-          ground = ground || fn x, z -> Terrain.height_at(state.zone_id, x, z) end
+          # the terrain or a building / prop floor under the player (BezgelorData.Collision)
+          {_px, py, _pz} = position
+          ground = ground || fn x, z -> Collision.ground(state.zone_id, x, py, z) end
           {tracker, drop} = Fall.step(Map.get(info, :fall), position, now, ground)
           state = put_in(state.player_info[guid], Map.put(info, :fall, tracker))
           if drop, do: landed(state, guid, drop, mode), else: state
