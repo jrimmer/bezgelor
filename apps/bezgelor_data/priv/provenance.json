@@ -384,6 +384,7 @@
    "challenges.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
    "creature_affiliations.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
    "creature_auto_attacks.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+   "creature_display_attacks.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
    "creature_datacubes.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
    "creatures.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
    "creatures_part1.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",

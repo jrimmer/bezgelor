@@ -768,6 +768,15 @@ TABLE_CONFIG = {
         'transform': lambda records: transform_creature_auto_attacks(records),
         'compact': True
     },
+    # The same for each appearance (Creature2DisplayInfo): the attack of the model a creature
+    # with no Creature2ModelInfo is drawn with (see transform_creature_display_attacks)
+    'CreatureDisplayAttacks': {
+        'source': 'Creature2DisplayInfo.tbl',
+        'output': 'creature_display_attacks.json',
+        'key': 'creature_display_attacks',
+        'transform': lambda records: transform_creature_display_attacks(records),
+        'compact': True
+    },
     # The creatures mount spells summon (SummonMount effects), with what
     # NexusForever's MountEntity takes from other tables: the display info
     # (Creature2DisplayGroupEntry of the creature's display group) and the
@@ -1861,6 +1870,32 @@ def transform_creature_auto_attacks(records: list) -> list:
             'matched': match is not None,
         })
     return out
+
+
+def transform_creature_display_attacks(records: list) -> list:
+    """
+    The auto-attack spell of each Creature2DisplayInfo, for the creatures whose
+    Creature2 row names no Creature2ModelInfo (19,182 rows). The client draws
+    them from their display: Creature2.creature2DisplayGroupId ->
+    Creature2DisplayGroupEntry -> Creature2DisplayInfo, whose model is its
+    assetPath, or its Race's male or female model when it names none (as
+    model_events.py resolves it). The attack is that model's, by
+    transform_creature_auto_attacks' rule. A display with no model gets 0.
+    """
+    races = {r['ID']: r for r in TblExtractor(str(TBL_DIR / 'Race.tbl')).extract()}
+    models, unresolved = [], set()
+    for display in records:
+        path = display.get('assetPath', '')
+        if not path:
+            race = races.get(display.get('raceId'))
+            if race:
+                path = race['femaleAssetPath' if display.get('sex') == 1 else 'maleAssetPath']
+        if not path:
+            unresolved.add(display['ID'])
+        models.append({'ID': display['ID'], 'assetPath': path})
+    return [{'ID': r['ID'], 'family': r['family'],
+             'spell4Id': 0 if r['ID'] in unresolved else r['spell4Id']}
+            for r in transform_creature_auto_attacks(models)]
 
 
 # SpellEffectTypes that deal damage: Transference, Damage,
