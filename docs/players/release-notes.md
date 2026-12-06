@@ -5,6 +5,12 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-06: The Northern Wilds avalanche
+
+### ✨ New Features
+
+- Northern Wilds: avalanches now slide down the slope above the path to the Ancient Tower from time to time. Being caught knocks you down and awards Snow Smash. (Community contribution)
+
 ## 2026-12-05: 1.1.3: Creature abilities, cross-faction groups, the retail store, triggered AMPs, damage over time that ticks, ships from the capitals, and quest fixes
 
 ### ✨ New Features
