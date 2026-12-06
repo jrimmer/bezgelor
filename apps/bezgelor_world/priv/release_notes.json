@@ -73,6 +73,10 @@
       {
         "text": "The Settler's Experience Stations now raise the experience you gain while their buff lasts, and spells that give path experience now give it.",
         "credit": "Community contribution"
+      },
+      {
+        "text": "Spells that give a bar of buttons now show it, and a button casts its spell: the Soldier's Weapon Locker now hands out its weapons. Spells that give an item now give it.",
+        "credit": "Community contribution"
       }
     ],
     "improved": [

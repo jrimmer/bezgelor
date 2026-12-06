@@ -46,6 +46,8 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
     salvage: 0x05,
     vendor: 0x07,
     quest: 0x08,
+    # SpellEffect: an item a spell gives (Spell4Effects GiveItemToPlayer)
+    spell: 0x09,
     path_reward: 0x0B,
     # ResourceConversion: out of the supply satchel; MaterialBagConversion: into it
     satchel: 0x0E,

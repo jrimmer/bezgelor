@@ -21,6 +21,11 @@ defmodule BezgelorWorld.Handler.GameCommandHandler do
   0 vehicle, 1 pet bar), the target the player's target, and Position the point the button's
   reticle was placed at (Go To Location). Such a press casts the button's spell
   (`Zone.Instance.bar_button/3`) and is not read as a command.
+
+  A button of the floating bar a spell gave the player (`LimitedActionSetId` 7, FloatingSpellBar,
+  `AbilityItemIndex` the button: each of the five buttons of the Soldier's Weapon Locker sent
+  this, the Wildstarproject's NexusForever server logged) casts that button's spell
+  (`BezgelorWorld.Zone.Instance.floating_bar_cast/4`).
   """
   @behaviour BezgelorProtocol.Handler
 
@@ -33,6 +38,8 @@ defmodule BezgelorWorld.Handler.GameCommandHandler do
   @go_to_house 0x13
   @escape_house 0x14
   @warplot 0x15
+  # ShortcutSet FloatingSpellBar
+  @floating_spell_bar 7
 
   @impl true
   def handle(payload, state) do
@@ -57,12 +64,25 @@ defmodule BezgelorWorld.Handler.GameCommandHandler do
         client_cast_id: first
       }
 
-      if bar_button(session, button) != :cast, do: command(first, session)
+      cond do
+        set == @floating_spell_bar -> floating_bar(session, index, target)
+        bar_button(session, button) == :cast -> :ok
+        true -> command(first, session)
+      end
+
       {:ok, state}
     else
       {:error, reason} ->
         Logger.warning("[GameCommand] could not read: #{inspect(reason)}")
         {:ok, state}
+    end
+  end
+
+  defp floating_bar(session, index, target) do
+    with world_id when not is_nil(world_id) <- session[:world_id],
+         guid when not is_nil(guid) <- session[:entity_guid] do
+      zone = {world_id, session[:instance_id] || 1}
+      BezgelorWorld.Zone.Instance.floating_bar_cast(zone, guid, index, target)
     end
   end
 

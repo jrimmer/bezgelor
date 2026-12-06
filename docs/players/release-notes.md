@@ -25,6 +25,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Disguise spells that change your faction now work: the Crowe Bandit Disguise makes you one of the bandits while it lasts, and other quest spells that change your faction for a while now do so. (Community contribution)
 - The Advanced and Expert Riding Licenses now work: using one teaches the riding skill for good, takes you off your mount, and your next ride is faster. (Community contribution)
 - The Settler's Experience Stations now raise the experience you gain while their buff lasts, and spells that give path experience now give it. (Community contribution)
+- Spells that give a bar of buttons now show it, and a button casts its spell: the Soldier's Weapon Locker now hands out its weapons. Spells that give an item now give it. (Community contribution)
 - Northern Wilds: handing in Empowered Tower now plays the cinematic of the Ancient Tower powering up. (Community contribution)
 - Exiles and Dominion can now group together and use the group finder together for PvE content; retail added this late, in 2016. It is on by default; a server can turn it off. Whispers, trades and duels between the factions are still refused. (Community contribution)
 - Many creatures now use their own abilities in a fight, not only their basic attack. Abilities that would hit as their warning appears, leaving no time to step out, are held back for now. (Community contribution)

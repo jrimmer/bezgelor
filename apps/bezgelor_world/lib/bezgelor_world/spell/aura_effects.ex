@@ -39,6 +39,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       (players: `BezgelorWorld.Zone.PlayerAuras.faction/1`).
     * RewardPropertyModifier (50), on a player: `reward_bonus` {RewardProperty dataBits00, the
       float dataBits02}; the experience one (1) raises the player's XP gains while it lasts.
+    * ActionBarSet (23), on a player: `floating_bar` dataBits00, the ActionBarShortcutSet the
+      player's floating bar shows while the aura lasts (`BezgelorWorld.Zone.PlayerAuras`).
     * AggroImmune (77): `aggro_immune: true` while it has an end (`aggro_immune_row?/1`):
       creatures don't start a fight with a player who holds it
       (`BezgelorWorld.Zone.CreatureCombat.aggro_target/3`).
@@ -528,7 +530,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       set_id: Map.get(effect, :dataBits00, 0)
     }
 
-    lasting(effect, effect_id, t, index, spell4, caster, acc, %{action_bar: bar})
+    # A player's floating bar of that set also casts its buttons (`floating_bar`, Zone.PlayerAuras).
+    extra = if Map.get(t.unit, :type) == :player and bar.set_id > 0, do: %{floating_bar: bar.set_id}, else: %{}
+    lasting(effect, effect_id, t, index, spell4, caster, acc, Map.put(extra, :action_bar, bar))
   end
 
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)

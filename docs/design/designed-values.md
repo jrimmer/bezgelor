@@ -11554,6 +11554,16 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   aura and are not applied yet. PathXpModify (93, 5 rows) gives dataBits00 path experience ("Uncovering Discovery" 1,
   battleground reward 10, "PTR Path Level Up" 30, the experience the second level asks). Status: derived from the rows;
   dataBits05 of the stations (60) is not read.
+- **Floating action bar and items from spells** (2026-12-05). ActionBarSet (Spell4Effects 23, 405 rows) gives the
+  player the bar of ActionBarShortcutSet dataBits00 while it lasts; GiveItemToPlayer (43, 38 rows) gives dataBits01 (at
+  least one) of Item2 dataBits00. On the Soldier's Weapon Locker (55640, set 474): four weapons (55643, 60906, 60907,
+  60909, each a GiveItemToPlayer) and a button that takes the bar away (55644, a SpellForceRemove of group 444). The
+  client sends ClientGameCommand with LimitedActionSetId 7 (FloatingSpellBar) and AbilityItemIndex the button, as the
+  Wildstarproject's NexusForever server logged for each of the five buttons. Our choices, all as on that server: the bar
+  shows with ServerShowActionBar (ShortcutSet 7, the set, the player) when the aura lands, and with set 0 when the last
+  such aura goes (no capture shows how retail ended a spell's bar); a button casts its spell when it is a spell
+  (shortcut type 6) of the newest such aura's set; the item is created with its charges full (`BezgelorWorld.Inventory`),
+  ItemUpdateReason 9 (SpellEffect). Status: derived (the fields), designed (the bar's end).
 
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the
