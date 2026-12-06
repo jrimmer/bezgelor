@@ -87,6 +87,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_summon_pet 0x62
   @effect_disguise_outfit 0x70
   @effect_change_plane 0x85
+  @effect_personal_dmg_heal_mod 0x97
 
   @flag_until_removed 0x2
   # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
@@ -106,7 +107,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_scale,
     @effect_facility_modification,
     @effect_disguise_outfit,
-    @effect_change_plane
+    @effect_change_plane,
+    @effect_personal_dmg_heal_mod
   ]
 
   @instant [
@@ -459,6 +461,34 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     else
       acc
     end
+  end
+
+  # PersonalDmgHealMod (151, 145 rows): while it lasts, the damage or healing between the unit and
+  # the aura's caster is scaled by the float dataBits02. dataBits00 says which, read from the
+  # tooltips that quote the rows (each spell has one row per damage type):
+  #   3, 4, 5  physical, technology, magic damage the unit deals to the caster ("Weaken: Reduces
+  #            damage dealt to you", Unsteady Miasma; "All damage dealt to the Medic reduced",
+  #            Nerve Induction);
+  #   6, 7, 8  physical, technology, magic damage the caster deals to the unit ("increasing all
+  #            damage you deal to them", Analyze Weakness; "All technology damage you deal to foes
+  #            inside the field", Nerve Induction: 7 alone);
+  #   12       healing the caster gives the unit ("Healing received from the caster increased",
+  #            Fusion Probe).
+  # Rows limited to some spells (dataBits04/05: Ruin's and Unsteady Miasma's "$(spell=...) damage
+  # increased", Nerve Induction tier 9's four spells) and the test codes 9 and 13 are not read.
+  @personal_codes [3, 4, 5, 6, 7, 8, 12]
+
+  defp run(@effect_personal_dmg_heal_mod, effect, effect_id, t, index, spell4, caster, acc) do
+    code = Map.get(effect, :dataBits00, 0)
+    multiplier = float(Map.get(effect, :dataBits02, 0), 1.0)
+
+    if code in @personal_codes and Map.get(effect, :dataBits04, 0) == 0 and
+         Map.get(effect, :dataBits05, 0) == 0 and multiplier > 0.0,
+       do:
+         lasting(effect, effect_id, t, index, spell4, caster, acc, %{
+           personal_mod: %{code: code, multiplier: multiplier}
+         }),
+       else: acc
   end
 
   defp run(_type, _effect, _effect_id, _t, _index, _spell4, _caster, acc), do: acc

@@ -185,6 +185,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
       damage = round(damage * (1 - mitigation(victim, damage_type) * (1 - pierce)))
       damage = round(damage * taken_multiplier(victim, damage_type))
+      damage = round(damage * personal_multiplier(attacker, victim, damage_type))
       vulnerable? = vulnerable?(victim)
       damage = if vulnerable?, do: round(damage * @vulnerability_multiplier), else: damage
       # A Multi-Hit is a second, smaller hit: a share of the hit before the crit.
@@ -339,6 +340,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       if Keyword.get(opts, :crit, true), do: crit(caster, %{}, amount, random), else: {amount, @hit}
 
     amount = healing_scaled(caster, target, effect, amount)
+    amount = trunc(amount * personal_heal_multiplier(caster, target))
 
     %{
       damage_type: @heal_damage_type,
@@ -659,6 +661,33 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     do: max(property(victim, damage_type + 158), 0.0)
 
   defp taken_multiplier(_victim, _damage_type), do: 1.0
+
+  @doc """
+  The PersonalDmgHealMod factor of a hit of `damage_type` (1 physical, 2 technology, 3 magic) from
+  `attacker` to `victim` (Spell.AuraEffects): the victim's mods the attacker put on it for damage it
+  takes from them (code 5 + type), times the attacker's mods the victim put on it for damage it
+  deals to them (code 2 + type). 1.0 when there are none.
+  """
+  @spec personal_multiplier(map(), map(), integer()) :: float()
+  def personal_multiplier(attacker, victim, damage_type) when damage_type in 1..3 do
+    taken = mods_factor(victim, damage_type + 5, Map.get(attacker, :guid))
+    dealt = mods_factor(attacker, damage_type + 2, Map.get(victim, :guid))
+    taken * dealt
+  end
+
+  def personal_multiplier(_attacker, _victim, _damage_type), do: 1.0
+
+  # Healing `caster` gives `target`: the target's code 12 mods that caster put on it.
+  defp personal_heal_multiplier(caster, target),
+    do: mods_factor(target, 12, Map.get(caster, :guid))
+
+  defp mods_factor(_unit, _code, nil), do: 1.0
+
+  defp mods_factor(unit, code, other) do
+    for %{code: ^code, caster: ^other, multiplier: m} <- Map.get(unit, :personal_mods) || [],
+        reduce: 1.0,
+        do: (acc -> acc * m)
+  end
 
   @doc """
   A unit's lifesteal: the share (a fraction) of the damage it deals that heals it

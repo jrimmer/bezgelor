@@ -200,6 +200,8 @@ defmodule BezgelorWorld.Spell.Unit do
       aura_stacks: Auras.stack_counts(Map.get(creature_state, :auras, %{})),
       # Each aura's Spell4 and caster (Spell130 prerequisites: an area's preferred targets).
       aura_casters: Auras.casters(Map.get(creature_state, :auras, %{})),
+      # PersonalDmgHealMod auras: damage and healing between it and their casters (DamageCalculator).
+      personal_mods: Auras.personal_mods(Map.get(creature_state, :auras, %{})),
       aura_caster_stacks: Auras.caster_stacks(Map.get(creature_state, :auras, %{})),
       # A creature script's opt-in: its spells' delayed Proxy effects land after their delay (Spell.Caster).
       delay_proxies:

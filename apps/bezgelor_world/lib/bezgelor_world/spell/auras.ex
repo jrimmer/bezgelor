@@ -223,6 +223,17 @@ defmodule BezgelorWorld.Spell.Auras do
   def casters(auras), do: for(aura <- Map.values(auras), do: {aura.spell4_id, Map.get(aura, :caster_guid)})
 
   @doc """
+  The PersonalDmgHealMod auras (Spell.AuraEffects) on a unit: `[%{code, caster, multiplier}]`, each
+  scaling the damage or healing between the unit and the aura's caster (`Spell.DamageCalculator`).
+  """
+  @spec personal_mods(t()) :: [map()]
+  def personal_mods(auras) do
+    for aura <- Map.values(auras),
+        %{code: code, multiplier: m} <- [Map.get(aura, :personal_mod)],
+        do: %{code: code, caster: Map.get(aura, :caster_guid), multiplier: m}
+  end
+
+  @doc """
   The stacks of each aura Spell4 by caster: `%{{spell4_id, caster_guid} => stacks}` (the
   prerequisite type 60 counts only the stacks the other unit put on, `Spell.Prerequisite`).
   """

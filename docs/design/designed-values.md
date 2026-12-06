@@ -10960,6 +10960,19 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   awarding events from the achievement text and quest data); the gate is read from the client and matches production,
   not yet seen in a client (GM test: `/c achievement grant 1730` beside the controls).
 
+- **PersonalDmgHealMod** (2026-12-06). Spell4Effects 151 (145 rows, class abilities): while the aura lasts, the damage
+  or healing between its holder and its caster is multiplied by the float dataBits02. What dataBits00 selects is read
+  from the tooltips that quote the rows, where each spell has one row per damage type: 3, 4, 5 the physical, technology,
+  magic damage the holder deals to the caster ("Weaken: Reduces damage dealt to you", Unsteady Miasma; "All damage
+  dealt to the Medic reduced", Nerve Induction); 6, 7, 8 the damage the caster deals to the holder ("increasing all
+  damage you deal to them", Analyze Weakness: 6, 7 and 8; "All technology damage you deal to foes inside the field",
+  Nerve Induction: 7 alone); 12 the healing the caster gives the holder ("Healing received from the caster
+  increased", Fusion Probe). The factor applies after armor and the damage-taken property, before the crit
+  (`Spell.DamageCalculator.personal_multiplier/3`), and to a Heal after the healing properties. Not read: the 14 rows
+  limited to some spells (dataBits04/05: Ruin's and Unsteady Miasma's "$(spell=...) damage increased", whose code
+  disagrees with the rest) and the test codes 9 and 13. Status: derived from the tooltips; where in the damage order
+  the client applies it is our choice.
+
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the
   Icefury Fence Door (16799, an invisible door unit, entity type 4). The door IS in the captured data (4488.4, -701.5,

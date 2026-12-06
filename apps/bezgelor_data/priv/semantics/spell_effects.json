@@ -17613,7 +17613,7 @@
     },
     "151": {
       "name": "PersonalDmgHealMod",
-      "meaning": "A personal damage or heal multiplier against the target while it lasts: dataBits02 the multiplier (a float). Not implemented.",
+      "meaning": "A personal damage or heal multiplier between the unit and the aura's caster while it lasts: dataBits02 the multiplier (a float); dataBits00 what it scales, as the tooltips quoting the rows read: 3, 4, 5 the physical, technology, magic damage the unit deals to the caster; 6, 7, 8 the damage the caster deals to the unit; 12 the healing the caster gives it. Rows limited to some spells (dataBits04/05) and the test codes 9 and 13 are not read.",
       "status": "probable",
       "hypotheses": [],
       "evidence": [
