@@ -13,18 +13,22 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
         activated_at, missions: %{mission_id => progress}, episode, zone_id,
         checked_units: %{mission_id => [{unit key, checked_at_ms}]},
         shortcuts: MapSet of {spell4_id, mission_id} tool spells the client was sent,
-        sent_episodes: MapSet of episode ids the client holds since the last path log}
+        sent_episodes: MapSet of episode ids the client holds since the last map entry}
 
   ## Episodes (designed from the client's handlers)
 
   The client only knows the episodes and missions the server sends, and
-  forgets them on every ServerPathInitialise (each map entry). So on entering
+  forgets them on every map entry: the ServerChangeWorld (`0x1403b6de0`) and
+  ServerPlayerCreate (`0x1403b5f80`) handlers delete them all (`0x14056e380`).
+  ServerPathInitialise doesn't: its handler (`0x1404927d0`) builds the new
+  path object, which copies the old one's episode map (`0x14056e070`), so a
+  path change or unlock keeps every episode the client holds. So on entering
   a zone instance, and when the player crosses into another top-level zone,
   the player gets ServerPathEpisodeProgress for the episode of its active path
   in that zone (PathEpisode.worldZoneId, through parent zones) and for every
   other episode it has progress in, then ServerPathSetCurrentEpisode.
 
-  Each episode is sent at most once per path log (`sent_episodes`). The
+  Each episode is sent at most once per map entry (`sent_episodes`). The
   client's ServerPathEpisodeProgress handler (`0x14056e520`) deletes the
   episode object it already holds for that id, builds the new one and fires
   PlayerPathRefresh from inside that constructor (`0x14056da50`), and only
@@ -32,9 +36,11 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   points at the deleted object. The path UI's handler walks that map, and the
   client crashed reading the freed episode's missions (`0x1406edc4f`,
   "OnPlayerPathRefresh", 2026-12-02 and 2026-12-03, both on a map entry at
-  zone 0 whose zone resolution then sent the episode again). An episode the
-  client already holds is made current with ServerPathSetCurrentEpisode
-  alone; its missions' later changes go by ServerPathMissionUpdate.
+  zone 0 whose zone resolution then sent the episode again; and `0x1403d7bd9`
+  in PathMission:GetType, 2026-12-06, on GM path changes back and forth, each
+  of which sent the new path's episode again). An episode the client already
+  holds is made current with ServerPathSetCurrentEpisode alone; its missions'
+  later changes go by ServerPathMissionUpdate.
 
   Every mission of the current episode that the player's faction can do is
   given (unlocked) on arrival - live WildStar unlocked most of them as the
@@ -133,6 +139,14 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   @spec entered(map(), non_neg_integer() | nil) :: {map(), outbound()}
   def entered(info, zone_id) do
     info = ensure_loaded(info)
+    # The map entry's ServerChangeWorld emptied the client's episodes.
+    episodes(%{info | path: Map.put(info.path, :sent_episodes, MapSet.new())}, zone_id)
+  end
+
+  # The active path's episodes in WorldZone `zone_id` and those it has progress in,
+  # the current one last; an episode the client holds (`sent_episodes`) isn't sent
+  # again (see the moduledoc).
+  defp episodes(info, zone_id) do
     path = info.path
     current = PathData.episode_for_zone(path.active, zone_id)
     {info, current_missions} = give_episode_missions(info, current)
@@ -148,20 +162,24 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
       |> Enum.reject(&(current && &1 == current.id))
       |> Enum.sort()
 
-    others = for id <- episode_ids, do: player(episode_progress(info, id))
+    others = for id <- episode_ids, not episode_sent?(info, id), do: player(episode_progress(info, id))
 
     current_out =
       case current do
-        nil -> []
-        ep -> [player(%ServerPathEpisodeProgress{episode_id: ep.id, missions: Enum.map(current_missions, &wire/1)})]
+        nil ->
+          []
+
+        ep ->
+          if episode_sent?(info, ep.id),
+            do: [],
+            else: [player(%ServerPathEpisodeProgress{episode_id: ep.id, missions: Enum.map(current_missions, &wire/1)})]
       end
 
     episode_id = if current, do: current.id, else: 0
     info = put_in(info.path.episode, episode_id)
     info = put_in(info.path.zone_id, zone_id)
-    # Called after every path log (map entry, path change, unlock), which emptied the client's episodes.
     sent = if current, do: [current.id | episode_ids], else: episode_ids
-    info = %{info | path: Map.put(info.path, :sent_episodes, MapSet.new(sent))}
+    info = Enum.reduce(sent, info, &mark_episode_sent(&2, &1))
     # The started missions' tool spells after the missions (the client's GetSpell
     # needs the mission known); a repeated add is harmless.
     {info, removals, additions} = sync_shortcuts(info, :all)
@@ -211,7 +229,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     {info, missions}
   end
 
-  # Has the client got episode `id` since the last path log? (A second
+  # Has the client got episode `id` since the last map entry? (A second
   # ServerPathEpisodeProgress for it can crash the client: see the moduledoc.)
   defp episode_sent?(info, id), do: MapSet.member?(Map.get(info.path, :sent_episodes, MapSet.new()), id)
 
@@ -772,8 +790,8 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   end
 
   # NexusForever PathManager.ActivatePath: result, unit path type to everyone,
-  # the path log; then the new path's episodes (the path log reset the
-  # client's) and its abilities.
+  # the path log; then the new path's episodes the client doesn't hold yet (the
+  # path log keeps those it has) and its abilities.
   defp activate_path(info, path, now) do
     Logger.info("[Path] Character #{character_id(info)} changed path to #{path}")
     emit(info, :path_changed, %{path: path, from: info.path.active})
@@ -788,7 +806,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
     log = PathPackets.initialise(path, entries, now, now)
     {info, cleared} = clear_shortcuts(info)
-    {info, episode_out} = entered(info, info.path.zone_id)
+    {info, episode_out} = episodes(info, info.path.zone_id)
 
     level = level(info, path)
     {info, ability_out} = add_abilities(info, PathData.ability_spells(path, level))
@@ -824,7 +842,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
       store(info, &Store.impl().save_entry(&1, info.path.entries[path]))
       log = PathPackets.initialise(info.path.active, info.path.entries, info.path.activated_at)
       {info, cleared} = clear_shortcuts(info)
-      {info, episode_out} = entered(info, info.path.zone_id)
+      {info, episode_out} = episodes(info, info.path.zone_id)
 
       {info,
        cleared ++
