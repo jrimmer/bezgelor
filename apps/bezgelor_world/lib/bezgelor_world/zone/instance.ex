@@ -3774,6 +3774,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:dealt_crit, _, _, _}), do: true
   defp state_action?({:dealt_heal, _, _, _}), do: true
   defp state_action?({:damage, _, _, _}), do: true
+  defp state_action?({:node_refused, _, _, _}), do: true
   defp state_action?({:dealt_multi_hit, _, _, _}), do: true
   defp state_action?({:apply_aura, _, _}), do: true
   defp state_action?({:spell_success, _, _}), do: true
@@ -4220,6 +4221,10 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(state, guid, action) when elem(action, 0) in @aura_actions,
     do: aura_action(state, guid, action)
 
+  # A spell's hit on a gathering node its caster may not gather (Spell.Caster).
+  defp apply_state_action(state, _guid, {:node_refused, attacker, target, reason}),
+    do: BezgelorWorld.Zone.Harvest.refused(state, attacker, target, reason)
+
   # Damage to a creature: health, threat, combat and death, told to its viewers.
   defp apply_state_action(state, guid, {:damage, target_guid, amount, source}) do
     case damage_creature_in_zone(state, target_guid, guid, amount) do
@@ -4242,8 +4247,26 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # A creature takes damage; if it dies, its killers get quest credit.
+  # A creature takes damage; if it dies, its killers get quest credit. A gathering node is
+  # damaged only by a player who may gather it, and one broken is gathered (Zone.Harvest).
   defp damage_creature_in_zone(state, target_guid, attacker_guid, amount) do
+    case BezgelorWorld.Zone.Harvest.gate(state, target_guid, attacker_guid) do
+      :ok ->
+        case hurt_creature(state, target_guid, attacker_guid, amount) do
+          {{:ok, :killed, _} = result, state} ->
+            {result, BezgelorWorld.Zone.Harvest.destroyed(state, attacker_guid, target_guid)}
+
+          other ->
+            other
+        end
+
+      {:error, reason} ->
+        {{:error, {:cannot_gather, reason}},
+         BezgelorWorld.Zone.Harvest.refused(state, attacker_guid, target_guid, reason)}
+    end
+  end
+
+  defp hurt_creature(state, target_guid, attacker_guid, amount) do
     before =
       get_in(state.zone_creatures.creatures, [target_guid, :entity, Access.key(:health)]) || 0
 
@@ -4251,8 +4274,7 @@ defmodule BezgelorWorld.Zone.Instance do
       case Creatures.damage(state.zone_creatures, target_guid, attacker_guid, amount, now()) do
         {{:ok, :killed, info} = result, zone_creatures} ->
           # Loot.damaged: the first player to hit a creature tags it.
-          state =
-            Loot.damaged(%{state | zone_creatures: zone_creatures}, target_guid, attacker_guid)
+          state = tag(%{state | zone_creatures: zone_creatures}, target_guid, attacker_guid)
 
           creature = get_in(state.zone_creatures.creatures, [target_guid, :entity])
           state = stop_dead_creature_casts(state, target_guid)
@@ -4267,8 +4289,7 @@ defmodule BezgelorWorld.Zone.Instance do
            )}
 
         {{:ok, _, _} = result, zone_creatures} ->
-          {result,
-           Loot.damaged(%{state | zone_creatures: zone_creatures}, target_guid, attacker_guid)}
+          {result, tag(%{state | zone_creatures: zone_creatures}, target_guid, attacker_guid)}
 
         {result, zone_creatures} ->
           {result, %{state | zone_creatures: zone_creatures}}
@@ -4296,6 +4317,13 @@ defmodule BezgelorWorld.Zone.Instance do
      )}
   end
 
+  # A gathering node is not tagged: whoever breaks it gathers it (Zone.Harvest.destroyed/3).
+  defp tag(state, target_guid, attacker_guid) do
+    if BezgelorWorld.Zone.Harvest.node?(state, target_guid),
+      do: state,
+      else: Loot.damaged(state, target_guid, attacker_guid)
+  end
+
   # ExpReason.KillCreature
   @xp_reason_kill_creature 2
 
@@ -4307,7 +4335,9 @@ defmodule BezgelorWorld.Zone.Instance do
   defp credit_kill(state, [killer | _] = guids, %Entity{creature_id: creature_id} = creature)
        when is_integer(creature_id) do
     BezgelorWorld.Zone.InstanceHooks.killed(state, creature)
-    state = Loot.killed(state, killer, guids, creature)
+    # A gathering node pays no monster loot or experience (Zone.Harvest.destroyed/3 yields it).
+    node? = BezgelorWorld.Zone.Harvest.node?(state, creature.guid)
+    state = if node?, do: state, else: Loot.killed(state, killer, guids, creature)
     state = ActivityHooks.killed(state, guids, creature, &script_effect/2)
 
     # Group members near the kill share it (BezgelorWorld.Group.ZoneHooks).
@@ -4325,14 +4355,18 @@ defmodule BezgelorWorld.Zone.Instance do
       state = update_quests(state, guid, &PlayerPaths.creature_killed(&1, creature_id))
       state = PathHooks.killed(state, guid, creature.guid, creature_id, &script_effect/2)
 
-      update_quests(state, guid, fn info, entity ->
-        xp = KillExperience.for_kill(creature_id, creature.level || 1, entity.level || 1)
-        PlayerQuests.grant_xp(info, xp, @xp_reason_kill_creature)
-      end)
+      if node?, do: state, else: grant_kill_experience(state, guid, creature)
     end)
   end
 
   defp credit_kill(state, _guids, _creature), do: state
+
+  defp grant_kill_experience(state, guid, creature) do
+    update_quests(state, guid, fn info, entity ->
+      xp = KillExperience.for_kill(creature.creature_id, creature.level || 1, entity.level || 1)
+      PlayerQuests.grant_xp(info, xp, @xp_reason_kill_creature)
+    end)
+  end
 
   # Achievements, titles and reputation (BezgelorWorld.Progress): a message to
   # the player's tracker, never a wait.
@@ -4695,6 +4729,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
       {:consume_absorb, _target, _amount} = action, state ->
         apply_state_action(state, guid, action)
+
+      # A creature's or pet's hit on a gathering node lands nothing, and there is nobody to tell.
+      {:node_refused, _attacker, _target, _reason}, state ->
+        state
 
       # Encounter scripts and the simulator: which units a creature's spell hit.
       {:spell_success, spell4_id, hit}, state ->

@@ -520,6 +520,11 @@ defmodule BezgelorWorld.Zone.Pets do
     }
   end
 
+  defp gathering_node?(%{entity_type: 5, creature_id: id}),
+    do: BezgelorWorld.Zone.Harvest.gathering_node(id) != nil
+
+  defp gathering_node?(_unit), do: false
+
   # What a pet attacks (see the moduledoc), and the pet with an order that is over (its
   # target died) dropped.
   defp plan(_state, _info, _owner, %{passive: true} = pet, _c, _now), do: {nil, pet}
@@ -600,7 +605,10 @@ defmodule BezgelorWorld.Zone.Pets do
     with guid when is_integer(guid) <- guid,
          %{entity: entity} = c <- Creatures.get(state.zone_creatures, guid, now),
          true <- (entity.health || 0) > 0,
-         true <- Faction.units_hostile?(owner_unit(info), BezgelorWorld.Spell.Unit.from_creature(c)) do
+         unit = BezgelorWorld.Spell.Unit.from_creature(c),
+         # A pet leaves gathering nodes alone (Zone.Harvest).
+         false <- gathering_node?(unit),
+         true <- Faction.units_hostile?(owner_unit(info), unit) do
       %{guid: guid, position: CreatureCombat.current_position(c, now), hit_radius: 1.0}
     else
       _ -> nil

@@ -382,6 +382,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:schedule_finish, non_neg_integer(), pos_integer()}
           | {:hold_facing, float()}
           | {:damage, non_neg_integer(), non_neg_integer(), source()}
+          | {:node_refused, non_neg_integer(), non_neg_integer(), atom()}
           | {:modify_vital, non_neg_integer(), non_neg_integer(), integer()}
           | {:sap_vital, non_neg_integer(), non_neg_integer(), float()}
           | {:schedule_queued, non_neg_integer(), channel()}
@@ -4372,6 +4373,8 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # ForcedAction auras (Spell.ForcedActions) may decide the hit's result; each use takes one of its stacks.
+  # A gathering node takes damage only from a player who may gather it (Zone.Harvest): a refused
+  # hit lands nothing and shows no number, and the zone tells the player why.
   defp damage_target(victim, caster_unit, effect, spell4, info, opts) do
     random = Keyword.get(opts, :random, fn low, high -> low + :rand.uniform(max(high - low, 1)) - 1 end)
     forced = BezgelorWorld.Spell.ForcedActions.pick(caster_unit, victim, random, Keyword.get(opts, :periodic, false))
@@ -4385,6 +4388,11 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp rolled_damage_target(victim, caster_unit, effect, spell4, info, opts) do
+    case BezgelorWorld.Zone.Harvest.refusal(victim, caster_unit) do
+      nil -> land_damage(victim, caster_unit, effect, spell4, info, opts)
+      reason -> {Map.put(info, :dropped, true), [{:node_refused, caster_unit.guid, victim.guid, reason}]}
+
+  defp land_damage(victim, caster_unit, effect, spell4, info, opts) do
     cast_data = fn result ->
       %{
         caster_id: caster_unit.guid,
