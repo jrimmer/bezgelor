@@ -3883,6 +3883,16 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   receiver has no location in Quest2, so it stands beside the giver 48664, the generator's existing 'guess' rule (the
   same creature is the receiver of a level 22 Illium quest, which this also places). Status: designed (positions),
   derived (markers), guess (the receiver).
+- **"Rock 'Em Shock 'Em" (9645) has its Game Facilitator** (2026-12-06, player reports 1181, 1272 and 1402). A
+  Shade's Eve quest of level 10 in Thayd (Exile) that repeats (`questRepeatPeriodEnum` 1) and whose Quest2 zone (WorldZone 1)
+  is no levelling zone, so no rule placed it: it joins `PLACED_REPEATABLES` and `EXTRA_QUESTS` (world 51). Its giver
+  and only receiver, the Game Facilitator (Creature2 65383), stood in no world, so the quest could not be handed in
+  (production: 46 characters held it, none ever finished it). The Facilitator now stands at the quest's receiver
+  location, WorldLocation2 47258 (Fortune's Ground, Thayd), which is also the marker of the quest's one objective
+  (18500, "Win Two Games", done on arrival there, `ObjectiveRules.location_objective?/1`). Derived from the client's
+  own location; facing it (0) and its standing all year round, not only during Shade's Eve, are ours. The game itself
+  (the Poltergeist Party units 65035-65127) has no spawn and is not built: arriving stands in for the two wins. Status:
+  designed (spawn), derived (position).
 - **The Deathwood Ranch chain is not placed** (2026-11-04, bez-krfn): quests 4626, 4629, 4638-4640, 4645,
   4647-4649, 4651 and 4652 (Mammy and Pappy Yockum 17035/17044, Omah Verris 17036, the Wounded Farmhand 17031 and the
   test creature 17422) have every receiver location and objective marker in World 825,

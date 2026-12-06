@@ -53736,6 +53736,31 @@
       "role": "beacon",
       "basis": "path mission 3249 beacon at the mission location (WorldLocation2 43787)",
       "provenance": "derived"
+    },
+    {
+      "world_id": 51,
+      "creature_id": 65383,
+      "entity_type": 0,
+      "position": [
+        3895.359,
+        -858.589,
+        -1635.103
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 2554,
+      "display_info": 25671,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 1,
+      "respawn_time_ms": 0,
+      "quest_id": 9645,
+      "role": "receiver",
+      "basis": "quest 9645 receiver location (WorldLocation2 47258)",
+      "provenance": "derived"
     }
   ],
   "unplaced": [
