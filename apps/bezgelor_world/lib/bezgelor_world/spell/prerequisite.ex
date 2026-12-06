@@ -2635,9 +2635,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # Side Effect 6554 against 1 to 9, Nature's Wrath 7174 against 0 and 1).
   # 177 base level: the unit's own level compared with `value`, never the level an instance brings it to
   # (type 1 reads that one first); `objectId` isn't read. The action bar slots unlock by it (ActionSlotPrereq
-  # 8235-8238: levels 1, 1, 4, 5). `:base_level` when the unit carries one, else `:level`.
+  # 8235-8238: levels 1, 1, 4, 5; prerequisite 27883, TrueLevel >= 30, gates the knock-downs and roots of
+  # 59 creature telegraphs). `:true_level` or `:base_level` when the unit carries one, else `:level`.
   defp condition_met?({@type_base_level, comparison, _object_id, value}, unit),
-    do: compare_value(comparison, Map.get(unit, :base_level) || Map.get(unit, :level, 0), value)
+    do: compare_value(comparison, Map.get(unit, :true_level) || Map.get(unit, :base_level) || Map.get(unit, :level, 0), value)
 
   defp condition_met?({@type_spell_stack_hidden, comparison, spell4_id, value}, unit) do
     stacks = Map.get(unit, :aura_stacks) || stacks_from_auras(unit)

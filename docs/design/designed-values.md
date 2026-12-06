@@ -11805,6 +11805,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   data names no target; the bots' target finder spells pick their own). No pet, nothing. dataBits03-05 (1, 1, 1 on the
   command rows) are not read. The AMP rows (58755, "Artillery bot - AMP") carry the AMP's prerequisite as their
   CasterApply, so they only cast with the AMP taken.
+- **TrueLevel prerequisite** (2026-12-06). PrerequisiteType 177 ("True level requirement not met", 220 conditions) is
+  the unit's own level, unscaled (`:true_level` when a unit carries one; Bezgelor scales no level, so it is `:level`),
+  compared with `value` as Level (1) is. Its main use is prerequisite 27883 (TrueLevel >= 30), the CasterApply of the
+  ForcedMove and CCStateSet rows of 59 creature telegraphs (Warpig Barbed Charge, Girrok Hurl Boulder, Skug Queen
+  Burrowed Blitz): a creature below level 30 hits without its knock-down or root, one of 30 or more lands it. Before,
+  the condition had no rule, so those rows never landed. Quests 10642/10643 ask for TrueLevel 50. Status: the failure
+  text and the data; the client's case 177 is not read (no mentoring here, so the two levels agree).
 
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the

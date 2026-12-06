@@ -4074,7 +4074,7 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The unit's own level (not the level an instance brings it to) compared with value; objectId is not read.",
+   "meaning": "The unit's own (unscaled) level compared with `value` ('True level requirement not met'): the level a LAS slot opens at, and prerequisite 27883 (>= 30) that gates the knock-downs and roots of 59 creature telegraphs on the caster's level.",
    "name": "BaseLevel",
    "next_experiment": "",
    "special_cases": [
@@ -4088,7 +4088,8 @@
    ],
    "status": "decoded",
    "tests": [
-    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
+    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs",
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
    ]
   },
   "178": {

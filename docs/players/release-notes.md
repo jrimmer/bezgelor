@@ -29,6 +29,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Spells that give a bar of buttons now show it, and a button casts its spell: the Soldier's Weapon Locker now hands out its weapons. Spells that give an item now give it. (Community contribution)
 - Seven more open-world events now run: Security Avatar Shutdown and a Hidden Mine in Algoroc, the four Hidden Caverns of Galeras and the Meteorite Crash in Malgrave; several hidden-area events now fill with the creatures that lived there. (Community contribution)
 - Engineer: the bot commands (Artillery Bot Barrage, Bruiser Bot Blitz, Repair Bot Shield Boost and the others) now make your bot use its ability. (Community contribution)
+- Creatures of level 30 and above now knock you down, pull you or root you with the telegraphs that are meant to; lower-level creatures still hit without those effects. (Community contribution)
 - Northern Wilds: handing in Empowered Tower now plays the cinematic of the Ancient Tower powering up. (Community contribution)
 - Exiles and Dominion can now group together and use the group finder together for PvE content; retail added this late, in 2016. It is on by default; a server can turn it off. Whispers, trades and duels between the factions are still refused. (Community contribution)
 - Many creatures now use their own abilities in a fight, not only their basic attack. Abilities that would hit as their warning appears, leaving no time to step out, are held back for now. (Community contribution)
