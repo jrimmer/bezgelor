@@ -105,8 +105,8 @@ defmodule BezgelorPortalWeb.RegisterLive do
             required
           />
           <span class="label-text min-w-0 flex-1">
-            I agree to the <a href="/terms" class="link link-primary">Terms of Service</a>
-            and <a href="/privacy" class="link link-primary">Privacy Policy</a>
+            I agree to the <a href="/terms" class="link link-primary">Terms of Service</a>.
+            The <a href="/privacy" class="link link-primary">Privacy Policy</a> says how my data is handled.
           </span>
         </label>
       </div>
