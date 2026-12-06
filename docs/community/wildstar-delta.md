@@ -615,6 +615,7 @@ The guesses and the values still to tune:
 | Paths | Holdout attackers | derived (creatures), guess (sizes). They and the defend units fight at their own Creature2 level, never the beacon's... |
 | Paths | Scan targets | derived / guess per mission (labelled in the JSON) |
 | Paths | The Northern Wilds' Hidden Paths | guess |
+| Paths | The anomaly's residue | guess (the places), derived (the spells) |
 | Paths | A Soldier mission's beacon starts it. | derived (client); that retail sent nothing else at the start is a guess |
 | Paths | A SWAT mission's tool spell | derived (one candidate), guess (picked among several; 45 of 181 rows) |
 | Paths | The tool goes on the path tracker while the mission is started and not complete | derived / guess |
