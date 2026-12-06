@@ -1464,6 +1464,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # The lifts players ride (Zone.Lifts).
     state = Map.put(state, :lifts, Lifts.index(zone_creatures))
+    # The captured platforms start along their paths (Zone.Platforms).
+    {with_platforms, platforms} = BezgelorWorld.Zone.Platforms.index(state.zone_creatures, now())
+    state = state |> Map.put(:platforms, platforms) |> Map.put(:zone_creatures, with_platforms)
 
     # The units of the live events that are on (Zone.LiveEventHooks).
     {state, _added} = LiveEventHooks.sync(state)
@@ -3019,9 +3022,15 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_call({:platform_to_world, unit_id, relative}, _from, state) do
     reply =
-      case Lifts.get(state, unit_id) do
-        nil -> :error
-        lift -> {:ok, Lifts.to_world(lift, now(), relative)}
+      cond do
+        lift = Lifts.get(state, unit_id) ->
+          {:ok, Lifts.to_world(lift, now(), relative)}
+
+        platform = BezgelorWorld.Zone.Platforms.get(state, unit_id) ->
+          {:ok, BezgelorWorld.Zone.Platforms.to_world(platform, now(), relative)}
+
+        true ->
+          :error
       end
 
     {:reply, reply, state}
@@ -3330,6 +3339,7 @@ defmodule BezgelorWorld.Zone.Instance do
     state = Summons.tick(state, now, &summoner_fighting?(state, &1, now))
     # The lifts go where the players on them want (Zone.Lifts).
     state = Lifts.tick(state, now)
+    state = BezgelorWorld.Zone.Platforms.tick(state, now)
 
     state =
       Enum.reduce(trap_casts, state, fn {owner, request}, state ->

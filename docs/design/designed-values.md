@@ -4922,6 +4922,15 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   not that the trip came from the vault. Where: `tools/teleporters/generate.py`, `eldan_teleporters.json`.
   Status: derived (the landing, from captures) / guess (that retail's hub pad led there). A recording of the trip up
   would settle it.
+- **Moving platforms** (2026-12-05, player reports 1000, 1015, 1188, 1288, 1290). Every captured Platform unit
+  with a captured spline (`entity_splines.json`: 93 units of 23 kinds in worlds 22, 51 and 1061) is spawned and
+  moves all the time (our choice; whether retail started some of them on use or on an event is not in the data).
+  The captured mode is used; a one-way spline (mode 0 or 3: Whitevale's ferry and the skyboats) runs back and
+  forth instead. Platform units that are doors (Exanite Door 53573) are left out. Each starts at the point of
+  its path nearest its captured place when the zone loads, so platforms retail ran in step may not be. A rider
+  who gets on within 40 m of the platform's place is not held to the movement speed check for positions relative
+  to it. Where: `zone/platforms.ex`, `handler/entity_command_handler.ex`. Status: derived (units, paths) /
+  designed (when they move). A recording of any of these platforms would settle its timing.
 - **A pad end is moved to the captured pad unit within 30 units** (the invisible unit "Generic Invisible Creature -
   Simple", Creature2 21956, or a unit described as a teleporter), because the retail captures put those
   at each Exo-Lab door and a map marker can be 15 units off the pad. Two ends closer than 12 units are not a door;
