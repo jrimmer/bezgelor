@@ -157,12 +157,21 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       where `value` is set it is the effect's own spell (row 5671: objectId 45137, a Spell4Effects
       row of Spell4 27173, `value` 27173). The server reads "the unit is under the effect's
       Spell4" (`:auras`), so an instant effect is never active.
-    * 27 InTriggerVolume, 69 ChallengeRequirement, 160 Challenge160 and 293 Unknown293
-      stay unhandled (see the registry entries): 27's slot in the client's manager is an
-      empty stub that returns 0 (0x140001ba0) and 224 of the 318 distinct values name no
-      WorldLocation2 row, so there is no volume table to test; 69 and 160 read fields of the
-      client's challenge objects (+0x30 and +0x14, FUN_14048d530 / FUN_14049fbe0) whose meaning
-      is not known; 293 reads a player statistic array by `objectId` (15 in the one row).
+    * 27 InTriggerVolume, 160 Challenge160 and 293 Unknown293 stay unhandled (see the
+      registry entries): 27's slot in the client's manager is an empty stub that returns 0
+      (0x140001ba0) and 224 of the 318 distinct values name no WorldLocation2 row, so there
+      is no volume table to test; 160 reads the client's challenge field +0x14 (FUN_14049fbe0),
+      the CurrentCount of ServerChallengeUpdate, in 33 rows; 293 reads a player statistic
+      array by `objectId` (15 in the one row).
+    * 69 ChallengeRequirement and 74 ChallengeLocked - the challenge `objectId` is activated
+      (69) or unlocked (74), Equal, or is not, NotEqual (`value` unread): the client's
+      challenge fields +0x30 and +0x2c, the Activated and Unlocked bits of ServerChallengeUpdate
+      (its handler, 0x14048ded0, copies each entry in packet order). Reads
+      `:challenges_activated` and `:challenges_unlocked` (`Zone.PlayerChallenges.unit_view/2`).
+    * 4 Faction - the unit's current faction is `value`, Equal or NotEqual (client 0x14049c620,
+      the faction object at unit +0x118; BaseFaction 250 reads the one at +0x110).
+    * 190 PetFlair - the player has unlocked PetFlair `objectId`, Equal or NotEqual; false for
+      any other unit (client 0x1404a14d0). Reads `:pet_flairs` or the character's saved flairs.
     * 40 Health ("Incorrect health") - the unit's health as a percentage of its maximum,
       compared with `value` by any comparison (`objectId` is 0 in all 406 rows). The client's
       function (FUN_1404a4d90, case 0x28 of the switch) calls the unit's vtable slots +0x40
@@ -265,6 +274,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_residence_plug_use 260
   @type_residence_neighbour 186
   @type_scavenger_hunt_unit 171
+  @type_current_faction 4
+  @type_challenge_activated 69
+  @type_challenge_unlocked 74
+  @type_pet_flair 190
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -316,6 +329,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_has_residence,
                    @type_dueling,
                    @type_is_pet,
+                   @type_current_faction,
+                   @type_challenge_activated,
+                   @type_challenge_unlocked,
+                   @type_pet_flair,
                    @type_residence_owner,
                    @type_residence_neighbour,
                    @type_residence_plug_use,
@@ -822,6 +839,48 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
+  # Faction (4, 299 conditions): the unit's current faction is `value` (Equal) or is not
+  # (NotEqual); any other comparison is false. The client (0x14049c620, manager vtable
+  # +0x58) asks the faction object at unit +0x118; BaseFaction (250, +0x60) asks the one at
+  # +0x110. The server's `:faction` is the current one (a FactionSet aura changes it).
+  defp condition_met?({@type_current_faction, comparison, _object_id, faction}, unit),
+    do: yes_no(comparison, Map.get(unit, :faction) == faction)
+
+  # ChallengeRequirement (69) and ChallengeLocked (74): the challenge `objectId` is
+  # activated (69) or unlocked (74), Equal, or is not, NotEqual; `value` is unread. The
+  # client (0x14049f990 and 0x14049fa80) looks the challenge up among those
+  # ServerChallengeUpdate told it about and reads its field +0x30 or +0x2c: the update's
+  # Activated and Unlocked bits (handler 0x14048ded0 copies the entry in packet order,
+  # Unlocked +0x2c, Activated +0x30, OnCooldown +0x34; ChallengeLib IsActivated reads +0x30).
+  # A challenge it never heard of reads 0. Reads `:challenges_activated` and
+  # `:challenges_unlocked` (Zone.PlayerChallenges.unit_view/2).
+  defp condition_met?({type, comparison, challenge_id, _value}, unit)
+       when type in [@type_challenge_activated, @type_challenge_unlocked] do
+    key = if type == @type_challenge_activated, do: :challenges_activated, else: :challenges_unlocked
+
+    case Map.get(unit, key) do
+      nil -> :unhandled
+      ids -> yes_no(comparison, challenge_id in ids)
+    end
+  end
+
+  # PetFlair (190, 298 conditions, all NotEqual): the player has unlocked PetFlair
+  # `objectId`. The client (0x1404a14d0, vtable +0x658) answers false for a unit that is
+  # not a player (entity type 20 or 23), and otherwise compares the count of the flair's
+  # unlock bits the player holds with the count the PetFlair row has (2 when
+  # unlockBitIndex01 is set, else 1): Equal when they match. The server keeps a flair
+  # unlocked or not (`:pet_flairs`, or the character's saved flairs).
+  defp condition_met?({@type_pet_flair, comparison, flair_id, _value}, unit) do
+    if Map.get(unit, :type) == :player or Map.get(unit, :entity_type) in [@entity_type_player, 23] do
+      case pet_flairs(unit) do
+        nil -> :unhandled
+        flairs -> yes_no(comparison, flair_id in flairs)
+      end
+    else
+      false
+    end
+  end
+
   # InSubZone (26): the unit's WorldZone is `value` or inside it.
   defp condition_met?({@type_in_sub_zone, comparison, _object_id, zone_id}, %{
          world_zone_id: current
@@ -983,6 +1042,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   # The item ids on the character: `:items` (a set), else the saved inventory of `:character_id`.
+  defp pet_flairs(%{pet_flairs: flairs}), do: flairs
+  defp pet_flairs(%{character_id: id}) when is_integer(id), do: BezgelorDb.PetCustomisations.flairs(id)
+  defp pet_flairs(_unit), do: nil
+
   defp item_ids(%{items: items}), do: items
 
   defp item_ids(%{character_id: id}) when is_integer(id) do

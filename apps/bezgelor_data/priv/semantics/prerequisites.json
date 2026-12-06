@@ -4408,7 +4408,9 @@
    ]
   },
   "190": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4429,24 +4431,22 @@
      "kind": "data-correlation",
      "note": "298 conditions; comparisons {2: 298}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 190"
-     ],
-     "statement": "The condition tests what the failure text names ('Pet flair requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x1404a14d0",
+     "source": "WildStar64.exe 1.7.8.16042: case 190 calls manager vtable +0x658 = 0x1404a14d0(unit, comparison, objectId): for entity type 20 or 23, the player's count for the flair (0x1403a9c40, a map flair -> count) == (row ? (unlockBitIndex01 != 0) + 1 : 0)",
+     "note": "the row's +8 is unlockBitIndex01; any other unit returns 0"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Pet flair requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The player has unlocked PetFlair `objectId` (Equal) or has not (NotEqual); false for a unit that is not a player. `value` is unread.",
    "name": "PetFlair",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "191": {
    "consumers": [],
@@ -9074,7 +9074,9 @@
    ]
   },
   "4": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -9095,24 +9097,22 @@
      "kind": "data-correlation",
      "note": "299 conditions; comparisons {1: 267, 2: 32}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 4"
-     ],
-     "statement": "The condition tests what the failure text names ('Faction requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049c620",
+     "source": "WildStar64.exe 1.7.8.16042: case 4 calls manager vtable +0x58 = 0x14049c620(unit, comparison, value): (*(unit+0x118))->vfunc+0x18() == value; type 250's 0x14049c6a0 (+0x60) reads unit+0x110",
+     "note": "no unit reads false"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Faction requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The unit's current faction is `value` (Equal) or is not (NotEqual); any other comparison fails. The client asks the faction object at unit +0x118 (BaseFaction 250 asks the one at +0x110); `objectId` is unread.",
    "name": "Faction",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "40": {
    "consumers": [
@@ -10325,7 +10325,9 @@
    ]
   },
   "69": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -10352,24 +10354,22 @@
      "kind": "client-decompile",
      "note": "FUN_14048d530(objectId): looks the challenge up in the client's challenge manager and answers its field +0x30; Equal returns it (truthy), NotEqual its negation; value not read (0 in 364 of 396 rows)",
      "source": "WildStar64.exe 1.7.8.16042 FUN_14049f990 (type 69, manager vtable +0x440)"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 69"
-     ],
-     "statement": "The condition tests what the failure text names ('Challenge requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14048ded0",
+     "source": "WildStar64.exe 1.7.8.16042: ServerChallengeUpdate's handler 0x14048ded0 copies each entry in packet order, so field +0x30 is the Activated bit (Unlocked +0x2c, OnCooldown +0x34, LeftArea +0x38; the clock is added to the three Dt fields +0x3c, +0x44, +0x4c); ChallengeLib IsActivated (0x1406859e0) reads +0x30",
+     "note": "identifies the field +0x30 read by 0x14049f990"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Challenge requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The challenge `objectId` is activated (Equal) or is not (NotEqual); `value` is unread. A challenge the client was never told about reads not activated.",
    "name": "ChallengeRequirement",
-   "next_experiment": "Identify the challenge object's field +0x30 (activated? unlocked? tier?); `BezgelorWorld.Challenge` keeps the player's records but not under that name.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "7": {
    "consumers": [
@@ -10542,7 +10542,9 @@
    ]
   },
   "74": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -10563,24 +10565,22 @@
      "kind": "data-correlation",
      "note": "236 conditions; comparisons {1: 51, 2: 185}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 74"
-     ],
-     "statement": "The condition tests what the failure text names ('The specified challenge is locked'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049fa80",
+     "source": "WildStar64.exe 1.7.8.16042: case 74 calls manager vtable +0x450 = 0x14049fa80(comparison, objectId): FUN_14048d5a0 looks the challenge up and returns its field +0x2c, the Unlocked bit of ServerChallengeUpdate (handler 0x14048ded0, packet order); Equal returns it, NotEqual its negation",
+     "note": "4973 (not unlocked 39) and 4974 (activated 39) pair on one challenge"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'The specified challenge is locked'.",
+   "hypotheses": [],
+   "meaning": "The challenge `objectId` is unlocked (Equal) or is not (NotEqual); `value` is unread. A challenge the client was never told about reads locked.",
    "name": "ChallengeLocked",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "76": {
    "consumers": [],

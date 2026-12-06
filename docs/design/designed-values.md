@@ -10960,6 +10960,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   awarding events from the achievement text and quest data); the gate is read from the client and matches production,
   not yet seen in a client (GM test: `/c achievement grant 1730` beside the controls).
 
+- **PetFlair prerequisite (190) as unlocked or not** (2026-12-06): the client compares how many of a flair's unlock bits the player holds with the number the PetFlair row has (1 or 2); the server keeps a flair unlocked or not, so a two-bit flair counts only once fully unlocked.
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the
   Icefury Fence Door (16799, an invisible door unit, entity type 4). The door IS in the captured data (4488.4, -701.5,

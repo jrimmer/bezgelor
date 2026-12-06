@@ -139,6 +139,29 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       refute Prerequisite.met?(4106, %{level: 1})
     end
 
+    test "type 4 (Faction) is the unit's current faction (client 0x14049c620)" do
+      # 1716: Equal 219.
+      assert Prerequisite.met?(1716, %{faction: 219})
+      refute Prerequisite.met?(1716, %{faction: 166})
+    end
+
+    test "types 69 and 74 are a challenge activated and unlocked (client 0x14049f990, 0x14049fa80)" do
+      # 4974: challenge 39 activated (Equal); 4973: challenge 39 not unlocked (NotEqual).
+      none = %{challenges_activated: MapSet.new(), challenges_unlocked: MapSet.new()}
+      active = %{challenges_activated: MapSet.new([39]), challenges_unlocked: MapSet.new([39])}
+      refute Prerequisite.met?(4974, none)
+      assert Prerequisite.met?(4974, active)
+      assert Prerequisite.met?(4973, none)
+      refute Prerequisite.met?(4973, %{none | challenges_unlocked: MapSet.new([39])})
+    end
+
+    test "type 190 (PetFlair) is a flair the player has unlocked, false for any other unit (client 0x1404a14d0)" do
+      # 37867: NotEqual flair 105.
+      assert Prerequisite.met?(37_867, %{type: :player, pet_flairs: [1]})
+      refute Prerequisite.met?(37_867, %{type: :player, pet_flairs: [105]})
+      refute Prerequisite.met?(37_867, %{type: :creature, pet_flairs: []})
+    end
+
     test "QuestState 0 is a quest not taken, or botched, mentioned, abandoned or ignored (13264: 4834 Equal 0)" do
       assert Prerequisite.met?(13264, %{quests: QuestLog.new()})
       refute Prerequisite.met?(13264, %{quests: QuestLog.new([%{id: 4834, state: 1}])})

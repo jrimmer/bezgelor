@@ -335,6 +335,13 @@ defmodule BezgelorWorld.Challenge do
         cooldown_until: nil
       })
 
+  @doc "The challenges active, and those unlocked or active (prerequisite types 69 and 74)."
+  def unit_view(%__MODULE__{} = s) do
+    active = MapSet.new(Map.keys(s.active))
+    unlocked = for({id, %{unlocked: true}} <- s.records, into: active, do: id)
+    %{challenges_activated: active, challenges_unlocked: unlocked}
+  end
+
   @doc "Is a challenge active?"
   def active?(%__MODULE__{active: a}, id), do: Map.has_key?(a, id)
 
