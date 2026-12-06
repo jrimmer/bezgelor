@@ -5548,7 +5548,7 @@
     },
     {
      "phase": "gusts",
-     "trigger": "health <= 75% and <= 25%",
+     "trigger": "health <= 75% and <= 35%",
      "rotation": [
       "Air Shift (26621, 2 s): he vanishes",
       "3 Gusts of Aethros (17316 N / 34707 V); veteran Gusts cast Static Shock (63141) and drop Static Field pools (63142, summons 56577)"
@@ -5607,7 +5607,7 @@
      "count": "guess: 2-4, one lane per side wall"
     }
    ],
-   "implementation": "Creature script on 17166: thresholds 75% and 25% -> cast 26621, hide (or swap to the non-combat unit 32937), spawn 3 gusts; on last gust death -> cast 45341 (pull) then start the Tempest channel at the back of the room; Twisters patrol the side walls during Tempest and after the second one. Challenges 2381/2487 (Swift Sweeper, gusts dead within 15 s) and 844 (nobody caught by a tornado) are script objectives.",
+   "implementation": "Creature script on 17166: thresholds 75% and 35% -> cast 26621, hide (or swap to the non-combat unit 32937), spawn 3 gusts; on last gust death -> cast 45341 (pull) then start the Tempest channel at the back of the room; Twisters patrol the side walls during Tempest and after the second one. Challenges 2381/2487 (Swift Sweeper, gusts dead within 15 s) and 844 (nobody caught by a tornado) are script objectives.",
    "abilities": [
     {
      "name": "Air Shift",
@@ -6132,7 +6132,7 @@
    ],
    "sources": [],
    "script": {
-    "basis": "Spells, Tempest cast times (30 s normal, 15 s veteran) and the pull target WorldLocation2 28443 are derived. Air Shift at 75% and 25%, 3 Gusts, Tempest interrupt armor 2 / 3, the twisters after the second Tempest: reference (https://wildstaronline-archive.fandom.com/wiki/Aethros, https://web.archive.org/web/2015/http://dulfy.net/2014/07/07/wildstar-veteran-stormtalons-lair-dungeon-guide/). Health: normal 137,300 (https://wildstar.fandom.com/wiki/Aethros), veteran 1M ([AE]). Cadences guess; tuned with the encounter simulator.",
+    "basis": "Spells, Tempest cast times (30 s normal, 15 s veteran) and the pull target WorldLocation2 28443 are derived. Air Shift at 75% and 35% (the second from retail combat logs: wildstarlogs.com, four kills, the Gusts arrive at 34-38%; the guides said 25%), 3 Gusts, Tempest interrupt armor 2 / 3, the twisters after the second Tempest: reference (https://wildstaronline-archive.fandom.com/wiki/Aethros, https://web.archive.org/web/2015/http://dulfy.net/2014/07/07/wildstar-veteran-stormtalons-lair-dungeon-guide/). Health: normal 137,300 (https://wildstar.fandom.com/wiki/Aethros), veteran 1M ([AE]). Cadences guess; tuned with the encounter simulator.",
     "module": "StormtalonsLair.Aethros",
     "encounter": {
      "leash_range": 140.0,
@@ -6212,7 +6212,7 @@
       },
       {
        "id": 4,
-       "health_below": 25,
+       "health_below": 35,
        "on_enter": [
         {
          "signal": "self",

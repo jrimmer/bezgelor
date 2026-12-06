@@ -191,8 +191,10 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert eventually(fn -> state_of(zone, a).stage == :fight end, 3_000)
     assert state_of(zone, a).phase == 3
 
-    # 25%: the second cycle, then the twisters.
-    health_to(zone, a, p1, 24)
+    # 35% (retail logs; not 25%): the second cycle, then the twisters.
+    health_to(zone, a, p1, 40)
+    assert state_of(zone, a).stage == :fight
+    health_to(zone, a, p1, 34)
     assert state_of(zone, a).stage == :gusts
     for g <- eventually(fn -> match(alive(zone, @gust, aethros_at)) end, 2_000), do: kill(zone, g.entity.guid, p1)
     assert eventually(fn -> state_of(zone, a).stage == :tempest end, 2_000)
