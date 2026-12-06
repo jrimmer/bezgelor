@@ -4204,6 +4204,15 @@ messages; everything below is ours.
   tagged for any wave) is won when that wave is released and nothing earlier is
   alive; before, nothing could clear it and it failed at maxEventTime. Where:
   `path/holdout.ex`, `scripts/path_holdout.ex`. Status: designed.
+- **Units a holdout defends can't be hurt by players:** a player and their
+  pets can't damage them and they never fight a player (reports 83, 716, 1195,
+  1270: an area hit damaged an Injured Survivor, which attacked back, and the
+  holdout was lost). The holdout's waves can still fight them. Not for a unit of
+  the aggressive soldier faction 1084 (Farside 2248's Tanglevine Hag). The client may still let the player
+  target them: their faction reads neutral. A quest that names one in a kill
+  objective never turns it hostile either (3928 and holdout 33's survivors).
+  Where: `faction.ex` `protected_defender?/1`, `Quest.Foes.turn?/2`. Status:
+  designed.
 - **Holdout result codes** PlayerPathSoldierResult FailTimeOut 1 ... Success 9
   and modes Inactive 0 ... Active 3 are read from the client's Lua enum
   registration (`0x67ac55`, `0x67b1ae`); Success = 9 is inferred from the
