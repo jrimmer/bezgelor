@@ -32,6 +32,14 @@ defmodule BezgelorWorld.Spell.EffectCoverageTest do
 
     # DistributedDamage (Warrior Rive): Caster.dispatch_effect/6 deals it as a shared Damage.
     assert EffectCoverage.outcome(%{effectType: 0x21, dataBits00: 1_065_353_216}) == :handled
+
+    # SummonCreature (Spell.Summons) and NpcExecutionDelay (the creature ability rotation) run.
+    assert EffectCoverage.outcome(%{effectType: 0x15}) == :handled
+    assert EffectCoverage.outcome(%{effectType: 0x23}) == :handled
+    # ChangeIcon, ItemVisualSwap, ChangeDisplayName: listed in ServerSpellGo only.
+    for type <- [0x4B, 0x4C, 0x52], do: assert(EffectCoverage.outcome(%{effectType: type}) == :visual)
+    # ShieldOverload: a lasting visual aura (the client flags the shields overloaded while it lasts).
+    assert EffectCoverage.outcome(%{effectType: 0x40, durationTime: 10_000}) == :visual
   end
 
   test "every class's level 1-15 kit: no more than a few unhandled rows" do

@@ -86,6 +86,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_proc 0x0E
   @effect_fluff 0x11
   @effect_scale 0x12
+  # ShieldOverload: while it lasts the client marks the unit's shields overloaded and raises its
+  # ShieldsOverloaded event (on at apply, off when the aura ends); the server keeps the aura for its duration.
+  @effect_shield_overload 0x40
   @effect_proxy 0x1A
   @effect_cc_state_break 0x1B
   @effect_threat_modification 0x2E
@@ -157,6 +160,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_stealth,
     @effect_aggro_immune,
     @effect_scale,
+    @effect_shield_overload,
     @effect_facility_modification,
     @effect_disguise_outfit,
     @effect_change_plane,
@@ -196,6 +200,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   def visual_types,
     do: [
       @effect_scale,
+      @effect_shield_overload,
       @effect_facility_modification,
       @effect_disguise_outfit,
       @effect_change_plane,
@@ -559,7 +564,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)
-       when type in [@effect_fluff, @effect_scale, @effect_facility_modification, @effect_disguise_outfit,
+       when type in [@effect_fluff, @effect_scale, @effect_shield_overload, @effect_facility_modification, @effect_disguise_outfit,
                      @effect_change_plane, @effect_personal_dmg_heal_mod, @effect_add_spell_effect],
        do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{})
 

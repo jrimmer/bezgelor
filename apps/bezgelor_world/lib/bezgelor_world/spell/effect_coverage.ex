@@ -60,6 +60,14 @@ defmodule BezgelorWorld.Spell.EffectCoverage do
       # SummonTrap (Spell.Traps): the caster places the trap unit (Zone.Traps). Missing here, its
       # 64 rows counted as unhandled although Caster.dispatch_effect/6 runs them.
       type == Traps.type() -> :handled
+      # SummonCreature (Spell.Summons puts the creatures in the world) and NpcExecutionDelay (the creature
+      # ability rotation waits that long before the next ability): both run, but were missing here, so
+      # telemetry and the portal counted their 1,951 and 3,288 rows as unhandled.
+      type in [0x15, 0x23] -> :handled
+      # ChangeIcon, ItemVisualSwap, ChangeDisplayName: Spell.Caster lists them in ServerSpellGo
+      # (@listed_only_types) and keeps no state for them, like the other visual types. Their 1,881 rows
+      # were counted as unhandled.
+      type in [0x4B, 0x4C, 0x52] -> :visual
       true -> :unhandled
     end
   end
