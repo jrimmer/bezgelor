@@ -102,6 +102,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_modify_spell 0x37
   # PersonalDmgHealMod: damage/healing between the holder and its caster is scaled (Spell.PersonalMods)
   @effect_personal_dmg_heal_mod 0x97
+  # AddSpellEffect: the holder's spells of a Spell4Base run an extra effect row (Spell.Modifications)
+  @effect_add_spell_effect 0x3A
   # ForcedAction: the combat result of attacks is forced while it lasts (Spell.ForcedActions)
   @effect_forced_action 0x18
   # FactionSet: the target takes Faction2 dataBits00 while it lasts
@@ -147,6 +149,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_unit_state_set,
     @effect_modify_spell,
     @effect_personal_dmg_heal_mod,
+    @effect_add_spell_effect,
     @effect_forced_action,
     @effect_faction_set,
     @effect_spell_immunity,
@@ -521,7 +524,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)
        when type in [@effect_fluff, @effect_scale, @effect_facility_modification, @effect_disguise_outfit,
-                     @effect_change_plane, @effect_personal_dmg_heal_mod],
+                     @effect_change_plane, @effect_personal_dmg_heal_mod, @effect_add_spell_effect],
        do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{})
 
   # ForcedAction (24): dataBits01 attacks (1 to 10) are its stacks, one taken per attack it acts on

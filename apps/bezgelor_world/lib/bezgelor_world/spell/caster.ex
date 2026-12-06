@@ -3209,6 +3209,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
     spell4.id
     |> Store.get_spell4_effects()
+    # AddSpellEffect (58): rows the caster's auras add to this spell's base.
+    |> Kernel.++(BezgelorWorld.Spell.Modifications.added_effects(spell4, caster_unit))
     # A multiphase execution runs its phase's effects; an EMM spend picks
     # among the effects by how much it spent.
     |> Enum.filter(&(CastMethod.in_phase?(&1, phase) and Vital.emm_applies?(&1, emm)))

@@ -21,6 +21,7 @@ defmodule BezgelorWorld.Spell.Modifications do
   alias BezgelorData.Store
 
   @modify_spell 55
+  @add_spell_effect 58
   @cast_time 0
   @range 2
   @cooldown 3
@@ -49,6 +50,24 @@ defmodule BezgelorWorld.Spell.Modifications do
         _ -> acc
       end
     end)
+  end
+
+  @doc """
+  AddSpellEffect (Spell4Effects type 58): while `unit` is under such a row, its spells of Spell4Base
+  `dataBits00` run the extra effect row `dataBits02` too ("Elementalist Talent 23": Lightning Strike 2829
+  gets 16411 and 16412, CCStateSet rows of 10 s, "now stuns targets that are shocked"). The client has no
+  case for the type: the server added the rows.
+  """
+  @spec added_effects(map(), map()) :: [map()]
+  def added_effects(spell4, unit) do
+    base = Map.get(spell4, :base_spell_id)
+
+    for aura <- Enum.uniq(Map.get(unit, :auras) || []),
+        row <- Store.get_spell4_effects(aura),
+        Map.get(row, :effectType) == @add_spell_effect,
+        base != nil and Map.get(row, :dataBits00) == base,
+        {:ok, added} <- [Store.get(:spell4_effects, Map.get(row, :dataBits02, 0))],
+        do: added
   end
 
   @doc "A cooldown in ms of `spell4` for `unit`, with its ModifySpell changes."

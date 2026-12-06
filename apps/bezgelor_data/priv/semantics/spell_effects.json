@@ -9668,8 +9668,9 @@
     },
     "58": {
       "name": "AddSpellEffect",
-      "meaning": "Named AddSpellEffect by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "While the aura lasts, the holder's spells of Spell4Base dataBits00 also run effect row dataBits02 (Elementalist Talent 23: Lightning Strike 2829 gets the CCStateSet rows 16411/16412, 'now stuns targets that are shocked').",
+
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -9689,7 +9690,11 @@
           "note": "25 rows in 14 spells; 14 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Modifications",
+        "BezgelorWorld.Spell.Caster",
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
