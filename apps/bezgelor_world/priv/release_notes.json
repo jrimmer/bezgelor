@@ -396,6 +396,10 @@
       {
         "text": "Quests: steps that ask you to collect something from a creature only their text names, such as in Tresayne's Late Arrival, now count when you use or defeat it.",
         "credit": "Community contribution"
+      },
+      {
+        "text": "Everstar Grove: the Radioactive Pools round the Dawngrazer Rampage vista are dangerous again. Standing in them fills a radiation meter, and the higher it climbs the harder the radiation poisons you.",
+        "credit": "Community contribution"
       }
     ],
     "fixed": [

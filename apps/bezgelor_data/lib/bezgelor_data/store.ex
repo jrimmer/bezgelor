@@ -353,6 +353,8 @@ defmodule BezgelorData.Store do
     :ability_tiers,
     :quest2_difficulties,
     :target_groups,
+    # Environmental hazards: a meter that fills while a player is exposed (Hazard.tbl)
+    :hazards,
     :quest_directions,
     :quest_direction_entries,
     :communicator_messages,
@@ -3605,6 +3607,7 @@ defmodule BezgelorData.Store do
         load_client_table(:quest2_difficulties, "Quest2Difficulty.json", "quest2difficulty")
       end,
       fn -> load_client_table(:target_groups, "TargetGroup.json", "targetgroup") end,
+      fn -> load_client_table(:hazards, "Hazard.json", "hazard") end,
       fn -> load_client_table(:quest_directions, "QuestDirection.json", "questdirection") end,
       fn ->
         load_client_table(

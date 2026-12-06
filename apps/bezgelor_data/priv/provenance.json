@@ -54,6 +54,11 @@
     "spawns"
    ]
   },
+  "hazard_areas.json": {
+   "area": "Open world and spawns: Environmental hazards",
+   "provenance": "derived",
+   "basis": "The Everstar Grove's Radioactive Pools (Hazard 190): the weights of the terrain layer 644 EverstarGroveTech_Eldan_Plasma of the client's Eastern map, sampled at 34 by 34 vertices from each cell's blend map; a point is in a pool at a weight of 0.5 or more (a choice)."
+  },
   "designed_scenery.json": {
    "area": "Open world and spawns: Quest spawns",
    "sections": [

@@ -48,6 +48,11 @@ Bezgelor is a WildStar server built from what the game client and earlier commun
 Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
 
 Of the **25,215** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,891** (51.1%) are worked out from retail data by a rule of ours, and **9,054** (35.9%) are our best guess.
+<!-- provenance-counts: reference=3270 derived=12886 guess=9054 -->
+
+Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
+
+Of the **25,210** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,886** (51.1%) are worked out from retail data by a rule of ours, and **9,054** (35.9%) are our best guess.
 
 | How sure we are | What it means | Records | Share |
 |---|---|---:|---:|
@@ -77,6 +82,10 @@ Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,054 | 35.9% |
 
 Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
+| **derived** | Worked out from client data by a rule we wrote | 12,886 | 51.1% |
+| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,054 | 35.9% |
+
+Besides the data, 1,921 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 531 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -104,6 +113,7 @@ Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer
   * [Creature unit flags](#creature-unit-flags)
   * [Creature visual effects](#creature-visual-effects)
   * [Eldan Teleporters](#eldan-teleporters)
+  * [Environmental hazards](#environmental-hazards)
   * [Map prop bindings](#map-prop-bindings)
   * [Public events](#public-events)
   * [Quest spawns](#quest-spawns)
@@ -179,6 +189,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 298 | 1,873 | 166 | 7.1% | 32 / 153 |
 | [Open world and spawns](#open-world-and-spawns) | 30 | 1,892 | 166 | 8.0% | 32 / 154 |
+| [Open world and spawns](#open-world-and-spawns) | 12 | 1,874 | 166 | 8.1% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,211 | 6,721 | 38.4% | 35 / 206 |
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 166 | 8.1% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,217 | 6,721 | 38.4% | 35 / 206 |
@@ -207,6 +218,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 3,278 | 12,885 | 9,062 | 35.9% | 531 / 1,920 |
 | **All** | 3,556 | 12,885 | 9,054 | 35.5% | 530 / 1,919 |
 | **All** | 3,288 | 12,904 | 9,054 | 35.9% | 530 / 1,920 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 312 / 654 |
+| **All** | 3,270 | 12,886 | 9,054 | 35.9% | 531 / 1,921 |
 
 ## Combat and classes
 
@@ -779,6 +792,10 @@ The guesses, from `eldan_teleporters.json`:
 | `teleporters[50–51]` (2) | Zone 4396: in, Zone 4396: out | QuestObjective 13526 (next objective 13527), QuestObjective 13533 (next objective 13534): the step names a teleporter and leads into WorldZone 4396; its map marker is WorldLocation2 28467 (zone 1970). |
 | `teleporters[52–53]` (2) | Zone 2034: in, Zone 2034: out | QuestObjective 14210 (next objective 15382): the step names a teleporter and leads into WorldZone 2034; its map marker is WorldLocation2 32430 (zone 2038). |
 | `teleporters[54–55]` (2) | Zone 2034: in, Zone 2034: out | QuestObjective 14381 (next objective 15374): the step names a teleporter and leads into WorldZone 2034; its map marker is WorldLocation2 32435 (zone 2039). |
+
+### Environmental hazards
+
+1 record in 1 file: reference 0, derived 1, guess 0.
 
 ### Map prop bindings
 
@@ -7516,6 +7533,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 653 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 296 designed with a stated basis, 4 deviations from NexusForever, 42 taken from the client.
 654 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 297 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 653 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
+654 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 297 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7528,6 +7546,8 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Datascape (raid, Levels 1-3) | 29 | 18 | 11 | 0 | 0 |
 | Event stream (F12) | 23 | 1 | 21 | 1 | 0 |
 | Flavour: communicator talking heads and death commentary | 9 | 4 | 4 | 0 | 1 |
+| Everstar Grove Radioactive Pools (environmental hazards) | 2 | 1 | 1 | 0 | 0 |
+| Flavour: communicator talking heads and death commentary | 7 | 3 | 3 | 0 | 1 |
 | Genetic Archives (raid, Levels 1-3) | 23 | 10 | 13 | 0 | 0 |
 | Holotable | 11 | 2 | 8 | 0 | 1 |
 | Initialization Core Y-83 (raid, Levels 1-3) | 18 | 13 | 5 | 0 | 0 |
@@ -7608,6 +7628,7 @@ The guesses and the values still to tune:
 | Datascape (raid, Levels 1-3) | The Oculus probes are three creatures: P2-Z (31667) at objective 648's anchor 22028, TX-67 (61818) at 649's anchor 22029, ED-1 (61819) at 650's anchor 22030;... | derived / guess |
 | Datascape (raid, Levels 1-3) | Exit portal 65316 beside the memory core when Avatus dies | guess |
 | Event stream (F12) | Gross abuse detectors (`{threshold, window}`): logins per account 10/5 min, per IP hash 20/5 min, connections per IP hash 30/1 min (a login is three), charac... | to tune. |
+| Everstar Grove Radioactive Pools (environmental hazards) | Where the pools are | derived (the layer), guess (the limit) |
 | Flavour: communicator talking heads and death commentary | When each instance line plays (talking_heads.json, 65 triggers in Protogames Academy, Ultimate Protogames, Ruins of Kel Voreth, Stormtalon's Lair and Skullcano) | derived / guess |
 | Flavour: communicator talking heads and death commentary | Lines whose prerequisite needs an objective active (PrerequisiteType 118) play when our event definition activates that objective: Redmoon Terror's Ish'amel,... | derived (rows and objective), guess (the moment within the objective) |
 | Flavour: communicator talking heads and death commentary | near triggers: 30 units of the objective's WorldLocation2, checked every second | guess |
