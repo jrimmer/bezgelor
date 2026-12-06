@@ -1067,6 +1067,7 @@ Within each area the most gameplay-relevant entries come first.
   One with something to use (an activate spell or text, a quest, a path mission) keeps it and never starts a
   fight (`corpse`); one with nothing to use is a scene prop (never attackable), lowered onto the ground like a
   creature, not sent at its captured height (2026-12-03: so sent, a Dead Crash Victim floated about 1 m up).
+  A corpse a quest uses does not get up when hit either (see "Units that stay still").
   A corpse a quest asks players to kill stays a creature (`Faction.kill_target?/1`). Where:
   `Zone.SceneProps.mark/2`, `row_corpse?/1`, `Zone.CreatureCombat.aggro_target/3`. Status: designed.
 
@@ -1391,6 +1392,30 @@ Within each area the most gameplay-relevant entries come first.
   `SHARED_WEAPON_AUTO_ATTACKS`, `INVISIBLE_MODEL_ASSETS`); checked by
   `test/combat/creature_attack_damage_test.exs` and
   `test/bezgelor_world/zone/invisible_units_test.exs`. Status: designed.
+- **Creatures with no model info** (`creature_display_attacks.json`): 19,182
+  Creature2 rows name no Creature2ModelInfo (creature2ModelInfoId 0). The client
+  draws them from their display (Creature2DisplayGroup, its
+  Creature2DisplayInfo, whose model is its asset path or its race's), so such a
+  creature takes the attack of that model, by the family rule above, if players
+  fight it: friendly to neither player faction (hostile or neutral to both), or a
+  unit some content asks to be killed. A unit of one side (friendly to its own
+  side's players, hostile to the other's: townspeople, janitors, shoppers,
+  wounded and caged characters) gets none and stays passive (owner decision,
+  2026-12-05). A display that draws an object makes it an object, except a
+  summoned unit, which still joins its summoner's fight. The link was
+  checked against the rows that name both: 31,449 of 33,947 (92.6 %) give the
+  same attack. Which creatures retail armed is not in the client tables. Its run
+  speed stays the 7.0 default. Where: `transform_creature_display_attacks`,
+  `Zone.CreatureCombat.appearance_attack/1`; checked by
+  `test/bezgelor_world/zone/model_less_creatures_test.exs`. Status: designed.
+- **Units that stay still** (passive list): corpses and "dead" units that are
+  drawn with a fighting model (the Firestorm Scouts of Everstar Grove's
+  Bloodbloom Vale among them), eggs, target dummies, holograms, parked vehicles,
+  a war drum and other things; also any corpse a quest uses. They never aggro,
+  chase or swing, and can still be hit, used and killed; a scripted unit fights
+  as its script says. The list is ours, read from the captured spawns and player
+  reports. Where: `Zone.SceneProps.passive?/1`,
+  `Zone.CreatureCombat.combatant?/1`. Status: designed.
 - **Crowd control on creatures:** Stun, Sleep, Polymorph, Fear, Hold,
   Knockdown, Disable and Subdue stop all action; Root stops movement; Disarm
   and Silence stop attacks. Where: `zone/creature_combat.ex`

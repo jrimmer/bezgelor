@@ -284,6 +284,8 @@ defmodule BezgelorData.Store do
     # Creature2DisplayInfo: hitRadius and scale of a display (a unit with no model info)
     :creature_display_infos,
     :creature_auto_attacks,
+    # The same by Creature2DisplayInfo, for creatures with no model info
+    :creature_display_attacks,
     # Creature2DisplayGroupEntry / Creature2OutfitGroupEntry, one record per group
     :creature_display_groups,
     :creature_outfit_groups,
@@ -2390,6 +2392,21 @@ defmodule BezgelorData.Store do
   end
 
   @doc """
+  The auto-attack Spell4 of the model a Creature2DisplayInfo draws (tools/tbl_extractor
+  transform_creature_display_attacks), for creatures with no Creature2ModelInfo. 0 for an
+  object; nil when the display has no entry.
+  """
+  @spec get_display_auto_attack(non_neg_integer() | nil) :: non_neg_integer() | nil
+  def get_display_auto_attack(display_info_id) when is_integer(display_info_id) do
+    case get(:creature_display_attacks, display_info_id) do
+      {:ok, %{spell4Id: id}} -> id
+      :error -> nil
+    end
+  end
+
+  def get_display_auto_attack(_display_info_id), do: nil
+
+  @doc """
   A creature a mount spell summons: `%{id, displayInfo, unitVehicleId}`
   (tools/tbl_extractor transform_mount_creatures).
   """
@@ -3340,6 +3357,13 @@ defmodule BezgelorData.Store do
           :creature_auto_attacks,
           "creature_auto_attacks.json",
           "creature_auto_attacks"
+        )
+      end,
+      fn ->
+        load_client_table(
+          :creature_display_attacks,
+          "creature_display_attacks.json",
+          "creature_display_attacks"
         )
       end,
       fn -> load_client_table(:mount_creatures, "mount_creatures.json", "mount_creatures") end,
