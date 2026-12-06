@@ -60,6 +60,8 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
     buyback: 0x10,
     mail: 0x14,
     trade: 0x17,
+    # HousingCrate: decor from the bags put in the residence's crate (`Housing.add_item_to_crate/2`)
+    housing: 0x18,
     player_requested: 0x15,
     # An account inventory item taken into the bags (the player asked for it); a reward
     # track claim (RewardTrack) and a reward rotation payout.
