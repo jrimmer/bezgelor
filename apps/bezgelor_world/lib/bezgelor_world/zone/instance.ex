@@ -1853,7 +1853,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:quest_share_result, guid, quest_id, accept}, state) do
     case BezgelorWorld.Group.QuestShare.answer(state, guid, quest_id, accept, now()) do
-      {:accept, state} ->
+      {:accept, quest_id, state} ->
         {:noreply,
          update_quests(state, guid, fn info, entity ->
            ctx = Map.put(quest_ctx(state, entity, info), :shared, true)
