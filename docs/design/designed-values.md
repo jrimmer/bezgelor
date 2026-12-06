@@ -2377,6 +2377,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `undriven?/1`; `quest/quest_log.ex` `complete_paired_events/3`; `account/items.ex` `take/2`, `zone/player_quests.ex`
   `redeemed/2`. Audit: docs/design/quest-objective-coverage.md. Status: designed stand-in; client check: each quest
   completes in game and the next one is offered.
+- **More `follow_up` stand-ins: the scene after a step** (2026-12-06). Our design choice, not retail evidence, in the
+  class of "The cure worked!" (above): each row is a visible, required, sequential ActivateEntity step with nothing to
+  use, the scene retail's script played once the step before it was done, and it now completes with that step.
+  "Wait for Rhea Aximer's arrival in Stormwing Fortress" (Secure Landing 4676, objective 6459, after "Move to a safe
+  spot"), "Escape from the Terraformer in the Blasted Fields" (Mutually Assured Destruction 5727, 13692, after
+  decrypting the Terraformer's data) and "Behold the Thought Forge activation in Shiverskull Tower" (Forging Ahead
+  10425 and 10431, 21183 and 21182, after accessing the Thought Forge). Each was audited on its own: the scene has no
+  task of its own for the player (a wait, an escape that follows the shutdown, an activation to watch). Where:
+  `quest/objective_rules.ex` `@follow_up_stand_ins`; `tools/research/type5_objectives.py` STAND_INS. Status:
+  designed stand-in; client check: each quest completes in game.
 - **A hidden, required, sequential ActivateEntity objective with `data` and no TargetGroup completes with the step
   before it** (2026-12-03). One row of the whole table has this shape: the second step of Capture the Mercenary
   (5607, objective 8295, `data` 30705), after the fight with the mercenary (8294, TargetGroup 3254 = creature 9794).

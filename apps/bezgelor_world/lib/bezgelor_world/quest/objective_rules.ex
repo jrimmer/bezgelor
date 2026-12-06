@@ -1263,7 +1263,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # evidence (To the Lofty Outlet 9829, 9830); at every level the shape holds 129 rows, among them "Use the
   # Content Finder to complete a Prime Expedition", which the step before must not complete. Re-evaluate:
   # bez-83i0.
-  @follow_up_stand_ins [13_062]
+  #
+  # Further audited rows of the class, each a scene retail played after the step before it (2026-12-06; our design,
+  # not retail evidence): "Wait for Rhea Aximer's arrival in Stormwing Fortress" (Secure Landing 4676, objective 6459,
+  # after "Move to a safe spot"), "Escape from the Terraformer in the Blasted Fields" (Mutually Assured Destruction
+  # 5727, 13692, after decrypting the Terraformer's data) and "Behold the Thought Forge activation in Shiverskull
+  # Tower" (Forging Ahead 10425 and 10431, 21183 and 21182, after accessing the Thought Forge).
+  @follow_up_stand_ins [13_062, 6459, 13_692, 21_182, 21_183]
 
   # Nothing to use: an ActivateEntity with no `data`, no TargetGroup, no place (marker or direction) and no
   # reputation threshold.
