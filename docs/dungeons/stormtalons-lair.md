@@ -301,7 +301,8 @@ player is within range.
    random player; **Torrent** (36028 -> 36042: a 6.5 m circle under every player,
    coefficients 3 normal / 5 veteran, derived; about 20k on veteran, one dodge
    clears it, reference [DU]).
-2. **Air Shift at 75% and 25%**: he vanishes ("Aethros starts to dissipate!") and
+2. **Air Shift at 75% and 35%** (35% from retail combat logs on wildstarlogs.com:
+   in four kills the Gusts arrive at 34-38%; the guides said 25%): he vanishes ("Aethros starts to dissipate!") and
    **3 Gusts of Aethros** (17316 / 34707) appear (reference, [AE]; 4 per [GS]).
    Gust HP 60,759 normal ([JH]), 160k veteran ([DU]). Veteran Gusts have infinite
    interrupt armor, cannot be taunted, and cast **Static Field**: a lingering
@@ -332,7 +333,7 @@ Reloaded: his Lightning Strike gets a distinct telegraph; on normal the
 Tempest-phase bolt rate is lower, Gust damage down about 10% and his auto-attack
 about 20% (reference, [RL]).
 
-**Implementation (F3).** Creature script on 17166: thresholds 75% and 25% cast
+**Implementation (F3).** Creature script on 17166: thresholds 75% and 35% cast
 Air Shift (26621), hide the boss and spawn 3 Gusts; when they die, cast 45341
 (pull), move him to the back and start Tempest; Twisters patrol the side-wall
 lanes (guess: the anchor grid rows at z 183 and z 246 are the lanes). Challenges
@@ -656,7 +657,7 @@ Built from this doc (`docs/research/2026-10-12-stormtalons-lair.md`):
 | Encounter | Level | Built | Not built (issues) |
 |---|---|---|---|
 | Blade-Wind the Invoker | 3 | Lightning Strike on a player, Thunder Cross (IA 2), barrier at 60%, strikes breaking Channeler barriers, Static Wisp rings, phase 3 with Electrostatic Pulse, Stormchaser | veteran Channeler Shockwave 63233 |
-| Aethros | 3 | Thunderbolt, Torrent, Air Shift at 75/25% with 3 Gusts, Tempest (IA 2 / 3) with the pull, wipe on completion, Twisters, teleports, Swift Sweeper, Tornado Chasing | the bolts walking out during Tempest; his move to the back of the room |
+| Aethros | 3 | Thunderbolt, Torrent, Air Shift at 75/35% with 3 Gusts, Tempest (IA 2 / 3) with the pull, wipe on completion, Twisters, teleports, Swift Sweeper, Tornado Chasing | the bolts walking out during Tempest; his move to the back of the room |
 | Stormtalon | 3 | summoning in the arena, Swipe/Chomp, Lightning Strike, Static Charge and Lightning Storm, two Static Waves (IA 2 / 4) with the explosion, Eye of the Storm with Lightning Rod, Lightning Reflexes | the veteran rotating wave 63124; the egg drop |
 | Breeze-Binder, Drift-Catcher | 2 (data only) | kits on timers, one per run, IA 1, tuning | Gust Convergence adds (summon effect), Drift-Catcher's patrol and Storm Shield |
 | Trash | 1 | research packs, hostile, no respawn | the intro rush's AI (the zealots are neutral, 587), patrols |
