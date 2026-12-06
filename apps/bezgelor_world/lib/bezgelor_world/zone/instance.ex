@@ -3712,6 +3712,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:summon_mount, _, _}), do: true
   defp state_action?({:unlock_mount, _, _}), do: true
   defp state_action?({:add_spell, _, _}), do: true
+  defp state_action?({:vacuum_loot, _, _}), do: true
   defp state_action?({:give_schematic, _, _}), do: true
   defp state_action?({:spec_grant, _, _}), do: true
   defp state_action?({:title_grant, _, _}), do: true
@@ -3828,6 +3829,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp apply_state_action(state, _guid, {:add_spell, target, spell4_id}),
     do: learn_player_spell(state, target, spell4_id)
+
+  # VacuumLoot (62, Spell.SupportEffects): the drops within the radius, as the Vacuum key takes them.
+  defp apply_state_action(state, _guid, {:vacuum_loot, target, radius}),
+    do: Loot.request(state, target, {:vacuum, radius})
 
   defp apply_state_action(state, _guid, {:give_schematic, target, schematic_id}),
     do: BezgelorWorld.Zone.TradeskillHooks.give_schematic(state, target, schematic_id)

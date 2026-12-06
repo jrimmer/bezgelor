@@ -32,6 +32,10 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       and reads none of the row's data: Revitalize (Selene Holdout, a wave completed).
       Another player it hits gets `{:reset_cooldowns, guid}` (Revitalize targets the
       allies around it); a creature has no cooldowns to reset.
+    * VacuumLoot (62) on the caster: `{:vacuum_loot, guid, radius}`, the zone takes every drop
+      the player may loot within dataBits00 metres (a float: 5 Whimfiber Catcher, 30 Proto-Coin -
+      Vacuum Loot) as the Vacuum key does (`Zone.Loot.request/3`). dataBits01 is 360 or 0 (an arc
+      in degrees, 0 on the rows with no arc), so no arc is checked.
     * Fluff (17): nothing, but listed in ServerSpellGo like NexusForever's
       empty Fluff handler (the client plays its visuals).
     * RavelSignal (81): nothing, listed in ServerSpellGo for the client. The client has a
@@ -60,6 +64,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @effect_absorption 0x1D
   @effect_modify_spell_cooldown 0x49
   @effect_cooldown_reset 0x6C
+  @effect_vacuum_loot 0x3E
   @effect_proxy_random_exclusive 0x60
   @effect_heal_shields 0x76
   @effect_modify_ability_charges 0x5A
@@ -76,6 +81,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       @effect_absorption,
       @effect_modify_spell_cooldown,
       @effect_cooldown_reset,
+      @effect_vacuum_loot,
       @effect_proxy_random_exclusive,
       @effect_heal_shields,
       @effect_modify_ability_charges,
@@ -327,6 +333,20 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
       {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}),
        actions ++ [{:reset_cooldowns, t.unit.guid}], proxies}
+    end
+  end
+
+  def apply(@effect_vacuum_loot, effect, effect_id, t, index, _spell4, caster_unit, _opts, acc) do
+    {targets, actions, proxies} = acc
+
+    if t.unit.guid == caster_unit.guid do
+      info = %{entry: effect, effect_unique_id: effect_id}
+      radius = bits_to_float(Map.get(effect, :dataBits00) || 0)
+
+      {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}),
+       actions ++ [{:vacuum_loot, t.unit.guid, radius}], proxies}
+    else
+      acc
     end
   end
 
