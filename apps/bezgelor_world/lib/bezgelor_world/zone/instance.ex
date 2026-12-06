@@ -2089,7 +2089,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:quest_share_result, guid, quest_id, accept}, state) do
     case BezgelorWorld.Group.QuestShare.answer(state, guid, quest_id, accept, now()) do
-      {:accept, sharer, state} ->
+      {:accept, sharer, quest_id, state} ->
         state =
           update_quests(state, guid, fn info, entity ->
             ctx = Map.put(quest_ctx(state, entity, info), :shared, true)
@@ -2102,7 +2102,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
         {:noreply, state}
 
-      {:reject, sharer, state} ->
+      {:reject, sharer, quest_id, state} ->
         Enum.each(BezgelorWorld.Group.QuestShare.rejected(sharer, guid, quest_id), fn {to, packet} ->
           send_packet_to_player(state, to, packet)
         end)

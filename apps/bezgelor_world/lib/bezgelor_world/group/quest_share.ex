@@ -120,17 +120,27 @@ defmodule BezgelorWorld.Group.QuestShare do
   end
 
   @doc """
-  A player answered a share. `{:accept, sharer, state}` when it accepted a
-  standing offer (the zone then accepts the quest and calls `accepted/4`),
-  `{:reject, sharer, state}` when it declined one, otherwise `{:ignore, state}`
+  A player answered a share. `{:accept, sharer, quest_id, state}` when it accepted a
+  standing offer (the zone then accepts that quest and calls `accepted/4`),
+  `{:reject, sharer, quest_id, state}` when it declined one, otherwise `{:ignore, state}`
   (no offer, or it ran out).
+
+  The real client sends QuestId 0 in ClientQuestShareResult (captured
+  2026-12-06: accept `0080`, decline `0000`, after a ServerQuestShared for
+  quest 4847), so quest 0 answers the player's latest offer.
   """
   def answer(state, guid, quest_id, accept?, now_ms) do
     shares = Map.get(state, :quest_shares, %{})
+    offers = Map.get(shares, guid, %{})
 
-    case get_in(shares, [guid, quest_id]) do
+    quest_id =
+      if quest_id == 0 and offers != %{},
+        do: offers |> Enum.max_by(fn {_id, {_sharer, expires}} -> expires end) |> elem(0),
+        else: quest_id
+
+    case offers[quest_id] do
       {sharer, expires} ->
-        offers = Map.delete(shares[guid], quest_id)
+        offers = Map.delete(offers, quest_id)
 
         shares =
           if offers == %{}, do: Map.delete(shares, guid), else: Map.put(shares, guid, offers)
@@ -139,8 +149,8 @@ defmodule BezgelorWorld.Group.QuestShare do
 
         cond do
           expires <= now_ms -> {:ignore, state}
-          accept? -> {:accept, sharer, state}
-          true -> {:reject, sharer, state}
+          accept? -> {:accept, sharer, quest_id, state}
+          true -> {:reject, sharer, quest_id, state}
         end
 
       nil ->

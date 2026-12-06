@@ -126,14 +126,14 @@ defmodule BezgelorWorld.Group.QuestShareTest do
     end
 
     test "a decline is a 27 to the sharer", %{quest: q, offered: state} do
-      assert {:reject, sharer, state} = QuestShare.answer(state, guid(@b), q, false, @now + 1)
+      assert {:reject, sharer, ^q, state} = QuestShare.answer(state, guid(@b), q, false, @now + 1)
       assert sharer == guid(@a)
       assert state.quest_shares == %{}
       assert QuestShare.rejected(sharer, guid(@b), q) == [{guid(@a), result(q, 27, guid(@b))}]
     end
 
     test "an accept is a 28 once the quest is in the recipient's log", %{quest: q, offered: state} do
-      assert {:accept, sharer, state} = QuestShare.answer(state, guid(@b), q, true, @now + 1)
+      assert {:accept, sharer, ^q, state} = QuestShare.answer(state, guid(@b), q, true, @now + 1)
       assert sharer == guid(@a)
       # The accept failed (prerequisites): the sharer hears nothing.
       assert QuestShare.accepted(state, sharer, guid(@b), q) == []
