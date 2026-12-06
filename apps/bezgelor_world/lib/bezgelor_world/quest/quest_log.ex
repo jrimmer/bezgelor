@@ -44,6 +44,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   alias BezgelorWorld.Quest.{Communicator, Info, ObjectiveRules, Relations}
   alias BezgelorData.Store
+  alias BezgelorWorld.Tradeskills.WorkOrders
 
   # QuestState
   @accepted 1
@@ -321,6 +322,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
       ctx = Map.put(ctx, :mentioned?, match?(%{state: @mentioned}, quest))
 
       with :ok <- check_not_in_progress(quest),
+           :ok <- check_work_order(info),
            :ok <- check_repeatable(quest, info, now(ctx)),
            :ok <- check_starter(info, ctx),
            :ok <- check_prerequisites(log, info, ctx) do
@@ -333,6 +335,10 @@ defmodule BezgelorWorld.Quest.QuestLog do
     do: {:error, :already_in_progress}
 
   defp check_not_in_progress(_), do: :ok
+
+  # A work order whose item we do not know could never progress (Tradeskills.WorkOrders).
+  defp check_work_order(info),
+    do: if(WorkOrders.offered?(info), do: :ok, else: {:error, :work_order_unknown})
 
   defp check_repeatable(%{state: @completed} = quest, info, now) do
     cond do
