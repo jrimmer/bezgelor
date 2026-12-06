@@ -16,6 +16,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 ### ✨ New Features
 
 - Everstar Grove: waking Elderoot at the Espernetic Interface and listening to him now play their cinematics, the tree waking up and the Dominion attack that burns it. (Community contribution)
+- Northern Wilds: once Wreckage Refuge is done, drinking Nooks' Warm Brew by the wreckage fire now gives Feeling Warm, a small run speed bonus. (Community contribution)
 - Northern Wilds: handing in Empowered Tower now plays the cinematic of the Ancient Tower powering up. (Community contribution)
 - Exiles and Dominion can now group together and use the group finder together for PvE content; retail added this late, in 2016. It is on by default; a server can turn it off. Whispers, trades and duels between the factions are still refused. (Community contribution)
 - Many creatures now use their own abilities in a fight, not only their basic attack. Abilities that would hit as their warning appears, leaving no time to step out, are held back for now. (Community contribution)

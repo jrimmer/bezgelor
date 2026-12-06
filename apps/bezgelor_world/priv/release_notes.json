@@ -37,6 +37,10 @@
       {
         "text": "/played now tells you your time played: this session, in total and at your current level.",
         "credit": "Community contribution"
+      },
+      {
+        "text": "Northern Wilds: once Wreckage Refuge is done, drinking Nooks' Warm Brew by the wreckage fire now gives Feeling Warm, a small run speed bonus.",
+        "credit": "Community contribution"
       }
     ],
     "improved": [
