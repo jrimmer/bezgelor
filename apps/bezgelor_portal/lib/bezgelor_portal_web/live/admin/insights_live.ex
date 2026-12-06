@@ -89,7 +89,7 @@ defmodule BezgelorPortalWeb.Admin.InsightsLive do
             Raw events: <.link navigate={~p"/admin/event-stream"} class="link">Event Stream</.link>.
           </p>
         </div>
-        <form id="window-form" phx-change="window">
+        <form method="post" id="window-form" phx-change="window">
           <select name="window" class="select select-bordered select-sm">
             <option value="day" selected={@window == "day"}>Last 24 hours</option>
             <option value="week" selected={@window == "week"}>Last 7 days</option>
