@@ -610,6 +610,36 @@ defmodule BezgelorProtocol.Packets.World.ServerQuestShared do
   end
 end
 
+defmodule BezgelorProtocol.Packets.World.ServerQuestShareResult do
+  @moduledoc """
+  ServerQuestShareResult (0x0461): how a quest share went, shown as a chat line. QuestId
+  15 bits, Audience 3 bits, Result uint32, UnitId uint32 (the client's layout).
+
+  The client (handler 0x140603610) picks the text from one of three result tables by
+  `audience`: 1 for the player who shared, 2 for the player offered the quest, 3 for a third
+  set it has (log full, level, prerequisites, group, cannot share). `$1` is the unit
+  `unit_id` names (the player itself when 0), `$2` the quest. The results are listed in
+  `BezgelorWorld.Group.QuestShare`.
+  """
+  @behaviour BezgelorProtocol.Packet.Writable
+  alias BezgelorProtocol.PacketWriter
+
+  defstruct quest_id: 0, audience: 1, result: 0, unit_id: 0
+
+  @impl true
+  def opcode, do: :server_quest_share_result
+
+  @impl true
+  def write(%__MODULE__{} = p, writer) do
+    {:ok,
+     writer
+     |> PacketWriter.write_bits(p.quest_id, 15)
+     |> PacketWriter.write_bits(p.audience, 3)
+     |> PacketWriter.write_uint32(p.result)
+     |> PacketWriter.write_uint32(p.unit_id)}
+  end
+end
+
 defmodule BezgelorProtocol.Packets.World.ServerGroupReferral do
   @moduledoc "ServerGroupReferral (0x044F): to the leader, a member suggests someone. GroupId uint64, InviteeIdentity, InviteeName wide string."
   @behaviour BezgelorProtocol.Packet.Writable
