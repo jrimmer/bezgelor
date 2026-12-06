@@ -1406,7 +1406,16 @@ result() {
   [[ -z $fix ]] || printf '      Fix: %s\n' "$fix"
 }
 
-tcp_open() { timeout 3 bash -c 'exec 3<>"/dev/tcp/$0/$1"' "$1" "$2" 2>/dev/null; }
+# tcp_open HOST PORT: a TCP connection opens within 3 s. Each IPv4 address is tried on its own first
+# (the client connects over IPv4); bash alone tries the first address it gets, often IPv6, and a
+# half-working IPv6 route would use up the whole time. Only bash and coreutils' timeout are needed.
+tcp_open() {
+  local addr
+  for addr in $(getent ahostsv4 "$1" 2>/dev/null | awk '{print $1}' | sort -u); do
+    timeout 3 bash -c 'exec 3<>"/dev/tcp/$0/$1"' "$addr" "$2" 2>/dev/null && return 0
+  done
+  timeout 3 bash -c 'exec 3<>"/dev/tcp/$0/$1"' "$1" "$2" 2>/dev/null
+}
 
 # human_age SECONDS
 human_age() {
