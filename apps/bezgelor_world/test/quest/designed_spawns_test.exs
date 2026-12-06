@@ -173,6 +173,27 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert label =~ "holdout path mission 1356"
   end
 
+  test "a Soldier mission's missing beacon stands at the mission's first location (Whitevale 894: ASSASSINATION: Brother Vasker 23468)" do
+    # Without its beacon (Creature2.pathMissionIdSoldier) the mission waits forever
+    # (Missions.awaits_beacon?/2). PathMission 894's worldLocation2Id00 is WorldLocation2 17105; the
+    # captured beacons of other Soldier missions stand within a metre of theirs.
+    {:ok, mission} = Store.get(:path_missions, 894)
+    {:ok, wl} = Store.get_world_location(mission.worldLocation2Id00)
+
+    assert [%{position: [x, y, z], label: label, designed: true}] =
+             Enum.filter(DesignedSpawns.for_world(wl.worldId), &(&1.creature_id == 23_468))
+
+    assert_in_delta x, wl.position0, 0.01
+    assert_in_delta y, wl.position1, 0.01
+    assert_in_delta z, wl.position2, 0.01
+    assert label =~ "path mission 894 beacon"
+  end
+
+  test "a Grimvault holdout gets its beacon; one with nothing to fight does not (3224, 2513)" do
+    assert 54_585 in DesignedSpawns.creature_ids(1061)
+    refute 42_622 in DesignedSpawns.creature_ids(1061)
+  end
+
   test "a chain quest's giver the captures lack stands at the receiver location (Save the Keepers 6304: Queen Myala Everstar 28789, who then gives Mender Bender 6306)" do
     assert 28_789 in DesignedSpawns.creature_ids(990)
 

@@ -1350,13 +1350,18 @@ def main():
 
     # Soldier holdouts whose beacon (the unit the player presses F on to start the
     # event) the captures lack: the beacon stands at the mission's location
-    # (PathMission target data: WorldLocation2 of the holdout), quest_id 0.
+    # (PathMission target data: WorldLocation2 of the holdout), quest_id 0. In any world
+    # the server spawns (Grimvault's Terrible Tremors 3224 and Disturbed Wildlife 2512 are in
+    # 1061), but not for a holdout with nothing to fight (Distressed Wildlife 2513: no wave
+    # names a creature).
     holdouts = json.load(open(DATA + 'path_mission_targets.json')).get('holdouts', {})
     for mid in sorted(holdouts, key=int):
         h = holdouts[mid]
         world = h['location']['world']
         beacons = [b for b in h.get('beacons', []) if b in creatures]
-        if world not in WORLDS or not beacons or any(b in spawned_ids[world] for b in beacons):
+        if world not in spawn_worlds or not beacons or any(b in spawned_ids[world] for b in beacons):
+            continue
+        if not h.get('boss') and not any(n for wave in h.get('waves', []) for _cid, n in wave.get('spawns', [])):
             continue
         w = wl.get(h['location'].get('id', 0)) or {}
         center = tuple(h['location']['position'])
@@ -1408,6 +1413,26 @@ def main():
             place_on(locs[j % len(locs)]['worldId'], cid, locs, j, n, 0, 'kill' if m['pathMissionTypeEnum'] in (4, 7) else 'activate',
                      lambda w, mid=mid, row=row, n=n: 'path mission %d location WorldLocation2 %d (%s of %d)' % (mid, w['ID'], row.get('count'), n),
                      RESPAWN_MS if m['pathMissionTypeEnum'] in (4, 7) else 0)
+
+    # Soldier missions (Assassinate 4, Demolition 5, Rescue 6, SWAT 7) whose beacon (Creature2.pathMissionIdSoldier,
+    # the unit the player presses F on to take the mission) the captures lack: the beacon stands at the mission's
+    # first location (PathMission worldLocation2Id00), as the captured ones do (134 captured beacons: within 0.3 m
+    # of it for half, 1.0 m for nine in ten). Jabbithole's users saw the beacons the captures lack there too
+    # (Assassination: Foulwatch Sentry, Rescue Op: Strained Defenses). Without a beacon the mission never starts.
+    soldier_missions = json.load(open(DATA + 'path_mission_targets.json')).get('soldier_missions', {})
+    for mid in sorted(soldier_missions, key=int):
+        m = path_mission_rows.get(int(mid))
+        w = wl.get((m or {}).get('worldLocation2Id00', 0))
+        beacons = [b for b in soldier_missions[mid].get('beacons', []) if b in creatures]
+        if not m or not w or w['worldId'] not in spawn_worlds or not beacons:
+            continue
+        episode = path_episodes.get(m.get('pathEpisodeId'))
+        if not episode or sweep_zone_family(episode.get('worldZoneId') or 0) is None:
+            continue
+        if any(b in spawned_ids[w['worldId']] or b in designed_ids for b in beacons):
+            continue
+        place_on(w['worldId'], beacons[0], [w], 0, 1, 0, 'beacon',
+                 'path mission %s beacon at the mission location (WorldLocation2 %d)' % (mid, w['ID']), 0)
 
     # Activation objectives need `count` distinct units (a unit counts once until it
     # respawns). The capture and the rules above may leave fewer live units than count;
