@@ -383,6 +383,8 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
     refute Prerequisite.met?(38070, %{items: [73686]})
     # the client's mask 0x707 includes the bank (InventoryLocation 2): an item kept there counts too
     refute Prerequisite.met?(38070, %{items: [1], bank_items: [73686]})
+    # the supply satchel counts with the bags (client scan, satchel slot of the item)
+    refute Prerequisite.met?(38070, %{items: [1], satchel_items: [73686]})
   end
 
 

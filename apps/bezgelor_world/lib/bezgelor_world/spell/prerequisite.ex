@@ -2952,22 +2952,42 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp item_ids(unit), do: item_ids(unit, [0, 1])
 
   # The item ids in the InventoryLocations given (0 equipped, 1 bags, 2 bank). A unit's
-  # `:items` are its equipped and bag items, `:bank_items` its bank.
+  # `:items` are its equipped and bag items, `:bank_items` its bank, `:satchel_items` the
+  # items its supply satchel holds.
+  #
+  # The supply satchel counts with the bags or the bank: the client's scan (bit 1 or 2 of
+  # its location mask, so both 14 and 246) also answers yes when the item's satchel slot
+  # (the index the item record carries at +0x1c8) has a non-zero amount in the satchel's
+  # counts, a separate table of the inventory, not a bag.
   defp item_ids(%{items: items} = unit, locations) do
-    if 2 in locations, do: Enum.concat(items, Map.get(unit, :bank_items) || []), else: items
+    items = if 2 in locations, do: Enum.concat(items, Map.get(unit, :bank_items) || []), else: items
+    if satchel?(locations), do: Enum.concat(items, Map.get(unit, :satchel_items) || []), else: items
   end
 
   defp item_ids(%{character_id: id}, locations) when is_integer(id) do
     model = BezgelorWorld.Inventory.load(id)
 
-    for {location, bag} <- model.bags,
-        location in locations,
-        {_index, item} <- bag.items,
-        into: MapSet.new(),
-        do: item.item_id
+    held =
+      for {location, bag} <- model.bags,
+          location in locations,
+          {_index, item} <- bag.items,
+          into: MapSet.new(),
+          do: item.item_id
+
+    if satchel?(locations), do: MapSet.union(held, satchel_item_ids(id)), else: held
   end
 
   defp item_ids(_unit, _locations), do: nil
+
+  defp satchel?(locations), do: 1 in locations or 2 in locations
+
+  # The items whose supply satchel material the character holds (amount above 0).
+  defp satchel_item_ids(character_id) do
+    for {material_id, _amount} <- BezgelorDb.Tradeskills.satchel(character_id),
+        %{item2IdStatRevolution: item} when item > 0 <- [BezgelorData.Tradeskills.material(material_id)],
+        into: MapSet.new(),
+        do: item
+  end
 
   # How many of item `item_id` the unit carries (each stack its quantity, at least 1):
   # `:item_counts`, else the character's equipped items and bags.
