@@ -493,9 +493,16 @@ defmodule BezgelorWorld.Instances do
 
     known = BezgelorData.Instances.portals()[creature_id]
 
+    walk_in = is_nil(known) && BezgelorWorld.TransportShips.walk_in(creature_id)
+
     cond do
       is_nil(portal_id) and is_nil(known) ->
         {:error, :not_a_portal}
+
+      # A walk-in portal between two places of the open world (an exit row among them: Morek Throg's Lair Out).
+      walk_in ->
+        {:ok,
+         %{creature_id: creature_id, instance_portal_id: portal_id, type: type, direction: :travel, to: walk_in.to}}
 
       type in @portal_exits or match?(%{direction: :exit}, known) ->
         {:ok, %{creature_id: creature_id, instance_portal_id: portal_id, type: type, direction: :exit}}

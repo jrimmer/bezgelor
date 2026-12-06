@@ -1,5 +1,5 @@
 {
- "_comment": "Designed places for EnterArea (22) quest objectives that have neither a map marker nor a QuestDirection location (#400). Retail completed them inside a TriggerVolume2 (a server table that is not in the client data); each record here stands in for that volume with `world_locations` (WorldLocation2 ids: being inside one completes the objective, radius at least 15) or `zones` (WorldZone ids: entering one, or a sub-zone of it, completes it). `columns` (the ground under a marker the player cannot reach): within `radius` of WorldLocation2 `world_location` sideways, from `depth` below it up to it. Every record is a designed value (docs/design/designed-values.md, Quests); `basis` says what the place comes from. Read by BezgelorWorld.Quest.DesignedAreas.",
+ "_comment": "Designed places for EnterArea (22) quest objectives that have neither a map marker nor a QuestDirection location (#400). Retail completed them inside a TriggerVolume2 (a server table that is not in the client data); each record here stands in for that volume with `world_locations` (WorldLocation2 ids: being inside one completes the objective, radius at least 15) or `zones` (WorldZone ids: entering one, or a sub-zone of it, completes it). A record with `\"replace\": true` takes the place of markers the objective does have, for a marker that counts the step somewhere it is not done. Every record is a designed value (docs/design/designed-values.md, Quests); `basis` says what the place comes from. Read by BezgelorWorld.Quest.DesignedAreas.",
  "areas": [
   {
    "objective_id": 10202,
@@ -79,19 +79,19 @@
    "world_locations": [
     27095
    ],
-   "also": true,
+   "replace": true,
    "provenance": "derived",
-   "basis": "The Final Showdown (Algoroc, level 11): 'Meet Judge Kain in the hidden chamber in First Strike Mine' (EnterArea, data = TriggerVolume2 1958) has only the quest's shared marker in the mine (WorldLocation2 19618), 150 m from the chamber, so it completed in the mine. Its QuestDirection (227) puts the hidden chamber at WorldLocation2 27095 (zone 996 Throg's Lair), 14 m from Judge Kain's captured spawn (Creature2 20259), where the Strange Lever now takes the player (objective_teleports.json)."
+   "basis": "The Final Showdown (Algoroc, level 11): 'Meet Judge Kain in the hidden chamber in First Strike Mine' (EnterArea, data = TriggerVolume2 1958) has only the quest's shared marker in the mine (WorldLocation2 19618), 200 m from the chamber, so it completed in the mine. Its QuestDirection (227) puts the hidden chamber at WorldLocation2 27095 (zone Throg's Lair), 14 m from Judge Kain's captured spawn (Creature2 20259)."
   },
   {
    "objective_id": 6571,
    "quest_id": 3930,
    "world_locations": [
-    27102
+    28399
    ],
-   "also": true,
+   "replace": true,
    "provenance": "derived",
-   "basis": "The Final Showdown: 'Enter Morek Throg's Underground Lair' (EnterArea, data = TriggerVolume2 4232) has only the shared marker in the mine (WorldLocation2 19618). Its QuestDirection (228) puts the way in, in the hidden chamber, at WorldLocation2 27102 (zone 996), 45 m from the chamber's entry; the lair's way in (Creature2 14032) has no capture. Standing there completes the step, and objective_teleports.json then moves the player into the lair."
+   "basis": "The Final Showdown: 'Enter Morek Throg's Underground Lair' (EnterArea, data = TriggerVolume2 4232) has only the shared marker in the mine (WorldLocation2 19618). WorldLocation2 28399 (zone 753 Morek Throg's Lair) is a marker of the lair, where the way in (Creature2 14032) puts a player (transport_ships.json)."
   },
   {
    "objective_id": 18799,

@@ -1,5 +1,5 @@
 {
- "_comment": "Transport ships: InstancePortal units that carry the player to a place in the open world (docs/design/designed-values.md, 'Transport ships'; BezgelorWorld.TransportShips). The unit's InstancePortal row names no map and its activate spells have an Activate effect only, so nothing in the client data moves the player. `creature` is the unit's Creature2; `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `provenance` and `basis` say how the destination was found. `held_back` lists ships whose destination is known but which are not offered yet: the server does not read it, so their click stays refused.",
+ "_comment": "Transport ships: InstancePortal units that carry the player to a place in the open world (docs/design/designed-values.md, 'Transport ships'; BezgelorWorld.TransportShips). The unit's InstancePortal row names no map and its activate spells have an Activate effect only, so nothing in the client data moves the player. `creature` is the unit's Creature2; `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `provenance` and `basis` say how the destination was found. `portals` are InstancePortal units a player walks into (no click), with the same fields. `held_back` lists ships whose destination is known but which are not offered yet: the server does not read it, so their click stays refused.",
  "ships": [
   {
    "creature": 67494,
@@ -423,6 +423,24 @@
    },
    "provenance": "derived",
    "basis": "the arrival of the client's own 'Transportation - Thayd to Farside EXILE' spell (Spell4 44076, its Teleport effect's WorldLocation2 36742, world 1421, zone 2086, Walker's Landing). That the later ship kept the older spell's arrival is an assumption. Chosen among the candidate markers in a client test on 2026-12-03."
+  }
+ ],
+ "portals": [
+  {
+   "creature": 14032,
+   "to": {
+    "world_location": 28399
+   },
+   "provenance": "guess",
+   "basis": "Morek Throg's Lair In: no table names where it lands. WorldLocation2 28399 (world 51, zone Morek Throg's Lair, radius 7.9) is a marker of the lair 48 m inside from the way out (28425) on the way to Morek Throg."
+  },
+  {
+   "creature": 17855,
+   "to": {
+    "world_location": 13038
+   },
+   "provenance": "guess",
+   "basis": "Morek Throg's Lair Out: no table names where it lands. WorldLocation2 13038 is a marker of the hidden chamber (zone Throg's Lair) 17 m from the way in (27102), towards Judge Kain."
   }
  ]
 }

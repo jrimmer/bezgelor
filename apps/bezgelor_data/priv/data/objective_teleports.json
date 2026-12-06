@@ -763,28 +763,6 @@
    "provenance": "guess",
    "basis": "The Dominion twin of 75392: the same InstancePortal row (262) and the same step (EnterZone 6016, Palaver Point); the same arrival as 10588's transit, WorldLocation2 53094.",
    "derived": "As 75392."
-  },
-  {
-   "creature": 17463,
-   "quest": 3930,
-   "objective": 7953,
-   "label": "The Final Showdown (3930): 'Use the Strange Lever to enter the hidden chamber in First Strike Mine' (the Strange Lever 17463, 'Explorer Door Trigger In')",
-   "to": {
-    "world_location": 27095
-   },
-   "provenance": "derived",
-   "derived": "WorldLocation2 27095 (world 51, zone 996 Throg's Lair), the hidden chamber's entry of the next step's QuestDirection (227, 'Meet Judge Kain in the hidden chamber'; its other entry, 27099, is in the mine at the Explorer Door 17462), 1.3 m from the quest's receiver location (12872) and 14 m from Judge Kain's captured spawn (Creature2 20259). The lever's activate spell (Spell4 39182) has an Activate effect and a RavelSignal (6233) for retail's script, which opened the Explorer Door, a map prop (ActivePropId 884629) the server does not spawn: the stone stayed (player reports 160, 534, 924, 1092, 1309). The move stands in for the door, while 3930 is in the log (the client offers the lever only then, prerequisiteIdAnimState 6554)."
-  },
-  {
-   "objective": 6571,
-   "quest": 3930,
-   "label": "The Final Showdown (3930): 'Enter Morek Throg's Underground Lair' from the hidden chamber",
-   "to": {
-    "world_location": 28425
-   },
-   "provenance": "guess",
-   "basis": "chosen by the project: the lair's way in (Creature2 14032 'Morek Throg's Lair In', an InstancePortal unit) has no capture or spawn, so walking to its place in the chamber completes the step (designed_quest_areas.json) and moves the player into the lair. The landing, WorldLocation2 28425 (world 51, (3777.5, -1130.8, -4176.0)), is the lair's entry of the quest's completion QuestDirection (296): the place a player in the lair is sent to leave it, where its way out stood (the Lair Out portal 17855 has no capture either), 25 m from the captured 'Throg Flavor Portal' (Creature2 47880) and 128 m from Morek Throg's captured spawn (13981, WorldLocation2 28398).",
-   "derived": "The lair's way in from the chamber is the chamber entry of 6571's QuestDirection (228), WorldLocation2 27102, and the lair is reached only through it. Without a move the step completes at the shared marker in the mine (19618) and the player never reaches Morek Throg (player reports 534, 1092; production: 0 completions)."
   }
  ],
  "skipped": [

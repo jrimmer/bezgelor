@@ -1638,6 +1638,56 @@
    "role": "scenery",
    "basis": "Default way back of a one-way ship (2026-12-05): the one-way ship 70783 arrives here; the unit (Creature2 70781, a client portal row the captures do not use) stands 3 m from the arrival and returns the player to the departure unit 70783's spot. Placement a designed value.",
    "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 14032,
+   "entity_type": 14,
+   "position": [
+    3766.905,
+    -1080.987,
+    -3971.733
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 322,
+   "display_info": 23695,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3930,
+   "role": "entrance",
+   "basis": "Morek Throg's Lair In (an InstancePortal unit, InstancePortal row 4) has no capture. It stands at WorldLocation2 27102, where the directions of 'Enter Morek Throg's Underground Lair' (QuestDirection 228) send a player in the hidden chamber. The client shows it only while 3930 is accepted (its visibility prerequisite 7976). The display is that of the captured Throg Flavor Portal (47880), which shares its display group.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17855,
+   "entity_type": 14,
+   "position": [
+    3777.5,
+    -1130.8,
+    -4176.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 322,
+   "display_info": 23695,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3930,
+   "role": "exit",
+   "basis": "Morek Throg's Lair Out (InstancePortal row 6, an exit) has no capture. It stands at WorldLocation2 28425, where the completion directions of 3930 (QuestDirection 296) send a player who is in the lair (WorldZone 753).",
+   "provenance": "derived"
   }
  ]
 }

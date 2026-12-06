@@ -79,6 +79,11 @@ Of the **25,210** pieces of generated data on this page, **3,270** (13.0%) come 
 Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
 
 Of the **25,244** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,894** (51.1%) are worked out from retail data by a rule of ours, and **9,080** (36.0%) are our best guess.
+<!-- provenance-counts: reference=3270 derived=12889 guess=9056 -->
+
+Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
+
+Of the **25,215** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,889** (51.1%) are worked out from retail data by a rule of ours, and **9,056** (35.9%) are our best guess.
 
 | How sure we are | What it means | Records | Share |
 |---|---|---:|---:|
@@ -159,6 +164,10 @@ Of the **25,515** pieces of generated data on this page, **3,735** (14.6%) come 
 Besides the data, 1,922 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 Besides the data, 1,923 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 Besides the data, 1,924 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
+| **derived** | Worked out from client data by a rule we wrote | 12,889 | 51.1% |
+| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,056 | 35.9% |
+
+Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -272,6 +281,9 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Quests, paths and progression](#quests-paths-and-progression) | 162 | 255 | 324 | 43.7% | 30 / 187 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 298 | 1,892 | 166 | 7.0% | 32 / 154 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 161 | 257 | 326 | 43.8% | 30 / 185 |
+| [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
+| [Open world and spawns](#open-world-and-spawns) | 12 | 1,875 | 166 | 8.1% | 32 / 154 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,211 | 6,721 | 38.4% | 35 / 206 |
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 166 | 8.1% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,217 | 6,721 | 38.4% | 35 / 206 |
@@ -327,6 +339,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 3,270 | 12,894 | 9,079 | 36.0% | 530 / 1,923 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 657 |
 | **All** | 3,270 | 12,894 | 9,080 | 36.0% | 530 / 1,924 |
+| **All** | 3,270 | 12,889 | 9,056 | 35.9% | 530 / 1,920 |
 
 ## Combat and classes
 
@@ -407,6 +420,7 @@ Quest rules and rewards come from the client tables. Path missions (Soldier hold
 ### Area objectives
 
 Quest objectives whose area we placed. 9 records in 1 file: reference 0, derived 3, guess 6.
+Quest objectives whose area we placed. 9 records in 1 file: reference 0, derived 5, guess 4.
 
 The guesses, from `designed_quest_areas.json`:
 
@@ -637,12 +651,12 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 
 ### Teleporter steps
 
-93 records in 2 files: reference 0, derived 55, guess 38.
+95 records in 2 files: reference 0, derived 55, guess 40.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
 | [Objective teleports](#objective-teleports) | `objective_teleports.json` | 63 | 0 | 41 | 22 | mostly teleports 22 |
-| [Transport ships](#transport-ships) | `transport_ships.json` | 30 | 0 | 14 | 16 | mostly ships 12, held_back 4 |
+| [Transport ships](#transport-ships) | `transport_ships.json` | 32 | 0 | 14 | 18 | mostly ships 12, held_back 4, portals 2 |
 
 #### Objective teleports
 
@@ -661,11 +675,13 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 
 #### Transport ships
 
-`transport_ships.json`: reference 0, derived 14, guess 16.
+`transport_ships.json`: reference 0, derived 14, guess 18.
 
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
+| `portals[0]` | - | Morek Throg's Lair In: no table names where it lands. WorldLocation2 28399 (world 51, zone Morek Throg's Lair, radius 7.9) is a marker of the lair 48 m inside from the way out (28425) on the way to Morek Throg. |
+| `portals[1]` | - | Morek Throg's Lair Out: no table names where it lands. WorldLocation2 13038 is a marker of the hidden chamber (zone Throg's Lair) 17 m from the way in (27102), towards Judge Kain. |
 | `ships[2]` | - | WorldLocation2 21660 is in the place a quest's text sends the player to. It is also the arrival of the faction's Scientist portal there (Spell4 59265), 19 m from the return ship (Creature2 47606). No table links the marker to the ship. |
 | `ships[3]` | - | WorldLocation2 21659 is in the place a quest's text sends the player to. It is also the arrival of the faction's Scientist portal there (Spell4 59263), 26 m from the return ship (Creature2 47605). No table links the marker to the ship. |
 | `ships[12–15]` (4) | - | WorldLocation2 49914 is a spaceport marker made in the same id block as the Blighthaven, Defile and Grimvault ships; no table links it to this ship. Chosen among the candidate markers in a client test on 2026-12-03. |
@@ -1058,6 +1074,7 @@ Creatures we placed for quest objectives the client names but does not locate. 2
 Creatures we placed for quest objectives the client names but does not locate. 1,899 records in 4 files: reference 0, derived 1,788, guess 111.
 Creatures we placed for quest objectives the client names but does not locate. 1,856 records in 4 files: reference 1, derived 1,788, guess 67.
 Creatures we placed for quest objectives the client names but does not locate. 1,865 records in 4 files: reference 0, derived 1,788, guess 77.
+Creatures we placed for quest objectives the client names but does not locate. 1,857 records in 4 files: reference 0, derived 1,790, guess 67.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
@@ -1065,6 +1082,7 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 | [Designed scenery](#designed-scenery) | `designed_scenery.json` | 51 | 0 | 5 | 46 | mostly spawns 46 |
 | [Designed scenery](#designed-scenery) | `designed_scenery.json` | 8 | 1 | 5 | 2 | mostly spawns 2 |
 | [Designed scenery](#designed-scenery) | `designed_scenery.json` | 17 | 0 | 5 | 12 | mostly spawns 12 |
+| [Designed scenery](#designed-scenery) | `designed_scenery.json` | 9 | 0 | 7 | 2 | mostly spawns 2 |
 | [Designed lifts](#designed-lifts) | `designed_lifts.json` | 1 | 0 | 0 | 1 | mostly lifts 1 |
 | Designed spawn moves | `designed_spawn_moves.json` | 1 | 0 | 0 | 1 | Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks): each move names where a reporting player stood or the terrain under the unit; |
 | Jabbithole challenge units | `jabbithole_challenge_units.json` | 1 | 1 | 0 | 0 | Where Jabbithole's users saw the objects challenges count (reward pane units) that the captures lack (the coordinates table of Jabbithole's database, its users' copy): every sighting within 300... |
@@ -1132,6 +1150,7 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 `designed_scenery.json`: reference 0, derived 5, guess 46.
 `designed_scenery.json`: reference 1, derived 5, guess 2.
 `designed_scenery.json`: reference 0, derived 5, guess 12.
+`designed_scenery.json`: reference 0, derived 7, guess 2.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -1239,6 +1258,7 @@ The guesses, from `taxi_vehicles.json`:
 ### Open world and spawns: chosen in code
 
 154 entries in the [designed-values register](../design/designed-values.md): 32 guess or to tune, 97 designed with a stated basis, 7 deviations from NexusForever, 18 taken from the client.
+154 entries in the [designed-values register](../design/designed-values.md): 32 guess or to tune, 98 designed with a stated basis, 7 deviations from NexusForever, 17 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -1246,7 +1266,7 @@ The guesses, from `taxi_vehicles.json`:
 | Mounts | 8 | 0 | 6 | 2 | 0 |
 | Public events | 41 | 10 | 24 | 4 | 3 |
 | Travel and taxis | 21 | 3 | 14 | 1 | 3 |
-| Travel: Eldan Teleporters and the Exo-Lab doors (#383) | 37 | 6 | 25 | 0 | 6 |
+| Travel: Eldan Teleporters and the Exo-Lab doors (#383) | 38 | 6 | 26 | 0 | 6 |
 
 The guesses and the values still to tune:
 

@@ -18,6 +18,9 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
   objective completes at either): for a marker the player cannot reach, such as Spatial Anomaly's
   (5684) 75 m above the ground.
 
+  A record with `"replace": true` takes the place of the markers the objective has: The Final Showdown's
+  (3930) chamber and lair steps carry only the quest's marker in the mine, and completed there.
+
   The set is a designed value (docs/design/designed-values.md, "Quests"). A missing file means no designed areas.
   """
 
@@ -56,6 +59,7 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
              %{world_location: c["world_location"], radius: c["radius"], depth: c["depth"]}
            end,
          also: a["also"] == true,
+         replace: a["replace"] == true,
          provenance: a["provenance"],
          basis: a["basis"]
        }}
