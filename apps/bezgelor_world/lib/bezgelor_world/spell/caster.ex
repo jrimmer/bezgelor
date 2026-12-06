@@ -2628,7 +2628,20 @@ defmodule BezgelorWorld.Spell.Caster do
     # holds; without it the client drew it along whatever way it saw the creature face, while the
     # hit was tested along the yaw sent. A turret is not turned: the client aims it itself
     # (`Zone.CreatureCombat` `unturned/2`).
-    hold = if start_telegraphs != [], do: [{:hold_facing, yaw(unit)}], else: []
+    # ForceFacing (28) with no telegraph: the creature turns to its target as the cast starts (the
+    # retail server sent the caster's SetRotation with its ServerSpellStart, every Stinger Flurry).
+    hold =
+      cond do
+        start_telegraphs != [] ->
+          [{:hold_facing, yaw(unit)}]
+
+        Map.get(unit, :type) != :player and is_tuple(Map.get(request, :target_position)) and
+            force_facing?(spell4) ->
+          [{:hold_facing, Telegraph.angle_to(unit.position, request.target_position)}]
+
+        true ->
+          []
+      end
 
     if start_telegraphs != [],
       do: log_telegraph_start(unit, cast_id, spell4, request, start_telegraphs)
@@ -5140,6 +5153,10 @@ defmodule BezgelorWorld.Spell.Caster do
        do: [],
        else: Enum.map(telegraphs, &telegraph_position(&1, unit))
   end
+
+  @effect_force_facing 0x1C
+  defp force_facing?(spell4),
+    do: Enum.any?(Store.get_spell4_effects(spell4.id), &(Map.get(&1, :effectType) == @effect_force_facing))
 
   # Yaw is the first rotation component (as the client sends it in SetRotation).
   defp yaw(%{rotation: {yaw, _, _}}) when is_number(yaw), do: yaw / 1
