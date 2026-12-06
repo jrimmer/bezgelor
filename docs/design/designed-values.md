@@ -4584,6 +4584,17 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   disarms the pads the player stands in, as an arrival does (`Zone.Instance` `carry_to`).
   Where: `eldan_teleporters.json`, `tools/teleporters/generate.py`, `test/bezgelor_world/zone/enter_the_station_test.exs`.
   Status: derived (the door, the arrival) / designed (one way).
+- **The Explorer Door and Morek Throg's Lair: The Final Showdown (3930)** (2026-12-05, player reports 160, 534,
+  924, 1092, 1309). The Explorer Door (Creature2 17462, captured on map prop 884629) is spawned shut and either
+  Strange Lever (17463, 20371) opens it; it shuts 10 minutes after the last use (our choice). Morek Throg's Lair
+  In (14032) and Out (17855) are InstancePortal units with no capture: In stands at WorldLocation2 27102 in the
+  hidden chamber and Out at 28425 in the lair, where the quest's directions send a player (derived). A player walks
+  into them. In lands at WorldLocation2 28399 and Out at 13038 (guess: no table names either landing). The steps
+  "Meet Judge Kain" (6570) and "Enter ... Underground Lair" (6571) count at 27095 and 28399 instead of the quest's
+  marker in the mine (derived). Not known: how long retail's door stayed open, and whether the walk from the door
+  down to the chamber is clear in the client's map. Where: `scripts/explorer_door.ex`, `designed_scenery.json`,
+  `transport_ships.json` (`portals`), `designed_quest_areas.json`. A recording of the retail quest would settle
+  the landings and the door.
 - **A pad end is moved to the captured pad unit within 30 units** (the invisible unit "Generic Invisible Creature -
   Simple", Creature2 21956, or a unit described as a teleporter), because the retail captures put those
   at each Exo-Lab door and a map marker can be 15 units off the pad. Two ends closer than 12 units are not a door;

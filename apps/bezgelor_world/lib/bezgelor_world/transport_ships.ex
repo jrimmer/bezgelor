@@ -13,6 +13,10 @@ defmodule BezgelorWorld.TransportShips do
   (`world_location`) or an explicit world, zone, position and yaw. `BezgelorWorld.Instances.portal/1`
   reads it; the player is moved by `BezgelorProtocol.Teleport`.
 
+  The file's `portals` are InstancePortal units the client offers no click for, walked into
+  (`BezgelorWorld.Zone.PortalPads`): Morek Throg's Lair In and Out, between the hidden chamber of
+  First Strike Mine and the lair under it, both in the open world.
+
   Designed (docs/design/designed-values.md, "Transport ships"); every entry says how its
   destination was found. Missing file: no entries.
   """
@@ -25,21 +29,27 @@ defmodule BezgelorWorld.TransportShips do
 
   @type entry :: %{creature: non_neg_integer(), to: map()}
 
-  @doc "The destination entry of the ship of Creature2 `creature_id`, or nil."
-  @spec get(non_neg_integer(), map()) :: entry() | nil
-  def get(creature_id, table \\ all()), do: Map.get(table, creature_id)
+  @doc "The destination entry of the ship or walk-in portal of Creature2 `creature_id`, or nil."
+  @spec get(non_neg_integer()) :: entry() | nil
+  def get(creature_id), do: Map.get(all(), creature_id) || walk_in(creature_id)
 
-  @doc "The table: `%{creature_id => entry}`."
+  @doc "The destination entry of the walk-in portal (`portals`) of Creature2 `creature_id`, or nil."
+  @spec walk_in(non_neg_integer()) :: entry() | nil
+  def walk_in(creature_id), do: Map.get(tables().portals, creature_id)
+
+  @doc "The ships: `%{creature_id => entry}`."
   @spec all() :: %{non_neg_integer() => entry()}
-  def all do
+  def all, do: tables().ships
+
+  defp tables do
     case :persistent_term.get({__MODULE__, :all}, nil) do
       nil ->
-        table = load()
-        :persistent_term.put({__MODULE__, :all}, table)
-        table
+        tables = load()
+        :persistent_term.put({__MODULE__, :all}, tables)
+        tables
 
-      table ->
-        table
+      tables ->
+        tables
     end
   end
 
@@ -78,11 +88,11 @@ defmodule BezgelorWorld.TransportShips do
 
     with {:ok, body} <- File.read(path),
          {:ok, json} <- Jason.decode(body) do
-      parse(json)
+      %{ships: parse(json), portals: parse(%{"ships" => json["portals"] || []})}
     else
       error ->
         Logger.warning("[Portal] No transport ships (#{path}): #{inspect(error)}")
-        parse(nil)
+        %{ships: %{}, portals: %{}}
     end
   end
 end

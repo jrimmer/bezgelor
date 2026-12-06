@@ -189,6 +189,10 @@ defmodule BezgelorWorld.Quest.Info do
       %{also: true} = area ->
         o |> Map.put(:locations, area.world_locations ++ locations) |> Map.put(:travel_locations, area.world_locations)
 
+      # `"replace": true`: the designed places instead of the objective's own markers.
+      %{replace: true} = area ->
+        Map.put(o, :locations, area.world_locations)
+
       _ ->
         o
     end

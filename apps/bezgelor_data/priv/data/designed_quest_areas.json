@@ -1,5 +1,5 @@
 {
- "_comment": "Designed places for EnterArea (22) quest objectives that have neither a map marker nor a QuestDirection location (#400). Retail completed them inside a TriggerVolume2 (a server table that is not in the client data); each record here stands in for that volume with `world_locations` (WorldLocation2 ids: being inside one completes the objective, radius at least 15) or `zones` (WorldZone ids: entering one, or a sub-zone of it, completes it). Every record is a designed value (docs/design/designed-values.md, Quests); `basis` says what the place comes from. Read by BezgelorWorld.Quest.DesignedAreas.",
+ "_comment": "Designed places for EnterArea (22) quest objectives that have neither a map marker nor a QuestDirection location (#400). Retail completed them inside a TriggerVolume2 (a server table that is not in the client data); each record here stands in for that volume with `world_locations` (WorldLocation2 ids: being inside one completes the objective, radius at least 15) or `zones` (WorldZone ids: entering one, or a sub-zone of it, completes it). A record with `\"replace\": true` takes the place of markers the objective does have, for a marker that counts the step somewhere it is not done. Every record is a designed value (docs/design/designed-values.md, Quests); `basis` says what the place comes from. Read by BezgelorWorld.Quest.DesignedAreas.",
  "areas": [
   {
    "objective_id": 10202,
@@ -50,6 +50,26 @@
    "also": true,
    "provenance": "guess",
    "basis": "Spatial Anomaly (Crimson Isle, level 3): 'Follow the Spatial Anomaly and Try to Catch It' completes at WorldLocation2 18214 (-7690.9, -863.6, -596.6), beside Researcher Zum on a plateau 75 m above the ground (terrain -939 there); no creature, ramp or spawned anomaly leads up, so the production reports 26, 114 and 126 could not finish. The client data holds the quest's own buffs, 'Gravitational Prevailing Upturn - Crimson Isle - Q5684' (Spell4 51694, a 4 s property effect) and 'Gravitational Damping - Q5684' (31091, 26 s), but nothing that casts them, so retail's lift was a world effect the data does not place. WorldLocation2 24644 (-7716.6, -936.0, -602.2) is the Tier 1 discovery indicator 11254 at the foot of the plateau, 29 m from Zum, where reports 114 and 126 stood: standing there completes the step, and objective_teleports.json then lifts the player to the plateau."
+  },
+  {
+   "objective_id": 6570,
+   "quest_id": 3930,
+   "world_locations": [
+    27095
+   ],
+   "replace": true,
+   "provenance": "derived",
+   "basis": "The Final Showdown (Algoroc, level 11): 'Meet Judge Kain in the hidden chamber in First Strike Mine' (EnterArea, data = TriggerVolume2 1958) has only the quest's shared marker in the mine (WorldLocation2 19618), 200 m from the chamber, so it completed in the mine. Its QuestDirection (227) puts the hidden chamber at WorldLocation2 27095 (zone Throg's Lair), 14 m from Judge Kain's captured spawn (Creature2 20259)."
+  },
+  {
+   "objective_id": 6571,
+   "quest_id": 3930,
+   "world_locations": [
+    28399
+   ],
+   "replace": true,
+   "provenance": "derived",
+   "basis": "The Final Showdown: 'Enter Morek Throg's Underground Lair' (EnterArea, data = TriggerVolume2 4232) has only the shared marker in the mine (WorldLocation2 19618). WorldLocation2 28399 (zone 753 Morek Throg's Lair) is a marker of the lair, where the way in (Creature2 14032) puts a player (transport_ships.json)."
   }
  ]
 }
