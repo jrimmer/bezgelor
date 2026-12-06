@@ -208,6 +208,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   require Logger
 
   @type_level 1
+  @type_true_level 177
   @type_item_on_character 14
   @type_quest_objective_progress [22, 23, 33, 34, 35, 36]
   @type_in_sub_zone 26
@@ -270,6 +271,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
   @handled_types Enum.sort([
                    @type_level,
+                   @type_true_level,
                    @type_race,
                    @type_class,
                    @type_quest_state,
@@ -884,6 +886,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_level, comparison, _object_id, value}, %{level: level})
        when is_integer(level),
        do: compare_value(comparison, level, value)
+
+  # TrueLevel (177, "True level requirement not met"): the unit's own level, which a level scaling
+  # would not change (`:true_level` when the unit carries one; Bezgelor scales no level, so it is
+  # `:level`). Prerequisite 27883 (TrueLevel >= 30) is the CasterApply of the knock-downs and
+  # roots of 59 creature telegraphs (Warpig Barbed Charge, Girrok Hurl Boulder): a creature below
+  # level 30 hits without them. Quests 10642/10643 ask for TrueLevel 50.
+  defp condition_met?({@type_true_level, comparison, _object_id, value}, %{level: level} = unit)
+       when is_integer(level),
+       do: compare_value(comparison, Map.get(unit, :true_level) || level, value)
 
   defp condition_met?({@type_race, comparison, _object_id, value}, %{race: race})
        when comparison in [@equal, @not_equal] and is_integer(race),

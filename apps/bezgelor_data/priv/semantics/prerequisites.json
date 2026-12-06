@@ -3823,7 +3823,8 @@
   },
   "177": {
    "consumers": [
-    "BezgelorData.Abilities.slot_unlock/1 (reads value0 directly)"
+    "BezgelorData.Abilities.slot_unlock/1 (reads value0 directly)",
+    "BezgelorWorld.Spell.Prerequisite"
    ],
    "evidence": [
     {
@@ -3857,7 +3858,7 @@
      "statement": "The condition tests what the failure text names ('True level requirement not met'); which field (objectId or value) it compares, and how, is not known"
     }
    ],
-   "meaning": "LAS slot unlock: `value` is the level a slot opens at.",
+   "meaning": "The unit's own (unscaled) level compared with `value` ('True level requirement not met'): the level a LAS slot opens at, and prerequisite 27883 (>= 30) that gates the knock-downs and roots of 59 creature telegraphs on the caster's level.",
    "name": "TrueLevel",
    "next_experiment": "Read the client's case 177 and route slot unlocks through the evaluator.",
    "special_cases": [
@@ -3870,7 +3871,9 @@
     }
    ],
    "status": "probable",
-   "tests": []
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "178": {
    "consumers": [],
