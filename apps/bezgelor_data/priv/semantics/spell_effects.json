@@ -11147,7 +11147,9 @@
           "note": "23 rows in 23 spells; 14 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -12124,7 +12126,9 @@
           "note": "268 rows in 251 spells; 10 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -14100,7 +14104,9 @@
           "note": "4 rows in 4 spells; 1 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
