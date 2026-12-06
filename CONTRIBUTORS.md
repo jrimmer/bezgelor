@@ -49,5 +49,7 @@ name otherwise, linked to their GitHub account when they have one.
   * So, Ye Wanna Be a Pirate's Marauder pieces dropping as loot, and the Transit to Palaver Point.
 * [jrfried](https://github.com/jrfried)
   * Linux: the game starts instead of the old patcher.
+* [voxan-dev](https://github.com/voxan-dev)
+  * Reporting a security issue responsibly.
 
 Contributors are added here when their work is merged. To take part, read [CONTRIBUTING.md](CONTRIBUTING.md).
