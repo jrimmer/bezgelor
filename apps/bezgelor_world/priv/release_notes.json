@@ -148,6 +148,7 @@
       }
     ],
     "fixed": [
+      "A vendor's window now shows the prices the vendor charges and pays: items for sale were listed at a quarter of their price, and items you sell at four times what the vendor gives.",
       {
         "text": "The Stuck window's Resurrect button now works: after a 10 second cast you die, and the death window offers only Wake at Holo-Crypt, which takes you away. It cannot be used in combat, and it is greyed for 20 minutes after use.",
         "credit": "Community contribution"
