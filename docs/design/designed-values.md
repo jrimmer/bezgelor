@@ -4324,6 +4324,23 @@ messages; everything below is ours.
   beacon's (a scripted spawn otherwise takes its owner's): the beacon is a world
   object. Where: `scripts/path_holdout.ex` `own_level/2`. Status: derived
   (bez-450: Levian Bay's level 3-5 holdouts had level 9-10 attackers).
+- **Holdouts tagged in lower case:** eleven holdouts had no creature for any
+  wave. For five the client names them in lower case ("m430 - ...", "Soldier
+  m663 Creature - ..."): 430, 432, 663, 666 and 806 (Galeras and Whitevale).
+  Those rows are read for a holdout the upper-case tag gives no attacker, under
+  the same wave rule. 430's tagged Fuel Tank is the unit to defend; a creature
+  of difficulty 0 there (663's drill) is not a foe, and the drills are not used
+  as spawn points. 662 The East Wall (a twelfth: its only upper-case creature
+  is the Exile militia, which no Exile can attack) takes its Dominion attackers
+  from the lower-case rows the same way. Status: derived (creatures), guess
+  (waves). 2513 Distressed
+  Wildlife (Southern Grimvault) has no tagged creature at all: its waves are
+  the wild animals captured within 150 units of it (Fledgling Calf 46551,
+  Rusthorn Runner 46556, Wildmane Howler 47457), and its beacon 42622 has no
+  captured spawn. Status: guess (designed). 230, 231, 232, 1274 (the client's
+  quest test island) and 435 (a test map) have no tag and no beacon and are
+  left empty. Where: `tools/tbl_extractor/path_mission_targets.py`
+  (`LOWER_TAG_DEFEND`, `DESIGNED_ATTACKERS`).
 - **Holdout rules:** timed kinds (Timed, TimedDefend, WhackAMoleTimed,
   StopTheThievesTimed) are won by lasting maxEventTime; the others by killing
   every wave (next wave at maxTimeBetweenWaves or 3 s after a clear), failed
@@ -4332,8 +4349,8 @@ messages; everything below is ours.
   the mission open join at the start, others by activating the beacon.
   WhackAMole, StopTheThieves and TowerDefense run as kill waves. Defaults
   10 s first wave and 30 s between waves when the row has 0. A non-timed
-  holdout whose last wave has no attacker (11 of 97 holdouts have no creature
-  tagged for any wave) is won when that wave is released and nothing earlier is
+  holdout whose last wave has no attacker (5 of 97 holdouts, all on test maps,
+  have no creature for any wave) is won when that wave is released and nothing earlier is
   alive; before, nothing could clear it and it failed at maxEventTime. Where:
   `path/holdout.ex`, `scripts/path_holdout.ex`. Status: designed.
 - **Holdout result codes** PlayerPathSoldierResult FailTimeOut 1 ... Success 9
