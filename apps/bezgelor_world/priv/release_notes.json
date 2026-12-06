@@ -41,6 +41,10 @@
       {
         "text": "Northern Wilds: once Wreckage Refuge is done, drinking Nooks' Warm Brew by the wreckage fire now gives Feeling Warm, a small run speed bonus.",
         "credit": "Community contribution"
+      },
+      {
+        "text": "Creatures that counter spells, such as the Neutralizers, now interrupt the spell you are casting.",
+        "credit": "Community contribution"
       }
     ],
     "improved": [

@@ -7282,38 +7282,15 @@
     },
     "2": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 200,
+      "routes": {
+        "action": 198,
+        "gated": 2
+      },
       "rows": 200,
-      "static_handled": 0,
-      "unhandled_count": 200,
-      "unhandled_sample": [
-        468,
-        487,
-        4052,
-        4306,
-        4716,
-        6047,
-        6049,
-        6051,
-        6697,
-        6762,
-        7527,
-        7558,
-        7562,
-        7976,
-        7995,
-        7996,
-        7997,
-        7998,
-        8267,
-        8415,
-        9291,
-        9379,
-        10362,
-        10865,
-        11333
-      ]
+      "static_handled": 200,
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "20": {
       "errors": [],

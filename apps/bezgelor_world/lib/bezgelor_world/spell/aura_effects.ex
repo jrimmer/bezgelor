@@ -59,6 +59,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     * SpellDispel (53): up to dataBits01 applications of Spell4Base.spellClass
       dataBits03 (36 BuffDispellable, 38 DebuffDispellable).
     * CCStateBreak (27): the CC states in the dataBits00 mask.
+    * SpellCounter (2): the target's cast stops (`{:interrupt_cast, guid}`).
     * RemoveStealth (84): stealth auras.
 
   **Other**: ThreatModification (46, dataBits00 2 drops the caster from the
@@ -126,6 +127,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_hazard_suspend 0x58
   # ExpReason Spell (CodeEnumExpReason from Load 0: Cheat 1, KillCreature 2, Quest 3, ClusterBonus 4, Spell 5)
   @exp_reason_spell 5
+  @effect_spell_counter 0x02
 
   @flag_until_removed 0x2
   # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
@@ -160,6 +162,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   ]
 
   @instant [
+    @effect_spell_counter,
     @effect_spell_force_remove,
     @effect_spell_force_remove_channeled,
     @effect_spell_dispel,
@@ -610,6 +613,17 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     acc
     |> listed(t, index, effect, effect_id)
     |> add_action({:remove_auras, t.unit.guid, {:cc_mask, Map.get(effect, :dataBits00, 0)}, :removed, []})
+  end
+
+  # SpellCounter (2): the target's cast stops, as an interrupting crowd control's does
+  # (`{:interrupt_cast, guid}`). 200 rows, nearly all creature abilities ("[Neutralizer] ... -
+  # Counterspell", "[Nuker] ..."). dataBits01-03 (3000-5000 ms, the same as a float, 1 to 15) are not
+  # read: a lockout is a guess no data settles. A unit immune to SpellCounter (SpellEffectImmunity
+  # dataBits00 2, "Immune to Spell Counter (Interrupt)") is left out by the caster.
+  defp run(@effect_spell_counter, effect, effect_id, t, index, _spell4, _caster, acc) do
+    if Map.get(t.unit, :alive?, true),
+      do: acc |> listed(t, index, effect, effect_id) |> add_action({:interrupt_cast, t.unit.guid}),
+      else: acc
   end
 
   defp run(@effect_remove_stealth, effect, effect_id, t, index, _spell4, _caster, acc) do
