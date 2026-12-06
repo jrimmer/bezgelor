@@ -5189,6 +5189,15 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   67494) and Thayd's (67490) are entries of `transport_ships.json` (see "Transport ships"): WorldLocation2 32543 and
   37803, the arrivals of the client's older spells for the same trips. The 1.1.2 `objective_teleports.json` entries,
   which landed both ships in Prosperity Junction, are removed. Provenance derived. Where: `transport_ships.json`,
+- **Objective teleports: the capital ships to Whitevale** (2026-12-03, superseded 2026-12-04). In 1.1.2 the two
+  "Ship to Whitevale" terminals (Thayd's Creature2 67490, Illium's 67494) were exit units that landed on the
+  faction's Settler Depot in Prosperity Junction (WorldLocation2 19839 and 19854, the landings of the client's
+  "Portal to Whitevale" spells 59275 and 59277). They are transport ships now (the entry "Transport ships") and
+  land where the client's older "Transportation" spells for the same ships arrive: Thermock Hold (37803) from
+  Thayd, Palerock Post (32543) from Illium. One table holds every capital ship, so a terminal has one destination
+  whichever way the click arrives. The rule stays: a clicked portal row with an exit unit for anyone moves the
+  player through the exit unit instead of answering "instance not found" (`Zone.PortalPads.activated/6`,
+  `Instances.portal_interact/2`); no entry uses it for a capital ship. Where: `transport_ships.json`,
   `Zone.WhitevaleShipsTest`. Status: designed.
 - **Objective teleports: the Ikthian Expressway's teleporter home** (2026-12-02). "Use the Teleporter to return to
   Nightwatch Enclave" (8003 / 14597) and "... to Mimicry Junction" (8080 / 14599), both credited by walking into
