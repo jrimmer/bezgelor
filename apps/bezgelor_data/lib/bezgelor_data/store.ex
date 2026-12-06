@@ -353,8 +353,6 @@ defmodule BezgelorData.Store do
     :ability_tiers,
     :quest2_difficulties,
     :target_groups,
-    # Environmental hazards: a meter that fills while a player is exposed (Hazard.tbl)
-    :hazards,
     # The bars of buttons a spell gives the player (ActionBarShortcutSet.tbl, ActionBarSet)
     :action_bar_shortcut_sets,
     :quest_directions,
@@ -3629,7 +3627,6 @@ defmodule BezgelorData.Store do
         load_client_table(:quest2_difficulties, "Quest2Difficulty.json", "quest2difficulty")
       end,
       fn -> load_client_table(:target_groups, "TargetGroup.json", "targetgroup") end,
-      fn -> load_client_table(:hazards, "Hazard.json", "hazard") end,
       fn ->
         load_client_table(
           :action_bar_shortcut_sets,
