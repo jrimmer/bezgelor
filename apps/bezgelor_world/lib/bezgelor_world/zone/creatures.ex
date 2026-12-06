@@ -1601,6 +1601,8 @@ defmodule BezgelorWorld.Zone.Creatures do
         spawn_def = with_table_armor(spawn_def, creature_id, level)
         max_health = BezgelorWorld.CreatureProperties.max_health(creature_id, level)
         max_health = if max_health > 0, do: max_health, else: template.max_health
+        # A gathering node has the health captured with it.
+        max_health = node_health(spawn_def) || max_health
         # A unit there to be healed (A Healing Hand's Injured Radiant Guards) stands wounded.
         wounded_health =
           BezgelorWorld.Zone.WoundedUnits.health(creature_id, max_health, spawn_def)
@@ -1699,6 +1701,15 @@ defmodule BezgelorWorld.Zone.Creatures do
       _ -> spawn_def
     end
   end
+
+  # NexusForever entity_stats Health (stat 0) of a HarvestUnit spawn, or nil.
+  defp node_health(%{entity_type: @harvest_unit} = spawn_def) do
+    Enum.find_value(spawn_def[:stat_overrides] || [], fn
+      %{stat_id: 0, value: health} when health >= 1 -> trunc(health)
+      _ -> nil
+    end)
+
+  defp node_health(_spawn_def), do: nil
 
   # NexusForever entity_stats Level (stat 10), as sent in ServerEntityCreate.
   defp spawn_level(spawn_def, default) do
