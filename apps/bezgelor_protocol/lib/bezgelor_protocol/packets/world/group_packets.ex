@@ -552,6 +552,29 @@ defmodule BezgelorProtocol.Packets.World.ServerGroupMarkUnit do
   end
 end
 
+defmodule BezgelorProtocol.Packets.World.ServerZoneMapPing do
+  @moduledoc """
+  ServerZoneMapPing (0x045A): a player pinged the zone map. Pinger identity, Position Vector3.
+
+  The client (dispatch case 0x1403f07a3) looks the identity up among the player units it
+  knows and, if found, raises the Lua event ZoneMapPing(unit id, position) that the zone
+  map draws; an identity it has no unit for is ignored.
+  """
+  @behaviour BezgelorProtocol.Packet.Writable
+  alias BezgelorProtocol.PacketWriter
+  alias BezgelorProtocol.Packets.World.Group
+
+  defstruct pinger: {0, 0}, position: {0.0, 0.0, 0.0}
+
+  @impl true
+  def opcode, do: :server_zone_map_ping
+
+  @impl true
+  def write(%__MODULE__{} = p, writer) do
+    {:ok, writer |> Group.write_identity(p.pinger) |> PacketWriter.write_vector3(p.position)}
+  end
+end
+
 defmodule BezgelorProtocol.Packets.World.ServerEntityGroupAssociation do
   @moduledoc "ServerEntityGroupAssociation (0x0936): a player unit's group (shown to everyone who sees it). UnitId uint32, GroupId uint64."
   @behaviour BezgelorProtocol.Packet.Writable

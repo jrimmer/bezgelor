@@ -221,6 +221,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_group_loot_rules_change, GroupHandler.LootRulesChange},
     {:client_group_send_ready_check, GroupHandler.SendReadyCheck},
     {:client_group_mark_unit, GroupHandler.MarkUnit},
+    # Zone map pings, relayed to the group (from the client; not in NexusForever)
+    {:client_zone_map_ping, GroupHandler.MapPing},
     # The group finder (NexusForever Handler/Matching and what it lacks; BezgelorWorld.Matching)
     {:client_matching_queue, BezgelorWorld.Handler.MatchingHandler.Queue},
     {:client_matching_queue_party, BezgelorWorld.Handler.MatchingHandler.QueueParty},
