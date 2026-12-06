@@ -295,6 +295,30 @@ Halls of the Bloodsworn (the checklist below has the steps):
     the system channel; does the HUD react to `PrepPhase`?
 16. **The Reloaded game itself.** Is this the version players of the final client played (the tables
     say so)? The older attack and defend is #143.
+17. **One hall or three segments?** World 3449's `WorldLocation2` rows 51426-51431 are three facing
+    pairs stepping down the hall: 51426 (z 1305, facing 0) and 51427 (z 1024, facing 180); 51428 (z
+    1041) and 51429 (z 830); 51430 (z 835) and 51431 (z 600). We use only the outer two (51426 and
+    51431) as the starts of a single hall. Three pairs fit three segments, one per round, as the older
+    game's three phases did; a contributed world database (michaeln23) places the Halls entrances on
+    these pairs. Which segment does each round use, and do both teams start inside it?
+
+## Not built: Daggerstone Pass and Riot in the Void (build notes)
+
+* **Daggerstone Pass** (world 2166, "Sabotage", Drop 2, 2014): matching maps 20, 23, 43 and 44
+  (`MatchingGameMap`). PublicEvent 438 "Destroy the Enemy's Fusion Core" with objectives 1415-1417
+  "Activate Uplink 1-3" and 1710 / 1711 "Destroy the Red / Blue Team Fusion Core" (anchors
+  `WorldLocation2` 38490 at z -337 and 38489 at z -1040, radius 15); the sub event 466 "Complete the
+  Battleground" (2002 "Prepare for Battle", 2003 "Participate in Sabotage"), the same shape as
+  Walatiki's 366; LuaEvent 85 `PvP_Sabotage_BombCarrier`. `WorldLocation2` 38485 (z -394, facing 0)
+  and 38486 (z -983, facing 180) lie 57 m from the two cores, facing opposite ways: the team starts
+  (a guess; a contributed world database puts its entrances there). The
+  bombs and the uplinks' units are still to be found in the tables. Buildable from the client's data
+  in the shape of `Scripts.WalatikiTemple` and `Pvp.Mask`.
+* **Riot in the Void** (world 1437, the Astrovoid adventure): PublicEvent 179 is the parent of the
+  sub events 403-417 ("Arms Race", "The Sky Is Falling", ... "This Guy's a Riot!") and 495-496;
+  `PublicEventVote` 42, 43 and 44 ("Secure the Astrovoid", three choices each, 45 s) pick which
+  problems the group tackles; matching map 58 (level 15). Buildable in the shape of the other
+  adventures' vote-driven chains (`Scripts.AdventureChain`); a new build, not a data fix.
 
 ## Leftovers (GitHub issues)
 
