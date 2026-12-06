@@ -30,6 +30,7 @@
       }
     ],
     "improved": [
+      "An attack its target deflects entirely now shows as a miss on that target, for the attacker and the target.",
       {
         "text": "The store now shows the retail catalog: the categories, offers and prices the game sold at the end, with their discounts.",
         "credit": "Community contribution"

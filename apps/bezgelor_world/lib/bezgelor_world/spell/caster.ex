@@ -183,6 +183,7 @@ defmodule BezgelorWorld.Spell.Caster do
     ServerSpellFinish,
     ServerSpellGo,
     ServerSpellInterrupted1,
+    ServerSpellMissed,
     ServerSpellThresholdClear,
     ServerSpellThresholdStart,
     ServerSpellThresholdUpdate,
@@ -1650,6 +1651,7 @@ defmodule BezgelorWorld.Spell.Caster do
            modify_actions ++
            effect_actions ++
            [{:to_all, :server_spell_go, go}] ++
+           deflected(targets, cast_id) ++
            out_of_sight(missed, unit, root_spell4_id(cast, spell4)) ++
            cooldown_changes ++
            [{:spell_success, spell4.id, hit}] ++
@@ -4386,7 +4388,7 @@ defmodule BezgelorWorld.Spell.Caster do
             entry: {:deflect, %{multi_hit: false, cast_data: cast_data.(@combat_result_avoid)}}
           })
 
-        {Map.put(info, :dropped, true),
+        {Map.merge(info, %{dropped: true, deflected: true}),
          [{:to_all, :server_combat_log, log}, {:avoided, victim.guid, caster_unit.guid, source}]}
 
       {:hit, d} ->
@@ -4799,6 +4801,31 @@ defmodule BezgelorWorld.Spell.Caster do
         t
       end
     end)
+  end
+
+  # The targets ServerSpellGo leaves out because every effect on them was dropped, when one of
+  # those was deflected: 0x07FB names them for the cast with miss reason 0 (Dodge), which the
+  # client hands to its miss display for each such target (Packets.World.ServerSpellMissed; the
+  # "Deflect" floater it ends in is from The Genesis Prime's notes, unconfirmed). It follows the
+  # Go, while the client still knows the cast. A target that keeps another effect (a stun that
+  # was not deflected) stays in the Go and is not named.
+  defp deflected(targets, cast_id) do
+    misses =
+      for t <- targets,
+          t.effects != [],
+          Enum.all?(t.effects, &Map.get(&1, :dropped, false)),
+          Enum.any?(t.effects, &Map.get(&1, :deflected, false)),
+          uniq: true,
+          do: %{unit_id: t.unit.guid, reason: ServerSpellMissed.reason_dodge(), time_ms: 0}
+
+    case misses do
+      [] ->
+        []
+
+      misses ->
+        packet = encode(%ServerSpellMissed{server_unique_id: cast_id, misses: misses})
+        [{:to_all, ServerSpellMissed.opcode(), packet}]
+    end
   end
 
   # NexusForever SendSpellGo: targets with effects; targets whose every effect
