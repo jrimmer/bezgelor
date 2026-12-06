@@ -11,9 +11,9 @@ defmodule BezgelorProtocol.Packets.World.ClientRepairItems do
     * `item_guid`: the item to repair, 0 to repair everything
       (`RepairItemVendor` on the chest piece sent `41 01 00..` with its
       inventory id 321 here, and zeros after);
-    * `guild_id`: 0 for a repair paid by the player (the guild's id for a
-      guild repair: the only field left, as a player's repair-all fills the
-      third with the credits; not yet captured from a guild repair);
+    * `guild_id`: 0 for a repair paid by the player, the guild's id for a
+      guild repair (`Guild:RepairAllItemsVendor` for guild 8 sent `08 00..`
+      here, with the price all ones);
     * `price`: a number the client computes (`RepairAllItemsVendor` sent the
       player's credits, one item sent 0); the server charges its own price
       and only logs this.

@@ -169,6 +169,12 @@ defmodule BezgelorProtocol.ClientOracle.ServicesPacketsTest do
       assert {:ok, %ClientRepairItems{item_guid: 0, guild_id: 0, price: 4_999_924}, _} =
                ClientRepairItems.read(PacketReader.new(all))
 
+      # Guild:RepairAllItemsVendor for guild 8: the guild id in the second field, the price all ones.
+      guild = Base.decode16!("00000000000000000800000000000000FFFFFFFFFFFFFFFF")
+
+      assert {:ok, %ClientRepairItems{item_guid: 0, guild_id: 8, price: 0xFFFF_FFFF_FFFF_FFFF}, _} =
+               ClientRepairItems.read(PacketReader.new(guild))
+
       assert {:error, _} = ClientRepairItems.read(PacketReader.new(binary_part(payload, 0, 16)))
     end
 
