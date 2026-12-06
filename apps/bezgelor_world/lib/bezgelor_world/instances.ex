@@ -33,6 +33,7 @@ defmodule BezgelorWorld.Instances do
 
   alias BezgelorData.Store
   alias BezgelorWorld.Instances.{Manager, Rules}
+  alias BezgelorWorld.LiveEvents
 
   alias BezgelorProtocol.Packets.World.{
     ServerGenericError,
@@ -62,7 +63,9 @@ defmodule BezgelorWorld.Instances do
     not_in_group: 0x81,
     different_saved_instance: 0x82,
     in_use: 0x83,
-    wrong_level: 0x85
+    wrong_level: 0x85,
+    # A closed live event's world (BezgelorWorld.LiveEvents): the client's "instance not found".
+    event_closed: 0x58
   }
 
   @doc "InteractionType.InstancePortal."
@@ -140,6 +143,10 @@ defmodule BezgelorWorld.Instances do
     cond do
       not Rules.instanced?(world_id) ->
         {:ok, Map.merge(location, %{instance_id: @open_world, instance: nil})}
+
+      # A live event's own world while the event is off.
+      not LiveEvents.world_open?(world_id) ->
+        {:error, :event_closed}
 
       # A teleport within the instance the player is in (a spell, a GM
       # moving them): the same instance. An entrance asked for by the player (`!instance enter` again after
@@ -355,6 +362,9 @@ defmodule BezgelorWorld.Instances do
       end
 
     cond do
+      not LiveEvents.world_open?(spawn.world_id) ->
+        {:error, :event_closed}
+
       not match?(%{instance_world_id: w, instance_id: id} when w == spawn.world_id and is_integer(id), ret) ->
         {:error, :no_instance}
 

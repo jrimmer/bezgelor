@@ -194,6 +194,15 @@ defmodule BezgelorWorld.Quest.Info do
     end
   end
 
+  # A scripted ActivateEntity that names nothing to use and has no place: done by being at its designed
+  # place, as one with a map marker is (the SuperMall's "see all there is to see").
+  defp put_designed_area(%{type: @activate_entity, data: 0, target_group: 0, locations: []} = o) do
+    case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
+      nil -> o
+      area -> Map.put(o, :locations, area.world_locations)
+    end
+  end
+
   defp put_designed_area(o), do: o
 
   defp place_by_direction?(%{type: @enter_area}), do: true

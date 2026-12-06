@@ -1,6 +1,7 @@
 defmodule BezgelorWorld.Quest.DesignedAreas do
   @moduledoc """
-  Designed places for EnterArea (22) objectives the client data cannot place (#400): no map marker
+  Designed places for EnterArea (22) objectives (and ActivateEntity ones that name nothing to use) the client
+  data cannot place (#400): no map marker
   (`worldLocationsIdIndicator`) and no QuestDirection location. Retail completed them inside a
   TriggerVolume2, a server table the client does not have; `apps/bezgelor_data/priv/data/designed_quest_areas.json`
   stands in for it, one record per objective, with the evidence in `basis`:

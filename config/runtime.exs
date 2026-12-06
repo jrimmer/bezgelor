@@ -143,6 +143,13 @@ if System.get_env("STOREFRONT_JOKES") in ~w(1 true on yes) do
   config :bezgelor_world, storefront_jokes: true
 end
 
+# Live events (holidays) that are on (docs/design/live-events.md): LIVE_EVENTS, comma separated ids
+# of apps/bezgelor_data/priv/data/designed_live_events.json (`winterfest`). Unset, none.
+if live_events = System.get_env("LIVE_EVENTS") do
+  config :bezgelor_world,
+    live_events: live_events |> String.split(",", trim: true) |> Enum.map(&String.trim/1)
+end
+
 # The server instance this node runs (docs/design/instances.md). INSTANCE_NAME labels it
 # (production, testing) in the realm list, the admin portal, bug reports and their mail; a release
 # without it is production. INSTANCE_DEFAULT_ROLES names the roles every account holds on this
