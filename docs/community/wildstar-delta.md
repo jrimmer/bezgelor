@@ -37,6 +37,10 @@ Besides the data, 1,921 behaviours and numbers are chosen in code (a swing timer
 
 Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
 
+<!-- provenance-counts: reference=3270 derived=12891 guess=9054 -->
+
+Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
+
 Of the **25,215** pieces of generated data on this page, **3,270** (13.0%) come straight from retail sources, **12,891** (51.1%) are worked out from retail data by a rule of ours, and **9,054** (35.9%) are our best guess.
 
 | How sure we are | What it means | Records | Share |
@@ -46,6 +50,7 @@ Of the **25,215** pieces of generated data on this page, **3,270** (13.0%) come 
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,054 | 35.9% |
 
 Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
+Besides the data, 1,921 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 531 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -148,6 +153,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 30 | 1,873 | 166 | 8.0% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,211 | 6,721 | 38.4% | 35 / 206 |
+| [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 166 | 8.1% | 32 / 153 |
+| [Instances and bosses](#instances-and-bosses) | 568 | 10,217 | 6,721 | 38.4% | 35 / 206 |
 | [PvP](#pvp) | 4 | 23 | 30 | 52.6% | 24 / 63 |
 | [Economy and items](#economy-and-items) | 422 | 19 | 1,527 | 77.6% | 22 / 189 |
 | [Economy and items](#economy-and-items) | 244 | 25 | 1,705 | 86.4% | 22 / 190 |
@@ -163,6 +170,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 3,270 | 12,891 | 9,054 | 35.9% | 530 / 1,920 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 653 |
 | **All** | 3,270 | 12,885 | 9,054 | 35.9% | 530 / 1,920 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 312 / 654 |
+| **All** | 3,270 | 12,891 | 9,054 | 35.9% | 531 / 1,921 |
 
 ## Combat and classes
 
@@ -5788,7 +5797,7 @@ Twenty- and forty-player instances. 4,856 records in 4 files: reference 309, der
 
 ### Talking heads
 
-The communicator messages that play at fixed moments. 65 records in 1 file: reference 0, derived 46, guess 19.
+The communicator messages that play at fixed moments. 71 records in 1 file: reference 0, derived 52, guess 19.
 
 The guesses, from `talking_heads.json`:
 
@@ -7406,6 +7415,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 ### Server and tooling: chosen in code
 
 653 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 296 designed with a stated basis, 4 deviations from NexusForever, 42 taken from the client.
+654 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 297 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7417,7 +7427,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Crimelords of Whitevale (adventure, Level 1 and 2) | 25 | 14 | 10 | 0 | 1 |
 | Datascape (raid, Levels 1-3) | 28 | 17 | 11 | 0 | 0 |
 | Event stream (F12) | 23 | 1 | 21 | 1 | 0 |
-| Flavour: communicator talking heads and death commentary | 7 | 3 | 3 | 0 | 1 |
+| Flavour: communicator talking heads and death commentary | 9 | 4 | 4 | 0 | 1 |
 | Genetic Archives (raid, Levels 1-3) | 23 | 10 | 13 | 0 | 0 |
 | Holotable | 11 | 2 | 8 | 0 | 1 |
 | Initialization Core Y-83 (raid, Levels 1-3) | 18 | 13 | 5 | 0 | 0 |
@@ -7498,6 +7508,7 @@ The guesses and the values still to tune:
 | Datascape (raid, Levels 1-3) | Exit portal 65316 beside the memory core when Avatus dies | guess |
 | Event stream (F12) | Gross abuse detectors (`{threshold, window}`): logins per account 10/5 min, per IP hash 20/5 min, connections per IP hash 30/1 min (a login is three), charac... | to tune. |
 | Flavour: communicator talking heads and death commentary | When each instance line plays (talking_heads.json, 65 triggers in Protogames Academy, Ultimate Protogames, Ruins of Kel Voreth, Stormtalon's Lair and Skullcano) | derived / guess |
+| Flavour: communicator talking heads and death commentary | Lines whose prerequisite needs an objective active (PrerequisiteType 118) play when our event definition activates that objective: Redmoon Terror's Ish'amel,... | derived (rows and objective), guess (the moment within the objective) |
 | Flavour: communicator talking heads and death commentary | near triggers: 30 units of the objective's WorldLocation2, checked every second | guess |
 | Flavour: communicator talking heads and death commentary | Ultimate Protogames death commentary: one random line of LocalizedText 656103-656110 to everyone in the instance on each death, with Phineas A. Rotostar's po... | derived (lines), guess (delivery) |
 | Genetic Archives (raid, Levels 1-3) | Start at WorldLocation2 24083 (-463.5, -93.4, 240.2) | guess (client check) |
