@@ -42,6 +42,10 @@
     "improved": [
       "An attack its target deflects entirely now shows as a miss on that target, for the attacker and the target.",
       {
+        "text": "Vendors: 178 more merchants now sell what they sold on the live servers, as recorded in Jabbithole's database, among them Merchant Jonas and Armorer Rica. 405 of the 881 vendors now have their retail stock.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "The store now shows the retail catalog: the categories, offers and prices the game sold at the end, with their discounts.",
         "credit": "Community contribution"
       },

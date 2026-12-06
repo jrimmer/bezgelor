@@ -10,8 +10,17 @@ Of the **25,210** pieces of generated data on this page, **3,271** (13.0%) come 
 | How sure we are | What it means | Records | Share |
 |---|---|---:|---:|
 | **reference** | Taken from a retail source: a client table row, the NexusForever world database, or a cited record | 3,271 | 13.0% |
+<!-- provenance-counts: reference=3448 derived=12885 guess=8876 -->
+
+Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
+
+Of the **25,209** pieces of generated data on this page, **3,448** (13.7%) come straight from retail sources, **12,885** (51.1%) are worked out from retail data by a rule of ours, and **8,876** (35.2%) are our best guess.
+
+| How sure we are | What it means | Records | Share |
+|---|---|---:|---:|
+| **reference** | Taken from a retail source: a client table row, the NexusForever world database, or a cited record | 3,448 | 13.7% |
 | **derived** | Worked out from client data by a rule we wrote | 12,885 | 51.1% |
-| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,054 | 35.9% |
+| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 8,876 | 35.2% |
 
 Besides the data, 1,919 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 
@@ -115,12 +124,13 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 166 | 8.1% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,211 | 6,721 | 38.4% | 35 / 206 |
 | [PvP](#pvp) | 4 | 23 | 30 | 52.6% | 24 / 63 |
-| [Economy and items](#economy-and-items) | 244 | 19 | 1,705 | 86.6% | 22 / 189 |
+| [Economy and items](#economy-and-items) | 422 | 19 | 1,527 | 77.6% | 22 / 189 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 13 / 76 |
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 3 / 37 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 102 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 652 |
 | **All** | 3,271 | 12,885 | 9,054 | 35.9% | 530 / 1,919 |
+| **All** | 3,448 | 12,885 | 8,876 | 35.2% | 530 / 1,919 |
 
 ## Combat and classes
 
@@ -7189,22 +7199,22 @@ Drop pools. 1,067 records in 6 files: reference 14, derived 2, guess 1,051.
 
 ### Vendors
 
-Vendor types, prices and stock. 883 records in 3 files: reference 228, derived 1, guess 654.
+Vendor types, prices and stock. 883 records in 3 files: reference 406, derived 1, guess 476.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
-| [Vendor stock](#vendor-stock) | `vendor_stock.json` | 881 | 227 | 1 | 653 | mostly vendor_stock 653 |
+| [Vendor stock](#vendor-stock) | `vendor_stock.json` | 881 | 405 | 1 | 475 | mostly vendor_stock 475 |
 | Npc vendors | `npc_vendors.json` | 1 | 0 | 0 | 1 | Vendor type and price multipliers are assigned from creature affiliation names (tools/vendor_inventory_generator.py); the retail vendor list is not in the client. |
 | Entity vendors | `entity_vendors.json` | 1 | 1 | 0 | 0 | NexusForever world database (retail captures), imported by tools/spawn_importer/nf_vendor_import.py. |
 
 #### Vendor stock
 
-`vendor_stock.json`: reference 227, derived 1, guess 653.
+`vendor_stock.json`: reference 405, derived 1, guess 475.
 
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
-| `vendor_stock[*]` (653 records, numbers 2 to 880) | Doc Murtaugh, Melvin, Alex Cromwell, Merchant Gildergood and 502 more | No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not... |
+| `vendor_stock[*]` (475 records, numbers 2 to 880) | Doc Murtaugh, Melvin, Alex Cromwell, Classic Cooking Ingredibot and 324 more | No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not... |
 
 ### Economy and items: chosen in code
 
