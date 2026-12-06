@@ -1292,6 +1292,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
         out = out ++ equipped
 
+        # A store item the quest sends the player to redeem, which the character already has.
+        {info, owned} = store_items_owned(info, info_q)
+        out = out ++ owned
+
         # Reputation objectives start at the standing the player already has:
         # BezgelorWorld.Progress answers with the zone's reputation_standing.
         for o <- info_q.objectives,
@@ -1314,6 +1318,62 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
       :error ->
         {info, []}
+    end
+  end
+
+  # The store steps of an accepted quest (`ObjectiveRules.store_stand_in?/1`: "Purchase "Title: Smart
+  # Shopper" ... and redeem it to your character inventory", Learning to Shop 10510) whose item the
+  # character already has are done at once: the item is in the bags, or it was used and the title it
+  # teaches is the character's. Redeeming credits only a step that waits for it (`redeemed/2`), so an
+  # item bought before the quest was taken, or taken again after abandoning it, never counted, and the
+  # account's one free OmniBit was spent (report 1283). Designed (docs/design/designed-values.md).
+  defp store_items_owned(info, info_q) do
+    with [_ | _] = steps <- Enum.filter(info_q.objectives, &ObjectiveRules.store_stand_in?/1),
+         id when is_integer(id) <- character_id(info) do
+      held = held_items(info)
+      titles = owned_titles(id)
+
+      done =
+        for o <- steps,
+            Enum.any?(
+              ObjectiveRules.store_items(o),
+              &(MapSet.member?(held, &1) or MapSet.member?(titles, item_title(&1)))
+            ),
+            do: o.id
+
+      match? = fn quest_id, o -> quest_id == info_q.id and o.id in done end
+
+      if done == [],
+        do: {info, []},
+        else:
+          run(info, :redeem, info_q.id, QuestLog.objective_update_matching(log(info), match?, 1))
+    else
+      _ -> {info, []}
+    end
+  end
+
+  # The titles the character holds (CharacterTitle ids, not revoked).
+  defp owned_titles(character_id) do
+    for %{title_id: title, revoked: false} <- BezgelorDb.Titles.list(character_id),
+        into: MapSet.new(),
+        do: title
+  rescue
+    _ -> MapSet.new()
+  end
+
+  # The CharacterTitle a title item teaches when used: its ItemSpecial's spell has a TitleGrant
+  # effect (0x42, dataBits00 the title; "Right-click to gain the Smart Shopper title."), else nil.
+  defp item_title(item_id) do
+    with %{spell4IdOnActivate: spell} when is_integer(spell) and spell > 0 <-
+           BezgelorData.Store.get_item_special(item_id),
+         %{} = effect <-
+           Enum.find(
+             BezgelorData.Store.get_spell4_effects(spell),
+             &(Map.get(&1, :effectType, 0) == 0x42 and Map.get(&1, :dataBits00, 0) > 0)
+           ) do
+      Map.get(effect, :dataBits00)
+    else
+      _ -> nil
     end
   end
 
