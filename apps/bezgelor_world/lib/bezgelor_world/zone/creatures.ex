@@ -132,7 +132,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   """
   @spec world_spawn_defs(non_neg_integer()) :: {:ok, [map()], [map()]} | :error
   def world_spawn_defs(world_id) do
-    case Store.get_creature_spawns(world_id) do
+    case table_only(Store.get_creature_spawns(world_id), world_id) do
       {:ok, zone_data} ->
         designed =
           BezgelorWorld.DesignedSpawns.for_world(world_id) ++
@@ -157,6 +157,15 @@ defmodule BezgelorWorld.Zone.Creatures do
         :error
     end
   end
+
+  # A world with no spawn data of its own (Arcterra) still spawns its designed units.
+  defp table_only(:error, world_id) do
+    if BezgelorWorld.DesignedSpawns.for_world(world_id) == [],
+      do: :error,
+      else: {:ok, %{creature_spawns: [], object_spawns: []}}
+  end
+
+  defp table_only(found, _world_id), do: found
 
   # CollectableUnit (entity type 8) object spawns that aren't creature spawns
   # too: quest objects to gather from, such as the 23 Exile Supply Crates

@@ -53761,6 +53761,1031 @@
       "role": "receiver",
       "basis": "quest 9645 receiver location (WorldLocation2 47258)",
       "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70779,
+      "entity_type": 0,
+      "position": [
+        -158.918,
+        -895.367,
+        -311.746
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4767,
+      "display_info": 24983,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 50,
+      "respawn_time_ms": 0,
+      "quest_id": 10029,
+      "role": "giver",
+      "basis": "quest 10029 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 50196), after quest 10425",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70846,
+      "entity_type": 10,
+      "position": [
+        -878.534,
+        -844.075,
+        303.924
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4912,
+      "display_info": 24067,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 1,
+      "respawn_time_ms": 60000,
+      "quest_id": 10029,
+      "role": "activate",
+      "basis": "objective 19123 marker WorldLocation2 51129 (activate of 4)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 73020,
+      "entity_type": 10,
+      "position": [
+        -881.534,
+        -844.075,
+        303.924
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4912,
+      "display_info": 27794,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 1,
+      "respawn_time_ms": 60000,
+      "quest_id": 10029,
+      "role": "activate",
+      "basis": "objective 21168 marker WorldLocation2 51129 (activate of 1)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72222,
+      "entity_type": 10,
+      "position": [
+        -39.046,
+        -898.339,
+        -150.607
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4766,
+      "display_info": 24067,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 1,
+      "respawn_time_ms": 60000,
+      "quest_id": 10031,
+      "role": "activate",
+      "basis": "objective 19126 marker WorldLocation2 51009 (activate of 1)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72242,
+      "entity_type": 0,
+      "position": [
+        -114.929,
+        -902.759,
+        -114.546
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4765,
+      "display_info": 23187,
+      "faction1": 171,
+      "faction2": 171,
+      "level": 50,
+      "respawn_time_ms": 0,
+      "quest_id": 10031,
+      "role": "talk",
+      "basis": "objective 21091 marker WorldLocation2 50985 (talk of 1)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72226,
+      "entity_type": 10,
+      "position": [
+        -626.79,
+        -922.787,
+        -516.825
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4770,
+      "display_info": 38147,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 1,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "activate",
+      "basis": "objective 21086 marker WorldLocation2 50980 (activate of 1)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72227,
+      "entity_type": 10,
+      "position": [
+        80.402,
+        -931.65,
+        -747.366
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4770,
+      "display_info": 38147,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 1,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "activate",
+      "basis": "objective 21087 marker WorldLocation2 50981 (activate of 1)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72228,
+      "entity_type": 10,
+      "position": [
+        40.926,
+        -919.322,
+        -924.319
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4871,
+      "display_info": 38147,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 1,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "activate",
+      "basis": "objective 21088 marker WorldLocation2 50982 (activate of 1)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72262,
+      "entity_type": 0,
+      "position": [
+        -614.5,
+        -921.466,
+        -389.665
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4883,
+      "display_info": 24811,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21273 marker WorldLocation2 51605 (kill of 5)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72262,
+      "entity_type": 0,
+      "position": [
+        -614.5,
+        -921.466,
+        -375.559
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4883,
+      "display_info": 24811,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21273 marker WorldLocation2 51605 (kill of 5)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72262,
+      "entity_type": 0,
+      "position": [
+        -601.084,
+        -921.466,
+        -394.025
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4883,
+      "display_info": 24811,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21273 marker WorldLocation2 51605 (kill of 5)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72262,
+      "entity_type": 0,
+      "position": [
+        -601.084,
+        -921.466,
+        -371.199
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4883,
+      "display_info": 24811,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21273 marker WorldLocation2 51605 (kill of 5)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72262,
+      "entity_type": 0,
+      "position": [
+        -592.792,
+        -921.466,
+        -382.612
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4883,
+      "display_info": 24811,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21273 marker WorldLocation2 51605 (kill of 5)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72267,
+      "entity_type": 0,
+      "position": [
+        0.994,
+        -920.126,
+        -784.478
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4870,
+      "display_info": 35093,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21274 marker WorldLocation2 51606 (kill of 5)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72267,
+      "entity_type": 0,
+      "position": [
+        0.994,
+        -920.126,
+        -770.372
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4870,
+      "display_info": 35093,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21274 marker WorldLocation2 51606 (kill of 5)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72267,
+      "entity_type": 0,
+      "position": [
+        14.411,
+        -920.126,
+        -788.838
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4870,
+      "display_info": 35093,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21274 marker WorldLocation2 51606 (kill of 5)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72267,
+      "entity_type": 0,
+      "position": [
+        14.411,
+        -920.126,
+        -766.012
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4870,
+      "display_info": 35093,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21274 marker WorldLocation2 51606 (kill of 5)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72267,
+      "entity_type": 0,
+      "position": [
+        22.703,
+        -920.126,
+        -777.425
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4870,
+      "display_info": 35093,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21274 marker WorldLocation2 51606 (kill of 5)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72268,
+      "entity_type": 0,
+      "position": [
+        106.197,
+        -931.982,
+        -896.031
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4871,
+      "display_info": 25697,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21275 marker WorldLocation2 51607 (kill of 5)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72268,
+      "entity_type": 0,
+      "position": [
+        106.197,
+        -931.982,
+        -881.925
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4871,
+      "display_info": 25697,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21275 marker WorldLocation2 51607 (kill of 5)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72268,
+      "entity_type": 0,
+      "position": [
+        119.613,
+        -931.982,
+        -900.391
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4871,
+      "display_info": 25697,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21275 marker WorldLocation2 51607 (kill of 5)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72268,
+      "entity_type": 0,
+      "position": [
+        119.613,
+        -931.982,
+        -877.565
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4871,
+      "display_info": 25697,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21275 marker WorldLocation2 51607 (kill of 5)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72268,
+      "entity_type": 0,
+      "position": [
+        127.905,
+        -931.982,
+        -888.978
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4871,
+      "display_info": 25697,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21275 marker WorldLocation2 51607 (kill of 5)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 71284,
+      "entity_type": 0,
+      "position": [
+        -418.824,
+        -969.645,
+        -958.649
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4769,
+      "display_info": 21537,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10413,
+      "role": "kill",
+      "basis": "objective 21089 marker WorldLocation2 50559 (kill of 1)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 71326,
+      "entity_type": 10,
+      "position": [
+        -421.824,
+        -969.645,
+        -958.649
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4769,
+      "display_info": 38122,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 1,
+      "respawn_time_ms": 60000,
+      "quest_id": 10413,
+      "role": "activate",
+      "basis": "objective 21132 marker WorldLocation2 50559 (activate of 1)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72290,
+      "entity_type": 0,
+      "position": [
+        -87.301,
+        -901.445,
+        -115.37
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4766,
+      "display_info": 26446,
+      "faction1": 170,
+      "faction2": 170,
+      "level": 50,
+      "respawn_time_ms": 0,
+      "quest_id": 10422,
+      "role": "talk",
+      "basis": "objective 21103 marker WorldLocation2 51006 (talk of 1)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70834,
+      "entity_type": 10,
+      "position": [
+        -136.26,
+        -894.353,
+        -206.407
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4767,
+      "display_info": 38144,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 1,
+      "respawn_time_ms": 60000,
+      "quest_id": 10425,
+      "role": "activate",
+      "basis": "objective 21113 marker WorldLocation2 50194 (activate of 1)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72471,
+      "entity_type": 0,
+      "position": [
+        -718.127,
+        -1444.578,
+        139.725
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4921,
+      "display_info": 25510,
+      "faction1": 171,
+      "faction2": 171,
+      "level": 50,
+      "respawn_time_ms": 0,
+      "quest_id": 10434,
+      "role": "receiver",
+      "basis": "quest 10434 receiver location (WorldLocation2 51187)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72485,
+      "entity_type": 10,
+      "position": [
+        -873.27,
+        -1439.537,
+        102.272
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4925,
+      "display_info": 35102,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10435,
+      "role": "activate",
+      "basis": "objective 21121 has no marker: QuestDirection 2477 entry 4054, WorldLocation2 51318 (activate of 1)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72586,
+      "entity_type": 0,
+      "position": [
+        -724.728,
+        -1441.581,
+        155.545
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4921,
+      "display_info": 24569,
+      "faction1": 692,
+      "faction2": 692,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10435,
+      "role": "kill",
+      "basis": "objective 21175 has no marker: QuestDirection 2473 entry 4046, WorldLocation2 51310 (kill of 4)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72586,
+      "entity_type": 0,
+      "position": [
+        -700.728,
+        -1441.581,
+        155.545
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4921,
+      "display_info": 24569,
+      "faction1": 692,
+      "faction2": 692,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10435,
+      "role": "kill",
+      "basis": "objective 21175 has no marker: QuestDirection 2473 entry 4046, WorldLocation2 51310 (kill of 4)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72817,
+      "entity_type": 10,
+      "position": [
+        -873.906,
+        -1439.537,
+        95.701
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4925,
+      "display_info": 35034,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 1,
+      "respawn_time_ms": 60000,
+      "quest_id": 10435,
+      "role": "activate",
+      "basis": "objective 21179 has no marker: QuestDirection 2475 entry 4052, WorldLocation2 51316 (activate of 1)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72825,
+      "entity_type": 0,
+      "position": [
+        -712.498,
+        -1437.973,
+        154.187
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4921,
+      "display_info": 28674,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 1,
+      "respawn_time_ms": 60000,
+      "quest_id": 10435,
+      "role": "activate",
+      "basis": "objective 21181 has no marker: QuestDirection 2474 entry 4047, WorldLocation2 51311 (activate of 1)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72829,
+      "entity_type": 0,
+      "position": [
+        -712.728,
+        -1441.581,
+        143.545
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4921,
+      "display_info": 24732,
+      "faction1": 691,
+      "faction2": 691,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10435,
+      "role": "kill",
+      "basis": "objective 21175 has no marker: QuestDirection 2473 entry 4046, WorldLocation2 51310 (kill of 4)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72829,
+      "entity_type": 0,
+      "position": [
+        -712.728,
+        -1441.581,
+        167.545
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4921,
+      "display_info": 24732,
+      "faction1": 691,
+      "faction2": 691,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10435,
+      "role": "kill",
+      "basis": "objective 21175 has no marker: QuestDirection 2473 entry 4046, WorldLocation2 51310 (kill of 4)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72361,
+      "entity_type": 0,
+      "position": [
+        -265.191,
+        -900.904,
+        -122.229
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4765,
+      "display_info": 23604,
+      "faction1": 171,
+      "faction2": 171,
+      "level": 50,
+      "respawn_time_ms": 0,
+      "quest_id": 10436,
+      "role": "receiver",
+      "basis": "quest 10436 receiver location (WorldLocation2 51320)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 71027,
+      "entity_type": 0,
+      "position": [
+        -261.994,
+        -902.709,
+        -221.653
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4765,
+      "display_info": 26124,
+      "faction1": 171,
+      "faction2": 171,
+      "level": 50,
+      "respawn_time_ms": 0,
+      "quest_id": 10437,
+      "role": "receiver",
+      "basis": "quest 10437 receiver location (WorldLocation2 50289)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70762,
+      "entity_type": 0,
+      "position": [
+        -303.464,
+        -898.759,
+        -296.947
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4765,
+      "display_info": 25510,
+      "faction1": 171,
+      "faction2": 171,
+      "level": 50,
+      "respawn_time_ms": 0,
+      "quest_id": 10439,
+      "role": "giver",
+      "basis": "quest 10439 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 50195), after quest 10438",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72472,
+      "entity_type": 0,
+      "position": [
+        -56.478,
+        -897.185,
+        -404.336
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4764,
+      "display_info": 25236,
+      "faction1": 170,
+      "faction2": 170,
+      "level": 50,
+      "respawn_time_ms": 0,
+      "quest_id": 10441,
+      "role": "receiver",
+      "basis": "quest 10441 receiver location (WorldLocation2 50290)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 71029,
+      "entity_type": 0,
+      "position": [
+        -68.28,
+        -903.919,
+        -370.439
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4766,
+      "display_info": 26075,
+      "faction1": 170,
+      "faction2": 170,
+      "level": 50,
+      "respawn_time_ms": 0,
+      "quest_id": 10443,
+      "role": "receiver",
+      "basis": "quest 10443 receiver location (WorldLocation2 50291)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 71030,
+      "entity_type": 0,
+      "position": [
+        -59.478,
+        -897.185,
+        -404.336
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4764,
+      "display_info": 25236,
+      "faction1": 170,
+      "faction2": 170,
+      "level": 50,
+      "respawn_time_ms": 0,
+      "quest_id": 10445,
+      "role": "giver",
+      "basis": "quest 10445 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 50290), after quest 10444",
+      "provenance": "derived"
     }
   ],
   "unplaced": [
@@ -61787,30 +62812,6 @@
       "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
     },
     {
-      "creature_id": 70762,
-      "role": "receiver",
-      "quest_id": 10433,
-      "reason": "receiver location WorldLocation2 50195 is in world 3335, which the server does not spawn"
-    },
-    {
-      "creature_id": 70762,
-      "role": "receiver",
-      "quest_id": 10435,
-      "reason": "receiver location WorldLocation2 50195 is in world 3335, which the server does not spawn"
-    },
-    {
-      "creature_id": 70762,
-      "role": "receiver",
-      "quest_id": 10438,
-      "reason": "receiver location WorldLocation2 50195 is in world 3335, which the server does not spawn"
-    },
-    {
-      "creature_id": 70762,
-      "role": "receiver",
-      "quest_id": 10439,
-      "reason": "receiver location WorldLocation2 50195 is in world 3335, which the server does not spawn"
-    },
-    {
       "creature_id": 70834,
       "role": "activate",
       "quest_id": 10425,
@@ -61841,22 +62842,10 @@
       "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
     },
     {
-      "creature_id": 71027,
-      "role": "receiver",
-      "quest_id": 10437,
-      "reason": "receiver location WorldLocation2 50289 is in world 3335, which the server does not spawn"
-    },
-    {
       "creature_id": 71029,
       "role": "giver",
       "quest_id": 10444,
       "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-    },
-    {
-      "creature_id": 71029,
-      "role": "receiver",
-      "quest_id": 10443,
-      "reason": "receiver location WorldLocation2 50291 is in world 3335, which the server does not spawn"
     },
     {
       "creature_id": 71030,
@@ -61875,30 +62864,6 @@
       "role": "giver",
       "quest_id": 10445,
       "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-    },
-    {
-      "creature_id": 71030,
-      "role": "receiver",
-      "quest_id": 10440,
-      "reason": "receiver location WorldLocation2 50290 is in world 3335, which the server does not spawn"
-    },
-    {
-      "creature_id": 71030,
-      "role": "receiver",
-      "quest_id": 10442,
-      "reason": "receiver location WorldLocation2 50290 is in world 3335, which the server does not spawn"
-    },
-    {
-      "creature_id": 71030,
-      "role": "receiver",
-      "quest_id": 10444,
-      "reason": "receiver location WorldLocation2 50290 is in world 3335, which the server does not spawn"
-    },
-    {
-      "creature_id": 71030,
-      "role": "receiver",
-      "quest_id": 10445,
-      "reason": "receiver location WorldLocation2 50290 is in world 3335, which the server does not spawn"
     },
     {
       "creature_id": 71284,
@@ -62051,34 +63016,16 @@
       "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
     },
     {
-      "creature_id": 72361,
-      "role": "receiver",
-      "quest_id": 10436,
-      "reason": "receiver location WorldLocation2 51320 is in world 3335, which the server does not spawn"
-    },
-    {
       "creature_id": 72471,
       "role": "giver",
       "quest_id": 10435,
       "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
     },
     {
-      "creature_id": 72471,
-      "role": "receiver",
-      "quest_id": 10434,
-      "reason": "receiver location WorldLocation2 51187 is in world 3335, which the server does not spawn"
-    },
-    {
       "creature_id": 72472,
       "role": "giver",
       "quest_id": 10442,
       "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-    },
-    {
-      "creature_id": 72472,
-      "role": "receiver",
-      "quest_id": 10441,
-      "reason": "receiver location WorldLocation2 50290 is in world 3335, which the server does not spawn"
     },
     {
       "creature_id": 72485,

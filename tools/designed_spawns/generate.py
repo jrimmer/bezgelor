@@ -74,6 +74,8 @@ world's terrain file they keep their marker's height.
 
 `--check` writes nothing and exits 1 when the checked-in file differs from what the tool would write.
 """
+TABLE_ONLY_WORLDS = {3335}
+
 import argparse
 import collections
 import json
@@ -93,7 +95,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools', 'terrain'))
 # and the quests of the world's own faction or both: Exile Northern Wilds (426),
 # Everstar Grove (990) and Alizar (51); Dominion Levian Bay (1387), Crimson Isle
 # (870) and the Eastern continent (22).
-FACTION_ENUM_OF_WORLD = {426: (0, 2), 990: (0, 2), 51: (0, 2), 1387: (1, 2), 870: (1, 2), 22: (1, 2)}
+FACTION_ENUM_OF_WORLD = {426: (0, 2), 990: (0, 2), 51: (0, 2), 1387: (1, 2), 870: (1, 2), 22: (1, 2), 3335: (0, 1, 2)}
 WORLDS = list(FACTION_ENUM_OF_WORLD)
 # Levels 1-50: the whole levelling path (raised from 30 in 1.1.2).
 MAX_LEVEL = 50
@@ -246,7 +248,10 @@ def faction_ok(q, world):
 
 
 def load(name):
-    d = json.load(open(DATA + name))
+    path = DATA + name
+    if not os.path.exists(path):   # the extracted client tables live outside the repo
+        path = os.path.join(os.environ.get('BEZGELOR_DATA_DIR') or os.path.join(DATA_HOME, 'data'), name)
+    d = json.load(open(path))
     ks = [k for k in d if k != '_comment']
     return d[ks[0]] if len(ks) == 1 else d
 
@@ -880,6 +885,8 @@ def main():
                     cid = sp.get('creature_id')
                     instance_bosses.update(cid.values() if isinstance(cid, dict) else [cid])
     spawn_worlds -= instance_worlds
+    # Open worlds with no spawn data, filled from the tables alone (Arcterra: only its world boss has a file).
+    spawn_worlds |= TABLE_ONLY_WORLDS
     unplaced = []
 
     def receiver_locations_anywhere(q):
