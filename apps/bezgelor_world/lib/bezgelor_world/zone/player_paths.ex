@@ -738,7 +738,10 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   ClientPathChangeRequest (NexusForever `ClientPathChangeRequestHandler`): the
   change cooldown (GameFormula 2366: seconds, token cost) can only be skipped
   with service tokens, which nobody has here. `force: true` (GM command)
-  skips the checks except "already active".
+  skips the checks except "already active", and sends no ServerPathChangeResult: no
+  request is being answered, and the client's PlayerPath addon reads that result into
+  the Mission Log window it opened to ask (`OnPathChangeResult`), which is not there
+  otherwise (an Addon Error).
   """
   @spec change_path(map(), 0..3, boolean(), keyword()) :: {map(), outbound()}
   def change_path(info, path, use_tokens, opts \\ []) do
@@ -765,7 +768,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
       end
 
     if result == @ok do
-      activate_path(info, path, now)
+      activate_path(info, path, now, not force)
     else
       {info, [player(%ServerPathChangeResult{result: result})]}
     end
@@ -773,8 +776,8 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
   # NexusForever PathManager.ActivatePath: result, unit path type to everyone,
   # the path log; then the new path's episodes (the path log reset the
-  # client's) and its abilities.
-  defp activate_path(info, path, now) do
+  # client's) and its abilities. `reply?`: answer a ClientPathChangeRequest.
+  defp activate_path(info, path, now, reply?) do
     Logger.info("[Path] Character #{character_id(info)} changed path to #{path}")
     emit(info, :path_changed, %{path: path, from: info.path.active})
     store(info, &Store.impl().set_active_path(&1, path, now))
@@ -793,10 +796,12 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     level = level(info, path)
     {info, ability_out} = add_abilities(info, PathData.ability_spells(path, level))
 
+    reply = if reply?, do: [player(%ServerPathChangeResult{result: @ok})], else: []
+
     {info,
      cleared ++
+     reply ++
      [
-       player(%ServerPathChangeResult{result: @ok}),
        all(%ServerSetUnitPathType{unit_id: Map.get(info, :guid, 0), path: path}),
        player(log)
      ] ++ episode_out ++ ability_out}
