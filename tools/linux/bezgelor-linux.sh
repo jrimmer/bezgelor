@@ -755,8 +755,9 @@ write_starter() {
   rm -f "$tmp"
 }
 
+# client_cmdline SERVER [LANG]: the client's command line (language en unless given).
 client_cmdline() {
-  printf '/auth %s /authNc %s /lang en /patcher %s /SettingsKey WildStar /realmDataCenterId 9' "$1" "$1" "$1"
+  printf '/auth %s /authNc %s /lang %s /patcher %s /SettingsKey WildStar /realmDataCenterId 9' "$1" "$1" "${2:-en}" "$1"
 }
 
 # ensure_link: the install folder inside the prefix is a link to the client folder.
@@ -1294,7 +1295,7 @@ Options:
   -h, --help          this text
 
 Environment: DXVK_HUD=fps,devinfo shows the frame rate; PROTONPATH selects another Proton.
-Arguments after -- are passed on to the client.
+Arguments after -- are passed on to the client; "/lang de" (or fr) there replaces the default /lang en.
 EOF
 }
 
@@ -1345,9 +1346,19 @@ cmd_play() {
   ensure_link || rc=$?
   [[ $rc -ne 2 ]] || die "$(install_dir) is a copy of the client, not a link. Remove it and run the installer again: bezgelor-launcher doctor"
 
-  local cmdline
-  cmdline=$(client_cmdline "$SERVER")
-  [[ ${#extra[@]} -eq 0 ]] || cmdline="$cmdline ${extra[*]}"
+  # a "/lang XX" among the extra arguments replaces the default language instead of being added
+  local cmdline lang=en i rest=()
+  for ((i = 0; i < ${#extra[@]}; i++)); do
+    if [[ ${extra[i]} == /lang && $((i + 1)) -lt ${#extra[@]} ]]; then
+      lang=${extra[i + 1]}
+      i=$((i + 1))
+    else
+      rest+=("${extra[i]}")
+    fi
+  done
+  [[ $lang =~ ^[A-Za-z]{2}$ ]] || die "'$lang' is not a game language (en, de or fr)."
+  cmdline=$(client_cmdline "$SERVER" "$lang")
+  [[ ${#rest[@]} -eq 0 ]] || cmdline="$cmdline ${rest[*]}"
   export WINEPREFIX=$PREFIX GAMEID=${GAMEID:-umu-default} PROTONPATH=${PROTONPATH:-GE-Proton}
   export PROTON_LOG=${PROTON_LOG:-0} PROTON_LOG_DIR=$LOG_DIR
   [[ -z ${DXVK_HUD:-} ]] || export DXVK_HUD
