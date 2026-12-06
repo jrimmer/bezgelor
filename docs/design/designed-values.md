@@ -10960,6 +10960,17 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   awarding events from the achievement text and quest data); the gate is read from the client and matches production,
   not yet seen in a client (GM test: `/c achievement grant 1730` beside the controls).
 
+- **ReputationModify** (2026-12-06). Spell4Effects 37 (70 rows): dataBits00 a Faction2, dataBits01 a float amount.
+  With dataBits02 1 (13 rows, "Add Reputation - Gallow" +100, "Reputation - Q418 - The Bloodied - Add Reputation"
+  +32000) the player gains that reputation through the tracker (source `{:spell, spell4}`). The 56 lasting rows
+  override the player's standing with the faction while they last: the zone sends ServerReputationOverrideAdd and,
+  when the aura goes, ServerReputationOverrideRemove (NexusForever's packets; the client reads the overrides before
+  the reputation), and the player's spell unit reads the overridden standing. Designed: a creature does not start a
+  fight with a player whose override changes its standing with the creature's faction to friendly or neutral
+  (`Zone.CreatureCombat`; "Settler Buff - Auroria Tract 1 - Canimid No Aggro" +32000 with 882, "q2164 - Friendly
+  To Garr"), as the spells' names say; the client data says nothing of creature aggression. The one row with neither
+  (72900, -32000 with 1275, no duration) does nothing.
+
 - **FactionSet** (2026-12-05). FactionSet (Spell4Effects 9, 186 rows) on a player lasts as an aura carrying the
   Faction2 dataBits00 (`faction_set`); while it lasts the player is of that faction for the zone's combat and spell
   checks, the newest such aura winning, and everyone is sent ServerEntityFaction when it lands and when it goes (the

@@ -173,6 +173,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           # but one under way goes on (`live_players/3` keeps them), as the spells that mean to
           # end a fight say so with a ThreatModification row of their own.
           not Map.get(player, :aggro_immune?, false),
+          # Nor those a ReputationModify aura makes friendly or neutral with its faction
+          # ("Settler Buff - Auroria Tract 1 - Canimid No Aggro", "q2164 - Friendly To Garr").
+          not at_peace_by_override?(creature_state, player),
           d = distance(position, player.position),
           d <= max(aggro_range, @aggro_range) + player.hit_radius + 2.0,
           # Its client must be shown the creature (BezgelorWorld.Sight).
@@ -213,6 +216,23 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
              do: guid
         end)
       end
+    end
+  end
+
+  # The player's ReputationModify overrides name the creature's faction (or an ancestor) and leave
+  # its view of it not hostile: the creature does not start a fight with it. Designed: the client
+  # shows the creature as the override makes it; what the creature does is not in its data.
+  defp at_peace_by_override?(creature_state, player) do
+    case Map.get(player, :reputation_overrides) || %{} do
+      overrides when map_size(overrides) == 0 ->
+        false
+
+      overrides ->
+        creature = Unit.from_creature(creature_state).faction
+        own = player.faction
+
+        Faction.client_level(own, creature, overrides) != Faction.client_level(own, creature, %{}) and
+          Faction.client_disposition(own, creature, overrides) != :hostile
     end
   end
 

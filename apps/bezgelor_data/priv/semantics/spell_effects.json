@@ -7627,7 +7627,7 @@
     },
     "37": {
       "name": "ReputationModify",
-      "meaning": "Changes the player's reputation with Faction2 dataBits00 (all 70 values name one). Not implemented.",
+      "meaning": "Changes the player's reputation with Faction2 dataBits00 (all 70 values name one) by the float dataBits01: with dataBits02 1 a lasting gain (\"Add Reputation - Gallow\" +100), otherwise a standing that stands in for the reputation while the row lasts (ServerReputationOverrideAdd: \"Canimid No Aggro\" +32000 for 15 minutes).",
       "status": "probable",
       "hypotheses": [],
       "evidence": [
