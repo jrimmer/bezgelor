@@ -27,6 +27,10 @@
     ],
     "improved": [
       {
+        "text": "The Gauntlet: the objective tracker now asks you to speak to Pilot Taboro first and then gather in the shuttle's airlock, which takes the group to the Proving Ground.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "The store now shows the retail catalog: the categories, offers and prices the game sold at the end, with their discounts.",
         "credit": "Community contribution"
       },
