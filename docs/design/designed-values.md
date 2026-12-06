@@ -11395,6 +11395,21 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   (`Spell.AuraEffects`), as the NexusForever handler does (SpellCountered). dataBits01 to dataBits03 (3000-5000 ms, the
   same value as a float, 1 to 15) are not read: they may be a lockout of the countered spell's school, which no data
   settles. Status: derived (the stop), the rest unread.
+- **Elderoot Refuge aftermath** (2026-12-05). Once "Everything You Ever Wanted to Know" (8784) is achieved, the client
+  shows the units whose visibility prerequisite is 8784 achieved or completed (18402, 10009): Elderoot's burning crown
+  (Creature2 30127), fires over the refuge's camp (46049), dead settlers and defenders (46016-46022, 51365), weeping
+  settlers (46056, 46057), fleeing settlers (46754-46757), Dominion attack ships (36051) and scorched Livingroot Keepers
+  (28826). No capture places any of them. `designed_scenery.json` holds 44 of them, ported from the Wildstarproject's
+  NexusForever world data, which marks every position approximate: the camp's units beside the captured NPCs of the
+  refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height, the crown fires where GC037's last
+  camera (Spline2 12373) converges, the ships about 80 m over the camp. Jabbithole's users saw "Fleeing Everstar
+  Settler" about (-530 to -470, -910, -3300), in that camp. Our choices, all from that server, where they were seen in a
+  client: the camp fires drawn with the Elderoot Fire model (display 23000; 46049's own display group is the
+  InvisibleMan); the corpses and keepers lying (StandState 9, a new `stand_state` of a designed entry); each fleeing
+  settler running 14 m legs at 9 m/s, 0.5 to 2.5 s apart; each ship flying a closed loop of 1800 to 2900 m at 16 m/s,
+  the height rising and falling by 6 m (`Scripts.ElderootRefugeAftermath`). The ruins stay out of the player's view
+  while GC037 plays and come back when the client reports it ended, or 51.5 s after it started
+  (`Scripts.ElderootCinematics`). Status: guess (the positions, models, poses and movements).
 
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the

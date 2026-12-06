@@ -15,6 +15,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### ✨ New Features
 
+- Everstar Grove: after Elderoot burns, the refuge now shows the attack: fires in the camp and on his crown, dead and weeping settlers, settlers fleeing and Dominion ships over the grove. (Community contribution)
 - Everstar Grove: waking Elderoot at the Espernetic Interface and listening to him now play their cinematics, the tree waking up and the Dominion attack that burns it. (Community contribution)
 - Northern Wilds: once Wreckage Refuge is done, drinking Nooks' Warm Brew by the wreckage fire now gives Feeling Warm, a small run speed bonus. (Community contribution)
 - Creatures that counter spells, such as the Neutralizers, now interrupt the spell you are casting. (Community contribution)

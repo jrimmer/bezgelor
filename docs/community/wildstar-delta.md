@@ -105,6 +105,19 @@ Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,077 | 36.0% |
 
 Besides the data, 1,922 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
+<!-- provenance-counts: reference=3270 derived=12885 guess=9098 -->
+
+Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
+
+Of the **25,253** pieces of generated data on this page, **3,270** (12.9%) come straight from retail sources, **12,885** (51.0%) are worked out from retail data by a rule of ours, and **9,098** (36.0%) are our best guess.
+
+| How sure we are | What it means | Records | Share |
+|---|---|---:|---:|
+| **reference** | Taken from a retail source: a client table row, the NexusForever world database, or a cited record | 3,270 | 12.9% |
+| **derived** | Worked out from client data by a rule we wrote | 12,885 | 51.0% |
+| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,098 | 36.0% |
+
+Besides the data, 1,921 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 532 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -219,6 +232,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Instances and bosses](#instances-and-bosses) | 576 | 10,211 | 6,729 | 38.4% | 35 / 206 |
 | [Open world and spawns](#open-world-and-spawns) | 12 | 1,875 | 166 | 8.1% | 32 / 153 |
 | [Instances and bosses](#instances-and-bosses) | 568 | 10,218 | 6,744 | 38.5% | 35 / 206 |
+| [Open world and spawns](#open-world-and-spawns) | 12 | 1,873 | 210 | 10.0% | 32 / 153 |
+| [Instances and bosses](#instances-and-bosses) | 568 | 10,211 | 6,721 | 38.4% | 36 / 207 |
 | [PvP](#pvp) | 4 | 23 | 30 | 52.6% | 24 / 63 |
 | [Economy and items](#economy-and-items) | 422 | 19 | 1,527 | 77.6% | 22 / 189 |
 | [Economy and items](#economy-and-items) | 244 | 25 | 1,705 | 86.4% | 22 / 190 |
@@ -248,6 +263,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 3,270 | 12,885 | 9,054 | 35.9% | 531 / 1,920 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 655 |
 | **All** | 3,270 | 12,894 | 9,077 | 36.0% | 530 / 1,922 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 312 / 653 |
+| **All** | 3,270 | 12,885 | 9,098 | 36.0% | 532 / 1,921 |
 
 ## Combat and classes
 
@@ -968,6 +985,12 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 |---|---|---:|---:|---:|---:|---|
 | [Designed spawns](#designed-spawns) | `designed_spawns.json` | 1,882 | 17 | 1,802 | 63 | mostly spawns 63 |
 | [Designed scenery](#designed-scenery) | `designed_scenery.json` | 7 | 0 | 5 | 2 | mostly spawns 2 |
+Creatures we placed for quest objectives the client names but does not locate. 1,899 records in 4 files: reference 0, derived 1,788, guess 111.
+
+| Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
+|---|---|---:|---:|---:|---:|---|
+| [Designed spawns](#designed-spawns) | `designed_spawns.json` | 1,846 | 0 | 1,783 | 63 | mostly spawns 63 |
+| [Designed scenery](#designed-scenery) | `designed_scenery.json` | 51 | 0 | 5 | 46 | mostly spawns 46 |
 | [Designed lifts](#designed-lifts) | `designed_lifts.json` | 1 | 0 | 0 | 1 | mostly lifts 1 |
 | Designed spawn moves | `designed_spawn_moves.json` | 1 | 0 | 0 | 1 | Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks): each move names where a reporting player stood or the terrain under the unit; |
 | Jabbithole challenge units | `jabbithole_challenge_units.json` | 1 | 1 | 0 | 0 | Where Jabbithole's users saw the objects challenges count (reward pane units) that the captures lack (the coordinates table of Jabbithole's database, its users' copy): every sighting within 300... |
@@ -1082,13 +1105,31 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 
 #### Designed scenery
 
-`designed_scenery.json`: reference 0, derived 5, guess 2.
+`designed_scenery.json`: reference 0, derived 5, guess 46.
 
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
 | `spawns[0]` | Imperial Fighter | Dominion craft of Camp Icefury (quest 3963, objective 5201 'inside one of the Dominion ships'): the capture has the ship controls (27196) but no ship. |
 | `spawns[3]` | Coldburrow Xenobreeder | The Coldburrow Xenobreeder (Creature2 36884, 'Northern Wilds - 1 - Skeech Queen - RangedDPS \[NW-CBC\]', levels 5-6, faction 463) drops Xenobreeder's Head (item 6954), which starts 'Off with Her Head!' (3783; |
+| `spawns[7–10]` (4) | Elderoot Fire | Elderoot Fire (Creature2 30127), the burning crown of Elderoot once 'Everything You Ever Wanted to Know' (8784) is achieved or completed (prerequisiteIdVisibility 10009). |
+| `spawns[11–22]` (12) | Invisible Burning | Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). |
+| `spawns[23–24]` (2) | Fleeing Everstar Settler | Fleeing Everstar Settler (Creature2 46754, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; |
+| `spawns[25–26]` (2) | Fleeing Everstar Settler | Fleeing Everstar Settler (Creature2 46755, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; |
+| `spawns[27–28]` (2) | Fleeing Everstar Settler | Fleeing Everstar Settler (Creature2 46756, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; |
+| `spawns[29–30]` (2) | Fleeing Everstar Settler | Fleeing Everstar Settler (Creature2 46757, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; |
+| `spawns[31–32]` (2) | Everstar Settler | Weeping Everstar Settler (Creature2 46056), shown once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground... |
+| `spawns[33–34]` (2) | Everstar Settler | Weeping Everstar Settler (Creature2 46057), shown once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground... |
+| `spawns[35]` | Dead Everstar Settler | Dead settler or defender of Elderoot Refuge (Creature2 46016, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). |
+| `spawns[36]` | Dead Everstar Settler | Dead settler or defender of Elderoot Refuge (Creature2 46017, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). |
+| `spawns[37]` | Dead Everstar Settler | Dead settler or defender of Elderoot Refuge (Creature2 46018, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). |
+| `spawns[38]` | Dead Everstar Settler | Dead settler or defender of Elderoot Refuge (Creature2 46019, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). |
+| `spawns[39]` | Dead Alchemist Assistant | Dead settler or defender of Elderoot Refuge (Creature2 46020, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). |
+| `spawns[40]` | Dead Alchemist Assistant | Dead settler or defender of Elderoot Refuge (Creature2 51365, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). |
+| `spawns[41]` | Dead Elderoot Refuge Defender | Dead settler or defender of Elderoot Refuge (Creature2 46021, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). |
+| `spawns[42]` | Dead Elderoot Refuge Defender | Dead settler or defender of Elderoot Refuge (Creature2 46022, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). |
+| `spawns[43–45]` (3) | Firestorm Attack Ship | Firestorm Attack Ship (Creature2 36051), a Dominion ship over the grove once 8784 is achieved (prerequisiteIdVisibility 18402); it flies a closed loop (BezgelorWorld.Scripts.ElderootRefugeAftermath). |
+| `spawns[46–50]` (5) | Livingroot Keeper | Livingroot Keeper (Scorched) (Creature2 28826), shown once 8784 is achieved or completed (prerequisiteIdVisibility 10009). No capture or table places it (nor its living versions): beside the captured NPCs of the refuge camp at their... |
 
 #### Designed lifts
 
@@ -6166,7 +6207,7 @@ Bosses that stand in the open world for a group to fight. 730 records in 2 files
 
 ### Instances and bosses: chosen in code
 
-206 entries in the [designed-values register](../design/designed-values.md): 35 guess or to tune, 141 designed with a stated basis, 13 deviations from NexusForever, 17 taken from the client.
+207 entries in the [designed-values register](../design/designed-values.md): 36 guess or to tune, 141 designed with a stated basis, 13 deviations from NexusForever, 17 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -6176,7 +6217,7 @@ Bosses that stand in the open world for a group to fight. 730 records in 2 files
 | Instances, dungeons and raids | 33 | 14 | 13 | 0 | 6 |
 | Matching (group finder) and expeditions | 43 | 8 | 31 | 4 | 0 |
 | Ruins of Kel Voreth (dungeon, Level 1 and 2) | 19 | 1 | 17 | 0 | 1 |
-| Zone scripting (F3) and encounters | 41 | 6 | 29 | 5 | 1 |
+| Zone scripting (F3) and encounters | 42 | 7 | 29 | 5 | 1 |
 
 The guesses and the values still to tune:
 
@@ -6212,6 +6253,7 @@ The guesses and the values still to tune:
 | Matching (group finder) and expeditions | "Ransacker" Rorgh uses the old "\[Juggernaut\] Grund" kit (the D4-7 rows, for a difficulty 5 creature): Sunder Armor (first 4 s, then its 15 s cooldown), Crush... | designed (to tune; the kit is a guess) |
 | Matching (group finder) and expeditions | The Hive Queen uses the old "\[Brawler\] Skug Queen" kit (D4-7 rows): Belly Flop (first 8 s, 20 s cooldown), Toxic Spew (14 s, 30 s); from 66% health Toxic Slu... | designed (to tune) |
 | Ruins of Kel Voreth (dungeon, Level 1 and 2) | Medals by points, like the other dungeons (`medal: "points"`): thresholds bronze 4250, silver 6750, gold 8350. | designed (to tune with the client's medal window) |
+| Zone scripting (F3) and encounters | Elderoot's cinematics (GC036 on "Waking Elderoot" 6302, GC037 on "Everything You Ever Wanted to Know" 8784) play when the quest goes from Accepted to Achieve... | guess (the timings and the two shots), NF deviation (the credit) |
 | Zone scripting (F3) and encounters | The Sim-Turrets (73494 Exile lane, 74862 Dominion lane): aggro range 30 m (their Charging telegraph's length), a charge 1 s after aggro and every 10 s (8 s c... | guess |
 | Zone scripting (F3) and encounters | The NPE swordsmen (Virtual Legionnaire 73492 in the Exile lane, Virtual Elite Exile 73473 in the Dominion lane): Rapid Slash (85438) 3 s into the fight and e... | guess |
 | Zone scripting (F3) and encounters | Encounter targets random_player, nearest and farthest search live players within 40 units of the boss | designed, to tune per encounter |
@@ -7607,6 +7649,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 653 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 654 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 297 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 655 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 299 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
+653 entries in the [designed-values register](../design/designed-values.md): 312 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7622,7 +7665,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Everstar Grove Radioactive Pools (environmental hazards) | 2 | 1 | 1 | 0 | 0 |
 | Flavour: communicator talking heads and death commentary | 7 | 3 | 3 | 0 | 1 |
 | Genetic Archives (raid, Levels 1-3) | 23 | 10 | 13 | 0 | 0 |
-| Holotable | 11 | 2 | 8 | 0 | 1 |
+| Holotable | 12 | 3 | 8 | 0 | 1 |
 | Initialization Core Y-83 (raid, Levels 1-3) | 18 | 13 | 5 | 0 | 0 |
 | Logging, testing and tooling | 2 | 0 | 2 | 0 | 0 |
 | Login notices (character select and in game) | 12 | 2 | 10 | 0 | 0 |
@@ -7718,6 +7761,7 @@ The guesses and the values still to tune:
 | Genetic Archives (raid, Levels 1-3) | Trash: twelve packs placed on 4 m rings between the encounter anchors; event rooms' units on rings around their anchors | guess |
 | Genetic Archives (raid, Levels 1-3) | Exit portal 54969 at WorldLocation2 46459 when Ohmna dies | guess |
 | Holotable | A placement borrows its height from within 30 m, and a borrow over 10 m is flagged. | designed, to tune |
+| Holotable | Elderoot Refuge aftermath | guess (the positions, models, poses and movements) |
 | Holotable | Landing Site drop pods | guess for the timings and StandStates; that the pod is closed in State0 and open in Stand is not tried in a client |
 | Initialization Core Y-83 (raid, Levels 1-3) | Start in the External Access Chamber at WorldLocation2 45914 (1269.3, -762.69, 1372.2); an Exit Panel (70392) 6 m from it and one in the boss room after the ... | guess (client check) |
 | Initialization Core Y-83 (raid, Levels 1-3) | Six Control Panels alternate sides of the Central Access Corridor, each activated once; six unlock the Quarantine Door; the door opens when activated (the cl... | guess |
