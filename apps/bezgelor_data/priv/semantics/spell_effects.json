@@ -8527,7 +8527,10 @@
           "note": "\"Transferring $(eff=93562.data01pct) of threat generated to the caster\""
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Spell.Auras"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
