@@ -331,6 +331,9 @@ defmodule BezgelorData.Store do
     :item_rune_links,
     # Rune sets and their bonuses
     :item_sets,
+    :item_imbuements,
+    :item_imbuement_rewards,
+    :item_imbuement_links,
     :item_set_bonuses,
     # Vendor prices (Item2 currency costs) and NexusForever world-DB vendors
     # (entity_vendor*, keyed by creature id)
@@ -3460,6 +3463,11 @@ defmodule BezgelorData.Store do
         load_client_table(:item_rune_links, "Item2RuneInstance.json", "item2runeinstance")
       end,
       fn -> load_client_table(:item_sets, "ItemSet.json", "itemset") end,
+      fn -> load_client_table(:item_imbuements, "ItemImbuement.json", "itemimbuement") end,
+      fn ->
+        load_client_table(:item_imbuement_rewards, "ItemImbuementReward.json", "itemimbuementreward")
+      end,
+      fn -> load_client_table(:item_imbuement_links, "Item2Imbuement.json", "item2imbuement") end,
       fn -> load_client_table(:item_set_bonuses, "ItemSetBonus.json", "itemsetbonus") end,
       fn ->
         load_client_table(:item_vendor_prices, "Item2VendorPrice.json", "item2vendorprice")

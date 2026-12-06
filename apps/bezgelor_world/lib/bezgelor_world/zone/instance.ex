@@ -4290,6 +4290,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
     Enum.reduce(credited, state, fn guid, state ->
       state = update_quests(state, guid, &PlayerQuests.creature_killed(&1, creature_id))
+      state = refresh_imbued(state, guid)
       state = update_quests(state, guid, &PlayerPaths.creature_killed(&1, creature_id))
       state = PathHooks.killed(state, guid, creature.guid, creature_id, &script_effect/2)
 
@@ -6702,6 +6703,18 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp now, do: System.monotonic_time(:millisecond)
 
+  # An imbuement was done (PlayerQuests marks the player): the item's new bonus applies.
+  defp refresh_imbued(state, guid) do
+    case Map.get(state.player_info, guid) do
+      %{imbued: true} = info ->
+        state = put_in(state.player_info[guid], Map.delete(info, :imbued))
+        BezgelorWorld.EquipmentRefresh.refresh(state, guid)
+
+      _ ->
+        state
+    end
+  end
+
   # Run a PlayerQuests function for a player and send what it produced. Its
   # level (which experience can raise) is kept on the entity too.
   defp update_quests(state, guid, fun) do
@@ -6869,8 +6882,10 @@ defmodule BezgelorWorld.Zone.Instance do
     update_quests(state, guid, fn info ->
       {info, out} = PlayerQuests.items_changed(info, item_ids)
       {info, equipped} = PlayerQuests.equipment_changed(info)
-      {info, out ++ equipped}
+      {info, imbued} = PlayerQuests.imbuements_changed(info)
+      {info, out ++ equipped ++ imbued}
     end)
+    |> refresh_imbued(guid)
   end
 
   # A virtual item looted from a quest unit's pinata (Zone.Loot.virtual_dropped/4): the VirtualCollect
