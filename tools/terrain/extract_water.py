@@ -18,7 +18,7 @@ HOME = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')
 
 
 def extract(map_name, export, out_dir):
-    sys.path.insert(0, os.path.join(export, 'tools'))
+    sys.path.insert(0, os.environ.get('WILDSTAR_TOOLS', os.path.join(export, 'tools')))
     from area_cellules import cellules, cellule
     cells = collections.defaultdict(list)
     n = 0

@@ -10,6 +10,7 @@ import argparse, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOME = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')
+TOOLS = os.environ.get('WILDSTAR_TOOLS', 'D:/export/tools')   # extract_props.py and the .area readers
 
 
 def main():
@@ -21,16 +22,17 @@ def main():
     try:
         import psutil; psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS if os.name == 'nt' else 10)
     except Exception: pass
-    maps = a.only.split(',') if a.only else sorted(d for d in os.listdir(os.path.join(a.export, 'Map'))
-                                                     if any(f.endswith('.area') for f in os.listdir(os.path.join(a.export, 'Map', d))))
-    env = dict(os.environ, PYTHONUTF8='1')
+    root = os.path.join(a.export, 'Map')
+    maps = a.only.split(',') if a.only else sorted(d for d in os.listdir(root) if os.path.isdir(os.path.join(root, d))
+                                                     and any(f.endswith('.area') for f in os.listdir(os.path.join(root, d))))
+    env = dict(os.environ, PYTHONUTF8='1', WILDSTAR_EXPORT=a.export, WILDSTAR_TOOLS=TOOLS)
     for i, m in enumerate(maps, 1):
         outs = [os.path.join(a.out, m + e) for e in ('.bzt', '.bzc', '.bzw')]
         props = os.path.join(a.export, 'analyse/Map/props', m + '_props.csv')
         if all(os.path.exists(p) for p in outs) and os.path.exists(props):
             continue
         steps = [[sys.executable, os.path.join(HERE, 'extract_terrain.py'), '--maps', m, '--areas', a.export, '--out', a.out],
-                 [sys.executable, os.path.join(a.export, 'tools', 'extract_props.py'), m],
+                 [sys.executable, os.path.join(TOOLS, 'extract_props.py'), m],
                  [sys.executable, os.path.join(HERE, 'extract_collision.py'), '--maps', m, '--export', a.export, '--out', a.out],
                  [sys.executable, os.path.join(HERE, 'extract_water.py'), '--maps', m, '--export', a.export, '--out', a.out]]
         for s in steps:
