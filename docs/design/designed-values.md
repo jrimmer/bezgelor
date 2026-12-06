@@ -3487,6 +3487,22 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   player's view, so the Brood-Mother can take the quest in. The lake step
   (10548) is a place (its marker). The ball's flight (the Proxy) is not shown.
   Status: designed, client check pending.
+- **Designed link: Vital Harvest (6215), "Feed Famished Farmers at the Bingberry
+  Distillery".** QuestObjective 9447 is ActivateEntity (data 0, count 6) on
+  TargetGroup 3279, Famished Farmer 27490 and 27491, which have no activate
+  spell, no prompt and no datacube, so the client offers nothing to press on
+  them and no player ever finished the quest (reports 339, 433, 1128). Spell4
+  32541 "Q6215 - bingberry toss" (a player tooltip, 8 s cooldown, a missile,
+  targetMaxRange 5 m, effects a RavelSignal and type 107) has the two farmers as
+  its cast group (TargetGroup 3059) and no table grants it; the tool's rules do
+  not take it (the cast-group rule is for SucceedCSI objectives, the zone rule
+  needs RavelSignals only and an InSubZone prerequisite). Designed: 32541 is the
+  ability of 9447 (`@designed` in `quest/zone_abilities.ex`); once the berries
+  are collected (9460, sequential) it is on the tracker, and a cast within 5 m
+  (its targetMaxRange) of an unfed farmer feeds that one, who then goes from that
+  player's view as a used Flingatron does. What the toss shows and what the
+  farmer does after (the RavelSignal's script) are not modelled. Status:
+  designed, client check pending.
 - **Reputation objectives (#94):** an ActivateEntity objective with no data, no
   TargetGroup, count **1000 or more** and flag **0x400** is a reputation
   threshold for the faction the quest rewards reputation with
