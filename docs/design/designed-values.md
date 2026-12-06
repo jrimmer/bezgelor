@@ -5372,6 +5372,15 @@ stated.
   designed (the bit: client code read; the 1 s window and the toggle: ours).
 ## Inventory and vendors
 
+- **The U-Craft vendbots also sell the ten basic reagents** (wiring, framework,
+  composite and thread of tiers 1 and 2, items 81866-81873, and the catalysts
+  84010 and 84011), all ten at every U-Craft vendbot (Creature2 35997, 36130-36133,
+  67549), at the client's vendor price (1 and 5 silver). Basis: the client prices
+  them as vendor goods and quest 7515 sends the player to a vendbot for thread;
+  that wiring, framework, composite and catalysts were sold there too, and which
+  vendbots sold which tier, is our inference. Where:
+  `priv/data/designed_vendor_stock.json`, added by `BezgelorData.Store` on top of
+  `vendor_stock.json`. Status: designed (which vendors sell them).
 - **Container sizes:** equipped **31**, inventory 16, bank 32; bag slots 17-20,
   bank bags 21-30. NF uses 30 equipped slots, with which EquippedItem 30
   (BankBag9) is out of range, so the tenth bank bag slot cannot be used; 31 brings it in range.
