@@ -87142,9 +87142,9 @@
       "creature_id": 70586,
       "entity_type": 0,
       "position": [
-        -309.673,
+        -310.779,
         -898.621,
-        -288.774
+        -287.761
       ],
       "rotation": [
         0.0,
@@ -87159,7 +87159,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 0,
       "role": "kill",
-      "basis": "path mission 3312 location WorldLocation2 50042 (1 of 1)",
+      "basis": "path mission 3312 location WorldLocation2 50042 (1 of 1); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87167,7 +87167,7 @@
       "creature_id": 70587,
       "entity_type": 10,
       "position": [
-        -306.673,
+        -309.673,
         -898.621,
         -288.774
       ],
@@ -87184,7 +87184,7 @@
       "respawn_time_ms": 0,
       "quest_id": 0,
       "role": "beacon",
-      "basis": "path mission 3312 beacon at the mission location (WorldLocation2 50042)",
+      "basis": "path mission 3312 beacon at the mission location (WorldLocation2 50042); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87193,7 +87193,7 @@
       "entity_type": 10,
       "position": [
         -96.699,
-        -903.816,
+        -905.375,
         -341.799
       ],
       "rotation": [
@@ -87209,7 +87209,7 @@
       "respawn_time_ms": 0,
       "quest_id": 0,
       "role": "beacon",
-      "basis": "path mission 3313 beacon at the mission location (WorldLocation2 50043)",
+      "basis": "path mission 3313 beacon at the mission location (WorldLocation2 50043); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87242,7 +87242,7 @@
       "creature_id": 70846,
       "entity_type": 10,
       "position": [
-        -884.534,
+        -881.534,
         -844.075,
         303.924
       ],
@@ -87259,7 +87259,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10029,
       "role": "activate",
-      "basis": "top-up to count 4 for objective 19123 (marker WorldLocation2 51129)",
+      "basis": "top-up to count 4 for objective 19123 (marker WorldLocation2 51129); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87267,9 +87267,9 @@
       "creature_id": 70846,
       "entity_type": 10,
       "position": [
-        -881.534,
+        -883.193,
         -844.075,
-        300.924
+        305.444
       ],
       "rotation": [
         0.0,
@@ -87284,7 +87284,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10029,
       "role": "activate",
-      "basis": "top-up to count 4 for objective 19123 (marker WorldLocation2 51129)",
+      "basis": "top-up to count 4 for objective 19123 (marker WorldLocation2 51129); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87292,9 +87292,9 @@
       "creature_id": 70846,
       "entity_type": 10,
       "position": [
-        -881.534,
+        -881.256,
         -844.075,
-        306.924
+        300.754
       ],
       "rotation": [
         0.0,
@@ -87309,7 +87309,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10029,
       "role": "activate",
-      "basis": "top-up to count 4 for objective 19123 (marker WorldLocation2 51129)",
+      "basis": "top-up to count 4 for objective 19123 (marker WorldLocation2 51129); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87317,9 +87317,9 @@
       "creature_id": 70846,
       "entity_type": 10,
       "position": [
-        -878.534,
+        -879.163,
         -844.075,
-        303.924
+        307.017
       ],
       "rotation": [
         0.0,
@@ -87334,7 +87334,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10029,
       "role": "activate",
-      "basis": "objective 19123 marker WorldLocation2 51129 (activate of 4)",
+      "basis": "objective 19123 marker WorldLocation2 51129 (activate of 4); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87342,9 +87342,9 @@
       "creature_id": 73020,
       "entity_type": 10,
       "position": [
-        -881.534,
+        -885.965,
         -844.075,
-        303.924
+        303.14
       ],
       "rotation": [
         0.0,
@@ -87359,7 +87359,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10029,
       "role": "activate",
-      "basis": "objective 21168 marker WorldLocation2 51129 (activate of 1)",
+      "basis": "objective 21168 marker WorldLocation2 51129 (activate of 1); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87393,7 +87393,7 @@
       "entity_type": 0,
       "position": [
         -114.929,
-        -902.759,
+        -905.375,
         -114.546
       ],
       "rotation": [
@@ -87409,7 +87409,7 @@
       "respawn_time_ms": 0,
       "quest_id": 10031,
       "role": "talk",
-      "basis": "objective 21091 marker WorldLocation2 50985 (talk of 1)",
+      "basis": "objective 21091 marker WorldLocation2 50985 (talk of 1); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87417,207 +87417,7 @@
       "creature_id": 70449,
       "entity_type": 0,
       "position": [
-        142.813,
-        -688.978,
-        642.11
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4781,
-      "display_info": 22385,
-      "faction1": 1417,
-      "faction2": 1417,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10046,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 52948)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 70466,
-      "entity_type": 0,
-      "position": [
-        307.638,
-        -803.006,
-        435.918
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4781,
-      "display_info": 22385,
-      "faction1": 1417,
-      "faction2": 1417,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10046,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 50287)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 70471,
-      "entity_type": 0,
-      "position": [
-        321.055,
-        -803.006,
-        417.452
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4781,
-      "display_info": 21584,
-      "faction1": 1428,
-      "faction2": 1428,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10046,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 50287)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 70485,
-      "entity_type": 0,
-      "position": [
-        129.396,
-        -688.978,
-        637.751
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4781,
-      "display_info": 21335,
-      "faction1": 1417,
-      "faction2": 1417,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10046,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 52948)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 70486,
-      "entity_type": 0,
-      "position": [
-        307.638,
-        -803.006,
-        421.811
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4781,
-      "display_info": 21335,
-      "faction1": 1417,
-      "faction2": 1417,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10046,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 50287)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 70487,
-      "entity_type": 0,
-      "position": [
-        129.396,
-        -688.978,
-        623.644
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4781,
-      "display_info": 22385,
-      "faction1": 1417,
-      "faction2": 1417,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10046,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 52948)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 70488,
-      "entity_type": 0,
-      "position": [
-        142.813,
-        -688.978,
-        619.285
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4781,
-      "display_info": 21584,
-      "faction1": 1432,
-      "faction2": 1432,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10046,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 52948)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 70489,
-      "entity_type": 0,
-      "position": [
-        329.346,
-        -803.006,
-        428.864
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4781,
-      "display_info": 27973,
-      "faction1": 1432,
-      "faction2": 1432,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10046,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 50287)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 70524,
-      "entity_type": 0,
-      "position": [
-        151.105,
+        139.105,
         -688.978,
         630.697
       ],
@@ -87634,17 +87434,17 @@
       "respawn_time_ms": 60000,
       "quest_id": 10046,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 52948)",
+      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 52948); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
       "world_id": 3335,
-      "creature_id": 70869,
+      "creature_id": 70466,
       "entity_type": 0,
       "position": [
-        321.055,
-        -803.006,
-        440.277
+        314.028,
+        -802.153,
+        431.904
       ],
       "rotation": [
         0.0,
@@ -87659,7 +87459,207 @@
       "respawn_time_ms": 60000,
       "quest_id": 10046,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 50287)",
+      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 50287); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70471,
+      "entity_type": 0,
+      "position": [
+        322.089,
+        -800.296,
+        435.05
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4781,
+      "display_info": 21584,
+      "faction1": 1428,
+      "faction2": 1428,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10046,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 50287); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70485,
+      "entity_type": 0,
+      "position": [
+        135.786,
+        -688.978,
+        633.737
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4781,
+      "display_info": 21335,
+      "faction1": 1417,
+      "faction2": 1417,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10046,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 52948); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70486,
+      "entity_type": 0,
+      "position": [
+        308.484,
+        -803.608,
+        427.297
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4781,
+      "display_info": 21335,
+      "faction1": 1417,
+      "faction2": 1417,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10046,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 50287); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70487,
+      "entity_type": 0,
+      "position": [
+        139.661,
+        -688.978,
+        624.358
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4781,
+      "display_info": 22385,
+      "faction1": 1417,
+      "faction2": 1417,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10046,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 52948); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70488,
+      "entity_type": 0,
+      "position": [
+        143.847,
+        -688.978,
+        636.883
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4781,
+      "display_info": 21584,
+      "faction1": 1432,
+      "faction2": 1432,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10046,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 52948); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70489,
+      "entity_type": 0,
+      "position": [
+        314.485,
+        -798.434,
+        439.509
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4781,
+      "display_info": 27973,
+      "faction1": 1432,
+      "faction2": 1432,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10046,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 50287); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70524,
+      "entity_type": 0,
+      "position": [
+        130.242,
+        -688.978,
+        629.13
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4781,
+      "display_info": 22385,
+      "faction1": 1417,
+      "faction2": 1417,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10046,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 52948); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70869,
+      "entity_type": 0,
+      "position": [
+        311.859,
+        -806.877,
+        418.299
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4781,
+      "display_info": 22385,
+      "faction1": 1417,
+      "faction2": 1417,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10046,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19145 (marker WorldLocation2 50287); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87667,8 +87667,8 @@
       "creature_id": 70455,
       "entity_type": 0,
       "position": [
-        -468.652,
-        -883.257,
+        -480.652,
+        -883.292,
         203.008
       ],
       "rotation": [
@@ -87684,7 +87684,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10048,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293)",
+      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87692,9 +87692,9 @@
       "creature_id": 70458,
       "entity_type": 0,
       "position": [
-        -490.36,
-        -883.257,
-        195.955
+        -483.97,
+        -882.498,
+        206.048
       ],
       "rotation": [
         0.0,
@@ -87709,7 +87709,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10048,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293)",
+      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87717,9 +87717,9 @@
       "creature_id": 70459,
       "entity_type": 0,
       "position": [
-        -490.36,
-        -883.257,
-        210.061
+        -480.096,
+        -884.149,
+        196.668
       ],
       "rotation": [
         0.0,
@@ -87734,7 +87734,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10048,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293)",
+      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87742,9 +87742,9 @@
       "creature_id": 70459,
       "entity_type": 0,
       "position": [
-        -484.36,
-        -883.257,
-        214.421
+        -475.91,
+        -883.112,
+        209.194
       ],
       "rotation": [
         0.0,
@@ -87759,7 +87759,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10048,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293)",
+      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87767,9 +87767,9 @@
       "creature_id": 70482,
       "entity_type": 0,
       "position": [
-        -492.652,
-        -883.257,
-        203.008
+        -489.514,
+        -880.578,
+        201.44
       ],
       "rotation": [
         0.0,
@@ -87784,7 +87784,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10048,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293)",
+      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87792,9 +87792,9 @@
       "creature_id": 70483,
       "entity_type": 0,
       "position": [
-        -476.944,
-        -883.257,
-        191.595
+        -472.162,
+        -885.029,
+        197.607
       ],
       "rotation": [
         0.0,
@@ -87809,7 +87809,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10048,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293)",
+      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87817,9 +87817,9 @@
       "creature_id": 70484,
       "entity_type": 0,
       "position": [
-        -484.36,
-        -883.257,
-        191.595
+        -483.514,
+        -881.604,
+        213.653
       ],
       "rotation": [
         0.0,
@@ -87834,7 +87834,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10048,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293)",
+      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87842,9 +87842,9 @@
       "creature_id": 70523,
       "entity_type": 0,
       "position": [
-        -470.944,
-        -883.257,
-        195.955
+        -486.14,
+        -881.689,
+        192.442
       ],
       "rotation": [
         0.0,
@@ -87859,7 +87859,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10048,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293)",
+      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87867,9 +87867,9 @@
       "creature_id": 71346,
       "entity_type": 0,
       "position": [
-        -470.944,
-        -883.257,
-        210.061
+        -468.696,
+        -882.41,
+        207.374
       ],
       "rotation": [
         0.0,
@@ -87884,7 +87884,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10048,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293)",
+      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87892,9 +87892,9 @@
       "creature_id": 71359,
       "entity_type": 0,
       "position": [
-        -476.944,
-        -883.257,
-        214.421
+        -493.131,
+        -879.66,
+        208.159
       ],
       "rotation": [
         0.0,
@@ -87909,7 +87909,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10048,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293)",
+      "basis": "top-up to count 10 for objective 19147 (marker WorldLocation2 50293); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87917,8 +87917,8 @@
       "creature_id": 70468,
       "entity_type": 0,
       "position": [
-        226.07,
-        -886.596,
+        238.07,
+        -886.625,
         -620.93
       ],
       "rotation": [
@@ -87934,7 +87934,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10050,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50295)",
+      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50295); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87942,9 +87942,9 @@
       "creature_id": 70469,
       "entity_type": 0,
       "position": [
-        238.07,
-        -886.596,
-        -608.93
+        234.752,
+        -886.632,
+        -617.89
       ],
       "rotation": [
         0.0,
@@ -87959,7 +87959,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10050,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50295)",
+      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50295); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -87967,83 +87967,8 @@
       "creature_id": 70501,
       "entity_type": 0,
       "position": [
-        165.366,
-        -882.421,
-        -487.421
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4784,
-      "display_info": 25697,
-      "faction1": 1426,
-      "faction2": 1426,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10050,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50297)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 70502,
-      "entity_type": 0,
-      "position": [
-        278.507,
-        -861.966,
-        -489.069
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4784,
-      "display_info": 25697,
-      "faction1": 1426,
-      "faction2": 1426,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10050,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50298)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 70503,
-      "entity_type": 0,
-      "position": [
-        238.07,
-        -886.596,
-        -632.93
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4784,
-      "display_info": 25697,
-      "faction1": 1426,
-      "faction2": 1426,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10050,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50295)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 70504,
-      "entity_type": 0,
-      "position": [
-        183.366,
-        -882.421,
+        171.366,
+        -882.416,
         -477.029
       ],
       "rotation": [
@@ -88059,15 +87984,15 @@
       "respawn_time_ms": 60000,
       "quest_id": 10050,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50297)",
+      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50297); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
       "world_id": 3335,
-      "creature_id": 70505,
+      "creature_id": 70502,
       "entity_type": 0,
       "position": [
-        296.507,
+        284.507,
         -861.966,
         -478.677
       ],
@@ -88084,67 +88009,17 @@
       "respawn_time_ms": 60000,
       "quest_id": 10050,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50298)",
+      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50298); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
       "world_id": 3335,
-      "creature_id": 70506,
+      "creature_id": 70503,
       "entity_type": 0,
       "position": [
-        165.366,
-        -882.421,
-        -466.637
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4784,
-      "display_info": 25021,
-      "faction1": 1426,
-      "faction2": 1426,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10050,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50297)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 70507,
-      "entity_type": 0,
-      "position": [
-        278.507,
-        -861.966,
-        -468.285
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4784,
-      "display_info": 25021,
-      "faction1": 1426,
-      "faction2": 1426,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10050,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50298)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 70525,
-      "entity_type": 0,
-      "position": [
-        250.07,
-        -886.596,
-        -620.93
+        238.626,
+        -886.625,
+        -627.27
       ],
       "rotation": [
         0.0,
@@ -88159,7 +88034,132 @@
       "respawn_time_ms": 60000,
       "quest_id": 10050,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50295)",
+      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50295); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70504,
+      "entity_type": 0,
+      "position": [
+        168.048,
+        -882.64,
+        -473.989
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4784,
+      "display_info": 25697,
+      "faction1": 1426,
+      "faction2": 1426,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10050,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50297); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70505,
+      "entity_type": 0,
+      "position": [
+        281.189,
+        -861.966,
+        -475.637
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4784,
+      "display_info": 25697,
+      "faction1": 1426,
+      "faction2": 1426,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10050,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50298); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70506,
+      "entity_type": 0,
+      "position": [
+        171.922,
+        -881.109,
+        -483.369
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4784,
+      "display_info": 25021,
+      "faction1": 1426,
+      "faction2": 1426,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10050,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50297); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70507,
+      "entity_type": 0,
+      "position": [
+        285.063,
+        -861.966,
+        -485.017
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4784,
+      "display_info": 25021,
+      "faction1": 1426,
+      "faction2": 1426,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10050,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50298); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70525,
+      "entity_type": 0,
+      "position": [
+        242.812,
+        -886.875,
+        -614.744
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4784,
+      "display_info": 25697,
+      "faction1": 1426,
+      "faction2": 1426,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10050,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19149 (marker WorldLocation2 50295); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88167,8 +88167,8 @@
       "creature_id": 70461,
       "entity_type": 0,
       "position": [
-        -998.214,
-        -1000.391,
+        -986.214,
+        -998.687,
         -811.179
       ],
       "rotation": [
@@ -88184,7 +88184,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10052,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50300)",
+      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50300); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88192,9 +88192,9 @@
       "creature_id": 70470,
       "entity_type": 0,
       "position": [
-        -986.214,
-        -1000.391,
-        -799.179
+        -989.532,
+        -998.834,
+        -808.139
       ],
       "rotation": [
         0.0,
@@ -88209,7 +88209,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10052,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50300)",
+      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50300); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88217,9 +88217,9 @@
       "creature_id": 70470,
       "entity_type": 0,
       "position": [
-        -974.214,
-        -1000.391,
-        -811.179
+        -985.658,
+        -998.927,
+        -817.519
       ],
       "rotation": [
         0.0,
@@ -88234,7 +88234,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10052,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50300)",
+      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50300); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88242,9 +88242,9 @@
       "creature_id": 70478,
       "entity_type": 0,
       "position": [
-        -805.887,
+        -799.887,
         -1002.74,
-        -736.689
+        -726.297
       ],
       "rotation": [
         0.0,
@@ -88259,7 +88259,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10052,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50301)",
+      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50301); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88267,108 +88267,8 @@
       "creature_id": 70479,
       "entity_type": 0,
       "position": [
-        -732.05,
-        -1001.309,
-        -809.688
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4775,
-      "display_info": 21628,
-      "faction1": 1422,
-      "faction2": 1422,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10052,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50302)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 70480,
-      "entity_type": 0,
-      "position": [
-        -805.887,
-        -1002.74,
-        -715.905
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4775,
-      "display_info": 28062,
-      "faction1": 1427,
-      "faction2": 1427,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10052,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50301)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 70481,
-      "entity_type": 0,
-      "position": [
-        -732.05,
-        -1001.309,
-        -788.904
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4775,
-      "display_info": 21604,
-      "faction1": 1427,
-      "faction2": 1427,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10052,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50302)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 70522,
-      "entity_type": 0,
-      "position": [
-        -986.214,
-        -1000.391,
-        -823.179
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4775,
-      "display_info": 21628,
-      "faction1": 1422,
-      "faction2": 1422,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10052,
-      "role": "kill",
-      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50300)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 71347,
-      "entity_type": 0,
-      "position": [
-        -714.05,
-        -1001.309,
+        -726.05,
+        -1001.341,
         -799.296
       ],
       "rotation": [
@@ -88384,17 +88284,42 @@
       "respawn_time_ms": 60000,
       "quest_id": 10052,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50302)",
+      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50302); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
       "world_id": 3335,
-      "creature_id": 71355,
+      "creature_id": 70480,
       "entity_type": 0,
       "position": [
-        -787.887,
+        -803.205,
         -1002.74,
-        -726.297
+        -723.257
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4775,
+      "display_info": 28062,
+      "faction1": 1427,
+      "faction2": 1427,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10052,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50301); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70481,
+      "entity_type": 0,
+      "position": [
+        -729.368,
+        -1001.819,
+        -796.256
       ],
       "rotation": [
         0.0,
@@ -88409,7 +88334,82 @@
       "respawn_time_ms": 60000,
       "quest_id": 10052,
       "role": "kill",
-      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50301)",
+      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50302); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 70522,
+      "entity_type": 0,
+      "position": [
+        -981.472,
+        -997.622,
+        -804.994
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4775,
+      "display_info": 21628,
+      "faction1": 1422,
+      "faction2": 1422,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10052,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50300); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 71347,
+      "entity_type": 0,
+      "position": [
+        -725.494,
+        -1000.671,
+        -805.636
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4775,
+      "display_info": 21628,
+      "faction1": 1422,
+      "faction2": 1422,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10052,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50302); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 71355,
+      "entity_type": 0,
+      "position": [
+        -799.331,
+        -1002.74,
+        -732.637
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4775,
+      "display_info": 21604,
+      "faction1": 1427,
+      "faction2": 1427,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10052,
+      "role": "kill",
+      "basis": "top-up to count 10 for objective 19151 (marker WorldLocation2 50301); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88417,9 +88417,9 @@
       "creature_id": 70455,
       "entity_type": 0,
       "position": [
-        -146.25,
+        -135.438,
         -897.739,
-        -224.069
+        -229.276
       ],
       "rotation": [
         0.0,
@@ -88434,7 +88434,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88442,9 +88442,9 @@
       "creature_id": 70522,
       "entity_type": 0,
       "position": [
-        -123.438,
+        -138.756,
         -897.739,
-        -229.276
+        -226.236
       ],
       "rotation": [
         0.0,
@@ -88459,7 +88459,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88467,8 +88467,8 @@
       "creature_id": 70523,
       "entity_type": 0,
       "position": [
-        -694.458,
-        -961.688,
+        -706.458,
+        -961.721,
         -1147.62
       ],
       "rotation": [
@@ -88484,7 +88484,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88492,9 +88492,9 @@
       "creature_id": 70524,
       "entity_type": 0,
       "position": [
-        -123.971,
+        -134.882,
         -897.739,
-        -225.739
+        -235.616
       ],
       "rotation": [
         0.0,
@@ -88509,7 +88509,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88517,9 +88517,9 @@
       "creature_id": 70525,
       "entity_type": 0,
       "position": [
-        -695.045,
-        -961.688,
-        -1143.912
+        -709.776,
+        -961.714,
+        -1144.58
       ],
       "rotation": [
         0.0,
@@ -88534,7 +88534,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88542,9 +88542,9 @@
       "creature_id": 70526,
       "entity_type": 0,
       "position": [
-        -125.523,
+        -130.696,
         -897.739,
-        -222.516
+        -223.09
       ],
       "rotation": [
         0.0,
@@ -88559,7 +88559,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88567,9 +88567,9 @@
       "creature_id": 70738,
       "entity_type": 0,
       "position": [
-        -696.75,
-        -961.688,
-        -1140.567
+        -705.902,
+        -961.512,
+        -1153.96
       ],
       "rotation": [
         0.0,
@@ -88584,7 +88584,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88592,9 +88592,9 @@
       "creature_id": 70739,
       "entity_type": 0,
       "position": [
-        -127.956,
+        -144.3,
         -897.739,
-        -219.894
+        -230.844
       ],
       "rotation": [
         0.0,
@@ -88609,7 +88609,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88617,9 +88617,9 @@
       "creature_id": 70740,
       "entity_type": 0,
       "position": [
-        -699.405,
-        -961.688,
-        -1137.912
+        -701.716,
+        -962.606,
+        -1141.434
       ],
       "rotation": [
         0.0,
@@ -88634,7 +88634,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88642,9 +88642,9 @@
       "creature_id": 70867,
       "entity_type": 0,
       "position": [
-        -131.054,
+        -126.948,
         -897.739,
-        -218.106
+        -234.677
       ],
       "rotation": [
         0.0,
@@ -88659,7 +88659,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88667,9 +88667,9 @@
       "creature_id": 70869,
       "entity_type": 0,
       "position": [
-        -702.75,
-        -961.688,
-        -1136.207
+        -715.32,
+        -961.888,
+        -1149.188
       ],
       "rotation": [
         0.0,
@@ -88684,7 +88684,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88692,9 +88692,9 @@
       "creature_id": 70870,
       "entity_type": 0,
       "position": [
-        -134.541,
+        -138.3,
         -897.739,
-        -217.31
+        -218.631
       ],
       "rotation": [
         0.0,
@@ -88709,7 +88709,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88717,9 +88717,9 @@
       "creature_id": 70871,
       "entity_type": 0,
       "position": [
-        -706.458,
-        -961.688,
-        -1135.62
+        -697.968,
+        -963.071,
+        -1153.021
       ],
       "rotation": [
         0.0,
@@ -88734,7 +88734,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88742,9 +88742,9 @@
       "creature_id": 70878,
       "entity_type": 0,
       "position": [
-        -138.108,
+        -123.482,
         -897.739,
-        -217.577
+        -224.91
       ],
       "rotation": [
         0.0,
@@ -88759,7 +88759,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88767,9 +88767,9 @@
       "creature_id": 70879,
       "entity_type": 0,
       "position": [
-        -710.166,
-        -961.688,
-        -1136.207
+        -709.32,
+        -962.567,
+        -1136.975
       ],
       "rotation": [
         0.0,
@@ -88784,7 +88784,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88792,9 +88792,9 @@
       "creature_id": 71107,
       "entity_type": 0,
       "position": [
-        -717.871,
-        -961.688,
-        -1143.912
+        -711.946,
+        -961.868,
+        -1158.186
       ],
       "rotation": [
         0.0,
@@ -88809,7 +88809,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88817,9 +88817,9 @@
       "creature_id": 71237,
       "entity_type": 0,
       "position": [
-        -141.438,
+        -147.27,
         -897.739,
-        -218.884
+        -224.392
       ],
       "rotation": [
         0.0,
@@ -88834,7 +88834,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88842,9 +88842,9 @@
       "creature_id": 71238,
       "entity_type": 0,
       "position": [
-        -713.511,
-        -961.688,
-        -1137.912
+        -694.502,
+        -964.202,
+        -1143.254
       ],
       "rotation": [
         0.0,
@@ -88859,7 +88859,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88867,9 +88867,9 @@
       "creature_id": 71240,
       "entity_type": 0,
       "position": [
-        -144.235,
+        -130.013,
         -897.739,
-        -221.114
+        -240.869
       ],
       "rotation": [
         0.0,
@@ -88884,7 +88884,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88892,9 +88892,9 @@
       "creature_id": 71246,
       "entity_type": 0,
       "position": [
-        -716.166,
-        -961.688,
-        -1140.567
+        -718.937,
+        -962.154,
+        -1142.469
       ],
       "rotation": [
         0.0,
@@ -88909,7 +88909,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88917,9 +88917,9 @@
       "creature_id": 71346,
       "entity_type": 0,
       "position": [
-        -147.304,
+        -131.607,
         -897.739,
-        -227.487
+        -217.063
       ],
       "rotation": [
         0.0,
@@ -88934,7 +88934,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88942,9 +88942,9 @@
       "creature_id": 71347,
       "entity_type": 0,
       "position": [
-        -718.458,
-        -961.688,
-        -1147.62
+        -700.427,
+        -962.55,
+        -1160.509
       ],
       "rotation": [
         0.0,
@@ -88959,7 +88959,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88967,9 +88967,9 @@
       "creature_id": 71348,
       "entity_type": 0,
       "position": [
-        -147.304,
+        -122.937,
         -897.739,
-        -231.065
+        -232.024
       ],
       "rotation": [
         0.0,
@@ -88984,7 +88984,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -88992,9 +88992,9 @@
       "creature_id": 71349,
       "entity_type": 0,
       "position": [
-        -717.871,
-        -961.688,
-        -1151.328
+        -701.991,
+        -963.414,
+        -1133.379
       ],
       "rotation": [
         0.0,
@@ -89009,7 +89009,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89017,9 +89017,9 @@
       "creature_id": 71350,
       "entity_type": 0,
       "position": [
-        -146.25,
+        -142.8,
         -897.739,
-        -234.483
+        -218.805
       ],
       "rotation": [
         0.0,
@@ -89034,7 +89034,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89042,9 +89042,9 @@
       "creature_id": 71351,
       "entity_type": 0,
       "position": [
-        -716.166,
-        -961.688,
-        -1154.673
+        -719.945,
+        -962.593,
+        -1155.436
       ],
       "rotation": [
         0.0,
@@ -89059,7 +89059,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89067,9 +89067,9 @@
       "creature_id": 71352,
       "entity_type": 0,
       "position": [
-        -144.235,
+        -137.083,
         -897.739,
-        -237.438
+        -241.97
       ],
       "rotation": [
         0.0,
@@ -89084,7 +89084,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89092,9 +89092,9 @@
       "creature_id": 71353,
       "entity_type": 0,
       "position": [
-        -713.511,
-        -961.688,
-        -1157.328
+        -690.611,
+        -964.954,
+        -1151.104
       ],
       "rotation": [
         0.0,
@@ -89109,7 +89109,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89117,9 +89117,9 @@
       "creature_id": 71354,
       "entity_type": 0,
       "position": [
-        -141.438,
+        -125.65,
         -897.739,
-        -239.668
+        -221.027
       ],
       "rotation": [
         0.0,
@@ -89134,7 +89134,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89142,9 +89142,9 @@
       "creature_id": 71355,
       "entity_type": 0,
       "position": [
-        -710.166,
-        -961.688,
-        -1159.033
+        -716.142,
+        -963.575,
+        -1133.846
       ],
       "rotation": [
         0.0,
@@ -89159,7 +89159,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89167,9 +89167,9 @@
       "creature_id": 71356,
       "entity_type": 0,
       "position": [
-        -138.108,
+        -148.227,
         -897.739,
-        -240.975
+        -228.747
       ],
       "rotation": [
         0.0,
@@ -89184,7 +89184,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89192,9 +89192,9 @@
       "creature_id": 71357,
       "entity_type": 0,
       "position": [
-        -706.458,
-        -961.688,
-        -1159.62
+        -708.698,
+        -961.75,
+        -1164.904
       ],
       "rotation": [
         0.0,
@@ -89209,7 +89209,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89217,9 +89217,9 @@
       "creature_id": 71358,
       "entity_type": 0,
       "position": [
-        -134.541,
+        -126.365,
         -897.739,
-        -241.242
+        -238.305
       ],
       "rotation": [
         0.0,
@@ -89234,7 +89234,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89242,9 +89242,9 @@
       "creature_id": 71359,
       "entity_type": 0,
       "position": [
-        -702.75,
-        -961.688,
-        -1159.033
+        -692.694,
+        -964.869,
+        -1136.02
       ],
       "rotation": [
         0.0,
@@ -89259,7 +89259,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89267,9 +89267,9 @@
       "creature_id": 71360,
       "entity_type": 0,
       "position": [
-        -131.054,
+        -136.029,
         -897.739,
-        -240.446
+        -216.49
       ],
       "rotation": [
         0.0,
@@ -89284,7 +89284,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89292,9 +89292,9 @@
       "creature_id": 71362,
       "entity_type": 0,
       "position": [
-        -699.405,
-        -961.688,
-        -1157.328
+        -724.996,
+        -962.706,
+        -1146.853
       ],
       "rotation": [
         0.0,
@@ -89309,7 +89309,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89317,9 +89317,9 @@
       "creature_id": 71363,
       "entity_type": 0,
       "position": [
-        -127.956,
+        -122.752,
         -897.739,
-        -238.658
+        -227.569
       ],
       "rotation": [
         0.0,
@@ -89334,7 +89334,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89342,9 +89342,9 @@
       "creature_id": 71364,
       "entity_type": 0,
       "position": [
-        -696.75,
-        -961.688,
-        -1154.673
+        -692.925,
+        -965.098,
+        -1161.087
       ],
       "rotation": [
         0.0,
@@ -89359,7 +89359,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89367,9 +89367,9 @@
       "creature_id": 71365,
       "entity_type": 0,
       "position": [
-        -125.523,
+        -145.945,
         -897.739,
-        -236.036
+        -221.966
       ],
       "rotation": [
         0.0,
@@ -89384,7 +89384,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89392,9 +89392,9 @@
       "creature_id": 71366,
       "entity_type": 0,
       "position": [
-        -695.045,
-        -961.688,
-        -1151.328
+        -707.364,
+        -964.329,
+        -1128.026
       ],
       "rotation": [
         0.0,
@@ -89409,7 +89409,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 52754 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89417,9 +89417,9 @@
       "creature_id": 71368,
       "entity_type": 0,
       "position": [
-        -123.971,
+        -132.629,
         -897.739,
-        -232.813
+        -241.764
       ],
       "rotation": [
         0.0,
@@ -89434,7 +89434,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10055,
       "role": "kill",
-      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41)",
+      "basis": "objective 19155 marker WorldLocation2 50557 (kill of 41); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89442,9 +89442,9 @@
       "creature_id": 70444,
       "entity_type": 0,
       "position": [
-        -142.34,
+        -129.074,
         -897.739,
-        -219.459
+        -218.17
       ],
       "rotation": [
         0.0,
@@ -89459,7 +89459,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10059,
       "role": "kill",
-      "basis": "objective 19161 marker WorldLocation2 50557 (kill of 5)",
+      "basis": "objective 19161 marker WorldLocation2 50557 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89467,9 +89467,9 @@
       "creature_id": 70445,
       "entity_type": 0,
       "position": [
-        -715.306,
-        -961.688,
-        -1139.514
+        -719.352,
+        -963.067,
+        -1163.071
       ],
       "rotation": [
         0.0,
@@ -89484,7 +89484,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10059,
       "role": "kill",
-      "basis": "objective 19161 marker WorldLocation2 52754 (kill of 5)",
+      "basis": "objective 19161 marker WorldLocation2 52754 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89492,9 +89492,9 @@
       "creature_id": 70446,
       "entity_type": 0,
       "position": [
-        -123.486,
+        -123.818,
         -897.739,
-        -228.207
+        -234.645
       ],
       "rotation": [
         0.0,
@@ -89509,7 +89509,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10059,
       "role": "kill",
-      "basis": "objective 19161 marker WorldLocation2 50557 (kill of 5)",
+      "basis": "objective 19161 marker WorldLocation2 50557 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89517,9 +89517,9 @@
       "creature_id": 70447,
       "entity_type": 0,
       "position": [
-        -140.489,
+        -140.38,
         -897.739,
-        -240.161
+        -217.468
       ],
       "rotation": [
         0.0,
@@ -89534,7 +89534,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10059,
       "role": "kill",
-      "basis": "objective 19161 marker WorldLocation2 50557 (kill of 5)",
+      "basis": "objective 19161 marker WorldLocation2 50557 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89542,9 +89542,9 @@
       "creature_id": 70448,
       "entity_type": 0,
       "position": [
-        -697.61,
-        -961.688,
-        -1155.726
+        -686.021,
+        -965.746,
+        -1144.87
       ],
       "rotation": [
         0.0,
@@ -89559,7 +89559,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10059,
       "role": "kill",
-      "basis": "objective 19161 marker WorldLocation2 52754 (kill of 5)",
+      "basis": "objective 19161 marker WorldLocation2 52754 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89567,9 +89567,9 @@
       "creature_id": 71284,
       "entity_type": 0,
       "position": [
-        -429.011,
-        -969.092,
-        -981.935
+        -433.507,
+        -969.125,
+        -984.54
       ],
       "rotation": [
         0.0,
@@ -89584,7 +89584,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10079,
       "role": "activate",
-      "basis": "objective 19179 marker WorldLocation2 50333 (activate of 1)",
+      "basis": "objective 19179 marker WorldLocation2 50333 (activate of 1); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89593,8 +89593,8 @@
       "entity_type": 0,
       "position": [
         -291.533,
-        -977.731,
-        -631.187
+        -978.058,
+        -643.187
       ],
       "rotation": [
         0.0,
@@ -89609,7 +89609,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10092,
       "role": "kill",
-      "basis": "top-up to count 8 for objective 19301 (marker WorldLocation2 50563)",
+      "basis": "top-up to count 8 for objective 19301 (marker WorldLocation2 50563); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89617,8 +89617,8 @@
       "creature_id": 70457,
       "entity_type": 0,
       "position": [
-        -235.143,
-        -943.973,
+        -223.143,
+        -943.827,
         -544.093
       ],
       "rotation": [
@@ -89634,7 +89634,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10092,
       "role": "kill",
-      "basis": "top-up to count 8 for objective 19301 (marker WorldLocation2 50550)",
+      "basis": "top-up to count 8 for objective 19301 (marker WorldLocation2 50550); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89642,9 +89642,9 @@
       "creature_id": 70508,
       "entity_type": 0,
       "position": [
-        -303.533,
-        -977.731,
-        -643.187
+        -294.851,
+        -977.421,
+        -640.147
       ],
       "rotation": [
         0.0,
@@ -89659,7 +89659,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10092,
       "role": "kill",
-      "basis": "top-up to count 8 for objective 19301 (marker WorldLocation2 50563)",
+      "basis": "top-up to count 8 for objective 19301 (marker WorldLocation2 50563); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89667,9 +89667,9 @@
       "creature_id": 70509,
       "entity_type": 0,
       "position": [
-        -223.143,
-        -943.973,
-        -556.093
+        -226.461,
+        -944.027,
+        -541.053
       ],
       "rotation": [
         0.0,
@@ -89684,7 +89684,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10092,
       "role": "kill",
-      "basis": "top-up to count 8 for objective 19301 (marker WorldLocation2 50550)",
+      "basis": "top-up to count 8 for objective 19301 (marker WorldLocation2 50550); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89692,9 +89692,9 @@
       "creature_id": 70510,
       "entity_type": 0,
       "position": [
-        -291.533,
-        -977.731,
-        -655.187
+        -290.977,
+        -978.378,
+        -649.527
       ],
       "rotation": [
         0.0,
@@ -89709,7 +89709,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10092,
       "role": "kill",
-      "basis": "top-up to count 8 for objective 19301 (marker WorldLocation2 50563)",
+      "basis": "top-up to count 8 for objective 19301 (marker WorldLocation2 50563); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89717,9 +89717,9 @@
       "creature_id": 70526,
       "entity_type": 0,
       "position": [
-        -211.143,
-        -943.973,
-        -544.093
+        -222.587,
+        -944.189,
+        -550.433
       ],
       "rotation": [
         0.0,
@@ -89734,7 +89734,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10092,
       "role": "kill",
-      "basis": "top-up to count 8 for objective 19301 (marker WorldLocation2 50550)",
+      "basis": "top-up to count 8 for objective 19301 (marker WorldLocation2 50550); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89742,9 +89742,9 @@
       "creature_id": 71246,
       "entity_type": 0,
       "position": [
-        -279.533,
-        -977.731,
-        -643.187
+        -286.791,
+        -977.964,
+        -637.002
       ],
       "rotation": [
         0.0,
@@ -89759,7 +89759,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10092,
       "role": "kill",
-      "basis": "top-up to count 8 for objective 19301 (marker WorldLocation2 50563)",
+      "basis": "top-up to count 8 for objective 19301 (marker WorldLocation2 50563); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89767,9 +89767,9 @@
       "creature_id": 71350,
       "entity_type": 0,
       "position": [
-        -223.143,
-        -943.973,
-        -532.093
+        -218.401,
+        -943.138,
+        -537.908
       ],
       "rotation": [
         0.0,
@@ -89784,7 +89784,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10092,
       "role": "kill",
-      "basis": "top-up to count 8 for objective 19301 (marker WorldLocation2 50550)",
+      "basis": "top-up to count 8 for objective 19301 (marker WorldLocation2 50550); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89818,7 +89818,7 @@
       "entity_type": 10,
       "position": [
         80.402,
-        -931.65,
+        -933.275,
         -747.366
       ],
       "rotation": [
@@ -89834,7 +89834,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10412,
       "role": "activate",
-      "basis": "objective 21087 marker WorldLocation2 50981 (activate of 1)",
+      "basis": "objective 21087 marker WorldLocation2 50981 (activate of 1); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89843,7 +89843,7 @@
       "entity_type": 10,
       "position": [
         40.926,
-        -919.322,
+        -921.75,
         -924.319
       ],
       "rotation": [
@@ -89859,7 +89859,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10412,
       "role": "activate",
-      "basis": "objective 21088 marker WorldLocation2 50982 (activate of 1)",
+      "basis": "objective 21088 marker WorldLocation2 50982 (activate of 1); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -89867,108 +89867,8 @@
       "creature_id": 72262,
       "entity_type": 0,
       "position": [
-        -614.5,
-        -921.466,
-        -389.665
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4883,
-      "display_info": 24811,
-      "faction1": 1415,
-      "faction2": 1415,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10412,
-      "role": "kill",
-      "basis": "objective 21273 marker WorldLocation2 51605 (kill of 5)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72262,
-      "entity_type": 0,
-      "position": [
-        -614.5,
-        -921.466,
-        -375.559
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4883,
-      "display_info": 24811,
-      "faction1": 1415,
-      "faction2": 1415,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10412,
-      "role": "kill",
-      "basis": "objective 21273 marker WorldLocation2 51605 (kill of 5)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72262,
-      "entity_type": 0,
-      "position": [
-        -601.084,
-        -921.466,
-        -394.025
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4883,
-      "display_info": 24811,
-      "faction1": 1415,
-      "faction2": 1415,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10412,
-      "role": "kill",
-      "basis": "objective 21273 marker WorldLocation2 51605 (kill of 5)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72262,
-      "entity_type": 0,
-      "position": [
-        -601.084,
-        -921.466,
-        -371.199
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4883,
-      "display_info": 24811,
-      "faction1": 1415,
-      "faction2": 1415,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10412,
-      "role": "kill",
-      "basis": "objective 21273 marker WorldLocation2 51605 (kill of 5)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72262,
-      "entity_type": 0,
-      "position": [
-        -592.792,
-        -921.466,
+        -604.792,
+        -921.5,
         -382.612
       ],
       "rotation": [
@@ -89984,107 +89884,107 @@
       "respawn_time_ms": 60000,
       "quest_id": 10412,
       "role": "kill",
-      "basis": "objective 21273 marker WorldLocation2 51605 (kill of 5)",
+      "basis": "objective 21273 marker WorldLocation2 51605 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
       "world_id": 3335,
-      "creature_id": 72267,
+      "creature_id": 72262,
       "entity_type": 0,
       "position": [
-        0.994,
-        -920.126,
-        -784.478
+        -608.11,
+        -921.5,
+        -379.572
       ],
       "rotation": [
         0.0,
         0.0,
         0.0
       ],
-      "area_id": 4870,
-      "display_info": 35093,
+      "area_id": 4883,
+      "display_info": 24811,
       "faction1": 1415,
       "faction2": 1415,
       "level": 50,
       "respawn_time_ms": 60000,
       "quest_id": 10412,
       "role": "kill",
-      "basis": "objective 21274 marker WorldLocation2 51606 (kill of 5)",
+      "basis": "objective 21273 marker WorldLocation2 51605 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
       "world_id": 3335,
-      "creature_id": 72267,
+      "creature_id": 72262,
       "entity_type": 0,
       "position": [
-        0.994,
-        -920.126,
-        -770.372
+        -604.236,
+        -921.5,
+        -388.952
       ],
       "rotation": [
         0.0,
         0.0,
         0.0
       ],
-      "area_id": 4870,
-      "display_info": 35093,
+      "area_id": 4883,
+      "display_info": 24811,
       "faction1": 1415,
       "faction2": 1415,
       "level": 50,
       "respawn_time_ms": 60000,
       "quest_id": 10412,
       "role": "kill",
-      "basis": "objective 21274 marker WorldLocation2 51606 (kill of 5)",
+      "basis": "objective 21273 marker WorldLocation2 51605 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
       "world_id": 3335,
-      "creature_id": 72267,
+      "creature_id": 72262,
       "entity_type": 0,
       "position": [
-        14.411,
-        -920.126,
-        -788.838
+        -600.05,
+        -921.5,
+        -376.426
       ],
       "rotation": [
         0.0,
         0.0,
         0.0
       ],
-      "area_id": 4870,
-      "display_info": 35093,
+      "area_id": 4883,
+      "display_info": 24811,
       "faction1": 1415,
       "faction2": 1415,
       "level": 50,
       "respawn_time_ms": 60000,
       "quest_id": 10412,
       "role": "kill",
-      "basis": "objective 21274 marker WorldLocation2 51606 (kill of 5)",
+      "basis": "objective 21273 marker WorldLocation2 51605 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
       "world_id": 3335,
-      "creature_id": 72267,
+      "creature_id": 72262,
       "entity_type": 0,
       "position": [
-        14.411,
-        -920.126,
-        -766.012
+        -613.654,
+        -921.5,
+        -384.18
       ],
       "rotation": [
         0.0,
         0.0,
         0.0
       ],
-      "area_id": 4870,
-      "display_info": 35093,
+      "area_id": 4883,
+      "display_info": 24811,
       "faction1": 1415,
       "faction2": 1415,
       "level": 50,
       "respawn_time_ms": 60000,
       "quest_id": 10412,
       "role": "kill",
-      "basis": "objective 21274 marker WorldLocation2 51606 (kill of 5)",
+      "basis": "objective 21273 marker WorldLocation2 51605 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90092,7 +89992,7 @@
       "creature_id": 72267,
       "entity_type": 0,
       "position": [
-        22.703,
+        10.703,
         -920.126,
         -777.425
       ],
@@ -90109,107 +90009,107 @@
       "respawn_time_ms": 60000,
       "quest_id": 10412,
       "role": "kill",
-      "basis": "objective 21274 marker WorldLocation2 51606 (kill of 5)",
+      "basis": "objective 21274 marker WorldLocation2 51606 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
       "world_id": 3335,
-      "creature_id": 72268,
+      "creature_id": 72267,
       "entity_type": 0,
       "position": [
-        106.197,
-        -931.982,
-        -896.031
+        7.384,
+        -920.126,
+        -774.385
       ],
       "rotation": [
         0.0,
         0.0,
         0.0
       ],
-      "area_id": 4871,
-      "display_info": 25697,
+      "area_id": 4870,
+      "display_info": 35093,
       "faction1": 1415,
       "faction2": 1415,
       "level": 50,
       "respawn_time_ms": 60000,
       "quest_id": 10412,
       "role": "kill",
-      "basis": "objective 21275 marker WorldLocation2 51607 (kill of 5)",
+      "basis": "objective 21274 marker WorldLocation2 51606 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
       "world_id": 3335,
-      "creature_id": 72268,
+      "creature_id": 72267,
       "entity_type": 0,
       "position": [
-        106.197,
-        -931.982,
-        -881.925
+        11.259,
+        -920.126,
+        -783.765
       ],
       "rotation": [
         0.0,
         0.0,
         0.0
       ],
-      "area_id": 4871,
-      "display_info": 25697,
+      "area_id": 4870,
+      "display_info": 35093,
       "faction1": 1415,
       "faction2": 1415,
       "level": 50,
       "respawn_time_ms": 60000,
       "quest_id": 10412,
       "role": "kill",
-      "basis": "objective 21275 marker WorldLocation2 51607 (kill of 5)",
+      "basis": "objective 21274 marker WorldLocation2 51606 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
       "world_id": 3335,
-      "creature_id": 72268,
+      "creature_id": 72267,
       "entity_type": 0,
       "position": [
-        119.613,
-        -931.982,
-        -900.391
+        15.445,
+        -920.126,
+        -771.239
       ],
       "rotation": [
         0.0,
         0.0,
         0.0
       ],
-      "area_id": 4871,
-      "display_info": 25697,
+      "area_id": 4870,
+      "display_info": 35093,
       "faction1": 1415,
       "faction2": 1415,
       "level": 50,
       "respawn_time_ms": 60000,
       "quest_id": 10412,
       "role": "kill",
-      "basis": "objective 21275 marker WorldLocation2 51607 (kill of 5)",
+      "basis": "objective 21274 marker WorldLocation2 51606 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
       "world_id": 3335,
-      "creature_id": 72268,
+      "creature_id": 72267,
       "entity_type": 0,
       "position": [
-        119.613,
-        -931.982,
-        -877.565
+        1.84,
+        -920.126,
+        -778.993
       ],
       "rotation": [
         0.0,
         0.0,
         0.0
       ],
-      "area_id": 4871,
-      "display_info": 25697,
+      "area_id": 4870,
+      "display_info": 35093,
       "faction1": 1415,
       "faction2": 1415,
       "level": 50,
       "respawn_time_ms": 60000,
       "quest_id": 10412,
       "role": "kill",
-      "basis": "objective 21275 marker WorldLocation2 51607 (kill of 5)",
+      "basis": "objective 21274 marker WorldLocation2 51606 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90217,8 +90117,8 @@
       "creature_id": 72268,
       "entity_type": 0,
       "position": [
-        127.905,
-        -931.982,
+        115.905,
+        -932.07,
         -888.978
       ],
       "rotation": [
@@ -90234,7 +90134,107 @@
       "respawn_time_ms": 60000,
       "quest_id": 10412,
       "role": "kill",
-      "basis": "objective 21275 marker WorldLocation2 51607 (kill of 5)",
+      "basis": "objective 21275 marker WorldLocation2 51607 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72268,
+      "entity_type": 0,
+      "position": [
+        112.587,
+        -932.379,
+        -885.938
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4871,
+      "display_info": 25697,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21275 marker WorldLocation2 51607 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72268,
+      "entity_type": 0,
+      "position": [
+        116.461,
+        -931.668,
+        -895.318
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4871,
+      "display_info": 25697,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21275 marker WorldLocation2 51607 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72268,
+      "entity_type": 0,
+      "position": [
+        120.647,
+        -932.325,
+        -882.793
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4871,
+      "display_info": 25697,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21275 marker WorldLocation2 51607 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72268,
+      "entity_type": 0,
+      "position": [
+        107.043,
+        -932.216,
+        -890.546
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4871,
+      "display_info": 25697,
+      "faction1": 1415,
+      "faction2": 1415,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10412,
+      "role": "kill",
+      "basis": "objective 21275 marker WorldLocation2 51607 (kill of 5); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90243,7 +90243,7 @@
       "entity_type": 10,
       "position": [
         -421.824,
-        -969.645,
+        -969.125,
         -958.649
       ],
       "rotation": [
@@ -90259,7 +90259,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10413,
       "role": "activate",
-      "basis": "objective 21132 marker WorldLocation2 50559 (activate of 1)",
+      "basis": "objective 21132 marker WorldLocation2 50559 (activate of 1); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90392,7 +90392,7 @@
       "creature_id": 72586,
       "entity_type": 0,
       "position": [
-        -724.728,
+        -712.728,
         -1441.581,
         155.545
       ],
@@ -90409,7 +90409,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10435,
       "role": "kill",
-      "basis": "objective 21175 has no marker: QuestDirection 2473 entry 4046, WorldLocation2 51310 (kill of 4)",
+      "basis": "objective 21175 has no marker: QuestDirection 2473 entry 4046, WorldLocation2 51310 (kill of 4); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90417,9 +90417,9 @@
       "creature_id": 72586,
       "entity_type": 0,
       "position": [
-        -700.728,
+        -716.046,
         -1441.581,
-        155.545
+        158.585
       ],
       "rotation": [
         0.0,
@@ -90434,7 +90434,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10435,
       "role": "kill",
-      "basis": "objective 21175 has no marker: QuestDirection 2473 entry 4046, WorldLocation2 51310 (kill of 4)",
+      "basis": "objective 21175 has no marker: QuestDirection 2473 entry 4046, WorldLocation2 51310 (kill of 4); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90467,9 +90467,9 @@
       "creature_id": 72825,
       "entity_type": 0,
       "position": [
-        -712.498,
+        -712.313,
         -1437.973,
-        154.187
+        152.074
       ],
       "rotation": [
         0.0,
@@ -90484,7 +90484,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10435,
       "role": "activate",
-      "basis": "objective 21181 has no marker: QuestDirection 2474 entry 4047, WorldLocation2 51311 (activate of 1)",
+      "basis": "objective 21181 has no marker: QuestDirection 2474 entry 4047, WorldLocation2 51311 (activate of 1); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90492,9 +90492,9 @@
       "creature_id": 72829,
       "entity_type": 0,
       "position": [
-        -712.728,
+        -712.171,
         -1441.581,
-        143.545
+        149.206
       ],
       "rotation": [
         0.0,
@@ -90509,7 +90509,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10435,
       "role": "kill",
-      "basis": "objective 21175 has no marker: QuestDirection 2473 entry 4046, WorldLocation2 51310 (kill of 4)",
+      "basis": "objective 21175 has no marker: QuestDirection 2473 entry 4046, WorldLocation2 51310 (kill of 4); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90517,9 +90517,9 @@
       "creature_id": 72829,
       "entity_type": 0,
       "position": [
-        -712.728,
+        -707.985,
         -1441.581,
-        167.545
+        161.731
       ],
       "rotation": [
         0.0,
@@ -90534,7 +90534,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10435,
       "role": "kill",
-      "basis": "objective 21175 has no marker: QuestDirection 2473 entry 4046, WorldLocation2 51310 (kill of 4)",
+      "basis": "objective 21175 has no marker: QuestDirection 2473 entry 4046, WorldLocation2 51310 (kill of 4); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90568,7 +90568,7 @@
       "entity_type": 0,
       "position": [
         -261.994,
-        -902.709,
+        -905.375,
         -221.653
       ],
       "rotation": [
@@ -90584,7 +90584,7 @@
       "respawn_time_ms": 0,
       "quest_id": 10437,
       "role": "receiver",
-      "basis": "quest 10437 receiver location (WorldLocation2 50289)",
+      "basis": "quest 10437 receiver location (WorldLocation2 50289); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90617,9 +90617,9 @@
       "creature_id": 61415,
       "entity_type": 0,
       "position": [
-        -199.74,
+        -203.846,
         -872.689,
-        -384.509
+        -383.496
       ],
       "rotation": [
         0.0,
@@ -90634,7 +90634,7 @@
       "respawn_time_ms": 0,
       "quest_id": 10440,
       "role": "giver",
-      "basis": "quest 10440 giver at the first objective marker (WorldLocation2 51308)",
+      "basis": "quest 10440 giver at the first objective marker (WorldLocation2 51308); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90642,9 +90642,9 @@
       "creature_id": 72472,
       "entity_type": 0,
       "position": [
-        -56.478,
+        -59.292,
         -897.185,
-        -404.336
+        -406.449
       ],
       "rotation": [
         0.0,
@@ -90659,7 +90659,7 @@
       "respawn_time_ms": 0,
       "quest_id": 10441,
       "role": "receiver",
-      "basis": "quest 10441 receiver location (WorldLocation2 50290)",
+      "basis": "quest 10441 receiver location (WorldLocation2 50290); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90668,7 +90668,7 @@
       "entity_type": 0,
       "position": [
         -68.28,
-        -903.919,
+        -905.375,
         -370.439
       ],
       "rotation": [
@@ -90684,7 +90684,7 @@
       "respawn_time_ms": 0,
       "quest_id": 10443,
       "role": "receiver",
-      "basis": "quest 10443 receiver location (WorldLocation2 50291)",
+      "basis": "quest 10443 receiver location (WorldLocation2 50291); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90717,8 +90717,8 @@
       "creature_id": 63568,
       "entity_type": 32,
       "position": [
-        -412.872,
-        -955.223,
+        -415.872,
+        -955.428,
         -590.525
       ],
       "rotation": [
@@ -90734,7 +90734,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10446,
       "role": "activate",
-      "basis": "objective 21134 marker WorldLocation2 51149 (activate of 2)",
+      "basis": "objective 21134 marker WorldLocation2 51149 (activate of 2); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90742,9 +90742,9 @@
       "creature_id": 72373,
       "entity_type": 32,
       "position": [
-        -415.872,
-        -955.223,
-        -590.525
+        -417.531,
+        -955.591,
+        -589.005
       ],
       "rotation": [
         0.0,
@@ -90759,7 +90759,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10446,
       "role": "activate",
-      "basis": "objective 21133 marker WorldLocation2 51149 (activate of 1)",
+      "basis": "objective 21133 marker WorldLocation2 51149 (activate of 1); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90767,9 +90767,9 @@
       "creature_id": 72374,
       "entity_type": 0,
       "position": [
-        -418.872,
-        -955.223,
-        -590.525
+        -415.594,
+        -954.426,
+        -593.695
       ],
       "rotation": [
         0.0,
@@ -90784,7 +90784,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10446,
       "role": "activate",
-      "basis": "objective 21134 marker WorldLocation2 51149 (activate of 2)",
+      "basis": "objective 21134 marker WorldLocation2 51149 (activate of 2); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90818,7 +90818,7 @@
       "entity_type": 0,
       "position": [
         -296.864,
-        -904.238,
+        -905.375,
         -267.058
       ],
       "rotation": [
@@ -90834,7 +90834,7 @@
       "respawn_time_ms": 0,
       "quest_id": 10449,
       "role": "receiver",
-      "basis": "quest 10449 receiver location (WorldLocation2 51146)",
+      "basis": "quest 10449 receiver location (WorldLocation2 51146); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -90842,107 +90842,7 @@
       "creature_id": 72397,
       "entity_type": 0,
       "position": [
-        -16.158,
-        -873.658,
-        386.391
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4907,
-      "display_info": 36505,
-      "faction1": 1429,
-      "faction2": 1429,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10453,
-      "role": "kill",
-      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72397,
-      "entity_type": 0,
-      "position": [
-        -16.158,
-        -873.658,
-        400.497
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4907,
-      "display_info": 36505,
-      "faction1": 1429,
-      "faction2": 1429,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10453,
-      "role": "kill",
-      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72397,
-      "entity_type": 0,
-      "position": [
-        -2.742,
-        -873.658,
-        382.031
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4907,
-      "display_info": 36505,
-      "faction1": 1429,
-      "faction2": 1429,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10453,
-      "role": "kill",
-      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72397,
-      "entity_type": 0,
-      "position": [
-        -2.742,
-        -873.658,
-        404.857
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4907,
-      "display_info": 36505,
-      "faction1": 1429,
-      "faction2": 1429,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10453,
-      "role": "kill",
-      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72397,
-      "entity_type": 0,
-      "position": [
-        5.55,
+        -6.45,
         -873.658,
         393.444
       ],
@@ -90959,17 +90859,17 @@
       "respawn_time_ms": 60000,
       "quest_id": 10453,
       "role": "kill",
-      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10)",
+      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
       "world_id": 3335,
-      "creature_id": 72398,
+      "creature_id": 72397,
       "entity_type": 0,
       "position": [
-        -18.45,
+        -9.768,
         -873.658,
-        393.444
+        396.484
       ],
       "rotation": [
         0.0,
@@ -90984,17 +90884,17 @@
       "respawn_time_ms": 60000,
       "quest_id": 10453,
       "role": "kill",
-      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10)",
+      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
       "world_id": 3335,
-      "creature_id": 72398,
+      "creature_id": 72397,
       "entity_type": 0,
       "position": [
-        -10.158,
+        -5.894,
         -873.658,
-        382.031
+        387.104
       ],
       "rotation": [
         0.0,
@@ -91009,17 +90909,17 @@
       "respawn_time_ms": 60000,
       "quest_id": 10453,
       "role": "kill",
-      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10)",
+      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
       "world_id": 3335,
-      "creature_id": 72398,
+      "creature_id": 72397,
       "entity_type": 0,
       "position": [
-        -10.158,
+        -1.708,
         -873.658,
-        404.857
+        399.63
       ],
       "rotation": [
         0.0,
@@ -91034,17 +90934,17 @@
       "respawn_time_ms": 60000,
       "quest_id": 10453,
       "role": "kill",
-      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10)",
+      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
       "world_id": 3335,
-      "creature_id": 72398,
+      "creature_id": 72397,
       "entity_type": 0,
       "position": [
-        3.258,
+        -15.312,
         -873.658,
-        386.391
+        391.876
       ],
       "rotation": [
         0.0,
@@ -91059,7 +90959,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10453,
       "role": "kill",
-      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10)",
+      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91067,9 +90967,9 @@
       "creature_id": 72398,
       "entity_type": 0,
       "position": [
-        3.258,
+        2.04,
         -873.658,
-        400.497
+        388.043
       ],
       "rotation": [
         0.0,
@@ -91084,7 +90984,107 @@
       "respawn_time_ms": 60000,
       "quest_id": 10453,
       "role": "kill",
-      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10)",
+      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72398,
+      "entity_type": 0,
+      "position": [
+        -9.311,
+        -873.658,
+        404.089
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4907,
+      "display_info": 36505,
+      "faction1": 1429,
+      "faction2": 1429,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10453,
+      "role": "kill",
+      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72398,
+      "entity_type": 0,
+      "position": [
+        -11.937,
+        -873.658,
+        382.878
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4907,
+      "display_info": 36505,
+      "faction1": 1429,
+      "faction2": 1429,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10453,
+      "role": "kill",
+      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72398,
+      "entity_type": 0,
+      "position": [
+        5.506,
+        -873.658,
+        397.81
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4907,
+      "display_info": 36505,
+      "faction1": 1429,
+      "faction2": 1429,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10453,
+      "role": "kill",
+      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72398,
+      "entity_type": 0,
+      "position": [
+        -18.282,
+        -873.658,
+        398.328
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4907,
+      "display_info": 36505,
+      "faction1": 1429,
+      "faction2": 1429,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10453,
+      "role": "kill",
+      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91117,9 +91117,9 @@
       "creature_id": 72437,
       "entity_type": 0,
       "position": [
-        -60.822,
+        -59.242,
         -998.788,
-        -1366.516
+        -1364.455
       ],
       "rotation": [
         0.0,
@@ -91134,7 +91134,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10454,
       "role": "activate",
-      "basis": "objective 21144 marker WorldLocation2 51219 (activate of 1)",
+      "basis": "objective 21144 marker WorldLocation2 51219 (activate of 1); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91142,107 +91142,7 @@
       "creature_id": 72438,
       "entity_type": 10,
       "position": [
-        -162.86,
-        -900.444,
-        -1412.751
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4941,
-      "display_info": 32618,
-      "faction1": 219,
-      "faction2": 219,
-      "level": 1,
-      "respawn_time_ms": 60000,
-      "quest_id": 10454,
-      "role": "activate",
-      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72438,
-      "entity_type": 10,
-      "position": [
-        -158.468,
-        -900.444,
-        -1429.143
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4941,
-      "display_info": 32618,
-      "faction1": 219,
-      "faction2": 219,
-      "level": 1,
-      "respawn_time_ms": 60000,
-      "quest_id": 10454,
-      "role": "activate",
-      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72438,
-      "entity_type": 10,
-      "position": [
-        -146.468,
-        -900.444,
-        -1408.359
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4941,
-      "display_info": 32618,
-      "faction1": 219,
-      "faction2": 219,
-      "level": 1,
-      "respawn_time_ms": 60000,
-      "quest_id": 10454,
-      "role": "activate",
-      "basis": "objective 21145 marker WorldLocation2 51238 (activate of 12)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72438,
-      "entity_type": 10,
-      "position": [
-        -142.075,
-        -900.444,
-        -1424.751
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4941,
-      "display_info": 32618,
-      "faction1": 219,
-      "faction2": 219,
-      "level": 1,
-      "respawn_time_ms": 60000,
-      "quest_id": 10454,
-      "role": "activate",
-      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72439,
-      "entity_type": 0,
-      "position": [
-        -164.468,
+        -152.468,
         -900.444,
         -1418.751
       ],
@@ -91252,14 +91152,89 @@
         0.0
       ],
       "area_id": 4941,
-      "display_info": 22875,
-      "faction1": 988,
-      "faction2": 988,
-      "level": 50,
+      "display_info": 32618,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 1,
       "respawn_time_ms": 60000,
       "quest_id": 10454,
       "role": "activate",
-      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238)",
+      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72438,
+      "entity_type": 10,
+      "position": [
+        -154.127,
+        -900.444,
+        -1417.231
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4941,
+      "display_info": 32618,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 1,
+      "respawn_time_ms": 60000,
+      "quest_id": 10454,
+      "role": "activate",
+      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72438,
+      "entity_type": 10,
+      "position": [
+        -152.19,
+        -900.444,
+        -1421.921
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4941,
+      "display_info": 32618,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 1,
+      "respawn_time_ms": 60000,
+      "quest_id": 10454,
+      "role": "activate",
+      "basis": "objective 21145 marker WorldLocation2 51238 (activate of 12); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72438,
+      "entity_type": 10,
+      "position": [
+        -150.097,
+        -900.444,
+        -1415.658
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4941,
+      "display_info": 32618,
+      "faction1": 219,
+      "faction2": 219,
+      "level": 1,
+      "respawn_time_ms": 60000,
+      "quest_id": 10454,
+      "role": "activate",
+      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91267,9 +91242,9 @@
       "creature_id": 72439,
       "entity_type": 0,
       "position": [
-        -152.468,
+        -156.899,
         -900.444,
-        -1430.751
+        -1419.535
       ],
       "rotation": [
         0.0,
@@ -91284,7 +91259,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10454,
       "role": "activate",
-      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238)",
+      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91292,9 +91267,9 @@
       "creature_id": 72439,
       "entity_type": 0,
       "position": [
-        -152.468,
+        -148.223,
         -900.444,
-        -1406.751
+        -1421.451
       ],
       "rotation": [
         0.0,
@@ -91309,7 +91284,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10454,
       "role": "activate",
-      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238)",
+      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91317,9 +91292,9 @@
       "creature_id": 72439,
       "entity_type": 0,
       "position": [
-        -140.468,
+        -153.898,
         -900.444,
-        -1418.751
+        -1413.428
       ],
       "rotation": [
         0.0,
@@ -91334,7 +91309,32 @@
       "respawn_time_ms": 60000,
       "quest_id": 10454,
       "role": "activate",
-      "basis": "objective 21145 marker WorldLocation2 51238 (activate of 12)",
+      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72439,
+      "entity_type": 0,
+      "position": [
+        -155.211,
+        -900.444,
+        -1424.034
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4941,
+      "display_info": 22875,
+      "faction1": 988,
+      "faction2": 988,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10454,
+      "role": "activate",
+      "basis": "objective 21145 marker WorldLocation2 51238 (activate of 12); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91342,9 +91342,9 @@
       "creature_id": 72440,
       "entity_type": 0,
       "position": [
-        -162.86,
+        -146.49,
         -900.444,
-        -1424.751
+        -1416.568
       ],
       "rotation": [
         0.0,
@@ -91359,7 +91359,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10454,
       "role": "activate",
-      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238)",
+      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91367,9 +91367,9 @@
       "creature_id": 72440,
       "entity_type": 0,
       "position": [
-        -158.468,
+        -158.707,
         -900.444,
-        -1408.359
+        -1416.175
       ],
       "rotation": [
         0.0,
@@ -91384,7 +91384,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10454,
       "role": "activate",
-      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238)",
+      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91392,9 +91392,9 @@
       "creature_id": 72440,
       "entity_type": 0,
       "position": [
-        -146.468,
+        -149.452,
         -900.444,
-        -1429.143
+        -1425.195
       ],
       "rotation": [
         0.0,
@@ -91409,7 +91409,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10454,
       "role": "activate",
-      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238)",
+      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91417,9 +91417,9 @@
       "creature_id": 72440,
       "entity_type": 0,
       "position": [
-        -142.075,
+        -150.234,
         -900.444,
-        -1412.751
+        -1411.63
       ],
       "rotation": [
         0.0,
@@ -91434,7 +91434,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10454,
       "role": "activate",
-      "basis": "objective 21145 marker WorldLocation2 51238 (activate of 12)",
+      "basis": "objective 21145 marker WorldLocation2 51238 (activate of 12); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91442,9 +91442,9 @@
       "creature_id": 72439,
       "entity_type": 0,
       "position": [
-        -144.362,
+        -159.211,
         -900.444,
-        -1409.902
+        -1422.659
       ],
       "rotation": [
         0.0,
@@ -91459,7 +91459,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10456,
       "role": "activate",
-      "basis": "top-up to count 15 for objective 21148 (marker WorldLocation2 51238)",
+      "basis": "top-up to count 15 for objective 21148 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91467,9 +91467,9 @@
       "creature_id": 72440,
       "entity_type": 0,
       "position": [
-        -149.872,
+        -144.544,
         -900.444,
-        -1407.035
+        -1420.493
       ],
       "rotation": [
         0.0,
@@ -91484,7 +91484,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10456,
       "role": "activate",
-      "basis": "top-up to count 15 for objective 21148 (marker WorldLocation2 51238)",
+      "basis": "top-up to count 15 for objective 21148 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91492,9 +91492,9 @@
       "creature_id": 72765,
       "entity_type": 10,
       "position": [
-        -85.714,
+        -85.529,
         -999.607,
-        -1338.727
+        -1340.84
       ],
       "rotation": [
         0.0,
@@ -91509,7 +91509,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10456,
       "role": "activate",
-      "basis": "objective 21146 marker WorldLocation2 51274 (activate of 1)",
+      "basis": "objective 21146 marker WorldLocation2 51274 (activate of 1); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91517,9 +91517,9 @@
       "creature_id": 72766,
       "entity_type": 0,
       "position": [
-        -81.754,
+        -81.568,
         -998.899,
-        -1338.251
+        -1340.364
       ],
       "rotation": [
         0.0,
@@ -91534,7 +91534,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10456,
       "role": "activate",
-      "basis": "objective 21147 marker WorldLocation2 51275 (activate of 1)",
+      "basis": "objective 21147 marker WorldLocation2 51275 (activate of 1); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91542,9 +91542,9 @@
       "creature_id": 72767,
       "entity_type": 10,
       "position": [
-        -156.078,
+        -157.31,
         -900.444,
-        -1407.307
+        -1411.864
       ],
       "rotation": [
         0.0,
@@ -91559,7 +91559,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10456,
       "role": "activate",
-      "basis": "top-up to count 15 for objective 21148 (marker WorldLocation2 51238)",
+      "basis": "top-up to count 15 for objective 21148 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91567,9 +91567,9 @@
       "creature_id": 72767,
       "entity_type": 10,
       "position": [
-        -141.024,
+        -153.588,
         -900.444,
-        -1415.141
+        -1427.393
       ],
       "rotation": [
         0.0,
@@ -91584,7 +91584,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 10456,
       "role": "activate",
-      "basis": "top-up to count 15 for objective 21148 (marker WorldLocation2 51238)",
+      "basis": "top-up to count 15 for objective 21148 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91593,7 +91593,7 @@
       "entity_type": 32,
       "position": [
         -287.886,
-        -904.237,
+        -905.375,
         -301.948
       ],
       "rotation": [
@@ -91609,7 +91609,7 @@
       "respawn_time_ms": 0,
       "quest_id": 10470,
       "role": "receiver",
-      "basis": "quest 10470 receiver location (WorldLocation2 51267)",
+      "basis": "quest 10470 receiver location (WorldLocation2 51267); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     },
     {
@@ -91618,7 +91618,7 @@
       "entity_type": 32,
       "position": [
         -101.103,
-        -903.808,
+        -905.375,
         -344.253
       ],
       "rotation": [
@@ -91634,7 +91634,7 @@
       "respawn_time_ms": 0,
       "quest_id": 10471,
       "role": "receiver",
-      "basis": "quest 10471 receiver location (WorldLocation2 51268)",
+      "basis": "quest 10471 receiver location (WorldLocation2 51268); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
       "provenance": "derived"
     }
   ],
