@@ -72,7 +72,7 @@ raises the level, how the sides fight or any server behaviour (the retail server
 
 None in the engine. The adventure runs on `Scripts.AdventureChain` (the two intro events), the map hooks `on_public_event_objective` and `on_public_event_finish`,
 `Script.Encounter` with two bespoke modules (`.Boss`, `.Champion`: `on_spell_hit`, `on_cast_completed`, `on_interrupted`), spell scripts (`.Spells`) and the client's own
-LuaEvents through `{:lua_event, ...}`. There are no votes in this adventure and `no_complete` is not needed (only the briefing completes the intro). It leaves the shared module
+LuaEvents through `{:lua_event, ...}`. No vote is tied to this adventure in the client's tables (`PublicEventVote` names no event), but the generic "Bypass Intro" vote 54 ("Skip Ahead" / "Stay Put", 45 s) exists, the one Hycrest's intro offers (a guess there too), and a contributed set of instance scripts (michaeln23) starts it with the intro events 170 and 171. We do not offer it yet (open question 7), and `no_complete` is not needed (only the briefing completes the intro). It leaves the shared module
 (#306: a dying boss despawned before its death hooks run) alone: no WotW boss is part of a chain.
 
 ## The scripts
@@ -108,6 +108,8 @@ Telemetry and game events: `encounter.mechanic` (`start`, `war`, `captured`, `re
 4. How does the army fight look without projectiles (stop, face, hurts)? How does the pace feel?
 5. Are the champions' roaming and Request Assistance (they run to the pad) believable? Is the Chieftain's damage right at each level?
 6. The medal wording: [AW] and [OC] differ; what does the medal screen ask?
+7. Was the intro skippable? The client's generic Bypass Intro vote (`PublicEventVote` 54) is offered with Hycrest's intro here (a guess) and
+   with the intro events 170 and 171 in contributed scripts; a recording of a retail start would settle it.
 
 ## Client test checklist
 
