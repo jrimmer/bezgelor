@@ -849,7 +849,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   def handled_types, do: @handled_types
 
   # Faction (4) on a gathering node (the moduledoc); any other faction value is unhandled.
-  # The client's function (0x14049c620) compares the unit's faction with `value` for any value
+  # The client compares the unit's faction with `value` for any value
   # (Equal / NotEqual, any other comparison false); limiting it to gathering-node factions left
   # every other row unhandled and hid the unit-faction clause below, which could never be reached.
   defp condition_met?({@type_node_faction, comparison, _object_id, value}, unit),
@@ -2951,7 +2951,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #
   # The supply satchel counts with the bags or the bank: the client's scan (bit 1 or 2 of
   # its location mask, so both 14 and 246) also answers yes when the item's satchel slot
-  # (the index the item record carries at +0x1c8) has a non-zero amount in the satchel's
+  # (the satchel index the item carries) has a non-zero amount in the satchel's
   # counts, a separate table of the inventory, not a bag.
   defp item_ids(%{items: items} = unit, locations) do
     items = if 2 in locations, do: Enum.concat(items, Map.get(unit, :bank_items) || []), else: items
