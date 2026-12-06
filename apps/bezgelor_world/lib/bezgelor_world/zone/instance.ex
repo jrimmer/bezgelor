@@ -3711,6 +3711,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:quest_advance_step, _, _, _, _}), do: true
   defp state_action?({:summon_mount, _, _}), do: true
   defp state_action?({:unlock_mount, _, _}), do: true
+  defp state_action?({:add_spell, _, _}), do: true
   defp state_action?({:give_schematic, _, _}), do: true
   defp state_action?({:spec_grant, _, _}), do: true
   defp state_action?({:title_grant, _, _}), do: true
@@ -3824,6 +3825,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp apply_state_action(state, _guid, {:unlock_mount, target, spell4_id}),
     do: unlock_player_mount(state, target, spell4_id)
+
+  defp apply_state_action(state, _guid, {:add_spell, target, spell4_id}),
+    do: learn_player_spell(state, target, spell4_id)
 
   defp apply_state_action(state, _guid, {:give_schematic, target, schematic_id}),
     do: BezgelorWorld.Zone.TradeskillHooks.give_schematic(state, target, schematic_id)
@@ -8213,7 +8217,8 @@ defmodule BezgelorWorld.Zone.Instance do
         guid: guid,
         position: entity.position,
         rotation: entity.rotation,
-        faction: Map.get(character, :faction_id) || 166
+        faction: Map.get(character, :faction_id) || 166,
+        learned_spells: AbilityPackets.learned_spells(character)
       }
 
       {mount, outbound} = Mounts.summon(player, effect, WorldManager.generate_guid(:vehicle))
@@ -8226,7 +8231,7 @@ defmodule BezgelorWorld.Zone.Instance do
       BezgelorWorld.Zone.EventHooks.mount(state, :mount_summoned, guid, mount.spell4_id)
 
       state =
-        Enum.reduce(Mounts.riding_spells(), state, fn spell4_id, state ->
+        Enum.reduce(Mounts.riding_spells(mount), state, fn spell4_id, state ->
           request = %{spell4_id: spell4_id, user_initiated: false}
           update_caster(state, guid, &Caster.cast(&1, request, &2, now()))
         end)
@@ -8260,7 +8265,7 @@ defmodule BezgelorWorld.Zone.Instance do
         # as until-removed auras) end with the ride.
         state =
           change_player_auras(state, guid, fn info ->
-            PlayerAuras.remove(info, guid, &(&1.spell4_id in Mounts.riding_spells()), :removed)
+            PlayerAuras.remove(info, guid, &(&1.spell4_id in Mounts.riding_spells(mount)), :removed)
           end)
 
         send_pilot_visuals(state, guid, mount, false)
@@ -8630,6 +8635,31 @@ defmodule BezgelorWorld.Zone.Instance do
   # the character's spells (saved in its collection) with its ability item,
   # ServerSpellUpdate and ServerUnlockMount. Already known: nothing (AddSpell
   # refuses a known spell).
+  # AddSpell (57, Spell.Caster): the player learns the spell for good (BezgelorDb.Collections type
+  # "spell"): its ability item and book entry (AbilityPackets.learned_packets/3). A riding licence
+  # speeds the mounts summoned after it (Zone.Mounts.licences/1).
+  defp learn_player_spell(state, guid, spell4_id) do
+    with %{character: %{id: character_id} = character, connection: connection} <- state.player_info[guid],
+         true <- is_integer(character_id) and spell4_id > 0,
+         known = AbilityPackets.learned_spells(character),
+         false <- spell4_id in known,
+         {:ok, _} <- BezgelorDb.Collections.learn_character_spell(character_id, spell4_id, "spell") do
+      for {opcode, data} <- AbilityPackets.learned_packets(character, spell4_id, length(known)),
+          do: Connection.send_packet(connection, opcode, data)
+
+      Logger.info("Player #{guid} learned spell #{spell4_id}")
+      state
+    else
+      other ->
+        Logger.debug("Spell #{spell4_id} not learned by #{guid}: #{inspect(other)}")
+        state
+    end
+  rescue
+    error ->
+      Logger.warning("Spell #{spell4_id} for #{guid} not learned: #{Exception.message(error)}")
+      state
+  end
+
   defp unlock_player_mount(state, guid, spell4_id) do
     with %{character: %{id: character_id} = character, connection: connection} <-
            state.player_info[guid],

@@ -80,6 +80,8 @@ defmodule BezgelorProtocol.AbilityPackets do
   # First Ability slot of the mount spells' items, and of the vanity pet spells'.
   @mount_slot_base 256
   @pet_slot_base 384
+  # Ability slots of the spells AddSpell effects taught (designed: after the recall spells).
+  @learned_slot_base 600
   # First Ability slot of the recall spells' items (system_abilities/0). Designed.
   @system_slot_base 500
   # GameFormula rows naming the GameCommand spells, with the client data's values as the
@@ -301,6 +303,61 @@ defmodule BezgelorProtocol.AbilityPackets do
   end
 
   defp unlocked_pet_spells(_character), do: []
+
+  @doc """
+  Spell4Base ids of the spells AddSpell effects (57) taught the character, in learning order
+  (riding licences, Transmat to Thayd / Illium); their items sit at Ability slots #{@learned_slot_base}+.
+  """
+  @spec learned_abilities(map()) :: [non_neg_integer()]
+  def learned_abilities(character) do
+    character
+    |> learned_spells()
+    |> Enum.map(&spell4_base_id/1)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+  end
+
+  @doc "Spell4 ids AddSpell effects taught the character."
+  @spec learned_spells(map()) :: [non_neg_integer()]
+  def learned_spells(%{id: id}) when is_integer(id) do
+    BezgelorDb.Collections.get_character_spells(id)
+  rescue
+    _ -> []
+  catch
+    :exit, _ -> []
+  end
+
+  def learned_spells(_character), do: []
+
+  @doc "Packets for a spell an AddSpell effect just taught: its ability item, then ServerSpellUpdate."
+  @spec learned_packets(map(), non_neg_integer(), non_neg_integer()) :: [{atom(), binary()}]
+  def learned_packets(character, spell4_id, index) do
+    case spell4_base_id(spell4_id) do
+      nil ->
+        []
+
+      base ->
+        [
+          encode(learned_item(character, base, index)),
+          encode(%BezgelorProtocol.Packets.World.ServerSpellUpdate{
+            spell4_base_id: base,
+            tier_index: 1,
+            activated: true
+          })
+        ]
+    end
+  end
+
+  defp learned_item(character, base, index) do
+    %ServerItemAdd{
+      guid: @ability_item_guid_base + character.id * 1_000 + @learned_slot_base + index,
+      item_id: base,
+      location: :ability,
+      bag_index: @learned_slot_base + index,
+      stack_count: 1,
+      durability: 0.0
+    }
+  end
 
   @doc "The Ability slot of a vanity pet spell's item (`index` in pet_abilities/1)."
   @spec pet_slot(non_neg_integer()) :: non_neg_integer()
@@ -577,6 +634,13 @@ defmodule BezgelorProtocol.AbilityPackets do
       |> Enum.with_index()
       |> Enum.map(fn {base, index} -> encode(pet_item(character, base, index)) end)
 
+    learned = learned_abilities(character)
+
+    learned_items =
+      learned
+      |> Enum.with_index()
+      |> Enum.map(fn {base, index} -> encode(learned_item(character, base, index)) end)
+
     system = system_abilities()
 
     system_items =
@@ -584,7 +648,8 @@ defmodule BezgelorProtocol.AbilityPackets do
       |> Enum.with_index()
       |> Enum.map(fn {base, index} -> encode(system_item(character, base, index)) end)
 
-    book = encode(ability_book(abilities ++ mounts ++ pets ++ system, state, locked_abilities(character, abilities)))
+    book =
+      encode(ability_book(abilities ++ mounts ++ pets ++ system ++ learned, state, locked_abilities(character, abilities)))
     points = encode(ability_points_packet(state, level))
 
     action_sets = for spec <- 0..(@max_action_sets - 1), do: encode(action_set_packet(state, spec, level))
@@ -609,6 +674,7 @@ defmodule BezgelorProtocol.AbilityPackets do
       mount_items ++
       pet_items ++
       system_items ++
+      learned_items ++
       [book, points] ++
       action_sets ++
       amps ++
@@ -703,7 +769,8 @@ defmodule BezgelorProtocol.AbilityPackets do
   @spec book_packet(map(), [non_neg_integer()], ActionSets.state()) :: %ServerAbilityBook{}
   def book_packet(character, abilities, state) do
     ability_book(
-      abilities ++ mount_abilities(character) ++ pet_abilities(character) ++ system_abilities(),
+      abilities ++
+        mount_abilities(character) ++ pet_abilities(character) ++ system_abilities() ++ learned_abilities(character),
       state,
       locked_abilities(character, abilities)
     )

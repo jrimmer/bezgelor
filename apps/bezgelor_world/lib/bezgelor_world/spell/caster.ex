@@ -230,11 +230,11 @@ defmodule BezgelorWorld.Spell.Caster do
   @effect_heal 0x0A
   @effect_transference 0x05
   # Effect types the server lists in ServerSpellGo without acting on them: SpellCounter 2, ActionBarSet 23,
-  # ForcedAction 24, TradeSkillProfession 41, GiveLootTableToPlayer 44, AddSpell 57, ModifyCreatureFlags 60,
+  # ForcedAction 24, TradeSkillProfession 41, GiveLootTableToPlayer 44, ModifyCreatureFlags 60,
   # ChangeIcon 75, ItemVisualSwap 76, ChangeDisplayName 82, PathActionExplorerDig 85, NpcForceFacing 89,
   # PathXpModify 93, MimicDisplayName 99, MimicDisguise 100, SettlerCampfire 105, RestedXpDecorBonus 109,
   # ModifyRestedXP 134, HousingPlantSeed 135, VectorSlide 142 (the player is slid locally), UnitPropertyConversion 145.
-  @listed_only_types [2, 23, 24, 41, 44, 57, 60, 75, 76, 82, 85, 89, 93, 99, 100, 105, 109, 134, 135, 142, 145]
+  @listed_only_types [2, 23, 24, 41, 44, 60, 75, 76, 82, 85, 89, 93, 99, 100, 105, 109, 134, 135, 142, 145]
 
   @effect_proxy 0x1A
   @effect_proxy_linear_ae 0x13
@@ -267,6 +267,9 @@ defmodule BezgelorWorld.Spell.Caster do
   @effect_npc_execution_delay 35
   @effect_summon_mount 0x24
   @effect_unlock_mount 0x7D
+  # AddSpell: the player learns the spell dataBits00 for good (riding licences, Transmat to
+  # Thayd / Illium), `{:add_spell, guid, spell4_id}` for the zone.
+  @effect_add_spell 0x39
   # GiveSchematic (NexusForever SpellEffectType 0x26): dataBits00 the TradeskillSchematic2
   @effect_give_schematic 0x26
   @effect_title_grant 0x42
@@ -3420,7 +3423,7 @@ defmodule BezgelorWorld.Spell.Caster do
             else: acc
         end)
 
-      type in [@effect_summon_mount, @effect_unlock_mount, @effect_give_schematic] ->
+      type in [@effect_summon_mount, @effect_unlock_mount, @effect_give_schematic, @effect_add_spell] ->
         effect_id = next_effect_id(world)
 
         targets
@@ -3907,6 +3910,9 @@ defmodule BezgelorWorld.Spell.Caster do
 
           @effect_unlock_mount ->
             {:unlock_mount, t.unit.guid, Map.get(effect, :dataBits00, 0)}
+
+          @effect_add_spell ->
+            {:add_spell, t.unit.guid, Map.get(effect, :dataBits00, 0)}
 
           # A schematic item or recipe (BezgelorWorld.Zone.TradeskillHooks)
           @effect_give_schematic ->
