@@ -27,6 +27,11 @@ SPACING = {'kill': 6.0, 'activate': 3.0, 'beacon': 3.0}
 ON_GROUND = 3.0          # a marker this close to the terrain stands on it
 GOLDEN = math.pi * (3 - math.sqrt(5))
 EXPORT = os.environ.get('WILDSTAR_EXPORT', 'D:/export')   # the extracted game files (Art/...)
+FLOOR_REACH = 4.0        # a building floor this close to the marker's height is the one the marker stands on
+try:   # D:/export/tools/i3_collision.py: the triangles of the .i3 buildings under a point
+    sys.path.insert(0, os.path.join(EXPORT, 'tools')); import i3_collision as I3
+except Exception:
+    I3 = None
 # disc radius (m, times the prop's scale) by model path; props not listed (lights, effects, flowers) never block
 BLOCKERS = [(r'\\Structure\\', 8.0), (r'Rock.*(Large|Huge|Cliff|Formation)', 5.0), (r'\\Rock\\', 2.0),
             (r'\\Tree', 1.5), (r'Crate|Barrel|Tent|Wall|Fence|Pillar|Statue|Ship|Wreck', 2.0)]
@@ -116,6 +121,7 @@ def main():
     asset = next(w['assetPath'] for w in worlds if w['ID'] == a.world).split('\\')[-1]
     terrain = Terrain(os.path.join(a.terrain, asset + '.bzt'))
     props = Props(a.props or f'D:/export/analyse/Map/props/{asset}_props.csv')
+    floors = I3.charger_props(asset) if I3 else []   # the map's buildings (.i3, and the .i3 of its .dgn): real floors
     wl = json.load(open(os.path.join(data_dir, 'world_locations.json')))
     wl = {w['ID']: w for w in (wl.get('world_locations') or next(v for v in wl.values() if isinstance(v, list)))} if isinstance(wl, dict) else {w['ID']: w for w in wl}
 
@@ -144,7 +150,13 @@ def main():
                 x, z = centre[0] + rr * math.cos(k * GOLDEN), centre[2] + rr * math.sin(k * GOLDEN)
                 h = terrain.height(x, z) if on_ground else None
                 y = h if h is not None else centre[1]
+                floor = None
+                if not on_ground and floors:   # in or on a building: its own floor nearest the marker's height
+                    near = [fy for fy, _fl, _m in I3.surfaces(floors, x, z) if abs(fy - centre[1]) <= FLOOR_REACH]
+                    floor = min(near, key=lambda fy: abs(fy - centre[1])) if near else None
+                    if floor is not None: y = floor
                 k += 1
+                if floors and not on_ground and floor is None and rr > 0 and k <= 400: continue   # off the floor: next place
                 free = all((x - p[0]) ** 2 + (z - p[2]) ** 2 + (y - p[1]) ** 2 >= 2.25 for p in placed)
                 # no free place out of the props after 400 tries: a free place on a prop rather than on another unit
                 if k > 1200 or (free and (k > 400 or not props.blocked(x, y, z))): break
@@ -153,7 +165,7 @@ def main():
                 moved += 1
                 s['position'] = new
                 if 'spread.py' not in s.get('basis', ''):
-                    s['basis'] = s.get('basis', '') + '; laid out by tools/designed_spawns/spread.py (spacing, terrain, props)'
+                    s['basis'] = s.get('basis', '') + '; laid out by tools/designed_spawns/spread.py (spacing, terrain, building floors, props)'
             placed.append(new)
     out = json.dumps(d, indent=2, ensure_ascii=(chr(92) + 'u00' in raw)) + ('\n' if raw.endswith('\n') else '')
     print(f'world {a.world} ({asset}): {len(mine)} units, {moved} moved; terrain {"yes" if terrain.f else "missing"}, '

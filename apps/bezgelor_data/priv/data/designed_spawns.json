@@ -54268,7 +54268,7 @@
       "entity_type": 0,
       "position": [
         1236.61,
-        -945.863,
+        -945.745,
         -1329.378
       ],
       "rotation": [
@@ -54517,9 +54517,9 @@
       "creature_id": 39408,
       "entity_type": 10,
       "position": [
-        4494.108,
+        4494.098,
         -935.116,
-        -1161.892
+        -1192.027
       ],
       "rotation": [
         0.0,
@@ -54768,7 +54768,7 @@
       "entity_type": 10,
       "position": [
         1237.716,
-        -945.863,
+        -946.016,
         -1330.391
       ],
       "rotation": [
@@ -55067,9 +55067,9 @@
       "creature_id": 27367,
       "entity_type": 0,
       "position": [
-        4575.115,
+        4580.337,
         -692.833,
-        -7241.727
+        -7273.008
       ],
       "rotation": [
         0.0,
@@ -55142,9 +55142,9 @@
       "creature_id": 27393,
       "entity_type": 10,
       "position": [
-        5575.519,
+        5580.08,
         -402.568,
-        -11527.672
+        -11541.658
       ],
       "rotation": [
         0.0,
@@ -55167,9 +55167,9 @@
       "creature_id": 27393,
       "entity_type": 10,
       "position": [
-        5577.456,
+        5583.459,
         -402.568,
-        -11532.361
+        -11518.038
       ],
       "rotation": [
         0.0,
@@ -55192,9 +55192,9 @@
       "creature_id": 27393,
       "entity_type": 10,
       "position": [
-        5579.549,
+        5565.013,
         -402.568,
-        -11526.099
+        -11533.173
       ],
       "rotation": [
         0.0,
@@ -55217,9 +55217,9 @@
       "creature_id": 27393,
       "entity_type": 10,
       "position": [
-        5572.747,
+        5588.837,
         -402.568,
-        -11529.975
+        -11534.473
       ],
       "rotation": [
         0.0,
@@ -55242,9 +55242,9 @@
       "creature_id": 27393,
       "entity_type": 10,
       "position": [
-        5581.423,
+        5572.148,
         -402.568,
-        -11531.892
+        -11517.421
       ],
       "rotation": [
         0.0,
@@ -55267,9 +55267,9 @@
       "creature_id": 27393,
       "entity_type": 10,
       "position": [
-        5575.747,
+        5572.935,
         -402.568,
-        -11523.869
+        -11541.268
       ],
       "rotation": [
         0.0,
@@ -55292,9 +55292,9 @@
       "creature_id": 27393,
       "entity_type": 10,
       "position": [
-        5574.434,
+        5588.463,
         -402.568,
-        -11534.474
+        -11523.152
       ],
       "rotation": [
         0.0,
@@ -55317,9 +55317,9 @@
       "creature_id": 27773,
       "entity_type": 0,
       "position": [
-        5573.86,
+        5589.497,
         -402.568,
-        -11526.152
+        -11525.716
       ],
       "rotation": [
         0.0,
@@ -55342,9 +55342,9 @@
       "creature_id": 27773,
       "entity_type": 0,
       "position": [
-        5577.734,
+        5565.747,
         -402.568,
-        -11535.531
+        -11523.432
       ],
       "rotation": [
         0.0,
@@ -55467,9 +55467,9 @@
       "creature_id": 44426,
       "entity_type": 0,
       "position": [
-        5581.92,
+        5581.717,
         -402.568,
-        -11523.006
+        -11541.16
       ],
       "rotation": [
         0.0,
@@ -55492,9 +55492,9 @@
       "creature_id": 44426,
       "entity_type": 0,
       "position": [
-        5568.315,
+        5581.915,
         -402.568,
-        -11530.759
+        -11517.3
       ],
       "rotation": [
         0.0,
@@ -55517,9 +55517,9 @@
       "creature_id": 44435,
       "entity_type": 0,
       "position": [
-        5585.668,
+        5565.652,
         -402.568,
-        -11534.592
+        -11534.759
       ],
       "rotation": [
         0.0,
@@ -55542,9 +55542,9 @@
       "creature_id": 44435,
       "entity_type": 0,
       "position": [
-        5574.316,
+        5589.437,
         -402.568,
-        -11518.547
+        -11532.871
       ],
       "rotation": [
         0.0,
@@ -55567,9 +55567,9 @@
       "creature_id": 44518,
       "entity_type": 0,
       "position": [
-        5571.69,
+        5570.624,
         -402.568,
-        -11539.757
+        -11518.197
       ],
       "rotation": [
         0.0,
@@ -55592,9 +55592,9 @@
       "creature_id": 44518,
       "entity_type": 0,
       "position": [
-        5589.133,
+        5574.584,
         -402.568,
-        -11524.825
+        -11541.726
       ],
       "rotation": [
         0.0,
@@ -55617,9 +55617,9 @@
       "creature_id": 62070,
       "entity_type": 0,
       "position": [
-        5565.346,
+        5587.557,
         -402.568,
-        -11524.307
+        -11521.701
       ],
       "rotation": [
         0.0,
@@ -55642,9 +55642,9 @@
       "creature_id": 62070,
       "entity_type": 0,
       "position": [
-        5582.603,
+        5564.465,
         -402.568,
-        -11540.785
+        -11527.703
       ],
       "rotation": [
         0.0,
@@ -55667,9 +55667,9 @@
       "creature_id": 62071,
       "entity_type": 0,
       "position": [
-        5581.009,
+        5585.547,
         -402.568,
-        -11516.978
+        -11538.876
       ],
       "rotation": [
         0.0,
@@ -55692,9 +55692,9 @@
       "creature_id": 62071,
       "entity_type": 0,
       "position": [
-        5566.103,
+        5577.549,
         -402.568,
-        -11535.609
+        -11516.397
       ],
       "rotation": [
         0.0,
@@ -55767,9 +55767,9 @@
       "creature_id": 27375,
       "entity_type": 0,
       "position": [
-        4570.217,
+        4561.37,
         -692.833,
-        -7240.749
+        -7247.77
       ],
       "rotation": [
         0.0,
@@ -55942,9 +55942,9 @@
       "creature_id": 44938,
       "entity_type": 0,
       "position": [
-        4574.091,
+        4585.194,
         -692.833,
-        -7250.129
+        -7249.071
       ],
       "rotation": [
         0.0,
@@ -55967,9 +55967,9 @@
       "creature_id": 44938,
       "entity_type": 0,
       "position": [
-        4578.277,
+        4568.505,
         -692.833,
-        -7237.604
+        -7232.019
       ],
       "rotation": [
         0.0,
@@ -56142,9 +56142,9 @@
       "creature_id": 27398,
       "entity_type": 8,
       "position": [
-        4571.876,
+        4576.437,
         -692.833,
-        -7242.269
+        -7256.256
       ],
       "rotation": [
         0.0,
@@ -56167,9 +56167,9 @@
       "creature_id": 27398,
       "entity_type": 8,
       "position": [
-        4573.813,
+        4579.816,
         -692.833,
-        -7246.959
+        -7232.636
       ],
       "rotation": [
         0.0,
@@ -56367,9 +56367,9 @@
       "creature_id": 27376,
       "entity_type": 0,
       "position": [
-        5589.679,
+        5568.261,
         -402.568,
-        -11531.94
+        -11538.375
       ],
       "rotation": [
         0.0,
@@ -56392,9 +56392,9 @@
       "creature_id": 27376,
       "entity_type": 0,
       "position": [
-        5569.816,
+        5589.956,
         -402.568,
-        -11518.72
+        -11528.443
       ],
       "rotation": [
         0.0,
@@ -56417,9 +56417,9 @@
       "creature_id": 27376,
       "entity_type": 0,
       "position": [
-        5575.533,
+        5567.25,
         -402.568,
-        -11541.885
+        -11521.112
       ],
       "rotation": [
         0.0,
@@ -56442,9 +56442,9 @@
       "creature_id": 28124,
       "entity_type": 0,
       "position": [
-        5586.965,
+        5569.068,
         -402.568,
-        -11520.942
+        -11519.289
       ],
       "rotation": [
         0.0,
@@ -56467,9 +56467,9 @@
       "creature_id": 28124,
       "entity_type": 0,
       "position": [
-        5564.389,
+        5576.469,
         -402.568,
-        -11528.663
+        -11541.972
       ],
       "rotation": [
         0.0,
@@ -56492,9 +56492,9 @@
       "creature_id": 28124,
       "entity_type": 0,
       "position": [
-        5586.251,
+        5586.334,
         -402.568,
-        -11538.22
+        -11520.247
       ],
       "rotation": [
         0.0,
@@ -56517,9 +56517,9 @@
       "creature_id": 44414,
       "entity_type": 0,
       "position": [
-        5576.586,
+        5564.384,
         -402.568,
-        -11516.405
+        -11529.602
       ],
       "rotation": [
         0.0,
@@ -56542,9 +56542,9 @@
       "creature_id": 44414,
       "entity_type": 0,
       "position": [
-        5568.977,
+        5586.889,
         -402.568,
-        -11539.019
+        -11537.53
       ],
       "rotation": [
         0.0,
@@ -56567,9 +56567,9 @@
       "creature_id": 44766,
       "entity_type": 0,
       "position": [
-        5589.863,
+        5575.65,
         -402.568,
-        -11527.485
+        -11516.483
       ],
       "rotation": [
         0.0,
@@ -56592,9 +56592,9 @@
       "creature_id": 44766,
       "entity_type": 0,
       "position": [
-        5566.671,
+        5569.72,
         -402.568,
-        -11521.881
+        -11539.594
       ],
       "rotation": [
         0.0,
@@ -56617,9 +56617,9 @@
       "creature_id": 50456,
       "entity_type": 0,
       "position": [
-        5579.987,
+        5589.704,
         -402.568,
-        -11541.679
+        -11526.558
       ],
       "rotation": [
         0.0,
@@ -56642,9 +56642,9 @@
       "creature_id": 50456,
       "entity_type": 0,
       "position": [
-        5583.542,
+        5566.163,
         -402.568,
-        -11518.086
+        -11522.672
       ],
       "rotation": [
         0.0,
@@ -56667,9 +56667,9 @@
       "creature_id": 27378,
       "entity_type": 0,
       "position": [
-        5583.156,
+        5564.777,
         -402.568,
-        -11527.008
+        -11526.021
       ],
       "rotation": [
         0.0,
@@ -56692,9 +56692,9 @@
       "creature_id": 27378,
       "entity_type": 0,
       "position": [
-        5570.938,
+        5584.181,
         -402.568,
-        -11526.616
+        -11539.906
       ],
       "rotation": [
         0.0,
@@ -56717,9 +56717,9 @@
       "creature_id": 27378,
       "entity_type": 0,
       "position": [
-        5580.193,
+        5579.252,
         -402.568,
-        -11535.636
+        -11516.561
       ],
       "rotation": [
         0.0,
@@ -56742,9 +56742,9 @@
       "creature_id": 27378,
       "entity_type": 0,
       "position": [
-        5579.411,
+        5567.116,
         -402.568,
-        -11522.071
+        -11537.104
       ],
       "rotation": [
         0.0,
@@ -56767,9 +56767,9 @@
       "creature_id": 27378,
       "entity_type": 0,
       "position": [
-        5570.434,
+        5589.942,
         -402.568,
-        -11533.099
+        -11530.153
       ],
       "rotation": [
         0.0,
@@ -56792,9 +56792,9 @@
       "creature_id": 27378,
       "entity_type": 0,
       "position": [
-        5585.101,
+        5568.416,
         -402.568,
-        -11530.933
+        -11519.86
       ],
       "rotation": [
         0.0,
@@ -56817,9 +56817,9 @@
       "creature_id": 27378,
       "entity_type": 0,
       "position": [
-        5572.336,
+        5577.336,
         -402.568,
-        -11522.304
+        -11541.99
       ],
       "rotation": [
         0.0,
@@ -56842,9 +56842,9 @@
       "creature_id": 27378,
       "entity_type": 0,
       "position": [
-        5576.058,
+        5585.707,
         -402.568,
-        -11537.833
+        -11519.647
       ],
       "rotation": [
         0.0,
@@ -56867,9 +56867,9 @@
       "creature_id": 27378,
       "entity_type": 0,
       "position": [
-        5584.06,
+        5564.442,
         -402.568,
-        -11523.391
+        -11530.468
       ],
       "rotation": [
         0.0,
@@ -56892,9 +56892,9 @@
       "creature_id": 27378,
       "entity_type": 0,
       "position": [
-        5567.909,
+        5587.431,
         -402.568,
-        -11528.808
+        -11536.854
       ],
       "rotation": [
         0.0,
@@ -56917,9 +56917,9 @@
       "creature_id": 27378,
       "entity_type": 0,
       "position": [
-        5583.944,
+        5574.793,
         -402.568,
-        -11535.925
+        -11516.616
       ],
       "rotation": [
         0.0,
@@ -56942,9 +56942,9 @@
       "creature_id": 27378,
       "entity_type": 0,
       "position": [
-        5576.725,
+        5570.441,
         -402.568,
-        -11519.394
+        -11540.075
       ],
       "rotation": [
         0.0,
@@ -58117,9 +58117,9 @@
       "creature_id": 44134,
       "entity_type": 0,
       "position": [
-        3032.759,
+        3069.318,
         -582.418,
-        -6259.24
+        -6289.467
       ],
       "rotation": [
         0.0,
@@ -58167,9 +58167,9 @@
       "creature_id": 28517,
       "entity_type": 10,
       "position": [
-        3285.975,
+        3277.001,
         -531.068,
-        -6820.596
+        -6865.14
       ],
       "rotation": [
         0.0,
@@ -58192,9 +58192,9 @@
       "creature_id": 28832,
       "entity_type": 0,
       "position": [
-        3252.083,
+        3261.84,
         -523.188,
-        -6848.458
+        -6877.154
       ],
       "rotation": [
         0.0,
@@ -58767,9 +58767,9 @@
       "creature_id": 27950,
       "entity_type": 10,
       "position": [
-        3773.332,
+        3774.001,
         -729.971,
-        -5486.743
+        -5506.33
       ],
       "rotation": [
         0.0,
@@ -58792,9 +58792,9 @@
       "creature_id": 27950,
       "entity_type": 10,
       "position": [
-        3779.022,
+        3777.38,
         -729.971,
-        -5495.605
+        -5482.71
       ],
       "rotation": [
         0.0,
@@ -58817,9 +58817,9 @@
       "creature_id": 27950,
       "entity_type": 10,
       "position": [
-        3777.981,
+        3758.934,
         -729.971,
-        -5488.063
+        -5497.844
       ],
       "rotation": [
         0.0,
@@ -58842,9 +58842,9 @@
       "creature_id": 27950,
       "entity_type": 10,
       "position": [
-        3777.866,
+        3782.759,
         -729.971,
-        -5500.597
+        -5499.145
       ],
       "rotation": [
         0.0,
@@ -58892,9 +58892,9 @@
       "creature_id": 27950,
       "entity_type": 10,
       "position": [
-        3930.249,
+        3934.81,
         -739.161,
-        -5492.114
+        -5506.101
       ],
       "rotation": [
         0.0,
@@ -58917,9 +58917,9 @@
       "creature_id": 27950,
       "entity_type": 10,
       "position": [
-        3932.186,
+        3938.189,
         -739.161,
-        -5496.804
+        -5482.481
       ],
       "rotation": [
         0.0,
@@ -58942,9 +58942,9 @@
       "creature_id": 27950,
       "entity_type": 10,
       "position": [
-        3934.279,
+        3919.743,
         -739.161,
-        -5490.542
+        -5497.615
       ],
       "rotation": [
         0.0,
@@ -58993,7 +58993,7 @@
       "entity_type": 10,
       "position": [
         3472.295,
-        -753.868,
+        -753.876,
         -5795.948
       ],
       "rotation": [
@@ -61042,9 +61042,9 @@
       "creature_id": 29319,
       "entity_type": 0,
       "position": [
-        4570.581,
+        4588.274,
         -692.833,
-        -7244.312
+        -7217.617
       ],
       "rotation": [
         0.0,
@@ -61417,9 +61417,9 @@
       "creature_id": 29488,
       "entity_type": 10,
       "position": [
-        3253.379,
+        3257.94,
         -523.188,
-        -6846.415
+        -6860.402
       ],
       "rotation": [
         0.0,
@@ -61442,9 +61442,9 @@
       "creature_id": 29488,
       "entity_type": 10,
       "position": [
-        3255.316,
+        3261.319,
         -523.188,
-        -6851.105
+        -6836.782
       ],
       "rotation": [
         0.0,
@@ -61467,9 +61467,9 @@
       "creature_id": 29488,
       "entity_type": 10,
       "position": [
-        3257.409,
+        3242.872,
         -523.188,
-        -6844.842
+        -6851.916
       ],
       "rotation": [
         0.0,
@@ -61492,9 +61492,9 @@
       "creature_id": 29488,
       "entity_type": 10,
       "position": [
-        3250.606,
+        3266.697,
         -523.188,
-        -6848.719
+        -6853.217
       ],
       "rotation": [
         0.0,
@@ -61517,9 +61517,9 @@
       "creature_id": 29488,
       "entity_type": 10,
       "position": [
-        3259.283,
+        3250.008,
         -523.188,
-        -6850.635
+        -6836.165
       ],
       "rotation": [
         0.0,
@@ -61542,9 +61542,9 @@
       "creature_id": 29488,
       "entity_type": 10,
       "position": [
-        3253.607,
+        3250.795,
         -523.188,
-        -6842.613
+        -6860.012
       ],
       "rotation": [
         0.0,
@@ -61567,9 +61567,9 @@
       "creature_id": 29488,
       "entity_type": 10,
       "position": [
-        3252.294,
+        3266.323,
         -523.188,
-        -6853.218
+        -6841.896
       ],
       "rotation": [
         0.0,
@@ -61992,9 +61992,9 @@
       "creature_id": 27962,
       "entity_type": 0,
       "position": [
-        2906.518,
+        2914.427,
         -576.082,
-        -6511.028
+        -6541.26
       ],
       "rotation": [
         0.0,
@@ -63142,9 +63142,9 @@
       "creature_id": 37897,
       "entity_type": 0,
       "position": [
-        1197.407,
-        -960.116,
-        -1399.407
+        1191.568,
+        -964.023,
+        -1390.417
       ],
       "rotation": [
         0.0,
@@ -63167,133 +63167,8 @@
       "creature_id": 38425,
       "entity_type": 0,
       "position": [
-        1191.259,
-        -960.116,
-        -1394.567
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 2037,
-      "display_info": 21526,
-      "faction1": 988,
-      "faction2": 988,
-      "level": 29,
-      "respawn_time_ms": 60000,
-      "quest_id": 7728,
-      "role": "kill",
-      "basis": "objective 14080 marker WorldLocation2 30485 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 1421,
-      "creature_id": 38425,
-      "entity_type": 0,
-      "position": [
-        1195.134,
-        -960.116,
-        -1403.947
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 2037,
-      "display_info": 21526,
-      "faction1": 988,
-      "faction2": 988,
-      "level": 29,
-      "respawn_time_ms": 60000,
-      "quest_id": 7728,
-      "role": "kill",
-      "basis": "objective 14080 marker WorldLocation2 30485 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 1421,
-      "creature_id": 38425,
-      "entity_type": 0,
-      "position": [
-        1199.319,
-        -960.116,
-        -1391.422
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 2037,
-      "display_info": 21526,
-      "faction1": 988,
-      "faction2": 988,
-      "level": 29,
-      "respawn_time_ms": 60000,
-      "quest_id": 7728,
-      "role": "kill",
-      "basis": "objective 14080 marker WorldLocation2 30485 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 1421,
-      "creature_id": 38425,
-      "entity_type": 0,
-      "position": [
-        1185.715,
-        -960.116,
-        -1399.175
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 2037,
-      "display_info": 21526,
-      "faction1": 988,
-      "faction2": 988,
-      "level": 29,
-      "respawn_time_ms": 60000,
-      "quest_id": 7728,
-      "role": "kill",
-      "basis": "objective 14080 marker WorldLocation2 30485 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 1421,
-      "creature_id": 38425,
-      "entity_type": 0,
-      "position": [
-        1203.067,
-        -960.116,
-        -1403.008
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 2037,
-      "display_info": 21526,
-      "faction1": 988,
-      "faction2": 988,
-      "level": 29,
-      "respawn_time_ms": 60000,
-      "quest_id": 7728,
-      "role": "kill",
-      "basis": "objective 14080 marker WorldLocation2 30485 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 1421,
-      "creature_id": 38425,
-      "entity_type": 0,
-      "position": [
         1191.716,
-        -960.116,
+        -963.61,
         -1386.962
       ],
       "rotation": [
@@ -63317,9 +63192,9 @@
       "creature_id": 38425,
       "entity_type": 0,
       "position": [
-        1189.09,
-        -960.116,
-        -1408.173
+        1198.408,
+        -963.83,
+        -1385.394
       ],
       "rotation": [
         0.0,
@@ -63342,9 +63217,9 @@
       "creature_id": 38425,
       "entity_type": 0,
       "position": [
-        1206.533,
-        -960.116,
-        -1393.241
+        1187.215,
+        -964.107,
+        -1387.136
       ],
       "rotation": [
         0.0,
@@ -63367,9 +63242,9 @@
       "creature_id": 38425,
       "entity_type": 0,
       "position": [
-        1182.746,
-        -960.116,
-        -1392.723
+        1193.986,
+        -962.893,
+        -1384.821
       ],
       "rotation": [
         0.0,
@@ -63392,9 +63267,134 @@
       "creature_id": 38425,
       "entity_type": 0,
       "position": [
-        1200.002,
+        1200.941,
+        -963.905,
+        -1386.501
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 2037,
+      "display_info": 21526,
+      "faction1": 988,
+      "faction2": 988,
+      "level": 29,
+      "respawn_time_ms": 60000,
+      "quest_id": 7728,
+      "role": "kill",
+      "basis": "objective 14080 marker WorldLocation2 30485 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 1421,
+      "creature_id": 38425,
+      "entity_type": 0,
+      "position": [
+        1189.636,
+        -963.658,
+        -1385.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 2037,
+      "display_info": 21526,
+      "faction1": 988,
+      "faction2": 988,
+      "level": 29,
+      "respawn_time_ms": 60000,
+      "quest_id": 7728,
+      "role": "kill",
+      "basis": "objective 14080 marker WorldLocation2 30485 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 1421,
+      "creature_id": 38425,
+      "entity_type": 0,
+      "position": [
+        1196.745,
+        -964.044,
+        -1384.992
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 2037,
+      "display_info": 21526,
+      "faction1": 988,
+      "faction2": 988,
+      "level": 29,
+      "respawn_time_ms": 60000,
+      "quest_id": 7728,
+      "role": "kill",
+      "basis": "objective 14080 marker WorldLocation2 30485 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 1421,
+      "creature_id": 38425,
+      "entity_type": 0,
+      "position": [
+        1192.286,
+        -963.16,
+        -1385.014
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 2037,
+      "display_info": 21526,
+      "faction1": 988,
+      "faction2": 988,
+      "level": 29,
+      "respawn_time_ms": 60000,
+      "quest_id": 7728,
+      "role": "kill",
+      "basis": "objective 14080 marker WorldLocation2 30485 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 1421,
+      "creature_id": 38425,
+      "entity_type": 0,
+      "position": [
+        1195.85,
+        -962.798,
+        -1384.871
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 2037,
+      "display_info": 21526,
+      "faction1": 988,
+      "faction2": 988,
+      "level": 29,
+      "respawn_time_ms": 60000,
+      "quest_id": 7728,
+      "role": "kill",
+      "basis": "objective 14080 marker WorldLocation2 30485 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 1421,
+      "creature_id": 38425,
+      "entity_type": 0,
+      "position": [
+        1197.48,
         -960.116,
-        -1409.201
+        -1410.074
       ],
       "rotation": [
         0.0,
@@ -63417,9 +63417,9 @@
       "creature_id": 38445,
       "entity_type": 0,
       "position": [
-        1092.88,
-        -957.265,
-        -1502.457
+        1091.866,
+        -958.937,
+        -1517.542
       ],
       "rotation": [
         0.0,
@@ -63442,9 +63442,9 @@
       "creature_id": 38445,
       "entity_type": 0,
       "position": [
-        1096.754,
-        -957.265,
-        -1511.837
+        1083.529,
+        -960.698,
+        -1507.328
       ],
       "rotation": [
         0.0,
@@ -63467,9 +63467,9 @@
       "creature_id": 38445,
       "entity_type": 0,
       "position": [
-        1100.94,
-        -957.265,
-        -1499.312
+        1092.102,
+        -955.822,
+        -1517.624
       ],
       "rotation": [
         0.0,
@@ -63492,9 +63492,9 @@
       "creature_id": 38445,
       "entity_type": 0,
       "position": [
-        1104.688,
+        1099.1,
         -957.265,
-        -1510.898
+        -1517.964
       ],
       "rotation": [
         0.0,
@@ -63517,9 +63517,9 @@
       "creature_id": 38445,
       "entity_type": 0,
       "position": [
-        1093.336,
+        1102.479,
         -957.265,
-        -1494.852
+        -1494.344
       ],
       "rotation": [
         0.0,
@@ -63542,9 +63542,9 @@
       "creature_id": 38445,
       "entity_type": 0,
       "position": [
-        1090.71,
-        -957.265,
-        -1516.063
+        1084.033,
+        -954.235,
+        -1509.478
       ],
       "rotation": [
         0.0,
@@ -63567,9 +63567,9 @@
       "creature_id": 38445,
       "entity_type": 0,
       "position": [
-        1108.153,
+        1107.857,
         -957.265,
-        -1501.131
+        -1510.779
       ],
       "rotation": [
         0.0,
@@ -63592,9 +63592,9 @@
       "creature_id": 38445,
       "entity_type": 0,
       "position": [
-        1101.623,
+        1091.168,
         -957.265,
-        -1517.09
+        -1493.727
       ],
       "rotation": [
         0.0,
@@ -63617,9 +63617,9 @@
       "creature_id": 38445,
       "entity_type": 0,
       "position": [
-        1100.029,
+        1107.484,
         -957.265,
-        -1493.284
+        -1499.458
       ],
       "rotation": [
         0.0,
@@ -63642,9 +63642,9 @@
       "creature_id": 38445,
       "entity_type": 0,
       "position": [
-        1108.699,
+        1083.797,
         -957.265,
-        -1508.245
+        -1502.327
       ],
       "rotation": [
         0.0,
@@ -63667,9 +63667,9 @@
       "creature_id": 38446,
       "entity_type": 0,
       "position": [
-        1010.611,
+        1016.831,
         -947.765,
-        -1466.687
+        -1482.193
       ],
       "rotation": [
         0.0,
@@ -63692,9 +63692,9 @@
       "creature_id": 38446,
       "entity_type": 0,
       "position": [
-        1014.485,
+        1020.21,
         -947.765,
-        -1476.066
+        -1458.573
       ],
       "rotation": [
         0.0,
@@ -63717,9 +63717,9 @@
       "creature_id": 38446,
       "entity_type": 0,
       "position": [
-        1018.671,
+        1001.764,
         -947.765,
-        -1463.541
+        -1473.707
       ],
       "rotation": [
         0.0,
@@ -63742,9 +63742,9 @@
       "creature_id": 38446,
       "entity_type": 0,
       "position": [
-        1005.067,
+        1025.588,
         -947.765,
-        -1471.294
+        -1475.008
       ],
       "rotation": [
         0.0,
@@ -63767,9 +63767,9 @@
       "creature_id": 38446,
       "entity_type": 0,
       "position": [
-        1022.419,
+        1008.9,
         -947.765,
-        -1475.127
+        -1457.956
       ],
       "rotation": [
         0.0,
@@ -63792,9 +63792,9 @@
       "creature_id": 38446,
       "entity_type": 0,
       "position": [
-        1011.067,
+        1009.687,
         -947.765,
-        -1459.082
+        -1481.803
       ],
       "rotation": [
         0.0,
@@ -63817,9 +63817,9 @@
       "creature_id": 38446,
       "entity_type": 0,
       "position": [
-        1008.442,
+        1025.215,
         -947.765,
-        -1480.292
+        -1463.687
       ],
       "rotation": [
         0.0,
@@ -63842,9 +63842,9 @@
       "creature_id": 38446,
       "entity_type": 0,
       "position": [
-        1025.885,
+        1001.528,
         -947.765,
-        -1465.36
+        -1466.556
       ],
       "rotation": [
         0.0,
@@ -63867,9 +63867,9 @@
       "creature_id": 38446,
       "entity_type": 0,
       "position": [
-        1002.097,
+        1020.932,
         -947.765,
-        -1464.842
+        -1480.441
       ],
       "rotation": [
         0.0,
@@ -63892,9 +63892,9 @@
       "creature_id": 38446,
       "entity_type": 0,
       "position": [
-        1019.354,
+        1016.003,
         -947.765,
-        -1481.32
+        -1457.095
       ],
       "rotation": [
         0.0,
@@ -64842,9 +64842,9 @@
       "creature_id": 38508,
       "entity_type": 10,
       "position": [
-        1090.065,
+        1094.626,
         -955.265,
-        -1610.907
+        -1624.893
       ],
       "rotation": [
         0.0,
@@ -65117,9 +65117,9 @@
       "creature_id": 39885,
       "entity_type": 0,
       "position": [
-        2934.323,
+        2967.641,
         -715.084,
-        -2069.049
+        -2087.09
       ],
       "rotation": [
         0.0,
@@ -65317,9 +65317,9 @@
       "creature_id": 61788,
       "entity_type": 0,
       "position": [
-        4224.777,
+        4229.339,
         -884.964,
-        -1607.759
+        -1621.746
       ],
       "rotation": [
         0.0,
@@ -66667,9 +66667,9 @@
       "creature_id": 37884,
       "entity_type": 0,
       "position": [
-        1931.932,
+        1909.107,
         -721.414,
-        -1891.725
+        -1925.155
       ],
       "rotation": [
         0.0,
@@ -70992,9 +70992,9 @@
       "creature_id": 38116,
       "entity_type": 0,
       "position": [
-        1302.718,
+        1309.335,
         -931.813,
-        -1198.568
+        -1225.673
       ],
       "rotation": [
         0.0,
@@ -71067,9 +71067,9 @@
       "creature_id": 38104,
       "entity_type": 0,
       "position": [
-        1722.787,
+        1737.765,
         -924.727,
-        -1098.327
+        -1106.649
       ],
       "rotation": [
         0.0,
@@ -71117,9 +71117,9 @@
       "creature_id": 38258,
       "entity_type": 0,
       "position": [
-        1383.333,
+        1398.31,
         -926.7,
-        -1106.405
+        -1114.727
       ],
       "rotation": [
         0.0,
@@ -71142,9 +71142,9 @@
       "creature_id": 50624,
       "entity_type": 0,
       "position": [
-        1726.662,
+        1721.076,
         -924.727,
-        -1107.707
+        -1089.597
       ],
       "rotation": [
         0.0,
@@ -71192,9 +71192,9 @@
       "creature_id": 61768,
       "entity_type": 0,
       "position": [
-        1730.848,
+        1721.863,
         -924.727,
-        -1095.182
+        -1113.444
       ],
       "rotation": [
         0.0,
@@ -71242,9 +71242,9 @@
       "creature_id": 61770,
       "entity_type": 0,
       "position": [
-        1387.207,
+        1381.621,
         -926.7,
-        -1115.785
+        -1097.675
       ],
       "rotation": [
         0.0,
@@ -71267,9 +71267,9 @@
       "creature_id": 62014,
       "entity_type": 0,
       "position": [
-        1717.243,
+        1737.391,
         -924.727,
-        -1102.935
+        -1095.328
       ],
       "rotation": [
         0.0,
@@ -71317,9 +71317,9 @@
       "creature_id": 62018,
       "entity_type": 0,
       "position": [
-        1391.393,
+        1382.409,
         -926.7,
-        -1103.26
+        -1121.522
       ],
       "rotation": [
         0.0,
@@ -71342,9 +71342,9 @@
       "creature_id": 62021,
       "entity_type": 0,
       "position": [
-        1377.788,
+        1397.937,
         -926.7,
-        -1111.013
+        -1103.406
       ],
       "rotation": [
         0.0,
@@ -71367,9 +71367,9 @@
       "creature_id": 62271,
       "entity_type": 0,
       "position": [
-        1734.596,
+        1713.704,
         -924.727,
-        -1106.768
+        -1098.197
       ],
       "rotation": [
         0.0,
@@ -71392,9 +71392,9 @@
       "creature_id": 38552,
       "entity_type": 10,
       "position": [
-        1252.58,
+        1275.996,
         -933.672,
-        -895.972
+        -938.381
       ],
       "rotation": [
         0.0,
@@ -71417,9 +71417,9 @@
       "creature_id": 38553,
       "entity_type": 10,
       "position": [
-        1784.067,
+        1799.419,
         -933.659,
-        -926.374
+        -935.834
       ],
       "rotation": [
         0.0,
@@ -71442,9 +71442,9 @@
       "creature_id": 38554,
       "entity_type": 10,
       "position": [
-        1803.171,
+        1807.356,
         -933.659,
-        -925.559
+        -880.443
       ],
       "rotation": [
         0.0,
@@ -71492,9 +71492,9 @@
       "creature_id": 38109,
       "entity_type": 0,
       "position": [
-        1724.446,
+        1729.008,
         -924.727,
-        -1099.847
+        -1113.834
       ],
       "rotation": [
         0.0,
@@ -71542,9 +71542,9 @@
       "creature_id": 38113,
       "entity_type": 0,
       "position": [
-        1384.992,
+        1389.553,
         -926.7,
-        -1107.925
+        -1121.912
       ],
       "rotation": [
         0.0,
@@ -71642,9 +71642,9 @@
       "creature_id": 40913,
       "entity_type": 0,
       "position": [
-        1730.351,
+        1732.386,
         -924.727,
-        -1104.068
+        -1090.214
       ],
       "rotation": [
         0.0,
@@ -71667,9 +71667,9 @@
       "creature_id": 40913,
       "entity_type": 0,
       "position": [
-        1732.083,
+        1713.94,
         -924.727,
-        -1099.184
+        -1105.348
       ],
       "rotation": [
         0.0,
@@ -71742,9 +71742,9 @@
       "creature_id": 49750,
       "entity_type": 0,
       "position": [
-        1386.929,
+        1392.932,
         -926.7,
-        -1112.615
+        -1098.292
       ],
       "rotation": [
         0.0,
@@ -71767,9 +71767,9 @@
       "creature_id": 49750,
       "entity_type": 0,
       "position": [
-        1389.022,
+        1374.486,
         -926.7,
-        -1106.352
+        -1113.426
       ],
       "rotation": [
         0.0,
@@ -71792,9 +71792,9 @@
       "creature_id": 38220,
       "entity_type": 10,
       "position": [
-        1361.286,
+        1365.258,
         -927.261,
-        -1121.76
+        -1149.179
       ],
       "rotation": [
         0.0,
@@ -71842,9 +71842,9 @@
       "creature_id": 38555,
       "entity_type": 0,
       "position": [
-        1356.797,
+        1361.358,
         -927.261,
-        -1118.44
+        -1132.427
       ],
       "rotation": [
         0.0,
@@ -71867,9 +71867,9 @@
       "creature_id": 38555,
       "entity_type": 0,
       "position": [
-        1358.734,
+        1364.737,
         -927.261,
-        -1123.13
+        -1108.807
       ],
       "rotation": [
         0.0,
@@ -71892,9 +71892,9 @@
       "creature_id": 38555,
       "entity_type": 0,
       "position": [
-        1360.827,
+        1346.291,
         -927.261,
-        -1116.867
+        -1123.941
       ],
       "rotation": [
         0.0,
@@ -71917,9 +71917,9 @@
       "creature_id": 38555,
       "entity_type": 0,
       "position": [
-        1354.025,
+        1370.115,
         -927.261,
-        -1120.744
+        -1125.242
       ],
       "rotation": [
         0.0,
@@ -71942,9 +71942,9 @@
       "creature_id": 38555,
       "entity_type": 0,
       "position": [
-        1362.701,
+        1353.426,
         -927.261,
-        -1122.66
+        -1108.19
       ],
       "rotation": [
         0.0,
@@ -71967,9 +71967,9 @@
       "creature_id": 38555,
       "entity_type": 0,
       "position": [
-        1357.025,
+        1354.214,
         -927.261,
-        -1114.638
+        -1132.037
       ],
       "rotation": [
         0.0,
@@ -71992,9 +71992,9 @@
       "creature_id": 38555,
       "entity_type": 0,
       "position": [
-        1355.712,
+        1369.742,
         -927.261,
-        -1125.243
+        -1113.921
       ],
       "rotation": [
         0.0,
@@ -72017,9 +72017,9 @@
       "creature_id": 38555,
       "entity_type": 0,
       "position": [
-        1364.434,
+        1346.055,
         -927.261,
-        -1117.777
+        -1116.79
       ],
       "rotation": [
         0.0,
@@ -72042,9 +72042,9 @@
       "creature_id": 38555,
       "entity_type": 0,
       "position": [
-        1352.217,
+        1365.459,
         -927.261,
-        -1117.385
+        -1130.675
       ],
       "rotation": [
         0.0,
@@ -72642,9 +72642,9 @@
       "creature_id": 38253,
       "entity_type": 0,
       "position": [
-        4322.076,
+        4333.374,
         -683.671,
-        -1560.934
+        -1587.547
       ],
       "rotation": [
         0.0,
@@ -72667,9 +72667,9 @@
       "creature_id": 40061,
       "entity_type": 10,
       "position": [
-        4400.322,
+        4389.842,
         -684.979,
-        -1540.852
+        -1579.588
       ],
       "rotation": [
         0.0,
@@ -73267,9 +73267,9 @@
       "creature_id": 38254,
       "entity_type": 0,
       "position": [
-        4416.983,
+        4427.013,
         -686.477,
-        -1658.406
+        -1692.216
       ],
       "rotation": [
         0.0,
@@ -73917,9 +73917,9 @@
       "creature_id": 38219,
       "entity_type": 32,
       "position": [
-        1771.331,
+        1806.6,
         -933.658,
-        -2137.884
+        -2118.535
       ],
       "rotation": [
         0.0,
@@ -73942,9 +73942,9 @@
       "creature_id": 39940,
       "entity_type": 10,
       "position": [
-        1267.097,
+        1282.45,
         -933.664,
-        -2172.048
+        -2181.508
       ],
       "rotation": [
         0.0,
@@ -73967,9 +73967,9 @@
       "creature_id": 39941,
       "entity_type": 10,
       "position": [
-        1783.31,
+        1798.663,
         -933.658,
-        -2164.465
+        -2173.926
       ],
       "rotation": [
         0.0,
@@ -74967,9 +74967,9 @@
       "creature_id": 62076,
       "entity_type": 0,
       "position": [
-        3440.563,
+        3442.909,
         -582.587,
-        -6330.564
+        -6336.691
       ],
       "rotation": [
         0.0,
@@ -75017,9 +75017,9 @@
       "creature_id": 62077,
       "entity_type": 0,
       "position": [
-        3696.052,
+        3702.272,
         -582.418,
-        -6480.934
+        -6496.44
       ],
       "rotation": [
         0.0,
@@ -75093,7 +75093,7 @@
       "entity_type": 10,
       "position": [
         4021.389,
-        -1284.523,
+        -1285.666,
         -1418.647
       ],
       "rotation": [
@@ -75118,7 +75118,7 @@
       "entity_type": 10,
       "position": [
         4019.73,
-        -1284.523,
+        -1285.946,
         -1417.127
       ],
       "rotation": [
@@ -75143,7 +75143,7 @@
       "entity_type": 10,
       "position": [
         4021.667,
-        -1284.523,
+        -1285.448,
         -1421.816
       ],
       "rotation": [
@@ -75168,7 +75168,7 @@
       "entity_type": 10,
       "position": [
         4023.76,
-        -1284.523,
+        -1285.576,
         -1415.554
       ],
       "rotation": [
@@ -75193,7 +75193,7 @@
       "entity_type": 10,
       "position": [
         4016.958,
-        -1284.523,
+        -1286.129,
         -1419.43
       ],
       "rotation": [
@@ -75218,7 +75218,7 @@
       "entity_type": 0,
       "position": [
         4077.483,
-        -1269.91,
+        -1269.859,
         -1471.258
       ],
       "rotation": [
@@ -75234,7 +75234,7 @@
       "respawn_time_ms": 0,
       "quest_id": 8778,
       "role": "receiver",
-      "basis": "quest 8778 receiver location (WorldLocation2 37428)",
+      "basis": "quest 8778 receiver location (WorldLocation2 37428); laid out by tools/designed_spawns/spread.py (spacing, terrain, building floors, props)",
       "provenance": "derived"
     },
     {
@@ -75243,7 +75243,7 @@
       "entity_type": 10,
       "position": [
         3851.453,
-        -1304.812,
+        -1304.813,
         -1338.274
       ],
       "rotation": [
@@ -75259,7 +75259,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 8778,
       "role": "activate",
-      "basis": "objective 15727 has no marker: QuestDirection 536 entry 1048, WorldLocation2 37447 (activate of 1)",
+      "basis": "objective 15727 has no marker: QuestDirection 536 entry 1048, WorldLocation2 37447 (activate of 1); laid out by tools/designed_spawns/spread.py (spacing, terrain, building floors, props)",
       "provenance": "derived"
     },
     {
@@ -75317,9 +75317,9 @@
       "creature_id": 45642,
       "entity_type": 0,
       "position": [
-        1796.642,
+        1804.398,
         -720.01,
-        -2038.519
+        -2071.286
       ],
       "rotation": [
         0.0,
@@ -75442,9 +75442,9 @@
       "creature_id": 46023,
       "entity_type": 0,
       "position": [
-        3005.994,
+        3006.318,
         -715.084,
-        -984.007
+        -1022.635
       ],
       "rotation": [
         0.0,
@@ -75467,9 +75467,9 @@
       "creature_id": 46032,
       "entity_type": 0,
       "position": [
-        3038.481,
+        3027.002,
         -715.084,
-        -1002.052
+        -1046.305
       ],
       "rotation": [
         0.0,
@@ -75517,9 +75517,9 @@
       "creature_id": 54514,
       "entity_type": 32,
       "position": [
-        2935.395,
+        2939.957,
         -714.581,
-        -1110.305
+        -1124.291
       ],
       "rotation": [
         0.0,
@@ -75542,9 +75542,9 @@
       "creature_id": 54515,
       "entity_type": 32,
       "position": [
-        2937.332,
+        2943.335,
         -714.581,
-        -1114.994
+        -1100.672
       ],
       "rotation": [
         0.0,
@@ -75592,9 +75592,9 @@
       "creature_id": 46035,
       "entity_type": 0,
       "position": [
-        3035.233,
+        3022.71,
         -715.08,
-        -2003.779
+        -2050.619
       ],
       "rotation": [
         0.0,
@@ -75642,9 +75642,9 @@
       "creature_id": 54518,
       "entity_type": 32,
       "position": [
-        2894.457,
+        2898.422,
         -714.668,
-        -2053.863
+        -2065.287
       ],
       "rotation": [
         0.0,
@@ -75667,9 +75667,9 @@
       "creature_id": 54519,
       "entity_type": 32,
       "position": [
-        2896.394,
+        2901.106,
         -714.668,
-        -2058.553
+        -2046.523
       ],
       "rotation": [
         0.0,
@@ -76243,7 +76243,7 @@
       "entity_type": 0,
       "position": [
         -27929.473,
-        -706.505,
+        -706.504,
         -29228.578
       ],
       "rotation": [
@@ -76268,7 +76268,7 @@
       "entity_type": 0,
       "position": [
         -27932.791,
-        -706.505,
+        -707.361,
         -29225.538
       ],
       "rotation": [
@@ -76293,7 +76293,7 @@
       "entity_type": 0,
       "position": [
         -27928.916,
-        -706.505,
+        -706.626,
         -29234.918
       ],
       "rotation": [
@@ -76317,9 +76317,9 @@
       "creature_id": 34089,
       "entity_type": 0,
       "position": [
-        -27924.73,
-        -706.505,
-        -29222.393
+        -27938.335,
+        -707.487,
+        -29230.146
       ],
       "rotation": [
         0.0,
@@ -78992,9 +78992,9 @@
       "creature_id": 34101,
       "entity_type": 8,
       "position": [
-        -28772.193,
+        -28769.568,
         -725.045,
-        -28956.308
+        -28965.605
       ],
       "rotation": [
         0.0,
@@ -79017,9 +79017,9 @@
       "creature_id": 34101,
       "entity_type": 8,
       "position": [
-        -28768.226,
+        -28766.19,
         -725.045,
-        -28955.839
+        -28941.986
       ],
       "rotation": [
         0.0,
@@ -79042,9 +79042,9 @@
       "creature_id": 34101,
       "entity_type": 8,
       "position": [
-        -28775.214,
+        -28784.636,
         -725.045,
-        -28958.422
+        -28957.12
       ],
       "rotation": [
         0.0,
@@ -79067,9 +79067,9 @@
       "creature_id": 34101,
       "entity_type": 8,
       "position": [
-        -28766.493,
+        -28760.811,
         -725.045,
-        -28950.956
+        -28958.421
       ],
       "rotation": [
         0.0,
@@ -79092,9 +79092,9 @@
       "creature_id": 34101,
       "entity_type": 8,
       "position": [
-        -28769.455,
+        -28777.5,
         -725.045,
-        -28959.583
+        -28941.368
       ],
       "rotation": [
         0.0,
@@ -79117,9 +79117,9 @@
       "creature_id": 34101,
       "entity_type": 8,
       "position": [
-        -28779.214,
+        -28776.713,
         -725.045,
-        -28957.047
+        -28965.215
       ],
       "rotation": [
         0.0,
@@ -79668,7 +79668,7 @@
       "entity_type": 10,
       "position": [
         -28888.042,
-        -673.641,
+        -673.886,
         -28839.203
       ],
       "rotation": [
@@ -79793,7 +79793,7 @@
       "entity_type": 10,
       "position": [
         -28614.41,
-        -721.555,
+        -721.598,
         -29271.462
       ],
       "rotation": [
@@ -79818,7 +79818,7 @@
       "entity_type": 0,
       "position": [
         -28717.625,
-        -831.449,
+        -831.445,
         -29448.83
       ],
       "rotation": [
@@ -79834,7 +79834,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 7100,
       "role": "kill",
-      "basis": "objective 13042 has no marker: QuestDirection 183 entry 300, WorldLocation2 26569 (kill of 1)",
+      "basis": "objective 13042 has no marker: QuestDirection 183 entry 300, WorldLocation2 26569 (kill of 1); laid out by tools/designed_spawns/spread.py (spacing, terrain, building floors, props)",
       "provenance": "derived"
     },
     {
@@ -80017,9 +80017,9 @@
       "creature_id": 34166,
       "entity_type": 10,
       "position": [
-        -28300.118,
+        -28290.307,
         -701.423,
-        -29061.367
+        -29097.775
       ],
       "rotation": [
         0.0,
@@ -80067,9 +80067,9 @@
       "creature_id": 34168,
       "entity_type": 10,
       "position": [
-        -28115.309,
+        -28115.319,
         -718.538,
-        -29048.255
+        -29078.39
       ],
       "rotation": [
         0.0,
@@ -80317,9 +80317,9 @@
       "creature_id": 57224,
       "entity_type": 0,
       "position": [
-        -39.709,
+        -37.363,
         -1086.317,
-        -262.961
+        -269.088
       ],
       "rotation": [
         0.0,
@@ -80342,9 +80342,9 @@
       "creature_id": 57225,
       "entity_type": 0,
       "position": [
-        -35.523,
+        -33.985,
         -1086.317,
-        -250.436
+        -245.469
       ],
       "rotation": [
         0.0,
@@ -80367,9 +80367,9 @@
       "creature_id": 57226,
       "entity_type": 0,
       "position": [
-        -31.775,
+        -52.431,
         -1086.317,
-        -262.023
+        -260.603
       ],
       "rotation": [
         0.0,
@@ -80392,9 +80392,9 @@
       "creature_id": 57227,
       "entity_type": 0,
       "position": [
-        -45.753,
+        -28.606,
         -1086.317,
-        -267.188
+        -261.904
       ],
       "rotation": [
         0.0,
@@ -80417,9 +80417,9 @@
       "creature_id": 57228,
       "entity_type": 0,
       "position": [
-        -28.31,
+        -45.295,
         -1086.317,
-        -252.256
+        -244.851
       ],
       "rotation": [
         0.0,
@@ -80442,9 +80442,9 @@
       "creature_id": 57229,
       "entity_type": 0,
       "position": [
-        -34.84,
+        -44.508,
         -1086.317,
-        -268.215
+        -268.698
       ],
       "rotation": [
         0.0,
@@ -80467,9 +80467,9 @@
       "creature_id": 57230,
       "entity_type": 0,
       "position": [
-        -36.435,
+        -28.98,
         -1086.317,
-        -244.409
+        -250.583
       ],
       "rotation": [
         0.0,
@@ -80492,9 +80492,9 @@
       "creature_id": 57231,
       "entity_type": 0,
       "position": [
-        -27.764,
+        -52.667,
         -1086.317,
-        -259.37
+        -253.452
       ],
       "rotation": [
         0.0,
@@ -80517,9 +80517,9 @@
       "creature_id": 57232,
       "entity_type": 0,
       "position": [
-        -41.91,
+        -33.263,
         -1086.317,
-        -269.316
+        -267.336
       ],
       "rotation": [
         0.0,
@@ -80542,9 +80542,9 @@
       "creature_id": 58249,
       "entity_type": 0,
       "position": [
-        -30.478,
+        -38.192,
         -1086.317,
-        -248.373
+        -243.991
       ],
       "rotation": [
         0.0,
@@ -80567,9 +80567,9 @@
       "creature_id": 58251,
       "entity_type": 0,
       "position": [
-        -31.193,
+        -50.327,
         -1086.317,
-        -265.651
+        -264.535
       ],
       "rotation": [
         0.0,
@@ -80617,9 +80617,9 @@
       "creature_id": 58494,
       "entity_type": 0,
       "position": [
-        -27.58,
+        -27.502,
         -1086.317,
-        -254.915
+        -257.584
       ],
       "rotation": [
         0.0,
@@ -80642,9 +80642,9 @@
       "creature_id": 58495,
       "entity_type": 0,
       "position": [
-        -37.456,
+        -49.028,
         -1086.317,
-        -269.11
+        -247.291
       ],
       "rotation": [
         0.0,
@@ -80667,9 +80667,9 @@
       "creature_id": 58496,
       "entity_type": 0,
       "position": [
-        -33.902,
+        -40.108,
         -1086.317,
-        -245.516
+        -269.421
       ],
       "rotation": [
         0.0,
@@ -80692,9 +80692,9 @@
       "creature_id": 58497,
       "entity_type": 0,
       "position": [
-        -28.646,
+        -31.736,
         -1086.317,
-        -261.99
+        -247.078
       ],
       "rotation": [
         0.0,
@@ -80717,9 +80717,9 @@
       "creature_id": 58507,
       "entity_type": 0,
       "position": [
-        -44.598,
+        -53.002,
         -1086.317,
-        -268.666
+        -257.898
       ],
       "rotation": [
         0.0,
@@ -80742,9 +80742,9 @@
       "creature_id": 59646,
       "entity_type": 0,
       "position": [
-        -28.935,
+        -30.012,
         -1086.317,
-        -250.667
+        -264.284
       ],
       "rotation": [
         0.0,
@@ -80767,9 +80767,9 @@
       "creature_id": 63446,
       "entity_type": 0,
       "position": [
-        -33.343,
+        -42.65,
         -1086.317,
-        -267.388
+        -244.046
       ],
       "rotation": [
         0.0,
@@ -80792,9 +80792,9 @@
       "creature_id": 63529,
       "entity_type": 0,
       "position": [
-        -38.098,
+        -47.002,
         -1086.317,
-        -244.007
+        -267.506
       ],
       "rotation": [
         0.0,
@@ -80817,9 +80817,9 @@
       "creature_id": 63531,
       "entity_type": 0,
       "position": [
-        -27.509,
+        -27.946,
         -1086.317,
-        -257.679
+        -253.147
       ],
       "rotation": [
         0.0,
@@ -80842,9 +80842,9 @@
       "creature_id": 63532,
       "entity_type": 0,
       "position": [
-        -40.203,
+        -51.697,
         -1086.317,
-        -269.422
+        -250.863
       ],
       "rotation": [
         0.0,
@@ -80867,9 +80867,9 @@
       "creature_id": 63645,
       "entity_type": 0,
       "position": [
-        -31.665,
+        -35.727,
         -1086.317,
-        -247.141
+        -268.59
       ],
       "rotation": [
         0.0,
@@ -80892,9 +80892,9 @@
       "creature_id": 64963,
       "entity_type": 10,
       "position": [
-        -40.08,
+        -33.463,
         -1086.317,
-        -258.735
+        -285.84
       ],
       "rotation": [
         0.0,
@@ -80917,9 +80917,9 @@
       "creature_id": 58304,
       "entity_type": 10,
       "position": [
-        -47.794,
+        -38.038,
         -1090.228,
-        240.954
+        212.258
       ],
       "rotation": [
         0.0,
@@ -81042,9 +81042,9 @@
       "creature_id": 59001,
       "entity_type": 10,
       "position": [
-        -46.499,
+        -41.938,
         -1090.228,
-        242.996
+        229.01
       ],
       "rotation": [
         0.0,
@@ -81142,9 +81142,9 @@
       "creature_id": 59003,
       "entity_type": 0,
       "position": [
-        -44.562,
+        -38.559,
         -1090.228,
-        238.306
+        252.629
       ],
       "rotation": [
         0.0,
@@ -81167,9 +81167,9 @@
       "creature_id": 59003,
       "entity_type": 0,
       "position": [
-        -42.469,
+        -57.005,
         -1090.228,
-        244.569
+        237.495
       ],
       "rotation": [
         0.0,
@@ -81317,9 +81317,9 @@
       "creature_id": 57168,
       "entity_type": 0,
       "position": [
-        -344.181,
+        -339.62,
         -1040.641,
-        -22.697
+        -36.683
       ],
       "rotation": [
         0.0,
@@ -81392,9 +81392,9 @@
       "creature_id": 57172,
       "entity_type": 0,
       "position": [
-        -342.244,
+        -336.241,
         -1040.641,
-        -27.386
+        -13.064
       ],
       "rotation": [
         0.0,
@@ -81417,9 +81417,9 @@
       "creature_id": 59472,
       "entity_type": 10,
       "position": [
-        -340.151,
+        -354.688,
         -1040.641,
-        -21.124
+        -28.198
       ],
       "rotation": [
         0.0,
@@ -81442,9 +81442,9 @@
       "creature_id": 59472,
       "entity_type": 10,
       "position": [
-        -346.954,
+        -330.863,
         -1040.641,
-        -25.0
+        -29.498
       ],
       "rotation": [
         0.0,
@@ -81692,9 +81692,9 @@
       "creature_id": 58566,
       "entity_type": 10,
       "position": [
-        95.181,
+        99.742,
         -1068.975,
-        -81.794
+        -95.781
       ],
       "rotation": [
         0.0,
@@ -81742,9 +81742,9 @@
       "creature_id": 58566,
       "entity_type": 10,
       "position": [
-        157.728,
+        162.289,
         -1082.307,
-        44.727
+        30.741
       ],
       "rotation": [
         0.0,
@@ -82167,9 +82167,9 @@
       "creature_id": 59648,
       "entity_type": 0,
       "position": [
-        165.111,
+        180.308,
         -1075.751,
-        3.707
+        -40.932
       ],
       "rotation": [
         0.0,
@@ -82192,9 +82192,9 @@
       "creature_id": 63348,
       "entity_type": 0,
       "position": [
-        -328.098,
+        -320.189,
         -1074.734,
-        -11.149
+        -41.381
       ],
       "rotation": [
         0.0,
@@ -82467,9 +82467,9 @@
       "creature_id": 58829,
       "entity_type": 0,
       "position": [
-        -60.231,
+        -55.669,
         -1075.699,
-        -16.812
+        -30.798
       ],
       "rotation": [
         0.0,
@@ -82492,9 +82492,9 @@
       "creature_id": 58829,
       "entity_type": 0,
       "position": [
-        -58.293,
+        -52.291,
         -1075.699,
-        -21.502
+        -7.179
       ],
       "rotation": [
         0.0,
@@ -82517,9 +82517,9 @@
       "creature_id": 58829,
       "entity_type": 0,
       "position": [
-        -56.2,
+        -70.737,
         -1075.699,
-        -15.239
+        -22.313
       ],
       "rotation": [
         0.0,
@@ -82542,9 +82542,9 @@
       "creature_id": 58829,
       "entity_type": 0,
       "position": [
-        -63.003,
+        -46.912,
         -1075.699,
-        -19.116
+        -23.614
       ],
       "rotation": [
         0.0,
@@ -82567,9 +82567,9 @@
       "creature_id": 58829,
       "entity_type": 0,
       "position": [
-        -54.326,
+        -63.601,
         -1075.699,
-        -21.032
+        -6.561
       ],
       "rotation": [
         0.0,
@@ -82592,9 +82592,9 @@
       "creature_id": 58829,
       "entity_type": 0,
       "position": [
-        -60.002,
+        -62.814,
         -1075.699,
-        -13.009
+        -30.408
       ],
       "rotation": [
         0.0,
@@ -82617,9 +82617,9 @@
       "creature_id": 58829,
       "entity_type": 0,
       "position": [
-        -61.315,
+        -47.286,
         -1075.699,
-        -23.615
+        -12.293
       ],
       "rotation": [
         0.0,
@@ -82642,9 +82642,9 @@
       "creature_id": 58829,
       "entity_type": 0,
       "position": [
-        -52.594,
+        -70.973,
         -1075.699,
-        -16.149
+        -15.162
       ],
       "rotation": [
         0.0,
@@ -82667,9 +82667,9 @@
       "creature_id": 58829,
       "entity_type": 0,
       "position": [
-        -64.811,
+        -51.569,
         -1075.699,
-        -15.756
+        -29.046
       ],
       "rotation": [
         0.0,
@@ -82843,7 +82843,7 @@
       "entity_type": 0,
       "position": [
         182.643,
-        -1242.214,
+        -1242.378,
         141.002
       ],
       "rotation": [
@@ -82859,7 +82859,7 @@
       "respawn_time_ms": 0,
       "quest_id": 9956,
       "role": "talk",
-      "basis": "objective 18997 has no marker: around the quest giver 70219: guess",
+      "basis": "objective 18997 has no marker: around the quest giver 70219: guess; laid out by tools/designed_spawns/spread.py (spacing, terrain, building floors, props)",
       "provenance": "guess"
     },
     {
@@ -82867,9 +82867,9 @@
       "creature_id": 70225,
       "entity_type": 0,
       "position": [
-        182.828,
-        -1242.214,
-        138.889
+        181.537,
+        -1242.378,
+        142.015
       ],
       "rotation": [
         0.0,
@@ -82892,9 +82892,9 @@
       "creature_id": 70227,
       "entity_type": 0,
       "position": [
-        184.224,
-        -1242.214,
-        143.064
+        182.828,
+        -1242.378,
+        138.889
       ],
       "rotation": [
         0.0,
@@ -83318,7 +83318,7 @@
       "entity_type": 0,
       "position": [
         -21796.875,
-        -1048.182,
+        -1048.408,
         -28117.625
       ],
       "rotation": [
@@ -83334,7 +83334,7 @@
       "respawn_time_ms": 60000,
       "quest_id": 7438,
       "role": "kill",
-      "basis": "objective 13527 has no marker: QuestDirection 314 entry 552, WorldLocation2 28427 (kill of 1)",
+      "basis": "objective 13527 has no marker: QuestDirection 314 entry 552, WorldLocation2 28427 (kill of 1); laid out by tools/designed_spawns/spread.py (spacing, terrain, building floors, props)",
       "provenance": "derived"
     },
     {
@@ -84042,9 +84042,9 @@
       "creature_id": 36503,
       "entity_type": 10,
       "position": [
-        -22039.201,
+        -22032.584,
         -966.948,
-        -27957.912
+        -27985.017
       ],
       "rotation": [
         0.0,
@@ -84067,9 +84067,9 @@
       "creature_id": 36504,
       "entity_type": 10,
       "position": [
-        -21959.016,
+        -21951.108,
         -962.021,
-        -28189.782
+        -28220.014
       ],
       "rotation": [
         0.0,
@@ -84967,9 +84967,9 @@
       "creature_id": 36080,
       "entity_type": 0,
       "position": [
-        -22116.097,
+        -22111.535,
         -983.74,
-        -27961.037
+        -27975.023
       ],
       "rotation": [
         0.0,
@@ -84992,9 +84992,9 @@
       "creature_id": 36080,
       "entity_type": 0,
       "position": [
-        -22114.159,
+        -22108.157,
         -983.74,
-        -27965.726
+        -27951.404
       ],
       "rotation": [
         0.0,
@@ -85017,9 +85017,9 @@
       "creature_id": 36080,
       "entity_type": 0,
       "position": [
-        -22112.066,
+        -22126.603,
         -983.74,
-        -27959.464
+        -27966.538
       ],
       "rotation": [
         0.0,
@@ -85467,9 +85467,9 @@
       "creature_id": 36152,
       "entity_type": 10,
       "position": [
-        -22118.869,
+        -22102.778,
         -983.74,
-        -27963.34
+        -27967.838
       ],
       "rotation": [
         0.0,
@@ -85492,9 +85492,9 @@
       "creature_id": 36152,
       "entity_type": 10,
       "position": [
-        -22110.192,
+        -22119.467,
         -983.74,
-        -27965.257
+        -27950.786
       ],
       "rotation": [
         0.0,
@@ -85517,9 +85517,9 @@
       "creature_id": 36152,
       "entity_type": 10,
       "position": [
-        -22115.868,
+        -22118.68,
         -983.74,
-        -27957.234
+        -27974.633
       ],
       "rotation": [
         0.0,
@@ -85542,9 +85542,9 @@
       "creature_id": 36152,
       "entity_type": 10,
       "position": [
-        -22117.181,
+        -22103.152,
         -983.74,
-        -27967.84
+        -27956.517
       ],
       "rotation": [
         0.0,
@@ -85842,9 +85842,9 @@
       "creature_id": 36146,
       "entity_type": 0,
       "position": [
-        -22474.228,
+        -22468.008,
         -963.554,
-        -27208.939
+        -27224.445
       ],
       "rotation": [
         0.0,
@@ -85867,9 +85867,9 @@
       "creature_id": 36146,
       "entity_type": 0,
       "position": [
-        -22470.354,
+        -22464.629,
         -963.554,
-        -27218.318
+        -27200.826
       ],
       "rotation": [
         0.0,
@@ -85942,9 +85942,9 @@
       "creature_id": 36148,
       "entity_type": 0,
       "position": [
-        -22466.168,
+        -22483.075,
         -963.554,
-        -27205.793
+        -27215.96
       ],
       "rotation": [
         0.0,
@@ -85967,9 +85967,9 @@
       "creature_id": 36148,
       "entity_type": 0,
       "position": [
-        -22479.773,
+        -22459.251,
         -963.554,
-        -27213.546
+        -27217.26
       ],
       "rotation": [
         0.0,
@@ -85992,9 +85992,9 @@
       "creature_id": 36222,
       "entity_type": 0,
       "position": [
-        -22462.42,
+        -22475.94,
         -963.554,
-        -27217.379
+        -27200.208
       ],
       "rotation": [
         0.0,
@@ -86017,9 +86017,9 @@
       "creature_id": 36222,
       "entity_type": 0,
       "position": [
-        -22473.772,
+        -22475.152,
         -963.554,
-        -27201.334
+        -27224.055
       ],
       "rotation": [
         0.0,
@@ -86367,9 +86367,9 @@
       "creature_id": 36300,
       "entity_type": 10,
       "position": [
-        -22248.582,
+        -22248.592,
         -952.986,
-        -28214.105
+        -28244.24
       ],
       "rotation": [
         0.0,
@@ -86992,9 +86992,9 @@
       "creature_id": 36138,
       "entity_type": 0,
       "position": [
-        -22186.428,
+        -22180.207,
         -990.949,
-        -28122.843
+        -28138.349
       ],
       "rotation": [
         0.0,
@@ -87017,9 +87017,9 @@
       "creature_id": 36138,
       "entity_type": 0,
       "position": [
-        -22182.553,
+        -22176.828,
         -990.949,
-        -28132.222
+        -28114.73
       ],
       "rotation": [
         0.0,
@@ -87042,9 +87042,9 @@
       "creature_id": 36138,
       "entity_type": 0,
       "position": [
-        -22178.367,
+        -22195.275,
         -990.949,
-        -28119.697
+        -28129.864
       ],
       "rotation": [
         0.0,
@@ -87142,9 +87142,9 @@
       "creature_id": 70586,
       "entity_type": 0,
       "position": [
-        -310.779,
+        -302.871,
         -898.621,
-        -287.761
+        -317.993
       ],
       "rotation": [
         0.0,
@@ -87268,7 +87268,7 @@
       "entity_type": 10,
       "position": [
         -883.193,
-        -844.075,
+        -843.222,
         305.444
       ],
       "rotation": [
@@ -87293,7 +87293,7 @@
       "entity_type": 10,
       "position": [
         -881.256,
-        -844.075,
+        -844.757,
         300.754
       ],
       "rotation": [
@@ -87318,7 +87318,7 @@
       "entity_type": 10,
       "position": [
         -879.163,
-        -844.075,
+        -843.571,
         307.017
       ],
       "rotation": [
@@ -87343,7 +87343,7 @@
       "entity_type": 10,
       "position": [
         -885.965,
-        -844.075,
+        -842.934,
         303.14
       ],
       "rotation": [
@@ -87492,9 +87492,9 @@
       "creature_id": 70485,
       "entity_type": 0,
       "position": [
-        139.661,
+        142.007,
         -688.978,
-        624.358
+        618.231
       ],
       "rotation": [
         0.0,
@@ -87542,9 +87542,9 @@
       "creature_id": 70487,
       "entity_type": 0,
       "position": [
-        130.242,
+        145.386,
         -688.978,
-        629.13
+        641.85
       ],
       "rotation": [
         0.0,
@@ -87567,9 +87567,9 @@
       "creature_id": 70488,
       "entity_type": 0,
       "position": [
-        147.595,
+        126.939,
         -688.978,
-        625.297
+        626.716
       ],
       "rotation": [
         0.0,
@@ -87617,9 +87617,9 @@
       "creature_id": 70524,
       "entity_type": 0,
       "position": [
-        133.617,
+        150.764,
         -688.978,
-        620.131
+        625.415
       ],
       "rotation": [
         0.0,
@@ -88067,9 +88067,9 @@
       "creature_id": 70505,
       "entity_type": 0,
       "position": [
-        281.189,
+        287.409,
         -861.966,
-        -475.637
+        -491.144
       ],
       "rotation": [
         0.0,
@@ -88117,9 +88117,9 @@
       "creature_id": 70507,
       "entity_type": 0,
       "position": [
-        285.063,
+        290.788,
         -861.966,
-        -485.017
+        -467.524
       ],
       "rotation": [
         0.0,
@@ -88292,9 +88292,9 @@
       "creature_id": 70480,
       "entity_type": 0,
       "position": [
-        -803.205,
+        -796.985,
         -1002.74,
-        -723.257
+        -738.764
       ],
       "rotation": [
         0.0,
@@ -88392,9 +88392,9 @@
       "creature_id": 71355,
       "entity_type": 0,
       "position": [
-        -799.331,
+        -793.606,
         -1002.74,
-        -732.637
+        -715.144
       ],
       "rotation": [
         0.0,
@@ -88442,9 +88442,9 @@
       "creature_id": 70522,
       "entity_type": 0,
       "position": [
-        -138.756,
+        -132.536,
         -897.739,
-        -226.236
+        -241.743
       ],
       "rotation": [
         0.0,
@@ -88492,9 +88492,9 @@
       "creature_id": 70524,
       "entity_type": 0,
       "position": [
-        -134.882,
+        -129.157,
         -897.739,
-        -235.616
+        -218.123
       ],
       "rotation": [
         0.0,
@@ -88542,9 +88542,9 @@
       "creature_id": 70526,
       "entity_type": 0,
       "position": [
-        -130.696,
+        -147.603,
         -897.739,
-        -223.09
+        -233.257
       ],
       "rotation": [
         0.0,
@@ -88592,9 +88592,9 @@
       "creature_id": 70739,
       "entity_type": 0,
       "position": [
-        -144.3,
+        -123.779,
         -897.739,
-        -230.844
+        -234.558
       ],
       "rotation": [
         0.0,
@@ -88642,9 +88642,9 @@
       "creature_id": 70867,
       "entity_type": 0,
       "position": [
-        -126.948,
+        -140.467,
         -897.739,
-        -234.677
+        -217.506
       ],
       "rotation": [
         0.0,
@@ -88692,9 +88692,9 @@
       "creature_id": 70870,
       "entity_type": 0,
       "position": [
-        -138.3,
+        -139.68,
         -897.739,
-        -218.631
+        -241.353
       ],
       "rotation": [
         0.0,
@@ -88742,9 +88742,9 @@
       "creature_id": 70878,
       "entity_type": 0,
       "position": [
-        -123.482,
+        -124.152,
         -897.739,
-        -224.91
+        -223.237
       ],
       "rotation": [
         0.0,
@@ -88817,9 +88817,9 @@
       "creature_id": 71237,
       "entity_type": 0,
       "position": [
-        -147.27,
+        -147.839,
         -897.739,
-        -224.392
+        -226.106
       ],
       "rotation": [
         0.0,
@@ -88867,9 +88867,9 @@
       "creature_id": 71240,
       "entity_type": 0,
       "position": [
-        -130.013,
+        -128.435,
         -897.739,
-        -240.869
+        -239.991
       ],
       "rotation": [
         0.0,
@@ -88917,9 +88917,9 @@
       "creature_id": 71346,
       "entity_type": 0,
       "position": [
-        -131.607,
+        -133.364,
         -897.739,
-        -217.063
+        -216.645
       ],
       "rotation": [
         0.0,
@@ -88967,9 +88967,9 @@
       "creature_id": 71348,
       "entity_type": 0,
       "position": [
-        -122.937,
+        -145.499,
         -897.739,
-        -232.024
+        -237.189
       ],
       "rotation": [
         0.0,
@@ -89017,9 +89017,9 @@
       "creature_id": 71350,
       "entity_type": 0,
       "position": [
-        -142.8,
+        -122.674,
         -897.739,
-        -218.805
+        -230.238
       ],
       "rotation": [
         0.0,
@@ -89067,9 +89067,9 @@
       "creature_id": 71352,
       "entity_type": 0,
       "position": [
-        -137.083,
+        -144.2,
         -897.739,
-        -241.97
+        -219.945
       ],
       "rotation": [
         0.0,
@@ -89117,9 +89117,9 @@
       "creature_id": 71354,
       "entity_type": 0,
       "position": [
-        -125.65,
+        -135.28,
         -897.739,
-        -221.027
+        -242.075
       ],
       "rotation": [
         0.0,
@@ -89167,9 +89167,9 @@
       "creature_id": 71356,
       "entity_type": 0,
       "position": [
-        -148.227,
+        -126.909,
         -897.739,
-        -228.747
+        -219.732
       ],
       "rotation": [
         0.0,
@@ -89217,9 +89217,9 @@
       "creature_id": 71358,
       "entity_type": 0,
       "position": [
-        -126.365,
+        -148.174,
         -897.739,
-        -238.305
+        -230.552
       ],
       "rotation": [
         0.0,
@@ -89267,9 +89267,9 @@
       "creature_id": 71360,
       "entity_type": 0,
       "position": [
-        -136.029,
+        -125.185,
         -897.739,
-        -216.49
+        -236.938
       ],
       "rotation": [
         0.0,
@@ -89317,9 +89317,9 @@
       "creature_id": 71363,
       "entity_type": 0,
       "position": [
-        -122.752,
+        -137.823,
         -897.739,
-        -227.569
+        -216.7
       ],
       "rotation": [
         0.0,
@@ -89367,9 +89367,9 @@
       "creature_id": 71365,
       "entity_type": 0,
       "position": [
-        -145.945,
+        -142.174,
         -897.739,
-        -221.966
+        -240.16
       ],
       "rotation": [
         0.0,
@@ -89417,9 +89417,9 @@
       "creature_id": 71368,
       "entity_type": 0,
       "position": [
-        -132.629,
+        -123.119,
         -897.739,
-        -241.764
+        -225.801
       ],
       "rotation": [
         0.0,
@@ -89442,9 +89442,9 @@
       "creature_id": 70444,
       "entity_type": 0,
       "position": [
-        -129.074,
+        -146.869,
         -897.739,
-        -218.17
+        -223.517
       ],
       "rotation": [
         0.0,
@@ -89492,9 +89492,9 @@
       "creature_id": 70446,
       "entity_type": 0,
       "position": [
-        -123.818,
+        -130.899,
         -897.739,
-        -234.645
+        -241.244
       ],
       "rotation": [
         0.0,
@@ -89517,9 +89517,9 @@
       "creature_id": 70447,
       "entity_type": 0,
       "position": [
-        -140.38,
+        -130.7,
         -897.739,
-        -217.468
+        -217.385
       ],
       "rotation": [
         0.0,
@@ -90017,9 +90017,9 @@
       "creature_id": 72267,
       "entity_type": 0,
       "position": [
-        7.384,
+        13.605,
         -920.126,
-        -774.385
+        -789.892
       ],
       "rotation": [
         0.0,
@@ -90042,9 +90042,9 @@
       "creature_id": 72267,
       "entity_type": 0,
       "position": [
-        11.259,
+        16.984,
         -920.126,
-        -783.765
+        -766.272
       ],
       "rotation": [
         0.0,
@@ -90067,9 +90067,9 @@
       "creature_id": 72267,
       "entity_type": 0,
       "position": [
-        15.445,
+        -1.463,
         -920.126,
-        -771.239
+        -781.406
       ],
       "rotation": [
         0.0,
@@ -90092,9 +90092,9 @@
       "creature_id": 72267,
       "entity_type": 0,
       "position": [
-        1.84,
+        22.362,
         -920.126,
-        -778.993
+        -782.707
       ],
       "rotation": [
         0.0,
@@ -90343,7 +90343,7 @@
       "entity_type": 0,
       "position": [
         -718.127,
-        -1444.578,
+        -1448.274,
         139.725
       ],
       "rotation": [
@@ -90359,7 +90359,7 @@
       "respawn_time_ms": 0,
       "quest_id": 10434,
       "role": "receiver",
-      "basis": "quest 10434 receiver location (WorldLocation2 51187)",
+      "basis": "quest 10434 receiver location (WorldLocation2 51187); laid out by tools/designed_spawns/spread.py (spacing, terrain, building floors, props)",
       "provenance": "derived"
     },
     {
@@ -90417,9 +90417,9 @@
       "creature_id": 72586,
       "entity_type": 0,
       "position": [
-        -716.046,
+        -709.825,
         -1441.581,
-        158.585
+        143.079
       ],
       "rotation": [
         0.0,
@@ -90492,9 +90492,9 @@
       "creature_id": 72829,
       "entity_type": 0,
       "position": [
-        -712.171,
+        -706.447,
         -1441.581,
-        149.206
+        166.698
       ],
       "rotation": [
         0.0,
@@ -90517,9 +90517,9 @@
       "creature_id": 72829,
       "entity_type": 0,
       "position": [
-        -707.985,
+        -724.893,
         -1441.581,
-        161.731
+        151.564
       ],
       "rotation": [
         0.0,
@@ -90617,9 +90617,9 @@
       "creature_id": 61415,
       "entity_type": 0,
       "position": [
-        -203.846,
+        -195.938,
         -872.689,
-        -383.496
+        -413.727
       ],
       "rotation": [
         0.0,
@@ -90642,9 +90642,9 @@
       "creature_id": 72472,
       "entity_type": 0,
       "position": [
-        -59.292,
+        -52.675,
         -897.185,
-        -406.449
+        -433.555
       ],
       "rotation": [
         0.0,
@@ -90868,7 +90868,7 @@
       "entity_type": 0,
       "position": [
         -9.768,
-        -873.658,
+        -872.287,
         396.484
       ],
       "rotation": [
@@ -90892,58 +90892,8 @@
       "creature_id": 72397,
       "entity_type": 0,
       "position": [
-        -5.894,
-        -873.658,
-        387.104
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4907,
-      "display_info": 36505,
-      "faction1": 1429,
-      "faction2": 1429,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10453,
-      "role": "kill",
-      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72397,
-      "entity_type": 0,
-      "position": [
-        -1.708,
-        -873.658,
-        399.63
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4907,
-      "display_info": 36505,
-      "faction1": 1429,
-      "faction2": 1429,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10453,
-      "role": "kill",
-      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72397,
-      "entity_type": 0,
-      "position": [
         -15.312,
-        -873.658,
+        -871.303,
         391.876
       ],
       "rotation": [
@@ -90964,112 +90914,162 @@
     },
     {
       "world_id": 3335,
-      "creature_id": 72398,
-      "entity_type": 0,
-      "position": [
-        2.04,
-        -873.658,
-        388.043
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4907,
-      "display_info": 36505,
-      "faction1": 1429,
-      "faction2": 1429,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10453,
-      "role": "kill",
-      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72398,
-      "entity_type": 0,
-      "position": [
-        -9.311,
-        -873.658,
-        404.089
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4907,
-      "display_info": 36505,
-      "faction1": 1429,
-      "faction2": 1429,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10453,
-      "role": "kill",
-      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72398,
-      "entity_type": 0,
-      "position": [
-        -11.937,
-        -873.658,
-        382.878
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4907,
-      "display_info": 36505,
-      "faction1": 1429,
-      "faction2": 1429,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10453,
-      "role": "kill",
-      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72398,
-      "entity_type": 0,
-      "position": [
-        5.506,
-        -873.658,
-        397.81
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4907,
-      "display_info": 36505,
-      "faction1": 1429,
-      "faction2": 1429,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10453,
-      "role": "kill",
-      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72398,
+      "creature_id": 72397,
       "entity_type": 0,
       "position": [
         -18.282,
-        -873.658,
+        -871.307,
         398.328
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4907,
+      "display_info": 36505,
+      "faction1": 1429,
+      "faction2": 1429,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10453,
+      "role": "kill",
+      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72397,
+      "entity_type": 0,
+      "position": [
+        -8.095,
+        -871.704,
+        380.75
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4907,
+      "display_info": 36505,
+      "faction1": 1429,
+      "faction2": 1429,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10453,
+      "role": "kill",
+      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72398,
+      "entity_type": 0,
+      "position": [
+        -19.239,
+        -870.022,
+        393.973
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4907,
+      "display_info": 36505,
+      "faction1": 1429,
+      "faction2": 1429,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10453,
+      "role": "kill",
+      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72398,
+      "entity_type": 0,
+      "position": [
+        -3.641,
+        -870.432,
+        380.956
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4907,
+      "display_info": 36505,
+      "faction1": 1429,
+      "faction2": 1429,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10453,
+      "role": "kill",
+      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72398,
+      "entity_type": 0,
+      "position": [
+        -0.086,
+        -870.747,
+        404.55
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4907,
+      "display_info": 36505,
+      "faction1": 1429,
+      "faction2": 1429,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10453,
+      "role": "kill",
+      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72398,
+      "entity_type": 0,
+      "position": [
+        -10.782,
+        -871.453,
+        381.399
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4907,
+      "display_info": 36505,
+      "faction1": 1429,
+      "faction2": 1429,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10453,
+      "role": "kill",
+      "basis": "objective 21142 marker WorldLocation2 51172 (kill of 10); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72398,
+      "entity_type": 0,
+      "position": [
+        -18.827,
+        -871.618,
+        396.707
       ],
       "rotation": [
         0.0,
@@ -91168,7 +91168,7 @@
       "entity_type": 10,
       "position": [
         -154.127,
-        -900.444,
+        -900.37,
         -1417.231
       ],
       "rotation": [
@@ -91193,7 +91193,7 @@
       "entity_type": 10,
       "position": [
         -152.19,
-        -900.444,
+        -899.756,
         -1421.921
       ],
       "rotation": [
@@ -91217,9 +91217,9 @@
       "creature_id": 72438,
       "entity_type": 10,
       "position": [
-        -150.097,
-        -900.444,
-        -1415.658
+        -156.899,
+        -896.922,
+        -1419.535
       ],
       "rotation": [
         0.0,
@@ -91242,33 +91242,8 @@
       "creature_id": 72439,
       "entity_type": 0,
       "position": [
-        -156.899,
-        -900.444,
-        -1419.535
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4941,
-      "display_info": 22875,
-      "faction1": 988,
-      "faction2": 988,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10454,
-      "role": "activate",
-      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72439,
-      "entity_type": 0,
-      "position": [
         -148.223,
-        -900.444,
+        -896.882,
         -1421.451
       ],
       "rotation": [
@@ -91292,108 +91267,8 @@
       "creature_id": 72439,
       "entity_type": 0,
       "position": [
-        -153.898,
-        -900.444,
-        -1413.428
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4941,
-      "display_info": 22875,
-      "faction1": 988,
-      "faction2": 988,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10454,
-      "role": "activate",
-      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72439,
-      "entity_type": 0,
-      "position": [
-        -155.211,
-        -900.444,
-        -1424.034
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4941,
-      "display_info": 22875,
-      "faction1": 988,
-      "faction2": 988,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10454,
-      "role": "activate",
-      "basis": "objective 21145 marker WorldLocation2 51238 (activate of 12); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72440,
-      "entity_type": 0,
-      "position": [
-        -146.49,
-        -900.444,
-        -1416.568
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4941,
-      "display_info": 26363,
-      "faction1": 988,
-      "faction2": 988,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10454,
-      "role": "activate",
-      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72440,
-      "entity_type": 0,
-      "position": [
-        -158.707,
-        -900.444,
-        -1416.175
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "area_id": 4941,
-      "display_info": 26363,
-      "faction1": 988,
-      "faction2": 988,
-      "level": 50,
-      "respawn_time_ms": 60000,
-      "quest_id": 10454,
-      "role": "activate",
-      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
-      "provenance": "derived"
-    },
-    {
-      "world_id": 3335,
-      "creature_id": 72440,
-      "entity_type": 0,
-      "position": [
         -149.452,
-        -900.444,
+        -898.573,
         -1425.195
       ],
       "rotation": [
@@ -91402,6 +91277,81 @@
         0.0
       ],
       "area_id": 4941,
+      "display_info": 22875,
+      "faction1": 988,
+      "faction2": 988,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10454,
+      "role": "activate",
+      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72439,
+      "entity_type": 0,
+      "position": [
+        -153.588,
+        -898.891,
+        -1427.393
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4941,
+      "display_info": 22875,
+      "faction1": 988,
+      "faction2": 988,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10454,
+      "role": "activate",
+      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72439,
+      "entity_type": 0,
+      "position": [
+        -145.701,
+        -897.405,
+        -1425.484
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4941,
+      "display_info": 22875,
+      "faction1": 988,
+      "faction2": 988,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10454,
+      "role": "activate",
+      "basis": "objective 21145 marker WorldLocation2 51238 (activate of 12); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72440,
+      "entity_type": 0,
+      "position": [
+        -142.249,
+        -899.037,
+        -1417.376
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4941,
       "display_info": 26363,
       "faction1": 988,
       "faction2": 988,
@@ -91417,9 +91367,59 @@
       "creature_id": 72440,
       "entity_type": 0,
       "position": [
-        -150.234,
-        -900.444,
-        -1411.63
+        -150.099,
+        -897.865,
+        -1429.278
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4941,
+      "display_info": 26363,
+      "faction1": 988,
+      "faction2": 988,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10454,
+      "role": "activate",
+      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72440,
+      "entity_type": 0,
+      "position": [
+        -145.692,
+        -896.523,
+        -1429.288
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "area_id": 4941,
+      "display_info": 26363,
+      "faction1": 988,
+      "faction2": 988,
+      "level": 50,
+      "respawn_time_ms": 60000,
+      "quest_id": 10454,
+      "role": "activate",
+      "basis": "top-up to count 15 for objective 21145 (marker WorldLocation2 51238); laid out by tools/designed_spawns/spread.py (spacing, terrain, props)",
+      "provenance": "derived"
+    },
+    {
+      "world_id": 3335,
+      "creature_id": 72440,
+      "entity_type": 0,
+      "position": [
+        -139.711,
+        -900.955,
+        -1419.808
       ],
       "rotation": [
         0.0,
@@ -91442,9 +91442,9 @@
       "creature_id": 72439,
       "entity_type": 0,
       "position": [
-        -159.211,
-        -900.444,
-        -1422.659
+        -152.405,
+        -897.105,
+        -1431.551
       ],
       "rotation": [
         0.0,
@@ -91467,9 +91467,9 @@
       "creature_id": 72440,
       "entity_type": 0,
       "position": [
-        -144.544,
-        -900.444,
-        -1420.493
+        -148.018,
+        -896.871,
+        -1430.753
       ],
       "rotation": [
         0.0,
@@ -91492,9 +91492,9 @@
       "creature_id": 72765,
       "entity_type": 10,
       "position": [
-        -85.529,
+        -78.912,
         -999.607,
-        -1340.84
+        -1367.945
       ],
       "rotation": [
         0.0,
@@ -91542,9 +91542,9 @@
       "creature_id": 72767,
       "entity_type": 10,
       "position": [
-        -157.31,
-        -900.444,
-        -1411.864
+        -140.236,
+        -902.3,
+        -1422.522
       ],
       "rotation": [
         0.0,
@@ -91567,9 +91567,9 @@
       "creature_id": 72767,
       "entity_type": 10,
       "position": [
-        -153.588,
-        -900.444,
-        -1427.393
+        -155.155,
+        -898.668,
+        -1431.266
       ],
       "rotation": [
         0.0,
