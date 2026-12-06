@@ -332,6 +332,12 @@ defmodule BezgelorData.Paths do
         do: creature
   end
 
+  @doc "Every creature a Soldier holdout spawns for the player to protect."
+  @spec holdout_defenders() :: MapSet.t(non_neg_integer())
+  def holdout_defenders do
+    for {_mission, h} <- targets().holdouts, creature <- h.defend || [], into: MapSet.new(), do: creature
+  end
+
   @doc """
   Creature2 ids a scan-type mission (Scan, ScanChecklist, FieldStudy, SpecimenSurvey) counts: the
   derived targets (`path_mission_targets.json`) and the ones Jabbithole recorded for the mission
