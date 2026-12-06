@@ -22,6 +22,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Northern Wilds: the Skeech Frostlord now waits at the bottom of Coldburrow Cavern for Slay Frosty, and taking the Xenobreeder's head earns Xeno Evil. Other achievements for obtaining an item now count too. (Community contribution)
 - Northern Wilds: once Contact with Thayd is done, the burning wreck of the rescue ship now lies by the landing zone of Settler's Reach. (Community contribution)
 - Achievements that a spell advances can now be earned, such as Snow Smash from the Northern Wilds avalanche, The Big Cheese in Thayd, Spines of Doom and the emotes at capital NPCs. (Community contribution)
+- Spells that give reputation now give it, and the settlers' buffs that calm a faction (the Canimids of Auroria, the Hycrest Watch) now make its creatures leave you alone while they last. (Community contribution)
 - Disguise spells that change your faction now work: the Crowe Bandit Disguise makes you one of the bandits while it lasts, and other quest spells that change your faction for a while now do so. (Community contribution)
 - The Advanced and Expert Riding Licenses now work: using one teaches the riding skill for good, takes you off your mount, and your next ride is faster. (Community contribution)
 - The Settler's Experience Stations now raise the experience you gain while their buff lasts, and spells that give path experience now give it. (Community contribution)

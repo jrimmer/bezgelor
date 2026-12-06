@@ -35,6 +35,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       holder's `aura_casters` when its caster and holder hit or heal each other.
     * ForcedAction (24): a plain aura; `BezgelorWorld.Spell.ForcedActions` forces the result (avoid,
       critical, hit) of the holder's attacks or of the attacks against it.
+    * ReputationModify (37), lasting: `reputation_override` `{faction, amount}` (players:
+      `BezgelorWorld.Zone.PlayerAuras.reputation_overrides/1`).
     * FactionSet (9): `faction_set` dataBits00, the Faction2 the unit is of while it lasts
       (players: `BezgelorWorld.Zone.PlayerAuras.faction/1`).
     * RewardPropertyModifier (50), on a player: `reward_bonus` {RewardProperty dataBits00, the
@@ -135,6 +137,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @exp_reason_spell 5
   @effect_spell_counter 0x02
   @effect_reward_property_modifier 0x32
+  @effect_reputation_modify 0x25
 
   @flag_until_removed 0x2
   # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
@@ -182,7 +185,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_grant_xp,
     @effect_give_item,
     @effect_disembark,
-    @effect_healing_absorption
+    @effect_healing_absorption,
+    @effect_reputation_modify
   ]
 
   @doc "Effect types whose visuals are all the server sends (listed in ServerSpellGo)."
@@ -661,6 +665,37 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       |> add_action({:summon_pet, caster.guid, %{effect: effect, spell4_id: spell4.id}})
     else
       acc
+    end
+  end
+
+  # ReputationModify (37, 70 rows): dataBits00 a Faction2, dataBits01 a float amount.
+  # * dataBits02 1 ("Add Reputation - Gallow", "Reputation - Q418 - The Bloodied - Add Reputation"):
+  #   the player gains that much reputation (`{:reputation_gain, ...}`, Progress).
+  # * Otherwise the row lasts (a duration or until removed: "Hycrest Watch temporary faction
+  #   adjust" +32000 for 6 s, "Settler Buff - Auroria Tract 1 - Canimid No Aggro" +32000 for
+  #   15 minutes, "q2164 - Friendly To Garr" 999999): while it lasts the player's standing with the
+  #   faction reads as that amount (`reputation_override`, the client's ServerReputationOverrideAdd;
+  #   `BezgelorWorld.Zone.PlayerAuras.reputation_overrides/1`).
+  defp run(@effect_reputation_modify, effect, effect_id, t, index, spell4, caster, acc) do
+    faction = Map.get(effect, :dataBits00, 0)
+    amount = float(Map.get(effect, :dataBits01, 0), 0.0)
+
+    cond do
+      faction <= 0 or amount == 0.0 or Map.get(t.unit, :type) != :player ->
+        acc
+
+      Map.get(effect, :dataBits02, 0) == 1 ->
+        acc
+        |> listed(t, index, effect, effect_id)
+        |> add_action({:reputation_gain, t.unit.guid, faction, amount, spell4.id})
+
+      lasting?(effect) ->
+        lasting(effect, effect_id, t, index, spell4, caster, acc, %{
+          reputation_override: {faction, amount}
+        })
+
+      true ->
+        acc
     end
   end
 

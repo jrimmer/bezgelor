@@ -77,6 +77,10 @@
       {
         "text": "Spells that give a bar of buttons now show it, and a button casts its spell: the Soldier's Weapon Locker now hands out its weapons. Spells that give an item now give it.",
         "credit": "Community contribution"
+      },
+      {
+        "text": "Spells that give reputation now give it, and the settlers' buffs that calm a faction (the Canimids of Auroria, the Hycrest Watch) now make its creatures leave you alone while they last.",
+        "credit": "Community contribution"
       }
     ],
     "improved": [

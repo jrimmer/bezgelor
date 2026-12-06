@@ -167,7 +167,7 @@ Besides the data, 1,924 behaviours and numbers are chosen in code (a swing timer
 | **derived** | Worked out from client data by a rule we wrote | 12,889 | 51.1% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,056 | 35.9% |
 
-Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
+Besides the data, 1,921 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -340,6 +340,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 657 |
 | **All** | 3,270 | 12,894 | 9,080 | 36.0% | 530 / 1,924 |
 | **All** | 3,270 | 12,889 | 9,056 | 35.9% | 530 / 1,920 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 654 |
+| **All** | 3,270 | 12,885 | 9,054 | 35.9% | 530 / 1,921 |
 
 ## Combat and classes
 
@@ -7706,6 +7708,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 653 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 296 designed with a stated basis, 3 deviations from NexusForever, 43 taken from the client.
 656 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 300 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 657 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 301 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
+654 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 297 designed with a stated basis, 3 deviations from NexusForever, 43 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7723,6 +7726,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Genetic Archives (raid, Levels 1-3) | 23 | 10 | 13 | 0 | 0 |
 | Holotable | 12 | 3 | 8 | 0 | 1 |
 | Holotable | 12 | 2 | 8 | 0 | 2 |
+| Holotable | 13 | 2 | 9 | 0 | 2 |
 | Initialization Core Y-83 (raid, Levels 1-3) | 18 | 13 | 5 | 0 | 0 |
 | Logging, testing and tooling | 2 | 0 | 2 | 0 | 0 |
 | Login notices (character select and in game) | 12 | 2 | 10 | 0 | 0 |
