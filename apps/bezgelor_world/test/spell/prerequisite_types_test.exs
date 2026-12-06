@@ -381,6 +381,8 @@ defmodule BezgelorWorld.Spell.PrerequisiteTypesTest do
   test "246: NotEqual holds while the item is not carried" do
     assert Prerequisite.met?(38070, %{items: [1]})
     refute Prerequisite.met?(38070, %{items: [73686]})
+    # the client's mask 0x707 includes the bank (InventoryLocation 2): an item kept there counts too
+    refute Prerequisite.met?(38070, %{items: [1], bank_items: [73686]})
   end
 
 

@@ -2719,10 +2719,16 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   # 246 ("Inventory requirement not met"): as ItemOnCharacter (14), the item `value` is held (Equal)
-  # or not (NotEqual), over a wider set of containers than 14 (the bank among them);
-  # the server reads the equipped items and the bags, as for 14.
-  defp condition_met?({@type_item_in_inventory, comparison, object_id, item_id}, unit),
-    do: condition_met?({@type_item_on_character, comparison, object_id, item_id}, unit)
+  # or not (NotEqual). The client's scan takes a mask of InventoryLocations (bit = 1 << location):
+  # 14 passes 0x303 (0 equipped, 1 bags, 8, 9), 246 passes 0x707, which adds 2 (the bank) and 10;
+  # another caller passes 0x406 for bags + bank + 10. The server stores 0 equipped, 1 bags and
+  # 2 bank (location 10 is not stored, so it cannot count). Any other comparison is false.
+  defp condition_met?({@type_item_in_inventory, comparison, _object_id, item_id}, unit) do
+    case item_ids(unit, [0, 1, 2]) do
+      nil -> :unhandled
+      items -> yes_no(comparison, item_id in items)
+    end
+  end
 
   # InSubZone (26): the unit's WorldZone is `value` or inside it.
   defp condition_met?({@type_in_sub_zone, comparison, _object_id, zone_id}, %{
@@ -2943,19 +2949,25 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   # The item ids on the character: `:items` (a set), else the saved inventory of `:character_id`.
-  defp item_ids(%{items: items}), do: items
+  defp item_ids(unit), do: item_ids(unit, [0, 1])
 
-  defp item_ids(%{character_id: id}) when is_integer(id) do
+  # The item ids in the InventoryLocations given (0 equipped, 1 bags, 2 bank). A unit's
+  # `:items` are its equipped and bag items, `:bank_items` its bank.
+  defp item_ids(%{items: items} = unit, locations) do
+    if 2 in locations, do: Enum.concat(items, Map.get(unit, :bank_items) || []), else: items
+  end
+
+  defp item_ids(%{character_id: id}, locations) when is_integer(id) do
     model = BezgelorWorld.Inventory.load(id)
 
     for {location, bag} <- model.bags,
-        location in [0, 1],
+        location in locations,
         {_index, item} <- bag.items,
         into: MapSet.new(),
         do: item.item_id
   end
 
-  defp item_ids(_unit), do: nil
+  defp item_ids(_unit, _locations), do: nil
 
   # How many of item `item_id` the unit carries (each stack its quantity, at least 1):
   # `:item_counts`, else the character's equipped items and bags.
