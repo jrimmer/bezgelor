@@ -40,6 +40,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Datascape: Gloomclaw now comes up at the corridor sections the client places, one in each section of the corridor, instead of points spaced evenly along it. (Community contribution)
 - Walatiki Temple and Crimelords of Whitevale: players arrive at new starting points (the Walatiki team starts, and a spot in the Blood Scions Clubhouse away from the first objective's goal). (Community contribution)
 - When the server ends your session (a kick by a game master, a suspended account), the game now tells you why instead of reporting a lost connection.
+- Walatiki Temple: the objective tracker now shows Prepare for Battle during the countdown, as the Slaughterdome does. (Community contribution)
 - The store now shows the retail catalog: the categories, offers and prices the game sold at the end, with their discounts. (Community contribution)
 - The Action Set Builder now lists the abilities AMPs unlock, shown locked, until the AMP is saved with Use Set. (Reported by players)
 - Damage over time now shows a damage number over the target on every tick, not only on the first hit. (Community contribution)
