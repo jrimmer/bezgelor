@@ -13,6 +13,8 @@ Statuses: **established** (the client's code or several independent sources agre
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7752 of 10031 (77%) | 4 |
 | Prerequisites | 273 | 35 | 19 | 173 | 46 | 36520 of 49184 (74%) | 0 |
 | Spell effects | 151 | 15 | 38 | 18 | 80 | 119141 of 131010 (91%) | 4 |
+| Prerequisites | 273 | 35 | 19 | 173 | 46 | 36516 of 49184 (74%) | 0 |
+| Spell effects | 151 | 15 | 38 | 18 | 80 | 119141 of 131010 (91%) | 5 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1248 of 3703 (34%) | 156 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 0 |
 
@@ -444,7 +446,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **119341 of 131010** (91%);
 * rows of established or probable values: **108659 of 112099** (97%);
-* special cases: **4** registered; the lint finds 4 per-id code paths in the implementation (0 unlisted).
+* special cases: **5** registered; the lint finds 5 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -693,6 +695,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2582` | id list attribute `@fields_at_caster` | 35_526 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:36` | id list attribute `@links` | 22522, 42148, 25951, 78061 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:114` | id list attribute `@only_triggers` | 58_450, 52_081 | #463 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:63` | id list attribute `@ravel_signal_left_out` | 44_214 | #746 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:64` | id list attribute `@riding_spells` | 52539, 80530 | #238 |
 
 ### Client differential

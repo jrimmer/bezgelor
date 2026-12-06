@@ -121,11 +121,14 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
   end
 
   # The portal beside the Celestion arrival (Creature2 37049, Spell4 44214: Activate and a RavelSignal)
-  # moved players back to Everstar Grove in a test build, and the client crashed after the move.
-  # Its entry is a known gap (to: null) until a client test shows a move that does not crash.
-  test "the Portal from Everstar Grove in Celestion is a known gap: it moves nobody" do
-    assert ObjectiveTeleports.exit_unit(37049, log([{6844, [1]}])) == nil
-    assert ObjectiveTeleports.exit_unit(37049, log([{6844, [0]}])) == nil
+  # moved players back to Everstar Grove and the client crashed after the move (client test of
+  # 1.1.1). Draft: its cast leaves the RavelSignal out (SupportEffects), so the move is made again;
+  # it is not client-tested yet (see the PR).
+  test "the Portal from Everstar Grove in Celestion takes a player of the Path to Celestion back" do
+    entry = ObjectiveTeleports.exit_unit(37049, log([{6844, [1]}]))
+    assert entry.to.world_id == 990
+    assert entry.to.world_zone == 2432
+    assert ObjectiveTeleports.exit_unit(37049, log([{6844, [0]}])) == entry
     assert ObjectiveTeleports.exit_unit(37049, log([])) == nil
     # The Portal to Celestion still takes a player of The Path to Celestion there.
     assert ObjectiveTeleports.exit_unit(32269, log([{6844, [1]}])) != nil
@@ -204,12 +207,12 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     # Like a Pirate Day's two Transits to Palaver Point (Exile 75392, Dominion 75404), the consoles back to the
     # starting zones (Tremor Ridge's 45102, Bloodfire Village's 45366), the zone exits for anyone (the Ship
     # Controls of Crimson Isle 39962 and Camp Icefury 27196, Levian Bay's Navigation Controls 46980, First
-    # Strike Mine's Escape Tunnel 69892), and The Final Showdown's two (the Strange Lever 17463 into the hidden
-    # chamber, and 6571 into Morek Throg's lair). The way back from Celestion (37049) is a known gap. (The
-    # capital ships to Whitevale are transport ships now, transport_ships.json.)
-    assert length(entries) == 54
+    # Strike Mine's Escape Tunnel 69892), The Final Showdown's two (the Strange Lever 17463 into the hidden
+    # chamber, and 6571 into Morek Throg's lair), and the way back from Celestion (37049, a draft entry, not
+    # client-tested). (The capital ships to Whitevale are transport ships now, transport_ships.json.)
+    assert length(entries) == 55
     assert Enum.any?(entries, &(&1.creature == 60_247 and &1.quest == nil and &1.to.world_zone == 1577))
-    refute Enum.any?(entries, &(&1.creature == 37049))
+    assert Enum.any?(entries, &(&1.creature == 37049 and &1.to.world_id == 990))
     refute Enum.any?(entries, &(&1.objective == 11_518))
     for e <- entries, do: assert(is_integer(e.to.world_id) and tuple_size(e.to.position) == 3)
   end
