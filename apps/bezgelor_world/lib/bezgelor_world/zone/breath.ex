@@ -90,8 +90,8 @@ defmodule BezgelorWorld.Zone.Breath do
 
   # Race.swimWaterDepth: 1.5 for the Granok, Draken, Mechari and Mordesh, 1.0 for the others.
   defp swim_depth(info) do
-    case get_in(info, [:character, :race]) do
-      race when race in [3, 5, 12, 16] -> 1.5
+    case info do
+      %{character: %{race: race}} when race in [3, 5, 12, 16] -> 1.5
       _ -> 1.0
     end
   end
