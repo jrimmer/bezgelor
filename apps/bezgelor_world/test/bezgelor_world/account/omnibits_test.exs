@@ -13,4 +13,12 @@ defmodule BezgelorWorld.Account.OmniBitsTest do
     assert OmniBits.split(15, 199_970, 1, 200_000) == {15, 15}
     assert OmniBits.split(15, 200_000, 1, 200_000) == {0, 0}
   end
+
+  test "the OmniBits burst out of the player, one bit per OmniBit" do
+    [notify] = OmniBits.pinata(77, 45)
+    assert notify.owner_unit_id == 77 and notify.explosion
+    assert length(notify.items) == 45
+    assert Enum.all?(notify.items, &(&1.type == :account_currency and &1.item_id == 6 and &1.amount == 1))
+    assert OmniBits.pinata(nil, 45) == []
+  end
 end

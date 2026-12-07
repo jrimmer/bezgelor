@@ -11,6 +11,8 @@ defmodule BezgelorWorld.Account.OmniBits do
     * **The week** starts at the weekly reset (`BezgelorWorld.Instances.Rules.reset_at/2`). What was earned
       is the sum of this source's transactions since then (reason `"experience"`), sent to the client as
       ServerOmnibitsWeeklyBonus after each credit and at world entry.
+    * **What the player sees**: the OmniBits burst out of the player as loot bits (ServerLootNotify, one
+      AccountCurrency bit per OmniBit, exploding at once), between the credit and the week's total.
 
   GM experience (ExpReason Cheat) earns nothing. Not modelled: the OmniBit boosts (the "increases OmniBit
   loot" items), and the smaller amounts low-level characters were credited.
@@ -18,7 +20,7 @@ defmodule BezgelorWorld.Account.OmniBits do
 
   alias BezgelorData.Store
   alias BezgelorDb.AccountCurrencies, as: Db
-  alias BezgelorProtocol.Packets.World.ServerOmnibitsWeeklyBonus
+  alias BezgelorProtocol.Packets.World.{LootItem, ServerLootNotify, ServerOmnibitsWeeklyBonus}
   alias BezgelorWorld.Account.{Currencies, Rewards, Tier}
   alias BezgelorWorld.Instances.Rules
 
@@ -44,9 +46,15 @@ defmodule BezgelorWorld.Account.OmniBits do
     {base, bonus}
   end
 
-  @doc "Credit the OmniBits of one experience gain: the packets for the player (empty when nothing is due)."
-  @spec earn(integer() | nil) :: [struct()]
-  def earn(account_id) when is_integer(account_id) do
+  @doc """
+  Credit the OmniBits of one experience gain: the packets for the player (empty when nothing is due).
+  The credit, then the pinata the client bursts out of the player (`player_guid`; one OmniBit per bit),
+  then the week's total.
+  """
+  @spec earn(integer() | nil, non_neg_integer() | nil) :: [struct()]
+  def earn(account_id, player_guid \\ nil)
+
+  def earn(account_id, player_guid) when is_integer(account_id) do
     tier = Tier.of(account_id)
     earned = earned_this_week(account_id)
     {base, bonus} = split(per_gain(), earned, tier, weekly_limit(tier))
@@ -54,13 +62,26 @@ defmodule BezgelorWorld.Account.OmniBits do
     with amount when amount > 0 <- base + bonus,
          {:ok, _balance, packets} <-
            Currencies.grant(account_id, @omnibits, amount, @reason, signature_bonus: bonus) do
-      packets ++ [%ServerOmnibitsWeeklyBonus{earned: earned + amount}]
+      packets ++ pinata(player_guid, amount) ++ [%ServerOmnibitsWeeklyBonus{earned: earned + amount}]
     else
       _ -> []
     end
   end
 
-  def earn(_account_id), do: []
+  def earn(_account_id, _player_guid), do: []
+
+  @doc """
+  The OmniBits bursting out of the player: ServerLootNotify owned by the player, exploding at once, one
+  AccountCurrency bit (OmniBits, amount 1) per OmniBit credited. Already on the account: the bits are only
+  the sight of it.
+  """
+  @spec pinata(non_neg_integer() | nil, non_neg_integer()) :: [ServerLootNotify.t()]
+  def pinata(guid, amount) when is_integer(guid) and guid > 0 and amount > 0 do
+    bit = %LootItem{type: :account_currency, item_id: @omnibits, amount: 1, can_loot: true, explosion: true}
+    [%ServerLootNotify{owner_unit_id: guid, explosion: true, items: List.duplicate(bit, amount)}]
+  end
+
+  def pinata(_guid, _amount), do: []
 
   @doc "ServerOmnibitsWeeklyBonus for world entry."
   @spec weekly_packet(integer()) :: ServerOmnibitsWeeklyBonus.t()

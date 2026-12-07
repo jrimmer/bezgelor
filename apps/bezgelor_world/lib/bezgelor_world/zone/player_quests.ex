@@ -1590,9 +1590,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def grant_xp(info, amount, reason) do
     {info, out} = grant_experience(info, amount, reason)
 
-    if out != [] and reason != @xp_reason_cheat,
-      do: {info, out ++ Enum.map(BezgelorWorld.Account.OmniBits.earn(Map.get(info.character, :account_id)), &player/1)},
-      else: {info, out}
+    if out != [] and reason != @xp_reason_cheat do
+      earned = BezgelorWorld.Account.OmniBits.earn(Map.get(info.character, :account_id), Map.get(info, :guid))
+      {info, out ++ Enum.map(earned, &player/1)}
+    else
+      {info, out}
+    end
   end
 
   defp grant_experience(info, amount, reason) do
