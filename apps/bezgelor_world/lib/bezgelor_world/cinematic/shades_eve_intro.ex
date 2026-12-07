@@ -14,15 +14,17 @@ defmodule BezgelorWorld.Cinematic.ShadesEveIntro do
       its capture shows); each on one of the camera model's own cameras, 7-11 (its camera list, header +0x328:
       cameras 6, the default, then 7-11 on bones 5-13; GC126's list is 6 then 7-14, the attach ids its capture shows);
     * the stage: WorldLocation2 46354 (-213.6, -908.5, -292.1), the westmost point of the Stygian Thicket, where
-      the zone begins, facing as that location does; no table names it, as with every server-only place. Raised
-      2 m: on the terrain itself the scene played under the map (client test, 2026-12-07); no retail capture holds
-      GC122 to give its own origin.
+      the zone begins, facing as that location does; no table names it, as with every server-only place. The origin
+      is 20 m above that ground: the models are built round an origin over the ground (the props model's lowest
+      point is 20 m under it, the Shadelings' 16-25 m: m3 bounding boxes, header +0x390); on the terrain itself the
+      scene played under the map (client test, 2026-12-07). No retail capture holds GC122 to give its own origin.
   No subtitle exists for GC122 (no narration among the texts beside its actors' names). 39.7 s, cancellable.
   """
   use BezgelorWorld.Cinematic
 
-  # WorldLocation2 46354, 2 m above the terrain (-908.55 there)
-  @stage {-213.6, -906.5, -292.1}
+  # WorldLocation2 46354, 20 m above its terrain (-908.55): the scene's models are built round an origin 20 m over
+  # the ground (the props model's lowest point is y -20.0, the Shadelings' -16 to -25)
+  @stage {-213.6, -888.5, -292.1}
   # WorldLocation2 46354's facing (quaternion 0, -0.654, 0, 0.757): its yaw
   @angle 2 * :math.atan2(-0.654, 0.757)
   @actors [68_002, 68_003, 68_004, 68_005]
