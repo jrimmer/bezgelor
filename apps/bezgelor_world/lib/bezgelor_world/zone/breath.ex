@@ -18,6 +18,8 @@ defmodule BezgelorWorld.Zone.Breath do
   whose death the zone runs.
   """
 
+  require Logger
+
   alias BezgelorData.Water
   alias BezgelorProtocol.Packets.World.{ServerEntityStatUpdateFloat, ServerPlayerHealthUpdate}
 
@@ -43,10 +45,17 @@ defmodule BezgelorWorld.Zone.Breath do
             true -> old
           end
 
+        was_under = Map.get(info, :under_water, false)
+
+        if under != was_under,
+          do: Logger.info("[Breath] player #{guid} world #{state.zone_id} #{if under, do: "under water", else: "out of the water"} at #{inspect({x, y, z})}, breath #{old}")
+
+        state = put_in(state.player_info[guid][:under_water], under)
         state = if new != old, do: put_in(state.player_info[guid][:breath], new), else: state
         if new != old, do: send.(state, guid, %ServerEntityStatUpdateFloat{unit_id: guid, stat: @stat_breath, value: Float.round(new, 2)})
 
         if under and new == 0.0 do
+          Logger.info("[Breath] player #{guid} world #{state.zone_id} drowned at #{inspect({x, y, z})}")
           send.(state, guid, %ServerPlayerHealthUpdate{unit_id: guid, health: 0, mask: @drown_mask})
           {put_in(state.entities[guid].health, 0) |> put_in([:player_info, guid, :breath], @max), [guid | drowned]}
         else
