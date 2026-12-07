@@ -29,8 +29,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
       `teleport_ms/0` (guess).
     * Outside Tempest his interrupt armor is infinite (reference [AE]).
 
-  The bolts that walk out of him during Tempest are not built (guess-only
-  paths; GitHub enhancement).
+  During Tempest lightning strikes random players: Thunderbolt (Aethros) 39730 (its own telegraphs and damage),
+  one every `@lightning_ms` (guess; the 2015 notes only say the Normal rate was lowered).
   """
   use BezgelorWorld.Script.Encounter
 
@@ -56,6 +56,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
   @teleport_cast_ms 2_000
   @teleport_ms 15_000
   @world 382
+  @lightning 39_730
+  @lightning_ms %{"normal" => 4_000, "veteran" => 2_500}
   @grid 28_343..29_663
 
   @doc "How often he teleports after the second Tempest (ms, guess)."
@@ -122,6 +124,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
        twisters(ctx) ++
        [
        {:timer, :tempest_end, ms + 300},
+       {:timer, :lightning, @lightning_ms[difficulty]},
        # The Gauntlet channel's line: its first, second and third time ("The Storm is almost upon you!",
        # "Soon the Storm will ravage you.", "The power of the Storm is growing.": Gauntlet Channel 75 / 50 / 25).
        Voice.line(:aethros, Enum.at([:gauntlet_75, :gauntlet_50, :gauntlet_25], min(state(ctx).tempests, 2)))
@@ -150,7 +153,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
     ctx = %{ctx | state: %{s | stage: :fight, tempests: tempests}}
 
     Encounter.chain(Encounter.on_signal(:phase, next, ctx), ctx, fn ctx ->
-      base = [{:cancel_timer, :tempest_end}, {:set_interrupt_armor, :self, -1}, {:auto_attack, :self, @autos}]
+      base = [{:cancel_timer, :tempest_end}, {:cancel_timer, :lightning}, {:set_interrupt_armor, :self, -1}, {:auto_attack, :self, @autos}]
 
       # The whirlwinds stay: "Enough! You will not pass. My whirlwinds will shatter you." (Gauntlet Intro);
       # he starts teleporting about. Before that the tornadoes go with the Tempest.
@@ -210,6 +213,14 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
   def on_timer(:teleport_land, point, _ctx),
     do: [{:pose, :self, [{0, point, point}]}, {:settle, :self}, {:timer, :teleport, @teleport_ms}]
 
+  def on_timer(:lightning, _data, ctx) do
+    with :tempest <- state(ctx).stage, %{guid: guid} <- Context.random_player(ctx, 150.0) do
+      [{:cast, :self, @lightning, guid}, {:timer, :lightning, @lightning_ms[Encounter.difficulty(ctx)]}]
+    else
+      _ -> :ok
+    end
+  end
+
   def on_timer(name, data, ctx), do: super(name, data, ctx)
 
   @impl true
@@ -235,7 +246,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
   def on_cast_completed(_spell4_id, _targets, _ctx), do: :ok
 
   defp cleanup(ctx) do
-    [{:despawn, {:spawned, :gusts}}, {:cancel_timer, :tempest_end}, {:cancel_timer, :teleport}, {:cancel_timer, :teleport_land}] ++
+    [{:despawn, {:spawned, :gusts}}, {:cancel_timer, :tempest_end}, {:cancel_timer, :lightning}, {:cancel_timer, :teleport}, {:cancel_timer, :teleport_land}] ++
       despawn_twisters(ctx)
   end
 end
