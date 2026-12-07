@@ -27,7 +27,7 @@ The previous Windows batch launcher is kept in [`archive/`](archive/).
 
 - **Play** — starts WildStar with the server launcher's arguments
   (`/auth bezgelor.com /authNc bezgelor.com /lang … /patcher bezgelor.com /SettingsKey WildStar /realmDataCenterId 9`).
-  the client.exe needs a command line that begins with `/auth`, so:
+  WildStar64.exe needs a command line that begins with `/auth`, so:
   - **Windows:** `CreateProcessW` with the arguments only (like the server's `.bat`).
   - **Linux:** Bezgelor's own setup — `bezgelor-launcher play` (Proton-GE via umu-launcher).
   - **macOS (experimental):** Bezgelor's `wildstar-wine.sh` with CrossOver or the Game Porting

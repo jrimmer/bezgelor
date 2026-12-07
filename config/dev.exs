@@ -138,6 +138,3 @@ config :bezgelor_protocol, :trust_checks,
   movement: [mode: :log],
   rate_limit: [mode: :log],
   zone: [source: :server]
-
-# Winterfest runs now, whatever the date (BezgelorWorld.LiveEvents).
-config :bezgelor_world, :live_events, winterfest: :on

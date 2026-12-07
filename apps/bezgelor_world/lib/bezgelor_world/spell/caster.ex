@@ -4549,7 +4549,7 @@ defmodule BezgelorWorld.Spell.Caster do
     {info, actions} = rolled_damage_target(victim, caster_unit, effect, spell4, info, opts)
 
     case forced do
-      %{consume: true, holder: holder, spell4_id: id} -> {info, actions ++ [{:remove_auras, holder, {:spell4, id}, :consumed, [stacks: 1]}]}
+      %{consume: true, holder: holder, spell4_id: id} -> {info, actions ++ [{:remove_auras, holder, {:spell4, id}, :consumed, []}]}
       _ -> {info, actions}
     end
   end
@@ -5400,7 +5400,6 @@ defmodule BezgelorWorld.Spell.Caster do
     %{
       telegraph_id: t.telegraph_damage.id,
       attached_unit_id: unit.guid,
-      target_flags: telegraph_target_flags(Map.get(t.telegraph_damage, :targetTypeFlags) || 0),
       position: t.position,
       yaw: t.yaw
     }
@@ -5418,10 +5417,6 @@ defmodule BezgelorWorld.Spell.Caster do
        do: [],
        else: Enum.map(telegraphs, &telegraph_position(&1, unit))
   end
-  # The telegraph's target flags byte is the row's targetTypeFlags; a caster-placed row
-  # (0x1, or none) goes out as 3.
-  defp telegraph_target_flags(flags) when flags in [0, 1], do: 3
-  defp telegraph_target_flags(flags), do: flags
 
   @effect_force_facing 0x1C
   defp force_facing?(spell4),

@@ -210,8 +210,6 @@ defmodule BezgelorProtocol.PacketRegistry do
       # Unknown opcodes (for investigation)
       client_unknown_0x0269: Handler.Unknown0x0269Handler,
       client_cinematic_white_out_finished: Handler.WhiteOutFinishedHandler,
-      client_replay_level_request: Handler.NoReplyHandler,
-      client_toggle_weapons: Handler.NoReplyHandler,
       client_cinematic_camera_subject_pos_vel: Handler.CameraSubjectHandler,
       client_cinematic_camera_subject_spline: Handler.CameraSubjectHandler,
       client_cinematic_camera_subject_unit: Handler.CameraSubjectHandler,

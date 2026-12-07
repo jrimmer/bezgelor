@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Fortune do
         _ -> %ServerFortuneCards{}
       end
 
-    [cards, %BezgelorProtocol.Packets.World.ServerFortuneRewards{items: Fortune.rewards(season())}]
+    [cards, %BezgelorProtocol.Packets.World.ServerFortuneRewards{items: Fortune.rewards()}]
   end
 
   @doc """
@@ -54,7 +54,7 @@ defmodule BezgelorWorld.Fortune do
   float in [0, 1).
   """
   def start(account_id, rand \\ &:rand.uniform/0, spend \\ &Currencies.spend/4) do
-    with [_ | _] = pool <- Fortune.cards(season()),
+    with [_ | _] = pool <- Fortune.cards(),
          {:ok, _balance, coin_packets} <- spend.(account_id, @fortune_coin, 1, "fortune") do
       cards = for _ <- 1..3, do: draw(pool, rand)
       {:ok, %{cards: cards, turned: [false, false, false]}, coin_packets ++ [%ServerFortuneCards{cards: cards}]}
@@ -63,9 +63,6 @@ defmodule BezgelorWorld.Fortune do
       {:error, reason} -> {:error, reason}
     end
   end
-
-  # Madame Fay's table follows the festival that runs (Winterfest's Fortunes).
-  defp season, do: if(BezgelorWorld.LiveEvents.active?(:winterfest), do: :winterfest)
 
   @doc "Draw one card by weight."
   def draw(pool, rand) do

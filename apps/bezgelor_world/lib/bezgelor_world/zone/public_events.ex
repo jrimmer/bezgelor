@@ -376,13 +376,14 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       center = {wl.position0, wl.position1, wl.position2}
       # (the definition's radius where it gives one, `radii`)
       r = radii[oid] || max(wl.radius || 0.0, 5.0)
-      distances =
-        for {guid, _} <- event.members, %Entity{position: p} <- [state.entities[guid]], do: distance(p, center)
 
-      if distances != [],
-        do: Logger.debug("[PublicEvent] #{event.id} gathering #{oid}: nearest member #{Float.round(Enum.min(distances) / 1, 1)} m (radius #{r})")
-
-      {oid, Enum.count(distances, &(&1 <= r))}
+      {oid,
+       Enum.count(event.members, fn {guid, _} ->
+         case state.entities[guid] do
+           %Entity{position: p} -> distance(p, center) <= r
+           _ -> false
+         end
+       end)}
     end
   end
 
