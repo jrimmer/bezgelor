@@ -134,6 +134,23 @@ defmodule BezgelorDb.AccountCurrencies do
     |> Repo.all()
   end
 
+  @doc "What an account gained of a currency for one `reason` since `since` (the sum of those transactions' deltas)."
+  @spec gained_since(integer(), integer(), String.t(), DateTime.t()) :: non_neg_integer()
+  def gained_since(account_id, currency_id, reason, since) do
+    since = DateTime.truncate(since, :second)
+
+    AccountCurrencyTransaction
+    |> where(
+      [t],
+      t.account_id == ^account_id and t.currency_id == ^currency_id and t.reason == ^reason and
+        t.inserted_at >= ^since
+    )
+    |> select([t], type(coalesce(sum(t.delta), 0), :integer))
+    |> Repo.one()
+    |> Kernel.||(0)
+    |> max(0)
+  end
+
   # The row exists and is locked for this transaction (the lock serialises changes
   # of one balance; different currencies and accounts don't wait for each other).
   defp lock_balance(account_id, currency_id) do

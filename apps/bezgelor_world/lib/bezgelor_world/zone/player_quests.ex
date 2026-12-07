@@ -1582,9 +1582,20 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # ExpReason.Cheat: GM grants are not boosted.
   @xp_reason_cheat 1
 
-  @doc "Grant experience (NexusForever `XpManager.GrantXp`), with level ups and the entitlement XP bonus."
+  @doc """
+  Grant experience (NexusForever `XpManager.GrantXp`), with level ups and the entitlement XP bonus, and
+  the OmniBits every gain earns (`BezgelorWorld.Account.OmniBits`; not for GM grants).
+  """
   @spec grant_xp(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
   def grant_xp(info, amount, reason) do
+    {info, out} = grant_experience(info, amount, reason)
+
+    if out != [] and reason != @xp_reason_cheat,
+      do: {info, out ++ Enum.map(BezgelorWorld.Account.OmniBits.earn(Map.get(info.character, :account_id)), &player/1)},
+      else: {info, out}
+  end
+
+  defp grant_experience(info, amount, reason) do
     # The XP bonus of an entitlement buff (2-Step Verification: +5%), except for GM grants
     # (reason 1, Cheat).
     amount =
