@@ -314,7 +314,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
     cond do
       players == [] -> :ok
       spell4_id == @stormtalon_lightning_strike -> fail(ctx, @obj_lightning_reflexes, "Lightning Reflexes: Lightning Strike hit")
-      spell4_id == @twister_hit -> fail(ctx, @obj_tornado_chasing, "Tornado Chasing: caught by a tornado")
+      spell4_id in [@twister_hit, 39_649] -> fail(ctx, @obj_tornado_chasing, "Tornado Chasing: caught by a tornado")
       true -> :ok
     end
   end

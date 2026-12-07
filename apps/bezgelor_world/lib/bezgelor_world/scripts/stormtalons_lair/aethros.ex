@@ -15,10 +15,18 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
       (reference [AE], [DU]). Interrupted: a Moment of Opportunity (the
       combat rules' MoO) and the fight goes on. Completed: the group is wiped
       (reference: "a wipe if it completes").
-    * **After the second Tempest** (from 25%): two Aethros Twisters (31592 /
-      34712) sweep the side lanes until he dies (reference [AE]; the lanes are
-      the anchor grid's rows at z 183 and 246, guess) and he teleports around
-      the room (Air Shift - Teleport Random 70570, derived).
+    * **Tornadoes**: during every Tempest the Aethros Twisters (31592 /
+      34712) sweep the room in lines across the way from the entrance to him
+      ("tornadoes in horizontal lines", reference: wiki): one on each of the
+      map's nine splines that cross the arena wall to wall (Spline2 10864-10869,
+      10900, 11327, 20059, world 382, derived; which unit runs which spline is
+      server data no client table or capture names, guess), back and forth.
+      An interrupted Tempest takes them away; after the second one they keep
+      sweeping until he dies (reference [AE]).
+    * **After the second Tempest** he teleports around the room (Air Shift -
+      Teleport Random 70570, derived: a 2 s cast) to a random anchor of the
+      arena's floor grid (WorldLocation2 28343-29663, world 382, derived), every
+      `teleport_ms/0` (guess).
     * Outside Tempest his interrupt armor is infinite (reference [AE]).
 
   The bolts that walk out of him during Tempest are not built (guess-only
@@ -41,12 +49,20 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
   @autos [70_404, 70_405]
   # WorldLocation2 28443 (Spell4 45341's teleport, derived).
   @pull_point {-124.8, -38.9, 224.5}
-  # The side lanes (guess: rows of the arena's anchor grid).
-  @lanes [
-    [{-104.0, -40.7, 183.0}, {-5.7, -49.3, 183.0}],
-    [{-5.7, -47.3, 246.0}, {-104.0, -38.2, 246.0}]
-  ]
+  # The map's splines across the arena (Spline2, world 382, derived).
+  @lane_splines [10_864, 10_865, 10_866, 10_867, 10_868, 10_869, 10_900, 11_327, 20_059]
   @twister_speed 5.0
+  @teleport_random 70_570
+  @teleport_cast_ms 2_000
+  @teleport_ms 15_000
+  @world 382
+  @grid 28_343..29_663
+
+  @doc "How often he teleports after the second Tempest (ms, guess)."
+  def teleport_ms, do: @teleport_ms
+
+  @doc "The splines the tornadoes sweep."
+  def lane_splines, do: @lane_splines
 
   @doc "Where the group is pulled before Tempest (WorldLocation2 28443)."
   def pull_point, do: @pull_point
@@ -101,7 +117,10 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
        {:push, {:players_in_range, 150.0}, @pull_point},
        {:set_flags, :self, %{invulnerable: false, passive: false}},
        {:set_interrupt_armor, :self, @tempest_armor[difficulty]},
-       {:cast, :self, @tempest[difficulty], :self},
+       {:cast, :self, @tempest[difficulty], :self}
+     ] ++
+       twisters(ctx) ++
+       [
        {:timer, :tempest_end, ms + 300},
        # The Gauntlet channel's line: its first, second and third time ("The Storm is almost upon you!",
        # "Soon the Storm will ravage you.", "The power of the Storm is growing.": Gauntlet Channel 75 / 50 / 25).
@@ -132,22 +151,40 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
 
     Encounter.chain(Encounter.on_signal(:phase, next, ctx), ctx, fn ctx ->
       base = [{:cancel_timer, :tempest_end}, {:set_interrupt_armor, :self, -1}, {:auto_attack, :self, @autos}]
-      # The whirlwinds come: "Enough! You will not pass. My whirlwinds will shatter you." (Gauntlet Intro).
+
+      # The whirlwinds stay: "Enough! You will not pass. My whirlwinds will shatter you." (Gauntlet Intro);
+      # he starts teleporting about. Before that the tornadoes go with the Tempest.
       if next == 5 and not Map.get(state(ctx), :twisters, false),
-        do: {base ++ twisters(ctx) ++ [Voice.line(:aethros, :gauntlet_intro)], Map.put(state(ctx), :twisters, true)},
-        else: base
+        do:
+          {base ++ [Voice.line(:aethros, :gauntlet_intro), {:timer, :teleport, @teleport_ms}],
+           Map.put(state(ctx), :twisters, true)},
+        else: base ++ despawn_twisters(ctx)
     end)
   end
 
+  # One tornado on each spline, at its first node, sweeping it back and forth; none while some are still out.
   defp twisters(ctx) do
     id = @twister[Encounter.difficulty(ctx)] || @twister["normal"]
 
-    @lanes
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {[a, b], i} ->
-      tag = {:twister, i}
-      [{:spawn, id, a, %{tag: tag}}, {:patrol, {:spawned, tag}, [b, a], speed: @twister_speed, mode: :cyclic}]
-    end)
+    if Enum.any?(ctx.spawned, &match?({{:twister, _}, [_ | _]}, &1)) do
+      []
+    else
+      @lane_splines
+      |> Enum.map(&{&1, BezgelorWorld.Script.TimedHazard.lane(&1)})
+      |> Enum.reject(&match?({_, []}, &1))
+      |> Enum.flat_map(fn {spline, [first | _] = points} ->
+        tag = {:twister, spline}
+        [{:spawn, id, first, %{tag: tag}}, {:patrol, {:spawned, tag}, points, speed: @twister_speed, mode: :back_and_forth}]
+      end)
+    end
+  end
+
+  defp despawn_twisters(ctx), do: for({{:twister, _} = tag, _} <- ctx.spawned, do: {:despawn, {:spawned, tag}})
+
+  defp grid do
+    for wl <- BezgelorData.Store.get_world_locations_for_world(@world),
+        Map.get(wl, :ID, Map.get(wl, :id)) in @grid,
+        do: {wl.position0, wl.position1, wl.position2}
   end
 
   @impl true
@@ -161,6 +198,17 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
       :ok
     end
   end
+
+  # After the second Tempest: Air Shift - Teleport Random, then he stands on a random anchor of the floor grid.
+  def on_timer(:teleport, _data, ctx) do
+    case state(ctx).stage == :fight and grid() do
+      [_ | _] = points -> [{:cast, :self, @teleport_random, :self}, {:timer, :teleport_land, @teleport_cast_ms, Enum.random(points)}]
+      _ -> [{:timer, :teleport, @teleport_ms}]
+    end
+  end
+
+  def on_timer(:teleport_land, point, _ctx),
+    do: [{:pose, :self, [{0, point, point}]}, {:settle, :self}, {:timer, :teleport, @teleport_ms}]
 
   def on_timer(name, data, ctx), do: super(name, data, ctx)
 
@@ -187,8 +235,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
   def on_cast_completed(_spell4_id, _targets, _ctx), do: :ok
 
   defp cleanup(ctx) do
-    [{:despawn, {:spawned, :gusts}}, {:cancel_timer, :tempest_end}] ++
-      for {{:twister, _} = tag, _} <- ctx.spawned, do: {:despawn, {:spawned, tag}}
+    [{:despawn, {:spawned, :gusts}}, {:cancel_timer, :tempest_end}, {:cancel_timer, :teleport}, {:cancel_timer, :teleport_land}] ++
+      despawn_twisters(ctx)
   end
 end
 
@@ -204,28 +252,24 @@ end
 
 defmodule BezgelorWorld.Scripts.StormtalonsLair.Twister do
   @moduledoc """
-  Aethros Twister (Creature2 31592 / 34712): sweeps its lane, can't be hurt,
-  doesn't fight; a player it catches (4 m: Twister 39649's circle,
-  TelegraphDamage 2592, derived) takes Twister's hit (Spell4 39648: damage and
-  a forced move, derived), at most once every 2 s each (guess). Being caught
-  loses Tornado Chasing (844, the map script).
+  Aethros Twister (Creature2 31592 / 34712): can't be hurt, doesn't fight, sweeps its spline
+  (Aethros's script) with its own spell on: Twister 39649 (derived), a 45 s channel that pulses
+  every 0.5 s and, through its Proxy effect, casts Twister - Proxy 39648 on the players in its
+  4 m circle (TelegraphDamage 2592: the circle the players see): damage and a forced move.
+  Recast when the channel runs out. Being caught loses Tornado Chasing (844, the map script).
   """
-  use BezgelorWorld.Script, creature: [31_592, 34_712], range: 4.0
+  use BezgelorWorld.Script, creature: [31_592, 34_712]
 
-  @twister_hit 39_648
-  @per_player_ms 2_000
+  @twister 39_649
+  @channel_ms 45_000
 
   @impl true
   def on_load(_ctx) do
-    {[{:set_flags, :self, %{invulnerable: true, passive: true}}, {:auto_attack, :self, false}], %{}}
+    {[{:set_flags, :self, %{invulnerable: true, passive: true}}, {:auto_attack, :self, false},
+      {:cast, :self, @twister, :self}, {:timer, :recast, @channel_ms}], %{}}
   end
 
   @impl true
-  def on_enter_range(player, ctx) do
-    s = state(ctx) || %{}
-
-    if player.alive? and now(ctx) - Map.get(s, player.guid, -@per_player_ms) >= @per_player_ms,
-      do: {[{:cast, :self, @twister_hit, player.guid}], Map.put(s, player.guid, now(ctx))},
-      else: :ok
-  end
+  def on_timer(:recast, _data, _ctx), do: [{:cast, :self, @twister, :self}, {:timer, :recast, @channel_ms}]
+  def on_timer(_name, _data, _ctx), do: :ok
 end
