@@ -124,7 +124,7 @@ defmodule BezgelorDb.Housing do
 
       if occupied, do: Repo.rollback(:taken)
 
-      case update(residence_id, %{community_id: community_id, property_info_id: property}) do
+      case __MODULE__.update(residence_id, %{community_id: community_id, property_info_id: property}) do
         {:ok, residence} -> residence
         {:error, reason} -> Repo.rollback(reason)
       end
