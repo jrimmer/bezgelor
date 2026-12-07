@@ -109,6 +109,19 @@ defmodule BezgelorWorld.Script.Commands do
     end
   end
 
+  # A cinematic rebuilt from the client's files has no recorded stage: set its origin and yaw (degrees) live and
+  # play it again, until it sits where the client's scene expects (BezgelorWorld.Cinematic.ShadesEveIntro.stage/0).
+  def run(["stage", "shades_eve", x, y, z, yaw], zone, guid) do
+    with {x, ""} <- Float.parse(x), {y, ""} <- Float.parse(y), {z, ""} <- Float.parse(z), {d, ""} <- Float.parse(yaw) do
+      BezgelorWorld.Cinematic.ShadesEveIntro.put_stage({x, y, z}, d * :math.pi() / 180)
+      :ok = Instance.scripts(zone, {:cinematic, guid, BezgelorWorld.Cinematic.ShadesEveIntro})
+      Logger.info("[Script] GM Shade's Eve intro stage #{x} #{y} #{z} yaw #{d}")
+      "Shade's Eve intro staged at #{x} #{y} #{z}, yaw #{d} degrees; playing."
+    else
+      _ -> "Usage: /c script stage shades_eve <x> <y> <z> <yaw degrees>"
+    end
+  end
+
   def run(["damage", pct], zone, guid) do
     case Float.parse(pct) do
       {p, ""} when p > 0 and p <= 100 ->

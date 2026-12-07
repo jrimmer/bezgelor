@@ -43,8 +43,18 @@ defmodule BezgelorWorld.Cinematic.ShadesEveIntro do
   # {delay, attach id}: the camera model's Cinematic_Misc_01-05, each starting where the ones before end
   @shots [{0, 7}, {9133, 8}, {18_466, 9}, {23_666, 10}, {27_766, 11}]
 
+  @doc "The scene's origin and yaw: the GM's live setting (`/c script stage shades_eve`), else the default above."
+  @spec stage() :: {{float(), float(), float()}, float()}
+  def stage, do: :persistent_term.get({__MODULE__, :stage}, {@stage, @angle})
+
+  @doc "Set the scene's origin and yaw (radians) live, for every viewer until the server restarts."
+  @spec put_stage({number(), number(), number()}, number()) :: :ok
+  def put_stage(position, yaw), do: :persistent_term.put({__MODULE__, :stage}, {position, yaw})
+
   @impl true
   def build(viewer) do
+    {position, angle} = stage()
+
     c =
       new(duration: 39_700, flags: 0x7, cancel: 2)
       |> start_transition(transition(0, 0x1, 2, 1000, 0, 1000))
@@ -52,7 +62,7 @@ defmodule BezgelorWorld.Cinematic.ShadesEveIntro do
 
     c =
       Enum.reduce(@actors, c, fn creature_id, c ->
-        add_actor(c, actor(creature_id, 0x6, @angle, @stage), [visual_effect(@actor_visual)])
+        add_actor(c, actor(creature_id, 0x6, angle, position), [visual_effect(@actor_visual)])
       end)
 
     camera = get_actor(c, @camera)
