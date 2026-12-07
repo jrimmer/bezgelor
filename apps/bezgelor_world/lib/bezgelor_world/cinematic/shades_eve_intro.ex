@@ -18,7 +18,11 @@ defmodule BezgelorWorld.Cinematic.ShadesEveIntro do
       is 20 m above that ground: the models are built round an origin over the ground (the props model's lowest
       point is 20 m under it, the Shadelings' 16-25 m: m3 bounding boxes, header +0x390); on the terrain itself the
       scene played under the map (client test, 2026-12-07). No retail capture holds GC122 to give its own origin.
-  No subtitle exists for GC122 (no narration among the texts beside its actors' names). 39.7 s, cancellable.
+  The sound: the full mix (visual effect 46939, SoundEvent 65985 Play_GC122_ShadesEveIntro_FullMix) with the game
+  audio muted (21853), as GC126 plays its own (48773, Play_GC126_Winterfest_Intro_FullMix). The subtitles: the Shade's
+  Eve rhyme, texts 681703-681714 (each line, then its echo: "Jack Shade's comin', Sure as death" / "Sure as death" ...
+  "But first survive, Until the dawn." / "Until the dawn"); no table gives their times: spread evenly from 2 s to 38 s
+  until they are set against the full mix. 39.7 s, cancellable.
   """
   use BezgelorWorld.Cinematic
 
@@ -32,6 +36,9 @@ defmodule BezgelorWorld.Cinematic.ShadesEveIntro do
   @camera 68_002
   @mute 21_853
   @full_mix 46_939
+
+  # {text, from, to}: the rhyme's 12 lines, 3 s each from 2 s (no table gives their times)
+  @texts for i <- 0..11, do: {681_703 + i, 2000 + i * 3000, 4900 + i * 3000}
 
   # {delay, attach id}: the camera model's Cinematic_Misc_01-05, each starting where the ones before end
   @shots [{0, 7}, {9133, 8}, {18_466, 9}, {23_666, 10}, {27_766, 11}]
@@ -50,7 +57,8 @@ defmodule BezgelorWorld.Cinematic.ShadesEveIntro do
 
     camera = get_actor(c, @camera)
 
-    c
+    @texts
+    |> Enum.reduce(c, fn {text, from, to}, c -> add_text(c, text, from, to) end)
     |> add_camera(
       Enum.reduce(@shots, [], fn {delay, attach}, cam ->
         cam |> camera_attach(camera, delay, attach) |> camera_transition(delay, 0, 1500, 0, 1500)
