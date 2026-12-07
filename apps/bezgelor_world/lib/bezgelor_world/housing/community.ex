@@ -107,8 +107,7 @@ defmodule BezgelorWorld.Housing.Community do
          %{id: cid} <- ensure(guild) || {:error, :no_community},
          {:ok, own} <- Housing.ensure_residence(character),
          property = @first_private_property + index,
-         true <- not Enum.any?(Db.placed(cid), &(&1.property_info_id == property and &1.id != own.id)) || {:error, :taken},
-         {:ok, _} <- Db.update(own.id, %{community_id: cid, property_info_id: property}) do
+         {:ok, _} <- Db.place_in_community(own.id, cid, property) do
       Logger.info("[Housing] #{character.name} placed residence #{own.id} in community #{cid} at #{index}")
       [placed_packet(cid)]
     else

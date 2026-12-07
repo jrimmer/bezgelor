@@ -106,6 +106,31 @@ defmodule BezgelorDb.Housing do
     |> Repo.preload([:plots, :decor, :owner, neighbours: :character])
   end
 
+  @doc "Place a residence on a free property, serializing claims on the community."
+  @spec place_in_community(integer(), integer(), integer()) :: {:ok, Residence.t()} | {:error, term()}
+  def place_in_community(residence_id, community_id, property) do
+    Repo.transaction(fn ->
+      community =
+        from(r in Residence, where: r.id == ^community_id and not is_nil(r.guild_owner_id), lock: "FOR UPDATE")
+        |> Repo.one()
+
+      if is_nil(community), do: Repo.rollback(:no_community)
+
+      occupied =
+        from(r in Residence,
+          where: r.community_id == ^community_id and r.property_info_id == ^property and r.id != ^residence_id
+        )
+        |> Repo.exists?()
+
+      if occupied, do: Repo.rollback(:taken)
+
+      case update(residence_id, %{community_id: community_id, property_info_id: property}) do
+        {:ok, residence} -> residence
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
   @doc "Up to `limit` public communities in random order: `[%{id, name, owner_name}]`."
   @spec random_communities(pos_integer()) :: [map()]
   def random_communities(limit \\ 50) do
@@ -123,7 +148,24 @@ defmodule BezgelorDb.Housing do
   def move_decor(from, to, decor_ids) do
     {n, _} =
       from(d in ResidenceDecor, where: d.residence_id == ^from and d.id in ^decor_ids)
-      |> Repo.update_all(set: [residence_id: to])
+      |> Repo.update_all(
+        set: [
+          residence_id: to,
+          decor_type: 0,
+          plot_index: 2_147_483_647,
+          hook_index: 0,
+          scale: 0.0,
+          x: 0.0,
+          y: 0.0,
+          z: 0.0,
+          qx: 0.0,
+          qy: 0.0,
+          qz: 0.0,
+          qw: 1.0,
+          decor_parent_id: 0,
+          updated_at: DateTime.utc_now() |> DateTime.truncate(:second)
+        ]
+      )
 
     n
   end
