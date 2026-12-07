@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   """
 
   alias BezgelorData.Housing, as: Data
-  alias BezgelorWorld.Housing.{Plugs, Residence}
+  alias BezgelorWorld.Housing.{Festival, Plugs, Residence}
   alias BezgelorWorld.Zone.Creatures
 
   require Logger
@@ -111,7 +111,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   # plot index => plug id of the plots that should have nodes now.
   defp wanted(r, now) do
     for {index, %{plug_item_id: plug, build_state: @build_complete} = plot} <- r.plots,
-        Plugs.harvest(plug) != nil,
+        Plugs.harvest(plug) != nil or Festival.supported?(r, index, plot),
         not decayed?(plot, now),
         into: %{},
         do: {index, plug}
@@ -135,21 +135,25 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
             {[guid | guids], cs}
 
           {{:error, reason}, cs} ->
-            Logger.warning("[Housing] harvest node #{spawn_def.creature_id} for plug #{plug} not spawned: #{inspect(reason)}")
+            Logger.warning("[Housing] unit #{spawn_def.creature_id} for plug #{plug} not spawned: #{inspect(reason)}")
             {guids, cs}
         end
       end)
 
-    Logger.info("[Housing] plot #{index} of residence #{r.id}: #{length(guids)} harvest nodes for plug #{plug}",
+    Logger.info("[Housing] plot #{index} of residence #{r.id}: #{length(guids)} units for plug #{plug}",
       residence_id: r.id
     )
 
-    :telemetry.execute([:bezgelor, :housing, :harvest_nodes], %{count: length(guids)}, %{plug_item_id: plug, plot: index})
+    if Plugs.harvest(plug) do
+      :telemetry.execute([:bezgelor, :housing, :harvest_nodes], %{count: length(guids)}, %{plug_item_id: plug, plot: index})
+    end
     %{state | zone_creatures: creatures}
   end
 
   defp node_spawns(r, index, plug, gen, anchor) do
-    for spawn_def <- Plugs.node_spawns(r.id, index, plug, anchor),
+    spawns = Plugs.node_spawns(r.id, index, plug, anchor) ++ Festival.spawns(r, index, Map.fetch!(r.plots, index))
+
+    for spawn_def <- spawns,
         do: put_in(spawn_def.housing[:gen], gen)
   end
 
