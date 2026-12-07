@@ -99,8 +99,14 @@ defmodule BezgelorWorld.Zone.HousingHooks do
               props: %{}
             })
             |> HousingPlugs.loaded()
-            |> then(fn s -> Enum.reduce(members, s, &with_member(&2, &1, fn st -> HousingPlugs.loaded(st) end)) end)
             |> HousingProps.reconcile()
+            |> then(fn state ->
+              Enum.reduce(members, state, fn member, state ->
+                with_member(state, member, fn state ->
+                  state |> HousingPlugs.loaded() |> HousingProps.reconcile()
+                end)
+              end)
+            end)
             |> BezgelorWorld.Zone.HousingExit.spawn()
         end
     end

@@ -37,13 +37,20 @@ defmodule BezgelorWorld.Zone.HousingProps do
     have = Map.get(state.housing, :props, %{})
     want = wanted(r)
 
-    gone = Map.keys(have) -- Map.keys(want)
+    gone =
+      for {id, %{residence_id: residence_id}} <- have,
+          residence_id == r.id,
+          not Map.has_key?(want, id),
+          do: id
     state = Enum.reduce(gone, put_in(state.housing[:props], have), &remove(&2, &1))
 
     Enum.reduce(want, state, fn {decor_id, w}, st ->
       case Map.get(st.housing.props, decor_id) do
         nil -> spawn_prop(st, r, decor_id, w)
-        %{creature_id: c, position: p} when c == w.creature_id and p == w.position -> st
+        %{creature_id: creature, position: position, rotation: rotation}
+        when creature == w.creature_id and position == w.position and rotation == w.rotation ->
+          st
+
         _ -> st |> remove(decor_id) |> spawn_prop(r, decor_id, w)
       end
     end)
@@ -83,7 +90,15 @@ defmodule BezgelorWorld.Zone.HousingProps do
       {{:ok, guid}, cs} ->
         # Never aggro: a passive flag the combat code honours.
         cs = Creatures.update(cs, guid, &Map.update(&1, :script_flags, %{passive: true}, fn f -> Map.put(f, :passive, true) end))
-        props = Map.put(state.housing.props, decor_id, %{guid: guid, creature_id: creature, position: {x, y, z}})
+        prop = %{
+          guid: guid,
+          residence_id: r.id,
+          creature_id: creature,
+          position: {x, y, z},
+          rotation: rotation
+        }
+
+        props = Map.put(state.housing.props, decor_id, prop)
 
         Logger.info("[Housing] decor #{decor_id} of residence #{r.id}: active prop #{creature} (unit #{guid})", residence_id: r.id)
         :telemetry.execute([:bezgelor, :housing, :active_prop], %{count: 1}, %{action: :spawn, creature_id: creature})
@@ -111,8 +126,10 @@ defmodule BezgelorWorld.Zone.HousingProps do
 
   @doc "Tell a player entering the residence which units belong to which decor."
   @spec introduce(map(), pid()) :: :ok
-  def introduce(%{housing: %{residence: r} = h}, connection) do
-    for {decor_id, %{guid: guid}} <- Map.get(h, :props, %{}), do: send_attach(connection, r.id, decor_id, guid)
+  def introduce(%{housing: %{props: props}}, connection) do
+    for {decor_id, %{guid: guid, residence_id: residence_id}} <- props,
+      do: send_attach(connection, residence_id, decor_id, guid)
+
     :ok
   end
 
