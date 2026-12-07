@@ -72,14 +72,14 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
   @impl true
   def on_load(ctx) do
     Encounter.chain(super(ctx), ctx, fn ctx ->
-      {[{:set_interrupt_armor, :self, -1}], Map.merge(state(ctx), %{stage: :fight, tempests: 0})}
+      {[{:set_interrupt_armor, :self, -1}] ++ twisters(ctx, false), Map.merge(state(ctx), %{stage: :fight, tempests: 0})}
     end)
   end
 
   @impl true
   def on_enter_combat(target, ctx) do
     Encounter.chain(super(target, ctx), ctx, fn _ ->
-      [{:signal, :map, :aethros_engaged, nil}, Voice.line(:aethros, :introduction)] ++ twisters(ctx, false)
+      [{:signal, :map, :aethros_engaged, nil}, Voice.line(:aethros, :introduction)]
     end)
   end
 
@@ -166,7 +166,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
   end
 
   # One tornado on each lane spline, standing at its first node against one of the two walls (7 start on the north
-  # wall, 3 on the south one) until a Tempest sets them sweeping; `again` puts them back after a Tempest.
+  # wall, 3 on the south one) from the room's load, before any pull, until a Tempest sets them sweeping; `again` puts them back after a Tempest.
   defp twisters(ctx, again) do
     id = @twister[Encounter.difficulty(ctx)] || @twister["normal"]
 
@@ -240,7 +240,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
          [
            {:signal, :map, :aethros_reset, nil},
            {:set_interrupt_armor, :self, -1}
-         ],
+         ] ++ twisters(ctx, true),
        Map.merge(state(ctx), %{stage: :fight, tempests: 0, twisters: false})}
     end)
   end
