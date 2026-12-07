@@ -338,6 +338,17 @@ defmodule BezgelorDb.Characters do
     end
   end
 
+  @doc "Set a character's Elder Points: the gauge toward the next Elder Gem and the points earned in all."
+  @spec set_elder_points(integer(), non_neg_integer(), non_neg_integer()) :: :ok | {:error, :not_found}
+  def set_elder_points(character_id, gauge, total) do
+    BezgelorDb.WriteBehind.flush(character_id, [:character])
+
+    case Character |> where([c], c.id == ^character_id) |> Repo.update_all(set: [elder_points: gauge, elder_points_total: total]) do
+      {1, _} -> :ok
+      _ -> {:error, :not_found}
+    end
+  end
+
   @doc "Add `seconds` of play to a character's total and current-level time played."
   @spec add_played(integer(), integer()) :: :ok
   def add_played(character_id, seconds) when is_integer(seconds) and seconds > 0 do

@@ -30,6 +30,8 @@ defmodule BezgelorWorld.Quest.Store do
               rest_bonus_xp :: integer()
             ) ::
               :ok
+  @doc "Save a level-50 character's Elder Points: the gauge toward the next Elder Gem and the points earned in all."
+  @callback save_elder_points(character_id :: integer(), gauge :: integer(), total :: integer()) :: :ok
   @callback add_currency(
               character_id :: integer(),
               currency_type :: integer(),

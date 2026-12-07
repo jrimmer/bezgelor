@@ -157,6 +157,13 @@ defmodule BezgelorWorld.Quest.DbStore do
         Characters.set_experience(character_id, total_xp, level, rest_bonus_xp)
       end)
 
+  @impl true
+  def save_elder_points(character_id, gauge, total),
+    do:
+      write(character_id, :character, "save elder points", :elder_points, fn ->
+        Characters.set_elder_points(character_id, gauge, total)
+      end)
+
   # Behind (queued on the character's writer) outside a transaction; inside one
   # (a turn-in), now, after what is queued, so it rolls back with the rest.
   defp write(character_id, tag, what, key, fun) do

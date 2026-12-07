@@ -233,6 +233,9 @@ defmodule BezgelorProtocol.MapEntry do
            BezgelorWorld.Account.Login.character_entitlements(character.id)
          )
          |> Map.put(:tradeskill_materials, satchel_slots(character.id))
+         # the level-50 Elder Points gauge (toward the next Elder Gem) and the points earned in all
+         |> Map.put(:elder_points, Map.get(character, :elder_points) || 0)
+         |> Map.put(:daily_elder_points, Map.get(character, :elder_points_total) || 0)
        )}
     ]
   end

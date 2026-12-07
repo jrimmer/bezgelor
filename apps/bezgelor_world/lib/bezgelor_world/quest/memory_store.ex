@@ -36,6 +36,10 @@ defmodule BezgelorWorld.Quest.MemoryStore do
       )
 
   @impl true
+  def save_elder_points(character_id, gauge, total),
+    do: update(character_id, &Map.merge(&1, %{elder_points: gauge, elder_points_total: total}))
+
+  @impl true
   def add_currency(character_id, currency_type, amount) do
     update(
       character_id,
