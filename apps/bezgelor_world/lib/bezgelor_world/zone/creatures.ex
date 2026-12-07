@@ -129,17 +129,21 @@ defmodule BezgelorWorld.Zone.Creatures do
   (collectables, mailboxes, Transmat Terminals, portals, nodes, crafting stations) and the
   designed spawns. `{:ok, defs, designed}` (`designed` is the designed ones alone), or
   `:error` when the world has no spawn data.
+
+  A world with no captured units still spawns its designed ones: Arcterra (3335), the Northern
+  Wastes (1658) and the Crimson Badlands (2997) have no capture, only the derived returns of the
+  one-way ships (`designed_scenery.json`), which the zone otherwise never spawned.
   """
   @spec world_spawn_defs(non_neg_integer()) :: {:ok, [map()], [map()]} | :error
   def world_spawn_defs(world_id) do
-    case table_only(Store.get_creature_spawns(world_id), world_id) do
-      {:ok, zone_data} ->
-        designed =
-          BezgelorWorld.DesignedSpawns.for_world(world_id) ++
-            BezgelorWorld.PropBindings.designed_spawns(world_id) ++
-            BezgelorWorld.Zone.Lifts.spawn_defs(world_id) ++
-            BezgelorWorld.LiveEvents.spawns(world_id)
+    designed =
+      BezgelorWorld.DesignedSpawns.for_world(world_id) ++
+        BezgelorWorld.PropBindings.designed_spawns(world_id) ++
+        BezgelorWorld.Zone.Lifts.spawn_defs(world_id) ++
+        BezgelorWorld.LiveEvents.spawns(world_id)
 
+    case captured_or_empty(world_id, designed) do
+      {:ok, zone_data} ->
         # The captured platforms that move along a captured path (Zone.Platforms).
         platforms = BezgelorWorld.Zone.Platforms.spawn_defs(world_id, zone_data)
 
@@ -158,14 +162,19 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
-  # A world with no spawn data of its own (Arcterra) still spawns its designed units.
-  defp table_only(:error, world_id) do
-    if BezgelorWorld.DesignedSpawns.for_world(world_id) == [],
-      do: :error,
-      else: {:ok, %{creature_spawns: [], object_spawns: []}}
-  end
+  # The world's captured spawn data; a world without any but with designed spawns gets empty data.
+  defp captured_or_empty(world_id, designed) do
+    case Store.get_creature_spawns(world_id) do
+      {:ok, zone_data} ->
+        {:ok, zone_data}
 
-  defp table_only(found, _world_id), do: found
+      :error when designed != [] ->
+        {:ok, %{world_id: world_id, creature_spawns: [], object_spawns: [], resource_spawns: []}}
+
+      :error ->
+        :error
+    end
+  end
 
   # CollectableUnit (entity type 8) object spawns that aren't creature spawns
   # too: quest objects to gather from, such as the 23 Exile Supply Crates
@@ -202,9 +211,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Grove's Blighted Tunnel (59086), opened by its two Eldan Security Panels
   # (BezgelorWorld.Scripts.BlightedTunnelPuzzle), and the two doors of the Northern Wilds'
   # Exo-Lab 729: its entrance (11276, BezgelorWorld.Scripts.ExoLab729Entrance) and the Scientist
-  # door (18671, BezgelorWorld.Scripts.ExoLab729Puzzle), First Strike Mine's Explorer Door (17462,
-  # BezgelorWorld.Scripts.ExplorerDoor), and the Explorer door of Celestion's Nanite Repository (33455,
-  # opened by its controller, BezgelorWorld.Scripts.NaniteRepositoryDoor).
+  # door (18671, BezgelorWorld.Scripts.ExoLab729Puzzle), and First Strike Mine's Explorer Door (17462,
+  # BezgelorWorld.Scripts.ExplorerDoor), and the Explorer door of Celestion's Nanite
+  # Repository (33455, opened by its controller, BezgelorWorld.Scripts.NaniteRepositoryDoor).
   @scripted_doors [11_276, 16_799, 17_462, 18_671, 31_974, 33_455, 59_086]
   @platform 11
   # Platform units that are a world prop's open look: Creature2 26859 "Q5866 - Gate - Levian Bay -

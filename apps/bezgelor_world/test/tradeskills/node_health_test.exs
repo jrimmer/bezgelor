@@ -49,6 +49,33 @@ defmodule BezgelorWorld.Tradeskills.NodeHealthTest do
     assert packet.properties == [{7, 1540.0, 1540.0}]
   end
 
+  # Retest case A1: the iron node by Algoroc's mine in world 22, spawned from the zone's own
+  # definitions, is sent with its captured health, its maximum and its level.
+  test "a zone's iron node, from its own spawn definitions, is sent with health and level", ctx do
+    {:ok, defs, _designed} = BezgelorWorld.Zone.Creatures.world_spawn_defs(22)
+    target = [-4903.2, -962.8, -1116.5]
+
+    spawn_def =
+      Enum.find(defs, fn d ->
+        d[:creature_id] == @iron_node and
+          Enum.zip(d.position, target) |> Enum.all?(fn {a, b} -> abs(a - b) < 1.0 end)
+      end)
+
+    assert spawn_def, "no iron node definition at #{inspect(target)} in world 22"
+    assert spawn_def.entity_type == 5
+
+    [x, y, z] = spawn_def.position
+    send(ctx.pid, {:harvest_respawn, spawn_def})
+    [node] = Instance.creatures_in_range(ctx.zone, {x, y, z}, 1.0)
+
+    assert %{health: 2310, max_health: 2310, level: 10} = node.entity
+
+    packet = ServerEntityCreate.from_creature(node)
+    assert {0, 0, 2310} in packet.stats
+    assert Enum.any?(packet.stats, &match?({10, 0, level} when level == 10, &1))
+    assert {7, 2310.0, 2310.0} in packet.properties
+  end
+
   test "the committed spawn data gives every gathering node health and a level" do
     path = Application.app_dir(:bezgelor_data, "priv/data/creature_spawns.json")
     %{"zone_spawns" => zones} = path |> File.read!() |> Jason.decode!()

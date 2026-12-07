@@ -103,6 +103,40 @@ defmodule BezgelorWorld.Zone.PlatformsTest do
     assert Enum.any?(rest, &match?({:server_entity_command, _}, &1))
   end
 
+  test "a platform turns as its spline says: the client gets the spline's facing with its path" do
+    {_creature, lift} = find(loaded(51, 0), @n22, @n22_at)
+    commands = CreatureMovement.platform_commands(lift.spline, 7_200_000)
+
+    %{position: t, mode: mode, speed: speed} =
+      Enum.find(commands, &(&1.type == :set_position_spline))
+
+    assert %{spline_id: id, position: ^t, mode: ^mode, speed: ^speed} =
+             Enum.find(commands, &(&1.type == :set_rotation_spline))
+
+    assert id == lift.spline.spline_id
+    refute Enum.any?(commands, &(&1.type in [:set_rotation, :set_rotation_defaults]))
+  end
+
+  # Spline2Node facings (quaternions about the up axis) of the paths these units ride.
+  @facings [
+    # N22 lift at 2741 -1647, Spline2 9889: (0, 0.92388, 0, 0.382683), 135 degrees
+    {@n22, {2741.0, -963.0, -1647.0}, 3 * :math.pi() / 4},
+    # N22 lift at 3125 -1792, Spline2 9978: (0, 0.26627, 0, 0.963899)
+    {@n22, @n22_at, 2 * :math.atan2(0.26627, 0.963899)},
+    # Walker's Bluff elevator, Spline2 16866: (0, 0.571352, 0, 0.820705) where the capture has it
+    {52_712, {4312.0, -714.0, -1607.0}, 2 * :math.atan2(0.571352, 0.820705)}
+  ]
+
+  test "a platform is created facing its spline's way, which the capture's rotation (0) is not" do
+    loaded = loaded(51, 0)
+
+    for {id, at, yaw} <- @facings do
+      {creature, platform} = find(loaded, id, at)
+      assert_in_delta elem(creature.entity.rotation, 0), yaw, 1.0e-3, "#{id} at #{inspect(at)}"
+      assert_in_delta platform.yaw, yaw, 1.0e-3
+    end
+  end
+
   test "the zone's record follows the platform while players are about" do
     {creatures, platforms} = loaded(51, 0)
     {creature, lift} = find({creatures, platforms}, @n22, @n22_at)

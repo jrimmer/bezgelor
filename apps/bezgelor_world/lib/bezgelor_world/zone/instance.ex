@@ -1492,6 +1492,8 @@ defmodule BezgelorWorld.Zone.Instance do
     state = index_inert_units(%{state | zone_creatures: zone_creatures})
     # Creatures that only some quest states show (Zone.VisibilityGates).
     state = Map.put(state, :visibility_gates, VisibilityGates.index(zone_creatures))
+    # Units only one faction sees: the derived returns of the one-way ships.
+    state = Map.put(state, :faction_limited, VisibilityGates.faction_limited(zone_creatures))
 
     state = %{
       state
@@ -2039,7 +2041,7 @@ defmodule BezgelorWorld.Zone.Instance do
               |> LoreHooks.moved(guid, position)
               |> CommandHooks.moved(guid, position)
               |> TeleporterHooks.moved(guid, position, &teleporter_cast(&1, guid, &2))
-              |> PortalPads.moved(guid, position)
+              |> PortalPads.moved(guid, entity.position, position)
               |> SpeedPads.moved(
                 guid,
                 entity.position,
@@ -2372,6 +2374,7 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast({:activate_unit, guid, unit_id, :plain, _client_cast_id}, state) do
     log_reach(state, guid, unit_id, :activate)
     log_unknown_unit(state, guid, unit_id, :plain)
+    quests = quests_before_use(state, guid)
 
     {:noreply,
      state
@@ -2385,7 +2388,7 @@ defmodule BezgelorWorld.Zone.Instance do
      |> ScriptHooks.unit_used(guid, :plain, unit_id, &script_effect/2)
      |> BezgelorWorld.Zone.Harvest.used(guid, unit_id, &plain_harvest_credit/3)
      |> portal_activated(guid, unit_id)
-     |> plain_exit_unit(guid, unit_id)}
+     |> plain_exit_unit(guid, unit_id, quests)}
   end
 
   # ClientActivateUnitCast. The unit's activate spell is cast as the player's own cast and the
@@ -2995,7 +2998,11 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   def handle_call({:hidden_units, guid}, _from, state) do
-    {:reply, unseen_units(Map.get(state.player_info, guid) || %{}), state}
+    info = Map.get(state.player_info, guid) || %{}
+    # The other faction's units are out of view from the start, before the quest log sets `gated_units`.
+    faction = Map.get(Map.get(info, :character) || %{}, :faction_id)
+    limited = VisibilityGates.faction_hidden(Map.get(state, :faction_limited, %{}), faction)
+    {:reply, MapSet.union(unseen_units(info), limited), state}
   end
 
   def handle_call({:damage_creature, guid, attacker_guid, amount}, _from, state) do
@@ -5376,8 +5383,8 @@ defmodule BezgelorWorld.Zone.Instance do
     case Map.get(state.player_info, guid) do
       %{caster: caster} = info ->
         {caster, actions} = Caster.interrupt(caster, @cast_result_cc_interrupt, guid)
-        Enum.each(actions, &perform_spell_action(state, guid, info, &1))
-        put_in(state.player_info[guid].caster, caster)
+        state = put_in(state.player_info[guid].caster, caster)
+        perform_ended_cast_actions(state, guid, info, actions)
 
       _ ->
         state
@@ -5393,12 +5400,22 @@ defmodule BezgelorWorld.Zone.Instance do
     case Map.get(state.player_info, guid) do
       %{caster: caster} = info ->
         {caster, actions} = Caster.interrupt(caster, @cast_result_caster_dead, guid)
-        Enum.each(actions, &perform_spell_action(state, guid, info, &1))
-        put_in(state.player_info[guid].caster, %{caster | queued: %{}})
+        state = put_in(state.player_info[guid].caster, %{caster | queued: %{}})
+        perform_ended_cast_actions(state, guid, info, actions)
 
       _ ->
         state
     end
+  end
+
+  # The actions of a player's casts ended early (interrupted, the caster dead, force-removed):
+  # packets and timers go out as they are, and the zone state actions among them (a ground
+  # cast's field unit taken away, `{:despawn_field_unit, guid}`) are applied. Handed to
+  # perform_spell_action/4, a state action raised FunctionClauseError and took the zone down.
+  defp perform_ended_cast_actions(state, guid, info, actions) do
+    {state_actions, actions} = Enum.split_with(actions, &state_action?/1)
+    Enum.each(actions, &perform_spell_action(state, guid, info, &1))
+    Enum.reduce(state_actions, state, &apply_state_action(&2, guid, &1))
   end
 
   # A creature left combat (gave up its target, leashed): the casts it had begun
@@ -5656,11 +5673,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
     case {Map.get(state.player_info, target), Map.get(state.creature_casters, target)} do
       {%{caster: caster} = info, _} ->
-        {caster, actions, _stopped} =
-          Caster.interrupt_matching(caster, match?, @cast_result_force_removed, target)
-
-        Enum.each(actions, &perform_spell_action(state, target, info, &1))
-        put_in(state.player_info[target].caster, caster)
+        {caster, actions, _stopped} = Caster.interrupt_matching(caster, match?, @cast_result_force_removed, target)
+        state = put_in(state.player_info[target].caster, caster)
+        perform_ended_cast_actions(state, target, info, actions)
 
       {nil, nil} ->
         state
@@ -7089,6 +7104,15 @@ defmodule BezgelorWorld.Zone.Instance do
   defp perform_spell_action(state, _guid, _info, {:housing_escape, target}),
     do: BezgelorWorld.Zone.HousingHooks.escape(state, target)
 
+  # An action with no clause here (a state action that reached this path, or a new one) is
+  # logged and dropped: raising in the zone process took every player in the zone with it.
+  defp perform_spell_action(_state, guid, _info, action) do
+    Logger.warning("[Spell] no handler for caster action #{inspect(action_kind(action))} of #{guid}; dropped")
+  end
+
+  defp action_kind(action) when is_tuple(action) and tuple_size(action) > 0, do: elem(action, 0)
+  defp action_kind(action), do: action
+
   # The unstuck casts its free spell, or its paid variant while the free one cools down.
   defp unstuck_spell(%{on_cooldown_spell4_id: paid, spell4_id: free} = request, caster, now) do
     request = Map.delete(request, :on_cooldown_spell4_id)
@@ -7539,6 +7563,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp unit_activated(state, guid, unit_id) do
     log_activation(state, guid, unit_id)
+    quests = quests_before_use(state, guid)
     state = LoreHooks.activated(state, guid, unit_id, :cast)
 
     activated = fn credit ->
@@ -7573,7 +7598,7 @@ defmodule BezgelorWorld.Zone.Instance do
     |> BezgelorWorld.Zone.HousingDoors.used(guid, unit_id)
     |> path_unit(guid, unit_id)
     |> portal_activated(guid, unit_id)
-    |> exit_unit_activated(guid, unit_id)
+    |> exit_unit_activated(guid, unit_id, quests)
     |> discovery_uncovered(guid, unit_id)
   end
 
@@ -7650,12 +7675,18 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Enum.reduce(state, &carry_to(&2, guid, &1))
   end
 
-  # An exit unit (the Portal to Celestion) used while its quest is in the log.
-  defp exit_unit_activated(state, guid, unit_id) do
-    with %{} = info <- state.player_info[guid],
+  # The player's quest log as the use found it: an exit unit's move is decided on it, not on the
+  # log the use's own credit left (a step this use did moves the player by itself; one done before
+  # leaves the unit's exit for anyone, ObjectiveTeleports.exit_unit/2).
+  defp quests_before_use(state, guid), do: get_in(state.player_info, [guid, :quests])
+
+  # An exit unit (the Portal to Celestion) used while its quest is in the log (`quests`: the log
+  # before the use).
+  defp exit_unit_activated(state, guid, unit_id, quests) do
+    with %{} = _info <- state.player_info[guid],
          creature when not is_nil(creature) <- Creatures.get(state.zone_creatures, unit_id, now()),
          creature_id when is_integer(creature_id) <- creature_id_of(creature),
-         %{} = entry <- ObjectiveTeleports.exit_unit(creature_id, info[:quests]) do
+         %{} = entry <- ObjectiveTeleports.exit_unit(creature_id, quests) do
       carry_to(state, guid, entry)
     else
       _ -> state
@@ -7665,11 +7696,11 @@ defmodule BezgelorWorld.Zone.Instance do
   # An exit unit with no activate spell but an activation prompt (the Prosperity Caverns 'Tunnel',
   # Creature2 45987): the client uses it with ClientActivateUnit, so its move runs here. A unit with
   # an activate spell moves the player from exit_unit_activated/3 on its cast, never twice.
-  defp plain_exit_unit(state, guid, unit_id) do
+  defp plain_exit_unit(state, guid, unit_id, quests) do
     with %Entity{} = entity <- state.entities[guid],
          creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id),
          true <- BezgelorWorld.Quest.ObjectiveRules.spell_less?(creature_id) do
-      exit_unit_activated(state, guid, unit_id)
+      exit_unit_activated(state, guid, unit_id, quests)
     else
       _ -> state
     end
@@ -8477,6 +8508,8 @@ defmodule BezgelorWorld.Zone.Instance do
     with %{connection: connection} = info <- Map.get(state.player_info, guid) do
       old = Map.get(info, :gated_units)
 
+      faction = Map.get(Map.get(info, :character) || %{}, :faction_id)
+
       new =
         VisibilityGates.hidden(
           state.zone_creatures,
@@ -8484,6 +8517,7 @@ defmodule BezgelorWorld.Zone.Instance do
           Map.get(info, :quests) || QuestLog.new(),
           %{holdouts: PathHooks.holdout_states(state)}
         )
+        |> MapSet.union(VisibilityGates.faction_hidden(Map.get(state, :faction_limited, %{}), faction))
 
       if old != nil and new != old, do: show_gate_changes(state, info, connection, old, new)
 
@@ -8907,10 +8941,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A taxi flight's vehicle appears on its pad (else at the player), and the
   # player boards it as its passenger; a mount is left first (the client takes
-  # one vehicle at a time). The passenger spell (the ride's random driver
-  # lines) lasts until the landing.
+  # one vehicle at a time), without control of its own unit back: the flight
+  # has taken it, and a client moving the unit would ignore the SetPlatform
+  # onto the taxi (Mounts.dismount/2). The passenger spell (the ride's random
+  # driver lines) lasts until the landing.
   defp board_taxi_vehicle(state, guid, vehicle, at) do
-    state = dismount_player(state, guid)
+    state = dismount_player(state, guid, control_back: false)
 
     with %{taxi: nil, ghost: nil} <- state.player_info[guid],
          %Entity{} = entity <- state.entities[guid] do

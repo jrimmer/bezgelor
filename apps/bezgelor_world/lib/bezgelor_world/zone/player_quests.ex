@@ -23,7 +23,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   }
 
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
-  alias BezgelorWorld.{Imbuements, Inventory, SupplySatchel}
+  alias BezgelorWorld.Imbuements
+  alias BezgelorWorld.{Inventory, SupplySatchel}
 
   alias BezgelorWorld.Quest.{
     Abilities,

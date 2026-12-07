@@ -1385,8 +1385,7 @@ def main():
     # event) the captures lack: the beacon stands at the mission's location
     # (PathMission target data: WorldLocation2 of the holdout), quest_id 0. In any world
     # the server spawns (Grimvault's Terrible Tremors 3224 and Disturbed Wildlife 2512 are in
-    # 1061), but not for a holdout with nothing to fight (Distressed Wildlife 2513: no wave
-    # names a creature).
+    # 1061), but not for a holdout with nothing to fight (no wave names a creature).
     holdouts = json.load(open(DATA + 'path_mission_targets.json')).get('holdouts', {})
     for mid in sorted(holdouts, key=int):
         h = holdouts[mid]

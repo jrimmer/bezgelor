@@ -155,6 +155,17 @@ defmodule BezgelorWorld.Zone.TravelConsolesTest do
       assert get_in(MemoryStore.dump(id), [:quests, 5866, :objectives]) == [1, 1]
     end
 
+    test "take a player who did the step and has not handed the quest in to Ellevar (retest A7 step 3)",
+         %{id: id} do
+      # A Daring Escape achieved: both steps done, the hand-in waits in Ellevar (Artemis Zin), as for
+      # the tester who had ridden the controls on 12-03 and came back (vm1 12-06 19:43, no move).
+      MemoryStore.save_quest(id, %{id: 5866, state: 2, flags: 2, objectives: [1, 1], reset: nil})
+      use_unit(1387, 46_980, @deck, id, 5, 166)
+
+      assert_receive {:teleport_to, %{world_id: 22}}, 6_000
+      refute_receive {:teleport_to, _}, 1_500
+    end
+
     test "do not move a player on the quest whose step before is not done", %{id: id} do
       MemoryStore.save_quest(id, %{id: 5866, state: 1, flags: 2, objectives: [0, 0], reset: nil})
       use_unit(1387, 46_980, @deck, id, 5, 166)
@@ -188,14 +199,47 @@ defmodule BezgelorWorld.Zone.TravelConsolesTest do
     assert location.position == landing.position
   end
 
-  test "the exit for anyone gives way to an unfinished quest's step, in the table" do
+  describe "Camp Icefury's Ship Controls, as retest A7 step 7 reaches them" do
+    # `/c teleport location 45401`: the controls' own WorldLocation2 (objective 5201's indicator), 6.3 m above
+    # the ground the controls were lowered to (designed_spawn_moves.json); the player lands at their foot.
+    @foot {4518.0, -701.1, -5164.1}
+
+    test "move a player on More Important Than Revenge (`quest setup 3963 prep add`) and credit the step",
+         %{id: id} do
+      MemoryStore.save_quest(id, %{id: 3963, state: 1, flags: 2, objectives: [0], reset: nil})
+      use_unit(426, 27_196, @foot, id, 6, 167)
+
+      assert_receive {:teleport_to, location}, 6_000
+      assert location.world_id == 51
+      refute_receive {:teleport_to, _}, 1_500
+      assert get_in(MemoryStore.dump(id), [:quests, 3963, :objectives]) == [1]
+    end
+
+    test "move a Dominion character too (the exit for anyone)", %{id: id} do
+      use_unit(426, 27_196, @foot, id, 6, 166)
+
+      assert_receive {:teleport_to, %{world_id: 51}}, 6_000
+    end
+
+    test "move a Dominion character given the quest by a GM (`quest setup 3963 prep add`)", %{id: id} do
+      MemoryStore.save_quest(id, %{id: 3963, state: 1, flags: 2, objectives: [0], reset: nil})
+      use_unit(426, 27_196, @foot, id, 6, 166)
+
+      assert_receive {:teleport_to, %{world_id: 51}}, 6_000
+      refute_receive {:teleport_to, _}, 1_500
+    end
+  end
+
+  test "the exit for anyone gives way to a quest's step only while the step is still to do, in the table" do
     log = fn state, objectives ->
       %{quests: %{5866 => %{state: state, objectives: objectives}}}
     end
 
     assert %{quest: nil} = ObjectiveTeleports.exit_unit(46_980, nil)
     assert ObjectiveTeleports.exit_unit(46_980, log.(1, [1, 0])) == nil
-    assert ObjectiveTeleports.exit_unit(46_980, log.(2, [1, 1])) == nil
+    assert ObjectiveTeleports.exit_unit(46_980, log.(1, [0, 0])) == nil
+    # The step done (achieved, not handed in): nothing else moves the player, the exit does.
+    assert %{quest: nil} = ObjectiveTeleports.exit_unit(46_980, log.(2, [1, 1]))
     assert %{quest: nil} = ObjectiveTeleports.exit_unit(46_980, log.(3, [1, 1]))
   end
 

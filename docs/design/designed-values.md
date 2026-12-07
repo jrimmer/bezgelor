@@ -1048,6 +1048,16 @@ Within each area the most gameplay-relevant entries come first.
   duration (Geist 15 s) expires. Where: `zone/pets.ex`,
   `zone/creature_combat.ex` `pet_tick/4` (`@pet_follow_distance`,
   `@pet_follow_stop`). Status: designed, to tune.
+- **Each pet has its own place beside its owner:** the first place none of the owner's other pets
+  holds, of any summoning spell (the Artillerybot and the Bruiser Bot are two spells, so each was
+  the first of its own and both stood, followed and went to Go To on one point: owner's report,
+  "two bots ... effectively merged"). Place 0 is straight behind the owner, the next alternately
+  to one side and the other of the owner's line, 1.5 m apart (2.5 m for the bots). A pet arrives
+  at its place, follows the point beside the owner that place gives, and Go To sends each bot to
+  its place beside the point. Where retail placed them is not known: the SummonPet
+  rows carry values not decoded here (dataBits03 1500 Artillerybot, 2000 Bruiser Bot, 3000 Repair
+  Bot; dataBits04 2215 for all bots). Where: `zone/pets.ex` `free_place/1`, `side/1`, `@spread`,
+  `@bot_spread`. Status: designed, to tune.
 - **The bot bars where retail's packet logs do not say:** the bars themselves (ActionBarShortcutSet
   299 in slot 1, 499 in slots 2 and 3, naming the pet) and their packet order are retail's, from a
   contributor's packet logs. Ours: when one of two bots goes, only its Dismiss slot is hidden and
@@ -1059,8 +1069,9 @@ Within each area the most gameplay-relevant entries come first.
   Passive attacks nothing. Defensive attacks the owner's target when it fights the owner, else the
   nearest creature that does, within 30 m. Aggressive attacks the owner's target, else the nearest
   hostile creature within 15 m. The attack order overrides the stance until the target dies; stop
-  also leaves the owner's current target alone until another is picked. Where: `zone/pets.ex`
-  `stance_target/6`, `@defend_range`, `@aggro_range`. Status: designed.
+  also leaves the owner's current target alone until another is picked. No order or stance makes a
+  pet attack a gathering node. Where: `zone/pets.ex` `stance_target/6`, `@defend_range`,
+  `@aggro_range`. Status: designed.
 - **The pets of one cast take turns to swing, each facing its target:** the k-th of the n pets
   one cast summons (n: the most Proxy rows one spell has that cast the summon; Spectral Swarm 3)
   makes its first swing k/n of its swing interval late, so the three Phantoms no longer start the
@@ -3515,6 +3526,34 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   player's view as a used Flingatron does. What the toss shows and what the
   farmer does after (the RavelSignal's script) are not modelled. Status:
   designed, client check pending.
+- **A spell whose RavelSignals wait on the caster standing near a place is the
+  quest ability of the quest's SucceedCSI steps (Sylvan Test of Spirit 7023,
+  the three digs).** QuestObjectives 12826, 12827 and 12828 are SucceedCSI (12)
+  on the Dig Spots 33216, 33224 and 33225, none with an activate spell, so a
+  right-click on them sends nothing and nobody had finished the quest. Basis:
+  Spell4 38040 "Q7023 Dig" (tooltip, 5 s cast, 5 s cooldown) sits only in
+  ActionBarShortcutSet 333 with Sense (36715) and Jump Hover (37447), the bar
+  the quest's Spirit Vind disguise (36424, Spell4Effects type 23 with 333) sets;
+  nothing casts the disguise and the server models no disguise bars. Its four
+  effects are RavelSignals behind caster prerequisites of type 16 (distance to a
+  WorldLocation2): 12675-12677 "within 5 m of" 25525, 25526, 25527, the places
+  of the three Dig Spots (each spawn within 1.5 m of one), and 12679 "beyond
+  5 m of all three". Dig goes on the tracker for the three digs like the
+  abilities above (`tools/quest_zone_abilities.py`, fifth rule; it finds these
+  three links in all quests). Reach (derived): 5 m, the prerequisites' distance,
+  measured from the nearest unused Dig Spot; a press with none in reach is
+  refused (CastResult SpellPreRequisites, designed as for Call of the Guardian),
+  a cast that goes off does that spot's step. Not modelled: the disguise, its
+  bar and Jump Hover, and whatever retail's script showed when digging. The
+  Sense step (12879, SpellSuccess on 36715) was already on the tracker.
+  The three digs are hidden objectives (flag 0x08, no full text), and the
+  client's QuestTracker draws an objective's ability only on the rows
+  `Quest:GetVisibleObjectiveData()` returns, so Dig on the objectives was never
+  drawn (owner's check of 1.1.4 r1, A28). A quest ability of a hidden objective
+  now goes on the quest instead (ServerQuestSpellShortcut reason 1, source the
+  quest; the tracker's `DrawQuestSpell`, "Use quest ability" under the quest),
+  once for all its hidden objectives, and leaves with the last of them.
+  Status: designed, client check pending.
 - **Reputation objectives (#94):** an ActivateEntity objective with no data, no
   TargetGroup, count **1000 or more** and flag **0x400** is a reputation
   threshold for the faction the quest rewards reputation with
@@ -4048,7 +4087,8 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   its centre. Status: designed (guess for the exact spot). Since 2026-12-05 in
   any world the server spawns (Grimvault's Disturbed Wildlife 2512 and Terrible
   Tremors 3224 in 1061), and not for a holdout whose waves name no creature
-  (Distressed Wildlife 2513).
+  (Distressed Wildlife 2513 had none until it got designed waves; it now has
+  its beacon).
 - **A Soldier Assassinate, Demolition, Rescue or SWAT mission whose beacon the
   captures lack gets it at the mission's first location** (PathMission
   `worldLocation2Id00`; role `beacon`, quest id 0; 2026-12-05): 17 missions of
@@ -4512,6 +4552,55 @@ script.
   without evidence). The client's model bounds (PRP_Quest_Teleporter_000.m3) were not decoded, so the edge is
   not checked against the mesh. Where: `PortalPads` `@radius_fraction` (0.5). Status: derived (the hit radius
   from Creature2DisplayInfo) / designed (the half, one fraction for every walk-in pad).
+- **A walk-in pad also fires when the step between two reported positions passes through it** (2026-12-06,
+  retest A19 step 3, Morek Throg's Lair In: "portal does nothing"). A walking client reports its position a
+  step at a time, so a player who walks through a 0.5 m trigger seldom reports a point inside it; the step is
+  tested as a segment, sideways, as hoverboard pads are (`SpeedPads.crossed/3`). Not for a pad the player is
+  still disarmed for, nor on the first step after an arrival; a step longer than 20 m is never a crossing.
+  Where: `PortalPads.moved/4`, `PortalPads.crossed?/3`. Status: designed (the 20 m cap); whether the client
+  reports positions often enough for a point test was not measured.
+- **Morek Throg's Lair In and Out (14032, 17855) take a trigger 1.5 m round their centre** (2026-12-06, retest
+  F1 round 2, build 3a0eb616: "step 5 & 7: Portal doesn't work"; round 1 step 7 likewise). The rule above gives
+  them 0.5 m (model 3160, hitRadius 1.0), a target 1 m wide for a portal the player walks through by eye. No
+  `[Portal]` line was logged at either step, although the way in had fired through the same code in round 1
+  (13:35:35) and fires after an in-world teleport in the tests: the player's path missed the 0.5 m centre. The
+  size the portal is drawn at (display 23695) is not decoded; 1.5 m is a guess. The arrivals stand 17 m (13038)
+  and 48 m (28399) from the portals, so a wider trigger cannot catch an arriving player. A step that passes
+  within 4 m of a walk-in portal's centre without using it logs `[Portal] ... passes portal ...` with the
+  distance, so a further miss gives the numbers. Where: transport_ships.json `trigger_radius`,
+  `PortalPads.radius_of/1`. Status: designed (guess).
+- **Stormtalon's Lair In (23700) is used from where players stand, 2.5 m round (5592.87, -1005.37, -1783.6),
+  as well as within 1.5 m of its unit's centre** (2026-12-06, reports 418 and 837: "You cannot walk into
+  Stormtalon's Lair from the portal"). The unit stands at the retail capture's place (5597.3, -997.7, -1787.3);
+  the two reporters and a third player (whose saved place before an expedition was the same spot) all stood
+  within 1.7 m of each other, about 6 m to one side of the unit and 7.6 m below it (report 837's target was
+  23700, 9.7 m away). No position a player reported there is within any trigger round the unit's centre, and
+  1.1.3 had no step-through test either. The second trigger is the mean of the three positions, with a radius
+  holding all three with a metre to spare; why the unit stands above that ground (the drawn model, display
+  23695, is not decoded; the terrain file has only the canyon floor at -1008.75 there) is not known. The 1.5 m
+  round the centre follows Morek Throg's Lair portals (same model). Retail used server trigger volumes the client
+  does not carry. WorldLocation2 12676, 12 m south on the same ground, is outside both. Where: instance data
+  `trigger_radius` and `triggers` on the entrance (`instances/stormtalons-lair.json`), `PortalPads.radius_of/1`,
+  `PortalPads.triggers_of/1`. Status: derived (the place), designed (the radii); not tried in the client.
+- **Stormtalon's Lair Out (23701) stands on the portal the client draws by the start, and is used 2.5 m round
+  the floor 8.4 m below its swirl, as well as within 1.5 m of its unit** (2026-12-06, the owner on vm1: "In STL I
+  couldn't leave via the portal"). Derived: the unit (InstancePortal 14, type 2, walked into; the In portal's
+  twin) and the place, the map props 154857 Instance_Portal_GRY and 154856 Instance_Vortex_BLU of Map/EthnDunon
+  at (34.52, 21.72, -15.59), 22 m from the start. Guess: the floor height. The dungeon is props, not terrain;
+  in Galeras the same pair of props hangs 8.4 m above where the players who walked into the In portal stood,
+  so the trigger is put 8.4 m below the swirl here (with the 8 m standing band the two triggers cover a floor
+  from 5.3 to 29.7). Where: `instances/stormtalons-lair.json` (exit_portal 23701, spawn stl-out-portal).
+  Status: derived (unit, place), guess (floor), designed (radii); not tried in the client.
+- **Protogames Academy's Review Zone exit (69790) stands at WorldLocation2 49041, 13.5 m from where the group
+  lands for Wrathbone, not on that spot** (2026-12-06, retest D2 on vm1: every boss down, "I couldn't leave via
+  the portal after dropping wrathbone"). The exit stood on WL48850, the very place the map script teleports the
+  group to, so every player arrived inside the portal; the log of that run has no click on it at all (no
+  `[Portal]`, `[Reach]` or `[Instance] ... leaves` line after the clear), while the start's exit, 18.6 m from where
+  players arrive, was clicked 86 times on production. Derived: WL49041 is a marker on the Review Zone's floor
+  (zone 4508, y -905.09; the landing is at -904.84) that nothing in the client's data references. Guess: that it
+  is the exit's place, and that standing inside the unit is why the client offered no click (no capture of the
+  room; retail's exit there is not known). Where: `instances/protogames-academy.json` (exit_portal 69790, spawn
+  pa-exit). Status: derived (place), guess (its use); not tried in the client.
 - **Each room holds as many units of an objective's TargetGroup as the
   objective's count** (M.A.C. four, each Holo-Assailant colour three), which is
   what the coverage audit reads an activation count as (one unit per
@@ -4638,7 +4727,7 @@ messages; everything below is ours.
   Wildlife (Southern Grimvault) has no tagged creature at all: its waves are
   the wild animals captured within 150 units of it (Fledgling Calf 46551,
   Rusthorn Runner 46556, Wildmane Howler 47457), and its beacon 42622 has no
-  captured spawn. Status: guess (designed). 230, 231, 232, 1274 (the client's
+  captured spawn, so it stands at the mission's location under the beacon rule. Status: guess (designed). 230, 231, 232, 1274 (the client's
   quest test island) and 435 (a test map) have no tag and no beacon and are
   left empty. Where: `tools/tbl_extractor/path_mission_targets.py`
   (`LOWER_TAG_DEFEND`, `DESIGNED_ATTACKERS`).
@@ -5108,6 +5197,28 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   not that the trip came from the vault. Where: `tools/teleporters/generate.py`, `eldan_teleporters.json`.
   Status: derived (the landing, from captures) / guess (that retail's hub pad led there). A recording of the trip up
   would settle it.
+
+- **The Explorer Door and Morek Throg's Lair: The Final Showdown (3930)** (2026-12-05, player reports 160, 534,
+  924, 1092, 1309). The Explorer Door (Creature2 17462, captured on map prop 884629) is spawned shut and either
+  Strange Lever (17463, 20371) opens it; it shuts 60 seconds after the last use (our choice; it was 10 minutes
+  until 2026-12-06). Retail probably shut the door behind the player, but its delay is not known: the owner chose
+  about a minute (2026-12-06), long enough to walk through, short enough that the door is shut again as retail's
+  likely was. Every use restarts the 60 s; a player who comes back to a shut door opens it with the lever on the
+  chamber side (20371); nothing holds it open while a player stands in the doorway. Morek Throg's Lair
+  In (14032) and Out (17855) are InstancePortal units with no capture: In stands at WorldLocation2 27102 in the
+  hidden chamber and Out at 28425 in the lair, where the quest's directions send a player (derived). A player walks
+  into them. In lands at WorldLocation2 28399 and Out at 13038 (guess: no table names either landing). The steps
+  "Meet Judge Kain" (6570) and "Enter ... Underground Lair" (6571) count at 27095 and 28399 instead of the quest's
+  marker in the mine (derived). Not known: how long retail's door stayed open, and whether the walk from the door
+  down to the chamber is clear in the client's map. Where: `scripts/explorer_door.ex`, `designed_scenery.json`,
+  `transport_ships.json` (`portals`), `designed_quest_areas.json`. A recording of the retail quest would settle
+  the landings and the door.
+
+- **The Nanite Repository door** (2026-12-05, player report 996). Celestion's Explorer door (Creature2 33455,
+  captured on map prop 1547489) is spawned shut, and its controller (33456) opens it: read from the unit
+  descriptions (derived). It shuts 10 minutes after the last use (our choice). Where:
+  `scripts/nanite_repository_door.ex`.
+
 - **Moving platforms** (2026-12-05, player reports 1000, 1015, 1188, 1288, 1290). Every captured Platform unit
   with a captured spline (`entity_splines.json`: 93 units of 23 kinds in worlds 22, 51 and 1061) is spawned and
   moves all the time (our choice; whether retail started some of them on use or on an event is not in the data).
@@ -5128,6 +5239,23 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   down to the chamber is clear in the client's map. Where: `scripts/explorer_door.ex`, `designed_scenery.json`,
   `transport_ships.json` (`portals`), `designed_quest_areas.json`. A recording of the retail quest would settle
   the landings and the door.
+  Facing (2026-12-06, the A9 retest of 1.1.4: lifts drawn turned, turning in jerks): each platform faces as its
+  spline's node facings say (SetRotationSpline with the same spline and time as its path), and is created facing
+  its node nearest the capture. The capture's rotation is 0 for every moving platform, and for 50 of the 93 the
+  spline's facing is not (N22 lifts 31 and 135 degrees, Walker's Bluff 70; 17 turn along their path, 9 also tilt).
+  Derived: the Arboretum's parked lift has its spline's facing as its captured rotation to the digit, and
+  NexusForever names the table's rotation as what SetRotationSpline launches (not implemented there). Not seen in
+  a retail recording; the jerks have not been traced in the client.
+  State and move vector (2026-12-07, the A9 retest of 1.1.4 round 2: lifts wiggle, the Walker's Bluff elevator
+  turns about 45 degrees on landing and take-off): a platform is sent SetState 0 and SetMove (0, 0, 0), no longer
+  SetState Move (0x2) and SetMoveDefaults. The client's movement tick (0x1405b5070) turns a unit to face its move
+  vector, over the facing of its rotation commands, when its state has bit 0x2 and the move vector is not zero;
+  SetMoveDefaults makes that vector its SetPositionSpline's velocity, and a lift's is up and down, so the heading
+  is float noise and small sideways drifts (that branch also holds a +-pi/4 strafe turn). The rotation spline
+  itself gives the table's facings (slerp of the node quaternions, mode 6 never turns it about). Read from the
+  client, not seen in a retail recording. `config :bezgelor_protocol, :platform_motion` flips it: `:still`
+  (default), `:still_state` (state 0, move from the path), `:moving` (round 2). Where:
+  `creature_movement.ex` (`platform_motion/1`). Status: designed (read from the client).
 - **A pad end is moved to the captured pad unit within 30 units** (the invisible unit "Generic Invisible Creature -
   Simple", Creature2 21956, or a unit described as a teleporter), because the retail captures put those
   at each Exo-Lab door and a map marker can be 15 units off the pad. Two ends closer than 12 units are not a door;
@@ -5258,6 +5386,14 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   marker, 7.8 m below it, at the same angle to the ship's heading). The Star-Comm Basin transports (70678, 70681)
   have no entry and stay refused. Where: `BezgelorWorld.TransportShips`, `Instances.portal/1`
   (`direction: :travel`).
+  **Full world change within world 51 (2026-12-06, guess, not client-tested).** Thayd and Whitevale are both
+  world 51, so Thayd's ship to Whitevale (67490) was the only ship moved by the in-world relocate (the player's
+  unit moved under a ServerLoadingScreen, no ServerChangeWorld); every other ship changes worlds. On the test
+  server the client dropped 14 s (2026-12-05) and 5 s (2026-12-06) after that arrival, in 2 of 3 trips, while
+  the ships to Northern Wastes, Arcterra and Crimson Badlands and back worked in the same session. The created
+  units at the landing are all accepted by the client's parser (client oracle). The cause is not proven: the
+  entries of 67490 and of its way back (46185, 46182 before 2026-12-06) carry `world_change: true`, so the move takes the full world
+  change as the other ships do. Remove the flag if a client test shows the crash with it.
 - **Objective teleports: the Transits to Palaver Point, "Walk Like a Pirate Day" (10588, 10593)** (2026-12-05, a
   tester's report: the transit was refused with unknown_destination). "Use the Transit to Palaver Point" (21450
   Exile, 21465 Dominion) is an EnterZone (6016, Palaver Point, world 3519 `Map\MordechaiReturns`). The transits
@@ -9071,8 +9207,20 @@ rules**; everything below is ours.
   kept but earns nothing. Where: `Rewards.DailyLogin`, `BezgelorDb.DailyLogins`.
   Status: designed.
 - **Rewards are claimed, not given; one claim hands over every waiting day (up to
-  day 365) to the account inventory.** No rewards past day 365 (no wrap). Status:
-  designed.
+  day 365).** No rewards past day 365 (no wrap). Status: designed.
+- **A claimed day's reward goes into the bags of the character that clicked Claim; the
+  multi-redeem milestones, and any reward that does not fit the bags, go to the account
+  inventory** (1.1.4; before, every reward went to the account inventory). The 330 normal
+  days are AccountItems with one item and flags 1; the 35 milestones have flags bit 1
+  (multi-redeem, the bit 202 of the 219 account items in store offers described as
+  multi-redeem carry) and stay where every character of the account can take them. A
+  reward with an entitlement, currency, unlock or prerequisite also stays in the account
+  inventory (none of the 365 has one). Basis: the client's Daily Rewards box, after a claim,
+  offers a button that fires `ShowInventory` (the character's bags, `InventoryBag.lua`), and
+  the client's store-change notice (text 757539) says purchases go straight to the
+  character's inventory while multi-claim items stay in the account inventory. The full-bags
+  fallback (account inventory, not mail) is ours. Where: `Rewards.DailyLogin.claim/1`.
+  Status: designed on client evidence; retail behaviour not confirmed by a capture.
 - **The lockbox key status is always Disabled (5).** Status: designed.
 - **`ServerDailyLoginUpdate` field order**: total, streak, rewards available,
   (milestone days, 0), milliseconds to the next UTC midnight. The streak and the
@@ -10992,6 +11140,12 @@ how the steps are ordered where the tables do not say, every wave size and caden
   when the ambush phase begins; a smashed Xenobite egg lets a Hatchling (69134) out which attacks; the surface refills with a pack of three Skeech every 25 s while fewer than twelve of the refill stand,
   until the hordes objective (4416) is done; Captain Hugo runs from the Creche's door over the surface to the ship at 7 m/s, waits when no player is within 45 m, and Escape Skeech meet him at the
   four anchors on the way.** Basis: derived (the spells, their tooltips, the creature rows and descriptions), guess (the numbers and the path). Where: `fragment-zero.json` `shiphand`. Status: guess.
+- **Fragment Zero: after the ambush the Life-Overseer's projections show the way, not the friendly Skeech (reports 1017, 1249). Each projection stands on the anchor of the step that asks the group
+  to go there while the client would show it: 69061 at the ambush from the ambush until the Incubation airlock is reached (4426), 69058 at 4426's anchor 48711 from the ambush's end until then,
+  69059 at 4429's anchor 48712 from leaving the Incubation Complex (4427) until Project "Matron" falls (4417), 69060 at 4430's anchor 48713 from then until the Life-Overseer falls (4444).**
+  Basis: derived (Creature2 69058-69061, whose descriptions name their place, and their visibility prerequisites 36625-36628 on the event's objectives; the steps 4426, 4429 and 4430 that send the group after
+  the projections; the friendly Skeech's only step is 4422), guess (the spot on each anchor, the facing, and the during-the-ambush projection appearing with the ambush rather than with the event; the
+  projections stand, they do not walk). Where: `fragment-zero.json` `shiphand.projections`, `Scripts.Shiphand`. Status: guess.
 - **Infestation (Level 2): open vents contaminate (Bio Contamination, Spell4 42376) whoever stands within 12 m of one, every 3 s, until all three are closed; the medical bay is attacked by Lashing Horrors and
   Shredders in packs of three every 14 s while fewer than nine of the attackers stand, until the fiend is dead.** Basis: derived (the spells), guess (range, interval, cap, pack). Where: `infestation.json`
   `shiphand`. Status: guess.
@@ -12188,6 +12342,14 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   found in the client fills. Where: `BezgelorWorld.Imbuements`, `Zone.PlayerQuests.imbuements_changed/1`. Status:
   designed.
 
+## Celestion portal back to Everstar Grove
+
+- **Portal beside the Celestion arrival (Creature2 37049, Spell4 44214)**: the destination is WorldLocation2 38678
+  (world 990, zone 2432, 666.234 -956.92 -3300.236, yaw -77.502), derived by symmetry with the outbound portal 32269
+  (19.2 m out from it, facing away). The RavelSignal row of the 44214 cast is left out of its ServerSpellGo
+  (`BezgelorWorld.Spell.SupportEffects`), the one difference from the working portal 33983 that the client crash of
+  2026-12-01 is suspected of. Status: guess, not client-tested. Where: `objective_teleports.json`, `support_effects.ex`.
+
 ## Protostar's SuperMall-in-the-Sky (Winterfest)
 
 - **The standing cast** (2026-12-05). No capture of world 3094 is known. Where: `instances/protostar-supermall.json`.
@@ -12220,6 +12382,10 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   Landings off the terrain (floors, bridges, water) cost nothing. `config :bezgelor_world, :fall_damage` is `:log` by
   default (nothing is taken); `FALL_DAMAGE=on` takes it. Where: `BezgelorCore.Fall`, `BezgelorWorld.Zone.FallDamage`.
   Status: guess.
+- **"See all there is to see at the SuperMall"** (2026-12-05; objectives 18799 and 18801 of "To the Lofty Outlet"
+  9829 and 9830). The client gives the step no unit, place or event: retail's server counted it. Ours counts at Papa
+  Phineas' hologram (WorldLocation2 49321, 15 m), after the Grand Entrance step. Where: `designed_quest_areas.json`.
+  Status: designed. It may move to the mall's events once they are built.
 
 ## Default way back of the one-way ships (2026-12-05)
 
@@ -12232,15 +12398,30 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   the choice of the unit are designed and labelled "guess". A recorded way back always wins: the generator adds
   nothing where one exists. Regenerate with the tool; it replaces the returns it wrote before.
 - **The return units**: Creature2 portal rows that nothing else uses (no capture, designed spawn or quest object,
-  because a ship entry applies to every unit of its creature), the terminal model first, then rows the client names
-  as transportation, one per departure (`designed_scenery.json`, role "scenery"). Two returns at one arrival stand
-  3 m on opposite sides. Their names are the client's own and can be other places (Halon Ring, Farside): the
-  displayed name is a limitation, not a placement.
+  because a ship entry applies to every unit of its creature), one per departure (`designed_scenery.json`, role
+  "scenery"). Two returns at one arrival stand 3 m on opposite sides. Arcterra (3335), the Northern Wastes (1658)
+  and the Crimson Badlands (2997) have no captured units; a world with designed spawns and no capture spawns its
+  designed units alone (`Zone.Creatures.world_spawn_defs/1`, 2026-12-06: before, such a world spawned nothing and
+  six of the seven returns never appeared in a client).
+- **A return unit is one its faction sees** (2026-12-06, derived from the client's rows). The first run took the
+  terminal model first and gave the Exile return at Northern Wastes Creature2 46184 (client visibility
+  prerequisite 18: Dominion only) and the Dominion return at Crimson Badlands 46185 (19: Exile only): a dead end
+  for the players it served. The generator now takes only a row whose visibility, anim-state and one activate
+  prerequisite hold for the return's faction at every level from the departure ship's own level gate (its activate
+  prerequisite: Whitevale 22, Arcterra 48, Crimson Badlands 49, Northern Wastes 50) to 50; a row with a condition
+  other than level and faction is not taken. Among those: rows the client describes as transport to the
+  departure's capital first, then rows the other faction does not see (visibility, then anim state), then the
+  terminal model, then the lowest id. Result: Whitevale 46185, Northern Wastes 46184 (Dominion) and 50776 (Exile),
+  Crimson Badlands 50789 (Dominion) and 70780 (Exile), Arcterra 70781 (Dominion) and 44777 (Exile); every name is
+  now "Ship to Thayd" or "Ship to Illium". Four of them (46184, 46185, 50776, 50789) are drawn for their faction
+  only; 70780 and 70781 are drawn for both but active for their faction only; 44777 is drawn for both. A departure
+  outside the two capitals (the Everstar Grove console 70663, world 990) gets no return: there is no faction rule
+  for it (decision pending).
 - **A return is for the faction that made the trip** (owner decision, 2026-12-05). Each return entry carries
   `faction` (166 Dominion for departures from Illium, world 22; 167 Exile for Thayd, world 51), written by the
   generator with the entry (derived from the departure's capital). `Instances.use_portal` refuses a click from
-  any other faction: nothing happens. The unit is still visible to both factions; hiding it needs a
-  per-faction spawn, which the data does not have.
+  any other faction: nothing happens. Whether the other faction sees the unit is the client row's own
+  prerequisite (previous entry); the server does not hide it.
 - **Not covered**: transports without a knowable fixed departure, or quest-gated, instance or scripted moves, stay
   as they are (see the PR).
 - **"See all there is to see at the SuperMall"** (2026-12-05; objectives 18799 and 18801 of "To the Lofty Outlet"

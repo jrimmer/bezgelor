@@ -10,7 +10,9 @@ defmodule BezgelorWorld.Scripts.ExplorerDoor do
   either lever is used (`{:door, ..., :open}`, StandState State1).
 
   Designed (docs/design/designed-values.md, "The Explorer Door"): how long it stays open is our choice
-  (`open_ms/0`, 10 minutes, renewed by every use, as the Camp Icefury fence door). Logs `[ExplorerDoor]`.
+  (`open_ms/0`, 60 seconds, renewed by every use). Retail probably shut the door behind the player; its delay is
+  not known. A player who comes back to a shut door opens it with the lever on the chamber side (20371). There is
+  no check for a player standing in the doorway: the door shuts on its timer. Logs `[ExplorerDoor]`.
   """
   use BezgelorWorld.Script, map: [51]
 
@@ -20,7 +22,7 @@ defmodule BezgelorWorld.Scripts.ExplorerDoor do
 
   @levers [17_463, 20_371]
   @door 17_462
-  @open_ms 600_000
+  @open_ms 60_000
 
   @doc "How long the door stays open after a lever is used (ms)."
   def open_ms, do: @open_ms

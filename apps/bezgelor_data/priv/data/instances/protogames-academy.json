@@ -77,6 +77,21 @@
    "creature_id": 67845,
    "instance_portal_id": 170,
    "provenance": "guess"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "Leave Protogames Academy (portal)",
+   "world_id": 3173,
+   "creature_id": 69790,
+   "instance_portal_id": 188,
+   "position": [
+    -15755.38,
+    -905.09,
+    -29626.15
+   ],
+   "yaw": 87.0,
+   "basis": "Creature2 69790 \"[UPJ] Exit Protogames Academy - Exit Instance Portal\" (InstancePortal 188, portal type 3 = exit); at WorldLocation2 49041, a marker on the floor of the Mandatory Review Zone (zone 4508) that nothing references, 13.5 m from the Phineas gather point WL48850 where the map script puts the group for Wrathbone (the place derived, its use as the exit a guess). It stood on WL48850 itself: every player arrived inside it, and in retest D2 on vm1 (2026-12-06) the owner could not use it",
+   "provenance": "guess"
   }
  ],
  "objectives": [
@@ -1230,17 +1245,27 @@
    "name": "Iruki Boldbeard",
    "position": [
     -24360.97,
-    -972.7,
+    -974.01,
     -28943.9
    ],
-   "yaw": 141.3,
+   "yaw": 49.7,
    "encounter": "iruki",
    "role": "boss",
    "basis": "Objective 4495 anchor WL48346 (derived). Phase 3: the map script spawns it when the boss before it is down (the first one when the Start Button is pressed), because the rooms overlap and the three Seminar bosses share one arena (guess)",
    "provenance": "guess",
    "phase": 3,
    "faction1": 1322,
-   "faction2": 1322
+   "faction2": 1322,
+   "height": {
+    "was": -972.7,
+    "basis": "Floor-height pass (tools/spawn_heights/floor_pass.py): the unit stood 1.31 m above the floor; the terrain height under it: 3 of 3 markers and captured units within 50 m stand on the terrain.",
+    "provenance": "derived"
+   },
+   "facing": {
+    "was": 141.3,
+    "basis": "Faces the group: for his assessment the map script puts the group at WL48842 (-24400.12, -974.67, -28977.07; routes.transfers.iruki), 51 m south-west of him; the yaw towards it is 49.7 (the client's yaw, atan2(-dx, -dz)), as Invulnotron in the same room faces it from his marker WL50173 (50.4). 141.3 was the facing of his objective's marker WL48346, which looks along the room's cross axis (towards WL50541): 91.6 degrees to his left of the group (owner on vm1, 2026-12-06: 'facing 90 degrees to the left').",
+    "provenance": "derived"
+   }
   },
   {
    "id": "pa-seek-n-slaughter",
@@ -1325,6 +1350,46 @@
    "phase": 7,
    "faction1": 1322,
    "faction2": 1322
+  },
+  {
+   "id": "pa-exit",
+   "creature_id": {
+    "normal": 69790
+   },
+   "name": "Exit Protogames Academy",
+   "position": [
+    -15755.38,
+    -905.09,
+    -29626.15
+   ],
+   "yaw": 87.0,
+   "role": "portal",
+   "basis": "Creature2 69790 (InstancePortal 188), at WorldLocation2 49041 on the Review Zone floor, 13.5 m from the Phineas gather point WL48850 where the group lands for Wrathbone, not on it (players arrived inside it; in retest D2 the owner could not use it; the place derived, its use as the exit a guess). Entity type 14 (portal) with the display of the entrance portal of the Ruins of Kel Voreth (guess).",
+   "provenance": "guess",
+   "entity_type": 14,
+   "display_info": 22237,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "pa-exit-start",
+   "creature_id": {
+    "normal": 69790
+   },
+   "name": "Exit Protogames Academy",
+   "position": [
+    -24413.3,
+    -974.35,
+    -28990.21
+   ],
+   "yaw": 228.3,
+   "basis": "Creature2 69790 (InstancePortal 188): an exit beside the start (WL49006), so that a group can leave before the first pull (guess). Entity type 14 (portal) with the display of the entrance portal of the Ruins of Kel Voreth (guess).",
+   "role": "portal",
+   "entity_type": 14,
+   "display_info": 22237,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
   }
  ],
  "encounters": [

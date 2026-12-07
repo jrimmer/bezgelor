@@ -1,5 +1,25 @@
 {
  "_comment": "Transport ships: InstancePortal units that carry the player to a place in the open world (docs/design/designed-values.md, 'Transport ships'; BezgelorWorld.TransportShips). The unit's InstancePortal row names no map and its activate spells have an Activate effect only, so nothing in the client data moves the player. `creature` is the unit's Creature2; `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `provenance` and `basis` say how the destination was found. `portals` are InstancePortal units a player walks into (no click), with the same fields. `held_back` lists ships whose destination is known but which are not offered yet: the server does not read it, so their click stays refused.",
+ "portals": [
+  {
+   "creature": 14032,
+   "trigger_radius": 1.5,
+   "to": {
+    "world_location": 28399
+   },
+   "provenance": "guess",
+   "basis": "Morek Throg's Lair In: no table names where it lands. WorldLocation2 28399 (world 51, zone Morek Throg's Lair, radius 7.9) is a marker of the lair 48 m inside from the way out (28425) on the way to Morek Throg."
+  },
+  {
+   "creature": 17855,
+   "trigger_radius": 1.5,
+   "to": {
+    "world_location": 13038
+   },
+   "provenance": "guess",
+   "basis": "Morek Throg's Lair Out: no table names where it lands. WorldLocation2 13038 is a marker of the hidden chamber (zone Throg's Lair) 17 m from the way in (27102), towards Judge Kain."
+  }
+ ],
  "ships": [
   {
    "creature": 67494,
@@ -13,6 +33,7 @@
   {
    "creature": 67490,
    "label": "Thayd: Ship to Whitevale",
+   "world_change": true,
    "to": {
     "world_location": 37803
    },
@@ -299,8 +320,9 @@
    "basis": "the quest text 'Access a Ship in Spaceport Horizon in Thayd to secure transport to Shiverskull Tower' links WorldLocation2 49948 (world 3335, zone 4767, Shiverskull Tower). The world has no captured units. Chosen among the candidate markers in a client test on 2026-12-03."
   },
   {
-   "creature": 46182,
+   "creature": 46185,
    "faction": 167,
+   "world_change": true,
    "to": {
     "world_id": 51,
     "zone_id": 0,
@@ -315,7 +337,7 @@
    "basis": "Default way back of a one-way ship (2026-12-05): from the captured unit 67490 of the departure, 3 m from it (the player's standing spot; derived from the captured position of the departure unit, not from a client table)."
   },
   {
-   "creature": 46183,
+   "creature": 46184,
    "faction": 166,
    "to": {
     "world_id": 22,
@@ -331,7 +353,7 @@
    "basis": "Default way back of a one-way ship (2026-12-05): from the captured unit 67501 of the departure, 3 m from it (the player's standing spot; derived from the captured position of the departure unit, not from a client table)."
   },
   {
-   "creature": 46184,
+   "creature": 50776,
    "faction": 167,
    "to": {
     "world_id": 51,
@@ -347,7 +369,7 @@
    "basis": "Default way back of a one-way ship (2026-12-05): from the captured unit 67489 of the departure, 3 m from it (the player's standing spot; derived from the captured position of the departure unit, not from a client table)."
   },
   {
-   "creature": 46185,
+   "creature": 50789,
    "faction": 166,
    "to": {
     "world_id": 22,

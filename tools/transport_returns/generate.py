@@ -14,10 +14,18 @@ role "scenery", the unit's position is a designed value), and a ship entry (`tra
 "derived") that takes the player to the departure unit's captured spot, 3 m from it, in the departure unit's
 zone. The return unit is one of the Creature2 portal rows that nothing else uses, one per departure, so the
 return's destination is the departure alone: a ship entry is keyed by creature, so a row that stands anywhere
-else (a capture or a designed spawn) or that the client names a quest object is never taken. The terminal model
-goes first, then rows the client names as transportation, then the lowest id. Two returns that share an arrival
-stand on opposite sides of it. A return carries `faction` (the departure capital's: Illium 166 Dominion, Thayd 167
-Exile) and the server refuses the click to the other faction, so only those who made the trip can undo it.
+else (a capture or a designed spawn) or that the client names a quest object is never taken. A return carries
+`faction` (the departure capital's: Illium 166 Dominion, Thayd 167 Exile) and the server refuses the click to
+the other faction, so only those who made the trip can undo it.
+
+The unit must be one that faction sees and can click (2026-12-06: the first run gave the Exile return at
+Northern Wastes Creature2 46184, whose client row is drawn for Dominion only, and the Dominion return at Crimson
+Badlands 46185, drawn for Exile only): the row's visibility, anim-state and one activate prerequisite must hold
+for that faction at every level from the departure ship's own level gate to 50 (only level and faction
+conditions are read; a row with any other condition is not taken). Among those, rows the client names as
+transport to the departure's capital go first, then rows the other faction does not see (visibility, then anim
+state), then the terminal model, then the lowest id. Two returns that share an arrival stand on opposite sides
+of it. A departure outside the two capitals gets no return (no faction rule for it; reported).
 
 Regenerating replaces the returns it wrote before (their basis starts with RETURN_TAG); hand-written entries and
 recorded ways are left as they are. Needs the client rows (creatures_part*.json, InstancePortal.json,
@@ -43,6 +51,75 @@ TERMINAL_MODEL = 4285
 # The capital a one-way ship departs from belongs to one faction; its return is usable by that faction only
 # (owner decision, test sheet A24, 2026-12-05). 22 is Illium (Dominion, 166), 51 is Thayd (Exile, 167).
 CAPITAL_FACTION = {22: 166, 51: 167}
+CAPITAL_NAME = {22: "Illium", 51: "Thayd"}
+OTHER_FACTION = {166: 167, 167: 166}
+MAX_LEVEL = 50
+# Prerequisite types read here (BezgelorWorld.Spell.Prerequisite): 1 level, 243/250 faction, 11 another entry.
+# Comparisons as the client reads them: 1 =, 2 !=, 3 >, 4 >=, 5 <, 6 <=.
+LEVEL, FACTION, FACTION_BASE, NESTED = 1, 243, 250, 11
+COMPARE = {1: lambda a, v: a == v, 2: lambda a, v: a != v, 3: lambda a, v: a > v,
+           4: lambda a, v: a >= v, 5: lambda a, v: a < v, 6: lambda a, v: a <= v}
+
+
+def holds(prereqs, pid, faction, level, depth=0):
+    """Does prerequisite `pid` hold for a player of `faction` at `level`? None when it has a condition other
+    than level or faction (not decidable here)."""
+    if not pid:
+        return True
+    row = prereqs.get(pid)
+    if row is None or depth > 4:
+        return None
+    results = []
+    for i in "012":
+        t = row.get("prerequisiteTypeId" + i, 0)
+        if not t:
+            continue
+        c, o, v = row["prerequisiteComparisonId" + i], row["objectId" + i], row["value" + i]
+        if c not in COMPARE and t != NESTED:
+            return None
+        if t == LEVEL:
+            results.append(COMPARE[c](level, v))
+        elif t in (FACTION, FACTION_BASE):
+            results.append(COMPARE[c](faction, v))
+        elif t == NESTED:
+            r = holds(prereqs, o or v, faction, level, depth + 1)
+            if r is None:
+                return None
+            results.append(r)
+        else:
+            return None
+    if not results:
+        return True
+    return any(results) if row.get("flags") == 1 else all(results)
+
+
+def level_gate(prereqs, row, faction):
+    """The lowest level from which the departure unit's click is offered to `faction`: the level conditions
+    (> or >=) of its activate prerequisites that do not fail for that faction at the level cap (a condition
+    this reader does not decide, such as 67480's type 170, leaves the level condition beside it standing)."""
+    gates = []
+    for i in range(4):
+        pid = row.get("prerequisiteIdActivateSpell%02d" % i, 0)
+        if not row.get("spell4IdActivate%02d" % i) or holds(prereqs, pid, faction, MAX_LEVEL) is False:
+            continue
+        p = prereqs.get(pid) or {}
+        for j in "012":
+            if p.get("prerequisiteTypeId" + j) == LEVEL and p["prerequisiteComparisonId" + j] in (3, 4):
+                gates.append(p["value" + j] + (1 if p["prerequisiteComparisonId" + j] == 3 else 0))
+    return max(gates) if gates else 1
+
+
+def serves(prereqs, row, faction, low):
+    """Is the unit of `row` drawn, active and clickable for `faction` at every level from `low` to 50?"""
+    for level in sorted({low, MAX_LEVEL}):
+        if holds(prereqs, row.get("prerequisiteIdVisibility", 0), faction, level) is not True:
+            return False
+        if holds(prereqs, row.get("prerequisiteIdAnimState", 0), faction, level) is not True:
+            return False
+        slots = [row.get("prerequisiteIdActivateSpell%02d" % i, 0) for i in range(4) if row.get("spell4IdActivate%02d" % i)]
+        if not any(holds(prereqs, p, faction, level) is True for p in slots):
+            return False
+    return True
 
 
 def load_list(path):
@@ -68,6 +145,7 @@ def main():
         for r in json.load(open(f))["creature2"]:
             creatures[r["ID"]] = r
     portal_type = {r["ID"]: r["instancePortalTypeEnum"] for r in load_list(os.path.join(client, "InstancePortal.json"))}
+    prereqs = {r["ID"]: r for r in load_list(os.path.join(client, "prerequisites.json"))}
     effects = {}
     for r in load_list(os.path.join(client, "Spell4Effects.json")):
         effects.setdefault(r.get("spellId"), set()).add(r.get("effectType"))
@@ -148,25 +226,41 @@ def main():
     designed_path = os.path.join(data, "designed_spawns.json")
     spawned.update(s["creature_id"] for s in json.load(open(designed_path))["spawns"])
     pool = sorted(
-        (c for c, r in creatures.items()
-         if (r.get("instancePortalId") or 0) and portal_type.get(r["instancePortalId"]) == 1
-         and c not in spawned and c not in ship_ids
-         and not quest_object.search(r.get("description") or "")
-         and not any(w in (r.get("description") or "") for w in not_terminals)),
-        key=lambda c: (creatures[c].get("creature2ModelInfoId") != TERMINAL_MODEL,
-                       "Transportation" not in (creatures[c].get("description") or ""), c),
+        c for c, r in creatures.items()
+        if (r.get("instancePortalId") or 0) and portal_type.get(r["instancePortalId"]) == 1
+        and c not in spawned and c not in ship_ids
+        and not quest_object.search(r.get("description") or "")
+        and not any(w in (r.get("description") or "") for w in not_terminals)
     )
+
+    def rank(c, dw, faction):
+        r = creatures[c]
+        desc = r.get("description") or ""
+        other = OTHER_FACTION[faction]
+        return (("to " + CAPITAL_NAME[dw]) not in desc,
+                holds(prereqs, r.get("prerequisiteIdVisibility", 0), other, MAX_LEVEL) is not False,
+                holds(prereqs, r.get("prerequisiteIdAnimState", 0), other, MAX_LEVEL) is not False,
+                r.get("creature2ModelInfoId") != TERMINAL_MODEL, c)
+
     used_pool = {}
     placed = []
     report = []
     for s, (dw, dp, da), (aw, ap, az) in oneway:
         cid_dep = s["creature"]
+        if dw not in CAPITAL_FACTION:
+            report.append(("NO RETURN (departure not in a capital, no faction rule)", cid_dep, dw))
+            continue
+        faction = CAPITAL_FACTION[dw]
+        low = level_gate(prereqs, creatures.get(cid_dep, {}), faction)
         key = (dw, dp)
         if key not in used_pool:
-            if not pool:
-                report.append(("NO POOL ID", cid_dep))
+            fits = sorted((c for c in pool if serves(prereqs, creatures[c], faction, low)),
+                          key=lambda c: rank(c, dw, faction))
+            if not fits:
+                report.append(("NO UNIT THE FACTION SEES", cid_dep, faction, low))
                 continue
-            used_pool[key] = pool.pop(0)
+            used_pool[key] = fits[0]
+            pool.remove(fits[0])
         ret = used_pool[key]
         side = OFFSET_M
         if any(near((aw, (ap[0] + side, ap[1], ap[2])), other, 2.0) for other in placed):
@@ -189,19 +283,25 @@ def main():
             "quest_id": 0,
             "role": "scenery",
             "basis": ("%s (2026-12-05): the one-way ship %d arrives here; the unit (Creature2 %d, a client portal "
-                      "row the captures do not use) stands 3 m from the arrival and returns the player to the "
-                      "departure unit %d's spot. Placement a designed value." % (RETURN_TAG, cid_dep, ret, cid_dep)),
+                      "row the captures do not use, whose client row is drawn and clickable for faction %d from "
+                      "level %d, the departure's own gate) stands 3 m from the arrival and returns the player to "
+                      "the departure unit %d's spot. Placement a designed value."
+                      % (RETURN_TAG, cid_dep, ret, faction, low, cid_dep)),
             "provenance": "guess",
         })
-        ships.append({
-            "creature": ret,
-            "faction": CAPITAL_FACTION[dw],
+        entry = {"creature": ret, "faction": faction}
+        # A return within the same world (Thayd's ship to Whitevale, world 51) takes the full world change, as
+        # the ship itself does (BezgelorWorld.TransportShips, `world_change`).
+        if aw == dw:
+            entry["world_change"] = True
+        entry.update({
             "to": {"world_id": dw, "zone_id": da, "position": [round(v, 3) for v in dep_at[1]], "yaw": 0.0},
             "provenance": "derived",
             "basis": ("%s (2026-12-05): from the captured unit %d of the departure, 3 m from it (the player's standing "
                       "spot; derived from the captured position of the departure unit, not from a client table)."
                       % (RETURN_TAG, cid_dep)),
         })
+        ships.append(entry)
         report.append(("RETURN", cid_dep, ret, (aw, [round(x) for x in ap]), (dw, [round(x) for x in dp])))
 
     scen_out = json.dumps(scen, indent=1, ensure_ascii=False)

@@ -46,9 +46,38 @@ defmodule BezgelorWorld.Zone.Platforms do
           Map.get(zone_data, :object_spawns, []),
         creature_id not in @doors,
         {:ok, spline} <- [Store.find_entity_spline(world_id, creature_id, {x, y, z})] do
-      Map.merge(s, %{plain: true, keep_height: true, platform_spline: spline, respawn_time_ms: 0})
+      Map.merge(s, %{
+        plain: true,
+        keep_height: true,
+        platform_spline: spline,
+        respawn_time_ms: 0,
+        rotation: facing(spline, {x, y, z}) || Map.get(s, :rotation)
+      })
     end
   end
+
+  @doc """
+  The rotation (`[yaw, 0, 0]`) the spline of `config` gives a unit at `position`: the yaw of the facing
+  quaternion of its node nearest there, nil without nodes. The client turns the unit by these facings
+  (SetRotationSpline); the capture's own rotation is 0 for every moving platform. The Arboretum's parked
+  lift shows the convention: its capture's rotation is its spline's facing to the digit (`Zone.Lifts`).
+  """
+  @spec facing(map(), vec()) :: [float()] | nil
+  def facing(%{spline_id: spline_id}, position) do
+    with {:ok, %{nodes: [_ | _] = nodes}} <- Store.get_spline(spline_id),
+         %{facing1: qy, facing3: qw} when is_number(qy) and is_number(qw) <-
+           Enum.min_by(nodes, &distance(&1, position)) do
+      yaw = 2 * :math.atan2(qy, qw)
+      [:math.atan2(:math.sin(yaw), :math.cos(yaw)), 0.0, 0.0]
+    else
+      _ -> nil
+    end
+  end
+
+  def facing(_config, _position), do: nil
+
+  defp distance(%{position0: nx, position1: ny, position2: nz}, {x, y, z}),
+    do: (nx - x) ** 2 + (ny - y) ** 2 + (nz - z) ** 2
 
   @doc """
   Start the zone's platforms at `now` (the zone clock, ms): `{creatures, platforms}`, each platform's creature

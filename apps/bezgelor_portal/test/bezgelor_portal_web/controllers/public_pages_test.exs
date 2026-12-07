@@ -381,10 +381,13 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       refute html =~ "once that realm is open"
       assert text =~ "will be published in anonymised form."
 
-      # theme is local storage, not a cookie; DMCA has a real way to reach us
+      # theme is local storage, not a cookie; DMCA has a real way to reach us: the contact address
       refute html =~ "Theme preferences"
       assert html =~ ~s(id="dmca")
-      assert html =~ "https://github.com/jrimmer/bezgelor/issues"
+      [_, dmca] = String.split(html, ~s(id="dmca"), parts: 2)
+      assert dmca =~ ~s(href="mailto:help@bezgelor.com")
+      refute dmca =~ "GitHub issue"
+      refute text =~ "a formal contact address will be added"
       assert html =~ ~s(id="cookies")
       refute html =~ "December 2024"
     end
@@ -392,7 +395,7 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
     test "the privacy policy says who runs it, on what basis, where, and what people can ask for", %{conn: conn} do
       {html, text} = page_text(conn, "/privacy")
 
-      for phrase <- ["Kaihanga", "United States", "privacy@bezgelor.com", "legitimate interest",
+      for phrase <- ["Kaihanga", "United States", "help@bezgelor.com", "legitimate interest",
                      "needed to provide your account", "legal obligation", "see a copy", "correct", "erase",
                      "restrict", "object", "portable", "data protection authority", "consent",
                      "You need to give an email address and a password", "automatically"] do
@@ -402,6 +405,39 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       for anchor <- ~w(contact gameplay-data open-data retention rights object sharing) do
         assert html =~ ~s(id="#{anchor}"), "no ##{anchor}"
       end
+    end
+
+    # the owner's decision of 2026-12-06: questions and worries about the legal pages go to one email
+    # address, not to a public GitHub issue
+    for path <- ~w(/privacy /terms) do
+      test "#{path} sends questions and worries to help@bezgelor.com, not to a GitHub issue", %{conn: conn} do
+        {html, text} = page_text(conn, unquote(path))
+        refute html =~ "privacy@bezgelor.com"
+        assert html =~ ~s(href="mailto:help@bezgelor.com")
+
+        [_, banner] = String.split(html, ~s(id="draft-banner"), parts: 2)
+        [banner | _] = String.split(banner, "</div>", parts: 2)
+        assert banner =~ ~s(href="mailto:help@bezgelor.com")
+        refute banner =~ "GitHub issue"
+        assert text =~ "If anything here worries you, write to help@bezgelor.com."
+      end
+    end
+
+    test "the privacy policy's contact section names the address and no GitHub issue", %{conn: conn} do
+      {html, text} = page_text(conn, "/privacy")
+      [_, contact] = String.split(html, ~s(id="contact"), parts: 2)
+      [contact | _] = String.split(contact, ~s(id="collect"), parts: 2)
+      assert contact =~ ~s(href="mailto:help@bezgelor.com")
+      refute contact =~ "GitHub issue"
+      assert text =~ "For anything about your data, or if anything worries you, write to help@bezgelor.com."
+    end
+
+    test "the terms' contact section names the address and no GitHub issue", %{conn: conn} do
+      {html, text} = page_text(conn, "/terms")
+      [_, contact] = String.split(html, "12. Contact", parts: 2)
+      assert contact =~ ~s(href="mailto:help@bezgelor.com")
+      refute contact =~ "GitHub issue"
+      assert text =~ "If you have questions about these terms, or anything worries you, write to help@bezgelor.com."
     end
 
     test "the privacy policy says what the Discord feed filter removes and what it cannot", %{conn: conn} do

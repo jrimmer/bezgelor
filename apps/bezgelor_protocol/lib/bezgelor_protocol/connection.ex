@@ -561,21 +561,17 @@ defmodule BezgelorProtocol.Connection do
     end
   end
 
-  # Movement for a creature this client no longer has (destroyed when it left
-  # view) is dropped: the creature AI can look up its viewers just before a view
-  # sync removes this connection, and the client reports commands for unknown
-  # units as "Unhandled network message".
+  # Movement for a creature this client was not sent (or no longer has: destroyed when it left view)
+  # is dropped: the creature AI can look up its viewers just before a view sync removes this
+  # connection, and the client fails the message for an unknown unit ("unknown <unit id>", then
+  # "Invalid or foreign Message Id"). No visible set (a teleport dropped it until the destination's
+  # view is sent, or the world was left) means no creature was sent: those are dropped too.
   defp stale_creature_command?(:server_entity_command, <<guid::little-32, _::bitstring>>, %{
          connection_type: :world,
          session_data: session_data
        }) do
-    case session_data[:visible_creatures] do
-      %MapSet{} = visible ->
-        BezgelorCore.EntityId.creature?(guid) and not MapSet.member?(visible, guid)
-
-      _ ->
-        false
-    end
+    BezgelorCore.EntityId.creature?(guid) and
+      not MapSet.member?(session_data[:visible_creatures] || MapSet.new(), guid)
   end
 
   defp stale_creature_command?(_opcode, _payload, _state), do: false

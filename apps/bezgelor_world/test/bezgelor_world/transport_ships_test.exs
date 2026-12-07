@@ -8,7 +8,8 @@ defmodule BezgelorWorld.TransportShipsTest do
   use ExUnit.Case, async: true
 
   alias BezgelorWorld.{Instances, TransportShips}
-  alias BezgelorWorld.Zone.PortalPads
+  alias BezgelorWorld.Spell.Prerequisite
+  alias BezgelorWorld.Zone.{Creatures, PortalPads, VisibilityGates}
 
   @ship 67_494
 
@@ -62,10 +63,10 @@ defmodule BezgelorWorld.TransportShipsTest do
   # the departure unit. {return unit, departure ship, the departure's world}.
   test "each generated return stands at its one-way arrival and leads 3 m from the departure unit" do
     returns = [
-      {46_182, 67_490, 51},
-      {46_183, 67_501, 22},
-      {46_184, 67_489, 51},
-      {46_185, 67_491, 22},
+      {46_185, 67_490, 51},
+      {46_184, 67_501, 22},
+      {50_776, 67_489, 51},
+      {50_789, 67_491, 22},
       {70_780, 67_480, 51},
       {70_781, 70_783, 22},
       {44_777, 70_782, 51}
@@ -124,10 +125,10 @@ defmodule BezgelorWorld.TransportShipsTest do
   # Thayd's are Exile (167). The other faction's click does nothing.
   test "each return is limited to the faction of its departure capital" do
     for {ret, faction} <- [
-          {46_182, 167},
-          {46_183, 166},
-          {46_184, 167},
-          {46_185, 166},
+          {46_185, 167},
+          {46_184, 166},
+          {50_776, 167},
+          {50_789, 166},
           {70_780, 167},
           {70_781, 166},
           {44_777, 167}
@@ -141,6 +142,142 @@ defmodule BezgelorWorld.TransportShipsTest do
       refute TransportShips.allowed?(portal, other)
       refute TransportShips.allowed?(portal, nil)
     end
+  end
+
+  # The faction a return lets through must see it and be able to click it (2026-12-06: the Exile return at
+  # Northern Wastes was Creature2 46184, whose client row is drawn for Dominion only (visibility prerequisite
+  # 18), and the Dominion return at Crimson Badlands was 46185, drawn for Exile only (19)). The client's own
+  # visibility, anim-state and activate prerequisites must hold for that faction from the departure ship's level
+  # gate (the client offers the ship from that level) to 50. {departure ship, faction, the ship's level gate}.
+  test "every return is drawn and clickable for the faction allowed to use it, from the ship's level gate" do
+    for {ship, faction, gate} <- [
+          {67_490, 167, 22},
+          {67_501, 166, 50},
+          {67_489, 167, 50},
+          {67_491, 166, 49},
+          {67_480, 167, 49},
+          {70_783, 166, 48},
+          {70_782, 167, 48}
+        ] do
+      %{to: arrival} = TransportShips.get(ship)
+
+      [ret] =
+        for spawn <- BezgelorWorld.DesignedSpawns.for_world(arrival.world_id),
+            String.starts_with?(spawn.label || "", "Default way back"),
+            distance(pos(spawn.position), pos(arrival.position)) <= 4.0,
+            %{faction: ^faction} <- [TransportShips.get(spawn.creature_id)],
+            do: spawn.creature_id
+
+      {:ok, row} = BezgelorData.Store.get_creature_full(ret)
+
+      for level <- [gate, 50] do
+        player = %{faction: faction, level: level}
+        where = "return #{ret} of ship #{ship} for faction #{faction} at level #{level}"
+
+        assert Prerequisite.met?(Map.get(row, :prerequisiteIdVisibility, 0), player),
+               "#{where}: not drawn (visibility prerequisite #{row[:prerequisiteIdVisibility]})"
+
+        assert Prerequisite.met?(Map.get(row, :prerequisiteIdAnimState, 0), player),
+               "#{where}: drawn inactive (anim-state prerequisite #{row[:prerequisiteIdAnimState]})"
+
+        assert Enum.any?(0..3, fn i ->
+                 (Map.get(row, :"spell4IdActivate0#{i}") || 0) != 0 and
+                   Prerequisite.met?(Map.get(row, :"prerequisiteIdActivateSpell0#{i}", 0), player)
+               end),
+               "#{where}: no activate spell offered"
+      end
+    end
+  end
+
+  # The zone spawns what `Zone.Creatures.world_spawn_defs/1` gives for its world, not the designed file as such:
+  # Arcterra (3335), the Northern Wastes (1658) and the Crimson Badlands (2997) have no captured units, and a
+  # world without them got no spawns at all, so six of the seven returns were in the data and never in the
+  # world (client test of 2026-12-06: no terminal at the Arcterra arrival, for either faction).
+  test "every return is spawned in its arrival's world, within 4 m of the arrival, drawn for its faction" do
+    for {ship, faction} <- [
+          {67_490, 167},
+          {67_501, 166},
+          {67_489, 167},
+          {67_491, 166},
+          {67_480, 167},
+          {70_783, 166},
+          {70_782, 167}
+        ] do
+      %{to: arrival} = TransportShips.get(ship)
+      where = "ship #{ship} (faction #{faction}) to world #{arrival.world_id}"
+
+      spawned = Creatures.world_spawn_defs(arrival.world_id)
+      assert match?({:ok, _, _}, spawned), "#{where}: the world spawns nothing"
+      {:ok, defs, _designed} = spawned
+
+      returns =
+        for spawn <- defs,
+            distance(pos(spawn.position), pos(arrival.position)) <= 4.0,
+            %{faction: ^faction} = entry <- [TransportShips.get(spawn.creature_id)],
+            TransportShips.allowed?(entry, faction),
+            {:ok, row} <- [BezgelorData.Store.get_creature_full(spawn.creature_id)],
+            Prerequisite.met?(Map.get(row, :prerequisiteIdVisibility, 0), %{faction: faction, level: 50}),
+            do: spawn.creature_id
+
+      assert [_] = returns, "#{where}: no spawned return within 4 m of the arrival: #{inspect(returns)}"
+    end
+  end
+
+  # The other faction must neither see a return nor use it (owner, client test of 2026-12-06 on Arcterra: a
+  # Dominion character saw and could start the Exile return 44777, whose client row has no prerequisite at all,
+  # and saw the Dominion one 70781 drawn dim as an Exile). No client row of the seven says a return is shared:
+  # 70780 and 70781 are drawn for both but active for one faction only (anim-state prerequisite 19 / 18), and the
+  # rest are drawn for their own faction only or for everyone with no faction in the row. So the zone keeps
+  # each return out of the other faction's view (`Zone.VisibilityGates.faction_hidden/2`) and the server refuses
+  # that faction's click (`TransportShips.allowed?/2`).
+  test "the other faction neither sees nor can use any return" do
+    for {ship, faction} <- [
+          {67_490, 167},
+          {67_501, 166},
+          {67_489, 167},
+          {67_491, 166},
+          {67_480, 167},
+          {70_783, 166},
+          {70_782, 167}
+        ] do
+      other = if faction == 166, do: 167, else: 166
+      %{to: arrival} = TransportShips.get(ship)
+      where = "ship #{ship} (faction #{faction}) to world #{arrival.world_id}"
+
+      {:ok, defs, _designed} = Creatures.world_spawn_defs(arrival.world_id)
+
+      # The zone's units of the arrival world, one per spawn, as the zone holds them.
+      zone = %{
+        creatures:
+          for({spawn, i} <- Enum.with_index(defs, 1), into: %{}, do: {i, %{entity: %{creature_id: spawn.creature_id}}})
+      }
+
+      returns =
+        for {unit_id, %{entity: %{creature_id: id}}} <- zone.creatures,
+            %{faction: ^faction} = entry <- [TransportShips.get(id)],
+            do: {unit_id, id, entry}
+
+      assert returns != [], "#{where}: no return in the world"
+
+      limited = VisibilityGates.faction_limited(zone)
+      hidden_from_other = VisibilityGates.faction_hidden(limited, other)
+      hidden_from_own = VisibilityGates.faction_hidden(limited, faction)
+
+      for {unit_id, id, entry} <- returns do
+        assert MapSet.member?(hidden_from_other, unit_id), "#{where}: return #{id} is shown to faction #{other}"
+        refute MapSet.member?(hidden_from_own, unit_id), "#{where}: return #{id} is hidden from its own faction"
+        refute TransportShips.allowed?(entry, other), "#{where}: return #{id} is usable by faction #{other}"
+      end
+    end
+  end
+
+  test "a unit with no faction limit is hidden from nobody" do
+    zone = %{creatures: %{1 => %{entity: %{creature_id: @ship}}, 2 => %{entity: %{creature_id: 0}}, 3 => %{}}}
+    limited = VisibilityGates.faction_limited(zone)
+
+    assert limited == %{}
+    assert VisibilityGates.faction_hidden(limited, 166) == MapSet.new()
+    assert VisibilityGates.faction_hidden(%{1 => 167}, nil) == MapSet.new()
   end
 
   test "a ship without a faction is for everyone, the one-way ships and the capitals' ships included" do
@@ -165,7 +302,7 @@ defmodule BezgelorWorld.TransportShipsTest do
     refute Map.has_key?(table[2], :faction)
   end
 
-  defp return_ids, do: [46_182, 46_183, 46_184, 46_185, 70_780, 70_781, 44_777]
+  defp return_ids, do: [46_185, 46_184, 50_776, 50_789, 70_780, 70_781, 44_777]
 
   defp spawn_position(world, creature) do
     {:ok, zone} = BezgelorData.Store.get_creature_spawns(world)

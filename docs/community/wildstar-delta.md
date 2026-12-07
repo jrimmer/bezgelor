@@ -165,16 +165,17 @@ Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer
 
 Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 <!-- provenance-counts: reference=3735 derived=12904 guess=8876 -->
+<!-- provenance-counts: reference=3735 derived=13095 guess=8913 -->
 
 Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
 
-Of the **25,515** pieces of generated data on this page, **3,735** (14.6%) come straight from retail sources, **12,904** (50.6%) are worked out from retail data by a rule of ours, and **8,876** (34.8%) are our best guess.
+Of the **25,743** pieces of generated data on this page, **3,735** (14.5%) come straight from retail sources, **13,095** (50.9%) are worked out from retail data by a rule of ours, and **8,913** (34.6%) are our best guess.
 
 | How sure we are | What it means | Records | Share |
 |---|---|---:|---:|
-| **reference** | Taken from a retail source: a client table row, the NexusForever world database, or a cited record | 3,735 | 14.6% |
-| **derived** | Worked out from client data by a rule we wrote | 12,904 | 50.6% |
-| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 8,876 | 34.8% |
+| **reference** | Taken from a retail source: a client table row, the NexusForever world database, or a cited record | 3,735 | 14.5% |
+| **derived** | Worked out from client data by a rule we wrote | 13,095 | 50.9% |
+| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 8,913 | 34.6% |
 
 Besides the data, 1,922 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
 Besides the data, 1,923 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
@@ -194,6 +195,7 @@ Besides the data, 1,920 behaviours and numbers are chosen in code (a swing timer
 
 Besides the data, 1,945 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 539 of them are guesses or still to be tuned.
 Besides the data, 1,928 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 530 of them are guesses or still to be tuned.
+Besides the data, 1,958 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 539 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -381,6 +383,18 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | **All** | 3,270 | 12,885 | 9,060 | 35.9% | 539 / 1,945 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 311 / 661 |
 | **All** | 3,270 | 12,885 | 9,054 | 35.9% | 530 / 1,928 |
+| [Combat and classes](#combat-and-classes) | 2,281 | 0 | 0 | 0.0% | 44 / 239 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 162 | 274 | 329 | 43.0% | 31 / 190 |
+| [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
+| [Open world and spawns](#open-world-and-spawns) | 298 | 1,897 | 173 | 7.3% | 33 / 158 |
+| [Instances and bosses](#instances-and-bosses) | 568 | 10,372 | 6,746 | 38.1% | 38 / 211 |
+| [PvP](#pvp) | 4 | 23 | 30 | 52.6% | 24 / 63 |
+| [Economy and items](#economy-and-items) | 422 | 25 | 1,527 | 77.4% | 22 / 191 |
+| [Crafting](#crafting) | 0 | 0 | 0 | - | 14 / 78 |
+| [Housing](#housing) | 0 | 440 | 0 | 0.0% | 3 / 37 |
+| [Social](#social) | 0 | 0 | 0 | - | 12 / 102 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 313 / 666 |
+| **All** | 3,735 | 13,095 | 8,913 | 34.6% | 539 / 1,958 |
 
 ## Combat and classes
 
@@ -392,18 +406,18 @@ The spells unscripted creatures cast besides their auto-attack: the archived Jab
 
 ### Combat and classes: chosen in code
 
-233 entries in the [designed-values register](../design/designed-values.md): 43 guess or to tune, 139 designed with a stated basis, 17 deviations from NexusForever, 34 taken from the client.
+239 entries in the [designed-values register](../design/designed-values.md): 44 guess or to tune, 144 designed with a stated basis, 17 deviations from NexusForever, 34 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Abilities: action sets, tiers, AMPs, stance | 17 | 3 | 9 | 2 | 3 |
 | Classes and resources | 9 | 4 | 5 | 0 | 0 |
-| Combat: creatures | 45 | 9 | 31 | 0 | 5 |
+| Combat: creatures | 47 | 9 | 33 | 0 | 5 |
 | Combat: player | 41 | 2 | 24 | 8 | 7 |
 | Death, corpses, respawn | 19 | 5 | 6 | 3 | 5 |
 | Death: the dialog, Holo-Crypts and two rule sets (#100, #346) | 15 | 8 | 4 | 2 | 1 |
 | Movement: sprint and dash | 12 | 1 | 10 | 0 | 1 |
-| Spells: auras and effects | 75 | 11 | 50 | 2 | 12 |
+| Spells: auras and effects | 79 | 12 | 53 | 2 | 12 |
 
 The guesses and the values still to tune:
 
@@ -451,6 +465,7 @@ The guesses and the values still to tune:
 | Spells: auras and effects | Interrupt armor | designed, to tune |
 | Spells: auras and effects | Threat from healing and absorbs (#37, #111) | designed, to tune with group play (client check C12) |
 | Spells: auras and effects | Class pets | designed, to tune |
+| Spells: auras and effects | Each pet has its own place beside its owner | designed, to tune |
 | Spells: auras and effects | Player shields | designed, to tune |
 | Spells: auras and effects | Effect base value: the client's formula, truncated. | guess (rounding) |
 
@@ -462,6 +477,7 @@ Quest rules and rewards come from the client tables. Path missions (Soldier hold
 
 Quest objectives whose area we placed. 9 records in 1 file: reference 0, derived 3, guess 6.
 Quest objectives whose area we placed. 9 records in 1 file: reference 0, derived 5, guess 4.
+Quest objectives whose area we placed. 11 records in 1 file: reference 0, derived 5, guess 6.
 
 The guesses, from `designed_quest_areas.json`:
 
@@ -472,7 +488,7 @@ The guesses, from `designed_quest_areas.json`:
 | `areas[4]` | - | Who We Shaped You To Be (level 30). 'Head up to the Observation Exo-Lab XC1 Altar' (text Location:33698, not in WorldLocation2). Zone 2221 'Observation Exo-Lab XC1' (see 14979) is the only place the data names; |
 | `areas[5]` | - | Quest 8259 (no title text, level 29). 'Investigate the Dreg cave in Bloodwater Bay' (Location:33293, not in WorldLocation2). Its QuestDirection 490 has three entries and no WorldLocation2, only WorldZone 2335 'Bloodwater Cavern' (parent... |
 | `areas[6]` | - | Spatial Anomaly (Crimson Isle, level 3): 'Follow the Spatial Anomaly and Try to Catch It' completes at WorldLocation2 18214 (-7690.9, -863.6, -596.6), beside Researcher Zum on a plateau 75 m above the ground (terrain -939 there); |
-| `areas[7–8]` (2) | - | To the Lofty Outlet (level 10). An ActivateEntity with no data, TargetGroup, marker or direction: 'see all there is to see at the SuperMall', which retail's server script counted. |
+| `areas[9–10]` (2) | - | To the Lofty Outlet (level 10). An ActivateEntity with no data, TargetGroup, marker or direction: 'see all there is to see at the SuperMall', which retail's server script counted. |
 
 ### Collect item drops
 
@@ -491,13 +507,14 @@ The guesses, from `designed_calls.json`:
 
 ### Escort and tour routes
 
-21 records in 1 file: reference 0, derived 20, guess 1.
+22 records in 1 file: reference 0, derived 20, guess 2.
 
 The guesses, from `escort_routes.json`:
 
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
+| `escort_routes[0].jumps` | Spatial Anomaly | Spline2 3377 leaves the terrain upward after nodes 11 and 17 (about 15 m each; its node events 2 and 3 come just before). Spell4 24881 "Anomaly Chaser - Q3827 - Jump and Speed boost" is the anomaly spell that raises JumpHeight; |
 | `escort_routes[12]` | Myyn Longweed | No unused Spline2 runs from the unit to where the objective goes: a designed straight line from the marker of objective 15829 (WorldLocation2 37990) to a marker of objective 15832 (WorldLocation2 38007), 218 m, between the two ends'... |
 
 ### Path missions
@@ -684,7 +701,7 @@ Soldier holdouts, Scientist scans and Soldier missions. 529 records in 2 files: 
 
 ### Quest abilities
 
-9 records in 1 file: reference 0, derived 9, guess 0.
+12 records in 1 file: reference 0, derived 12, guess 0.
 
 ### Starter item drops
 
@@ -692,31 +709,33 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 
 ### Teleporter steps
 
-95 records in 2 files: reference 0, derived 55, guess 40.
+109 records in 2 files: reference 0, derived 69, guess 40.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
-| [Objective teleports](#objective-teleports) | `objective_teleports.json` | 63 | 0 | 41 | 22 | mostly teleports 22 |
-| [Transport ships](#transport-ships) | `transport_ships.json` | 32 | 0 | 14 | 18 | mostly ships 12, held_back 4, portals 2 |
+| [Objective teleports](#objective-teleports) | `objective_teleports.json` | 67 | 0 | 45 | 22 | mostly teleports 22 |
+| [Transport ships](#transport-ships) | `transport_ships.json` | 42 | 0 | 24 | 18 | mostly ships 16, portals 2 |
 
 #### Objective teleports
 
-`objective_teleports.json`: reference 0, derived 41, guess 22.
+`objective_teleports.json`: reference 0, derived 45, guess 22.
 
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
-| `teleports[5]` | - | chosen by the project: the saved position and facing of a test character placed at the intended landing spot (2026-11-30); a designed value with no retail source, not a capture |
-| `teleports[6]` | - | to is null, so the server skips the unit and the portal moves nobody: moving the player crashed the client (see unknown) |
-| `teleports[7]` | - | the destination is the map marker of the kill step that follows (8198), where Mother Falkrin stands: a guess at the whirlwind's landing spot, no capture of it |
-| `teleports[39–41, 43, 45–56]` (16) | - | no rule derives the destination (see unknown); to is null, so the server skips the step |
-| `teleports[42]` | - | the destination is read from the next objective's direction entries (see derived); no table names where the panel sends the player |
-| `teleports[61]` | - | WorldLocation2 53094 is in Palaver Point (world 3519 Map\\MordechaiReturns, WorldZone 6016), the zone the step names as its EnterZone data, and 28 m from 53096, the marker of the quest's next step (21479 'Answer the questions on Palaver... |
-| `teleports[62]` | - | The Dominion twin of 75392: the same InstancePortal row (262) and the same step (EnterZone 6016, Palaver Point); the same arrival as 10588's transit, WorldLocation2 53094. |
+| `teleports[8]` | - | chosen by the project: the saved position and facing of a test character placed at the intended landing spot (2026-11-30); a designed value with no retail source, not a capture |
+| `teleports[9]` | - | the landing spot of the trip (WorldLocation2 38678, derived below) is a guess by symmetry with the outbound portal's arrival; a retail recording of the trip would settle it. |
+| `teleports[10]` | - | the destination is the map marker of the kill step that follows (8198), where Mother Falkrin stands: a guess at the whirlwind's landing spot, no capture of it |
+| `teleports[43]` | - | chosen by the project: no table names where the controls land. The Northern Wilds arrival of the New Player Experience (instances/new-player-experience.json, destinations), where every new Exile Human or Granok starts, by the console to... |
+| `teleports[44]` | - | chosen by the project: no table names where the console lands. The Crimson Isle arrival of the New Player Experience (instances/new-player-experience.json, destinations), where every new Draken or Chua starts, by the console to Levian... |
+| `teleports[45–47, 49, 51–60]` (14) | - | no rule derives the destination (see unknown); to is null, so the server skips the step |
+| `teleports[48]` | - | the destination is read from the next objective's direction entries (see derived); no table names where the panel sends the player |
+| `teleports[65]` | - | WorldLocation2 53094 is in Palaver Point (world 3519 Map\\MordechaiReturns, WorldZone 6016), the zone the step names as its EnterZone data, and 28 m from 53096, the marker of the quest's next step (21479 'Answer the questions on Palaver... |
+| `teleports[66]` | - | The Dominion twin of 75392: the same InstancePortal row (262) and the same step (EnterZone 6016, Palaver Point); the same arrival as 10588's transit, WorldLocation2 53094. |
 
 #### Transport ships
 
-`transport_ships.json`: reference 0, derived 14, guess 18.
+`transport_ships.json`: reference 0, derived 24, guess 18.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -728,10 +747,10 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 | `ships[12–15]` (4) | - | WorldLocation2 49914 is a spaceport marker made in the same id block as the Blighthaven, Defile and Grimvault ships; no table links it to this ship. Chosen among the candidate markers in a client test on 2026-12-03. |
 | `ships[16–20]` (5) | - | WorldLocation2 49939 is a spaceport marker made in the same id block as the Blighthaven and Defile ships; no table links it to this ship. Chosen among the candidate markers in a client test on 2026-12-03. |
 | `ships[21]` | - | no marker stands on this platform, so the spot is computed: on the two platforms that have an arrival marker (WorldLocation2 49914 against 49620, 36729 against 49618) the marker is 13.2 m from the platform's ship marker and 7.8 m below... |
-| `held_back[2]` | - | WorldLocation2 49748 is the lower marker of a pair made with the ships (49635 is above it). Which faction lands there is a guess. Chosen among the candidate markers in a client test on 2026-12-03. |
-| `held_back[3]` | - | WorldLocation2 49747 is the lower marker of a pair made with the ships (49636 is above it). Which faction lands there is a guess. Chosen among the candidate markers in a client test on 2026-12-03. |
-| `held_back[4]` | - | WorldLocation2 53011 is a facing marker in the faction's camp; no table links it to the ship. Chosen among the candidate markers in a client test on 2026-12-03. |
-| `held_back[5]` | - | WorldLocation2 53009 is a facing marker in the faction's camp, the counterpart of 53011; no table links it to the ship. Chosen among the candidate markers in a client test on 2026-12-03. |
+| `ships[25]` | - | WorldLocation2 49748 is the lower marker of a pair made with the ships (49635 is above it). Which faction lands there is a guess. Chosen among the candidate markers in a client test on 2026-12-03. |
+| `ships[26]` | - | WorldLocation2 49747 is the lower marker of a pair made with the ships (49636 is above it). Which faction lands there is a guess. Chosen among the candidate markers in a client test on 2026-12-03. |
+| `ships[27]` | - | WorldLocation2 53011 is a facing marker in the faction's camp; no table links it to the ship. Chosen among the candidate markers in a client test on 2026-12-03. |
+| `ships[28]` | - | WorldLocation2 53009 is a facing marker in the faction's camp, the counterpart of 53011; no table links it to the ship. Chosen among the candidate markers in a client test on 2026-12-03. |
 
 ### Quests, paths and progression: chosen in code
 
@@ -739,6 +758,7 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 187 entries in the [designed-values register](../design/designed-values.md): 30 guess or to tune, 124 designed with a stated basis, 12 deviations from NexusForever, 21 taken from the client.
 186 entries in the [designed-values register](../design/designed-values.md): 31 guess or to tune, 123 designed with a stated basis, 12 deviations from NexusForever, 20 taken from the client.
 187 entries in the [designed-values register](../design/designed-values.md): 30 guess or to tune, 123 designed with a stated basis, 12 deviations from NexusForever, 22 taken from the client.
+190 entries in the [designed-values register](../design/designed-values.md): 31 guess or to tune, 125 designed with a stated basis, 12 deviations from NexusForever, 22 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -750,6 +770,8 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 | Paths | 31 | 7 | 20 | 0 | 4 |
 | Paths | 31 | 8 | 20 | 0 | 3 |
 | Quests | 95 | 16 | 64 | 4 | 11 |
+| Paths | 33 | 8 | 21 | 0 | 4 |
+| Quests | 96 | 16 | 65 | 4 | 11 |
 
 The guesses and the values still to tune:
 
@@ -766,6 +788,7 @@ The guesses and the values still to tune:
 | Paths | Mission reward | designed, to tune |
 | Paths | Never-activated path age -365 days | basis unknown |
 | Paths | Holdout attackers | derived (creatures), guess (sizes). They and the defend units fight at their own Creature2 level, never the beacon's... |
+| Paths | Holdouts tagged in lower case | derived (creatures), guess (waves). 2513 Distressed Wildlife (Southern Grimvault) has no tagged creature at all: its... |
 | Paths | Scan targets | derived / guess per mission (labelled in the JSON) |
 | Paths | The Northern Wilds' Hidden Paths | guess |
 | Paths | The anomaly's residue | guess (the places), derived (the spells) |
@@ -779,7 +802,7 @@ The guesses and the values still to tune:
 | Quests | EnterArea objectives with neither a marker nor a QuestDirection location are placed by hand | designed, the Coralus three guess (the three placed with a marker are hidden and optional: nothing shows in the client) |
 | Quests | Collect item drops: a CollectItem objective's quest item also drops from the creatures an archived page saw dropping it | designed (to tune: a drop chance from the recorded shares; client check: kill a Shoveljaw Boulderback in Tremor... |
 | Quests | Quest vehicles fly a route | guess |
-| Quests | Escorts and tours | guess (the start, wait, fail and park values; one copy per player), derived (the routes, the speeds) |
+| Quests | Escorts and tours | guess. The testers' shortcuts take a tester to where the escort starts (`TeleportShortcuts`): `/c tp next` (and... |
 | Quests | Communicator: each server-started call rings once per stay in a zone instance | guess; tune if retail rang calls again |
 | Quests | 8944 "Ability Training 101" is Mentioned by a designed call | guess (8944's zone and level) |
 | Quests | Flag-0x400 quests that no call delivers are left undelivered: 7016, 3618 and 3664 | guess (that they were cut) |
@@ -967,14 +990,14 @@ The guesses, from `eldan_teleporters.json`:
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
-| `teleporters[38–39]` (2) | Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE: outside to inside, Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE: inside to outside | Creature2 46681 "Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE" and 46682 "Eldan Teleporter - DOMINION INSIDE - MalgravePCPE" differ in one word (outside / inside); |
-| `teleporters[40–41]` (2) | Eldan Teleporter - Exile OUTSIDE - MalgravePCPE: outside to inside, Eldan Teleporter - Exile OUTSIDE - MalgravePCPE: inside to outside | Creature2 46680 "Eldan Teleporter - Exile OUTSIDE - MalgravePCPE" and 46683 "Eldan Teleporter - EXILE INSIDE - MalgravePCPE" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). |
-| `teleporters[42–43]` (2) | Teleporter - - Q6911 - Ellevar T2E2 - KLW: outside to inside, Teleporter - - Q6911 - Ellevar T2E2 - KLW: inside to outside | Creature2 33453 "Teleporter - Outside - Q6911 - Ellevar T2E2 - KLW" and 33454 "Teleporter - Inside - Q6911 - Ellevar T2E2 - KLW" differ in one word (outside / inside); one captured spawn each in world 22 (NexusForever world database). |
-| `teleporters[44–45]` (2) | Boon of Hydris: across, Boon of Hydris: back | Creature2 31897 "Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest... |
-| `teleporters[46–47]` (2) | Annihilator Control Room 14A: through, Annihilator Control Room 14A: back | QuestObjective 8083 "Go through the teleporter to exit Exo-Lab 14" names a teleporter; its map marker (WorldLocation2 37190, zone 786 Exo-Site 14) stands 153 units above its direction's marker WorldLocation2 20384 (zone 2772 Annihilator... |
-| `teleporters[50–51]` (2) | Zone 4396: in, Zone 4396: out | QuestObjective 13526 (next objective 13527), QuestObjective 13533 (next objective 13534): the step names a teleporter and leads into WorldZone 4396; its map marker is WorldLocation2 28467 (zone 1970). |
-| `teleporters[52–53]` (2) | Zone 2034: in, Zone 2034: out | QuestObjective 14210 (next objective 15382): the step names a teleporter and leads into WorldZone 2034; its map marker is WorldLocation2 32430 (zone 2038). |
-| `teleporters[54–55]` (2) | Zone 2034: in, Zone 2034: out | QuestObjective 14381 (next objective 15374): the step names a teleporter and leads into WorldZone 2034; its map marker is WorldLocation2 32435 (zone 2039). |
+| `teleporters[37–38]` (2) | Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE: outside to inside, Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE: inside to outside | Creature2 46681 "Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE" and 46682 "Eldan Teleporter - DOMINION INSIDE - MalgravePCPE" differ in one word (outside / inside); |
+| `teleporters[39–40]` (2) | Eldan Teleporter - Exile OUTSIDE - MalgravePCPE: outside to inside, Eldan Teleporter - Exile OUTSIDE - MalgravePCPE: inside to outside | Creature2 46680 "Eldan Teleporter - Exile OUTSIDE - MalgravePCPE" and 46683 "Eldan Teleporter - EXILE INSIDE - MalgravePCPE" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). |
+| `teleporters[41–42]` (2) | Teleporter - - Q6911 - Ellevar T2E2 - KLW: outside to inside, Teleporter - - Q6911 - Ellevar T2E2 - KLW: inside to outside | Creature2 33453 "Teleporter - Outside - Q6911 - Ellevar T2E2 - KLW" and 33454 "Teleporter - Inside - Q6911 - Ellevar T2E2 - KLW" differ in one word (outside / inside); one captured spawn each in world 22 (NexusForever world database). |
+| `teleporters[43–44]` (2) | Boon of Hydris: across, Boon of Hydris: back | Creature2 31897 "Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest... |
+| `teleporters[45–46]` (2) | Annihilator Control Room 14A: through, Annihilator Control Room 14A: back | QuestObjective 8083 "Go through the teleporter to exit Exo-Lab 14" names a teleporter; its map marker (WorldLocation2 37190, zone 786 Exo-Site 14) stands 153 units above its direction's marker WorldLocation2 20384 (zone 2772 Annihilator... |
+| `teleporters[49–50]` (2) | Zone 4396: in, Zone 4396: out | QuestObjective 13526 (next objective 13527), QuestObjective 13533 (next objective 13534): the step names a teleporter and leads into WorldZone 4396; its map marker is WorldLocation2 28467 (zone 1970). |
+| `teleporters[51–52]` (2) | Zone 2034: in, Zone 2034: out | QuestObjective 14210 (next objective 15382): the step names a teleporter and leads into WorldZone 2034; its map marker is WorldLocation2 32430 (zone 2038). |
+| `teleporters[53–54]` (2) | Zone 2034: in, Zone 2034: out | QuestObjective 14381 (next objective 15374): the step names a teleporter and leads into WorldZone 2034; its map marker is WorldLocation2 32435 (zone 2039). |
 
 ### Environmental hazards
 
@@ -1113,7 +1136,7 @@ Open-world public events the server runs. 70 records in 2 files: reference 0, de
 
 ### Quest spawns
 
-Creatures we placed for quest objectives the client names but does not locate. 2,160 records in 6 files: reference 286, derived 1,807, guess 67.
+Creatures we placed for quest objectives the client names but does not locate. 2,170 records in 6 files: reference 286, derived 1,810, guess 74.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
@@ -1142,6 +1165,8 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 |---|---|---:|---:|---:|---:|---|
 | [Designed spawns](#designed-spawns) | `designed_spawns.json` | 1,845 | 0 | 1,783 | 62 | mostly spawns 62 |
 | [Designed scenery](#designed-scenery) | `designed_scenery.json` | 7 | 0 | 5 | 2 | mostly spawns 2 |
+| [Designed spawns](#designed-spawns) | `designed_spawns.json` | 2,150 | 284 | 1,803 | 63 | mostly spawns 63 |
+| [Designed scenery](#designed-scenery) | `designed_scenery.json` | 16 | 0 | 7 | 9 | mostly spawns 9 |
 | [Designed lifts](#designed-lifts) | `designed_lifts.json` | 1 | 0 | 0 | 1 | mostly lifts 1 |
 | Designed spawn moves | `designed_spawn_moves.json` | 1 | 0 | 0 | 1 | Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks): each move names where a reporting player stood or the terrain under the unit; |
 | Jabbithole challenge units | `jabbithole_challenge_units.json` | 1 | 1 | 0 | 0 | Where Jabbithole's users saw the objects challenges count (reward pane units) that the captures lack (the coordinates table of Jabbithole's database, its users' copy): every sighting within 300... |
@@ -1152,6 +1177,7 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 `designed_spawns.json`: reference 284, derived 1,802, guess 63.
 `designed_spawns.json`: reference 0, derived 1,784, guess 63.
 `designed_spawns.json`: reference 0, derived 1,783, guess 62.
+`designed_spawns.json`: reference 284, derived 1,803, guess 63.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -1267,6 +1293,11 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 `designed_scenery.json`: reference 1, derived 5, guess 2.
 `designed_scenery.json`: reference 0, derived 5, guess 12.
 `designed_scenery.json`: reference 0, derived 7, guess 2.
+| `spawns[1795]` | Broken Cryo Pod | top-up to count 5 for objective 14435, which has no marker or direction: beside the captured spawn of 39370: guess |
+
+#### Designed scenery
+
+`designed_scenery.json`: reference 0, derived 7, guess 9.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -1295,6 +1326,13 @@ Creatures we placed for quest objectives the client names but does not locate. 1
 | `spawns[8]` | Cucaracha Wreckage 2 | Cucaracha Wreckage 2 (Creature2 13660, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. |
 | `spawns[9]` | Cucaracha Wreckage 3 | Cucaracha Wreckage 3 (Creature2 13661, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. |
 | `spawns[10–16]` (7) | Cucaracha Fire 1 | Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. |
+| `spawns[9]` | Ship to Thayd | Default way back of a one-way ship (2026-12-05): the one-way ship 67490 arrives here; the unit (Creature2 46185, a client portal row the captures do not use, whose client row is drawn and clickable for faction 167 from level 22, the... |
+| `spawns[10]` | Ship to Illium | Default way back of a one-way ship (2026-12-05): the one-way ship 67501 arrives here; the unit (Creature2 46184, a client portal row the captures do not use, whose client row is drawn and clickable for faction 166 from level 50, the... |
+| `spawns[11]` | Ship to Thayd | Default way back of a one-way ship (2026-12-05): the one-way ship 67489 arrives here; the unit (Creature2 50776, a client portal row the captures do not use, whose client row is drawn and clickable for faction 167 from level 50, the... |
+| `spawns[12]` | Ship to Illium | Default way back of a one-way ship (2026-12-05): the one-way ship 67491 arrives here; the unit (Creature2 50789, a client portal row the captures do not use, whose client row is drawn and clickable for faction 166 from level 49, the... |
+| `spawns[13]` | Ship to Thayd | Default way back of a one-way ship (2026-12-05): the one-way ship 67480 arrives here; the unit (Creature2 70780, a client portal row the captures do not use, whose client row is drawn and clickable for faction 167 from level 49, the... |
+| `spawns[14]` | Ship to Illium | Default way back of a one-way ship (2026-12-05): the one-way ship 70783 arrives here; the unit (Creature2 70781, a client portal row the captures do not use, whose client row is drawn and clickable for faction 166 from level 48, the... |
+| `spawns[15]` | Ship to Thayd | Default way back of a one-way ship (2026-12-05): the one-way ship 70782 arrives here; the unit (Creature2 44777, a client portal row the captures do not use, whose client row is drawn and clickable for faction 167 from level 48, the... |
 
 #### Designed lifts
 
@@ -1373,8 +1411,7 @@ The guesses, from `taxi_vehicles.json`:
 
 ### Open world and spawns: chosen in code
 
-154 entries in the [designed-values register](../design/designed-values.md): 32 guess or to tune, 97 designed with a stated basis, 7 deviations from NexusForever, 18 taken from the client.
-154 entries in the [designed-values register](../design/designed-values.md): 32 guess or to tune, 98 designed with a stated basis, 7 deviations from NexusForever, 17 taken from the client.
+158 entries in the [designed-values register](../design/designed-values.md): 33 guess or to tune, 99 designed with a stated basis, 7 deviations from NexusForever, 19 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -1383,7 +1420,7 @@ The guesses, from `taxi_vehicles.json`:
 | Mounts | 8 | 0 | 6 | 2 | 0 |
 | Public events | 41 | 10 | 24 | 4 | 3 |
 | Travel and taxis | 21 | 3 | 14 | 1 | 3 |
-| Travel: Eldan Teleporters and the Exo-Lab doors (#383) | 38 | 6 | 26 | 0 | 6 |
+| Travel: Eldan Teleporters and the Exo-Lab doors (#383) | 41 | 7 | 27 | 0 | 7 |
 
 The guesses and the values still to tune:
 
@@ -1419,6 +1456,7 @@ The guesses and the values still to tune:
 | Travel: Eldan Teleporters and the Exo-Lab doors (#383) | A pad is a trigger sphere that fires on stepping into it; no click, no activate spell. | designed, to tune (client test: does stepping on it carry you, and does anything need a click?) |
 | Travel: Eldan Teleporters and the Exo-Lab doors (#383) | Trigger radius 4.0 units | designed, to tune |
 | Travel: Eldan Teleporters and the Exo-Lab doors (#383) | The pairs: three rules, each record says its own provenance | derived / guess |
+| Travel: Eldan Teleporters and the Exo-Lab doors (#383) | The Elder Vault's hub pad leads up to Star-Comm Station; the Surfskitter Cave door only leads in | derived (the landing, from captures) / guess (that retail's hub pad led there). |
 | Travel: Eldan Teleporters and the Exo-Lab doors (#383) | Objective teleports, generated (2026-11-30, bez-8ta3). | derived (from the client's prerequisites and the server's portal data). Uncovered steps get a generated entry... |
 | Travel: Eldan Teleporters and the Exo-Lab doors (#383) | The Water Temple's transporter (2026-12-02, rule `twin_quest_pads`). | guess (no table names the destination; that the trigger's size was the cause); not yet tried in a client |
 | Travel: Eldan Teleporters and the Exo-Lab doors (#383) | Two more Eldan doors (2026-11-30, bez-8ta3). | guess |
@@ -1429,20 +1467,20 @@ Adventures, dungeons, expeditions, raids, world bosses and the smaller instanced
 
 ### Adventures
 
-Five-player instances, nearly all from the Dominion and Exile story arcs. 6,262 records in 6 files: reference 63, derived 2,723, guess 3,476.
+Five-player instances, nearly all from the Dominion and Exile story arcs. 6,394 records in 6 files: reference 63, derived 2,855, guess 3,476.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
-| [Crimelords of Whitevale](#crimelords-of-whitevale) | `instances/crimelords-of-whitevale.json` | 1,873 | 2 | 807 | 1,064 | mostly spawns 807, encounters 115, trash 97 |
-| [The Malgrave Trail](#the-malgrave-trail) | `instances/malgrave-trail.json` | 1,638 | 2 | 764 | 872 | mostly spawns 581, trash 191, adventure 60 |
-| [The Siege of Tempest Refuge](#the-siege-of-tempest-refuge) | `instances/siege-of-tempest-refuge.json` | 1,222 | 3 | 352 | 867 | mostly spawns 666, encounters 95, trash 75 |
+| [Crimelords of Whitevale](#crimelords-of-whitevale) | `instances/crimelords-of-whitevale.json` | 1,967 | 2 | 901 | 1,064 | mostly spawns 807, encounters 115, trash 97 |
+| [The Malgrave Trail](#the-malgrave-trail) | `instances/malgrave-trail.json` | 1,661 | 2 | 787 | 872 | mostly spawns 581, trash 191, adventure 60 |
+| [The Siege of Tempest Refuge](#the-siege-of-tempest-refuge) | `instances/siege-of-tempest-refuge.json` | 1,234 | 3 | 364 | 867 | mostly spawns 666, encounters 95, trash 75 |
 | [Bay of Betrayal](#bay-of-betrayal) | `instances/bay-of-betrayal.json` | 586 | 2 | 268 | 316 | mostly spawns 99, units 71, trash 70 |
-| [War of the Wilds](#war-of-the-wilds) | `instances/war-of-the-wilds.json` | 435 | 14 | 175 | 246 | mostly units 97, trash 53, spawns 46 |
-| [The Hycrest Insurrection](#the-hycrest-insurrection) | `instances/hycrest-insurrection.json` | 508 | 40 | 357 | 111 | mostly trash 52, encounters 42, spawns 9 |
+| [War of the Wilds](#war-of-the-wilds) | `instances/war-of-the-wilds.json` | 436 | 14 | 176 | 246 | mostly units 97, trash 53, spawns 46 |
+| [The Hycrest Insurrection](#the-hycrest-insurrection) | `instances/hycrest-insurrection.json` | 510 | 40 | 359 | 111 | mostly trash 52, encounters 42, spawns 9 |
 
 #### Crimelords of Whitevale
 
-`instances/crimelords-of-whitevale.json`: reference 2, derived 807, guess 1,064.
+`instances/crimelords-of-whitevale.json`: reference 2, derived 901, guess 1,064.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -1986,7 +2024,7 @@ Five-player instances, nearly all from the Dominion and Exile story arcs. 6,262 
 
 #### The Malgrave Trail
 
-`instances/malgrave-trail.json`: reference 2, derived 764, guess 872.
+`instances/malgrave-trail.json`: reference 2, derived 787, guess 872.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -2490,7 +2528,7 @@ Five-player instances, nearly all from the Dominion and Exile story arcs. 6,262 
 
 #### The Siege of Tempest Refuge
 
-`instances/siege-of-tempest-refuge.json`: reference 3, derived 352, guess 867.
+`instances/siege-of-tempest-refuge.json`: reference 3, derived 364, guess 867.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -3380,7 +3418,7 @@ Five-player instances, nearly all from the Dominion and Exile story arcs. 6,262 
 
 #### War of the Wilds
 
-`instances/war-of-the-wilds.json`: reference 14, derived 175, guess 246.
+`instances/war-of-the-wilds.json`: reference 14, derived 176, guess 246.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -3616,7 +3654,7 @@ Five-player instances, nearly all from the Dominion and Exile story arcs. 6,262 
 
 #### The Hycrest Insurrection
 
-`instances/hycrest-insurrection.json`: reference 40, derived 357, guess 111.
+`instances/hycrest-insurrection.json`: reference 40, derived 359, guess 111.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -3735,22 +3773,25 @@ Five-player instances, nearly all from the Dominion and Exile story arcs. 6,262 
 ### Dungeons
 
 Five-player instances at level 15 and above. 4,148 records in 9 files: reference 113, derived 2,717, guess 1,318.
+Five-player instances at level 15 and above. 4,158 records in 9 files: reference 113, derived 2,736, guess 1,309.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
-| [Ultimate Protogames](#ultimate-protogames) | `instances/ultimate-protogames.json` | 1,339 | 2 | 1,052 | 285 | mostly encounters 107, routes 85, trash 77 |
-| [Skullcano](#skullcano) | `instances/skullcano.json` | 687 | 16 | 391 | 280 | mostly spawns 159, trash 74, encounters 41 |
-| [Sanctuary of the Swordmaiden](#sanctuary-of-the-swordmaiden) | `instances/sanctuary-of-the-swordmaiden.json` | 757 | 40 | 451 | 266 | mostly spawns 106, trash 83, encounters 74 |
+| [Ultimate Protogames](#ultimate-protogames) | `instances/ultimate-protogames.json` | 1,340 | 2 | 1,053 | 285 | mostly encounters 107, routes 85, trash 77 |
+| [Skullcano](#skullcano) | `instances/skullcano.json` | 688 | 16 | 392 | 280 | mostly spawns 159, trash 74, encounters 41 |
+| [Sanctuary of the Swordmaiden](#sanctuary-of-the-swordmaiden) | `instances/sanctuary-of-the-swordmaiden.json` | 763 | 40 | 457 | 266 | mostly spawns 106, trash 83, encounters 74 |
 | [Ruins of Kel Voreth](#ruins-of-kel-voreth) | `instances/ruins-of-kel-voreth.json` | 456 | 23 | 254 | 179 | mostly spawns 96, trash 45, encounters 33 |
 | [Public event dungeons](#public-event-dungeons) | `public_event_dungeons.json` | 145 | 0 | 0 | 145 | mostly events 145 |
 | [Stormtalon's Lair](#stormtalons-lair) | `instances/stormtalons-lair.json` | 379 | 23 | 274 | 82 | mostly spawns 58, encounters 18, doors 4 |
 | [Protogames Academy](#protogames-academy) | `instances/protogames-academy.json` | 383 | 9 | 295 | 79 | mostly encounters 42, trash 15, spawns 9 |
+| [Stormtalon's Lair](#stormtalons-lair) | `instances/stormtalons-lair.json` | 386 | 23 | 283 | 80 | mostly spawns 58, encounters 18, entrances 4 |
+| [Protogames Academy](#protogames-academy) | `instances/protogames-academy.json` | 378 | 9 | 297 | 72 | mostly encounters 42, trash 15, spawns 9 |
 | Dungeon waypoints | `dungeon_waypoints.json` | 1 | 0 | 0 | 1 | Hand-written placeholder navigation points with no source in the client tables. |
 | Mythic affixes | `mythic_affixes.json` | 1 | 0 | 0 | 1 | Mythic affixes are a Bezgelor design (WildStar had no keystone system); every number is chosen. |
 
 #### Ultimate Protogames
 
-`instances/ultimate-protogames.json`: reference 2, derived 1,052, guess 285.
+`instances/ultimate-protogames.json`: reference 2, derived 1,053, guess 285.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -4032,7 +4073,7 @@ Five-player instances at level 15 and above. 4,148 records in 9 files: reference
 
 #### Skullcano
 
-`instances/skullcano.json`: reference 16, derived 391, guess 280.
+`instances/skullcano.json`: reference 16, derived 392, guess 280.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -4197,7 +4238,7 @@ Five-player instances at level 15 and above. 4,148 records in 9 files: reference
 
 #### Sanctuary of the Swordmaiden
 
-`instances/sanctuary-of-the-swordmaiden.json`: reference 40, derived 451, guess 266.
+`instances/sanctuary-of-the-swordmaiden.json`: reference 40, derived 457, guess 266.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -4679,17 +4720,15 @@ Five-player instances at level 15 and above. 4,148 records in 9 files: reference
 
 #### Stormtalon's Lair
 
-`instances/stormtalons-lair.json`: reference 23, derived 274, guess 82.
+`instances/stormtalons-lair.json`: reference 23, derived 283, guess 80.
 
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
 | `entrances[0]` | Stormtalon's Lair | WorldLocation2 17697 and 1275 share one position (15.8, 8.9, -5.3) at the south end of the map, the pattern NF uses for two-team map_entrance rows; nothing else references them. The progression runs north from here.; |
 | `entrances[1]` | Stormtalon's Lair | NF world DB retail capture, nf-worlddb/repo/Alizar/Galeras.sql line 26870: creature 23700 (InstancePortal 13 "Enter Stormtalon's Lair"), world 51 area 937, rotation -0.5809 rad.; open-world entrance portal in Galeras (world 51) |
-| `doors[0]` | Stone Wall | Creature2 35180 "e312 - Stone wall - Blade-Wind Door"; tied to objective 312 by its eNNN tag. Placement guessed on the east approach (WL12819-12821 line up north-south there). |
-| `doors[1]` | Stone Wall | Creature2 40735 "e313 - Stone Wall Entrance - Aethros Door": closes the arena entrance during the fight. Placed just west of the pull-in teleport target WL28443, which is where players are pulled back to. |
-| `doors[2]` | Stone Wall | Creature2 36078 "e313 - Stone Wall - Aethros Door" opens when objective 313 completes; placed at the east edge of the arena (WL45700), the side that faces Stormtalon. |
-| `doors[3]` | Stone Wall | Creature2 36079 "e314 - Stone Wall - Stormtalon Door"; guessed between the arena and the exit portal. |
+| `entrances[2].triggers[0]` | Stormtalon's Lair | The ground under the vortex, taken as in Galeras: there the players who walked into the In portal stood 1 m from its vortex prop sideways and 8.4 m below it (5592.87, -1005.37, -1783.6 against 5593.84, -996.98, -1783.39). |
+| `entrances[3]` | Stormtalon's Lair | Creature2 40770 "e145 - Leave Stormtalon's Lair - Portal" (InstancePortal 41, type 3: clicked); Scripts.StormtalonsLair spawns it at WorldLocation2 50168 when Stormtalon dies (spawns: stl-exit-portal, phase 1). |
 | `spawns[0]` | Blade-Wind the Invoker | At the objective 312 anchor WorldLocation2 12733 (derived); that the boss stands on the anchor is a guess.; Blade-Wind the Invoker (boss 1) |
 | `spawns[1]` | Thundercall Channeler | Four WorldLocation2 rows (28625-28628) ring the boss at 16-20 units, each facing it; Spell4 26613/63331 show channelers holding his Sonic Barrier.; Thundercall Channeler |
 | `spawns[2–4]` (3) | Thundercall Channeler | See stl-channeler-1.; Thundercall Channeler |
@@ -4715,15 +4754,15 @@ Five-player instances at level 15 and above. 4,148 records in 9 files: reference
 | `spawns[30]` | DATACUBE: Elemental Stabilization | See stl-datacube-1.; DATACUBE: Elemental Stabilization |
 | `spawns[31]` | DATACUBE: Divine Incubation | See stl-datacube-1.; DATACUBE: Divine Incubation |
 | `spawns[32]` | Leave Stormtalon's Lair | Creature2 40770 (InstancePortal 41, type 3); WL50168 is the unassigned anchor just past the arena.; Leave Stormtalon's Lair (portal) |
-| `spawns[33]` | Thundercall High Priest | Creature2 24315 "e539 - Thundercall High-Priest - Flavor" belongs to the intro objective 539; WL38056 is the highest point (y 17) of the intro anchor cluster. Spell4 72198 "\[STL\] Intro Vignette - Teleport" despawns him.; |
-| `spawns[34]` | Sacrificial Candidate | Creature2 47441 "e540 - Sacrificial Candidate"; placed at the remaining intro anchor.; Sacrificial Candidate (intro flavour) |
-| `spawns[35–46]` (12) | Thundercall Acolyte, Thundercall Disciple | Objective 539 counts 12 kills; Acolytes (17153) and Disciples (17154) are the only rank-1 (fodder) Pell and use faction 587 like a separate wave group. Members are spread evenly on a circle around the pack centre (layout guess).; |
-| `spawns[47–48]` (2) | Thundercall Sentinel, Thundercall Shaman | Sentinel and Shaman are always paired (reference https://wildstaronline-archive.fandom.com/wiki/Stormtalon%27s_Lair); the front of the Invoker chamber must be cleared first (reference... |
-| `spawns[49–51]` (3) | Thundercall Storm-Watcher, Thunderbeak Fleshripper | A Storm-Watcher cluster stood before the Invoker until Reloaded replaced it with a patrolling Storm-Weaver (reference https://wildstar.fandom.com/wiki/Patch_09/29/2015). Position is a guess on the approach. |
-| `spawns[52]` | Skyborn Tempest | A Tempest and a Pell + Vulcarrion cluster were on the holocrypt ledge before Reloaded (reference https://wildstar.fandom.com/wiki/Patch_09/29/2015); |
-| `spawns[53–54]` (2) | Skyborn Tempest | Aethros follows "the room where the prisoners and the first Skyborn Tempests are found" (reference https://wildstaronline-archive.fandom.com/wiki/Stormtalon%27s_Lair). |
-| `spawns[55]` | Thundercall Storm-Weaver | A caged Storm-Weaver stood before Aethros until Reloaded (reference https://wildstar.fandom.com/wiki/Patch_09/29/2015); placed outside the arena entrance (WL28443 is the pull-in target at the entrance). |
-| `spawns[56–57]` (2) | Thundercall Sentinel, Thundercall Shaman | Stormtalon is reached by a large circular ramp after Aethros (reference https://wildstaronline-archive.fandom.com/wiki/Stormtalon%27s_Lair); trash composition is a guess. |
+| `spawns[34]` | Thundercall High Priest | Creature2 24315 "e539 - Thundercall High-Priest - Flavor" belongs to the intro objective 539; WL38056 is the highest point (y 17) of the intro anchor cluster. Spell4 72198 "\[STL\] Intro Vignette - Teleport" despawns him.; |
+| `spawns[35]` | Sacrificial Candidate | Creature2 47441 "e540 - Sacrificial Candidate"; placed at the remaining intro anchor.; Sacrificial Candidate (intro flavour) |
+| `spawns[36–47]` (12) | Thundercall Acolyte, Thundercall Disciple | Objective 539 counts 12 kills; Acolytes (17153) and Disciples (17154) are the only rank-1 (fodder) Pell and use faction 587 like a separate wave group. Members are spread evenly on a circle around the pack centre (layout guess).; |
+| `spawns[48–49]` (2) | Thundercall Sentinel, Thundercall Shaman | Sentinel and Shaman are always paired (reference https://wildstaronline-archive.fandom.com/wiki/Stormtalon%27s_Lair); the front of the Invoker chamber must be cleared first (reference... |
+| `spawns[50–52]` (3) | Thundercall Storm-Watcher, Thunderbeak Fleshripper | A Storm-Watcher cluster stood before the Invoker until Reloaded replaced it with a patrolling Storm-Weaver (reference https://wildstar.fandom.com/wiki/Patch_09/29/2015). Position is a guess on the approach. |
+| `spawns[53]` | Skyborn Tempest | A Tempest and a Pell + Vulcarrion cluster were on the holocrypt ledge before Reloaded (reference https://wildstar.fandom.com/wiki/Patch_09/29/2015); |
+| `spawns[54–55]` (2) | Skyborn Tempest | Aethros follows "the room where the prisoners and the first Skyborn Tempests are found" (reference https://wildstaronline-archive.fandom.com/wiki/Stormtalon%27s_Lair). |
+| `spawns[56]` | Thundercall Storm-Weaver | A caged Storm-Weaver stood before Aethros until Reloaded (reference https://wildstar.fandom.com/wiki/Patch_09/29/2015); placed outside the arena entrance (WL28443 is the pull-in target at the entrance). |
+| `spawns[57–58]` (2) | Thundercall Sentinel, Thundercall Shaman | Stormtalon is reached by a large circular ramp after Aethros (reference https://wildstaronline-archive.fandom.com/wiki/Stormtalon%27s_Lair); trash composition is a guess. |
 | `encounters[0].script` | Blade-Wind the Invoker | Spells, telegraphs and cast times are the client's Spell4 rows (derived). Phases and the Channeler mechanic: reference (https://wildstaronline-archive.fandom.com/wiki/Blade_Wind_the_Invoker; |
 | `encounters[0].script.encounter.abilities[0]` | Lightning Strike | \[WF\]: the circle follows a player about 2 s; cadence guess |
 | `encounters[0].script.encounter.abilities[1]` | Thunder Cross | \[BW\] rotation: 2 Lightning Strikes then 1 Thunder Cross in phase 2; cadence guess |
@@ -4746,6 +4785,7 @@ Five-player instances at level 15 and above. 4,148 records in 9 files: reference
 #### Protogames Academy
 
 `instances/protogames-academy.json`: reference 9, derived 295, guess 79.
+`instances/protogames-academy.json`: reference 9, derived 297, guess 72.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -4762,6 +4802,16 @@ Five-player instances at level 15 and above. 4,148 records in 9 files: reference
 | `spawns[6]` | Icebox Mk. 2 | Objective 4498, same arena (derived). Phase 5: the map script spawns it when the boss before it is down (the first one when the Start Button is pressed), because the rooms overlap and the three Seminar bosses share one arena (guess) |
 | `spawns[7]` | Super-Invulnotron | Objective 4499, same arena (derived). Phase 6: the map script spawns it when the boss before it is down (the first one when the Start Button is pressed), because the rooms overlap and the three Seminar bosses share one arena (guess) |
 | `spawns[8]` | Wrathbone | Objective 4346 anchor WL50175 r37 (derived). Phase 7: the map script spawns it when the boss before it is down (the first one when the Start Button is pressed), because the rooms overlap and the three Seminar bosses share one arena (guess) |
+| `entrances[2]` | Protogames Academy | Creature2 69790 "\[UPJ\] Exit Protogames Academy - Exit Instance Portal" (InstancePortal 188, portal type 3 = exit); at WorldLocation2 49041, a marker on the floor of the Mandatory Review Zone (zone 4508) that nothing references, 13.5 m... |
+| `spawns[0]` | Invulnotron | Objective 4342 anchor WL50173 (derived). Phase 0: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess) |
+| `spawns[1]` | Gromka the Flamewitch | Objective 4496 anchor WL48386 (derived). Phase 1: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess) |
+| `spawns[2]` | Iruki Boldbeard | Objective 4495 anchor WL48346 (derived). Phase 2: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess) |
+| `spawns[3]` | Seek-N-Slaughter | Objective 4497 arena anchor WL50174 r49 (derived). Phase 3: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess) |
+| `spawns[4]` | Icebox Mk. 2 | Objective 4498, same arena (derived). Phase 4: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess) |
+| `spawns[5]` | Super-Invulnotron | Objective 4499, same arena (derived). Phase 5: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess) |
+| `spawns[6]` | Wrathbone | Objective 4346 anchor WL50175 r37 (derived). Phase 6: the map script spawns it when the boss before it is down, because the rooms overlap and the three Seminar bosses share one arena (guess) |
+| `spawns[7]` | Exit Protogames Academy | Creature2 69790 (InstancePortal 188), at WorldLocation2 49041 on the Review Zone floor, 13.5 m from the Phineas gather point WL48850 where the group lands for Wrathbone, not on it (players arrived inside it; |
+| `spawns[8]` | Exit Protogames Academy | Creature2 69790 (InstancePortal 188): an exit beside the start (WL49006), so that a group can leave before the first pull (guess). Entity type 14 (portal) with the display of the entrance portal of the Ruins of Kel Voreth (guess). |
 | `encounters[0].script` | Invulnotron | derived (spells, interrupt armor, Moment of Opportunity) / reference (health, the cycle, 4 interrupts, tether and disarm) / guess (cadence, health thresholds of the cycles, what failing does, veteran); |
 | `encounters[0].script.encounter.phases[1]` | 2 | guess (the order is the guide's, the thresholds ours); The second cast (tether): pushed back and tethered at the start of the cast (https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/) |
 | `encounters[0].script.encounter.phases[2]` | 3 | guess (the order is the guide's, the thresholds ours); The third cast (subdue): pushed back and disarmed (https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/) |
@@ -4832,24 +4882,24 @@ Five-player instances at level 15 and above. 4,148 records in 9 files: reference
 
 ### Expeditions
 
-The older group instances, with their rooms and event chains. 1,430 records in 10 files: reference 9, derived 480, guess 941.
+The older group instances, with their rooms and event chains. 1,437 records in 10 files: reference 9, derived 483, guess 945.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
-| [They Came from Fragment Zero!](#they-came-from-fragment-zero) | `instances/fragment-zero.json` | 228 | 1 | 43 | 184 | mostly spawns 144, encounters 17, trash 17 |
+| [They Came from Fragment Zero!](#they-came-from-fragment-zero) | `instances/fragment-zero.json` | 233 | 1 | 44 | 188 | mostly spawns 144, encounters 17, trash 17 |
 | [Rage Logic](#rage-logic) | `instances/rage-logic.json` | 181 | 1 | 25 | 155 | mostly spawns 118, trash 30, encounters 4 |
 | [Deep Space Exploration](#deep-space-exploration) | `instances/deep-space-exploration.json` | 189 | 1 | 37 | 151 | mostly spawns 106, trash 29, encounters 13 |
 | [The Gauntlet](#the-gauntlet) | `instances/the-gauntlet.json` | 174 | 1 | 50 | 123 | mostly spawns 56, trash 43, encounters 21 |
 | [Space Madness](#space-madness) | `instances/space-madness.json` | 141 | 1 | 42 | 98 | mostly spawns 39, trash 39, encounters 15 |
 | [Infestation](#infestation) | `instances/infestation.json` | 112 | 1 | 16 | 95 | mostly spawns 71, trash 10, encounters 9 |
-| [Outpost M-13](#outpost-m-13) | `instances/outpost-m-13.json` | 106 | 1 | 11 | 94 | mostly spawns 67, encounters 25, level 1 |
+| [Outpost M-13](#outpost-m-13) | `instances/outpost-m-13.json` | 108 | 1 | 13 | 94 | mostly spawns 67, encounters 25, level 1 |
 | [Protostar's SuperMall-in-the-Sky](#protostars-supermall-in-the-sky) | `instances/protostar-supermall.json` | 30 | 0 | 7 | 23 | mostly spawns 22, lockout 1 |
 | [Evil from the Ether](#evil-from-the-ether) | `instances/evil-from-the-ether.json` | 260 | 2 | 249 | 9 | mostly encounters 9 |
 | [Public event expeditions](#public-event-expeditions) | `public_event_expeditions.json` | 9 | 0 | 0 | 9 | mostly events 9 |
 
 #### They Came from Fragment Zero!
 
-`instances/fragment-zero.json`: reference 1, derived 43, guess 184.
+`instances/fragment-zero.json`: reference 1, derived 44, guess 188.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -4940,6 +4990,10 @@ The older group instances, with their rooms and event chains. 1,430 records in 1
 | `shiphand.death_spawns[0]` | They Came from Fragment Zero! | Creature2 69132 / 69133 are "Xenobite Egg ... - Fragment Zero - Spawns Xenobite" and 69134 "W-671 Hatchling" is described "Deep Space Crawler - Xenobite Egg Smash" (veteran 69671) (derived): a smashed egg lets a hatchling out; |
 | `shiphand.waves[0]` | hordes | Objective 4416 asks for 20 (and 4584-4586 for 50, 100 and 200, 4686 for 250 experimental Skeech: derived): the surface keeps refilling while the hordes are the group's optional goal; |
 | `shiphand.guide` | They Came from Fragment Zero! | Objective 4422 (the friendly Skeech step; derived: a participants-in-trigger-volume objective at WorldLocation2 49225, radius 1 m, which counts every member within 5 m; the ambush 4425 starts after it, derived); |
+| `shiphand.projections[0]` | They Came from Fragment Zero! | Creature2 69061 "Life-Overseer" (Holo Projection DURINGAMBUSH, faction 219) has visibility prerequisite 36625: shown while objective 4426 has not succeeded (derived: Prerequisite type 118, PublicEventObjective status; |
+| `shiphand.projections[1]` | They Came from Fragment Zero! | Creature2 69058 "Life-Overseer" (Holo Projection OUTSIDEXENO, faction 219) has visibility prerequisite 36626: shown once objective 4425 (the ambush) has succeeded and while 4426 has not (derived: Prerequisite type 118... |
+| `shiphand.projections[2]` | They Came from Fragment Zero! | Creature2 69059 "Life-Overseer" (Holo Projection OUTSIDEGRONYX, faction 219) has visibility prerequisite 36627: shown once objective 4427 (back at the Incubation airlock) has succeeded and while 4417 (Project "Matron") has not (derived... |
+| `shiphand.projections[3]` | They Came from Fragment Zero! | Creature2 69060 "Life-Overseer" (Holo Projection OUTSIDEPELL, faction 219) has visibility prerequisite 36628: shown once objective 4417 (Project "Matron") has succeeded and while 4444 (the Life-Overseer) has not (derived: Prerequisite... |
 | `shiphand.escort` | They Came from Fragment Zero! | Objective 4447 (derived); Creature2 68860 "captain hugo - lvl 6 runner hugo" (faction 466, veteran 69695) and 69062-69065 "Fragment Zero - Escape Brawler / Fighter / Berserker / Shaman" (derived): Hugo runs from the Creche's door... |
 
 #### Rage Logic
@@ -5311,7 +5365,7 @@ The older group instances, with their rooms and event chains. 1,430 records in 1
 
 #### Outpost M-13
 
-`instances/outpost-m-13.json`: reference 1, derived 11, guess 94.
+`instances/outpost-m-13.json`: reference 1, derived 13, guess 94.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -6382,10 +6436,11 @@ Bosses that stand in the open world for a group to fight. 730 records in 2 files
 ### Instances and bosses: chosen in code
 
 207 entries in the [designed-values register](../design/designed-values.md): 36 guess or to tune, 141 designed with a stated basis, 13 deviations from NexusForever, 17 taken from the client.
+211 entries in the [designed-values register](../design/designed-values.md): 38 guess or to tune, 142 designed with a stated basis, 13 deviations from NexusForever, 18 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
-| Combat Training Room (#103) | 15 | 3 | 10 | 0 | 2 |
+| Combat Training Room (#103) | 20 | 6 | 11 | 0 | 3 |
 | Encounter simulator | 27 | 1 | 26 | 0 | 0 |
 | Instanced maps (F4) and world entry (F7) | 28 | 2 | 15 | 4 | 7 |
 | Instances, dungeons and raids | 33 | 14 | 13 | 0 | 6 |
@@ -6399,6 +6454,9 @@ The guesses and the values still to tune:
 | Register area | Entry | Status |
 |---|---|---|
 | Combat Training Room (#103) | The teleporters take the player straight in, with no game mode dialog, | designed (the dialog and the group rule are guesses) |
+| Combat Training Room (#103) | Morek Throg's Lair In and Out (14032, 17855) take a trigger 1.5 m round their centre | designed (guess) |
+| Combat Training Room (#103) | Stormtalon's Lair Out (23701) stands on the portal the client draws by the start, and is used 2.5 m round the floor 8.4 m below its swirl, as well as within ... | derived (unit, place), guess (floor), designed (radii); not tried in the client |
+| Combat Training Room (#103) | Protogames Academy's Review Zone exit (69790) stands at WorldLocation2 49041, 13.5 m from where the group lands for Wrathbone, not on that spot | derived (place), guess (its use); not tried in the client |
 | Combat Training Room (#103) | Each room holds as many units of an objective's TargetGroup as the objective's count | designed, provenance guess on every unit |
 | Combat Training Room (#103) | The way out is the teleporter the player arrives on. | derived (the place, the model in the map) / guess (70970 as the trigger, unseen); |
 | Encounter simulator | Kill target for Kraggar: 20 bots kill him within 10 minutes with most of the group alive; 5-15 minutes is the range guessed for a world boss balanced for 20 | guess |
@@ -7647,8 +7705,7 @@ Drop pools. 1,067 records in 6 files: reference 14, derived 2, guess 1,051.
 
 ### Vendors
 
-Vendor types, prices and stock. 883 records in 3 files: reference 406, derived 1, guess 476.
-Vendor types, prices and stock. 889 records in 4 files: reference 228, derived 7, guess 654.
+Vendor types, prices and stock. 889 records in 4 files: reference 406, derived 7, guess 476.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
@@ -7668,7 +7725,7 @@ Vendor types, prices and stock. 889 records in 4 files: reference 228, derived 7
 
 ### Economy and items: chosen in code
 
-190 entries in the [designed-values register](../design/designed-values.md): 22 guess or to tune, 130 designed with a stated basis, 17 deviations from NexusForever, 21 taken from the client.
+191 entries in the [designed-values register](../design/designed-values.md): 22 guess or to tune, 131 designed with a stated basis, 17 deviations from NexusForever, 21 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7678,7 +7735,7 @@ Vendor types, prices and stock. 889 records in 4 files: reference 228, derived 7
 | Inventory and vendors | 20 | 2 | 7 | 10 | 1 |
 | Loot | 27 | 6 | 16 | 0 | 5 |
 | Marketplace: commodity exchange (CX) and auction house (AH) | 23 | 2 | 19 | 0 | 2 |
-| Storefront, reward tracks and daily login | 43 | 5 | 34 | 0 | 4 |
+| Storefront, reward tracks and daily login | 44 | 5 | 35 | 0 | 4 |
 | Trade (player to player) | 22 | 2 | 19 | 0 | 1 |
 
 The guesses and the values still to tune:
@@ -7715,11 +7772,11 @@ Tradeskills, gathering and crafting. Recipes and schematics come from the client
 
 ### Crafting: chosen in code
 
-76 entries in the [designed-values register](../design/designed-values.md): 13 guess or to tune, 37 designed with a stated basis, 0 deviations from NexusForever, 26 taken from the client.
+78 entries in the [designed-values register](../design/designed-values.md): 14 guess or to tune, 36 designed with a stated basis, 0 deviations from NexusForever, 28 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
-| Tradeskills, gathering and crafting | 76 | 13 | 37 | 0 | 26 |
+| Tradeskills, gathering and crafting | 78 | 14 | 36 | 0 | 28 |
 
 The guesses and the values still to tune:
 
@@ -7739,6 +7796,7 @@ The guesses and the values still to tune:
 | Tradeskills, gathering and crafting | Counts: primary 1 or 2 (+1 for excellent items and better), secondary 30% (1), rare 5% (1); a crit doubles every count. | designed; to tune |
 | Tradeskills, gathering and crafting | Protostar's Revolutionary Rucksack 1-10 (80875-80884) each give the next rucksack and 25 x the bag's required level squared copper | designed guess; retail contents unknown |
 | Tradeskills, gathering and crafting | Credits: recovering a rune costs power level x the quality's runeCostMultiplier x 20 copper, adding a slot x 100 x (slots + 1), rerolling an empty slot x 60. | designed; to tune; client check |
+| Tradeskills, gathering and crafting | The player who deals the killing blow gathers the node | guess; sources wanted |
 
 ## Housing
 
@@ -7834,6 +7892,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 653 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 297 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 677 entries in the [designed-values register](../design/designed-values.md): 320 guess or to tune, 312 designed with a stated basis, 3 deviations from NexusForever, 42 taken from the client.
 661 entries in the [designed-values register](../design/designed-values.md): 311 guess or to tune, 299 designed with a stated basis, 3 deviations from NexusForever, 48 taken from the client.
+666 entries in the [designed-values register](../design/designed-values.md): 313 guess or to tune, 307 designed with a stated basis, 4 deviations from NexusForever, 42 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7841,9 +7900,12 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Admin portal | 8 | 0 | 8 | 0 | 0 |
 | Arenas (the Slaughterdome) | 16 | 8 | 7 | 0 | 1 |
 | Arrival grace | 1 | 0 | 1 | 0 | 0 |
+| Celestion portal back to Everstar Grove | 1 | 1 | 0 | 0 | 0 |
 | Codebase scope (F1 cleanup) | 7 | 0 | 7 | 0 | 0 |
 | Crimelords of Whitevale (adventure, Level 1 and 2) | 25 | 14 | 10 | 0 | 1 |
 | Datascape (raid, Levels 1-3) | 29 | 18 | 11 | 0 | 0 |
+| Datascape (raid, Levels 1-3) | 28 | 17 | 11 | 0 | 0 |
+| Default way back of the one-way ships (2026-12-05) | 5 | 0 | 5 | 0 | 0 |
 | Event stream (F12) | 23 | 1 | 21 | 1 | 0 |
 | Flavour: communicator talking heads and death commentary | 9 | 4 | 4 | 0 | 1 |
 | Everstar Grove Radioactive Pools (environmental hazards) | 2 | 1 | 1 | 0 | 0 |
@@ -7854,6 +7916,9 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Holotable | 13 | 2 | 9 | 0 | 2 |
 | Holotable | 12 | 2 | 9 | 0 | 1 |
 | Holotable | 20 | 2 | 11 | 0 | 7 |
+| Hazards | 1 | 0 | 1 | 0 | 0 |
+| Holotable | 11 | 2 | 8 | 0 | 1 |
+| Imbuements | 1 | 0 | 1 | 0 | 0 |
 | Initialization Core Y-83 (raid, Levels 1-3) | 18 | 13 | 5 | 0 | 0 |
 | Logging, testing and tooling | 2 | 0 | 2 | 0 | 0 |
 | Login notices (character select and in game) | 12 | 2 | 10 | 0 | 0 |
@@ -7901,6 +7966,7 @@ The guesses and the values still to tune:
 | Arenas (the Slaughterdome) | The forcefield doors close in front of the team starts and open when the fight begins; door 35296 is team 0's and 35295 team 1's. | guess (confirm in the client) |
 | Arenas (the Slaughterdome) | The starts face the middle (yaw 0 and 180). | guess |
 | Arenas (the Slaughterdome) | Event 205's two objectives ("Defeat the Enemy Team") are done for the winner at the end; the sub event's "Prepare for Battle" is done when the fight begins. | guess |
+| Celestion portal back to Everstar Grove | Portal beside the Celestion arrival (Creature2 37049, Spell4 44214) | guess, not client-tested. Where: `objective_teleports.json`, `support_effects.ex` |
 | Crimelords of Whitevale (adventure, Level 1 and 2) | Boss health: the archived pages (Goonbot 202,720 / 398,260; Cap'n Barugh 257,920 / 422,760; Captain Onghr 339,080 / 507,260; Overbot 471,010 / 1,013,314; Hag... | reference / guess (untuned: Level 3). Issue #230 compares these with the formula |
 | Crimelords of Whitevale (adventure, Level 1 and 2) | Cadences: the first cast of an ability 5-14 s after the pull, repeating every 14-30 s, in the order of the archived list. | guess |
 | Crimelords of Whitevale (adventure, Level 1 and 2) | Interrupt armor: Onghr, Barugh, Tragg, Haggar, Skarn 1; Overbot 2; the rest 0. | guess |
@@ -8036,6 +8102,7 @@ The guesses and the values still to tune:
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Boss health is the archived page's (the high end of its range; the low end when the page pools the veteran row, which the veteran page's value shows); the da... | reference (health) / guess (scale) |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | The gold medal needs every optional objective the mission builds and its timer (18 to 50 minutes: the retail "within the time remaining for a chance to recei... | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Fragment Zero (Level 2): every player who joins gets Fragment Zero Low Gravity (Spell4 77905) and Fragment Zero Space Helmet (78215); the Skeech ambush roots... | guess |
+| Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Fragment Zero: after the ambush the Life-Overseer's projections show the way, not the friendly Skeech (reports 1017, 1249). Each projection stands on the anc... | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Infestation (Level 2): open vents contaminate (Bio Contamination, Spell4 42376) whoever stands within 12 m of one, every 3 s, until all three are closed; the... | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Rewards are the public events' (XP, credits and a gear item by medal tier, `PublicEvent.Rewards`); no shiphand reward table is known. | guess (inherited) |
 | Skullcano (dungeon, Level 1 and 2) | Medals by points (`medal: "points"`): thresholds bronze 6300, silver 8800, gold 10600, the same on both paths. | designed (to tune with the medal window) |

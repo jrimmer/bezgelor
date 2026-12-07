@@ -36,6 +36,8 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
 
   alias BezgelorProtocol.PacketWriter
 
+  require Logger
+
   @locations %{equipped: 0, inventory: 1, bag: 1, bank: 2, player_bank: 2, ability: 4}
 
   # NexusForever ItemUpdateReason
@@ -67,9 +69,13 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
     # track claim (RewardTrack) and a reward rotation payout.
     account_item: 0x15,
     reward: 0x27,
+    # GenericUnlock: a dye item used up for the dye it unlocks (ClientItemGenericUnlock)
+    generic_unlock: 0x2F,
     reward_rotation: 0x30,
     no_reason: 0x31
   }
+
+  @no_reason 0x31
 
   @doc "InventoryLocation value for a location atom (or integer)."
   @spec location(atom() | non_neg_integer()) :: non_neg_integer()
@@ -83,10 +89,20 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   def container_type(2), do: :bank
   def container_type(_), do: nil
 
-  @doc "ItemUpdateReason value for a reason atom (or integer)."
+  @doc """
+  ItemUpdateReason value for a reason atom (or integer). A reason the table does
+  not have is logged and sent as NoReason: the reason only labels the change for
+  the client, and raising here, while a reply is written in the connection
+  process, closed the player's connection (`:consumed` and `:housing` did).
+  """
   @spec reason(atom() | non_neg_integer()) :: non_neg_integer()
   def reason(r) when is_integer(r), do: r
   def reason(r) when is_map_key(@reasons, r), do: Map.fetch!(@reasons, r)
+
+  def reason(r) do
+    Logger.warning("[NetworkItem] no ItemUpdateReason for #{inspect(r)}; sent as NoReason")
+    @no_reason
+  end
 
   @doc "NexusForever `ItemLocationToDragDropData`: location << 8 | bag index."
   @spec drag_drop(atom() | non_neg_integer(), non_neg_integer()) :: non_neg_integer()

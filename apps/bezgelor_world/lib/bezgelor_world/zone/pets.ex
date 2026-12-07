@@ -15,15 +15,21 @@ defmodule BezgelorWorld.Zone.Pets do
       again replaces its pet, except the pets of the same cast: Spectral
       Swarm (55666) has three Proxy rows that each cast its summon (55674),
       and its tooltip manifests three Phantoms ("All 3 Spectral Swarms",
-      patch notes 2014-07-01). Those stand side by side behind the owner.
-      A pet arrives facing its owner's way. Engineer bots replace by base
-      ability across ranks and have a limit of two active bots.
+      patch notes 2014-07-01). Each pet has a place, the first one none of
+      the owner's other pets holds (of any spell: the Artillerybot and the
+      Bruiser Bot are two spells): place 0 is 2 m straight behind the owner,
+      the next ones alternately to one side and the other of it (designed:
+      1.5 m apart, 2.5 m for the bots). A pet arrives facing its owner's way.
+      Engineer bots replace by base ability across ranks and have a limit of two
+      active bots.
     * **AI** (`Zone.CreatureCombat.pet_tick/4`, every creature tick): attack
       the owner's target when it is a living creature hostile to the owner,
       with the pet's auto-attack (`pet_attack/1`, else its model's, as
       creatures), with its owner's power (`with_owner_power/2`), turned to
       face its target; the pets of one cast take turns to swing
-      (`swing_phase/2`). Otherwise follow the owner, staying within 5 m.
+      (`swing_phase/2`). Otherwise follow the owner, staying within 5 m of
+      its place beside the owner's line (two on one point walked one path,
+      merged); Go To sends each bot to its place beside the point.
     * **Threat and credit:** the pet's damage counts as its owner's (the
       creature fights the owner, the owner gets the kill), so creature AI
       never has to target a pet.
@@ -99,7 +105,8 @@ defmodule BezgelorWorld.Zone.Pets do
   @defend_range 30.0
   @aggro_range 15.0
   @behind 2.0
-  # Designed: the pets of one cast stand this far apart, side by side.
+  # Designed: the pets of one cast stand this far apart, side by side; the bots, which are
+  # bigger and may be two of different spells, further.
   @spread 1.5
   @bot_limiter 56_487
   @bot_count_prerequisite 23_199
@@ -152,6 +159,7 @@ defmodule BezgelorWorld.Zone.Pets do
         _ -> false
       end)
   end
+  @bot_spread 2.5
 
   @doc """
   A SummonPet effect from `owner` (`%{effect, spell4_id}`, and `cast_root`, the
@@ -189,9 +197,9 @@ defmodule BezgelorWorld.Zone.Pets do
       duration = Map.get(effect, :durationTime) || 0
       expires_at = if duration > 0, do: now + duration
       faction = Map.get(info.character, :faction_id) || 166
-      position = behind(entity, siblings)
 
-      # A passive pet (the Scientist's scanbot) only follows.
+      # A passive pet (the Scientist's scanbot) only follows. Its place: the first that none
+      # of the owner's other pets holds, whatever spell summoned them.
       pet = %{
         owner: owner,
         spell4_id: spell4_id,
@@ -199,8 +207,11 @@ defmodule BezgelorWorld.Zone.Pets do
         expires_at: expires_at,
         passive: Map.get(effect, :passive, false),
         stance: @assist,
-        counts_as_bot?: counts_as_bot?
+        counts_as_bot?: counts_as_bot?,
+        place: free_place(info)
       }
+
+      position = behind(entity, pet)
 
       # It arrives facing its owner's way.
       rotation = {yaw(entity), 0.0, 0.0}
@@ -449,8 +460,11 @@ defmodule BezgelorWorld.Zone.Pets do
     end)
   end
 
-  def order(state, owner, {:go_to, {_, _, _} = point}, _now),
-    do: update_bots(state, owner, fn _guid, pet -> %{pet | attack: nil, spot: point} end)
+  def order(state, owner, {:go_to, {_, _, _} = point}, _now) do
+    # Each bot holds its own spot beside the point, as it stands beside its owner.
+    yaw = yaw(Map.get(state.entities, owner))
+    update_bots(state, owner, fn _guid, pet -> %{pet | attack: nil, spot: aside(point, yaw, side(pet))} end)
+  end
 
   def order(state, owner, {:stance, which, stance}, now) when stance in @stances do
     info = state.player_info[owner]
@@ -596,11 +610,13 @@ defmodule BezgelorWorld.Zone.Pets do
 
   defp pet_tick(state, owner, guid, now) do
     with %{} = info <- state.player_info[owner],
-         %Entity{position: owner_position} <- state.entities[owner],
+         %Entity{position: owner_position} = entity <- state.entities[owner],
          %{} = c <- Map.get(state.zone_creatures.creatures, guid) do
       pet = info.pets[guid]
       {target, pet} = plan(state, info, owner, pet, c, now)
-      {c, casts} = CreatureCombat.pet_tick(c, Map.get(pet, :spot) || owner_position, target, now)
+      # It follows its own place beside the owner: two pets on one point would walk one path.
+      follow = Map.get(pet, :spot) || aside(owner_position, yaw(entity), side(pet))
+      {c, casts} = CreatureCombat.pet_tick(c, follow, target, now)
       zone_creatures = %{state.zone_creatures | creatures: Map.put(state.zone_creatures.creatures, guid, c)}
       state = put_in(state.player_info[owner].pets[guid], pet)
       {%{state | zone_creatures: zone_creatures}, casts}
@@ -706,7 +722,7 @@ defmodule BezgelorWorld.Zone.Pets do
          %{entity: entity} = c <- Creatures.get(state.zone_creatures, guid, now),
          true <- (entity.health || 0) > 0,
          unit = BezgelorWorld.Spell.Unit.from_creature(c),
-         # A pet leaves gathering nodes alone (Zone.Harvest).
+         # A pet leaves gathering nodes alone (Zone.Harvest), whatever its order or stance.
          false <- gathering_node?(unit),
          true <- Faction.units_hostile?(owner_unit(info), unit) do
       %{guid: guid, position: CreatureCombat.current_position(c, now), hit_radius: 1.0}
@@ -739,17 +755,29 @@ defmodule BezgelorWorld.Zone.Pets do
   # A pet of the cast being summoned (`cast_root`, not nil) is kept.
   defp sibling?(pet, cast_root), do: cast_root != nil and Map.get(pet, :cast_root) == cast_root
 
-  # The `index`th pet of a cast: the first straight behind the owner, the next ones
-  # alternately to one side and the other of it, @spread apart.
-  defp behind(%Entity{position: {x, y, z}} = entity, index) do
-    yaw = yaw(entity)
-    side = div(index + 1, 2) * @spread * if(rem(index, 2) == 1, do: 1, else: -1)
-
-    # Forward is (-sin yaw, -cos yaw); behind is the opposite, and (cos yaw, -sin yaw)
-    # is square to both.
-    {x + :math.sin(yaw) * @behind + :math.cos(yaw) * side, y,
-     z + :math.cos(yaw) * @behind - :math.sin(yaw) * side}
+  # The first place none of the owner's pets holds (`summon/3`).
+  defp free_place(info) do
+    taken = MapSet.new(Map.get(info, :pets, %{}), fn {_guid, pet} -> Map.get(pet, :place, 0) end)
+    Enum.find(Stream.iterate(0, &(&1 + 1)), &(not MapSet.member?(taken, &1)))
   end
+
+  # A pet stands behind its owner: in place 0 straight behind, in the next places alternately
+  # to one side and the other of it (`side/1`).
+  defp behind(%Entity{position: {x, y, z}} = entity, pet) do
+    yaw = yaw(entity)
+    # Forward is (-sin yaw, -cos yaw); behind is the opposite.
+    aside({x + :math.sin(yaw) * @behind, y, z + :math.cos(yaw) * @behind}, yaw, side(pet))
+  end
+
+  # How far to the side of its owner's line a pet's place is: 0, then +1, -1, +2 ... spreads.
+  defp side(pet) do
+    place = Map.get(pet, :place, 0)
+    spread = if bot?(pet), do: @bot_spread, else: @spread
+    div(place + 1, 2) * spread * if(rem(place, 2) == 1, do: 1, else: -1)
+  end
+
+  # `side` metres square to the facing `yaw` from `point`: (cos yaw, -sin yaw).
+  defp aside({x, y, z}, yaw, side), do: {x + :math.cos(yaw) * side, y, z - :math.sin(yaw) * side}
 
   defp yaw(%Entity{rotation: {yaw, _, _}}) when is_number(yaw), do: yaw / 1
   defp yaw(_entity), do: 0.0

@@ -21,6 +21,8 @@ defmodule BezgelorProtocol.CreatureMovement do
   @state_move_on_ground 0x0102
   # Move without the Walk bit, as a lift's trip (BezgelorWorld.Zone.Lifts).
   @state_move 0x0002
+  # No flag: not moving, so the client does not turn the unit to its move vector (a platform).
+  @state_still 0x0000
   # ModeType.Walk
   @mode_walk 0
 
@@ -95,9 +97,15 @@ defmodule BezgelorProtocol.CreatureMovement do
 
   @doc """
   Commands that put a platform on its client table spline `elapsed_ms` after it started: the client
-  carries on along it by itself. The explicit state is Move without the Walk bit (as a lift's trip),
-  so the unit is not lowered onto the terrain. The time parameter is taken within the mode's period,
+  carries on along it by itself. The explicit state is 0 and the move vector 0 (`platform_motion/1`):
+  not the Walk bit, so the unit is not lowered onto the terrain, and not Move with the path's velocity,
+  which makes the client face the unit where its path goes. The time parameter is taken within the mode's period,
   so it stays small however long the zone has run.
+
+  The unit faces as the same spline's node facings say (SetRotationSpline, at the same time
+  parameter), so the client turns it with its path. Without it the unit keeps the rotation it was
+  created with, and a captured moving platform's capture has 0 there where its spline's facing does
+  not (the A9 retest of 1.1.4: lifts drawn turned).
   """
   @spec platform_commands(Spline.t(), number()) :: [map()]
   def platform_commands(%Spline{} = spline, elapsed_ms) do
@@ -109,22 +117,50 @@ defmodule BezgelorProtocol.CreatureMovement do
         period -> t - Float.floor(t / period) * period
       end
 
-    [
-      %{type: :set_state, state: @state_move},
-      %{type: :set_move_defaults, blend: false},
-      %{
-        type: :set_position_spline,
-        spline_id: spline.spline_id,
-        speed: spline.speed,
-        position: t,
-        mode: spline.mode,
-        offset: 0,
-        blend: false,
-        is_continuing: false,
-        adjust_speed_to_length: true
-      }
-    ]
+    platform_motion(Application.get_env(:bezgelor_protocol, :platform_motion, :still)) ++
+      [
+        %{
+          type: :set_rotation_spline,
+          spline_id: spline.spline_id,
+          speed: spline.speed,
+          position: t,
+          mode: spline.mode,
+          offset: 0,
+          blend: false,
+          adjust_speed_to_length: true
+        },
+        %{
+          type: :set_position_spline,
+          spline_id: spline.spline_id,
+          speed: spline.speed,
+          position: t,
+          mode: spline.mode,
+          offset: 0,
+          blend: false,
+          is_continuing: false,
+          adjust_speed_to_length: true
+        }
+      ]
   end
+
+  # A platform's state and move vector (designed, `config :bezgelor_protocol, :platform_motion`). The client's
+  # movement tick (0x1405b5070) turns a unit to face its move vector, over the facing its rotation commands
+  # give, when its state has the Move bit (0x2) and the move vector is not zero; SetMoveDefaults makes the move
+  # vector its SetPositionSpline's velocity. A lift's path is up and down, so that heading is float noise and
+  # small drifts (the A9 retest of 1.1.4: wiggles, a 45 degree turn on landing and take-off).
+  # :still (default): state 0 and move 0, the facing is SetRotationSpline's alone.
+  # :still_state: state 0, move from the path. :moving: Move and move from the path (1.1.4 round 2).
+  defp platform_motion(:moving),
+    do: [%{type: :set_state, state: @state_move}, %{type: :set_move_defaults, blend: false}]
+
+  defp platform_motion(:still_state),
+    do: [%{type: :set_state, state: @state_still}, %{type: :set_move_defaults, blend: false}]
+
+  defp platform_motion(_still),
+    do: [
+      %{type: :set_state, state: @state_still},
+      %{type: :set_move, move: {0.0, 0.0, 0.0}, blend: false}
+    ]
 
   # How much of the time parameter one cycle of a looping spline mode takes (BezgelorCore.Spline).
   defp period(mode) when mode in [1, 4, 6, 7], do: 2.0

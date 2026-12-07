@@ -675,9 +675,6 @@ defmodule BezgelorWorld.Instances do
   @spec reset(map(), :all | {:portal, non_neg_integer()}) :: list()
   def reset(state, scope) do
     session = state.session_data
-    cid = session[:character_id]
-    group_id = BezgelorWorld.Group.Manager.group_id(cid)
-    leader? = group_leader(group_id) in [nil, cid]
 
     world_scope =
       case scope do
@@ -685,7 +682,7 @@ defmodule BezgelorWorld.Instances do
         {:portal, unit_id} -> portal_world(session, unit_id)
       end
 
-    case world_scope && Manager.call({:reset, cid, group_id, leader?, world_scope}) do
+    case world_scope && reset_bound(session[:character_id], world_scope) do
       {:ok, results} ->
         ok? = Enum.all?(results, &(elem(&1, 1) == :reset))
         world = if is_integer(world_scope), do: world_scope, else: 0
@@ -698,6 +695,47 @@ defmodule BezgelorWorld.Instances do
       nil ->
         [encode(%BezgelorProtocol.Packets.World.ServerInstanceResetFailed{})]
     end
+  end
+
+  @doc """
+  The GM reset (`/c instance reset`): as `reset/2` (the player's or, as leader,
+  the group's instances nobody is in), and the character's saves to those
+  worlds go too, so the next entry makes a fresh instance. No client packets:
+  the portal dialog's reset result is for the dialog only (the client reads it
+  through the dialog's window). Returns `{:ok, %{reset: worlds, in_use: worlds,
+  saves: worlds}}` or `{:error, reason}` (`:not_leader`, `:unavailable`).
+  """
+  @spec gm_reset(map(), :all | non_neg_integer()) ::
+          {:ok, %{reset: [integer()], in_use: [integer()], saves: [integer()]}} | {:error, atom()}
+  def gm_reset(state, scope) do
+    cid = state.session_data[:character_id]
+
+    with {:ok, results} <- reset_bound(cid, scope) do
+      worlds = fn result -> for({w, ^result} <- results, uniq: true, do: w) |> Enum.sort() end
+      in_use = worlds.(:in_use)
+
+      saved =
+        for l <- safe_db(fn -> BezgelorDb.Instances.lockouts(cid) end) || [],
+            scope == :all or l.world_id == scope,
+            l.world_id not in in_use,
+            uniq: true,
+            do: l.world_id
+
+      saves =
+        for world_id <- Enum.sort(saved),
+            (safe_db(fn -> BezgelorDb.Instances.delete_lockout(cid, world_id) end) || 0) > 0,
+            do: world_id
+
+      if saves != [], do: Logger.info("[Instance] GM reset by #{cid}: saves to worlds #{inspect(saves)} cleared")
+      {:ok, %{reset: worlds.(:reset), in_use: in_use, saves: saves}}
+    end
+  end
+
+  # The player's (or, as its leader, the group's) bound instances in `scope`.
+  defp reset_bound(cid, scope) do
+    group_id = BezgelorWorld.Group.Manager.group_id(cid)
+    leader? = group_leader(group_id) in [nil, cid]
+    Manager.call({:reset, cid, group_id, leader?, scope})
   end
 
   defp portal_world(session, unit_id) do

@@ -18,8 +18,11 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   end
 
   test "every designed spawn says where its position comes from and names a real creature" do
+    # 1658 (Northern Wastes), 2997 (Crimson Badlands) and 3335 (Arcterra) have no captured spawns: their
+    # designed units are the derived ways back of the one-way ships, each at its ship's arrival marker
+    # (designed_scenery.json, tools/transport_returns).
     for {world, spawns} <- DesignedSpawns.all(), s <- spawns do
-      assert world in [426, 51, 990, 1387, 870, 22, 1061, 1537, 1634, 3460]
+      assert world in [426, 51, 990, 1387, 870, 22, 1061, 1537, 1634, 1658, 2997, 3335, 3460]
       assert is_binary(s.label) and s.label != ""
       assert {:ok, _} = BezgelorData.Store.get_creature_full(s.creature_id)
       assert [_, _, _] = s.position
@@ -189,9 +192,9 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert label =~ "path mission 894 beacon"
   end
 
-  test "a Grimvault holdout gets its beacon; one with nothing to fight does not (3224, 2513)" do
+  test "Grimvault's holdouts get their beacons (3224, and 2513 now that it has waves)" do
     assert 54_585 in DesignedSpawns.creature_ids(1061)
-    refute 42_622 in DesignedSpawns.creature_ids(1061)
+    assert 42_622 in DesignedSpawns.creature_ids(1061)
   end
 
   test "a chain quest's giver the captures lack stands at the receiver location (Save the Keepers 6304: Queen Myala Everstar 28789, who then gives Mender Bender 6306)" do
