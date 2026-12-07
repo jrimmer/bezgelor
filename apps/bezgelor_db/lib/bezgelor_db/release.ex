@@ -94,6 +94,67 @@ defmodule BezgelorDb.Release do
     result
   end
 
+  @doc """
+  Add or change another server's row in this database's realm list, so the client's Change
+  Realm offers it: on live, the test world's row (docs/design/test-world.md). `attrs` holds
+  `name`, `address` (the IPv4 address clients reach that world on), `port`, and optionally
+  `type` (`:pve`), `flags` and `note_text_id`. The realm monitor marks it online while its port
+  answers.
+
+      bin/bezgelor eval 'BezgelorDb.Release.put_realm(2, %{name: "Bezgelor - Testing", address: "203.0.113.5", port: 24001})'
+  """
+  @spec put_realm(pos_integer(), map()) :: :ok | {:error, term()}
+  def put_realm(id, attrs) do
+    load_app()
+    attrs = Map.put_new(attrs, :type, :pve)
+
+    {:ok, result, _} =
+      Ecto.Migrator.with_repo(BezgelorDb.Repo, fn _repo -> BezgelorDb.Realms.upsert_realm(id, attrs) end)
+
+    case result do
+      {:ok, realm} ->
+        IO.puts("Realm #{realm.id} #{realm.name}: #{realm.address}:#{realm.port} (#{realm.type})")
+        :ok
+
+      {:error, changeset} ->
+        IO.puts("put_realm #{id}: #{inspect(changeset.errors)}")
+        {:error, changeset.errors}
+    end
+  end
+
+  @doc """
+  Remove another server's row from this database's realm list (`put_realm/2` undone). Refuses
+  this server's own realm and a realm that still has characters here.
+  """
+  @spec remove_realm(pos_integer()) :: :ok | {:error, term()}
+  def remove_realm(id) do
+    load_app()
+    for app <- [:bezgelor_realm, :bezgelor_world], do: Application.load(app)
+
+    {:ok, result, _} =
+      Ecto.Migrator.with_repo(BezgelorDb.Repo, fn repo ->
+        import Ecto.Query
+
+        cond do
+          id == BezgelorCore.Realm.id() ->
+            {:error, :own_realm}
+
+          repo.exists?(from c in "characters", where: c.realm_id == ^id) ->
+            {:error, :has_characters}
+
+          realm = BezgelorDb.Realms.get_realm(id) ->
+            {:ok, _} = BezgelorDb.Realms.delete_realm(realm)
+            :ok
+
+          true ->
+            :ok
+        end
+      end)
+
+    IO.puts("remove_realm #{id}: #{inspect(result)}")
+    result
+  end
+
   defp upsert_realm do
     alias BezgelorDb.Repo
     alias BezgelorDb.Schema.Realm

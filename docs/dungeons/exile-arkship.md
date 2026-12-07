@@ -85,6 +85,24 @@ The Cryo Awakening Protocol starts at WL 50230 (4605.7, -7.6, 495.0) (guess:
 the zone's anchors line up from it to Noelia, 50246, and to the tall final
 platform 50570 [JT]).
 
+## The Cryo Awakening Protocol (derived lines, guessed barriers)
+
+Quest 10045 has one objective (the Holobots); Noelia's 19 voiced lines (LocalizedText rows whose sound is a
+`Play_Arkship_Pre_Tutorial_Noelia_*` SoundEvent) name the other steps, which are places on the corridor
+(zone 4813's anchors, x 4605.7): the scanner (50232), the rings (50244, radius 14.15), the display (50245),
+Noelia (50246) with the Holobots on both sides (50247/50248), the exit at the top of the platforms (50570).
+The server says each step's lines as the player reaches it (heard across the zone) and opens the next
+section: four Pre-Tutorial - Objective Barriers (Creature2 71080, a holo force field; places guessed halfway
+between the anchors). The exit says the outro, then wakes the character in the Cryogenics Bay. Data: the
+`protocol` block of the JSON.
+
+## Cinematics (client data, no recording)
+
+Each scene is its scene sound (`gcNNN`/`dcNNN` SoundFX VisualEffect; its length, from the sound banks, is the
+scene's), its voiced lines in order and the place's camera splines (`BezgelorWorld.Cinematic.ArkshipScene`):
+gc069 cryo awakening (protocol exit), dc035 Sadie (Cryo Controls), dc038 bridge (arriving on the Command
+Deck), gc071 departure (per destination, the drop to Nexus waits for it).
+
 ## Spawns (57; every one labelled in the JSON)
 
 * **On a quest's receiver location (derived):** Noelia (50246), Victor (37456),
@@ -121,9 +139,14 @@ fidelity.
   71195), an escort to the Main Bridge (19185), a "CINEMATIC" objective
   (19188, no capture) and EnterZone teleporters (16058, 19184, 19187, 19189).
   Not done for time.
-* Cinematics: none were captured for the arkships (NF has none).
-* Escorts (the veggies following the player), Durek's shield and weapon
-  replacement calls (5004/5112), the Relic Room.
+* Escorts (the veggies following the player: the server has no follow action;
+  a planter delivers every rescued veggie), Durek's shield and weapon
+  replacement calls (5004/5112: only when a player destroys theirs), the
+  veggie-death call (5316), the Force Field / Emergency Force Field units
+  (31228/31229/32095: no anchor places them). The Relic Room door (35672)
+  stands closed at the room's entrance anchors.
+* Communicator calls sent: 4518, 4560, 7784 (before), 7717 (tram), 4605
+  (planters), 7714 (warbot), 7649 (to the Docking Bay).
 
 ## Client test checklist
 

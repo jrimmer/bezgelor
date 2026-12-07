@@ -53,7 +53,20 @@ LOCATIONS = {
                    'WorldLocation2 23882 (an older version\'s objective 10541/17999 marker) in Docking Bay zone 2991'),
 }
 
+# The Protocol's own units (Creature2 "Pre-Tutorial - ..."): the scanner on its step's anchor, the objective rings on
+# the rings' anchor area (three, up the steps: places guessed), the display with its base and beam on its anchor, a
+# hint arrow on each step (removed when the step is done). The Nexus hologram appears over the display once it is
+# reached (the protocol's step `shows`).
+PROTOCOL_UNITS = (
+    [spawn('pt_scanner', 'Pre-Tutorial - Scanner', 71215, 50232, 'derived', 'Objective 1 "walk into the scanner" (WorldLocation2 50232)', role='object'),
+     spawn('pt_display', 'Pre-Tutorial - Display', 70991, 50245, 'derived', 'Objective 3 "activate the display ahead" (WorldLocation2 50245)', role='object'),
+     spawn('pt_display_base', 'Pre-Tutorial - Activate Object Base', 71023, 50245, 'derived', "the display's base", role='object'),
+     spawn('pt_display_beam', 'Pre-Tutorial - Activate Beam', 71131, 50245, 'derived', "the display's beam", role='object')]
+    + ring('pt_ring', 'Pre-Tutorial - Objective Ring w/Beacon Sound', 72363, 50244, 6.0, 3, 'Objective 2 "walk through the rings" (WorldLocation2 50244 area)', role='object')
+)
+
 SPAWNS = (
+    list(PROTOCOL_UNITS) +
     # Cryo Awakening Protocol (zone 4813, the 2015 Reloaded pre-tutorial)
     [spawn('noelia', 'Noelia', 47431, 50246, 'derived', 'Cryo Awakening Protocol 10045 receiver location', role='helper')]
     + ring('holobot_w', 'Holobot', 47436, 50247, 8.0, 5, 'Objective 19141 area (radius 15) of TargetGroup 13001 "Pre-Tutorial - Combat Kill Targets"')
@@ -97,7 +110,10 @@ SPAWNS = (
              'Objective 19333 "via the Northern Wilds" marker', role='object'),
        spawn('terminal_eg', 'Departures Terminal: Everstar Grove', 33711, 50687, 'derived',
              'Objective 19334 "via Everstar Grove" marker', role='object'),
-       spawn('avra', 'Avra Darkos', 46505, 25030, 'derived', 'Mysteries of the Eldan 9552/9555 receiver location', role='helper')]
+       spawn('avra', 'Avra Darkos', 46505, 25030, 'derived', 'Mysteries of the Eldan 9552/9555 receiver location', role='helper'),
+       spawn('relic_room_door', 'Relic Room Door', 35672, 23503, 'guess',
+             'Creature2 35672 at the Relic Room entrance anchors (23503/23504, zone 1078), kept closed: the Relic Room '
+             'content (Mysteries of the Eldan) cannot start since Reloaded', role='object')]
 )
 
 PROMPTS = [
@@ -113,7 +129,52 @@ PROMPTS = [
     {'on': 'accepted', 'quest': 8913, 'tutorials': [318], 'communicator': 7784,
      'basis': 'Tutorial 318 Interrupt Armor (the Eradicator Warbot); CommunicatorMessages 7784 (flag 3) Durek\'s reminder'},
     {'on': 'accepted', 'quest': 6760, 'tutorials': [157], 'basis': 'Tutorial 157 Map (the departure choice)'},
+    {'on': 'objective', 'quest': 6735, 'index': 2, 'communicator': 7717,
+     'basis': 'CommunicatorMessages 7717 (Deadeye): "Meet us at the tram" once the Sabotage Bots (15739) are down'},
+    {'on': 'accepted', 'quest': 6742, 'communicator': 4605, 'basis': 'CommunicatorMessages 4605 (Myala): the planters (Green Thumb)'},
+    {'on': 'objective', 'quest': 8913, 'index': 0, 'communicator': 7714,
+     'basis': 'CommunicatorMessages 7714 (Durek): the warbot and its shield generators, after the Dominion troops (19139)'},
+    {'on': 'objective', 'quest': 8913, 'index': 1, 'communicator': 7649,
+     'basis': 'CommunicatorMessages 7649 (Myala): "Use the teleporter ... Docking Bay" once the Warbot (16009) is destroyed'},
 ]
+
+def barrier_at(z):
+    """A point of the protocol's corridor (x 4605.7) at `z`, its height interpolated between the anchors."""
+    pts = sorted((WL[w]['position2'], WL[w]['position1']) for w in (50230, 50232, 50244, 50245, 50246, 50249))
+    for (z0, y0), (z1, y1) in zip(pts, pts[1:]):
+        if z0 <= z <= z1:
+            return [4605.7, round(y0 + (y1 - y0) * (z - z0) / (z1 - z0), 2), z]
+    return [4605.7, WL[50246]['position1'], z]
+
+
+# The Cryo Awakening Protocol (zone 4813): Noelia's voiced lines (LocalizedText whose soundEventId is a
+# Play_Arkship_Pre_Tutorial_Noelia_* SoundEvent) say each step; its only quest objective is the Holobots, the
+# other steps are places on the corridor (the zone's anchors, in order). The Pre-Tutorial - Objective Barrier
+# (Creature2 71080, a holo force field) holds each section until its step is done ([JT]: sections behind
+# invisible walls); its places are guesses, halfway between the anchors.
+PROTOCOL = {
+    'quest': 10045,
+    'guide': 47431,
+    'barrier': 71080, 'hint': 71142,
+    'voice_range': 200.0,
+    'arrival': [[696988, 7800], [696989, 12000], [687312, 9000]],
+    'steps': [
+        {'wl': 50232, 'radius': 4.0, 'lines': [[687579, 5700], [687580, 7200]], 'opens': 0,
+         'basis': 'Objective1/2: "walk into the scanner" (WorldLocation2 50232)'},
+        {'wl': 50244, 'radius': 14.15, 'lines': [[687581, 4800], [687584, 9700]], 'opens': 1,
+         'basis': 'Objective3: "walk through the rings" (50244, its radius)'},
+        {'wl': 50245, 'radius': 4.0, 'lines': [[687585, 4600]], 'opens': 2, 'shows': [71227],
+         'basis': 'Objective4: "activate the display ... speak with my avatar" (50245, before Noelia 50246)'},
+    ],
+    'quest_lines': {'accepted': [[686750, 4800], [686769, 9700]], 'achieved': [[687586, 4300]],
+                    'completed': [[686770, 5200], [687587, 7400], [687588, 6800]]},
+    'completed_opens': 3,
+    'exit': {'wl': 50570, 'radius': 6.0, 'lines': [[700554, 5800], [700555, 9800]], 'to': 'cryo_bay',
+             'basis': 'Outro: "proceed to the exit located at the top of these platforms" (50570, the tall final platform [JT])'},
+    'barriers': [barrier_at(z) for z in (445.0, 398.0, 365.0, 335.0)],
+    'line_basis': 'each line is [LocalizedText id, ms]: its text length at 70 ms a character, 3 s at least (design)',
+    'label': 'guess',
+}
 
 TUTORIAL = {
     'variant': 'arkship',
@@ -125,8 +186,8 @@ TUTORIAL = {
              'server-side: no Spell4 Teleport effect points into world 1537, so each "Ride the tram" / "Take the teleporter" '
              'step moves the player when its EnterArea objective completes.',
     'first_quest_giver': 47431,
-    'quest_teleports': [{'quest': 10045, 'state': 'completed', 'to': 'cryo_bay',
-                         'basis': 'the Reloaded flow: after the Cryo Awakening Protocol the character wakes in its cryopod'}],
+    'quest_teleports': [],
+    'protocol': PROTOCOL,
     'objective_teleports': [
         {'objective': 15728, 'to': 'medbay', 'basis': 'Cryo Crisis "Ride the tram to the Medbay" (EnterArea 5704)'},
         {'objective': 15743, 'to': 'command_deck', 'basis': 'Medbay Mayhem "Take the teleporter from the Medbay to the Command Deck"'},

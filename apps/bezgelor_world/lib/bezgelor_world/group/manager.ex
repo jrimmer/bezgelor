@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Group.Manager do
 
   @table __MODULE__.Members
   @tick_ms 1_000
-  @loot_fields [:loot_rule, :loot_rule_threshold, :loot_threshold, :harvest_rule, :leader]
+  @loot_fields [:loot_rule, :loot_rule_threshold, :loot_threshold, :harvest_rule, :leader, :flags]
 
   ## Client API
 
@@ -53,7 +53,7 @@ defmodule BezgelorWorld.Group.Manager do
 
   @doc """
   A group's loot settings (ETS read): `%{loot_rule, loot_rule_threshold,
-  loot_threshold, harvest_rule, leader}` (leader is a character id), or nil.
+  loot_threshold, harvest_rule, leader, flags}` (leader is a character id, flags the GroupFlags), or nil.
   """
   @spec loot_settings(non_neg_integer() | nil) :: map() | nil
   def loot_settings(nil), do: nil

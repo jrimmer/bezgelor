@@ -587,7 +587,9 @@ defmodule BezgelorWorld.Zone.Loot do
   @doc """
   A loot message from `guid`'s client: `{:loot_item, loot_unit_id}`,
   `:vacuum`, `{:roll, loot_unit_id, :need | :greed | :pass}` or
-  `{:assign, loot_unit_id, character_id}`.
+  `{:assign, loot_unit_id, character_id}`; or `{:vacuum, radius}` from a VacuumLoot
+  spell effect (62, Spell.SupportEffects): every drop the player may take within
+  `radius` metres, cash included.
   """
   @spec request(map(), non_neg_integer(), term()) :: map()
   def request(state, guid, {:loot_item, loot_id}) do
@@ -599,24 +601,8 @@ defmodule BezgelorWorld.Zone.Loot do
     end
   end
 
-  def request(state, guid, :vacuum) do
-    config = Config.get()
-
-    loot(state).drops
-    |> Map.values()
-    |> Enum.filter(&(guid in &1.members))
-    |> Enum.sort_by(& &1.id)
-    |> Enum.reduce(state, fn entry, state ->
-      case check_take(state, guid, entry.id, config, :vacuum) do
-        {:ok, entry} ->
-          grant(state, entry, guid, :vacuum)
-
-        {:error, reason} ->
-          Logger.debug("[Loot] vacuum by #{guid} skipped #{entry.id} (#{describe(entry.drop)}): #{inspect(reason)}")
-          state
-      end
-    end)
-  end
+  def request(state, guid, :vacuum), do: vacuum(state, guid, :vacuum)
+  def request(state, guid, {:vacuum, radius}) when is_number(radius), do: vacuum(state, guid, {:vacuum, radius})
 
   def request(state, guid, {:roll, loot_id, action}) do
     with {:ok, entry} <- fetch(state, loot_id),
@@ -668,6 +654,25 @@ defmodule BezgelorWorld.Zone.Loot do
 
   def request(state, _guid, _other), do: state
 
+  defp vacuum(state, guid, how) do
+    config = Config.get()
+
+    loot(state).drops
+    |> Map.values()
+    |> Enum.filter(&(guid in &1.members))
+    |> Enum.sort_by(& &1.id)
+    |> Enum.reduce(state, fn entry, state ->
+      case check_take(state, guid, entry.id, config, how) do
+        {:ok, entry} ->
+          grant(state, entry, guid, :vacuum)
+
+        {:error, reason} ->
+          Logger.debug("[Loot] vacuum by #{guid} skipped #{entry.id} (#{describe(entry.drop)}): #{inspect(reason)}")
+          state
+      end
+    end)
+  end
+
   defp check_take(state, guid, loot_id, config, how \\ :pickup) do
     with {:ok, entry} <- fetch(state, loot_id),
          true <- guid in entry.members || {:error, :not_in_party},
@@ -683,6 +688,9 @@ defmodule BezgelorWorld.Zone.Loot do
       _ -> {:error, :dead}
     end
   end
+
+  # A VacuumLoot effect (62) takes what lies within its own radius (dataBits00), cash or not.
+  defp in_reach?(entry, position, _config, {:vacuum, radius}), do: distance(position, entry.position) <= radius
 
   # Within the client's vacuum radius (GameFormula 326, 30 m) of the pinata. A cash pinata
   # is in reach of the Vacuum key anywhere: the client offers the key (CanVacuum) for a

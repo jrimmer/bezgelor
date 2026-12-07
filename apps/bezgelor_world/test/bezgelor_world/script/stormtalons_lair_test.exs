@@ -257,11 +257,15 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert eventually(fn -> state_of(zone, a).stage == :tempest end, 2_000)
     assert_action(zone, {:cast, :self, 39_682, _})
     assert_action(zone, {:push, _, _})
+    # The tornadoes sweep the room, one on each of the arena's nine splines, with their own spell.
+    assert eventually(fn -> length(alive(zone, 31_592, aethros_at)) == 9 end, 2_000)
 
     # Three Kicks: two take his interrupt armor (2), the third interrupts.
     interrupt(zone, first, a)
     assert eventually(fn -> state_of(zone, a).stage == :fight end, 3_000)
     assert state_of(zone, a).phase == 3
+    # The first Tempest broken: its tornadoes go.
+    assert eventually(fn -> alive(zone, 31_592, aethros_at) == [] end, 2_000)
 
     # 25%: the second cycle, then the twisters.
     health_to(zone, a, p1, 24)
@@ -271,7 +275,8 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     # (Kick's cooldown: the other three.)
     interrupt(zone, second, a)
     assert eventually(fn -> state_of(zone, a).phase == 5 end, 3_000)
-    assert eventually(fn -> length(alive(zone, 31_592, aethros_at)) == 2 end, 2_000)
+    # After the second Tempest they stay.
+    assert eventually(fn -> length(alive(zone, 31_592, aethros_at)) == 9 end, 2_000)
 
     {:ok, :killed, _} = kill(zone, a, p1)
     assert eventually(fn -> alive(zone, 31_592, aethros_at) == [] end, 2_000)

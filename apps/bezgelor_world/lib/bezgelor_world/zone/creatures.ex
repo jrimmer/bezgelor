@@ -139,7 +139,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     designed =
       BezgelorWorld.DesignedSpawns.for_world(world_id) ++
         BezgelorWorld.PropBindings.designed_spawns(world_id) ++
-        BezgelorWorld.Zone.Lifts.spawn_defs(world_id)
+        BezgelorWorld.Zone.Lifts.spawn_defs(world_id) ++
+        BezgelorWorld.LiveEvents.spawns(world_id)
 
     case captured_or_empty(world_id, designed) do
       {:ok, zone_data} ->
@@ -628,21 +629,22 @@ defmodule BezgelorWorld.Zone.Creatures do
   and to targeting; it comes back as a new incarnation (`respawn/2`) when its spawn's respawn
   period has passed (`Zone.Respawn`, like a killed creature of its rank), and a spawn with no
   respawn (a script's) is removed for good. A dead, despawned or unknown creature is left alone.
+  `respawn_ms:` sets the delay instead (a Speed Boost critter comes back at once).
   """
-  @spec despawn_unit(t(), non_neg_integer()) :: t()
-  def despawn_unit(%__MODULE__{} = cs, guid) do
+  @spec despawn_unit(t(), non_neg_integer(), keyword()) :: t()
+  def despawn_unit(%__MODULE__{} = cs, guid, opts \\ []) do
     case Map.get(cs.creatures, guid) do
       %{} = creature_state ->
         if AI.dead?(creature_state.ai) or Map.get(creature_state, :despawned, false),
           do: cs,
-          else: do_despawn_unit(cs, guid, creature_state)
+          else: do_despawn_unit(cs, guid, creature_state, opts)
 
       nil ->
         cs
     end
   end
 
-  defp do_despawn_unit(cs, guid, creature_state) do
+  defp do_despawn_unit(cs, guid, creature_state, opts) do
     spawn_def = Map.get(creature_state, :spawn_def) || %{}
 
     if spawn_def[:respawn_time_ms] == 0 do
@@ -651,14 +653,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       if creature_state.respawn_timer, do: Process.cancel_timer(creature_state.respawn_timer)
 
       respawn_ms =
-        BezgelorCore.TimeScale.scale_ms(
-          :respawn,
-          BezgelorWorld.Zone.Respawn.for_creature(
-            spawn_def[:respawn_time_ms] || creature_state.template.respawn_time,
-            creature_difficulty(creature_state),
-            creature_id(creature_state)
-          )
-        )
+        Keyword.get_lazy(opts, :respawn_ms, fn -> respawn_ms(spawn_def, creature_state) end)
 
       timer =
         if is_integer(respawn_ms) and respawn_ms > 0,
@@ -683,6 +678,17 @@ defmodule BezgelorWorld.Zone.Creatures do
         })
       )
     end
+  end
+
+  defp respawn_ms(spawn_def, creature_state) do
+    BezgelorCore.TimeScale.scale_ms(
+      :respawn,
+      BezgelorWorld.Zone.Respawn.for_creature(
+        spawn_def[:respawn_time_ms] || creature_state.template.respawn_time,
+        creature_difficulty(creature_state),
+        creature_id(creature_state)
+      )
+    )
   end
 
   @doc "A SetBusy effect: mark a creature busy with `by` (a player guid), or clear it."
@@ -809,6 +815,9 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # -- auras (lasting effects) ---------------------------------------------------
 
+  # CCStateApplyRulesResult of a crowd control that does not land.
+  @cc_diminishing_returns_cap 9
+
   @doc """
   A lasting effect lands on a creature (see `BezgelorWorld.Spell.Caster`
   `{:apply_aura, ...}`), by the stacking rules of `BezgelorWorld.Spell.Auras`;
@@ -829,20 +838,34 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # Taunt and Pacify diminish (Spell.DiminishingReturns).
   defp apply_diminished(cs, c, guid, aura, now) do
-    case BezgelorWorld.Spell.DiminishingReturns.apply(Map.get(c, :cc_dr, %{}), aura[:cc_state], now) do
+    case BezgelorWorld.Spell.DiminishingReturns.apply(
+           Map.get(c, :cc_dr, %{}),
+           aura[:cc_state],
+           now
+         ) do
       {:immune, dr} ->
-        refuse_cc(guid, aura, AuraPackets.cc_result(:diminishing_returns_trigger_cap))
+        refuse_cc(guid, aura, @cc_diminishing_returns_cap)
         put(cs, Map.put(c, :cc_dr, dr))
 
       {:ok, factor, dr} ->
-        aura = if factor < 1.0, do: Map.update(aura, :duration, 0, &trunc(&1 * factor)), else: aura
+        aura =
+          if factor < 1.0, do: Map.update(aura, :duration, 0, &trunc(&1 * factor)), else: aura
+
         add_aura(cs, Map.put(c, :cc_dr, dr), guid, aura, now)
     end
   end
 
   # Its viewers' combat log says why it did not land.
   defp refuse_cc(guid, %{cc_state: cc} = aura, result) when is_integer(cc),
-    do: broadcast_to_viewers(guid, AuraPackets.cc_log(guid, Map.get(aura, :caster_guid) || 0, Map.get(aura, :spell4_id) || 0, cc, result: result))
+    do:
+      broadcast_to_viewers(
+        guid,
+        AuraPackets.cc_log(
+          guid,
+          Map.get(aura, :caster_guid) || 0,
+          Map.get(aura, :spell4_id) || 0,
+          cc, result: result)
+      )
 
   defp refuse_cc(_guid, _aura, _result), do: :ok
 
@@ -1598,6 +1621,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         # The level the client is told (the spawn's captured Level stat, else
         # the template's) and the max health it derives from it.
         level = spawn_level(spawn_def, template.level)
+        spawn_def = with_table_armor(spawn_def, creature_id, level)
         max_health = BezgelorWorld.CreatureProperties.max_health(creature_id, level)
         max_health = if max_health > 0, do: max_health, else: template.max_health
         # A gathering node has the health captured with it.
@@ -1668,6 +1692,39 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp spawn_rotation(_), do: {0.0, 0.0, 0.0}
 
+  # Interrupt armor (stat 21) for a spawn the retail captures didn't record (designed
+  # spawns, instance and script adds): the client tables' InterruptArmor_Threshold
+  # (property 44: CreatureLevel x Creature2Difficulty x ArcheType, or the creature's
+  # override, -1 meaning infinite). That formula gives the captured value for 99.8% of
+  # the 48,270 captured spawns. Only for creatures with a difficulty: without one the
+  # bare table default (1) would arm props and world objects.
+  @property_interrupt_armor 44
+
+  @doc false
+  def with_table_armor(spawn_def, creature_id, level) do
+    overrides = spawn_def[:stat_overrides] || []
+
+    with false <- Enum.any?(overrides, &match?(%{stat_id: @stat_interrupt_armor}, &1)),
+         {:ok, %{difficulty_id: d}} when is_integer(d) and d > 0 <-
+           BezgelorData.Store.get(:creatures, creature_id),
+         armor when armor != 0 <-
+           trunc(
+             BezgelorWorld.CreatureProperties.property(
+               creature_id,
+               level,
+               @property_interrupt_armor
+             )
+           ) do
+      Map.put(
+        spawn_def,
+        :stat_overrides,
+        overrides ++ [%{stat_id: @stat_interrupt_armor, value: armor / 1}]
+      )
+    else
+      _ -> spawn_def
+    end
+  end
+
   # NexusForever entity_stats Health (stat 0) of a HarvestUnit spawn, or nil.
   defp node_health(%{entity_type: @harvest_unit} = spawn_def) do
     Enum.find_value(spawn_def[:stat_overrides] || [], fn
@@ -1705,19 +1762,33 @@ defmodule BezgelorWorld.Zone.Creatures do
   #   - wander: true - opt-in random wandering
   # With none of these the creature stands still, like NexusForever spawns
   # without an entity_spline.
+  # A creature walks (patrol, wander) at its model's walkLand speed unless its spawn says otherwise.
   defp build_ai_options(spawn_def, world_id, position) do
-    patrol_opts(spawn_def, world_id, position) ++
-      [wander_enabled: Map.get(spawn_def, :wander, false)]
+    walk = model_walk_speed(Map.get(spawn_def, :creature_id))
+
+    patrol_opts(spawn_def, world_id, position, walk) ++
+      [wander_enabled: Map.get(spawn_def, :wander, false)] ++
+      if(walk, do: [wander_speed: walk], else: [])
   end
 
-  defp patrol_opts(spawn_def, world_id, position) do
+  defp model_walk_speed(creature_id) when is_integer(creature_id) do
+    with {:ok, %{model_info_id: id}} when is_integer(id) and id > 0 <- BezgelorData.Store.get(:creatures, creature_id) do
+      BezgelorData.Store.get_model_walk_speed(id)
+    else
+      _ -> nil
+    end
+  end
+
+  defp model_walk_speed(_creature_id), do: nil
+
+  defp patrol_opts(spawn_def, world_id, position, walk) do
     waypoints = Map.get(spawn_def, :patrol_waypoints)
 
     cond do
       is_list(waypoints) and length(waypoints) > 1 ->
         [
           patrol_waypoints: waypoints,
-          patrol_speed: Map.get(spawn_def, :patrol_speed, 3.0),
+          patrol_speed: Map.get(spawn_def, :patrol_speed) || walk || 3.0,
           patrol_mode: Map.get(spawn_def, :patrol_mode, :cyclic)
         ]
 

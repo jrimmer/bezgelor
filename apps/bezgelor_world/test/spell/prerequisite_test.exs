@@ -139,6 +139,16 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       refute Prerequisite.met?(4106, %{level: 1})
     end
 
+    test "type 177 (TrueLevel) is the unit's own level (27883: >= 30, the creature telegraphs' CC gate)" do
+      assert Prerequisite.met?(27_883, %{level: 30})
+      refute Prerequisite.met?(27_883, %{level: 29})
+      # A unit that carries its true level apart is judged by it.
+      refute Prerequisite.met?(27_883, %{level: 30, true_level: 12})
+      # 26696 (quests 10642 and 10643): TrueLevel == 50.
+      assert Prerequisite.met?(26_696, %{level: 50})
+      refute Prerequisite.met?(26_696, %{level: 49})
+    end
+
     test "QuestState 0 is a quest not taken, or botched, mentioned, abandoned or ignored (13264: 4834 Equal 0)" do
       assert Prerequisite.met?(13264, %{quests: QuestLog.new()})
       refute Prerequisite.met?(13264, %{quests: QuestLog.new([%{id: 4834, state: 1}])})
@@ -240,8 +250,9 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       assert 118 in Prerequisite.handled_types()
       assert 120 in Prerequisite.handled_types()
 
-      # 119 and 200 stay unhandled (registry: decoded, but the client objects' answers are unknown).
-      for type <- [119, 200], do: refute(type in Prerequisite.handled_types())
+      # 119 (a creature's checklist bit) and 200 (the objective's checklist mask) have their rules now.
+      assert 119 in Prerequisite.handled_types()
+      assert 200 in Prerequisite.handled_types()
     end
 
     # Type 120 (#312), FUN_1404a0760: the event is active and the team the player joined (the client's

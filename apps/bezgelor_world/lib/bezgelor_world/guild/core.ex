@@ -757,6 +757,58 @@ defmodule BezgelorWorld.Guild.Core do
     end
   end
 
+  ## Community plots
+
+  # A community's private properties (HousingMapInfo 8: five), indices 0-4.
+  @community_plots 0..4
+
+  @doc """
+  `ReserveCommunityPlot`: the member takes plot `index` of its community for its
+  residence (a member holds one; a plot one member). Needs the rank's
+  ReserveCommunityPlot permission.
+  """
+  @spec reserve_plot(state(), integer(), integer(), integer(), DateTime.t()) :: {state(), effects()}
+  def reserve_plot(state, cid, gid, index, now) do
+    with {:ok, guild} <- member_guild(state, cid, gid),
+         true <- guild.type == Types.community() || {:error, :unable_to_process, ""},
+         :ok <- need(guild, cid, :reserve_community_plot),
+         true <- index in @community_plots || {:error, :unable_to_process, ""},
+         true <-
+           not Enum.any?(guild.members, fn {other, m} -> other != cid and Map.get(m, :plot, -1) == index end) ||
+             {:error, :unable_to_process, ""} do
+      set_plot(state, guild, cid, index, now)
+    else
+      {:error, reason, ref} -> refuse(state, cid, gid, :reserve_plot, reason, ref)
+    end
+  end
+
+  @doc """
+  `RemoveCommunityPlotReservation`: the member named `name` gives its plot back;
+  another member's needs the rank's RemoveCommunityPlotReservation permission.
+  """
+  @spec remove_plot_reservation(state(), integer(), integer(), String.t(), DateTime.t()) :: {state(), effects()}
+  def remove_plot_reservation(state, actor, gid, name, now) do
+    with {:ok, guild} <- member_guild(state, actor, gid),
+         true <- guild.type == Types.community() || {:error, :unable_to_process, ""},
+         {:ok, {target, _tm}} <- target_member(state, guild, name),
+         :ok <- if(target == actor, do: :ok, else: need(guild, actor, :remove_community_plot_reservation)) do
+      set_plot(state, guild, target, -1, now)
+    else
+      {:error, reason, ref} -> refuse(state, actor, gid, :remove_plot_reservation, reason, ref)
+    end
+  end
+
+  defp set_plot(state, guild, cid, index, now) do
+    guild = put_in(guild.members[cid].plot, index)
+    state = %{state | guilds: Map.put(state.guilds, guild.id, guild)}
+
+    {state,
+     [
+       {:persist, {:member, guild.id, cid, %{community_plot_reservation: index}}},
+       {:guild, guild.id, member_change(state, guild, cid, now)}
+     ]}
+  end
+
   ## Ranks
 
   @doc "`RankAdd`."
@@ -1312,6 +1364,55 @@ defmodule BezgelorWorld.Guild.Core do
         {st, acc ++ effects}
       end
     end)
+  end
+
+  @doc """
+  A war party's Warplot match result: its wins, losses or draws count up and its team rating becomes `rating`
+  (`BezgelorWorld.Pvp.WarplotRating`). Other guild types are left alone.
+  """
+  @spec record_warplot(state(), integer(), number(), integer(), DateTime.t()) :: {state(), effects()}
+  def record_warplot(state, gid, score, rating, _now) do
+    case state.guilds[gid] do
+      %{type: 3} = guild ->
+        {w, l, d, _old} = Map.get(guild, :pvp) || {0, 0, 0, 0}
+        {pw, pl, pd, _} = pvp = {w + if(score == 1, do: 1, else: 0), l + if(score == 0, do: 1, else: 0), d + if(score == 0.5, do: 1, else: 0), rating}
+
+        {%{state | guilds: Map.put(state.guilds, gid, Map.put(guild, :pvp, pvp))},
+         [{:persist, {:data, gid, %{pvp_wins: pw, pvp_losses: pl, pvp_draws: pd, pvp_rating: rating}}}]}
+
+      _ ->
+        {state, []}
+    end
+  end
+
+  @doc """
+  A war party earns War Coins (its pool, `Guild:GetWarCoins`): a Warplot match's pay. Other guild types have none.
+  """
+  @spec add_war_coins(state(), integer(), integer(), DateTime.t()) :: {state(), effects()}
+  def add_war_coins(state, gid, amount, _now) do
+    case state.guilds[gid] do
+      %{type: 3} = guild when amount > 0 ->
+        guild = %{guild | war_coins: (guild.war_coins || 0) + amount}
+
+        {%{state | guilds: Map.put(state.guilds, gid, guild)},
+         [{:persist, {:data, gid, %{war_coins: guild.war_coins}}}, {:guild, gid, influence_packet(guild)}]}
+
+      _ ->
+        {state, []}
+    end
+  end
+
+  @doc "A war party's War Coins changed in the database already: the view follows, nothing is written."
+  @spec war_coins_changed(state(), integer(), integer(), DateTime.t()) :: {state(), effects()}
+  def war_coins_changed(state, gid, delta, _now) do
+    case state.guilds[gid] do
+      %{} = guild ->
+        guild = %{guild | war_coins: max((guild.war_coins || 0) + delta, 0)}
+        {%{state | guilds: Map.put(state.guilds, gid, guild)}, [{:guild, gid, influence_packet(guild)}]}
+
+      nil ->
+        {state, []}
+    end
   end
 
   @doc """

@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   """
 
   alias BezgelorData.Housing, as: Data
-  alias BezgelorWorld.Housing.{Plugs, Residence}
+  alias BezgelorWorld.Housing.{Festival, Plugs, Residence}
   alias BezgelorWorld.Zone.Creatures
 
   require Logger
@@ -111,7 +111,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   # plot index => plug id of the plots that should have nodes now.
   defp wanted(r, now) do
     for {index, %{plug_item_id: plug, build_state: @build_complete} = plot} <- r.plots,
-        Plugs.harvest(plug) != nil,
+        Plugs.harvest(plug) != nil or Festival.supported?(r, index, plot),
         not decayed?(plot, now),
         into: %{},
         do: {index, plug}
@@ -135,27 +135,34 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
             {[guid | guids], cs}
 
           {{:error, reason}, cs} ->
-            Logger.warning("[Housing] harvest node #{spawn_def.creature_id} for plug #{plug} not spawned: #{inspect(reason)}")
+            Logger.warning("[Housing] unit #{spawn_def.creature_id} for plug #{plug} not spawned: #{inspect(reason)}")
             {guids, cs}
         end
       end)
 
-    Logger.info("[Housing] plot #{index} of residence #{r.id}: #{length(guids)} harvest nodes for plug #{plug}",
+    Logger.info("[Housing] plot #{index} of residence #{r.id}: #{length(guids)} units for plug #{plug}",
       residence_id: r.id
     )
 
-    :telemetry.execute([:bezgelor, :housing, :harvest_nodes], %{count: length(guids)}, %{plug_item_id: plug, plot: index})
+    if Plugs.harvest(plug) do
+      :telemetry.execute([:bezgelor, :housing, :harvest_nodes], %{count: length(guids)}, %{plug_item_id: plug, plot: index})
+    end
     %{state | zone_creatures: creatures}
   end
 
   defp node_spawns(r, index, plug, gen, anchor) do
-    for spawn_def <- Plugs.node_spawns(r.id, index, plug, anchor),
+    spawns = Plugs.node_spawns(r.id, index, plug, anchor) ++ Festival.spawns(r, index, Map.fetch!(r.plots, index))
+
+    for spawn_def <- spawns,
         do: put_in(spawn_def.housing[:gen], gen)
   end
 
   defp despawn(state, index) do
+    rid = state.housing.residence.id
+
     guids =
-      for %{spawn_def: %{housing: %{plot: ^index}}, entity: %{guid: guid}} <- Creatures.list(state.zone_creatures), do: guid
+      for %{spawn_def: %{housing: %{plot: ^index, residence_id: ^rid}}, entity: %{guid: guid}} <- Creatures.list(state.zone_creatures),
+          do: guid
 
     creatures = Enum.reduce(guids, state.zone_creatures, &Creatures.remove(&2, &1))
     %{state | zone_creatures: creatures}
@@ -164,11 +171,28 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   @doc "The harvest nodes the zone holds for a plot (their creature states)."
   @spec nodes(map(), non_neg_integer()) :: [map()]
   def nodes(state, index),
-    do: for(%{spawn_def: %{housing: %{plot: ^index}}} = c <- Creatures.list(state.zone_creatures), do: c)
+    do: for(%{spawn_def: %{housing: %{plot: ^index, residence_id: rid}}} = c <- Creatures.list(state.zone_creatures), rid == state.housing.residence.id, do: c)
 
   @doc "A gathered node comes back (the `{:harvest_respawn, spawn_def}` timer), unless its plug is gone or decayed."
   @spec respawn(map(), map()) :: map()
-  def respawn(state, %{housing: %{plot: index, plug_id: plug} = h} = spawn_def) do
+  def respawn(state, spawn_def) do
+    %{zone_creatures: creatures} = do_respawn(as_residence(state, spawn_def), spawn_def)
+    %{state | zone_creatures: creatures}
+  end
+
+  # The zone seen from the node's residence: a community's map holds its members'
+  # residences too, each with its own plug units (`Zone.HousingHooks`, `member_plugs`).
+  defp as_residence(%{housing: %{residence: %{id: main}} = h} = state, %{housing: %{residence_id: rid}})
+       when rid != main do
+    case Enum.find(Map.get(h, :members, []), &(&1.id == rid)) do
+      nil -> state
+      member -> %{state | housing: Map.merge(h, get_in(h, [Access.key(:member_plugs, %{}), rid]) || %{}) |> Map.put(:residence, member)}
+    end
+  end
+
+  defp as_residence(state, _spawn_def), do: state
+
+  defp do_respawn(state, %{housing: %{plot: index, plug_id: plug} = h} = spawn_def) do
     if get_in(state, [:housing, :nodes, index]) == {plug, Map.get(h, :gen)} do
       {_, creatures} = Creatures.spawn_dynamic(state.zone_creatures, spawn_def)
       %{state | zone_creatures: creatures}
@@ -177,7 +201,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
     end
   end
 
-  def respawn(state, _spawn_def), do: state
+  defp do_respawn(state, _spawn_def), do: state
 
   # -- who may harvest, and the split ---------------------------------------------------
 
@@ -187,7 +211,9 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   `{:error, :owner_only}` for a neighbour at a garden set to owner only.
   """
   @spec permit(map(), non_neg_integer(), map()) :: :ok | {:error, atom()}
-  def permit(%{housing: %{residence: r}} = state, guid, %{housing: %{kind: kind}}) do
+  def permit(state, guid, spawn_def), do: do_permit(as_residence(state, spawn_def), guid, spawn_def)
+
+  defp do_permit(%{housing: %{residence: r}} = state, guid, %{housing: %{kind: kind}}) do
     case state.player_info[guid] do
       %{character: %{id: cid}} ->
         case Residence.relation(r, cid) do
@@ -208,7 +234,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
     end
   end
 
-  def permit(_state, _guid, _spawn_def), do: :ok
+  defp do_permit(_state, _guid, _spawn_def), do: :ok
 
   @doc """
   The yield of a node of this residence, split for the harvester: the drops
@@ -216,7 +242,9 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   to the owner and the harvester is told.
   """
   @spec harvested(map(), non_neg_integer(), map(), [map()]) :: [map()]
-  def harvested(%{housing: %{residence: r}} = state, guid, %{housing: %{kind: kind, plug_id: plug, plot: plot}}, drops) do
+  def harvested(state, guid, spawn_def, drops), do: do_harvested(as_residence(state, spawn_def), guid, spawn_def, drops)
+
+  defp do_harvested(%{housing: %{residence: r}} = state, guid, %{housing: %{kind: kind, plug_id: plug, plot: plot}}, drops) do
     with %{character: %{id: cid} = character, connection: connection} <- state.player_info[guid],
          true <- cid != r.owner_id,
          percent when is_integer(percent) and percent > 0 <- Plugs.owner_share(split_of(kind), split_value(r, kind)),
@@ -228,7 +256,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
     end
   end
 
-  def harvested(_state, _guid, _spawn_def, drops), do: drops
+  defp do_harvested(_state, _guid, _spawn_def, drops), do: drops
 
   defp split_of(:garden), do: :garden
   defp split_of(_), do: :harvest
@@ -302,7 +330,8 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
         %{plug_item_id: plug, build_state: @build_complete, upkeep_expires_at: %DateTime{} = at} when plug > 0 ->
           if Plugs.upkeep(Data.plug(plug)) do
             ms = DateTime.diff(at, DateTime.utc_now(), :millisecond)
-            Map.put(decays, index, Process.send_after(self(), {:housing, {:decay, index, plug}}, ms |> max(0) |> min(@max_wait_ms)))
+            msg = {:housing, {:decay, r.id, index, plug}}
+            Map.put(decays, index, Process.send_after(self(), msg, ms |> max(0) |> min(@max_wait_ms)))
           else
             decays
           end

@@ -116,6 +116,9 @@ defmodule BezgelorDb.Schema.Character do
     field :innate_index, :integer, default: 0
     field :total_xp, :integer, default: 0
     field :rest_bonus_xp, :integer, default: 0
+    # Elder Points (level 50): the gauge toward the next Elder Gem and the points earned in all
+    field :elder_points, :integer, default: 0
+    field :elder_points_total, :integer, default: 0
     field :time_played_total, :integer, default: 0
     field :time_played_level, :integer, default: 0
     field :flags, :integer, default: 0

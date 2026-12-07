@@ -80,7 +80,7 @@ defmodule BezgelorWorld.Account.Items do
   @prereq 20
 
   # PrerequisiteType: level, race, class, other prerequisite, Spell4Base known
-  @evaluable_types [1, 2, 3, 11, 214]
+  @evaluable_types [1, 2, 3, 11, 214, 270, 273]
 
   @doc "AccountOperationResult values the server sends."
   def results,
@@ -279,7 +279,14 @@ defmodule BezgelorWorld.Account.Items do
   defp unit(ctx) do
     character = ctx[:character] || %{}
 
-    Unit.player_facts(character, %{abilities: abilities(character)})
+    # The entitlement counts, account and character together (prerequisite 273).
+    counts = Entitlements.counts(ctx)
+
+    Unit.player_facts(character, %{
+      abilities: abilities(character),
+      entitlements: Map.merge(counts.account, counts.character),
+      account_id: ctx.account_id
+    })
   end
 
   defp abilities(%{id: _} = character) do

@@ -1,0 +1,131 @@
+{
+ "name": "cin0_w426_17000",
+ "duration": 17000,
+ "world": 426,
+ "player_position": [
+  4148.4312,
+  -722.0511,
+  -5728.6895
+ ],
+ "messages": [
+  {
+   "message": "Notify",
+   "fields": {
+    "flags": 7,
+    "cancel_mode": 2,
+    "cinematic_id": 0,
+    "delay": 17000
+   }
+  },
+  {
+   "message": "Camera",
+   "fields": {
+    "flags": 1,
+    "end_transition": 2,
+    "duration_start": 1500,
+    "duration_mid": 0,
+    "duration_end": 1500,
+    "delay": 0
+   }
+  },
+  {
+   "message": "Start",
+   "fields": {
+    "show": 1,
+    "animate": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "022B",
+   "fields": {
+    "unknown1": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "ScaleTransition",
+   "fields": {
+    "type": 2,
+    "duration_start": 1500,
+    "duration_mid": 0,
+    "duration_end": 1500
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073742126,
+    "visual_effect_id": 21853,
+    "unit_id": "$player",
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073742127,
+    "visual_effect_id": 7668,
+    "unit_id": "$player",
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "CameraSpline",
+   "fields": {
+    "spline_id": 3881,
+    "spline_mode": 0,
+    "speed": 1,
+    "target": 0,
+    "use_rotation": 1,
+    "delay": 0
+   }
+  },
+  {
+   "message": "CameraTransition",
+   "fields": {
+    "type": 0,
+    "duration_start": 1500,
+    "duration_mid": 0,
+    "duration_end": 1500,
+    "delay": 0
+   }
+  },
+  {
+   "message": "Camera",
+   "fields": {
+    "flags": 0,
+    "end_transition": 0,
+    "duration_start": 0,
+    "duration_mid": 0,
+    "duration_end": 0,
+    "delay": 15500
+   }
+  },
+  {
+   "message": "Notify",
+   "fields": {
+    "flags": 0,
+    "cancel_mode": 0,
+    "cinematic_id": 0,
+    "delay": 17000
+   }
+  },
+  {
+   "message": "Complete",
+   "fields": {}
+  }
+ ]
+}

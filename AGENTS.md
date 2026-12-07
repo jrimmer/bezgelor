@@ -136,6 +136,12 @@ so, or skip.
   packet, a patch note, a recording ([docs/community/ground-truth.md](docs/community/ground-truth.md) says what can
   settle what). A bug fix names the file and line or the way to reproduce it, and ships with the test that
   failed before. See [docs/community/on-fidelity.md](docs/community/on-fidelity.md) for why we hold this line.
+* **Show that a new test can fail.** Before you rely on a new test, plant the bug it claims to catch (undo the
+  fix, flip the comparison, drop or move a field in the packet, return the old value) and run the test against
+  it. It must fail, and its failure message must point at the planted change. Remove the plant, see the test
+  pass, and say in the commit or pull request what you planted and how the test failed. A test that still
+  passes against its own bug checks nothing. Never commit the planted change; where a plant is worth keeping, write
+  it as a second test that asserts the failure.
 * **Release notes.** Any player-visible change (a quest, combat, travel, items, a chat command, a Field Kit
   screen) adds a line to `apps/bezgelor_world/priv/release_notes.json` in the same commit, or in the merge that
   ships it. Entries are newest first, one per release or deploy day: `{ "date", "title", "version", "new": [...],
@@ -155,7 +161,9 @@ so, or skip.
 * **Test reports are published** under `docs/community/test-reports` as JSON plus Markdown with the command that
   reproduces them. They come from synthetic runs (test characters on a test server).
 * **Code.** `mix format`; no new compiler warnings. Pure logic goes in `bezgelor_core`; processes in
-  `bezgelor_world`. Use `Req` for HTTP, not `:httpoison`, `:tesla` or `:httpc`.
+  `bezgelor_world`. Use `Req` for HTTP, not `:httpoison`, `:tesla` or `:httpc`. An app calls only the apps it
+  depends on (`in_umbrella` in its `mix.exs`); `mix run --no-start scripts/layering.exs --check` fails on a new
+  call that does not, and the calls that already do are listed in `scripts/layering_baseline.txt`.
 * **Portal (Phoenix 1.8).** Wrap LiveView templates in `<Layouts.app flash={@flash} ...>`; use the `<.input>` and
   `<.icon>` components from `core_components.ex`; run `mix precommit` in `apps/bezgelor_portal` before you finish.
 * **Secrets.** Never commit credentials or personal data. The development and test keys in `config/` are

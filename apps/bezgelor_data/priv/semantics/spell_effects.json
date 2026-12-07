@@ -1808,7 +1808,9 @@
           "note": "200 rows in 200 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -2748,7 +2750,9 @@
           "note": "2711 rows in 2708 spells; 22 with a duration, 1 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -3157,8 +3161,8 @@
     },
     "9": {
       "name": "FactionSet",
-      "meaning": "Sets the target's faction to Faction2 dataBits00 (all 186 values name one). Not implemented.",
-      "status": "probable",
+      "meaning": "While it lasts (a duration, or flag 0x2 until removed) the target is of Faction2 dataBits00; ServerEntityFaction is sent when it lands, and the faction it had before when the last such aura ends.",
+      "status": "established",
       "hypotheses": [],
       "evidence": [
         {
@@ -3176,19 +3180,27 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "186 rows in 177 spells; 33 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 9 (186 rows; 148 flag 0x2, 33 timed); recorded play: effect 177627 lands, then ServerEntityFaction(target, 405 = its dataBits00)",
+          "note": "faction set while the aura lasts"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Spell.AuraPackets"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 177 spells.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "The Faction2 the target takes.",
+          "status": "established",
           "hypotheses": [],
           "evidence": [
             {
@@ -4370,8 +4382,8 @@
     },
     "15": {
       "name": "UnitStateSet",
-      "meaning": "Named UnitStateSet by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "Puts the holder in the unit state dataBits00 while the aura lasts. State 22 is read as invulnerable: no damage lands (Into the Stew 63304, the pot's 18 s after a 2 s delay).",
+      "status": "hypothesis",
       "hypotheses": [],
       "evidence": [
         {
@@ -4391,7 +4403,9 @@
           "note": "752 rows in 673 spells; 645 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -4530,7 +4544,9 @@
           "note": "20 rows in 19 spells; 0 with a duration, 0 with a tickTime, 1 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -5285,7 +5301,9 @@
           "note": "1951 rows in 1082 spells; 1754 with a duration, 5 with a tickTime, 5 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Summons"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -5555,7 +5573,9 @@
           "note": "405 rows in 389 spells; 145 with a duration, 0 with a tickTime, 2 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -5668,8 +5688,9 @@
     },
     "24": {
       "name": "ForcedAction",
-      "meaning": "Forces the target to act; dataBits03 a chance ('Attacks from Stealth have a $(eff=146910.data03pct) chance to land a Critical Hit'). Not implemented.",
-      "status": "hypothesis",
+      "meaning": "Forces the combat result of attacks, in the client's CodeEnumCombatResult (Avoid 0, Critical 1, Hit 2): dataBits00 the result, dataBits03 the chance (a float; the older rows hold the integer 1 and count the result from 1: 1 miss, 2 critical, 3 hit), dataBits02 0 the holder's attacks / 1 attacks against the holder, dataBits01 how many attacks (-1/999 all while it lasts; 2 to 10 are stacks taken one per attack), dataBits04 2 direct attacks only.",
+
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -5689,7 +5710,12 @@
           "note": "95 rows in 83 spells; 87 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.ForcedActions",
+        "BezgelorWorld.Spell.DamageCalculator",
+        "BezgelorWorld.Spell.Caster",
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -6399,7 +6425,9 @@
           "note": "32 rows in 32 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -6622,7 +6650,9 @@
           "note": "the \"Level-Up\" spell gives 100 percent of health and endurance"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs",
         "apps/bezgelor_world/test/spell/sap_vital_test.exs",
@@ -6908,8 +6938,8 @@
     },
     "32": {
       "name": "SpellImmunity",
-      "meaning": "Named SpellImmunity by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "While it lasts the holder is immune to the spells dataBits01 names, by dataBits00: 0 a Spell4, 1 a Spell4Base, 2 a spell type.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -6927,14 +6957,22 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "53 rows in 32 spells; 14 with a duration, 0 with a tickTime, 4 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 32 (53 rows): 0 -> Spell4 ids (Warplot CC spells, Fire Blast), 1 -> Spell4Base 1316 Sprint, 2 -> spell types 2 (knockback rows), 127/128 (taunt rows)",
+          "note": "While it lasts the holder is immune to the spells dataBits01 names, by dataBits00: 0 a Spell4, 1 a Spell4Base, 2 a spell type."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 32 spells.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
@@ -7167,8 +7205,8 @@
     },
     "34": {
       "name": "ChangePhase",
-      "meaning": "Named ChangePhase by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "Moves each player hit to the phases dataBits00 (the phases it is in) and lets it see dataBits01 (sent as ServerPhaseVisibilityWorldLocation); 1 is the common phase (portals into a flux use 2 and back 1).",
+      "status": "hypothesis",
       "hypotheses": [],
       "evidence": [
         {
@@ -7188,7 +7226,9 @@
           "note": "161 rows in 157 spells; 40 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -7322,7 +7362,10 @@
           "note": "3288 rows in 3230 spells; 3175 with a duration, 0 with a tickTime, 14 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster",
+        "BezgelorWorld.Zone.CreatureAbilityRotation"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -7627,7 +7670,7 @@
     },
     "37": {
       "name": "ReputationModify",
-      "meaning": "Changes the player's reputation with Faction2 dataBits00 (all 70 values name one). Not implemented.",
+      "meaning": "Changes the player's reputation with Faction2 dataBits00 (all 70 values name one) by the float dataBits01: with dataBits02 1 a lasting gain (\"Add Reputation - Gallow\" +100), otherwise a standing that stands in for the reputation while the row lasts (ServerReputationOverrideAdd: \"Canimid No Aggro\" +32000 for 15 minutes).",
       "status": "probable",
       "hypotheses": [],
       "evidence": [
@@ -7648,7 +7691,9 @@
           "note": "70 rows in 59 spells; 35 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -8061,7 +8106,8 @@
     },
     "43": {
       "name": "GiveItemToPlayer",
-      "meaning": "Gives the player Item2 dataBits00 (33 of 38 values name one). Not implemented.",
+      "meaning": "Gives the player dataBits01 (1; 10 for Gather Supplies) of Item2 dataBits00: Grabbing a Blaster, Throw Ball, the Soldier weapons ('Gives you the Soldier weapon Sniper Shot').",
+
       "status": "probable",
       "hypotheses": [],
       "evidence": [
@@ -8082,7 +8128,9 @@
           "note": "38 rows in 35 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -8499,7 +8547,10 @@
           "note": "\"Transferring $(eff=93562.data01pct) of threat generated to the caster\""
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Spell.Auras"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -8621,7 +8672,9 @@
           "note": "2 rows in 2 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -8818,7 +8871,9 @@
           "note": "175 rows in 104 spells; 0 with a duration, 0 with a tickTime, 2 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -9289,8 +9344,8 @@
     },
     "55": {
       "name": "ModifySpell",
-      "meaning": "Named ModifySpell by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "While the unit is under the aura, changes other spells for it: the spells named by dataBits00 (a Spell4Base, its tiers) or, when 0, dataBits01 (a Spell4GroupList); what changes is in Spell4Modification (by spell4EffectsId): modificationParameterEnum 0 cast time, 2 range, 3 cooldown, 8/9 cost 0/1, 11 channel length, 12 channel pulse, 13 threat (5/6 most likely missile speeds); type 0 value x data00 + data01, 1 x data00, 2 becomes data00; data02 a ceiling when data03 is 0; by priority.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -9308,19 +9363,33 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "255 rows in 236 spells; 206 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "client-table",
+          "source": "en-US ability tooltips (texts.json), $(smod=ID.field) tokens into Spell4Modification",
+          "note": "parameter 3: 'Decreases the cooldown on your Path action by $(smod=425.mod0pctSub)'; 8: 'Suit Power cost increased by $(smod=399.mod01rawInt)'; 13: 'Decreases Threat Generation of healing spells by $(smod=390.mod0pctSub)'; 0: Air Avatar 'greatly increased cast speed' (data00 0.8); 2: 'Increases the range of Impact and Barrage by 5m' (data01 5)"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Modification.tbl, Spell4Effects.tbl",
+          "note": "Spell4Modification points at 253 of the 255 type-55 rows; dataBits00 is a Spell4Base id in 26 rows, otherwise dataBits01 a Spell4GroupList id"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Modifications",
+        "BezgelorWorld.Spell.Caster",
+        "BezgelorWorld.Zone.HealThreat"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 236 spells.",
+      "next_experiment": "5/6 (Fusion Probe x 0 on five bolts, all with a missileSpeed) and 11/12 (rows whose effect is gone: +750/+3000, -250) are read from their data only; 17 belongs to a spell not in Spell4; data02 with data03 1 reads no consistent way.",
       "columns": {
         "dataBits00": {
-          "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "name": "spell4BaseId",
+          "meaning": "The Spell4Base whose tiers are changed (0: use dataBits01).",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -9335,9 +9404,9 @@
           "next_experiment": ""
         },
         "dataBits01": {
-          "name": "dataBits01",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "name": "spell4GroupListId",
+          "meaning": "The Spell4GroupList whose spells are changed, when dataBits00 is 0.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -9595,7 +9664,9 @@
           "note": "4 rows in 4 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -9623,8 +9694,9 @@
     },
     "58": {
       "name": "AddSpellEffect",
-      "meaning": "Named AddSpellEffect by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "While the aura lasts, the holder's spells of Spell4Base dataBits00 also run effect row dataBits02 (Elementalist Talent 23: Lightning Strike 2829 gets the CCStateSet rows 16411/16412, 'now stuns targets that are shocked').",
+
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -9644,12 +9716,17 @@
           "note": "25 rows in 14 spells; 14 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Modifications",
+        "BezgelorWorld.Spell.Caster",
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 14 spells.",
+      "next_experiment": "Unused by the final game: its 14 spells are prototypes or deprecated (the Elementalist class, the Shadow Monk item talent, [DEPRECATE] rows) and no table gives them. dataBits03 (0/1/2) is not read.",
+
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
@@ -9844,7 +9921,9 @@
           "note": "75 rows in 72 spells; 34 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -9975,7 +10054,9 @@
           "note": "5 rows in 5 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.SupportEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -11072,7 +11153,9 @@
           "note": "23 rows in 23 spells; 14 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -11168,8 +11251,8 @@
     },
     "76": {
       "name": "ItemVisualSwap",
-      "meaning": "Swaps an item's visual: dataBits00 a slot (1-8), dataBits01 an ItemDisplay (by name). Not implemented.",
-      "status": "hypothesis",
+      "meaning": "A look only: while it lasts the unit shows ItemDisplay dataBits01 in equipment slot dataBits00 (0-30); the look ends with the effect. The server lists it in ServerSpellGo and changes nothing else.",
+      "status": "established",
       "hypotheses": [],
       "evidence": [
         {
@@ -11187,19 +11270,26 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "1542 rows in 266 spells; 42 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 76 (1542 rows: dataBits00 slot 0-30, dataBits01 ItemDisplay ids); its applying routine reads the slot and the display and swaps the unit's look, its ending routine puts the old one back",
+          "note": "A look only: while it lasts the unit shows ItemDisplay dataBits01 in equipment slot dataBits00 (0-30); the look ends with the effect. The server lists it in ServerSpellGo and changes nothing else."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 266 spells.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Equipment slot (0-30) whose look is swapped.",
+          "status": "established",
           "hypotheses": [],
           "evidence": [
             {
@@ -11215,8 +11305,8 @@
         },
         "dataBits01": {
           "name": "dataBits01",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "ItemDisplay shown in that slot while the effect lasts.",
+          "status": "established",
           "hypotheses": [],
           "evidence": [
             {
@@ -12042,7 +12132,9 @@
           "note": "268 rows in 251 spells; 10 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -12407,8 +12499,8 @@
     },
     "86": {
       "name": "HazardEnable",
-      "meaning": "Named HazardEnable by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "While it lasts the player has hazard dataBits00 (Zone.PlayerHazards: meter at meterChangeRate per second, thresholds in percent cast their procs, spell4IdDamage each second at the harmful end).",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -12426,14 +12518,22 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "20 rows in 20 spells; 13 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 86 (20 rows: Poison Gas 101, Fire! 121, Choking Gas! 129, Flashlight Battery 99...); Hazard rows: meterChangeRate per second (Molten Heat 2.0 to 100), type 4 rate from GameFormula 442 x 0.001",
+          "note": "While it lasts the player has hazard dataBits00 (Zone.PlayerHazards: meter at meterChangeRate per second, thresholds in percent cast their procs, spell4IdDamage each second at the harmful end)."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Zone.PlayerHazards"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 20 spells.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
@@ -12456,8 +12556,8 @@
     },
     "87": {
       "name": "HazardModify",
-      "meaning": "Named HazardModify by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "Hazard dataBits04's meter moves by dataBits03 (float) every tickTime, or once without a tick.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -12475,14 +12575,22 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "49 rows in 45 spells; 7 with a duration, 25 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 87 (49 rows: dataBits04 hazard 65/119/162, dataBits03 -5.0/+10.0, tickTime 500/1000)",
+          "note": "Hazard dataBits04's meter moves by dataBits03 (float) every tickTime, or once without a tick."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "Read the 1 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
@@ -12595,8 +12703,8 @@
     },
     "88": {
       "name": "HazardSuspend",
-      "meaning": "Named HazardSuspend by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "While it lasts hazard dataBits00's meter stops.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -12614,14 +12722,22 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "20 rows in 19 spells; 2 with a duration, 5 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 88 (20 rows: Toxic Atmosphere 214 under a Hazmat suit, Molten Heat 65 in the Heat Dissipation Field, Fire Room protection 171)",
+          "note": "While it lasts hazard dataBits00's meter stops."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Zone.PlayerHazards"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 19 spells.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
@@ -12682,7 +12798,9 @@
           "note": "79 rows in 31 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.SupportEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -12915,7 +13033,9 @@
           "note": "48 rows in 48 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -12981,7 +13101,9 @@
           "note": "5 rows in 5 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -13994,7 +14116,9 @@
           "note": "4 rows in 4 spells; 1 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -14088,8 +14212,8 @@
     },
     "101": {
       "name": "GrantXP",
-      "meaning": "Named GrantXP by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "A player target gains dataBits00 experience, ExpReason Spell (5); dataBits01 and dataBits02 not read.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -14107,14 +14231,21 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "6 rows in 6 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 101 (6 rows, Grant XP - Gives Experience Points tiers 1-6: dataBits00 500..1500)",
+          "note": "A player target gains dataBits00 experience, ExpReason Spell (5); dataBits01 and dataBits02 not read."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 6 spells.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
@@ -14670,7 +14801,9 @@
           "note": "10 rows in 10 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.SupportEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -14821,7 +14954,9 @@
           "note": "25 rows in 25 spells; 2 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Housing.Buffs"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -14927,7 +15062,7 @@
     },
     "111": {
       "name": "PetCastSpell",
-      "meaning": "Makes the caster's pet cast Spell4 dataBits00 (191 of 191 values name one). Not dispatched; the closure follows it.",
+      "meaning": "The caster's pets of the summon spell dataBits00 (the Spell4 whose SummonPet made them: Artillerybot 42814, Repair Bot 42810) cast Spell4 dataBits01 (\"Engineer - Artillery Bot - Player Cast - Barrage\" 35123: the bot casts its target finder 49502). The zone has the pets cast it (`Zone.Instance`, `{:pet_cast, ...}`); the closure follows both.",
       "status": "probable",
       "hypotheses": [],
       "evidence": [
@@ -15408,7 +15543,9 @@
           "note": "1 rows in 1 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -15812,7 +15949,9 @@
           "note": "tooltips of rows using mode 2 describe effects \"on death\" or \"upon dying\"; others describe a hit that would kill being prevented"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs",
         "apps/bezgelor_world/test/spell/delay_death_zone_test.exs"
@@ -16201,8 +16340,8 @@
     },
     "126": {
       "name": "SetMatchingEligibility",
-      "meaning": "Named SetMatchingEligibility by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "Sets a matching eligibility flag (dataBits00) on the player for durationTime: 0 on PVP Deserter (10 min), 1 on PVE Deserter (15 min), 15 on the PVP Invisible Queue Debuff (2 h). Which queues a flag closes is in MatchingMapPrerequisite (matchingGameMapId -> matchingEligibilityFlagEnum), a table shipped empty; Bez closes deserters out of the queue its own way (Matching.Pvp).",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -16220,6 +16359,11 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "8 rows in 8 spells; 8 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 126 (8 rows) with their spell names; MatchingMapPrerequisite schema (matchingGameMapId, matchingEligibilityFlagEnum), 0 rows",
+          "note": "flag per deserter kind"
         }
       ],
       "consumers": [],
@@ -16227,7 +16371,7 @@
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 8 spells.",
+      "next_experiment": "The MatchingMapPrerequisite rows (map -> flag) are needed to code it without guessing.",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
@@ -16380,7 +16524,9 @@
           "note": "1 rows in 1 spells; 1 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -16411,7 +16557,9 @@
           "note": "2 rows in 2 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -16522,8 +16670,9 @@
     },
     "132": {
       "name": "Disembark",
-      "meaning": "Named Disembark by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "The target leaves its mount or vehicle (Dismount 1527, Security Laser 'This laser has a real kick'); dataBits00 1/2/3 (3 on Dismount) likely says which, both are left.",
+
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -16543,7 +16692,10 @@
           "note": "63 rows in 63 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Zone.Instance"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -17090,8 +17242,8 @@
     },
     "142": {
       "name": "VectorSlide",
-      "meaning": "Named VectorSlide by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "The player's own game slides that player each frame while the effect lasts: dataBits00 the mode (0: along the line to a unit, toward it for a positive speed with a slowdown when close, away for a negative one; 1: along that unit's facing), dataBits01 the speed (float, signed), dataBits02 which unit of the spell (0 or 1). Only the player the effect is on moves; the server lists it in ServerSpellGo and changes nothing else.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -17109,19 +17261,26 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "30 rows in 30 spells; 7 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 142 (30 rows); its applying routine keeps dataBits00-02 for the player the effect is on only, and that player's movement update slides it each frame: mode dataBits00 (0: the horizontal line to the unit, toward it for a positive speed and slowed when close, away for a negative one; 1: the unit's facing), speed dataBits01, unit dataBits02",
+          "note": "The player's own game slides that player each frame while the effect lasts: dataBits00 the mode (0: along the line to a unit, toward it for a positive speed with a slowdown when close, away for a negative one; 1: along that unit's facing), dataBits01 the speed (float, signed), dataBits02 which unit of the spell (0 or 1). Only the player the effect is on moves; the server lists it in ServerSpellGo and changes nothing else."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 30 spells.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Mode: 0 along the line to the unit (toward for a positive speed, away for a negative one), 1 along the unit's facing.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -17137,8 +17296,8 @@
         },
         "dataBits01": {
           "name": "dataBits01",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Speed (float, signed).",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -17154,8 +17313,8 @@
         },
         "dataBits02": {
           "name": "dataBits02",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Which unit of the spell the slide is relative to (0 or 1).",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -17278,8 +17437,8 @@
     },
     "144": {
       "name": "HealingAbsorption",
-      "meaning": "Named HealingAbsorption by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "Heals a player target receives fill a pool of dataBits01 (float) first, for durationTime (0 until removed); dataBits00 1.0 and dataBits02 not read.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -17297,14 +17456,22 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "7 rows in 7 spells; 5 with a duration, 0 with a tickTime, 1 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 144 (7 rows: Absorb Healing Debuff 200000, 150000, 100000, 50000; Heal Absorb Debuff)",
+          "note": "Heals a player target receives fill a pool of dataBits01 (float) first, for durationTime (0 until removed); dataBits00 1.0 and dataBits02 not read."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Zone.PlayerResources"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "Read the 4 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
+      "next_experiment": "",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
@@ -17582,8 +17749,8 @@
     },
     "149": {
       "name": "Kill",
-      "meaning": "Named Kill by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "The target loses all its health at once; no data columns.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -17601,19 +17768,27 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "17 rows in 17 spells; 0 with a duration, 0 with a tickTime, 5 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects type 149 (17 rows, all data 0): Generic Kill Self Immediately, boss death steps",
+          "note": "The target loses all its health at once; no data columns."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 17 spells.",
+      "next_experiment": "",
       "columns": {}
     },
     "151": {
       "name": "PersonalDmgHealMod",
-      "meaning": "A personal damage or heal multiplier against the target while it lasts: dataBits02 the multiplier (a float). Not implemented.",
+      "meaning": "A damage or heal multiplier between the holder and the caster only: dataBits02 the multiplier (a float); dataBits00 3/4/5 damage of type 0/1/2 the holder deals to the caster (Unsteady Miasma x 0.8, 'Weaken: Reduces damage dealt to you'), 6/7/8 damage of type 0/1/2 the caster deals to the holder (Analyze Weakness x 1.2), 12 healing from the caster to the holder (Fusion Probe x 1.2); dataBits01 follows the direction.",
+
       "status": "probable",
       "hypotheses": [],
       "evidence": [
@@ -17639,12 +17814,17 @@
           "note": "\"increasing all damage you deal to that target by $(eff=231591.data02pctAdd)\" (61 pctAdd, 31 pctSub references)"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.PersonalMods",
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Spell.DamageCalculator"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "Implement as a damage multiplier on hits from the caster to the marked target; check what dataBits00 selects (damage vs heal).",
+      "next_experiment": "dataBits00 9 and 13 belong to two test spells; dataBits04 (1 in 11 rows) is not read.",
+
       "columns": {
         "dataBits00": {
           "name": "dataBits00",

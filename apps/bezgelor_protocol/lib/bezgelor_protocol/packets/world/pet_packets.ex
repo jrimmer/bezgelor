@@ -180,13 +180,14 @@ defmodule BezgelorProtocol.Packets.World.ClientPet do
   | 0x068C | ClientPathScientistSetScannerName | pet type 2 bits, object id u32, name (wide string) |
   | 0x082F | ClientSummonVanityPet | Spell4Base id 18 bits |
   | 0x068E | ClientPetSetStance | pet unit id u32 (0: every pet), stance 5 bits (one bit per stance, `Zone.Pets`) |
-  | 0x068A | ClientPetCommand | bar slot u32, button index u32 (shortcut type 11) |
-  | 0x0073 | ClientPetBarCommand | bar slot u32, button index u32 (shortcut type 12) |
+  | 0x068A | ClientPetCommand | ShortcutSet slot u32, button index u32 (a type 11 shortcut) |
+  | 0x0073 | ClientPetBarCommand | ShortcutSet slot u32, button index u32 (a type 12 shortcut) |
 
   The class pet messages' layouts are the client's pack functions (0x1400898b0 and
-  0x14007ec70, run by the oracle). A pet command button names its place on a shown bar; the
-  command is that button's object in the bar's ActionBarShortcutSet (`Zone.Pets`).
-  `Pet_SetStance(unit, stance)` sends ClientPetSetStance.
+  the client, run by the oracle); a pet bar button sends its bar's slot and its index; the
+  command is the button's objectId (0 attack, 1 stop, 2 dismiss: the client's GetPetDismissCommand
+  finds the type 11 objectId 2 button of a pet's bar) and `Pet_SetStance(unit, stance)`
+  sends ClientPetSetStance.
   """
 
   alias BezgelorProtocol.PacketReader
@@ -220,10 +221,13 @@ defmodule BezgelorProtocol.Packets.World.ClientPet do
          do: {:ok, %{pet_unit_id: pet_unit_id, stance: stance}}
   end
 
-  defp do_read(opcode, r) when opcode in [:client_pet_command, :client_pet_bar_command] do
-    with {:ok, bar, r} <- PacketReader.read_bits(r, 32),
-         {:ok, button, _r} <- PacketReader.read_bits(r, 32),
-         do: {:ok, %{bar: bar, button: button}}
+  # A pet command button pressed: the ShortcutSet slot of its bar and the button's index (0-11), as
+  # the client's shortcut press writes them (type 11 sends 0x068A, type 12 0x0073). The command is
+  # the button's objectId in the bar's ActionBarShortcutSet row (`Zone.Pets`).
+  defp do_read(op, r) when op in [:client_pet_command, :client_pet_bar_command] do
+    with {:ok, slot, r} <- PacketReader.read_bits(r, 32),
+         {:ok, index, _r} <- PacketReader.read_bits(r, 32),
+         do: {:ok, %{slot: slot, index: index}}
   end
 
   defp do_read(opcode, _r), do: {:error, {:unknown_pet_message, opcode}}

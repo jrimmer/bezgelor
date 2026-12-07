@@ -375,6 +375,10 @@ defmodule BezgelorWorld.Faction do
 
   defp player_side?(unit), do: Map.get(unit, :type) == :player or Map.get(unit, :owner_guid) != nil
 
+  @doc "Is Faction2 `faction_id` the faction `ancestor` or one below it (Faction2.faction2IdParent)?"
+  @spec within?(non_neg_integer() | nil, non_neg_integer()) :: boolean()
+  def within?(faction_id, ancestor), do: ancestor in ancestors(faction_id)
+
   # The faction and its ancestors, nearest first.
   defp ancestors(faction_id, acc \\ []) do
     if faction_id in [0, nil] or faction_id in acc do

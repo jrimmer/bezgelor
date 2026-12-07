@@ -10,7 +10,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   `:packet`s to the participants, and a win completes the mission for each
   participant (`{:path_mission, guid, mission_id, :complete}`).
 
-  Args: `%{mission_id, plan, participants: [guid], position, beacon}`.
+  Args: `%{mission_id, plan, participants: [guid], position, beacon}`, and for a quest holdout
+  (`BezgelorWorld.Quest.Holdouts`, `mission_id` `{:quest, quest_id}`) `objectives`: the
+  QuestObjective ids a win advances, in place of the mission.
   Signals: `{:join, guid}` (another Soldier activated the beacon),
   `:cancel` (GM / portal).
   """
@@ -290,7 +292,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   defp finish(%{done: true}, _reason, _ctx, _opts), do: :ok
 
-  defp finish(s, reason, _ctx, opts) do
+  defp finish(s, reason, ctx, opts) do
     Logger.info("[PathHoldout] Mission #{s.mission} ended: #{reason} (wave #{s.wave})")
 
     :telemetry.execute([:bezgelor, :path, :holdout, :ended], %{count: 1, waves: s.wave}, %{
@@ -302,9 +304,12 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     ends = for p <- notify, do: {:packet, p, ending(s, reason)}
 
     rewards =
-      if reason == :success,
-        do: for(p <- s.participants, do: {:path_mission, p, s.mission, :complete}),
-        else: []
+      cond do
+        reason != :success -> []
+        # A quest holdout (BezgelorWorld.Quest.Holdouts): its objectives.
+        objectives = Map.get(args(ctx), :objectives) -> for(p <- s.participants, o <- objectives, do: {:advance_objective, p, o, 1})
+        true -> for(p <- s.participants, do: {:path_mission, p, s.mission, :complete})
+      end
 
     {ends ++
        rewards ++

@@ -5,6 +5,28 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-06: The Northern Wilds avalanche
+
+### ✨ New Features
+
+- Northern Wilds: avalanches now slide down the slope above the path to the Ancient Tower from time to time. Being caught knocks you down and awards Snow Smash. (Community contribution)
+## 2026-12-06: Protogames Academy: the way on after each boss
+
+### 🔧 Fixes
+
+- Protogames Academy: after a boss falls you now reach the next one. A launcher appears in the middle of the first room; step into it and it throws you across to Gromka the Flamewitch, and back for Iruki Boldbeard. (Reported by players)
+- Protogames Academy: each platform of the first room now has a Holo-Crypt, and if you die you wake at the nearest one, so a group that wipes on Gromka the Flamewitch comes back on her side of the room.
+- Scripted moves inside an instance, such as the room changes of Ultimate Protogames, now move you on your own screen as well as for the players around you.
+- Algoroc: Wrathbone, the last boss of Protogames Academy, no longer stands in the open world, where he dropped the dungeon's loot. He is fought inside the dungeon only.
+- Protogames Academy: after Iruki Boldbeard and after Super-Invulnotron a teleporter appears where you gathered for the fight. Walk into it to go on to the next area. The group is no longer moved there after a wait.
+- Protogames Academy: you arrive in the Mandatory Review Zone further back, at its entrance, and the exit portal there appears only when Wrathbone falls, above the spot where you gathered for the fight.
+- Protogames Academy: a player who steps into a teleporter dissolves at once and the screen then fades to black, before the next area loads.
+- Protogames Academy: you arrive in the Intermediate Survival Seminar at its entrance, and its ready circle stands on the floor.
+- Protogames Academy: the gate of the last arena stands open when the group arrives, shuts when the fight begins and stays shut.
+- Protogames Academy: in the Intermediate Survival Seminar the ready circle for the next assessment opens the moment the boss before it falls.
+- Protogames Academy: a Holo-Crypt stands in the Intermediate Survival Seminar and one in the Mandatory Review Zone, so a defeated group wakes in the area it was fighting in.
+- Protogames Academy: abilities cannot be used while the Launcher throws you across the first room, until you have landed.
+- Protogames Academy: the TANK, HEALER and DPS Specialist holograms stand on their bases in the Intermediate Survival Seminar and explain their role when used.
 ## 2026-12-07: 1.1.4: Gathering and crafting, Engineer bots, Stormtalon's Lair and Protogames Academy, ships, taxis and lifts, and crash fixes
 
 ### ✨ New Features
@@ -96,6 +118,30 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### ✨ New Features
 
+- Everstar Grove: after Elderoot burns, the refuge now shows the attack: fires in the camp and on his crown, dead and weeping settlers, settlers fleeing and Dominion ships over the grove. (Community contribution)
+- Everstar Grove: waking Elderoot at the Espernetic Interface and listening to him now play their cinematics, the tree waking up and the Dominion attack that burns it. (Community contribution)
+- Northern Wilds: once Wreckage Refuge is done, drinking Nooks' Warm Brew by the wreckage fire now gives Feeling Warm, a small run speed bonus. (Community contribution)
+- Creatures that counter spells, such as the Neutralizers, now interrupt the spell you are casting. (Community contribution)
+- Northern Wilds: the Skeech Frostlord now waits at the bottom of Coldburrow Cavern for Slay Frosty, and taking the Xenobreeder's head earns Xeno Evil. Other achievements for obtaining an item now count too. (Community contribution)
+- Northern Wilds: once Contact with Thayd is done, the burning wreck of the rescue ship now lies by the landing zone of Settler's Reach. (Community contribution)
+- Achievements that a spell advances can now be earned, such as Snow Smash from the Northern Wilds avalanche, The Big Cheese in Thayd, Spines of Doom and the emotes at capital NPCs. (Community contribution)
+- Spells that give reputation now give it, and the settlers' buffs that calm a faction (the Canimids of Auroria, the Hycrest Watch) now make its creatures leave you alone while they last. (Community contribution)
+- Disguise spells that change your faction now work: the Crowe Bandit Disguise makes you one of the bandits while it lasts, and other quest spells that change your faction for a while now do so. (Community contribution)
+- The Advanced and Expert Riding Licenses now work: using one teaches the riding skill for good, takes you off your mount, and your next ride is faster. (Community contribution)
+- The Settler's Experience Stations now raise the experience you gain while their buff lasts, and spells that give path experience now give it. (Community contribution)
+- Spells that give a bar of buttons now show it, and a button casts its spell: the Soldier's Weapon Locker now hands out its weapons. Spells that give an item now give it. (Community contribution)
+- Seven more open-world events now run: Security Avatar Shutdown and a Hidden Mine in Algoroc, the four Hidden Caverns of Galeras and the Meteorite Crash in Malgrave; several hidden-area events now fill with the creatures that lived there. (Community contribution)
+- Engineer: the bot commands (Artillery Bot Barrage, Bruiser Bot Blitz, Repair Bot Shield Boost and the others) now make your bot use its ability. (Community contribution)
+- Creatures of level 30 and above now knock you down, pull you or root you with the telegraphs that are meant to; lower-level creatures still hit without those effects. (Community contribution)
+- Achievements that a spell advances can now be earned, such as Snow Smash from the Northern Wilds avalanche, The Big Cheese in Thayd, Spines of Doom and the emotes at capital NPCs. (Community contribution)
+- Spells that give an item now give it, such as the weapons of the Soldier's Weapon Locker. (Community contribution)
+- Creatures that counter spells, such as the Neutralizers, now interrupt the spell you are casting. (Community contribution)
+- The Advanced and Expert Riding Licenses now work: using one teaches the riding skill for good, takes you off your mount, and your next ride is faster. (Community contribution)
+- The Settler's Experience Stations now raise the experience you gain while their buff lasts, and spells that give path experience now give it. (Community contribution)
+- Spells that give reputation now give it, and the settlers' buffs that calm a faction (the Canimids of Auroria, the Hycrest Watch) now make its creatures leave you alone while they last. (Community contribution)
+- Disguise spells that change your faction now work: the Crowe Bandit Disguise makes you one of the bandits while it lasts, and other quest spells that change your faction for a while now do so. (Community contribution)
+- Creatures of level 30 and above now knock you down, pull you or root you with the telegraphs that are meant to; lower-level creatures still hit without those effects. (Community contribution)
+- Engineer: the bot commands (Artillery Bot Barrage, Bruiser Bot Blitz, Repair Bot Shield Boost and the others) now make your bot use its ability. (Community contribution)
 - Northern Wilds: handing in Empowered Tower now plays the cinematic of the Ancient Tower powering up. (Community contribution)
 - Exiles and Dominion can now group together and use the group finder together for PvE content; retail added this late, in 2016. It is on by default; a server can turn it off. Whispers, trades and duels between the factions are still refused. (Community contribution)
 - Many creatures now use their own abilities in a fight, not only their basic attack. Abilities that would hit as their warning appears, leaving no time to step out, are held back for now. (Community contribution)
@@ -104,6 +150,17 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### ⬆️ Improvements
 
+- An attack its target deflects entirely now shows as a miss on that target, for the attacker and the target.
+- Vendors: 178 more merchants now sell what they sold on the live servers, as recorded in Jabbithole's database, among them Merchant Jonas and Armorer Rica. 405 of the 881 vendors now have their retail stock. (Community contribution)
+- Northern Wilds: Scientists can scan the Eldan Statue behind the Dominion camp of Bloodbloom Vale. The scan gives the Eldan Infusion and the statue's Eldan Power to players nearby, and the statue can be scanned again. (Community contribution)
+- Challenges: thirteen challenges such as Frantic Field Medicine, Minefield Mayhem, Picking the Desert Rose and Garr Egg Squish now count what you heal, detonate, pick, burn or squish, instead of ending at a marker. (Community contribution)
+- Redmoon Terror: Ish'amel, the Redmoon Engineers, Mordechai, Star-Eater and Laveka now speak over the communicator as each of their fights opens. (Community contribution)
+- The Gauntlet: the objective tracker now asks you to speak to Pilot Taboro first and then gather in the shuttle's airlock, which takes the group to the Proving Ground. (Community contribution)
+- Datascape: the Oculus's three Optimized Memory Probes are now P2-Z, TX-67 and ED-1, each with its own name, and each one counts for the objective that names it. (Community contribution)
+- Datascape: Gloomclaw now comes up at the corridor sections the client places, one in each section of the corridor, instead of points spaced evenly along it. (Community contribution)
+- Walatiki Temple and Crimelords of Whitevale: players arrive at new starting points (the Walatiki team starts, and a spot in the Blood Scions Clubhouse away from the first objective's goal). (Community contribution)
+- When the server ends your session (a kick by a game master, a suspended account), the game now tells you why instead of reporting a lost connection.
+- Walatiki Temple: the objective tracker now shows Prepare for Battle during the countdown, as the Slaughterdome does. (Community contribution)
 - The store now shows the retail catalog: the categories, offers and prices the game sold at the end, with their discounts. (Community contribution)
 - The Action Set Builder now lists the abilities AMPs unlock, shown locked, until the AMP is saved with Use Set. (Reported by players)
 - Damage over time now shows a damage number over the target on every tick, not only on the first hit. (Community contribution)
@@ -137,6 +194,8 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### 🔧 Fixes
 
+- A vendor's window now shows the prices the vendor charges and pays: items for sale were listed at a quarter of their price, and items you sell at four times what the vendor gives.
+- Items you have bound now still count as soulbound after you log back in, so equipping them no longer asks you to bind them again. (Community contribution)
 - The Stuck window's Resurrect button now works: after a 10 second cast you die, and the death window offers only Wake at Holo-Crypt, which takes you away. It cannot be used in combat, and it is greyed for 20 minutes after use. (Community contribution)
 - Gaining a level while dead no longer leaves you unable to be revived.
 - Telekinetic Storm, Pyrokinetic Flame, Unsteady Miasma and other field abilities now deal their damage every second for their full duration instead of hitting once. (Reported by players)
@@ -191,6 +250,14 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### ⬆️ Improvements
 
+- Scientists: scan missions now count the creatures they counted on the live servers, as recorded by Jabbithole. Missions such as Skeech Physiology accept creatures they ignored before, and none loses one. (Community contribution)
+- Challenges: the objects and creatures of eight challenges, such as the beer cans of Don't Drink and Fly, the fallen fruit of Fruit of the Bloom and the Grublings of Grubling Gluttony, now appear in the world. (Community contribution)
+- Soldier: 17 missions in Whitevale, Wilderrun and Grimvault, and two Grimvault holdouts, now have their beacon, so they can be started. (Community contribution)
+- Quests: steps that ask you to collect something from a creature only their text names, such as in Tresayne's Late Arrival, now count when you use or defeat it. (Community contribution)
+- Everstar Grove: the Radioactive Pools round the Dawngrazer Rampage vista are dangerous again. Standing in them fills a radiation meter, and the higher it climbs the harder the radiation poisons you. (Community contribution)
+- Settler: an improvement built at a depot now appears beside it while it lasts, such as a buff station, the bank box, the Exile mortar team or the Aurin War Council. (Community contribution)
+- Explorer: in the Northern Wilds, the Unusual Rock and the Hidden Path switches now reveal a way of stones up to the vistas of Direct Survivors to Camp and Sniper Support. (Community contribution)
+- Quests: in Spatial Anomaly, the anomaly now leaves a green residue on its way that boosts your jump, so you can follow it up the cliff, and catching it saves you from the fall back down. (Community contribution)
 - Many quests of levels 31 to 50 in Wilderrun, Murkmire, Malgrave and Grimvault now have the characters and objects they need where the marker points. Some inside caves and buildings cannot be reached yet. (Reported by players)
 - A Healing Hand: the Injured Radiant Guards, and other quest characters set around a marker, now stand on the ground instead of floating above it or sinking into it, so you can click them. (Reported by players)
 - Northern Wilds: the Granok mercenaries now arrive in drop pods at the Landing Site and run to the camp. The pods' fall is not shown yet. (Community contribution)

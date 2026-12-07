@@ -61,7 +61,7 @@ defmodule BezgelorWorld.Zone.HealThreat do
   @spec amount(map(), map(), number(), :heal | :absorb) :: non_neg_integer()
   def amount(caster, effect, amount, kind) do
     multiplier =
-      (Map.get(effect, :threatMultiplier, 1.0) || 1.0) *
+      BezgelorWorld.Spell.Modifications.threat_multiplier(effect, caster) *
         (Map.get(Map.get(caster, :properties, %{}) || %{}, @property_threat_multiplier, 1.0) || 1.0)
 
     factor = if kind == :absorb, do: @absorb_factor, else: @heal_rate

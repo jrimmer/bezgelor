@@ -70,6 +70,8 @@ defmodule BezgelorData.Store do
     :housing_plot_info,
     :housing_plot_types,
     :housing_plug_items,
+    :housing_warplot_plug_info,
+    :housing_warplot_boss_tokens,
     :housing_property_info,
     :housing_residence_info,
     :housing_wallpaper_info,
@@ -129,6 +131,17 @@ defmodule BezgelorData.Store do
     :quest_objectives,
     :quest_rewards,
     :quest_categories,
+    # Quest episodes: the quests of each Episode (EpisodeQuest)
+    :episode_quests,
+    # The Primal Matrix: its nodes and what each node gives (PrimalMatrixNode, PrimalMatrixReward)
+    :primal_matrix_nodes,
+    :primal_matrix_rewards,
+    # Spell modifications a ModifySpell effect row applies (Spell4Modification)
+    :spell4_modifications,
+    # Hazard meters: max value and the three thresholds (Hazard)
+    :hazards,
+    # Spell effect group lists (Spell4EffectGroupList)
+    :spell4_effect_group_lists,
     :quest_hubs,
     # Quest-gated items nothing supplies, by the quest that makes them usable
     :quest_activation_items,
@@ -1990,6 +2003,26 @@ defmodule BezgelorData.Store do
   def get_target_group(id), do: get(:target_groups, id)
 
   @doc """
+  The Spell4 of button `index` (0-11) of ActionBarShortcutSet `set_id`, when that button is a
+  spell (shortcut type 6), else nil.
+  """
+  @spec action_bar_spell(non_neg_integer(), non_neg_integer()) :: non_neg_integer() | nil
+  def action_bar_spell(set_id, index) when index in 0..11 do
+    suffix = index |> Integer.to_string() |> String.pad_leading(2, "0")
+
+    with {:ok, row} <- get(:action_bar_shortcut_sets, set_id),
+         6 <- Map.get(row, String.to_atom("shortcutType" <> suffix)),
+         spell when is_integer(spell) and spell > 0 <-
+           Map.get(row, String.to_atom("objectId" <> suffix)) do
+      spell
+    else
+      _ -> nil
+    end
+  end
+
+  def action_bar_spell(_set_id, _index), do: nil
+
+  @doc """
   The WorldLocation2 ids a QuestObjective's `questDirectionId` leads through, in the table's order:
   one per QuestDirectionEntry (an entry names a WorldLocation2 and the WorldZone it is in), from the
   innermost zone out to the world. The first is where the objective is. `[]` for 0 or an unknown id.
@@ -2181,6 +2214,19 @@ defmodule BezgelorData.Store do
   """
   @spec get_reward_rotation_essence(non_neg_integer()) :: {:ok, map()} | :error
   def get_reward_rotation_essence(id), do: get(:reward_rotation_essences, id)
+
+  @doc "The Spell4EffectGroup ids of a Spell4EffectGroupList (empty when unknown)."
+  @spec spell4_effect_groups(non_neg_integer()) :: [pos_integer()]
+  def spell4_effect_groups(id) do
+    case get(:spell4_effect_group_lists, id) do
+      {:ok, row} -> for i <- 0..31, (g = row[:"spell4EffectGroupId#{String.pad_leading(Integer.to_string(i), 2, "0")}"] || 0) > 0, do: g
+      :error -> []
+    end
+  end
+
+  @doc "A Hazard row (meter thresholds)."
+  @spec get_hazard(non_neg_integer()) :: {:ok, map()} | :error
+  def get_hazard(id), do: get(:hazards, id)
 
   @doc """
   GuildPerk row by id (`purchaseInfluenceCost`, `activateInfluenceCost`,
@@ -2399,6 +2445,15 @@ defmodule BezgelorData.Store do
   def get_model_run_speed(model_info_id) do
     case get(:creature_model_infos, model_info_id) do
       {:ok, %{runLand: speed}} when is_number(speed) and speed > 0 -> speed / 1
+      _ -> nil
+    end
+  end
+
+  @doc "A creature model's walking speed on land (Creature2ModelInfo walkLand), or nil."
+  @spec get_model_walk_speed(non_neg_integer()) :: float() | nil
+  def get_model_walk_speed(model_info_id) do
+    case get(:creature_model_infos, model_info_id) do
+      {:ok, %{walkLand: speed}} when is_number(speed) and speed > 0 -> speed / 1
       _ -> nil
     end
   end
@@ -2832,6 +2887,12 @@ defmodule BezgelorData.Store do
       fn -> load_client_table(:housing_plot_types, "HousingPlotType.json", "housingplottype") end,
       fn -> load_client_table(:housing_plug_items, "HousingPlugItem.json", "housingplugitem") end,
       fn ->
+        load_client_table(:housing_warplot_plug_info, "HousingWarplotPlugInfo.json", "housingwarplotpluginfo")
+      end,
+      fn ->
+        load_client_table(:housing_warplot_boss_tokens, "HousingWarplotBossToken.json", "housingwarplotbosstoken")
+      end,
+      fn ->
         load_client_table(
           :housing_property_info,
           "HousingPropertyInfo.json",
@@ -3032,6 +3093,12 @@ defmodule BezgelorData.Store do
         load_client_table_with_fk(:quest_rewards, "quest_rewards.json", "quest2reward", :quest2Id)
       end,
       fn -> load_client_table(:quest_categories, "quest_categories.json", "questcategory") end,
+      fn -> load_client_table(:episode_quests, "episode_quests.json", "episodequest") end,
+      fn -> load_client_table(:primal_matrix_nodes, "primal_matrix_nodes.json", "primalmatrixnode") end,
+      fn -> load_client_table(:primal_matrix_rewards, "primal_matrix_rewards.json", "primalmatrixreward") end,
+      fn -> load_client_table(:spell4_modifications, "spell4_modifications.json", "spell4modification") end,
+      fn -> load_client_table(:hazards, "hazards.json", "hazard") end,
+      fn -> load_client_table(:spell4_effect_group_lists, "spell4_effect_group_lists.json", "spell4effectgrouplist") end,
       fn -> load_client_table(:quest_hubs, "quest_hubs.json", "questhub") end,
       # NPC/Vendor data
       fn -> load_table(:npc_vendors, "npc_vendors.json", "npc_vendors") end,

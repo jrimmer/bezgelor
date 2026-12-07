@@ -74,6 +74,8 @@ world's terrain file they keep their marker's height.
 
 `--check` writes nothing and exits 1 when the checked-in file differs from what the tool would write.
 """
+TABLE_ONLY_WORLDS = {3335, 1658, 2997, 2979, 1421}
+
 import argparse
 import collections
 import json
@@ -93,7 +95,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools', 'terrain'))
 # and the quests of the world's own faction or both: Exile Northern Wilds (426),
 # Everstar Grove (990) and Alizar (51); Dominion Levian Bay (1387), Crimson Isle
 # (870) and the Eastern continent (22).
-FACTION_ENUM_OF_WORLD = {426: (0, 2), 990: (0, 2), 51: (0, 2), 1387: (1, 2), 870: (1, 2), 22: (1, 2)}
+FACTION_ENUM_OF_WORLD = {426: (0, 2), 990: (0, 2), 51: (0, 2), 1387: (1, 2), 870: (1, 2), 22: (1, 2), 3335: (0, 1, 2), 1658: (0, 1, 2), 2997: (0, 1, 2), 2979: (0, 1, 2), 1421: (0, 1, 2)}
 WORLDS = list(FACTION_ENUM_OF_WORLD)
 # Levels 1-50: the whole levelling path (raised from 30 in 1.1.2).
 MAX_LEVEL = 50
@@ -116,7 +118,10 @@ _zone_family = lambda zid: None   # set in main() once the zone tables are read
 # 8873 "Straining to be Heard" (Dominion, level 28, Illium; the audit for levels 26-30): Illium is a capital, not a
 # levelling zone, so a quest above UNGATED_LEVEL was never placed; its receiver 61415 had no spawn although its objective
 # markers (WorldLocation2 40027) are in world 22.
-EXTRA_QUESTS = {8873: 22}
+# 9645 "Rock 'Em Shock 'Em" (Exile, level 10, a Shade's Eve quest in Thayd; player reports 1181, 1272, 1402): its
+# Quest2 zone (WorldZone 1) is no levelling zone, so it was never in scope; its giver and receiver, the Game Facilitator
+# 65383, stood in no world, and its receiver location (WorldLocation2 47258) is in world 51.
+EXTRA_QUESTS = {8873: 22, 9645: 51}
 # Objectives at or below BAND_1_1_LEVEL with no map marker whose unit stands at the first location of the
 # objective's QuestDirection (the client's direction arrow), as above the band, instead of guessed round the quest
 # giver. Each is named after a review, since the rule for the whole band would move ten more 1.1 placements
@@ -139,6 +144,8 @@ PLACED_REPEATABLES = {
     # and an objective marker (WorldLocation2 19297).
     5837: 'Whitevale level 26 daily (Exile): three delivery objects 26429, 26667, 26668, objective marker 19297',
     9105: 'Whitevale level 26 daily (Dominion): the same objects, objective marker 19297',
+    # Production, 2026-12-06: 46 characters held it, none ever handed it in; nobody stood at the hand-in.
+    9645: "Rock 'Em Shock 'Em, Thayd level 10 (Shade's Eve): giver and receiver Game Facilitator 65383 at the receiver location 47258",
 }
 
 
@@ -149,7 +156,8 @@ def repeats(q):
 # and Star-Comm Basin are listed so their quests are considered, but their worlds (1421, 3335, 2979) have no spawns: their
 # units are listed unplaced, with that reason.
 LEVELLING_ZONES = {'Northern Wilds', 'Algoroc', 'Celestion', 'Everstar Grove', 'Crimson Isle', 'Levian Bay', 'Deradune', 'Ellevar', 'Galeras', 'Auroria', 'Whitevale',
-                   'Wilderrun', 'Farside', 'Murkmire', 'Malgrave', 'Grimvault', 'Arcterra', 'Star-Comm Basin'}
+                   'Wilderrun', 'Farside', 'Murkmire', 'Malgrave', 'Grimvault', 'Arcterra', 'Star-Comm Basin',
+                   'Northern Wastes', 'Crimson Badlands'}
 # The capital cities hold the same faction's low-level quests (the coverage sweep covers them).
 CAPITAL_ZONES = {'Thayd', 'Illium'}
 
@@ -241,7 +249,10 @@ def faction_ok(q, world):
 
 
 def load(name):
-    d = json.load(open(DATA + name))
+    path = DATA + name
+    if not os.path.exists(path):   # the extracted client tables live outside the repo
+        path = os.path.join(os.environ.get('BEZGELOR_DATA_DIR') or os.path.join(DATA_HOME, 'data'), name)
+    d = json.load(open(path))
     ks = [k for k in d if k != '_comment']
     return d[ks[0]] if len(ks) == 1 else d
 
@@ -265,6 +276,9 @@ def main():
     objectives = {o['ID']: o for o in load('quest_objectives.json')}
     groups = {g['ID']: g for g in load('TargetGroup.json')}
     wl = {w['ID']: w for w in load('world_locations.json')}
+    # The zones of TABLE_ONLY_WORLDS are mostly daily quests: their repeatable quests are placed too.
+    PLACED_REPEATABLES.update((qid, 'daily of a zone with no spawn data') for qid, q in quests.items()
+                              if (wl.get(q.get('WorldLocation2IdReceiver', 0)) or {}).get('worldId') in TABLE_ONLY_WORLDS)
     prerequisites = {p['ID']: p for p in load('prerequisites.json')}
     directions = {d['ID']: d for d in load('QuestDirection.json')}
     direction_entries = {e['ID']: e for e in load('QuestDirectionEntry.json')}
@@ -738,6 +752,13 @@ def main():
                     elif not ids or any(i in spawned_ids[world] for i in ids):
                         continue
                     mk = target_markers(o, role, ids, {world})
+                    # A boss an instance definition places (Wrathbone of the Protogames Academy, quest
+                    # 9798 from Algoroc) is not invented beside the quest giver: the objective is done
+                    # in the instance, and a boss in the open world drops the dungeon's loot there.
+                    if not mk and role == 'kill':
+                        ids = [i for i in ids if i not in instance_bosses]
+                        if not ids:
+                            continue
                     # Without a marker here the creatures are only invented when they
                     # exist nowhere (a guess beside the quest giver); with one, when
                     # they are missing from this world.
@@ -856,10 +877,20 @@ def main():
     # An instance with a spawn file of its own (instances/*.json: the Exile arkship, the New
     # Player Experience) is placed there, by hand; a designed spawn would stand beside it.
     instance_worlds = set()
+    # The bosses those files place (`role` "boss"; `creature_id` is a number or one per difficulty):
+    # a kill objective without a marker never puts one in the open world (`one_pass`).
+    instance_bosses = set()
     for f in sorted(os.listdir(DATA + 'instances')):
         if f.endswith('.json'):
-            instance_worlds.add(json.load(open(DATA + 'instances/' + f)).get('world_id'))
+            inst = json.load(open(DATA + 'instances/' + f))
+            instance_worlds.add(inst.get('world_id'))
+            for sp in inst.get('spawns', []):
+                if isinstance(sp, dict) and sp.get('role') == 'boss':
+                    cid = sp.get('creature_id')
+                    instance_bosses.update(cid.values() if isinstance(cid, dict) else [cid])
     spawn_worlds -= instance_worlds
+    # Open worlds with no spawn data, filled from the tables alone (Arcterra, Northern Wastes, Crimson Badlands, Star-Comm Basin, Farside).
+    spawn_worlds |= TABLE_ONLY_WORLDS
     unplaced = []
 
     def receiver_locations_anywhere(q):
@@ -1033,6 +1064,8 @@ def main():
                     mk = freed_from_markers(q, o)
                 if not mk:
                     for cid in ids:
+                        if role == 'kill' and cid in instance_bosses:
+                            continue  # stands in its instance
                         mark_unplaced(cid, role, qid, 'objective %d has no map marker in a world the server spawns' % o['ID'])
                     continue
                 count = max(o.get('count', 1), 1) if role != 'talk' else 1

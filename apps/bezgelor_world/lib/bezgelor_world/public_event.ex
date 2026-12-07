@@ -54,6 +54,8 @@ defmodule BezgelorWorld.PublicEvent do
   @flag_completes 0x10
   @flag_optional_progress 0x04
   @type_flag_health_bar 0x02
+  # ServerQuestSpellShortcut reason: the source is a PublicEventObjective id.
+  @shortcut_public_event 3
 
   # Reward type Individual (contribution medals); PublicEventRewardTier 0-3.
   @reward_type_individual 1
@@ -513,6 +515,13 @@ defmodule BezgelorWorld.PublicEvent do
   defp credit_amount(e, d, {:collect, item, count}), do: if(item in definition_credit(e, d.id, :collect), do: count, else: 0)
 
   defp credit_amount(_e, %{type: :interact_depot} = d, {:depot, depot_id}) when depot_id == d.object_id, do: 1
+
+  defp credit_amount(e, d, {:ability, spell4_id, creature_id}) do
+    case Map.get(Map.get(e.definition, :abilities, %{}), d.id) do
+      %{spell: ^spell4_id, creatures: creatures} -> if(creature_id in creatures, do: 1, else: 0)
+      _ -> 0
+    end
+  end
   defp credit_amount(_e, _d, _what), do: 0
 
   @doc "A script, GM or the portal advances an objective (NF `UpdateObjective(id, count)`)."
@@ -866,6 +875,7 @@ defmodule BezgelorWorld.PublicEvent do
             ] ++ spawns ++ [{:transition, {:objective, id, :active, o.count}}],
           {:active, id}
         )
+        |> activated_extras(id, now)
 
       _ ->
         {e, out}
@@ -916,8 +926,61 @@ defmodule BezgelorWorld.PublicEvent do
           {:transition, {:objective, id, status, o.count}}
         ]
 
-    after_status({e, out}, o, status, now)
+    {e, out} = after_status({e, out ++ ability_shortcut(e, id, false)}, o, status, now)
+    succeed_with({e, out}, id, status, now)
   end
+
+  # The definition's `alongside`: objectives that activate with this one (a
+  # step's timed bonus, an invisible counter), outside the sequence so their
+  # failure doesn't hold it up; and the objective's ability (`abilities`), whose
+  # button the members get while it is active (ServerQuestSpellShortcut).
+  defp activated_extras({e, out}, id, now) do
+    {e, out} =
+      e.definition
+      |> Map.get(:alongside, %{})
+      |> Map.get(id, [])
+      |> Enum.reduce({e, out}, &then_activate(&2, &1, now))
+
+    {e, out ++ ability_shortcut(e, id, true)}
+  end
+
+  defp ability_shortcut(e, id, add) do
+    case Map.get(Map.get(e.definition, :abilities, %{}), id) do
+      %{spell: spell} ->
+        [
+          {:members,
+           %World.ServerQuestSpellShortcut{spell4_id: spell, reason: @shortcut_public_event, source_id: id, add: add}}
+        ]
+
+      _ ->
+        []
+    end
+  end
+
+  # The definition's `succeed_with`: still-active objectives that succeed when
+  # this one does (a "before the time runs out" bonus met in time).
+  defp succeed_with({e, out}, id, :succeeded, now) do
+    e.definition
+    |> Map.get(:succeed_with, %{})
+    |> Map.get(id, [])
+    |> Enum.reduce({e, out}, fn other, {e, out} ->
+      if match?(%{status: :active}, e.objectives[other]),
+        do: then_status({e, out}, other, :succeeded, now),
+        else: {e, out}
+    end)
+  end
+
+  defp succeed_with(acc, _id, _status, _now), do: acc
+
+  @doc "Whether objective ability `spell4_id` belongs to an active objective of the event."
+  @spec ability?(t(), non_neg_integer()) :: boolean()
+  def ability?(%__MODULE__{status: :active} = e, spell4_id) do
+    Enum.any?(Map.get(e.definition, :abilities, %{}), fn {id, a} ->
+      a.spell == spell4_id and match?(%{status: :active}, e.objectives[id])
+    end)
+  end
+
+  def ability?(_e, _spell4_id), do: false
 
   defp after_status({e, out}, o, :succeeded, now) do
     {e, out} = event_phases(e, out, {:succeeded, o.id})
@@ -954,8 +1017,11 @@ defmodule BezgelorWorld.PublicEvent do
         index = Enum.find_index(sequence, &(&1 == step))
         previous = if index > 0, do: Enum.at(sequence, index - 1), else: []
 
+        # (an objective a script activates, `script_activates`, waits for it)
+        held = Map.get(e.definition, :script_activates, [])
+
         if Enum.all?(previous, &(e.objectives[&1] && e.objectives[&1].status == :succeeded)),
-          do: Enum.reduce(step, {e, out}, &then_activate(&2, &1, now)),
+          do: Enum.reduce(step -- held, {e, out}, &then_activate(&2, &1, now)),
           else: {e, out}
     end
   end

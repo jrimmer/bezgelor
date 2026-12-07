@@ -8,16 +8,13 @@ defmodule BezgelorWorld.Handler.PetHandler do
     * `Rename` - ClientPathScientistSetScannerName (0x068C): name a pet
     * `Summon` - ClientSummonVanityPet (0x082F): summon the pet of a Spell4Base,
       or dismiss it when it is already out (`BezgelorWorld.Zone.AppearanceHooks.request/3`)
-    * `Command` - ClientPetCommand (0x068A), `BarCommand` - ClientPetBarCommand (0x0073)
-      and `Stance` - ClientPetSetStance (0x068E): orders to the class pets
-      (`BezgelorWorld.Zone.Pets.order/4`)
+    * `Command` - ClientPetCommand (0x068A) and `Stance` - ClientPetSetStance (0x068E):
+      orders to the class pets (`BezgelorWorld.Zone.Pets.order/4`)
   """
 
   alias BezgelorProtocol.Packets.World.ClientPet
   alias BezgelorWorld.Appearance.{Pets, Session}
   alias BezgelorWorld.Zone.Instance, as: ZoneInstance
-
-  require Logger
 
   defmodule Customisation do
     @moduledoc false
@@ -48,8 +45,11 @@ defmodule BezgelorWorld.Handler.PetHandler do
     @behaviour BezgelorProtocol.Handler
 
     @impl true
-    def handle(payload, state),
-      do: BezgelorWorld.Handler.PetHandler.button(:client_pet_command, payload, state)
+    def handle(payload, state) do
+      Session.run(:client_pet_command, ClientPet, payload, state, fn ctx, %{slot: slot, index: index} ->
+        BezgelorWorld.Handler.PetHandler.order(ctx, {:button, slot, index})
+      end)
+    end
   end
 
   defmodule BarCommand do
@@ -57,8 +57,11 @@ defmodule BezgelorWorld.Handler.PetHandler do
     @behaviour BezgelorProtocol.Handler
 
     @impl true
-    def handle(payload, state),
-      do: BezgelorWorld.Handler.PetHandler.button(:client_pet_bar_command, payload, state)
+    def handle(payload, state) do
+      Session.run(:client_pet_bar_command, ClientPet, payload, state, fn ctx, %{slot: slot, index: index} ->
+        BezgelorWorld.Handler.PetHandler.order(ctx, {:button, slot, index})
+      end)
+    end
   end
 
   defmodule Stance do
@@ -75,15 +78,6 @@ defmodule BezgelorWorld.Handler.PetHandler do
         BezgelorWorld.Handler.PetHandler.order(ctx, {:stance, pet, stance})
       end)
     end
-  end
-
-  # A pet command button (shortcut type 11 or 12) of a shown bar.
-  @doc false
-  def button(opcode, payload, state) do
-    Session.run(opcode, ClientPet, payload, state, fn ctx, %{bar: bar, button: button} ->
-      Logger.info("[Pets] #{ctx.session[:entity_guid]}: #{opcode}, slot #{bar}, button #{button}")
-      order(ctx, {:button, bar, button})
-    end)
   end
 
   @doc false

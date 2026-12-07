@@ -62,12 +62,12 @@ defmodule BezgelorWorld.DesignedSpawns do
       rotation: Enum.map(e["rotation"] || [0.0, 0.0, 0.0], &(&1 * 1.0)),
       area_id: e["area_id"] || 0,
       display_info: e["display_info"] || 0,
-      outfit_info: 0,
+      outfit_info: e["outfit_info"] || 0,
       faction1: e["faction1"],
       faction2: e["faction2"],
       respawn_time_ms: e["respawn_time_ms"] || 0,
       patrol_path_id: nil,
-      stat_overrides: [%{stat_id: 10, value: (e["level"] || 1) * 1.0}],
+      stat_overrides: [%{stat_id: 10, value: (e["level"] || 1) * 1.0}] ++ stand_state(e["stand_state"]),
       designed: true,
       quest_id: e["quest_id"],
       label: e["basis"],
@@ -79,6 +79,11 @@ defmodule BezgelorWorld.DesignedSpawns do
     }
     |> put_active_prop(e["active_prop_id"])
   end
+
+  # An entry may give the StandState (Stat 12) the unit is created in, as a captured spawn's
+  # entity stats do: a corpse lying on the ground (StandState 9).
+  defp stand_state(state) when is_integer(state), do: [%{stat_id: 12, value: state}]
+  defp stand_state(_state), do: []
 
   # An entry may stand on a world prop of the client's map (`active_prop_id`, the prop's id): the
   # client draws the unit in place of that prop (`BezgelorWorld.PropBindings`), so a prop the

@@ -139,10 +139,16 @@ defmodule BezgelorWorld.Spell.Unit do
       path: Map.get(character, :active_path) || 0,
       quests: QuestLog.new(),
       achievements: facts.achievements,
+      achievement_bits: Map.get(facts, :achievement_bits, %{}),
+      datacubes: Map.get(facts, :datacubes, MapSet.new()),
+      zone_map: Map.get(facts, :zone_map, %{}),
       titles: facts.titles,
       tradeskills: Map.get(character, :tradeskills) || facts.tradeskills,
       world_id: Map.get(character, :world_id),
       world_zone_id: Map.get(character, :world_zone_id),
+      rallied?: Map.get(character, :rallied?, false),
+      # The bound Transmat (prerequisite 244).
+      bind_point_id: Map.get(character, :bind_point_id),
       character_id: Map.get(character, :id)
     }
     |> Map.merge(extra)
@@ -173,7 +179,10 @@ defmodule BezgelorWorld.Spell.Unit do
       corpse?: spawn_def[:corpse] == true,
       # A ground cast's invisible unit at its point (Spell.FieldUnit): never a telegraph's target.
       field_unit?: spawn_def[:field_unit] != nil,
-      faction: faction,
+      # A FactionSet aura's faction over the spawn's own (hostility follows it).
+      faction: Auras.faction(Map.get(creature_state, :auras, %{})) || faction,
+      # Its threat table, guid => threat (spell prerequisite 285 ranks a target in it).
+      threat_table: (ai && Map.get(ai, :threat_table)) || %{},
       level: entity.level || 1,
       health: entity.health || 0,
       max_health: entity.max_health || entity.health || 0,
@@ -206,7 +215,10 @@ defmodule BezgelorWorld.Spell.Unit do
         get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) == true,
       # Crowd-control states it is under (Vulnerability: DamageCalculator).
       cc_states: creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.cc_states(),
+      # UnitStateSet 22 (Spell.Caster refuses its damage).
+      invulnerable?: creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.invulnerable?(),
       # SpellEffectTypes it is immune to (SpellEffectImmunity auras: Spell.Caster).
+      spell_immunities: creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.spell_immunities(),
       effect_immunities:
         creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.effect_immunities(),
       # A class pet's owner (Zone.Pets; Zone.Duels counts pets for their owners).

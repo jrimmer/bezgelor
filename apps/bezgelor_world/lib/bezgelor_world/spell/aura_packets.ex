@@ -5,9 +5,8 @@ defmodule BezgelorWorld.Spell.AuraPackets do
 
     * crowd control applied / removed: ServerEntityCCStateSet /
       ServerEntityCCStateRemove (with the cast and effect unique ids), each with its combat log entry
-      (ServerCombatLog CCState, `cc_log/5`: result Ok when it lands, removed with result 10 when it
-      goes, interrupt armor 0, and the state's diminishing returns category). An application the
-      stacking rules turn away logs Stacking_DoesNotStack;
+      (ServerCombatLog CCState: result Ok when it lands, removed with result 10 when it goes; the interrupt
+      armor it takes, 1 for an interrupting state, and the state's diminishing returns category);
     * an application gone (every aura of that cast on the unit removed):
       ServerSpellBuffRemoveSingle when its time ran out, else
       ServerSpellBuffRemove, for the cast and the unit (the client's handler
@@ -29,6 +28,7 @@ defmodule BezgelorWorld.Spell.AuraPackets do
     ServerCombatLog,
     ServerEntityCCStateRemove,
     ServerEntityCCStateSet,
+    ServerEntityFaction,
     ServerSpellBuffRemove,
     ServerSpellBuffRemoveSingle,
     ServerSpellBuffsUpdate
@@ -36,8 +36,7 @@ defmodule BezgelorWorld.Spell.AuraPackets do
 
   @type outbound :: [{atom(), binary()}]
 
-  # CCStateApplyRulesResult, the result of a crowd control combat log entry. 0-9 are the client's
-  # enum (registered from 0x140753940; NexusForever's CCStateApplyRulesResult agrees). 10, for a
+  # CCStateApplyRulesResult, the result of a crowd control combat log entry. 0-9 are the game's enum. 10, for a
   # removal, is ours: the enum has no value for it, the client's Lua ignores the result of a
   # removal on oneself, and only 0 would float text for another unit (designed-values.md).
   @cc_results %{
@@ -69,10 +68,10 @@ defmodule BezgelorWorld.Spell.AuraPackets do
     {packets, _gone} =
       Enum.reduce(events, {[], MapSet.new()}, fn
         {:added, %{cc_state: cc} = aura}, {acc, gone} when is_integer(cc) ->
-          {[cc_entry(guid, aura, false), cc_set(guid, aura) | acc], gone}
+          {[cc_log(guid, aura, false), cc_set(guid, aura) | acc], gone}
 
         {:removed, aura, reason}, {acc, gone} ->
-          acc = if is_integer(aura[:cc_state]), do: [cc_entry(guid, aura, true), cc_remove(guid, aura) | acc], else: acc
+          acc = if is_integer(aura[:cc_state]), do: [cc_log(guid, aura, true), cc_remove(guid, aura) | acc], else: acc
           key = Map.get(aura, :cast_key)
 
           if MapSet.member?(remaining, key) or MapSet.member?(gone, key) do
@@ -83,9 +82,7 @@ defmodule BezgelorWorld.Spell.AuraPackets do
 
         # An application the stacking rules turned away (Stacking_DoesNotStack).
         {:refused, %{cc_state: cc} = aura}, {acc, gone} when is_integer(cc) ->
-          caster = Map.get(aura, :caster_guid) || 0
-          entry = cc_log(guid, caster, Map.get(aura, :spell4_id) || 0, cc, result: cc_result(:stacking_does_not_stack))
-          {[entry | acc], gone}
+          {[cc_log(guid, Map.get(aura, :caster_guid) || 0, Map.get(aura, :spell4_id) || 0, cc, result: cc_result(:stacking_does_not_stack)) | acc], gone}
 
         {:stacks, aura, count}, {acc, gone} ->
           {[stacks(guid, aura, count) | acc], gone}
@@ -94,7 +91,49 @@ defmodule BezgelorWorld.Spell.AuraPackets do
           acc
       end)
 
-    Enum.reverse(packets)
+    Enum.reverse(packets) ++ faction(guid, events, auras) ++ unit_flags(guid, events, auras)
+  end
+
+  # ModifyCreatureFlags: when such an aura lands or goes, the unit's flags again: its own (kept on the aura)
+  # with the bits of the ModifyCreatureFlags auras it still holds (word 0 the flags, 1 the ui flags).
+  defp unit_flags(guid, events, auras) do
+    base =
+      Enum.find_value(events, fn
+        {:added, %{unit_flags_base: b}} -> b
+        {:removed, %{unit_flags_base: b}, _} -> b
+        _ -> nil
+      end)
+
+    case base do
+      {flags, ui} ->
+        {flags, ui} =
+          auras
+          |> Map.values()
+          |> Enum.reduce({flags, ui}, fn
+            %{unit_flags: {1, bits}}, {f, u} -> {f, Bitwise.bor(u, bits)}
+            %{unit_flags: {_, bits}}, {f, u} -> {Bitwise.bor(f, bits), u}
+            _, acc -> acc
+          end)
+
+        [encode(%BezgelorProtocol.Packets.World.ServerUnitFlags{unit_id: guid, flags: flags, ui_flags: ui})]
+
+      nil ->
+        []
+    end
+  end
+
+  # FactionSet: the unit's faction when a FactionSet aura lands (ServerEntityFaction, the latest one's), and
+  # the faction it had before when the last of them goes.
+  defp faction(guid, events, auras) do
+    set? = Enum.any?(events, &match?({:added, %{faction_set: f}} when is_integer(f), &1))
+    gone = for {:removed, %{faction_set: f} = a, _} <- events, is_integer(f), do: a
+
+    case {BezgelorWorld.Spell.Auras.faction(auras), set?, gone} do
+      {f, true, _} when is_integer(f) -> [encode(%ServerEntityFaction{unit_id: guid, faction: f})]
+      {nil, _, [a | _]} when is_integer(a.faction_before) -> [encode(%ServerEntityFaction{unit_id: guid, faction: a.faction_before})]
+      {f, _, [_ | _]} when is_integer(f) -> [encode(%ServerEntityFaction{unit_id: guid, faction: f})]
+      _ -> []
+    end
   end
 
   @doc """
@@ -139,16 +178,19 @@ defmodule BezgelorWorld.Spell.AuraPackets do
 
   # CCStates.ccStateDiminishingReturnsId by CCState (0 for none).
   @diminishing_returns %{0 => 3, 2 => 4, 8 => 8, 11 => 11, 13 => 10, 14 => 5, 15 => 6, 16 => 14, 17 => 17, 18 => 13, 19 => 16, 20 => 9, 24 => 12}
-  # The combat result of a crowd control entry's cast data: designed (NexusForever lists 0-7, and
-  # the client's use of it in these entries was not found).
+  # The CCStateApplyRulesResult of a combat log entry: Ok when the state lands, 10 when it is removed.
+  @result_ok 0
+  @result_removed 10
+  # The combat result of a crowd control entry's cast data.
   @cc_combat_result 8
 
-  # A state that landed (Ok) or went (removed). A CC that lands took no interrupt armor: armor
-  # blocks the CC it is taken by (`Zone.Instance`, `:interrupt_armor_hit`).
-  defp cc_entry(guid, aura, removed?) do
-    cc_log(guid, Map.get(aura, :caster_guid) || 0, Map.get(aura, :spell4_id) || 0, aura.cc_state,
+  defp cc_log(guid, aura, removed?) do
+    cc = aura.cc_state
+
+    cc_log(guid, Map.get(aura, :caster_guid) || 0, Map.get(aura, :spell4_id) || 0, cc,
       removed: removed?,
-      result: cc_result(if(removed?, do: :removed, else: :ok))
+      result: if(removed?, do: @result_removed, else: @result_ok),
+      interrupt_armor: if(not removed? and BezgelorWorld.Spell.InterruptArmor.interrupt?(cc), do: 1, else: 0)
     )
   end
 
@@ -165,12 +207,16 @@ defmodule BezgelorWorld.Spell.AuraPackets do
            state: cc,
            removed: Keyword.get(opts, :removed, false),
            interrupt_armor: Keyword.get(opts, :interrupt_armor, 0),
-           result: Keyword.get(opts, :result, cc_result(:ok)),
+           result: Keyword.get(opts, :result, @result_ok),
            diminishing_returns: Map.get(@diminishing_returns, cc, 0),
            cast_data: %{caster_id: caster, target_id: target, spell4_id: spell4_id, combat_result: @cc_combat_result}
          }}
     })
   end
+
+  @doc "The combat log entry of a unit breaking out of crowd control `cc` (`{opcode, binary}`)."
+  @spec cc_break_log(non_neg_integer(), non_neg_integer()) :: {atom(), binary()}
+  def cc_break_log(guid, cc), do: encode(%ServerCombatLog{entry: {:cc_state_break, %{unit_id: guid, state: cc}}})
 
   defp encode(%module{} = packet) do
     {:ok, writer} = module.write(packet, PacketWriter.new())

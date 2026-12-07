@@ -41,6 +41,26 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
     assert DamageCalculator.base_damage(strong, @mob, @kick_damage) == 28
   end
 
+  # Kick (58591) is a spell of school 1 (Spell4Base.school): the attacker's
+  # DamageDealtMultiplierMelee (UnitProperty2 138) scales what it deals.
+  test "the multiplier of the spell's school scales the damage dealt, not the effect value" do
+    strong = %{@player | properties: %{35 => 4_000.0}}
+    raging = %{strong | properties: Map.put(strong.properties, 138, 1.25)}
+
+    assert DamageCalculator.school_multiplier(strong, @kick_damage) == 1.0
+    assert DamageCalculator.school_multiplier(raging, @kick_damage) == 1.25
+    # Ranged (139) and Spell (140) are other schools'; an effect of no known spell has none.
+    assert DamageCalculator.school_multiplier(%{strong | properties: %{139 => 2.0, 140 => 2.0}}, @kick_damage) == 1.0
+    assert DamageCalculator.school_multiplier(raging, Map.delete(@kick_damage, :spellId)) == 1.0
+
+    assert DamageCalculator.base_damage(raging, @mob, @kick_damage) ==
+             DamageCalculator.base_damage(strong, @mob, @kick_damage)
+
+    {:hit, plain} = DamageCalculator.calculate(strong, @mob, @kick_damage, random: fixed())
+    {:hit, more} = DamageCalculator.calculate(raging, @mob, @kick_damage, random: fixed())
+    assert_in_delta more.raw_damage / plain.raw_damage, 1.25, 0.02
+  end
+
   test "a plain hit" do
     assert {:hit, d} = DamageCalculator.calculate(@player, @mob, @kick_damage, random: fixed())
 
@@ -267,6 +287,31 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
       assert DamageCalculator.base_value(player, @mob, effect) == 500.0
       expected = (1 + (1 - :math.exp(-(500 - 170) / 170))) * 170
       assert_in_delta DamageCalculator.base_value(creature, @mob, effect), expected, 1.0e-6
+    end
+  end
+
+  describe "a Multi-Hit's own result (land/2)" do
+    defp hit(shield, multi),
+      do: %{adjusted_damage: 100, absorbed_amount: 0, shield_absorb_amount: shield, overkill_amount: 0,
+            killed_target: false, multi_hit: %{raw_damage: 40, raw_scaled_damage: multi}}
+
+    test "the absorb it takes is booked on the Multi-Hit, not on the hit" do
+      {d, dealt} = DamageCalculator.land(%{absorb: 120, health: 1_000}, hit(0, 30))
+      assert d.absorbed_amount == 100
+      assert %{absorbed_amount: 0, shield_absorb_amount: 20, absorb_taken: 20, raw_scaled_damage: 10, dealt: 10} = d.multi_hit
+      assert dealt == 10
+    end
+
+    test "its adjusted damage is what is left while the target's shield is still up after the hit, else 0" do
+      # the shield took its part and holds: the Multi-Hit's adjusted damage is what is left
+      {d, _} = DamageCalculator.land(%{absorb: 0, health: 1_000, shield: 200}, hit(50, 30))
+      assert d.multi_hit.adjusted_damage == 30
+      # the hit emptied the shield (it took what was left, 50 of 50): 0
+      {d, _} = DamageCalculator.land(%{absorb: 0, health: 1_000, shield: 50}, hit(50, 30))
+      assert d.multi_hit.adjusted_damage == 0
+      # no shield: 0
+      {d, _} = DamageCalculator.land(%{absorb: 0, health: 1_000}, hit(0, 30))
+      assert d.multi_hit.adjusted_damage == 0
     end
   end
 end

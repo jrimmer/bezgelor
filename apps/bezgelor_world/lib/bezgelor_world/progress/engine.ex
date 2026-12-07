@@ -102,6 +102,10 @@ defmodule BezgelorWorld.Progress.Engine do
     count(state, event, now)
   end
 
+  # whether the instance the character is in brings it to its level (Prerequisite type 193)
+  defp core_event(state, {:rallied, rallied?}, _now),
+    do: {put_character(state, :rallied?, rallied?), [], []}
+
   defp core_event(state, {:path_changed, path}, _now),
     do: {put_character(state, :active_path, path), [], []}
 
@@ -166,6 +170,24 @@ defmodule BezgelorWorld.Progress.Engine do
       count = get_in(state.achievements.rows, [id, :data0]) || 0
 
       case Achievements.set_progress(state.achievements, id, count + 1, now) do
+        {_, {:error, _reason}} -> {state, [], []}
+        {achievements, change} -> achieved(%{state | achievements: achievements}, [change])
+      end
+    end
+  end
+
+  # A spell's AchievementAdvance effect hit the player (Spell4Effects type 0x5C: dataBits00 the
+  # achievement, dataBits01 the progress): "Snow Smash" (3504) from the Northern Wilds
+  # avalanche, "Spines of Doom" (4217, value 15), the emotes at capital NPCs (4778-4791). The
+  # stored count goes up by the progress and completes the achievement at its `value` (at one
+  # when it has none).
+  defp core_event(state, {:achievement_advance, id, amount}, now) do
+    if Achievements.completed?(state.achievements, id) do
+      {state, [], []}
+    else
+      count = get_in(state.achievements.rows, [id, :data0]) || 0
+
+      case Achievements.set_progress(state.achievements, id, count + amount, now) do
         {_, {:error, _reason}} -> {state, [], []}
         {achievements, change} -> achieved(%{state | achievements: achievements}, [change])
       end
@@ -373,11 +395,13 @@ defmodule BezgelorWorld.Progress.Engine do
   def probes({:reputation_level, faction, level}), do: [{:reputation, faction, level, 1}]
   def probes({:title_count, count}), do: [{:title_count, 0, 0, count}]
   # an object used (a lockbox, a datacube, a journal): objectId = its Creature2 id
-  def probes({:activate, creature_id, _idx, _mode}), do: [{:interact, creature_id, 0, 1}]
+  def probes({:activate, creature_id, _idx, _mode}),
+    do: [{:interact, creature_id, 0, 1} | for(script <- ScriptedAwards.scripts_for_activate(creature_id), do: {:script, script, 0, 1})]
   # the whole zone map revealed: objectId = MapZone id
   def probes({:map_complete, map_zone_id}), do: [{:map_complete, map_zone_id, 0, 1}]
   # tradeskills: items crafted (objectId = Item2), a TradeskillTier reached
   def probes({:craft, item_id, count}), do: [{:craft_item, item_id, 0, count}]
+  def probes({:item_acquired, item_id}), do: [{:item_acquired, item_id, 0, 1}]
   def probes({:tradeskill_tier, tier_id}), do: [{:tradeskill_tier, tier_id, 0, 1}]
   def probes({:schematic_learned, schematic_id}), do: [{:schematic_learned, schematic_id, 0, 1}]
 

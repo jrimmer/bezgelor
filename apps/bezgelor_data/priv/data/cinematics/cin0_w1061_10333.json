@@ -1,0 +1,282 @@
+{
+ "name": "cin0_w1061_10333",
+ "duration": 10333,
+ "world": 1061,
+ "player_position": [
+  -1074.9631,
+  -1899.1395,
+  -4146.7588
+ ],
+ "messages": [
+  {
+   "message": "Notify",
+   "fields": {
+    "flags": 7,
+    "cancel_mode": 2,
+    "cinematic_id": 0,
+    "delay": 10333
+   }
+  },
+  {
+   "message": "Camera",
+   "fields": {
+    "flags": 1,
+    "end_transition": 0,
+    "duration_start": 1500,
+    "duration_mid": 0,
+    "duration_end": 1500,
+    "delay": 0
+   }
+  },
+  {
+   "message": "TransitionPosition",
+   "fields": {
+    "position": [
+     -1024.1448,
+     -1898.1664,
+     -4094.7781
+    ],
+    "delay": 0
+   }
+  },
+  {
+   "message": "Start",
+   "fields": {
+    "show": 1,
+    "animate": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "ActorVisibility",
+   "fields": {
+    "unit_id": 0,
+    "hide": 1,
+    "affect_only_players": 1,
+    "delay": 0
+   }
+  },
+  {
+   "message": "ActorVisibility",
+   "fields": {
+    "unit_id": 0,
+    "hide": 1,
+    "affect_only_players": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "022B",
+   "fields": {
+    "unknown1": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741825,
+    "visual_effect_id": 42728,
+    "unit_id": "$player",
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 0,
+    "delay": 0
+   }
+  },
+  {
+   "message": "ScaleTransition",
+   "fields": {
+    "type": 2,
+    "duration_start": 1500,
+    "duration_mid": 0,
+    "duration_end": 1500
+   }
+  },
+  {
+   "message": "CameraSpline",
+   "fields": {
+    "spline_id": 16471,
+    "spline_mode": 0,
+    "speed": 1,
+    "target": 0,
+    "use_rotation": 1,
+    "delay": 0
+   }
+  },
+  {
+   "message": "CameraTransition",
+   "fields": {
+    "type": 0,
+    "duration_start": 1500,
+    "duration_mid": 0,
+    "duration_end": 1500,
+    "delay": 0
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741826,
+    "visual_effect_id": 16276,
+    "unit_id": "$player",
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 0,
+    "delay": 1000
+   }
+  },
+  {
+   "message": "ActorAdd",
+   "fields": {
+    "create_flags": 0,
+    "texture_lod_bias": 0,
+    "unit_id": 1073741825,
+    "creature2_id": 58906,
+    "movement_mode": 0,
+    "position": [
+     -1024.1448,
+     -1898.1664,
+     -4094.7781
+    ],
+    "active_prop_id": 0,
+    "world_socket_id": 0,
+    "delay": 1000
+   }
+  },
+  {
+   "message": "ActorAngle",
+   "fields": {
+    "unit_id": 1073741825,
+    "angle": 2.6704,
+    "delay": 1000
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741827,
+    "visual_effect_id": 27429,
+    "unit_id": 1073741825,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 0,
+    "delay": 1000
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741828,
+    "visual_effect_id": 30415,
+    "unit_id": 1073741825,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 0,
+    "delay": 1000
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741829,
+    "visual_effect_id": 34244,
+    "unit_id": 1073741825,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 0,
+    "delay": 4000
+   }
+  },
+  {
+   "message": "VisualEffectEnd",
+   "fields": {
+    "visual_effect_unique_id": 1073741829,
+    "delay": 6000
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741830,
+    "visual_effect_id": 34242,
+    "unit_id": 1073741825,
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 0,
+    "delay": 6000
+   }
+  },
+  {
+   "message": "FullScreenEffectAdd",
+   "fields": {
+    "full_screen_effect_id": 8000,
+    "delay": 2
+   }
+  },
+  {
+   "message": "VisualEffectAdd",
+   "fields": {
+    "visual_effect_unique_id": 1073741831,
+    "visual_effect_id": 16276,
+    "unit_id": "$player",
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "remove_on_camera_end": 0,
+    "delay": 8000
+   }
+  },
+  {
+   "message": "Camera",
+   "fields": {
+    "flags": 0,
+    "end_transition": 0,
+    "duration_start": 0,
+    "duration_mid": 0,
+    "duration_end": 0,
+    "delay": 8833
+   }
+  },
+  {
+   "message": "ActorRemove",
+   "fields": {
+    "unit_id": 1073741825,
+    "delay": 10333
+   }
+  },
+  {
+   "message": "Notify",
+   "fields": {
+    "flags": 0,
+    "cancel_mode": 0,
+    "cinematic_id": 0,
+    "delay": 10333
+   }
+  },
+  {
+   "message": "Complete",
+   "fields": {}
+  }
+ ]
+}

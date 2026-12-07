@@ -134,7 +134,7 @@ defmodule BezgelorProtocol.Teleport do
           {:ok, %{position: {_, _, _} = position} = location} ->
             cond do
               not valid_position?(position) -> invalid_destination(state)
-              in_world?(session, location) -> relocate(state, location)
+              in_world?(session, location) -> white_out(state, location)
               true -> do_teleport(state, location)
             end
 
@@ -221,7 +221,7 @@ defmodule BezgelorProtocol.Teleport do
 
   defp do_teleport(state, location) do
     session = state.session_data
-    {state, entity, cooldowns} = leave_map(state, target_zone_key(location))
+    {state, entity, cooldowns, previous_spec} = leave_map(state, target_zone_key(location))
 
     # Where the player is leaving from: its return location when it enters an
     # instance from the open world (BezgelorWorld.Instances).
@@ -266,11 +266,8 @@ defmodule BezgelorProtocol.Teleport do
     now = System.monotonic_time(:millisecond)
     deadlines = Map.new(cooldowns, fn {id, ms} -> {id, now + ms} end)
 
-    state =
-      update_in(
-        state.session_data,
-        &Map.merge(&1, %{pending_teleport: %{location: spawn}, carried_cooldowns: deadlines})
-      )
+    pending = %{location: spawn, previous_spec: previous_spec}
+    state = update_in(state.session_data, &Map.merge(&1, %{pending_teleport: pending, carried_cooldowns: deadlines}))
 
     Logger.info(
       "Teleporting #{character.name} (#{character.id}) to world #{spawn.world_id} " <>
@@ -324,6 +321,39 @@ defmodule BezgelorProtocol.Teleport do
   # destination (the taxi landing's entity command), show the loading screen, give
   # control back. The player stays in its zone instance; the zone is told it was
   # carried (`Zone.Instance.player_relocated/4`), the other players see it move.
+  # A teleport within the world first fades the client's screen to white
+  # (ServerCinematicWhiteOut); the client answers once it is white
+  # (ClientCinematicWhiteOutFinished, about a second later) and the player is
+  # moved then (`white_out_finished/1`). `config :bezgelor_world,
+  # :teleport_white_out, false` moves at once.
+  defp white_out(state, location) do
+    if Application.get_env(:bezgelor_world, :teleport_white_out, true) do
+      {:ok, [{:server_cinematic_white_out, <<>>}], put_in(state.session_data[:white_out], location)}
+    else
+      relocate(state, location)
+    end
+  end
+
+  @doc """
+  ClientCinematicWhiteOutFinished: the screen is white, the teleport waiting
+  for it moves the player, then ServerCinematicEnd gives the game camera back
+  behind the player (facing its new yaw), which lifts the white screen.
+  `{:ok, packets, state}` (no packets without one).
+  """
+  @spec white_out_finished(map()) :: {:ok, list(), map()}
+  def white_out_finished(state) do
+    case Map.pop(state.session_data, :white_out) do
+      {nil, _} ->
+        {:ok, [], state}
+
+      {location, session} ->
+        {:ok, packets, state} = relocate(%{state | session_data: session}, location)
+        {yaw, _, _} = location[:rotation] || (session[:entity] && session[:entity].rotation) || {0.0, 0.0, 0.0}
+        camera = %BezgelorProtocol.Packets.World.ServerCinematicEnd{set_game_camera: true, yaw: yaw / 1, pitch: 0.0}
+        {:ok, packets ++ [{:server_cinematic_end, encode(camera)}], state}
+    end
+  end
+
   defp relocate(state, location) do
     session = state.session_data
     guid = session.entity_guid
@@ -472,6 +502,217 @@ defmodule BezgelorProtocol.Teleport do
     ]
   end
 
+  @doc """
+  The zone carried the connection's player to `position` itself (a script's
+  `{:push, who, position}`: a launcher, an ejector panel, a transfer between the rooms of an
+  instance): the client's side of it. The client drops a ServerEntityCommand for a unit it
+  controls (its handler applies the commands only when unit +0xD50 is 0;
+  docs/research/2026-10-13-leap-landing.md), so the unit is moved the way an in-world teleport
+  moves it: control taken, the position, control given back (`correction/3`), and with
+  `loading_screen: true` the client's loading screen for the world it is in before the control
+  comes back (a far carry, where the world around the destination has to load). The client's
+  movement is ignored until it acknowledges the control (`:relocating`), as after `relocate/2`:
+  what it sent before came from where it stood. The player stays in its zone instance, and
+  nothing is saved or announced: the zone has moved the entity already.
+
+  With `flight: %{ms: ms, height: metres}` (and `spins:`, `hitch:`) the unit flies there first (a
+  launcher's throw): the control is taken, the unit follows an arc for `ms` (`flight_commands/3`), and `landed/1`,
+  which the connection calls when the time is over, puts it down and gives the control back.
+
+  Returns `{packets, state}`.
+  """
+  @spec carried(map(), {number(), number(), number()}, keyword()) :: {packets(), map()}
+  def carried(state, position, opts \\ []) do
+    session = state.session_data
+
+    case session[:entity] do
+      nil ->
+        {[], state}
+
+      entity ->
+        unit = session[:control_guid] || session[:entity_guid]
+        # (`yaw:` the way the unit faces on arrival)
+        turned = if is_number(Keyword.get(opts, :yaw)), do: {Keyword.get(opts, :yaw) / 1, 0.0, 0.0}, else: nil
+        rotation = turned || entity.rotation || {0.0, 0.0, 0.0}
+        now = System.monotonic_time(:millisecond)
+        [remove, command, control] = correction(unit, position, rotation)
+
+        screen =
+          if Keyword.get(opts, :loading_screen, false),
+            do: [{:server_loading_screen, encode(%ServerLoadingScreen{})}],
+            else: []
+
+        moved =
+          state
+          |> MovementHandler.apply_movement(position, turned)
+          |> CreatureView.maybe_sync()
+
+        case flight(opts, entity.position, position) do
+          nil ->
+            {[remove, command] ++ screen ++ [control],
+             put_in(moved.session_data[:relocating], now + relocate_hold_ms())}
+
+          %{ms: ms} = flight ->
+            # The unit flies there while the server holds its control; `landed/1` ends it.
+            flight = flight |> Map.put(:clock, BezgelorCore.EntityClock.now()) |> Map.put_new(:facing, elem(rotation, 0) / 1)
+            path = CreatureMovement.encode(unit, flight_commands(entity.position, position, flight))
+
+            state =
+              moved
+              |> put_in([Access.key(:session_data), :relocating], now + ms + relocate_hold_ms())
+              |> put_in([Access.key(:session_data), :carry_flight], %{
+                unit: unit,
+                position: position,
+                rotation: rotation,
+                ms: ms,
+                # (a throw's landing does no fall damage unless it says so; nothing deals fall damage yet)
+                fall_damage: flight[:fall_damage] == true
+              })
+
+            {[remove, {:server_entity_command, path}], state}
+        end
+    end
+  end
+
+  @doc """
+  The end of a carry that flies (`carried/3` with `flight:`): the unit is put down where it was
+  going and the control is given back, as a carry without a flight ends. Returns
+  `{packets, state}`; nothing when no flight is under way.
+  """
+  @spec landed(map()) :: {packets(), map()}
+  def landed(state) do
+    case state.session_data[:carry_flight] do
+      %{unit: unit, position: position, rotation: rotation} ->
+        [_remove, _command, control] = correction(unit, position, rotation)
+        # The unit stands where it comes down: the velocity of the throw ends with it (a client that
+        # got its control back with the last velocity key still on slid on from the landing).
+        commands = [%{type: :set_velocity_defaults, blend: false} | relocate_commands(position, rotation)]
+        command = {:server_entity_command, CreatureMovement.encode(unit, commands)}
+        hold_until = System.monotonic_time(:millisecond) + relocate_hold_ms()
+
+        session =
+          state.session_data |> Map.delete(:carry_flight) |> Map.put(:relocating, hold_until)
+
+        {[command, control], %{state | session_data: session}}
+
+      _ ->
+        {[], state}
+    end
+  end
+
+  # The flight of a carry (`flight: %{ms: ms, height: metres}`), when there is somewhere to fly.
+  defp flight(opts, from, to) do
+    case Keyword.get(opts, :flight) do
+      %{ms: ms, height: height} = flight when is_number(ms) and ms > 0 and is_number(height) ->
+        if is_tuple(from) and BezgelorCore.MovementBudget.distance(from, to) > 1.0,
+          do: flight,
+          else: nil
+
+      _ ->
+        nil
+    end
+  end
+
+  # (NexusForever's forced movement: a key every 100 ms; StateFlags Velocity 0x01, Fall 0x08,
+  # RotationWhileFalling 0x040000)
+  @flight_step_ms 100
+  @state_velocity 0x0001
+  @state_fall 0x0008
+  @state_rotation_while_falling 0x04_0000
+
+  @doc """
+  The entity commands that throw a unit from `from` to `to` in `flight.ms` along an arc
+  `flight.height` metres high at its middle, for a unit whose control the server holds. They are
+  the commands of NexusForever's forced movement (`ForcedMovementGenerator`, the ForcedMove
+  spell effect: reference), a key every 100 ms:
+
+    * **position keys** (SetPositionKeys) along the parabola of a throw whose top is `height`
+      above the straight line (the effect's dataBits06; its gravity is `8 * height / seconds²`).
+      `hitch: %{after_m: metres, right_m: metres}` adds one more key right after the first key
+      that far along the way, the same point moved `right_m` to the right of the direction of
+      travel: the little sidestep of a throw as it clears the edge of the room it leaves (ours);
+    * **velocity keys** (SetVelocityKeys): the velocity of that parabola at each key, and none at
+      the last (ours: the unit stops where it lands);
+    * **rotation keys** (SetRotationKeys) when it spins: `spins` turns (the effect's dataBits08)
+      about the vertical at one speed, ending the way the unit faced (`facing`, a yaw: the
+      callers give the unit's own; without one, the way it flies). A unit that does not spin gets
+      no rotation keys and keeps its facing;
+    * **state keys** (SetStateKeys): falling with a velocity for the time of the flight
+      (and turning while it falls, when it spins), then nothing: the pose of a fall, not a run.
+
+  The times of the keys are entity time: they count from `flight.clock` (0 when absent), and the
+  callers give the entity clock (`BezgelorCore.EntityClock.now/0`), as NexusForever adds its
+  movement time to each key.
+  """
+  @spec flight_commands({number(), number(), number()}, {number(), number(), number()}, map()) ::
+          [map()]
+  def flight_commands({fx, fy, fz}, {tx, ty, tz}, %{ms: ms, height: height} = flight) do
+    {dx, dy, dz} = {tx - fx, ty - fy, tz - fz}
+    length = max(:math.sqrt(dx * dx + dz * dz), 0.001)
+    seconds = ms / 1000
+    clock = flight[:clock] || 0
+    at_clock = fn keys -> for({at, v} <- keys, do: {rem(clock + at, 0x1_0000_0000), v}) end
+    # (to the right of the direction of travel, the model's forward being -Z and Y up)
+    {rx, rz} = {-dz / length, dx / length}
+    steps = ceil(ms / @flight_step_ms)
+    times = for i <- 0..steps, do: min(i * @flight_step_ms, round(ms))
+
+    arc =
+      for at <- times do
+        t = at / ms
+        {at, {fx + dx * t, fy + dy * t + 4 * height * t * (1 - t), fz + dz * t}, length * t}
+      end
+
+    velocities =
+      for at <- times do
+        t = at / ms
+        # (it comes to a stop where it lands: the last key has no velocity)
+        if at >= ms,
+          do: {at, {0.0, 0.0, 0.0}},
+          else: {at, {dx / seconds, (dy + 4 * height * (1 - 2 * t)) / seconds, dz / seconds}}
+      end
+
+    positions =
+      case flight[:hitch] do
+        %{after_m: after_m, right_m: right_m} when after_m < length ->
+          {before, [{at, {x, y, z}, _} = key | rest]} = Enum.split_while(arc, fn {_, _, along} -> along < after_m end)
+          {next_at, _, _} = List.first(rest) || key
+          sidestep = {at + div(max(next_at - at, 2), 2), {x + rx * right_m, y, z + rz * right_m}, 0.0}
+          before ++ [key, sidestep] ++ rest
+
+        _ ->
+          arc
+      end
+
+    spins = flight[:spins] || 0
+    # (the model's forward is -Z: NexusForever's spline facing)
+    yaw = flight[:facing] || :math.atan2(-dx, -dz)
+
+    # (NexusForever RotationKeyGenerator: the angle at each key counts back from the end, within a turn)
+    turn =
+      if spins != 0 do
+        rate = spins * 2 * :math.pi() / seconds
+        keys = for at <- times, do: {at, {wrap(yaw + (at - ms) / 1000 * rate), 0.0, 0.0}}
+        [%{type: :set_rotation_keys, keys: at_clock.(keys), blend: false}]
+      else
+        []
+      end
+
+    falling = Bitwise.bor(Bitwise.bor(@state_velocity, @state_fall), if(spins != 0, do: @state_rotation_while_falling, else: 0))
+
+    [
+      %{type: :set_position_keys, keys: at_clock.(for({at, position, _} <- positions, do: {at, position})), blend: false},
+      %{type: :set_velocity_keys, keys: at_clock.(velocities), blend: false}
+    ] ++ turn ++ [%{type: :set_state_keys, keys: at_clock.([{0, falling}, {round(ms), 0}])}]
+  end
+
+  # An angle in (-pi, pi].
+  defp wrap(angle) do
+    two_pi = 2 * :math.pi()
+    a = angle - two_pi * Float.floor((angle + :math.pi()) / two_pi)
+    if a <= -:math.pi(), do: a + two_pi, else: a
+  end
+
   defp zone_cast(fun) do
     fun.()
   catch
@@ -502,13 +743,13 @@ defmodule BezgelorProtocol.Teleport do
     guid = session[:entity_guid]
     world_id = session[:world_id]
 
-    {entity, cooldowns} =
+    {entity, cooldowns, previous_spec} =
       with true <- guid != nil and world_id != nil,
-           {:ok, entity, cooldowns} <-
+           {:ok, entity, cooldowns, active_spec} <-
              safe_leave({world_id, session[:instance_id] || 1}, guid) do
-        {entity, cooldowns}
+        {entity, cooldowns, active_spec}
       else
-        _ -> {session[:entity], %{}}
+        _ -> {session[:entity], %{}, nil}
       end
 
     # An instanced world's occupancy (unload timer, group checks). Not when the destination is the instance the
@@ -535,11 +776,11 @@ defmodule BezgelorProtocol.Teleport do
       ])
       |> Map.put(:entity, entity)
 
-    {%{state | session_data: session}, entity, cooldowns}
+    {%{state | session_data: session}, entity, cooldowns, previous_spec}
   end
 
   defp safe_leave(zone, guid) do
-    BezgelorWorld.Zone.Instance.transfer_out(zone, guid)
+    BezgelorWorld.Zone.Instance.transfer_out(zone, guid, :with_spec)
   catch
     :exit, _ -> :error
   end

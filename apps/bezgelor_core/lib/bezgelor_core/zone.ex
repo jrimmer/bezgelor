@@ -13,7 +13,8 @@ defmodule BezgelorCore.Zone do
   and Level 50 (5) rows for every race and class, a few Demo01/Demo02 (1/2)
   rows, and has every Arkship (0) row disabled (docs/research/2026-10-11-npe.md):
 
-  - 4 Novice: the New Player Experience, world 3460 (both factions), level 1.
+  - 4 Novice: the faction's arkship, level 1: Exile, the Gambler's Ruin
+    (world 1537); Dominion, the Destiny (world 1634).
   - 3 Veteran: the faction starting zone of the race on Nexus, level 3 (its
     rows carry 1710 xp): Exile Human/Granok Northern Wilds, Aurin/Mordesh
     Everstar Grove; Dominion Cassian/Mechari Levian Bay, Draken/Chua Crimson
@@ -49,6 +50,12 @@ defmodule BezgelorCore.Zone do
     rotation: {-2.751458, 0.0, 0.0}
   }
 
+  # Novice: the faction's arkship, at the Cryo Awakening Protocol start. Exile,
+  # the Gambler's Ruin (world 1537, WorldLocation2 50230); Dominion, the Destiny
+  # (world 1634, WorldLocation2 50231).
+  @exile_arkship_start %{world_id: 1537, zone_id: 4813, position: {4605.65, -7.57, 495.0}, rotation: {0.0, 0.0, 0.0}}
+  @dominion_arkship_start %{world_id: 1634, zone_id: 4844, position: {4088.16, -7.54, -3.65}, rotation: {0.0, 0.0, 0.0}}
+
   # Veteran starts (NexusForever character_create, creationStart 3), each beside
   # the receiver of the New Player Experience's Bon Voyage in that zone. Zone
   # ids are the WorldZones there: Landing Site, Greenleaf Glade, Stormcaller
@@ -78,7 +85,10 @@ defmodule BezgelorCore.Zone do
   ## Examples
 
       iex> Zone.starting_location(4, 167, 1).world_id
-      3460
+      1537
+
+      iex> Zone.starting_location(4, 166, 1).world_id
+      1634
 
       iex> Zone.starting_location(3, 167, 4).world_id
       990
@@ -92,8 +102,11 @@ defmodule BezgelorCore.Zone do
   @spec starting_location(non_neg_integer(), non_neg_integer(), non_neg_integer() | nil) :: spawn_location()
   def starting_location(creation_start, faction_id, race \\ nil)
 
+  def starting_location(start, @faction_exile, _race) when start in [@creation_start_pretutorial, @creation_start_arkship],
+    do: @exile_arkship_start
+
   def starting_location(start, _faction, _race) when start in [@creation_start_pretutorial, @creation_start_arkship],
-    do: @novice_start
+    do: @dominion_arkship_start
 
   def starting_location(start, faction, race)
       when start in [@creation_start_nexus, @creation_start_demo01, @creation_start_demo02],
@@ -116,7 +129,7 @@ defmodule BezgelorCore.Zone do
   """
   @spec starts() :: [spawn_location()]
   def starts do
-    [@northern_wilds, @everstar_grove, @levian_bay, @crimson_isle, @exile_level50_start, @dominion_level50_start, @novice_start]
+    [@northern_wilds, @everstar_grove, @levian_bay, @crimson_isle, @exile_level50_start, @dominion_level50_start, @novice_start, @exile_arkship_start, @dominion_arkship_start]
   end
 
   @doc "The New Player Experience start (Novice)."

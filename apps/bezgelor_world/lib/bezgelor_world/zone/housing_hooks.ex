@@ -77,6 +77,12 @@ defmodule BezgelorWorld.Zone.HousingHooks do
             residence = Residence.from_db(row)
             {residence, builds} = finish_builds(residence)
 
+            # A community's map also shows its members' residences, each on its property.
+            members =
+              if residence.guild_owner_id,
+                do: Enum.map(safe_db(fn -> Db.placed(id) end) || [], &Residence.from_db/1),
+                else: []
+
             Logger.info(
               "[Housing] residence #{id} (#{residence.owner_name}) loaded in #{state.zone_id}/#{state.instance_id}: " <>
                 "#{length(Residence.placed(residence))} placed, #{length(Residence.crated(residence))} crated"
@@ -85,6 +91,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
             state
             |> Map.put(:housing, %{
               residence: residence,
+              members: members,
               edit_mode: MapSet.new(),
               builds: builds,
               nodes: %{},
@@ -93,6 +100,13 @@ defmodule BezgelorWorld.Zone.HousingHooks do
             })
             |> HousingPlugs.loaded()
             |> HousingProps.reconcile()
+            |> then(fn state ->
+              Enum.reduce(members, state, fn member, state ->
+                with_member(state, member, fn state ->
+                  state |> HousingPlugs.loaded() |> HousingProps.reconcile()
+                end)
+              end)
+            end)
             |> BezgelorWorld.Zone.HousingExit.spawn()
         end
     end
@@ -132,13 +146,12 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         []
 
       r ->
-        [
-          %P.ServerHousingResidences{residences: [Residence.packet_residence(r)]},
-          %P.ServerHousingPlots{
-            residence_id: r.id,
-            plots: Residence.packet_plots(r, DateTime.utc_now(), settled: true)
-          }
-        ] ++ P.decor_messages(Residence.packet_decor_list(r))
+        all = [r | get_in(state, [:housing, :members]) || []]
+        now = DateTime.utc_now()
+
+        [%P.ServerHousingResidences{residences: Enum.map(all, &Residence.packet_residence/1)}] ++
+          for(x <- all, do: %P.ServerHousingPlots{residence_id: x.id, plots: Residence.packet_plots(x, now, settled: true)}) ++
+          P.decor_messages(Enum.flat_map(all, &Residence.packet_decor_list/1))
     end
   end
 
@@ -154,6 +167,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
         packets =
           plug_entities(r) ++
+            Enum.flat_map(get_in(state, [:housing, :members]) || [], &plug_entities/1) ++
             [%P.ServerHousingOwnership{residence_id: r.id, ownership: Rules.ownership(relation)}]
 
         send_to(connection, packets)
@@ -191,7 +205,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         do: packet
   end
 
-  defp plug_entity(_r, index, plot) do
+  defp plug_entity(r, index, plot) do
     with %{} = info <- Data.plot_info(plot.plot_info_id),
          %{} = plug <- Data.plug(plot.plug_item_id) do
       # The plug's world for its facing (worldIdPlug00..03; NexusForever always
@@ -203,7 +217,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         end
 
       %ServerEntityCreate{
-        guid: plug_guid(index),
+        guid: plug_guid(r, index),
         entity_type: ServerEntityCreate.plug_type(),
         socket_id: info.worldSocketId,
         plug_id: world,
@@ -216,7 +230,12 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     end
   end
 
-  defp plug_guid(index), do: EntityId.build(:object, @plug_guid_base + index)
+  # A residence placed in a community (property 100-104) takes slot 1-5, so its plug units
+  # don't share ids with the community's (slot 0).
+  defp plug_guid(r, index) do
+    slot = if Map.get(r, :community_id), do: r.property_info_id - 99, else: 0
+    EntityId.build(:object, @plug_guid_base + slot * 32 + index)
+  end
 
   # -- requests from the residence's players -------------------------------------------
 
@@ -229,6 +248,57 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   """
   @spec cast(map(), non_neg_integer(), tuple()) :: map()
   def cast(state, guid, request) do
+    members = get_in(state, [:housing, :members]) || []
+
+    case Enum.find(members, &(&1.id == target_id(request))) do
+      nil ->
+        cast_residence(state, guid, request)
+
+      # A member's residence placed in this community: its changes apply to it.
+      member ->
+        with_member(state, member, &cast_residence(&1, guid, request))
+    end
+  end
+
+  # The residence a request names (its identity, or its decor's).
+  defp target_id({:decor_update, _op, [%{residence: {_, id}} | _]}), do: id
+  defp target_id({:crate_all, {_, id}}), do: id
+  defp target_id({_kind, %{residence: {_, id}}}), do: id
+  defp target_id({:interior_wallpaper, %{decor: [%{residence: {_, id}} | _]}}), do: id
+  defp target_id(_request), do: nil
+
+  # Run `fun` with `member` as the zone's residence, then put the community's back. Each
+  # residence keeps its own plug builds, plug units and decay timers (`member_plugs`, by
+  # residence id), keyed by plot index like the community's.
+  @plug_state [:builds, :nodes, :decays]
+
+  defp with_member(state, member, fun) do
+    h = state.housing
+    main = {h.residence, Map.take(h, @plug_state)}
+    own = get_in(h, [Access.key(:member_plugs, %{}), member.id]) || %{builds: %{}, nodes: %{}, decays: %{}}
+
+    state = fun.(%{state | housing: Map.merge(h, own) |> Map.put(:residence, member)})
+
+    h = state.housing
+    updated = h.residence
+    {main_residence, main_plugs} = main
+    members = Enum.map(h.members, fn m -> if m.id == updated.id, do: updated, else: m end)
+    member_plugs = Map.put(Map.get(h, :member_plugs, %{}), updated.id, Map.take(h, @plug_state))
+
+    %{state | housing: h |> Map.merge(main_plugs) |> Map.merge(%{residence: main_residence, members: members, member_plugs: member_plugs})}
+  end
+
+  @doc false
+  # A plug timer or harvest node of residence `rid`: the community's own, or a member's.
+  def for_residence(state, rid, fun) do
+    cond do
+      match?(%{id: ^rid}, residence(state)) -> fun.(state)
+      member = Enum.find(get_in(state, [:housing, :members]) || [], &(&1.id == rid)) -> with_member(state, member, fun)
+      true -> state
+    end
+  end
+
+  defp cast_residence(state, guid, request) do
     with %{} = r <- residence(state),
          %{character: %{id: cid} = character, connection: connection} <-
            get_in(state, [:player_info, guid]) do
@@ -872,7 +942,6 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   defp plug_charges(request, slots) do
     case Plugs.charges(slots, Map.get(request, :contributions)) do
       {:ok, charges} -> {:ok, charges}
-      {:error, :war_coins} -> {:error, 32}
       {:error, :short} -> {:error, 34}
     end
   end
@@ -889,7 +958,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         plot = r.plots[index]
 
         swap =
-          if old.plug_item_id > 0, do: [%ServerEntityDestroy{guid: plug_guid(index)}], else: []
+          if old.plug_item_id > 0, do: [%ServerEntityDestroy{guid: plug_guid(r, index)}], else: []
 
         created = if plot.plug_item_id > 0, do: List.wrap(plug_entity(r, index, plot)), else: []
 
@@ -959,7 +1028,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   defp write_plot(r, index, attrs, {ctx, charges, what}) do
     write = fn -> Db.put_plot(r.id, index, attrs) end
 
-    case PlugPayment.charge(ctx.character.id, charges, write) do
+    case PlugPayment.charge(ctx.character.id, charges, write, Map.get(r, :guild_owner_id)) do
       {:ok, _value, packets} ->
         send_to(ctx.connection, packets)
         plug_id = Map.get(attrs, :plug_item_id) || r.plots[index].plug_item_id
@@ -990,12 +1059,15 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   defp schedule_build(state, index, ms) do
     h = state.housing
     if ref = h.builds[index], do: Process.cancel_timer(ref)
-    ref = Process.send_after(self(), {:housing, {:build_done, index}}, ms)
+    ref = Process.send_after(self(), {:housing, {:build_done, h.residence.id, index}}, ms)
     %{state | housing: %{h | builds: Map.put(h.builds, index, ref)}}
   end
 
   @doc "A zone message for housing (`{:housing, msg}`): a plug build finished."
   @spec info(map(), term()) :: map()
+  def info(state, {:build_done, rid, index}), do: for_residence(state, rid, &info(&1, {:build_done, index}))
+  def info(state, {:decay, rid, index, plug}), do: for_residence(state, rid, &info(&1, {:decay, index, plug}))
+
   def info(state, {:build_done, index}) do
     with %{} = r <- residence(state),
          %{build_state: s} when s == 3 <- r.plots[index] do
@@ -1069,6 +1141,27 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   end
 
   @doc """
+  Teleport to Warplot's WarplotTeleport effect ran for player `guid`: its connection teleports it to its war
+  party's Warplot (`BezgelorWorld.Housing.Warplot.destination/1`). Outside a war party it stays and is told.
+  """
+  @spec warplot_recall(map(), non_neg_integer()) :: :ok
+  def warplot_recall(state, guid) do
+    with %{character: %{id: cid, name: name}, connection: connection} = info <- state.player_info[guid] do
+      case if(info[:ghost], do: {:error, :dead}, else: BezgelorWorld.Housing.Warplot.destination(cid)) do
+        {:ok, location} ->
+          Logger.info("[Warplot] #{name} goes to their Warplot")
+          send(connection, {:teleport_to, location})
+
+        {:error, reason} ->
+          Logger.warning("[Warplot] #{name}: teleport to Warplot refused (#{reason})")
+          send_to(connection, [BezgelorProtocol.Packets.World.Chat.ServerChat.system("You are not in a war party.")])
+      end
+    end
+
+    :ok
+  end
+
+  @doc """
   EscapeHouse's HousingEscape effect ran for player `guid`: it leaves the
   housing world for where it came from (`Instances.exit_instance/2`).
   """
@@ -1097,6 +1190,10 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   @spec call(map(), term()) :: {term(), map()}
   def call(state, request) do
     case residence(state) do
+      # The Warplot arena: the two sides' Warplots (BezgelorWorld.Warplots.Arena).
+      nil when request == :snapshot and state.zone_id == 1610 ->
+        {{:ok, BezgelorWorld.Warplots.Arena.snapshot(get_in(state, [:pvp, :teams]) || %{})}, state}
+
       nil -> {{:error, :not_a_residence}, state}
       r -> with {reply, state} <- do_call(state, r, request), do: {reply, reconcile_props(state, r.decor)}
     end
@@ -1188,7 +1285,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
               do: Residence.packet_decor_deleted(new, id)
 
         destroy =
-          for {i, p} <- r.plots, p.plug_item_id > 0, do: %ServerEntityDestroy{guid: plug_guid(i)}
+          for {i, p} <- r.plots, p.plug_item_id > 0, do: %ServerEntityDestroy{guid: plug_guid(r, i)}
 
         broadcast(
           state,

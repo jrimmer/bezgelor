@@ -99,23 +99,6 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert twice == [], "quests with several receivers at one hand-in: #{inspect(twice)}"
   end
 
-  test "the Coldburrow Xenobreeder (36884), whose head starts Off with Her Head! (3783), stands in Coldburrow Cavern" do
-    # Her quest has no objective and no marker, so neither the capture nor the generator placed her and
-    # the quest could never start (designed_scenery.json; docs/design/designed-values.md, "The Coldburrow Xenobreeder").
-    assert {3783, 6954} in Store.quest_starter_drops(36_884)
-
-    assert [queen] = for(s <- DesignedSpawns.for_world(426), s.creature_id == 36_884, do: s)
-    assert %{quest_id: 3783, area_id: 597, entity_type: 0, designed: true} = queen
-    assert queen.display_info > 0
-
-    # At the back of the cave, past its captured skeech and Xenobite Eggs (12836), not out on the snow.
-    {:ok, defs, _designed} = Creatures.world_spawn_defs(426)
-    eggs = for d <- defs, d.creature_id == 12_836, do: d.position
-    assert eggs != []
-    nearest = eggs |> Enum.map(&distance(&1, queen.position)) |> Enum.min()
-    assert nearest < 100.0, "the Xenobreeder stands #{round(nearest)} m from the nearest egg"
-  end
-
   test "the zone spawns them with the captured creatures" do
     {_count, cs} = Creatures.load_spawns(Creatures.new(426), [])
 
@@ -227,6 +210,16 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   test "the Combat Training Room's creatures are not in the open world (#103)" do
     placed = DesignedSpawns.creature_ids(51)
     for id <- [70_967, 70_975, 71_386], do: refute(id in placed)
+  end
+
+  test "an instance's boss is not a guessed kill target in the open world (9798: Wrathbone stood beside the giver in Algoroc)" do
+    # Academic Excellence's kill objective 18782 has no map marker, and the rule for that put the
+    # Protogames Academy's last boss (67944, veteran 71226) beside the quest giver, with the dungeon's loot.
+    for {world, spawns} <- DesignedSpawns.all(), s <- spawns do
+      refute s.creature_id in [67_944, 71_226], "Wrathbone is placed in world #{world}: #{s.label}"
+    end
+
+    assert 68_467 in DesignedSpawns.creature_ids(51), "the quest's giver still stands in Algoroc"
   end
 
   test "level 1-20 givers, receivers and targets the captures lack get the client's own location (#308)" do

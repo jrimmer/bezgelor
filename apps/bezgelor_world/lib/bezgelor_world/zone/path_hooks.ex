@@ -25,6 +25,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   alias BezgelorCore.Entity
   alias BezgelorData.Paths, as: PathData
+  alias BezgelorWorld.Path.SettlerStructures
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorProtocol.Packets.World, as: W
   alias BezgelorWorld.Path.{Explorer, LoreScans, Missions, Scientist, Settler}
@@ -56,9 +57,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
         resource_nodes: %{},
         respawns: [],
         improvements: %{},
+        structures: %{},
         next_pulse: nil,
         projects: %{},
-        project_nodes: %{}
+        project_nodes: %{},
+        # Each project's SettlerInfrastructureState and percent, by infrastructure id.
+        infrastructures: %{}
       }
     }
   end
@@ -71,6 +75,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   @doc "A player entered the zone (after its episodes were sent): settler spawns, build status."
   def entered(state, guid, effect) do
+    state = send_infrastructures(state, guid)
+
     with %{path: %{active: 1, episode: episode}} = info when is_integer(episode) <-
            state.player_info[guid] do
       state = spawn_settler(state, episode, info, effect)
@@ -552,6 +558,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
     broadcast_status(state, group, standing)
     broadcast_near(state, depot_pos, depot_info(depot, group, standing))
 
+    state = put_up_structure(state, group, tier, depot_pos, Map.get(info.character, :faction_id), effect)
+
     state = pulse_improvement(state, depot_pos, improvement, effect)
 
     # The builder's hub mission, and civil service tasks at this depot.
@@ -571,6 +579,53 @@ defmodule BezgelorWorld.Zone.PathHooks do
         effect.(state, {:path_mission, guid, row.id, {:bit, bit}})
       end)
     end)
+  end
+
+  # The structure of an improvement beside its depot (`BezgelorWorld.Path.SettlerStructures`): put up
+  # when built, replaced when another tier is built, taken down when the improvement ends.
+  defp put_up_structure(state, group, tier, depot_pos, faction_id, effect) do
+    structures = Map.get(hooks(state).settler, :structures, %{})
+
+    case structures[group.id] do
+      %{tier: ^tier} ->
+        state
+
+      _ ->
+        state = take_down_structure(state, group.id)
+        units = SettlerStructures.units(group, tier, faction_id)
+        depot_groups = PathData.improvement_groups_for_depot(group.creature2IdDepot)
+
+        {state, guids} =
+          group
+          |> SettlerStructures.placed(depot_groups, depot_pos, state.zone_id, units)
+          |> Enum.reduce({state, []}, fn {creature, position, yaw}, {state, guids} ->
+            case spawn(state, creature, position, effect, yaw) do
+              {state, nil} -> {state, guids}
+              {state, guid} -> {state, [guid | guids]}
+            end
+          end)
+
+        if guids != [],
+          do: Logger.info("[Path] Settler improvement #{group.id} tier #{tier} put up #{length(guids)} unit(s)")
+
+        h = hooks(state)
+        structures = Map.put(Map.get(h.settler, :structures, %{}), group.id, %{tier: tier, guids: guids})
+        put(state, %{h | settler: Map.put(h.settler, :structures, structures)})
+    end
+  end
+
+  defp take_down_structure(state, group_id) do
+    h = hooks(state)
+    structures = Map.get(h.settler, :structures, %{})
+
+    case Map.pop(structures, group_id) do
+      {nil, _} ->
+        state
+
+      {%{guids: guids}, rest} ->
+        state = put(state, %{h | settler: Map.put(h.settler, :structures, rest)})
+        Enum.reduce(guids, state, &despawn(&2, &1))
+    end
   end
 
   # Cast an improvement's spell on the players near its depot (buff stations).
@@ -753,14 +808,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         })
 
       percent = done / count
-
-      packet = %W.ServerPathSettlerInfrastructureUpdated{
-        path_mission_id: row.id,
-        state: if(done >= count, do: 2, else: 1),
-        percent_complete: percent
-      }
-
-      for {_g, %{path: %{active: 1}} = i} <- state.player_info, do: send_to(i, packet)
+      state = set_infrastructure(state, row.objectId, if(done >= count, do: 2, else: 1), percent * 100)
 
       Logger.info(
         "[Path] #{guid} delivered #{delivered} to project #{row.id} (#{round(percent * 100)}%)"
@@ -1128,12 +1176,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  @doc "ClientPathExplorerPowerMapProgress: one orb of a power map."
-  def power_map_progress(state, guid, mission, effect) do
+  @doc "ClientPathExplorerPowerMapProgress: one orb of a power map; the client names the PathExplorerPowerMap (the mission's objectId)."
+  def power_map_progress(state, guid, power_map, effect) do
     with %{} = info <- state.player_info[guid],
-         true <-
-           Enum.any?(PlayerPaths.open_missions(info, [Explorer.power_map_type()]), fn {r, _} ->
-             r.id == mission
+         {%{id: mission}, _} <-
+           Enum.find(PlayerPaths.open_missions(info, [Explorer.power_map_type()]), fn {r, _} ->
+             r.objectId == power_map
            end) do
       send_to(info, %W.ServerPathMissionAdvanced{path_mission_id: mission})
       effect.(state, {:path_mission, guid, mission, {:add, 1}})
@@ -1348,6 +1396,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
     for {id, _} <- expired, do: Logger.info("[Path] Settler improvement #{id} expired")
     state = put(state, %{h | settler: %{h.settler | improvements: Map.new(standing)}})
+    state = Enum.reduce(expired, state, fn {id, _}, state -> take_down_structure(state, id) end)
 
     if due?(h.settler.next_pulse, now) and standing != [] do
       h = hooks(state)
@@ -1399,13 +1448,29 @@ defmodule BezgelorWorld.Zone.PathHooks do
     }
   end
 
+  @doc """
+  The holdouts running in the instance, by PathSoldierEvent id: `%{mode, wave, participants}`, `mode`
+  the PlayerPathSoldierEventMode code (Inactive 0, Setup 1, InitialDelay 2, Active 3), `wave` the waves
+  released so far. An event that isn't running is absent (mode 0).
+  """
+  @spec holdout_states(map()) :: %{non_neg_integer() => map()}
+  def holdout_states(state) do
+    for %{key: {:path_holdout, _}, state: %{plan: %{event: event}, mode: mode, wave: wave} = s} <-
+          Map.values(ScriptHooks.scripts(state).instances),
+        is_integer(event),
+        into: %{},
+        do: {event, %{mode: BezgelorWorld.Path.Holdout.mode(mode), wave: wave, participants: Map.get(s, :participants, MapSet.new())}}
+  end
+
   # ---------------------------------------------------------------------------
 
-  defp spawn(state, creature_id, {x, y, z}, effect) do
+  defp spawn(state, creature_id, position, effect, yaw \\ 0.0)
+
+  defp spawn(state, creature_id, {x, y, z}, effect, yaw) do
     case Creatures.spawn_dynamic(state.zone_creatures, %{
            creature_id: creature_id,
            position: [x, y, z],
-           rotation: {0.0, 0.0, 0.0}
+           rotation: {yaw, 0.0, 0.0}
          }) do
       {{:ok, guid}, cs} ->
         state = effect.(%{state | zone_creatures: cs}, {:introduce_creature, guid})
@@ -1423,6 +1488,34 @@ defmodule BezgelorWorld.Zone.PathHooks do
       | zone_creatures: Creatures.remove(state.zone_creatures, guid),
         creature_casters: Map.delete(state.creature_casters, guid)
     }
+
+  @doc """
+  A settler project's state (SettlerInfrastructureState: Inactive 0, Building 1, Built 2) and
+  percent (0-100), by infrastructure id: kept for the instance, in every player's info
+  (prerequisite 148) and sent to all.
+  """
+  def set_infrastructure(state, id, infra_state, percent) do
+    h = hooks(state)
+    state = put(state, %{h | settler: Map.update(h.settler, :infrastructures, %{id => {infra_state, percent}}, &Map.put(&1, id, {infra_state, percent}))})
+    Enum.reduce(Map.keys(state.player_info), state, &send_infrastructure(&2, &1, id, {infra_state, percent}))
+  end
+
+  # Every known project's state to a player entering.
+  defp send_infrastructures(state, guid) do
+    infrastructures = Map.get(hooks(state).settler, :infrastructures, %{})
+    Enum.reduce(infrastructures, state, fn {id, value}, state -> send_infrastructure(state, guid, id, value) end)
+  end
+
+  defp send_infrastructure(state, guid, id, {infra_state, percent}) do
+    case state.player_info[guid] do
+      nil ->
+        state
+
+      info ->
+        send_to(info, %W.ServerPathSettlerInfrastructureUpdated{infrastructure_id: id, state: infra_state, percent_complete: percent})
+        put_in(state.player_info[guid], Map.update(info, :settler_infrastructures, %{id => infra_state}, &Map.put(&1, id, infra_state)))
+    end
+  end
 
   defp send_to(%{connection: connection}, %module{} = packet) when is_pid(connection) do
     {:ok, writer} = module.write(packet, PacketWriter.new())

@@ -99,6 +99,15 @@ defmodule BezgelorWorld.Guild.Manager do
   @doc "Add influence to a guild (game master)."
   def add_influence(gid, amount), do: cast({:add_influence, gid, amount})
 
+  @doc "A war party's War Coins changed in the database (a Warplot plug paid): the view and the members follow."
+  def war_coins_changed(gid, delta), do: cast({:war_coins_changed, gid, delta})
+
+  @doc "A war party earns War Coins (a Warplot match's pay)."
+  def add_war_coins(gid, amount), do: cast({:add_war_coins, gid, amount})
+
+  @doc "A war party's Warplot result: `score` 1 won, 0.5 draw, 0 lost, and its new team rating."
+  def record_warplot(gid, score, rating), do: cast({:record_warplot, gid, score, rating})
+
   @doc "`RequestBankLog` / `RequestEventLog`: send the log the client asked for."
   def request_log(cid, gid, kind), do: cast({:request_log, cid, gid, kind})
 
@@ -145,7 +154,7 @@ defmodule BezgelorWorld.Guild.Manager do
 
   ## Reads (ETS)
 
-  @doc "A guild's mirror: `%{id, type, name, leader_id, members, chat, officer}` or nil."
+  @doc "A guild's mirror: `%{id, type, name, leader_id, members, chat, officer, permissions}` or nil."
   @spec guild(integer()) :: map() | nil
   def guild(gid) do
     case :ets.lookup(@table, {:guild, gid}) do
@@ -351,6 +360,15 @@ defmodule BezgelorWorld.Guild.Manager do
   def handle_cast({:add_influence, gid, amount}, state),
     do: {:noreply, run(ensure_loaded(state), nil, &Core.add_influence(&1, gid, amount, &2))}
 
+  def handle_cast({:war_coins_changed, gid, delta}, state),
+    do: {:noreply, run(ensure_loaded(state), nil, &Core.war_coins_changed(&1, gid, delta, &2))}
+
+  def handle_cast({:record_warplot, gid, score, rating}, state),
+    do: {:noreply, run(ensure_loaded(state), nil, &Core.record_warplot(&1, gid, score, rating, &2))}
+
+  def handle_cast({:add_war_coins, gid, amount}, state),
+    do: {:noreply, run(ensure_loaded(state), nil, &Core.add_war_coins(&1, gid, amount, &2))}
+
   def handle_cast({:earned_experience, cid, xp}, state) do
     state = ensure_loaded(state)
 
@@ -523,6 +541,15 @@ defmodule BezgelorWorld.Guild.Manager do
 
   ## Registering
 
+  # A new war party starts with 500 War Coins to fund its Warplot (the 28 March 2014 patch notes, build 6600; the
+  # latest public figure) and a team rating of 1200 (`BezgelorWorld.Pvp.WarplotRating`). Other guild types have neither.
+  @starting_war_coins 500
+  defp starting_war_coins(type) do
+    if type == BezgelorWorld.Guild.Types.war_party(),
+      do: %{war_coins: @starting_war_coins, pvp_rating: BezgelorWorld.Pvp.WarplotRating.start()},
+      else: %{}
+  end
+
   defp register_guild(state, cid, req) do
     now = DateTime.utc_now()
 
@@ -538,7 +565,7 @@ defmodule BezgelorWorld.Guild.Manager do
           flags: 0,
           leader_id: cid,
           fee: Map.get(req, :fee, 0),
-          data: standard_attrs(req),
+          data: standard_attrs(req) |> Map.merge(starting_war_coins(req.type)),
           ranks: BezgelorWorld.Guild.Permissions.default_ranks(req.type, req.master_title, req.council_title, req.member_title)
         }
 
@@ -957,7 +984,16 @@ defmodule BezgelorWorld.Guild.Manager do
       flags: guild.flags,
       members: members,
       chat: for(cid <- members, Core.can?(guild, cid, :member_chat), do: cid),
-      officer: for(cid <- members, Core.can?(guild, cid, :officer_chat), do: cid)
+      officer: for(cid <- members, Core.can?(guild, cid, :officer_chat), do: cid),
+      # Each member's rank permission mask (spell prerequisites read it).
+      permissions: Map.new(members, &{&1, Map.get(Core.rank_of(guild, &1) || %{}, :permissions, 0)}),
+      # The unlocked perk ids (spell prerequisites read them).
+      perks: Map.keys(Map.get(guild, :perks) || %{}),
+      # The team's PvP rating (a war party's, for its plugs).
+      rating: pvp_rating(guild)
     }
   end
+
+  defp pvp_rating(%{pvp: {_wins, _losses, _draws, rating}}) when is_integer(rating), do: rating
+  defp pvp_rating(_guild), do: 0
 end

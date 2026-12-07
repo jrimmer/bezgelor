@@ -2,9 +2,7 @@ defmodule BezgelorProtocol.Packets.World.ServerItemFlags do
   @moduledoc """
   ServerItemFlags (0x0567): an item's flags changed.
 
-  Layout from the client's unpack of 0x0567 (WildStar64.exe 0x1400a48d0, struct 16 bytes: a u64,
-  then 8 bits; NexusForever has no such message): `ItemGuid` u64, `Flags` 8 bits. ItemFlags (the
-  bit meanings are NexusForever's item flags, not checked in the client): Soulbound 0x01, Unknown02,
+  NexusForever layout: `ItemGuid` u64, `Flags` 8 bits, ItemFlags: Soulbound 0x01, Unknown02,
   Unknown04, NotReturnable 0x08, NotSalvageable 0x10, VendorWontBuy 0x20, AccountTradeable 0x40,
   NotTradeable 0x80 (the same flags an item carries in its network data, `NetworkItem`). Sent
   when an item binds (bind on equip, `BezgelorWorld.Inventory`), so the client stops asking.

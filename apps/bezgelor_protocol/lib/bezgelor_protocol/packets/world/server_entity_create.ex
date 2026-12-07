@@ -219,6 +219,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   # EntityCreateFlag (NexusForever): the client's "Vendor" activation, and so a
   # vendor's nameplate, is driven by this flag alone (client 0x140479560).
   @create_flag_has_interaction_prereq 0x04
+  # EntityCreateFlag UseDefaultBirthSequence (NexusForever's name): asked for by a spawn with `birth: true`.
+  @create_flag_birth_sequence 0x01
 
   # Property enum values (from NexusForever)
   @property_base_health 7
@@ -240,6 +242,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   defstruct guid: 0,
             entity_type: @entity_type_player,
+            # Spells active on the unit as it appears (SpellInitData, `spell_init/3`)
+            spell_inits: [],
             # Player entity model fields (type = 20)
             character_id: 0,
             realm_id: nil,
@@ -375,8 +379,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       # VisibleItems count (7 bits) + items array
       |> PacketWriter.write_bits(length(packet.visible_items), 7)
       |> write_visible_items(packet.visible_items)
-      # SpellInitData - empty
-      |> PacketWriter.write_bits(0, 9)
+      # SpellInitData: the spells active on the unit (its lasting auras)
+      |> PacketWriter.write_bits(length(packet.spell_inits), 9)
+      |> write_spell_inits(packet.spell_inits)
       # CurrentSpellUniqueId
       |> PacketWriter.write_bits(0, 32)
       # Faction1 (14 bits)
@@ -1300,6 +1305,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       properties: properties,
       time: BezgelorCore.EntityClock.now(),
       visible_items: [],
+      spell_inits: creature_spell_inits(entity.guid, creature_id),
       faction1: faction,
       faction2: faction2,
       display_info: display_info,
@@ -1313,9 +1319,74 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   end
 
   @doc """
-  A creature's `{faction1, faction2}`: the spawn's factions, else the entity's,
-  else 219 (neutral). The client uses Faction1, falling back to Faction2 when
-  Faction1 doesn't resolve.
+  A spell the unit carries as it appears (SpellInitData), cast by the unit on itself: `cast_id`
+  (also its effects' unique id), the Spell4 and its lasting effects (`effect_ids`). Written as
+  retail writes a Speed Boost critter's aura: caster and target the unit, not user initiated, one
+  target (index 0, flags 3, 1 instance, result 2), each effect with no delay and no end (-1), no
+  initial or telegraph positions. The client draws the spell's telegraph on the unit.
+  """
+  @spec spell_init(non_neg_integer(), non_neg_integer(), non_neg_integer(), [non_neg_integer()]) :: map()
+  def spell_init(guid, cast_id, spell4_id, effect_ids),
+    do: %{guid: guid, cast_id: cast_id, spell4_id: spell4_id, effect_ids: effect_ids}
+
+  # A Speed Boost critter carries its aura (speed_pads.json `aura_spell4_id`: 72260, whose
+  # telegraph rings it and follows it as it walks).
+  defp creature_spell_inits(guid, creature_id) when is_integer(guid) and is_integer(creature_id) do
+    with {:ok, %{aura_spell4_id: aura}} when is_integer(aura) <- BezgelorData.Store.get_speed_pad(creature_id) do
+      lasting =
+        for e <- BezgelorData.Store.get_spell4_effects(aura) || [],
+            Bitwise.band(Map.get(e, :flags, 0), 0x2) != 0,
+            do: e.id
+
+      [spell_init(guid, guid, aura, lasting)]
+    else
+      _ -> []
+    end
+  end
+
+  defp creature_spell_inits(_guid, _creature_id), do: []
+
+  defp write_spell_inits(writer, inits), do: Enum.reduce(inits, writer, &write_spell_init(&2, &1))
+
+  defp write_spell_init(writer, %{guid: guid, cast_id: cast_id, spell4_id: spell4_id, effect_ids: effects}) do
+    writer =
+      writer
+      |> PacketWriter.write_uint32(guid)
+      |> PacketWriter.write_uint32(guid)
+      |> PacketWriter.write_uint32(cast_id)
+      |> PacketWriter.write_bits(spell4_id, 18)
+      |> PacketWriter.write_bits(0, 1)
+      # one target: the unit itself
+      |> PacketWriter.write_uint32(1)
+      |> PacketWriter.write_uint32(guid)
+      |> PacketWriter.write_bits(0, 8)
+      |> PacketWriter.write_bits(3, 8)
+      |> PacketWriter.write_bits(1, 16)
+      |> PacketWriter.write_bits(2, 4)
+      |> PacketWriter.write_bits(length(effects), 8)
+
+    writer =
+      Enum.reduce(effects, writer, fn effect_id, w ->
+        w
+        |> PacketWriter.write_bits(effect_id, 19)
+        |> PacketWriter.write_uint32(cast_id)
+        |> PacketWriter.write_uint32(0)
+        |> PacketWriter.write_uint32(0xFFFFFFFF)
+        |> PacketWriter.write_bits(0, 2)
+        |> PacketWriter.write_bits(0, 1)
+      end)
+
+    # no initial positions, no telegraph positions
+    writer |> PacketWriter.write_bits(0, 8) |> PacketWriter.write_bits(0, 8)
+  end
+
+  @doc """
+  A creature's `{faction1, faction2}`. The client makes Faction2 the unit's original
+  faction and Faction1 its current one (it sets the original first, then switches to
+  Faction1, back to the original object when they match). So Faction2 is the spawn's
+  (else the entity's, else 219 neutral) and Faction1 the faction a FactionSet aura gives
+  it now (the latest one), else the same: a creature turned by FactionSet keeps its new
+  faction for a player who sees it only afterwards.
   """
   @spec creature_factions(map()) :: {non_neg_integer(), non_neg_integer()}
   def creature_factions(%{entity: entity} = creature_state) do
@@ -1328,10 +1399,18 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
         true -> 219
       end
 
-    faction2 =
+    original =
       if spawn_def[:faction2] && spawn_def[:faction2] > 0, do: spawn_def[:faction2], else: faction
 
-    {faction, faction2}
+    {aura_faction(creature_state) || faction, original}
+  end
+
+  # The faction of the latest FactionSet aura (as Spell.Auras.faction/1), else nil.
+  defp aura_faction(creature_state) do
+    case creature_state |> Map.get(:auras, %{}) |> Map.values() |> Enum.filter(&is_integer(Map.get(&1, :faction_set))) do
+      [] -> nil
+      auras -> auras |> Enum.max_by(&Map.get(&1, :applied_at, 0)) |> Map.get(:faction_set)
+    end
   end
 
   # StandState values of the animated-prop states (NexusForever StandState; the client picks
@@ -1365,7 +1444,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   # NexusForever NonPlayerEntity sets HasInteractionPrereq for vendors.
   defp creature_create_flags(spawn_def) do
-    if spawn_def[:vendor], do: @create_flag_has_interaction_prereq, else: 0
+    if(spawn_def[:vendor], do: @create_flag_has_interaction_prereq, else: 0) +
+      if spawn_def[:birth], do: @create_flag_birth_sequence, else: 0
   end
 
   # Per-spawn stats captured by NexusForever (entity_stats), e.g. the level a

@@ -35,8 +35,9 @@ defmodule BezgelorProtocol.Packets.World.ServerPlayerCreate do
   active_costume_idx  : int32 (signed)
   unknown_c4          : uint32
   unknown_c8          : uint32
-  known_dyes_count    : 6 bits
-  known_dyes[]        : uint16
+  unlocked_amps_count : 6 bits - the AMPs (EldanAugmentation) unlocked by item, the list
+  unlocked_amps[]     : uint16   that AMP edits and prerequisite 231 check (the same
+                        list ServerUnlockedAmps sends, which is how they reach it here)
   tradeskill_mats[512]: uint16[512]
   gear_score          : float32
   is_pvp_server       : bool
@@ -143,7 +144,7 @@ defmodule BezgelorProtocol.Packets.World.ServerPlayerCreate do
       |> PacketWriter.write_bits(0, 32)
       # Unknown C8
       |> PacketWriter.write_bits(0, 32)
-      # Known dyes count (6 bits)
+      # Unlocked AMPs count (6 bits): none here, ServerUnlockedAmps sends them
       |> PacketWriter.write_bits(0, 6)
       # Tradeskill materials[512] - all zeros
       |> write_tradeskill_materials(packet.tradeskill_materials)

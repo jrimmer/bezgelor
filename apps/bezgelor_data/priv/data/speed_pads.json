@@ -4,12 +4,13 @@
     {
       "creature_id": 62476,
       "spell4_id": 72259,
+      "aura_spell4_id": 72260,
       "kind": "speed_critter",
       "on_foot": true,
       "moving": true,
       "despawn": true,
       "provenance": "derived",
-      "basis": "Creature2 62476 and Spell4 72259: the same tag in their internal names; the critter's name text (585222) sits between the name texts of the three spells of the set (585221, 585223, 585224). 84 spawns in Northern Wilds, Levian Bay and Blighthaven, all on patrol paths at 6.5. Spell4 72259 (Spell4Base 48693): UnitPropertyModifier MoveSpeedMultiplier 100 x2.0 for 5000 ms on its primary target. Spell4 72260 (48694): castMethod Aura, never ending, a Proxy of 72259 on one unit per execution, dataBits04 1. Spell4 72261 (48695): DespawnUnit on the caster. The aura's target prerequisite 37876 is not in this client's Prerequisite table. The despawn after a boost is designed: the critter's own despawn spell, and the 300 s respawn time of every spawn."
+      "basis": "Creature2 62476 'Speed Boost - Grimvault - T3PE/T4PE - JBN/MLB8/MLB9' (name text 585222; 84 spawns in Northern Wilds, Levian Bay and Blighthaven, all on patrol paths at 6.5) and the spells named next to it: 585221 Speed Boost (Spell4Base 48693, Spell4 72259 'Speed Boost - Proxy - Grimvault T3/T4/Levian Bay - JBN/MLB8/MLB9/MLB10': UnitPropertyModifier MoveSpeedMultiplier 100 x2.0 for 5000 ms on its primary target), 585223 Speed Boost Aura (48694, Spell4 72260: castMethod Aura, never ending, a Proxy of 72259 on one unit per execution, dataBits04 1) and 585224 Speed Boost Despawn (48695, Spell4 72261: DespawnUnit on the caster). The aura's target prerequisite 37876 is not in this client's Prerequisite table. The despawn after a boost is designed: the critter's own despawn spell, and the 300 s respawn time of every spawn."
     },
     {
       "creature_id": 47945,
@@ -18,7 +19,7 @@
       "on_foot": true,
       "path": "explorer",
       "provenance": "derived",
-      "basis": "Creature2 47945 and Spell4 46279: the same internal name, tagged as the Explorer path's (1,161 spawns; MoveSpeedMultiplier 100 and MountSpeedMultiplier 191 modifiers for 10000 ms on the caster). For an Explorer: the Explorer path's trail, by that tag (the spell carries no path requirement of its own)."
+      "basis": "Creature2 47945 and Spell4 46279: the same internal name, 'PathExplorer Trailblazing - x5 Stackable Runspeed Travel Buff' (1,161 spawns; MoveSpeedMultiplier 100 and MountSpeedMultiplier 191 modifiers for 10000 ms on the caster). For an Explorer: the Explorer path's trail, by its name (the spell carries no path requirement of its own)."
     },
     {
       "creature_id": 49872,
@@ -27,7 +28,7 @@
       "on_foot": true,
       "path": "explorer",
       "provenance": "derived",
-      "basis": "Creature2 49872 and Spell4 47899: the same internal name, tagged as the Explorer path's (250 spawns; speed, JumpHeight 129, GravityMultiplier 130 and mount speed for 10000 ms, safe fall Spell4 47955). For an Explorer, as the Trailblazing markers."
+      "basis": "Creature2 49872 and Spell4 47899: the same internal name, 'PathExplorer Trailblazing - Skyblazing - x1 Non-Scaling Jump Buff' (250 spawns; speed, JumpHeight 129, GravityMultiplier 130 and mount speed for 10000 ms, Generic Safe Fall 47955). For an Explorer, as the Trailblazing markers."
     },
     {
       "creature_id": 60274,
@@ -36,7 +37,7 @@
       "on_foot": true,
       "path": "explorer",
       "provenance": "derived",
-      "basis": "Creature2 60274 and Spell4 70728: the same internal name, tagged as the Explorer path's (27 spawns). For an Explorer, as the Trailblazing markers."
+      "basis": "Creature2 60274 and Spell4 70728: the same internal name, 'PathExplorer Trailblazing - Cloudblazing - x5 Stackable Jump Buff' (27 spawns). For an Explorer, as the Trailblazing markers."
     },
     {
       "creature_id": 54101,
@@ -45,7 +46,7 @@
       "on_foot": true,
       "path": "explorer",
       "provenance": "derived",
-      "basis": "Creature2 54101 and Spell4 59855: the same internal name, tagged as the Explorer path's (1 spawn). For an Explorer, as the Trailblazing markers."
+      "basis": "Creature2 54101 and Spell4 59855: the same internal name, 'PathExplorer Trailblazing - M3119 M3120 - Special Node Embark - Grimvault T3E2 - MLB7' (1 spawn). For an Explorer, as the Trailblazing markers."
     },
     {
       "creature_id": 73461,
@@ -121,6 +122,34 @@
         "center_height": 2.9,
         "provenance": "guess",
         "basis": "Centred on the cap's top, 2.9 m above the spawn point, 3.2 m round: anywhere on the cap is inside, a player on the ground beside the stem is not (1.5 m from the stem's axis is 3.27 m from the centre). The cap is the mushroom's mesh (display 26872 at scale 1.0, Creature2 modelScale 1.0: PRP_Mushroom_JumpShroom_000.m3), whose bounds, read from the file's header, run -2.94 to 3.08 sideways, -2.99 to 3.05 front to back and -0.76 to 2.90 up; the same reading puts the Water Temple pad's top within 0.01 m of its map marker. A player standing on the cap is 2.9 to 4.2 m from the spawn point, so the first trigger, 2.5 m round the spawn point, never reached one (round 11, case D2). To tune from the near-miss log."
+      }
+    },
+    {
+      "creature_id": 37681,
+      "spell4_id": 40649,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 37681 \"Jumpshroom - Sylvan Glade ONLY (smaller size) - Celestion - Tract 2 - KMS\" and Spell4 40649 \"Jumpshroom Spell - Celestion - Tract 1, Tract 2, Tract 3 - KMS\": the same tag; the smaller Sylvan Glade mushroom (modelScale 0.9) of the same tract.",
+      "trigger": {
+        "radius": 2.88,
+        "center_height": 2.61,
+        "provenance": "guess",
+        "basis": "The Celestion Jumpshroom's cap trigger (37703: 3.2 m round, centred 2.9 m up) scaled by this mushroom's modelScale 0.9: the same mesh (display 29050). To tune from the near-miss log."
+      }
+    },
+    {
+      "creature_id": 51462,
+      "spell4_id": 52236,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 51462 \"Jumpshroom - Grimvault T3 Settler Buff - RVN\" and Spell4 52236 \"Jumpshroom Spell - Grimvault T3 - RVN\": the same tag (Grimvault T3, RVN).",
+      "trigger": {
+        "radius": 3.2,
+        "center_height": 2.9,
+        "provenance": "guess",
+        "basis": "The Celestion Jumpshroom's cap trigger (37703: 3.2 m round, centred 2.9 m up) scaled by this mushroom's modelScale 1.0: the same mesh (display 29050). To tune from the near-miss log."
       }
     }
   ]

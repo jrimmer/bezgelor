@@ -96,7 +96,7 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
     assert [hidden] = for({:to_player, :server_show_action_bar, bin} <- out, do: bin)
     assert PlayerAuras.shown_bar(info, 1) == nil
 
-    # With a bot out the pet bar slot goes back to the bot bar (299, naming the bot).
+    # With a bot out the pet bar slot goes back to the bot bar (293) rather than empty.
     bot = %{expires_at: nil, passive: false}
 
     {info, _, _} =
@@ -104,11 +104,10 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
 
     {_info, out, _} = PlayerAuras.remove(info, @guid, {:spell4, 44_469}, :removed)
     assert [back] = for({:to_player, :server_show_action_bar, bin} <- out, do: bin)
-    assert bits(back) == {1, 299, 1}
+    assert bits(back) == {1, 293, @guid}
 
-    # ShortcutSet (4 bits), ActionBarShortcutSetId (14 bits), the unit (32 bits); set 0 with
-    # unit 0 hides it.
-    assert bits(shown) == {1, 409, @guid} and bits(hidden) == {1, 0, 0}
+    # ShortcutSet (4 bits), ActionBarShortcutSetId (14 bits), the unit (32 bits); set 0 hides it.
+    assert bits(shown) == {1, 409, @guid} and bits(hidden) == {1, 0, @guid}
 
     if ClientOracle.available?() do
       assert :ok = ClientOracle.accepts?(:server_show_action_bar, shown)

@@ -1,0 +1,730 @@
+[
+ {
+  "id": 37,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 22000,
+  "period_ms": 3441000
+ },
+ {
+  "id": 38,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 360000,
+  "period_ms": 1073000
+ },
+ {
+  "id": 44,
+  "worlds": [
+   51,
+   22,
+   1061
+  ],
+  "always": true
+ },
+ {
+  "id": 63,
+  "worlds": [
+   51,
+   22,
+   1061
+  ],
+  "always": true
+ },
+ {
+  "id": 64,
+  "worlds": [
+   51,
+   22,
+   1061
+  ],
+  "always": true
+ },
+ {
+  "id": 65,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 900000,
+  "period_ms": 3688000
+ },
+ {
+  "id": 80,
+  "worlds": [
+   51,
+   22,
+   1061
+  ],
+  "always": true
+ },
+ {
+  "id": 81,
+  "worlds": [
+   51,
+   22,
+   1061
+  ],
+  "always": true
+ },
+ {
+  "id": 83,
+  "worlds": [
+   51,
+   22,
+   1061
+  ],
+  "always": true
+ },
+ {
+  "id": 84,
+  "worlds": [
+   51,
+   22,
+   1061
+  ],
+  "always": true
+ },
+ {
+  "id": 85,
+  "worlds": [
+   51,
+   22,
+   1061
+  ],
+  "always": true
+ },
+ {
+  "id": 101,
+  "worlds": [
+   51
+  ],
+  "always": true
+ },
+ {
+  "id": 108,
+  "worlds": [
+   1421
+  ],
+  "duration_ms": 240000,
+  "period_ms": 3600000
+ },
+ {
+  "id": 119,
+  "worlds": [
+   22
+  ],
+  "always": true
+ },
+ {
+  "id": 121,
+  "worlds": [
+   51,
+   22,
+   1061
+  ],
+  "always": true
+ },
+ {
+  "id": 123,
+  "worlds": [
+   51,
+   22,
+   1061
+  ],
+  "always": true
+ },
+ {
+  "id": 129,
+  "worlds": [
+   51
+  ],
+  "always": true
+ },
+ {
+  "id": 130,
+  "worlds": [
+   51
+  ],
+  "always": true
+ },
+ {
+  "id": 131,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 900000,
+  "period_ms": 1130000
+ },
+ {
+  "id": 132,
+  "worlds": [
+   51
+  ],
+  "always": true
+ },
+ {
+  "id": 133,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 900000,
+  "period_ms": 901000
+ },
+ {
+  "id": 134,
+  "worlds": [
+   51
+  ],
+  "always": true
+ },
+ {
+  "id": 135,
+  "worlds": [
+   51
+  ],
+  "always": true
+ },
+ {
+  "id": 136,
+  "worlds": [
+   1061
+  ],
+  "duration_ms": 600000,
+  "period_ms": 1501000
+ },
+ {
+  "id": 148,
+  "worlds": [
+   1061
+  ],
+  "always": true
+ },
+ {
+  "id": 150,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 30000,
+  "period_ms": 337000
+ },
+ {
+  "id": 152,
+  "worlds": [
+   1061
+  ],
+  "duration_ms": 1530000,
+  "period_ms": 3600000
+ },
+ {
+  "id": 153,
+  "worlds": [
+   1061
+  ],
+  "duration_ms": 1530000,
+  "period_ms": 3600000
+ },
+ {
+  "id": 154,
+  "worlds": [
+   1061
+  ],
+  "duration_ms": 600000,
+  "period_ms": 1501000
+ },
+ {
+  "id": 158,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 120000,
+  "period_ms": 3600000
+ },
+ {
+  "id": 163,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 870000,
+  "period_ms": 946000
+ },
+ {
+  "id": 164,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 900000,
+  "period_ms": 1605000
+ },
+ {
+  "id": 165,
+  "worlds": [
+   22
+  ],
+  "always": true
+ },
+ {
+  "id": 166,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 810000,
+  "period_ms": 1112000
+ },
+ {
+  "id": 167,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 1200000,
+  "period_ms": 1337000
+ },
+ {
+  "id": 168,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 870000,
+  "period_ms": 954000
+ },
+ {
+  "id": 169,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 870000,
+  "period_ms": 1007000
+ },
+ {
+  "id": 170,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 1200000,
+  "period_ms": 1618000
+ },
+ {
+  "id": 171,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 810000,
+  "period_ms": 1727000
+ },
+ {
+  "id": 172,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 870000,
+  "period_ms": 916000
+ },
+ {
+  "id": 173,
+  "worlds": [
+   1421
+  ],
+  "duration_ms": 840000,
+  "period_ms": 1026000
+ },
+ {
+  "id": 174,
+  "worlds": [
+   1061
+  ],
+  "duration_ms": 840000,
+  "period_ms": 1054000
+ },
+ {
+  "id": 175,
+  "worlds": [
+   1061
+  ],
+  "duration_ms": 870000,
+  "period_ms": 1122000
+ },
+ {
+  "id": 176,
+  "worlds": [
+   51
+  ],
+  "always": true
+ },
+ {
+  "id": 177,
+  "worlds": [
+   51
+  ],
+  "always": true
+ },
+ {
+  "id": 178,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 870000,
+  "period_ms": 1453000
+ },
+ {
+  "id": 179,
+  "worlds": [
+   1061
+  ],
+  "duration_ms": 870000,
+  "period_ms": 1461000
+ },
+ {
+  "id": 180,
+  "worlds": [
+   1061
+  ],
+  "always": true
+ },
+ {
+  "id": 181,
+  "worlds": [
+   51
+  ],
+  "always": true
+ },
+ {
+  "id": 182,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 900000,
+  "period_ms": 1051000
+ },
+ {
+  "id": 183,
+  "worlds": [
+   22
+  ],
+  "always": true
+ },
+ {
+  "id": 184,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 900000,
+  "period_ms": 1176000
+ },
+ {
+  "id": 185,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 900000,
+  "period_ms": 988000
+ },
+ {
+  "id": 186,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 870000,
+  "period_ms": 1473000
+ },
+ {
+  "id": 187,
+  "worlds": [
+   1061
+  ],
+  "duration_ms": 780000,
+  "period_ms": 975000
+ },
+ {
+  "id": 189,
+  "worlds": [
+   1061
+  ],
+  "always": true
+ },
+ {
+  "id": 213,
+  "worlds": [
+   51,
+   22
+  ],
+  "duration_ms": 0,
+  "period_ms": 4000
+ },
+ {
+  "id": 216,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 600000,
+  "period_ms": 6780000
+ },
+ {
+  "id": 225,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 600000,
+  "period_ms": 3600000
+ },
+ {
+  "id": 229,
+  "worlds": [
+   51,
+   22,
+   1061
+  ],
+  "always": true
+ },
+ {
+  "id": 267,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 240000,
+  "period_ms": 3600000
+ },
+ {
+  "id": 306,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 300000,
+  "period_ms": 425000
+ },
+ {
+  "id": 307,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 300000,
+  "period_ms": 526000
+ },
+ {
+  "id": 308,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 300000,
+  "period_ms": 412000
+ },
+ {
+  "id": 309,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 300000,
+  "period_ms": 669000
+ },
+ {
+  "id": 310,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 300000,
+  "period_ms": 840000
+ },
+ {
+  "id": 311,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 300000,
+  "period_ms": 2192000
+ },
+ {
+  "id": 312,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 300000,
+  "period_ms": 864000
+ },
+ {
+  "id": 313,
+  "worlds": [
+   1061
+  ],
+  "duration_ms": 300000,
+  "period_ms": 958000
+ },
+ {
+  "id": 314,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 300000,
+  "period_ms": 687000
+ },
+ {
+  "id": 315,
+  "worlds": [
+   1421
+  ],
+  "duration_ms": 300000,
+  "period_ms": 3600000
+ },
+ {
+  "id": 316,
+  "worlds": [
+   1061
+  ],
+  "duration_ms": 300000,
+  "period_ms": 600000
+ },
+ {
+  "id": 317,
+  "worlds": [
+   1061
+  ],
+  "duration_ms": 300000,
+  "period_ms": 2220000
+ },
+ {
+  "id": 318,
+  "worlds": [
+   1061
+  ],
+  "duration_ms": 300000,
+  "period_ms": 925000
+ },
+ {
+  "id": 320,
+  "worlds": [
+   2997
+  ],
+  "duration_ms": 300000,
+  "period_ms": 609000
+ },
+ {
+  "id": 321,
+  "worlds": [
+   1061
+  ],
+  "duration_ms": 300000,
+  "period_ms": 806000
+ },
+ {
+  "id": 325,
+  "worlds": [
+   51,
+   22
+  ],
+  "always": true
+ },
+ {
+  "id": 326,
+  "worlds": [
+   51,
+   22
+  ],
+  "always": true
+ },
+ {
+  "id": 327,
+  "worlds": [
+   51
+  ],
+  "always": true
+ },
+ {
+  "id": 328,
+  "worlds": [
+   1421
+  ],
+  "duration_ms": 300000,
+  "period_ms": 410000
+ },
+ {
+  "id": 329,
+  "worlds": [
+   22
+  ],
+  "duration_ms": 300000,
+  "period_ms": 455000
+ },
+ {
+  "id": 330,
+  "worlds": [
+   1061
+  ],
+  "duration_ms": 300000,
+  "period_ms": 350000
+ },
+ {
+  "id": 331,
+  "worlds": [
+   1061
+  ],
+  "duration_ms": 300000,
+  "period_ms": 609000
+ },
+ {
+  "id": 332,
+  "worlds": [
+   1061,
+   2979
+  ],
+  "duration_ms": 300000,
+  "period_ms": 386000
+ },
+ {
+  "id": 333,
+  "worlds": [
+   1061,
+   2997
+  ],
+  "duration_ms": 300000,
+  "period_ms": 624000
+ },
+ {
+  "id": 360,
+  "worlds": [
+   51,
+   1061,
+   22
+  ],
+  "always": true
+ },
+ {
+  "id": 362,
+  "worlds": [
+   51,
+   22
+  ],
+  "duration_ms": 0,
+  "period_ms": 4000
+ },
+ {
+  "id": 479,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 0,
+  "period_ms": 4000
+ },
+ {
+  "id": 483,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 0,
+  "period_ms": 34000
+ },
+ {
+  "id": 489,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 0,
+  "period_ms": 34000
+ },
+ {
+  "id": 493,
+  "worlds": [
+   51
+  ],
+  "duration_ms": 0,
+  "period_ms": 33000
+ }
+]

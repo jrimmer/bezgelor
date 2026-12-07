@@ -29,7 +29,10 @@ defmodule BezgelorWorld.Matching.Matcher do
       plug a matchmaking-rating spread in here.
 
   A battleground is two teams, one per faction (`try_pvp`); an arena is two teams
-  of whole requests, each of one faction (`try_arena`: the Slaughterdome).
+  of whole requests, each of one faction (`try_arena`: the Slaughterdome). A
+  Warplot is built the same way, but each team is founded by a request that is not
+  a mercenary (a war party queues as its group); requests queued "as a mercenary"
+  only fill the teams.
 
   A request is a map: `id, match_type, faction, map_ids, members:
   [%{cid, roles}], queued_at, solo_match?`.
@@ -70,7 +73,9 @@ defmodule BezgelorWorld.Matching.Matcher do
     maps = map_order(anchor, opts)
 
     cond do
-      maps != [] and Rules.arena?(hd(maps).match_type) -> try_arena(anchor, sorted, maps, opts)
+      # A Warplot team is a war party's: a mercenary fills one, it never founds one.
+      maps != [] and hd(maps).match_type == 4 and anchor[:mercenary?] == true -> nil
+      maps != [] and Rules.whole_teams?(hd(maps).match_type) -> try_arena(anchor, sorted, maps, opts)
       maps != [] and Rules.pvp?(hd(maps).match_type) -> try_pvp(anchor, sorted, maps, opts)
       true -> try_pve(anchor, sorted, opts)
     end
@@ -192,7 +197,18 @@ defmodule BezgelorWorld.Matching.Matcher do
   end
 
   defp arena_second(_map, [], _opts), do: {[], 0}
-  defp arena_second(map, [seed | rest], opts), do: if(fits?(map, seed.members), do: build(map, seed, rest, opts), else: {[], 0})
+
+  # Warplots: the second team is seeded by the oldest request that is not a mercenary (a war party).
+  defp arena_second(%{match_type: 4} = map, remaining, opts) do
+    case Enum.split_with(remaining, &(&1[:mercenary?] != true)) do
+      {[seed | founders], mercenaries} -> arena_seed(map, seed, Enum.sort_by(founders ++ mercenaries, &{&1.queued_at, &1.id}), opts)
+      {[], _} -> {[], 0}
+    end
+  end
+
+  defp arena_second(map, [seed | rest], opts), do: arena_seed(map, seed, rest, opts)
+
+  defp arena_seed(map, seed, rest, opts), do: if(fits?(map, seed.members), do: build(map, seed, rest, opts), else: {[], 0})
 
   defp mark(team, side), do: Enum.map(team, &Map.put(&1, :arena_team, side))
 

@@ -25,9 +25,13 @@ defmodule BezgelorWorld.Spell.EffectCoverage do
   # UnlockPetFlair, UnlockVanityPet, SummonVanityPet (the last seven were
   # missing here, so telemetry and the portal counted their 1,181 rows as
   # unhandled; the semantic registry's generalisation test found it),
-  # GiveAugmentPowerToPlayer, DistributedDamage (a Damage its targets share).
+  # GiveAugmentPowerToPlayer, ChangePhase, ChangePlane, TemporarilyUnflagPvp, ProxyLinearAE,
+  # ProxyChannelVariableTime, ModifySpell, DistributedDamage (a Damage its targets share), Resurrect (the
+  # caster offers it to the dead players it hits: it was missing here too, its 20 rows counted as unhandled),
+  # AchievementAdvance, AddSpell (Spell.Caster, Zone.Instance: the player learns the spell), PathXpModify and PetCastSpell (the zone has the pets cast).
   @core [0x01, 0x07, 0x08, 0x1A, 0x2A, 0x41, 0x8B, 0x24, 0x7D, 0x05, 0x14, 0x4E, 0x7F, 0x26] ++
-          [0x16, 0x74, 0x42, 0x6E, 0x7B, 0x88, 0x89, 0x80, 0x21]
+          [0x16, 0x74, 0x42, 0x6E, 0x7B, 0x88, 0x89, 0x80, 0x22, 0x85, 0x81, 0x13, 0x5E, 0x37] ++
+          [0x21, 0x10, 0x5C, 0x39, 0x5D, 0x6F]
   @fluff 0x11
 
   @doc "Create the counters table. Called from `BezgelorWorld.Application.start/2`."
@@ -56,6 +60,14 @@ defmodule BezgelorWorld.Spell.EffectCoverage do
       # SummonTrap (Spell.Traps): the caster places the trap unit (Zone.Traps). Missing here, its
       # 64 rows counted as unhandled although Caster.dispatch_effect/6 runs them.
       type == Traps.type() -> :handled
+      # SummonCreature (Spell.Summons puts the creatures in the world) and NpcExecutionDelay (the creature
+      # ability rotation waits that long before the next ability): both run, but were missing here, so
+      # telemetry and the portal counted their 1,951 and 3,288 rows as unhandled.
+      type in [0x15, 0x23] -> :handled
+      # ChangeIcon, ItemVisualSwap, ChangeDisplayName: Spell.Caster lists them in ServerSpellGo
+      # (@listed_only_types) and keeps no state for them, like the other visual types. Their 1,881 rows
+      # were counted as unhandled.
+      type in [0x4B, 0x4C, 0x52] -> :visual
       true -> :unhandled
     end
   end
@@ -172,7 +184,9 @@ defmodule BezgelorWorld.Spell.EffectCoverage do
 
             first ++ [bits.(1)]
 
-          type when type in [0x13, 0x19, 0x5E, 0x6F] -> [bits.(0)]
+          type when type in [0x13, 0x19, 0x5E] -> [bits.(0)]
+          # PetCastSpell: the pet's summon spell and the spell the pet casts.
+          0x6F -> [bits.(0), bits.(1)]
           0x60 -> for i <- [0, 2, 4, 6, 8], do: bits.(i)
           0x0E -> [bits.(1)]
           _ -> []

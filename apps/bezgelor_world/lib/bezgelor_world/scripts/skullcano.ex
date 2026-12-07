@@ -15,9 +15,9 @@ defmodule BezgelorWorld.Scripts.Skullcano do
       (337 / 338) and challenge (839 / 838) become active;
     * the **Molten Cavern** gauntlet: Chief Kaskalak walks the lava tube (a route of the
       unassigned anchors) when a player is near him and waits for the group; a player more
-      than 10 m from him (his Heat Dissipation Field, 31223) gains heat and, after 4 s of it,
-      loses 6% of their health a second (Molten Heat, designed: the spell's own
-      coefficient is 0); arriving finishes objective 328;
+      than 10 m from him (his Heat Dissipation Field, 31223) fills the Molten Heat meter
+      (Hazard 65, shown to the player), and the meter's band sets the Molten Heat damage a
+      second (the four Molten Heat spells, normal or veteran); arriving finishes objective 328;
     * the **Molten Chasm** gauntlet: Laveka's fireballs, fissures, totems and the flame
       walls are creatures of the phase; reaching the far end finishes objective 329;
     * Octog's death opens Mordechai's door; Mordechai's engagement starts challenge 841's 600 s;
@@ -76,8 +76,11 @@ defmodule BezgelorWorld.Scripts.Skullcano do
   @follow_range 30.0
   @field_range 10.0
   @start_range 15.0
-  @heat_grace_s 4
-  @heat_share 0.06
+  @heat_hazard 65
+  @heat_hazard_type 2
+  @heat_rate 2.0
+  @heat_max 100.0
+  @heat_field_drain 6.0
   @arrive_range 6.0
   @chasm_end_range 25.0
   @tick_ms 1_000
@@ -250,7 +253,7 @@ defmodule BezgelorWorld.Scripts.Skullcano do
         cond do
           target == nil ->
             Logger.info("[Dungeon] Skullcano: Chief Kaskalak has led the group through the Molten Cavern", zone_id: @world)
-            {ensure(ctx, @obj_escort) ++ [{:stop, guid}], %{state | gauntlet: :done, heat: %{}, escort: %{escort | started: true}}}
+            {ensure(ctx, @obj_escort) ++ [{:stop, guid}] ++ heat_off(state), %{state | gauntlet: :done, heat: %{}, escort: %{escort | started: true}}}
 
           not started ->
             {[{:timer, :tick, @tick_ms}], state}
@@ -270,18 +273,44 @@ defmodule BezgelorWorld.Scripts.Skullcano do
     end
   end
 
-  # The heat of the cavern: outside Kaskalak's field a second at a time; past the grace, a share of the health.
+  # The heat of the cavern, Hazard 65 "Molten Heat" (meterChangeRate 2.0, max 100, type 2): the
+  # meter rises 2 a second; inside Kaskalak's Heat Dissipation Field (31223) its HazardSuspend
+  # stops the rise and its HazardModify takes 3 off every half second. The meter's band picks the
+  # Molten Heat spell whose damage lands each second (its tick): the table's damage spell below
+  # the first threshold, then the threshold procs at 25, 50 and 75. Their Damage effects are flat,
+  # one row for normal and one for veteran (Prerequisite type 143).
   defp heat(state, players, kaskalak_position) do
     Enum.reduce(players, {[], %{}}, fn p, {actions, heat} ->
-      seconds = if Context.distance(p.position, kaskalak_position) > @field_range, do: Map.get(state.heat, p.guid, 0) + 1, else: 0
+      old = Map.get(state.heat, p.guid)
 
-      if seconds > @heat_grace_s and p.max_health do
-        {actions ++ [{:hurt, p.guid, max(trunc(p.max_health * @heat_share), 1), nil}], Map.put(heat, p.guid, seconds)}
-      else
-        {actions, Map.put(heat, p.guid, seconds)}
-      end
+      meter =
+        if Context.distance(p.position, kaskalak_position) <= @field_range,
+          do: max((old || 0.0) - @heat_field_drain, 0.0),
+          else: min((old || 0.0) + @heat_rate, @heat_max)
+
+      list = %BezgelorProtocol.Packets.World.ServerHazardList{
+        hazards: [%{id: @heat_hazard, type: @heat_hazard_type, meter: meter, max: @heat_max}]
+      }
+
+      action = %BezgelorProtocol.Packets.World.ServerHazardAction{id: @heat_hazard, action: if(old, do: :updated, else: :enabled)}
+      packets = [{:packet, p.guid, list}, {:packet, p.guid, action}]
+      hurt = if meter > 0, do: [{:hurt, p.guid, heat_damage(meter, state.difficulty), nil}], else: []
+
+      {actions ++ packets ++ hurt, Map.put(heat, p.guid, meter)}
     end)
   end
+
+  # {threshold, normal damage, veteran damage}: Spell4 63689, 63688, 63687, 31222.
+  @heat_tiers [{75, 6000, 14000}, {50, 4500, 10500}, {25, 3000, 7000}, {0, 1500, 3500}]
+
+  defp heat_damage(meter, difficulty) do
+    {_, normal, veteran} = Enum.find(@heat_tiers, fn {at, _, _} -> meter >= at end)
+    if difficulty == 1, do: veteran, else: normal
+  end
+
+  # The meters go when the cavern is behind the group.
+  defp heat_off(state),
+    do: for(guid <- Map.keys(state.heat), do: {:packet, guid, %BezgelorProtocol.Packets.World.ServerHazardAction{id: @heat_hazard, action: :removed}})
 
   # -- deaths --------------------------------------------------------------------------------------
 

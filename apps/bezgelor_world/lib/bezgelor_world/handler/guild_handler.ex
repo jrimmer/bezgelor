@@ -39,7 +39,7 @@ defmodule BezgelorWorld.Handler.GuildHandler do
 
   alias BezgelorProtocol.Packets.World.ClientGuild
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
-  alias BezgelorWorld.Guild.{Bank, Manager, Result, Types}
+  alias BezgelorWorld.Guild.{Bank, BossTokens, Manager, Result, Types}
   alias BezgelorWorld.{Interaction, Social}
   alias BezgelorWorld.Social.Presence
 
@@ -59,12 +59,14 @@ defmodule BezgelorWorld.Handler.GuildHandler do
   message BankMoney, :client_guild_bank_money_transaction
   message RecruitmentSubscribe, :client_recruitment_guild_subscribe
   message BossTokens, :client_war_party_boss_tokens_request
+  message CastBossToken, :client_cast_guild_boss_token
 
   @tab_base 100
   # Creature2.activationFlags
   @registrar_flag 0x100
   @community_registrar_flag 0x4000000
-  @bank_flag 0x8000
+  # Creature2 activationFlags of a guild banker (0x8000) and a war party banker (0x80000, Creature2 45400).
+  @bank_flag 0x88000
 
   @doc false
   def handle(opcode, payload, state) do
@@ -146,7 +148,29 @@ defmodule BezgelorWorld.Handler.GuildHandler do
 
   defp run(:client_war_party_boss_tokens_request, m, _character, state) do
     {_realm, gid} = m.guild
-    reply([%P.WarPartyBossTokens{id: gid, tokens: []}], state)
+    reply([%P.WarPartyBossTokens{id: gid, tokens: BezgelorWorld.Guild.BossTokens.list(gid)}], state)
+  end
+
+  # Using a boss token in a Warplot match: a member of the war party, in the arena, asks the match's map script
+  # (`BezgelorWorld.Scripts.WarplotMatch`), which needs the team's Boss Summoner plug standing, takes the token
+  # from the vault and has the player cast its summon.
+  defp run(:client_cast_guild_boss_token, m, character, state) do
+    {_realm, gid} = m.guild
+    session = state.session_data
+
+    with %{} <- BezgelorDb.Guilds.get_member(gid, character.id) || {:error, :not_in_that_guild},
+         world_id when is_integer(world_id) <- session[:world_id],
+         true <- world_id == BezgelorWorld.Scripts.WarplotMatch.world_id(),
+         guid when is_integer(guid) <- session[:entity_guid],
+         %{} <- BezgelorWorld.Guild.BossTokens.token(m.item_id) do
+      zone = {world_id, session[:instance_id] || 1}
+      BezgelorWorld.Zone.Instance.map_signal(zone, :boss_token, %{player: guid, guild: gid, item_id: m.item_id, cast_id: m.data})
+      {:ok, state}
+    else
+      other ->
+        Logger.debug("[Guild] boss token #{m.item_id} refused: #{inspect(other)}")
+        {:ok, state}
+    end
   end
 
   ## Bank

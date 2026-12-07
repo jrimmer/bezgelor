@@ -62,6 +62,9 @@ config :bezgelor_world, start_server: false
 # The realm monitor polls the database from its own process; tests own their connections.
 config :bezgelor_world, start_realm_monitor: false
 
+# No live event calendar: tests switch the holidays themselves, whatever today's date is.
+config :bezgelor_world, live_event_calendar: false
+
 # No listener for the REST API either: the dev server (or another test run) may hold
 # its port, and tests call the router directly through Plug.Test.
 config :bezgelor_api, start_server: false
@@ -157,3 +160,6 @@ config :bezgelor_protocol, :trust_checks,
   movement: [mode: :log],
   rate_limit: [mode: :log],
   zone: [source: :server]
+
+# Teleports within a world move at once (no white-out to wait for).
+config :bezgelor_world, :teleport_white_out, false

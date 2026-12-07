@@ -39,6 +39,15 @@ defmodule BezgelorDb.Collections do
   @spec remove_character_pet(integer(), integer()) :: non_neg_integer()
   def remove_character_pet(character_id, pet_id), do: remove(character_id, "pet", pet_id)
 
+  @doc "The spells an AddSpell effect (57) taught the character (type \"spell\"): riding licences, transmat spells."
+  @spec get_character_spells(integer()) :: [integer()]
+  def get_character_spells(character_id), do: list(character_id, "spell")
+
+  @spec learn_character_spell(integer(), integer(), String.t()) ::
+          {:ok, CharacterCollection.t()} | {:error, term()}
+  def learn_character_spell(character_id, spell4_id, source),
+    do: unlock(character_id, "spell", spell4_id, source)
+
   @spec owns_pet?(integer(), integer()) :: boolean()
   def owns_pet?(character_id, pet_id), do: pet_id in get_character_pets(character_id)
 

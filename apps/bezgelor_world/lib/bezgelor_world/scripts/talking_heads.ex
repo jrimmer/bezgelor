@@ -8,7 +8,9 @@ defmodule BezgelorWorld.Scripts.TalkingHeads do
 
   Arrivals (`enter`, `zone`, `near`) play to the arriving player once per
   character and instance; everything else plays to every player in the
-  instance. `near` triggers are checked every second.
+  instance, an `objective` trigger once per instance (an objective reports
+  itself active again with each bit of progress). `near` triggers are checked
+  every second.
   """
   use BezgelorWorld.Script
 
@@ -21,14 +23,17 @@ defmodule BezgelorWorld.Scripts.TalkingHeads do
   def on_load(ctx) do
     triggers = TalkingHeads.for_world(args(ctx)[:world_id])
     near? = Enum.any?(triggers, &(&1["on"] == "near"))
-    {if(near?, do: [{:timer, :near, @near_ms}], else: []), %{triggers: triggers, seen: MapSet.new()}}
+
+    {if(near?, do: [{:timer, :near, @near_ms}], else: []),
+     %{triggers: triggers, seen: MapSet.new()}}
   end
 
   # A player came within a `near` trigger's radius (once per character).
   @impl true
   def on_timer(:near, _data, ctx) do
     {actions, s} =
-      Enum.reduce(BezgelorWorld.Script.Context.players(ctx), {[], state(ctx)}, fn player, {actions, s} ->
+      Enum.reduce(BezgelorWorld.Script.Context.players(ctx), {[], state(ctx)}, fn player,
+                                                                                  {actions, s} ->
         {more, s} = arrival_with(player, {:near, player.position}, s)
         {actions ++ more, s}
       end)
@@ -47,12 +52,16 @@ defmodule BezgelorWorld.Scripts.TalkingHeads do
 
   @impl true
   def on_unit_death(%{type: :player}, _killer, ctx), do: everyone(:player_death, ctx)
-  def on_unit_death(%{creature_id: id}, _killer, ctx) when is_integer(id), do: everyone({:unit_death, id}, ctx)
+
+  def on_unit_death(%{creature_id: id}, _killer, ctx) when is_integer(id),
+    do: everyone({:unit_death, id}, ctx)
+
   def on_unit_death(_unit, _killer, _ctx), do: :ok
 
   @impl true
-  def on_public_event_objective(_event_id, objective_id, status, _count, ctx) when status in [:active, :succeeded],
-    do: everyone({:objective, objective_id, status}, ctx)
+  def on_public_event_objective(_event_id, objective_id, status, _count, ctx)
+      when status in [:active, :succeeded],
+      do: everyone_once({:objective, objective_id, status}, ctx)
 
   def on_public_event_objective(_event_id, _objective_id, _status, _count, _ctx), do: :ok
 
@@ -87,6 +96,26 @@ defmodule BezgelorWorld.Scripts.TalkingHeads do
   defp arrival_with(_player, _event, s), do: {[], s}
 
   defp everyone(event, ctx) do
-    for t <- TalkingHeads.matching(state(ctx).triggers, event), do: {:talking_head, :players, TalkingHeads.spec(t)}
+    for t <- TalkingHeads.matching(state(ctx).triggers, event),
+        do: {:talking_head, :players, TalkingHeads.spec(t)}
+  end
+
+  # To every player, but each trigger only once in the instance.
+  defp everyone_once(event, ctx) do
+    s = state(ctx)
+
+    {actions, seen} =
+      s.triggers
+      |> TalkingHeads.matching(event)
+      |> Enum.reduce({[], s.seen}, fn t, {actions, seen} ->
+        key = {:instance, t["id"] || t}
+
+        if MapSet.member?(seen, key),
+          do: {actions, seen},
+          else:
+            {actions ++ [{:talking_head, :players, TalkingHeads.spec(t)}], MapSet.put(seen, key)}
+      end)
+
+    {actions, %{s | seen: seen}}
   end
 end

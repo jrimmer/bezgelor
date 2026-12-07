@@ -129,6 +129,15 @@ defmodule BezgelorWorld.Guild.Rules do
     Enum.count(1..5, fn n -> Map.has_key?(unlocked, Map.fetch!(tab_perks(), n)) end)
   end
 
+  @doc """
+  The bank tabs of a guild of `type`: a guild (1) has one per tab perk; a war party (3) has its single vault
+  (the WarpartyBank window has one item tab and no tab perks); other types have no bank.
+  """
+  @spec bank_tabs(integer(), %{optional(integer()) => any()}) :: 0..5
+  def bank_tabs(1, unlocked), do: bank_tab_count(unlocked)
+  def bank_tabs(3, _unlocked), do: 1
+  def bank_tabs(_type, _unlocked), do: 0
+
   ## Time
 
   @doc "The date a bank day belongs to (UTC): withdrawals count for it and restart on the next."

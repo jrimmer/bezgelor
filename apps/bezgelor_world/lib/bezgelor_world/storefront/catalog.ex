@@ -360,6 +360,8 @@ defmodule BezgelorWorld.Storefront.Catalog do
           offer -> [beginner_basics(offer)]
         end
       end)
+      # Several AccountItem rows grant the same currency bundle: one offer each (the lowest id).
+      |> Enum.uniq_by(fn offer -> if offer.kind == :currency, do: {:currency, offer.name}, else: offer.id end)
       |> Map.new(&{&1.id, &1})
 
     by_category =

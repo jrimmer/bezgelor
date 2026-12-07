@@ -8,10 +8,18 @@ defmodule BezgelorWorld.LiveEvents do
 
   "Is event X on now?" is `active?/1`; everything of an event asks it. The answer has two layers:
 
-    * the **scheduled** set: `config :bezgelor_world, :live_events` (`LIVE_EVENTS` in a release),
-      none by default. A calendar of dates drives this layer with `schedule/1`; there is none yet.
+    * the **scheduled** set: the events the configuration names (`config :bezgelor_world,
+      :live_events`, `LIVE_EVENTS` in a release; none by default) and those the calendar of dates
+      has on (`BezgelorWorld.LiveEvents.Calendar`, through `schedule/1`).
     * a **GM override** (`override/2`, `/c holiday <id> on|off|auto`): on or off whatever is
       scheduled, until the server restarts.
+
+  The client counts a live event as running while the player is in a public event of type 16
+  (LiveEvent) whose `liveEventIdLifetime` is that live event: its welcome window, event button and
+  currency follow from it. So an event that is on also sends, at every world entry,
+  ServerPublicEventStart for its public event with the objective of the player's faction
+  (`start_packets/1`, an event's `start_objectives`); `active_ids/0` is the LiveEvent ids that are on
+  (spell prerequisites); `spawns/1` the open-world units of `live_event_spawns.json`.
 
   A change takes effect at once: the open worlds put up or take down the event's units
   (`BezgelorWorld.Zone.LiveEventHooks`), players are told (ServerPublicEventTriggerUiUpdates, which
@@ -22,7 +30,7 @@ defmodule BezgelorWorld.LiveEvents do
   require Logger
 
   alias BezgelorProtocol.{Connection, PacketWriter}
-  alias BezgelorProtocol.Packets.World.ServerPublicEventTriggerUiUpdates
+  alias BezgelorProtocol.Packets.World.{ServerPublicEventStart, ServerPublicEventTriggerUiUpdates}
   alias BezgelorWorld.{DesignedSpawns, Instances, WorldManager}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
@@ -30,6 +38,9 @@ defmodule BezgelorWorld.LiveEvents do
 
   @events_file "designed_live_events.json"
   @spawns_file "designed_live_event_spawns.json"
+  # Open-world units by event id (`spawns/1`).
+  @world_spawns_file "live_event_spawns.json"
+  @dominion 166
 
   @type id :: String.t()
   @type definition :: %{
@@ -39,7 +50,8 @@ defmodule BezgelorWorld.LiveEvents do
           public_event_ids: [non_neg_integer()],
           world_ids: [non_neg_integer()],
           vendor_tags: [String.t()],
-          store_tags: [String.t()]
+          store_tags: [String.t()],
+          start_objectives: %{optional(:dominion | :exile) => non_neg_integer()}
         }
   @type override :: :on | :off | :auto
 
@@ -69,13 +81,21 @@ defmodule BezgelorWorld.LiveEvents do
   @spec active() :: [id()]
   def active, do: for(%{id: id} <- definitions(), active?(id), do: id)
 
-  @doc "The scheduled set: configuration, or what a calendar last passed to `schedule/1`."
+  @doc "The scheduled set: what the configuration names and what the calendar has on."
   @spec scheduled() :: [id()]
-  def scheduled, do: Application.get_env(:bezgelor_world, :live_events, [])
+  def scheduled, do: Enum.uniq(env(:live_events) ++ env(:live_event_calendar_on))
+
+  defp env(key), do: Application.get_env(:bezgelor_world, key, [])
 
   @doc "The GM overrides in force, `%{id => :on | :off}`."
   @spec overrides() :: %{id() => :on | :off}
   def overrides, do: Application.get_env(:bezgelor_world, :live_event_overrides, %{})
+
+  @doc "The LiveEvent ids of the events that are on (each definition's `live_event_id`)."
+  @spec active_ids() :: MapSet.t(non_neg_integer())
+  def active_ids do
+    for id <- active(), %{live_event_id: le} <- [get(id)], is_integer(le) and le > 0, into: MapSet.new(), do: le
+  end
 
   @doc "May players be in `world_id`: false only for a world of events none of which is on."
   @spec world_open?(non_neg_integer()) :: boolean()
@@ -88,10 +108,10 @@ defmodule BezgelorWorld.LiveEvents do
 
   # -- changes --------------------------------------------------------------------------
 
-  @doc "Replace the scheduled set (what a calendar of dates would call)."
+  @doc "Replace the calendar's part of the scheduled set (what it has on now)."
   @spec schedule([id()]) :: :ok
   def schedule(ids) when is_list(ids) do
-    change(fn -> Application.put_env(:bezgelor_world, :live_events, ids) end)
+    change(fn -> Application.put_env(:bezgelor_world, :live_event_calendar_on, ids) end)
   end
 
   @doc "Force event `id` on or off, or give it back to the schedule (`:auto`)."
@@ -166,6 +186,20 @@ defmodule BezgelorWorld.LiveEvents do
 
   defp send_updates(_connection, _event, _on?), do: :ok
 
+  @doc "ServerPublicEventStart of each event that is on, for a player of `faction_id`."
+  @spec start_packets(integer() | nil) :: [struct()]
+  def start_packets(faction_id) do
+    side = if faction_id == @dominion, do: :dominion, else: :exile
+
+    for id <- active(),
+        %{public_event_ids: [public_event | _], start_objectives: %{^side => objective}} <- [get(id)] do
+      %ServerPublicEventStart{
+        event_id: public_event,
+        objectives: [%{id: objective, status: %{status: :active, state: 3}}]
+      }
+    end
+  end
+
   # -- spawns ---------------------------------------------------------------------------
 
   @doc """
@@ -177,6 +211,12 @@ defmodule BezgelorWorld.LiveEvents do
     for id <- active(),
         def <- get_in(data().spawns, [id, world_id]) || [],
         do: def
+  end
+
+  @doc "The open-world units of the events that are on in `world_id` (`live_event_spawns.json`)."
+  @spec spawns(non_neg_integer()) :: [map()]
+  def spawns(world_id) do
+    if active() == [], do: [], else: Map.get(data().world_spawns, world_id, [])
   end
 
   @doc "Say at boot what is on, and which scheduled ids no event has."
@@ -198,7 +238,7 @@ defmodule BezgelorWorld.LiveEvents do
   defp data do
     case :persistent_term.get({__MODULE__, :data}, nil) do
       nil ->
-        data = %{events: load_events(), spawns: load_spawns()}
+        data = %{events: load_events(), spawns: load_spawns(), world_spawns: DesignedSpawns.parse(read(@world_spawns_file))}
         :persistent_term.put({__MODULE__, :data}, data)
         data
 
@@ -216,7 +256,9 @@ defmodule BezgelorWorld.LiveEvents do
         public_event_ids: e["public_event_ids"] || [],
         world_ids: e["world_ids"] || [],
         vendor_tags: e["vendor_tags"] || [],
-        store_tags: e["store_tags"] || []
+        store_tags: e["store_tags"] || [],
+        start_objectives:
+          for({side, objective} <- e["start_objectives"] || %{}, into: %{}, do: {String.to_existing_atom(side), objective})
       }
     end
   end

@@ -4,12 +4,12 @@ defmodule BezgelorProtocol.Packets.World.ServerTimeOfDay do
 
   Sent during world entry to set the in-game time of day.
 
-  ## Wire Format (from NexusForever)
+  ## Wire Format
 
   ```
-  time_of_day   : uint32 - Current time in seconds (0-86400)
-  season        : uint32 - Season (unused in WildStar)
-  length_of_day : uint32 - Real seconds per in-game day
+  time_of_day   : uint32 - game seconds into the game day (0-86399)
+  season        : uint32 - 4
+  length_of_day : uint32 - real seconds per game day, 12600 (3.5 hours)
   ```
   """
 
@@ -21,7 +21,7 @@ defmodule BezgelorProtocol.Packets.World.ServerTimeOfDay do
   @default_length_of_day trunc(3.5 * 60 * 60)
 
   defstruct time_of_day: 0,
-            season: 0,
+            season: 4,
             length_of_day: @default_length_of_day
 
   @type t :: %__MODULE__{

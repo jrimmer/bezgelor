@@ -11,6 +11,10 @@
    "world_ids": [
     3094
    ],
+   "start_objectives": {
+    "dominion": 4355,
+    "exile": 5205
+   },
    "vendor_tags": [],
    "store_tags": [],
    "provenance": "derived",

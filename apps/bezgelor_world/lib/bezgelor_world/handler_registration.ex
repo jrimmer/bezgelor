@@ -95,12 +95,23 @@ defmodule BezgelorWorld.HandlerRegistration do
     # Inspecting another player (NexusForever ClientInspectPlayerRequestHandler)
     {:client_inspect_player_request, BezgelorWorld.Handler.InspectHandler},
     {:client_stuck, StuckHandler},
+    # Falling damage the client worked out on landing
+    {:client_falling_damage, BezgelorWorld.Handler.FallingDamageHandler},
+    # The player under the world's floor
+    {:client_fell_below_floor, BezgelorWorld.Handler.FellBelowFloorHandler},
     # GameCommand buttons: the recall menu (bind point, house), the housing
     # bar's Escape (from the client; NexusForever: model only)
     {:client_game_command, BezgelorWorld.Handler.GameCommandHandler},
     # Housing (NexusForever Handler/Housing, completed; BezgelorWorld.Housing,
     # Zone.HousingHooks, Housing.Neighbours)
     {:client_housing_residence_privacy_level, BezgelorWorld.Handler.HousingHandler.Privacy},
+    {:client_housing_request_community_placed_residences_list, BezgelorWorld.Handler.HousingHandler.CommunityPlacedList},
+    {:client_housing_request_random_community_list, BezgelorWorld.Handler.HousingHandler.CommunityRandomList},
+    {:client_housing_community_removal, BezgelorWorld.Handler.HousingHandler.CommunityRemoval},
+    {:client_housing_request_community_placement, BezgelorWorld.Handler.HousingHandler.CommunityPlacement},
+    {:client_housing_community_privacy_level, BezgelorWorld.Handler.HousingHandler.CommunityPrivacy},
+    {:client_housing_community_rename, BezgelorWorld.Handler.HousingHandler.CommunityRename},
+    {:client_housing_community_donate, BezgelorWorld.Handler.HousingHandler.CommunityDonate},
     {:client_housing_decor_update, BezgelorWorld.Handler.HousingHandler.DecorUpdate},
     {:client_housing_add_item_to_crate, BezgelorWorld.Handler.HousingHandler.AddItemToCrate},
     {:client_housing_crate_all_decor, BezgelorWorld.Handler.HousingHandler.CrateAll},
@@ -165,6 +176,7 @@ defmodule BezgelorWorld.HandlerRegistration do
     # Quests (NexusForever Handler/Quest)
     {:client_quest_accept, QuestHandler.Accept},
     {:client_quest_abandon, QuestHandler.Abandon},
+    {:client_cc_state_stun_update, BezgelorWorld.Handler.StunBreakoutHandler},
     {:client_quest_complete, QuestHandler.Complete},
     {:client_quest_set_tracked, QuestHandler.SetTracked},
     {:client_quest_set_ignore, QuestHandler.SetIgnore},
@@ -209,6 +221,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_group_loot_rules_change, GroupHandler.LootRulesChange},
     {:client_group_send_ready_check, GroupHandler.SendReadyCheck},
     {:client_group_mark_unit, GroupHandler.MarkUnit},
+    # Zone map pings, relayed to the group (from the client; not in NexusForever)
+    {:client_zone_map_ping, GroupHandler.MapPing},
     # The group finder (NexusForever Handler/Matching and what it lacks; BezgelorWorld.Matching)
     {:client_matching_queue, BezgelorWorld.Handler.MatchingHandler.Queue},
     {:client_matching_queue_party, BezgelorWorld.Handler.MatchingHandler.QueueParty},
@@ -241,6 +255,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_duel_decline, DuelHandler.Decline},
     {:client_duel_forfeit, DuelHandler.Forfeit},
     {:client_set_ignore_duel_requests, DuelHandler.SetIgnore},
+    {:client_pvp_toggle_flags, BezgelorWorld.Handler.PvpFlagHandler},
+    {:client_primal_matrix_save, BezgelorWorld.Handler.PrimalMatrixHandler},
     # Public events (NexusForever ClientPublicEventVoteHandler) and challenges
     # (not in NexusForever): BezgelorWorld.Zone.ActivityHooks
     {:client_public_event_vote, ActivityHandler.Vote},
@@ -334,7 +350,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_guild_bank_transaction2, GuildHandler.BankTransaction2},
     {:client_guild_bank_money_transaction, GuildHandler.BankMoney},
     {:client_recruitment_guild_subscribe, GuildHandler.RecruitmentSubscribe},
-    {:client_war_party_boss_tokens_request, GuildHandler.BossTokens}
+    {:client_war_party_boss_tokens_request, GuildHandler.BossTokens},
+    {:client_cast_guild_boss_token, GuildHandler.CastBossToken}
   ]
 
   @doc """

@@ -73,7 +73,9 @@ defmodule BezgelorProtocol.CreatureView do
   @spec maybe_sync(map()) :: map()
   def maybe_sync(%{session_data: session_data} = state) do
     with world_id when not is_nil(world_id) <- session_data[:world_id],
-         %{position: position} when not is_nil(position) <- session_data[:entity],
+         %{position: own} when not is_nil(own) <- session_data[:entity],
+         # During a cinematic the view follows its camera (Handler.CameraSubjectHandler).
+         position = session_data[:camera_subject] || own,
          true <- due?(session_data[:last_view_sync], position) do
       %{state | session_data: sync(session_data, world_id, position)}
     else
@@ -115,6 +117,9 @@ defmodule BezgelorProtocol.CreatureView do
         spline = spline_movement(creature_state) -> [spline]
         ai.state in [:patrol, :wandering] and length(ai.movement_path || []) > 1 ->
           build_movement_packet(creature_state)
+        # (a unit a script holds where it put it, `:still`: a viewer who comes later is told so too, or the client
+        # would stand the unit on the ground under it)
+        Map.get(creature_state, :still) == true -> [held(creature_state.entity)]
         true -> []
       end
 
@@ -147,6 +152,16 @@ defmodule BezgelorProtocol.CreatureView do
   end
 
   defp platform_movement(_creature_state), do: nil
+
+  defp held(entity) do
+    {:server_entity_command,
+     CreatureMovement.encode(entity.guid, [
+       %{type: :set_state, state: 0},
+       %{type: :set_move_defaults, blend: false},
+       %{type: :set_position, position: entity.position, blend: false},
+       %{type: :set_rotation, rotation: entity.rotation || {0.0, 0.0, 0.0}, blend: false}
+     ])}
+  end
 
   # A creature following a client table spline: send the spline from where it is
   # now; the client carries on from that time parameter.

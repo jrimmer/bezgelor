@@ -13,6 +13,7 @@ defmodule BezgelorDb.Schema.CharacterCurrency do
   - Shade Silver: Shade's Eve event
   - ColdCash: Winterfest
   - Protostar Promissory Notes: Protostar event
+  - Crimson, Cobalt, Viridian and Violet Essence: the Primal Matrix's (CurrencyType 11-14)
   """
 
   use Ecto.Schema
@@ -32,12 +33,17 @@ defmodule BezgelorDb.Schema.CharacterCurrency do
     :war_coins,
     :shade_silver,
     :protostar_promissory_notes,
+    :crimson_essence,
+    :cobalt_essence,
+    :viridian_essence,
+    :violet_essence,
     :cold_cash
   ]
 
   @currency_info %{
     gold: %{name: "Gold", icon: "hero-currency-dollar", max: nil},
-    elder_gems: %{name: "Elder Gems", icon: "hero-sparkles", max: 140},
+    # CurrencyType 3 has no capAmount (the client's table caps only Prestige, Shade Silver, ColdCash, Triploons)
+    elder_gems: %{name: "Elder Gems", icon: "hero-sparkles", max: nil},
     renown: %{name: "Renown", icon: "hero-star", max: nil},
     prestige: %{name: "Prestige", icon: "hero-trophy", max: nil},
     glory: %{name: "Glory", icon: "hero-fire", max: nil},
@@ -45,6 +51,10 @@ defmodule BezgelorDb.Schema.CharacterCurrency do
     war_coins: %{name: "War Coins", icon: "hero-shield-exclamation", max: nil},
     shade_silver: %{name: "Shade Silver", icon: "hero-moon", max: nil},
     protostar_promissory_notes: %{name: "Protostar Notes", icon: "hero-document-text", max: nil},
+    crimson_essence: %{name: "Crimson Essence", icon: "hero-beaker", max: nil},
+    cobalt_essence: %{name: "Cobalt Essence", icon: "hero-beaker", max: nil},
+    viridian_essence: %{name: "Viridian Essence", icon: "hero-beaker", max: nil},
+    violet_essence: %{name: "Violet Essence", icon: "hero-beaker", max: nil},
     # CurrencyType 9 capAmount
     cold_cash: %{name: "ColdCash", icon: "hero-gift", max: 5_000}
   }
@@ -61,6 +71,10 @@ defmodule BezgelorDb.Schema.CharacterCurrency do
     field :war_coins, :integer, default: 0
     field :shade_silver, :integer, default: 0
     field :protostar_promissory_notes, :integer, default: 0
+    field :crimson_essence, :integer, default: 0
+    field :cobalt_essence, :integer, default: 0
+    field :viridian_essence, :integer, default: 0
+    field :violet_essence, :integer, default: 0
     field :cold_cash, :integer, default: 0
 
     timestamps(type: :utc_datetime)

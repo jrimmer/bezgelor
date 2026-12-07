@@ -133,7 +133,7 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
   defp release(cast, state) do
     session = state.session_data
 
-    with base when is_integer(base) <- Enum.at(session[:abilities] || [], cast.bag_index),
+    with base when is_integer(base) <- AbilityPackets.learned_at(session[:abilities] || [], cast.bag_index),
          world_id when not is_nil(world_id) <- session[:world_id],
          guid when not is_nil(guid) <- session[:entity_guid] do
       ZoneInstance.release_spell({world_id, session[:instance_id] || 1}, guid, base)
@@ -165,7 +165,10 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
         tier: 1,
         target_id: cast.target_id,
         client_cast_id: cast.client_cast_id,
-        confirm_cast: confirm_cast?(cast)
+        confirm_cast: confirm_cast?(cast),
+        # ClientCastSpellContinuous (no client cast id): the key stays down until its release, and
+        # the zone casts the ability again each time it can go off (`Zone.Instance`).
+        held: cast.client_cast_id == 0 and not Map.has_key?(cast, :ground_position)
       }
 
       request =
@@ -254,7 +257,7 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
         Enum.at(session[:mount_abilities] || [], bag_index - mount_base)
 
       true ->
-        Enum.at(session[:abilities] || [], bag_index)
+        AbilityPackets.learned_at(session[:abilities] || [], bag_index)
     end
   end
 end

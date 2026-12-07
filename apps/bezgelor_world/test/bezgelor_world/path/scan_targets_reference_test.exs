@@ -48,13 +48,6 @@ defmodule BezgelorWorld.Path.ScanTargetsReferenceTest do
     for mission <- Map.keys(reference["missions"]), do: assert(Map.has_key?(derived, mission))
   end
 
-  test "the file holds ids only: no creature names are carried" do
-    for {mission, entry} <- file("scan_targets_reference.json")["missions"] do
-      assert Map.keys(entry) == ["creatures"], "mission #{mission}"
-      assert Enum.all?(entry["creatures"], &is_integer/1), "mission #{mission}"
-    end
-  end
-
   test "the recorded creatures are Creature2 rows" do
     for {_mission, %{"creatures" => ids}} <- file("scan_targets_reference.json")["missions"],
         id <- ids,

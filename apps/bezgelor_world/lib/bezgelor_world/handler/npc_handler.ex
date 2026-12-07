@@ -24,7 +24,7 @@ defmodule BezgelorWorld.Handler.NpcHandler do
       is a banker within reach (`BezgelorWorld.Bank.Access`), which item moves
       into and out of the bank need. Any other interaction, including the
       client's close (type 0x65), closes the bank;
-    * GuildBank (0x48) opens the client's guild bank window by itself; the server
+    * GuildBank (0x48) and WarPartyBank (0x49) open the client's guild or war party bank window by itself; the server
       records the unit as the session's `:guild_bank_unit`, which the guild bank
       messages need. Any other interaction closes it. The guild registrar (0x46)
       needs nothing from the server: the client opens its window and the
@@ -126,10 +126,11 @@ defmodule BezgelorWorld.Handler.NpcHandler do
   # The guild bank whose window is open (GuildBank, 0x48): the guild bank
   # messages (BezgelorWorld.Handler.GuildHandler) need it. Cleared by any other
   # interaction, including the client's close (type 0x65).
-  @guild_bank_interaction 0x48
+  # WarPartyBank (0x49) opens the war party's vault the same way.
+  @guild_bank_interactions [0x48, 0x49]
 
-  defp remember_guild_bank(state, %ClientEntityInteract{type: @guild_bank_interaction, unit_id: unit_id})
-       when unit_id != 0,
+  defp remember_guild_bank(state, %ClientEntityInteract{type: type, unit_id: unit_id})
+       when type in @guild_bank_interactions and unit_id != 0,
        do: put_in(state.session_data[:guild_bank_unit], unit_id)
 
   defp remember_guild_bank(state, _packet), do: update_in(state.session_data, &Map.delete(&1, :guild_bank_unit))

@@ -24,6 +24,7 @@ defmodule BezgelorWorld.BugReport.News do
 
   @max_notes 8
   @max_fixes 20
+  @max_note_bytes 20_000
 
   @doc "The News tab's data: `%{fixes: [...], notes: [...]}`, plain lists of maps."
   @spec data(map() | nil, keyword()) :: %{fixes: [map()], notes: [map()]}
@@ -107,7 +108,28 @@ defmodule BezgelorWorld.BugReport.News do
     (shipped ++ from_notices)
     |> Enum.sort_by(fn n -> {n.date || "", n.rank, n.sub} end, :desc)
     |> Enum.take(max)
+    |> within_budget()
     |> Enum.map(&Map.drop(&1, [:rank, :sub]))
+  end
+
+  # The news reply carries every note twice (the data and the chat lines) in one directed message
+  # of at most 32 KB, so the notes stop once they pass @max_note_bytes, leaving room for the
+  # fixes. The newest note always stays.
+  defp within_budget([first | rest]) do
+    {kept, _} =
+      Enum.reduce_while(rest, {[first], note_bytes(first)}, fn n, {acc, used} ->
+        used = used + note_bytes(n)
+        if used > @max_note_bytes, do: {:halt, {acc, used}}, else: {:cont, {[n | acc], used}}
+      end)
+
+    Enum.reverse(kept)
+  end
+
+  defp within_budget([]), do: []
+
+  # The note as the data sends it, plus its chat lines (the title and body again).
+  defp note_bytes(n) do
+    byte_size(Jason.encode!(Map.drop(n, [:rank, :sub]))) + byte_size(n.title) + byte_size(n.body)
   end
 
   # Chronological order (DateTime structs do not compare as terms).

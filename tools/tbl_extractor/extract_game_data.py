@@ -528,6 +528,11 @@ TABLE_CONFIG = {
             {k: v for k, v in r.items() if not k.startswith('screenshotSprite')} for r in records],
         'compact': True
     },
+    # Warplots: each plug's upkeep, upgrade costs and abilities; each boss token's summon spell.
+    'HousingWarplotPlugInfo.tbl': {'output': 'HousingWarplotPlugInfo.json', 'key': 'housingwarplotpluginfo',
+                                   'transform': lambda records: records, 'compact': True},
+    'HousingWarplotBossToken.tbl': {'output': 'HousingWarplotBossToken.json', 'key': 'housingwarplotbosstoken',
+                                    'transform': lambda records: records, 'compact': True},
     'HousingPropertyInfo.tbl': {'output': 'HousingPropertyInfo.json', 'key': 'housingpropertyinfo',
                                 'transform': lambda records: records, 'compact': True},
     'HousingResidenceInfo.tbl': {'output': 'HousingResidenceInfo.json', 'key': 'housingresidenceinfo',
@@ -591,29 +596,20 @@ TABLE_CONFIG = {
             for r in records],
         'compact': True
     },
-    # Spell casting costs and flags kept apart from spells.json (Spell.Caster,
-    # Spell.Vital): innate vital costs (innateCostType/innateCost, with
+    # Spell casting prerequisites, costs and flags kept apart from spells.json
+    # (Spell.Caster, Spell.Vital): innate vital costs (innateCostType/innateCost, with
     # innateCostEMMId for spells that spend all of a vital, e.g. Mind Burst),
     # and propertyFlags (bit 0x200: interrupted by movement, the client's
     # Spell:IsMovingInterrupted after its remap; bit 0x40, which the client's
-    # cast queue reads, kept as before), and the target's vital requirement at
-    # the start of the cast (targetBeginInnateRequirement, its value and eval:
-    # A Healing Hand's medkit 34519 needs the guard below 100% health, which the
-    # client checks before it sends the cast; Zone.WoundedUnits). Only rows with
-    # a cost, one of these flags or a target requirement; zero fields omitted.
+    # cast queue reads, kept as before). A Healing Hand's medkit 34519 needs
+    # its target below 100% health, which the client checks before sending the
+    # cast (Zone.WoundedUnits). Retain rows with a caster or target cast
+    # prerequisite, vital requirement, cost or one of these flags.
     'Spell4Casting': {
         'source': 'Spell4.tbl',
         'output': 'Spell4Casting.json',
         'key': 'spell4casting',
-        'transform': lambda records: [
-            sparse(select_fields(r, ['ID', 'innateCostType0', 'innateCostType1', 'innateCost0',
-                                     'innateCost1', 'innateCostEMMId0', 'innateCostEMMId1',
-                                     'propertyFlags', 'targetBeginInnateRequirement',
-                                     'targetBeginInnateRequirementValue',
-                                     'targetBeginInnateRequirementEval']))
-            for r in records
-            if r.get('innateCostType0') or r.get('innateCostType1')
-            or (r.get('propertyFlags', 0) & 0x240) or r.get('targetBeginInnateRequirement')],
+        'transform': lambda records: transform_spell_casting(records),
         'compact': True
     },
     # Aura rules kept apart from spells.json (Spell.Auras, Spell.AuraEffects):
@@ -897,7 +893,7 @@ TABLE_CONFIG = {
         'output': 'Emotes.json',
         'key': 'emotes',
         'transform': lambda records: [
-            select_fields(r, ['ID', 'universalCommand00', 'universalCommand01']) for r in records
+            select_fields(r, ['ID', 'universalCommand00', 'universalCommand01', 'localizedTextIdCommand']) for r in records
         ],
         'compact': True
     },
@@ -968,6 +964,22 @@ TABLE_CONFIG = {
     'TargetGroup.tbl': {
         'output': 'TargetGroup.json',
         'key': 'targetgroup',
+        'transform': lambda records: records,
+        'compact': True
+    },
+    # Environmental hazards (the Everstar Grove's Radioactive Pool, 190): a meter, how fast it
+    # fills, its thresholds and the spell each threshold runs (BezgelorWorld.Hazard).
+    'Hazard.tbl': {
+        'output': 'Hazard.json',
+        'key': 'hazard',
+        'transform': lambda records: records,
+        'compact': True
+    },
+    # The bars of buttons a spell gives the player while it lasts (Spell4Effects ActionBarSet: the
+    # Soldier's Weapon Locker, set 474): up to 12 shortcuts, a type (6 a Spell4) and an object id.
+    'ActionBarShortcutSet.tbl': {
+        'output': 'ActionBarShortcutSet.json',
+        'key': 'actionbarshortcutset',
         'transform': lambda records: records,
         'compact': True
     },
@@ -1416,6 +1428,36 @@ TABLE_CONFIG = {
     'Prerequisite.tbl': {
         'output': 'prerequisites.json',
         'key': 'prerequisite',
+        'raw': True
+    },
+    'PrimalMatrixNode.tbl': {
+        'output': 'primal_matrix_nodes.json',
+        'key': 'primalmatrixnode',
+        'raw': True
+    },
+    'Spell4EffectGroupList.tbl': {
+        'output': 'spell4_effect_group_lists.json',
+        'key': 'spell4effectgrouplist',
+        'raw': True
+    },
+    'Hazard.tbl': {
+        'output': 'hazards.json',
+        'key': 'hazard',
+        'raw': True
+    },
+    'Spell4Modification.tbl': {
+        'output': 'spell4_modifications.json',
+        'key': 'spell4modification',
+        'raw': True
+    },
+    'PrimalMatrixReward.tbl': {
+        'output': 'primal_matrix_rewards.json',
+        'key': 'primalmatrixreward',
+        'raw': True
+    },
+    'EpisodeQuest.tbl': {
+        'output': 'episode_quests.json',
+        'key': 'episodequest',
         'raw': True
     },
     'QuestCategory.tbl': {
@@ -1961,6 +2003,33 @@ def transform_taxi_routes(records: list) -> list:
     return out
 
 
+def transform_spell_casting(records: list) -> list:
+    fields = ['ID', 'innateCostType0', 'innateCostType1', 'innateCost0', 'innateCost1',
+              'innateCostEMMId0', 'innateCostEMMId1', 'propertyFlags',
+              'prerequisiteIdCasterCast', 'prerequisiteIdTargetCast',
+              'targetBeginInnateRequirement', 'targetBeginInnateRequirementValue',
+              'targetBeginInnateRequirementEval']
+    rows = []
+
+    for record in records:
+        has_vital_requirement = (record.get('casterInnateRequirement0')
+                                 or record.get('casterInnateRequirement1'))
+        if not (has_vital_requirement or record.get('innateCostType0')
+                or record.get('innateCostType1') or (record.get('propertyFlags', 0) & 0x240)
+                or record.get('prerequisiteIdCasterCast') or record.get('prerequisiteIdTargetCast')
+                or record.get('targetBeginInnateRequirement')):
+            continue
+
+        row = sparse(select_fields(record, fields))
+        if has_vital_requirement:
+            # An explicit zero means there is no waiver. Older exports did not
+            # record the prerequisite at all, so they keep the old vital checks.
+            row['prerequisiteIdCasterCast'] = record.get('prerequisiteIdCasterCast', 0)
+        rows.append(row)
+
+    return rows
+
+
 def transform_spell(record: dict) -> dict:
     """Transform spell record to Bezgelor format.
 
@@ -2025,6 +2094,8 @@ def transform_item(record: dict) -> dict:
         'id': record.get('ID', 0),
         'name_text_id': record.get('localizedTextIdName', 0),
         'tooltip_text_id': record.get('localizedTextIdTooltip', 0),
+        # The item's icon (a quest item's VirtualItem twin has the same one)
+        'icon': record.get('buttonIcon', ''),
         'family_id': record.get('item2FamilyId', 0),
         'category_id': record.get('item2CategoryId', 0),
         'type_id': record.get('item2TypeId', 0),
@@ -2044,6 +2115,8 @@ def transform_item(record: dict) -> dict:
         'stat_id': record.get('itemStatId', 0),
         'budget_id': record.get('itemBudgetId', 0),
         'item_source_id': record.get('itemSourceId', 0),
+        # A Warplot boss token's HousingWarplotBossToken row (0 for other items)
+        'housing_warplot_boss_token_id': record.get('housingWarplotBossTokenId', 0),
     }
 
 

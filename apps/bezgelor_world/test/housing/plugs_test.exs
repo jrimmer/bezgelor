@@ -140,9 +140,9 @@ defmodule BezgelorWorld.Housing.PlugsTest do
       assert {:ok, %{items: %{14_700 => 100}}} = Plugs.charges([slot], [[0, 0, 0, 0, 0]])
     end
 
-    test "renown rows are paid in renown, war coins refuse" do
+    test "renown rows are paid in renown, war coins from the war party" do
       assert {:ok, %{money: %{2 => 100}}} = Plugs.charges([%{slot: 0, contribution_id: 1, kind: :renown, requirement: 100, items: []}], nil)
-      assert {:error, :war_coins} = Plugs.charges([%{slot: 0, contribution_id: 1, kind: :war_coins, requirement: 5, items: []}], nil)
+      assert {:ok, %{war_coins: 5, money: %{}}} = Plugs.charges([%{slot: 0, contribution_id: 1, kind: :war_coins, requirement: 5, items: []}], nil)
     end
 
     test "money rows of several slots add up" do

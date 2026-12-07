@@ -24,7 +24,7 @@ defmodule BezgelorWorld.Handler.PetBarTest do
       |> PacketWriter.to_binary()
 
     for opcode <- [:client_pet_command, :client_pet_bar_command] do
-      assert {:ok, %{bar: 1, button: 2}} =
+      assert {:ok, %{slot: 1, index: 2}} =
                BezgelorProtocol.Packets.World.ClientPet.read(opcode, payload)
     end
   end

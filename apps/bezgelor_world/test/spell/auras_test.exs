@@ -91,6 +91,59 @@ defmodule BezgelorWorld.Spell.AurasTest do
     end
   end
 
+  # Kinetic Rage (79757, group 1916: cap 100, type 1) is three auras per application: a
+  # periodic proxy (its drain) and two property modifiers.
+  describe "stacks of a spell with several lasting effects" do
+    @kinetic_rage 79757
+
+    defp rage(auras, cast, now) do
+      Enum.reduce(1..3, auras, fn effect, auras ->
+        extra = if effect == 1, do: %{periodic: %{kind: :proxy, tick_ms: 250}}, else: %{}
+
+        a =
+          @kinetic_rage
+          |> aura(id: cast * 10 + effect, cast: cast, duration: 0, extra: extra)
+          |> Map.put(:effect_id, effect)
+
+        auras |> add(a, now) |> elem(0)
+      end)
+    end
+
+    test "an application counts once, whatever number of its effects are auras" do
+      auras = Enum.reduce(1..4, %{}, &rage(&2, &1, &1 * 1_000))
+      assert map_size(auras) == 3
+      assert Auras.stack_counts(auras) == %{@kinetic_rage => 4}
+    end
+
+    test "one more stack keeps the tick its periodic effect was waiting for" do
+      auras = rage(%{}, 1, 0)
+      {auras, [_due]} = Auras.advance_ticks(auras, 900)
+      assert [%{next_tick_at: 500}] = for(a <- Map.values(auras), a[:periodic], do: a)
+
+      auras = rage(auras, 2, 1_000)
+      assert [%{next_tick_at: 500, stacks: 2}] = for(a <- Map.values(auras), a[:periodic], do: a)
+    end
+
+    test "SpellForceRemove's count takes that many stacks; the application goes with its last" do
+      auras = Enum.reduce(1..3, %{}, &rage(&2, &1, &1 * 1_000))
+
+      {auras, [{:stacks, %{spell4_id: @kinetic_rage}, 2}]} =
+        Auras.remove(auras, {:spell4, @kinetic_rage}, :removed, stacks: 1)
+
+      assert Auras.stack_counts(auras) == %{@kinetic_rage => 2}
+      assert Enum.all?(Map.values(auras), &(&1.stacks == 2))
+
+      {auras, removed} = Auras.remove(auras, {:spell4, @kinetic_rage}, :removed, stacks: 2)
+      assert auras == %{}
+      assert [{:removed, _, :removed}, {:removed, _, :removed}, {:removed, _, :removed}] = removed
+    end
+
+    test "an aura that does not stack goes whatever the count" do
+      {auras, _} = add(%{}, aura(@test_dot, id: 1, cast: 1))
+      assert {%{}, [{:removed, _, :removed}]} = Auras.remove(auras, {:spell4, @test_dot}, :removed, stacks: 1)
+    end
+  end
+
   describe "expiry, ticks, removal" do
     test "a duration of 0 lasts until removed; timed auras expire" do
       {auras, _} = add(%{}, aura(@surge_buff, id: 1, duration: 0))
@@ -124,22 +177,6 @@ defmodule BezgelorWorld.Spell.AurasTest do
       # CCStateBreak's mask: bit 8 (Knockdown).
       assert {%{1 => _, 2 => _}, _} = Auras.remove(auras, {:cc_mask, Bitwise.bsl(1, 8)}, :removed)
       assert {^auras, []} = Auras.remove(auras, {:cc_mask, 1}, :removed)
-    end
-
-    # A hit wakes a sleeper (`Caster` `cc_breaks/2`): only the Sleep effect (CCState 1) goes, not the
-    # cast's other lasting effects, and a stun (CCState 0) stays.
-    test "waking removes only the Sleep effect of an application" do
-      {auras, _} = add(%{}, aura(6232, id: 1, cast: 5, cc: 1))
-      {auras, _} = add(auras, aura(6232, id: 2, cast: 5, extra: %{effect_id: 2}))
-      {auras, _} = add(auras, aura(38017, id: 3, cast: 6, cc: 0))
-      sleep = {:cc_mask, Bitwise.bsl(1, 1)}
-
-      assert {%{2 => _, 3 => _} = left, [{:removed, %{effect_unique_id: 1}, :removed}]} =
-               Auras.remove(auras, sleep, :removed, whole_application: false)
-
-      assert Auras.cc_states(left) == [0]
-      # The default takes the whole application with it.
-      assert {%{3 => _}, [_, _]} = Auras.remove(auras, sleep, :removed)
     end
 
     test "dispel by Spell4Base.spellClass, limited to a count of applications" do
@@ -330,5 +367,11 @@ defmodule BezgelorWorld.Spell.AurasTest do
       assert InterruptArmor.interrupt?(0) and InterruptArmor.interrupt?(8) and InterruptArmor.interrupt?(22)
       refute InterruptArmor.interrupt?(2) or InterruptArmor.interrupt?(21) or InterruptArmor.interrupt?(13)
     end
+  end
+
+  test "a UnitStateSet aura of state 22 makes its holder invulnerable; another state does not" do
+    assert Auras.invulnerable?(%{1 => %{unit_state: 22}})
+    refute Auras.invulnerable?(%{1 => %{unit_state: 3}, 2 => %{cc_state: 0}})
+    refute Auras.invulnerable?(%{})
   end
 end

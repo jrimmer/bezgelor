@@ -3,11 +3,11 @@ defmodule BezgelorWorld.TransportShips do
   Transport ships: InstancePortal units that carry the player to a place in the open world
   (`apps/bezgelor_data/priv/data/transport_ships.json`).
 
-  The capitals' ship terminals (Creature2 67494 is one) are
+  The capitals' "Ship to ..." terminals (Illium's Ship to Whitevale, Creature2 67494) are
   InstancePortal objects whose InstancePortal row is of type 1, so the client offers the click,
   but the row names no map and the unit's activate spells have an Activate effect only: nothing
   in the client data says where the ship goes. Without an entry here the click is refused with
-  GenericError InstanceNotFound.
+  GenericError InstanceNotFound ("Unable to transfer character to instance").
 
   An entry gives the unit's Creature2 (`creature`) and its destination (`to`): a WorldLocation2
   (`world_location`) or an explicit world, zone, position and yaw. `BezgelorWorld.Instances.portal/1`
@@ -34,7 +34,7 @@ defmodule BezgelorWorld.TransportShips do
 
   @file_name "transport_ships.json"
 
-  @type entry :: %{creature: non_neg_integer(), to: map()}
+  @type entry :: %{creature: non_neg_integer(), to: map(), label: String.t() | nil}
 
   @doc "The destination entry of the ship or walk-in portal of Creature2 `creature_id`, or nil."
   @spec get(non_neg_integer()) :: entry() | nil
@@ -69,7 +69,7 @@ defmodule BezgelorWorld.TransportShips do
         into: %{},
         do:
           {creature,
-           %{creature: creature, to: with_world_change(to, e["world_change"])}
+           %{creature: creature, to: with_world_change(to, e["world_change"]), label: e["label"]}
            |> with_faction(e["faction"])
            |> with_trigger_radius(e["trigger_radius"])}
   end

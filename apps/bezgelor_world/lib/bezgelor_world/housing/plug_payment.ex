@@ -3,6 +3,7 @@ defmodule BezgelorWorld.Housing.PlugPayment do
   Paying for a plug (placement or repair) in one transaction with the write it
   buys: credits and renown from the character's currency row, items from the
   bags first and the supply satchel second (tradeskill materials live there),
+  War Coins (a Warplot plug) from the war party that owns the Warplot,
   and the plot write itself. Any failure rolls the whole thing back.
 
   `charge/3` takes what `Housing.Plugs.charges/2` computed. It returns the
@@ -27,14 +28,17 @@ defmodule BezgelorWorld.Housing.PlugPayment do
   `{:ok, value, packets}`, `{:error, :cannot_afford}` or `{:error, reason}`
   from the write.
   """
-  @spec charge(integer(), charges(), (-> :ok | {:ok, term()} | {:error, term()})) ::
+  @spec charge(integer(), charges(), (-> :ok | {:ok, term()} | {:error, term()}), integer() | nil) ::
           {:ok, term(), [struct()]} | {:error, term()}
-  def charge(character_id, %{money: money, items: items}, write) do
+  def charge(character_id, %{money: money, items: items} = charges, write, war_party \\ nil) do
+    war_coins = Map.get(charges, :war_coins, 0)
+
     result =
       BezgelorDb.WriteBehind.transaction(character_id, fn ->
         if money != %{} or items != %{}, do: TradeskillsDb.lock_character!(character_id)
 
         with :ok <- enough_money(character_id, money),
+             :ok <- take_war_coins(war_party, war_coins),
              {:ok, item_packets, deltas} <- take_items(character_id, items) do
           currency_packets =
             Vendor.apply_currency(
@@ -56,6 +60,7 @@ defmodule BezgelorWorld.Housing.PlugPayment do
     case result do
       {:ok, {value, packets, deltas}} ->
         EconomyEvents.items(character_id, deltas, :housing)
+        if war_coins > 0, do: BezgelorWorld.Guild.Manager.war_coins_changed(war_party, -war_coins)
         {:ok, if(value == :ok, do: :ok, else: value), packets}
 
       {:error, reason} ->
@@ -65,6 +70,17 @@ defmodule BezgelorWorld.Housing.PlugPayment do
     error ->
       Logger.warning("[Housing] plug payment failed: #{Exception.message(error)}")
       {:error, :failed}
+  end
+
+  # A Warplot plug's War Coins, from the war party that owns the Warplot (the residence's guild owner).
+  defp take_war_coins(_gid, 0), do: :ok
+  defp take_war_coins(nil, _n), do: {:error, :cannot_afford}
+
+  defp take_war_coins(gid, n) do
+    case BezgelorDb.Guilds.adjust_war_coins(gid, -n) do
+      {:ok, _left} -> :ok
+      {:error, :insufficient} -> {:error, :cannot_afford}
+    end
   end
 
   defp enough_money(_cid, money) when map_size(money) == 0, do: :ok

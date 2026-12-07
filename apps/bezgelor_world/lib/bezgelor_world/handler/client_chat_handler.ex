@@ -540,9 +540,29 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
           )
         )
 
+      # A world event on or off in this instance now, outside its schedule (Deradune's Bloodsky is 37).
+      ["worldevent" | args] ->
+        world_event(args, state)
+
       # Live events (holidays) on and off (BezgelorWorld.LiveEvents.Commands).
       ["holiday" | args] ->
         reply(state, BezgelorWorld.LiveEvents.Commands.run(args, state.session_data))
+
+      ["place" | args] ->
+        reply(
+          state,
+          BezgelorWorld.Script.Commands.place(args, zone(state), state.session_data[:entity_guid])
+        )
+
+      ["scene" | args] ->
+        case BezgelorWorld.Script.Commands.scene(
+               args,
+               zone(state),
+               state.session_data[:entity_guid]
+             ) do
+          nil -> {[], state}
+          text -> reply(state, text)
+        end
 
       ["event" | args] ->
         reply(
@@ -1011,6 +1031,26 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
       n when n in ["2", "scientist"] -> 2
       n when n in ["3", "explorer"] -> 3
       _ -> nil
+    end
+  end
+
+  defp world_event(args, state) do
+    on? =
+      case args do
+        [_] -> true
+        [_, "on"] -> true
+        [_, "off"] -> false
+        _ -> nil
+      end
+
+    with [id | _] <- args,
+         {event_id, ""} <- Integer.parse(id),
+         true <- is_boolean(on?),
+         key when not is_nil(key) <- zone(state) do
+      BezgelorWorld.Zone.Instance.set_world_event(key, event_id, on?)
+      reply(state, "World event #{event_id} #{if on?, do: "on", else: "off"} in this instance.")
+    else
+      _ -> reply(state, "Usage: /c worldevent <id> [on|off]")
     end
   end
 

@@ -2415,9 +2415,9 @@
       "scope": "instance",
       "medal": "points",
       "thresholds": [
-        6300,
-        8800,
-        10600
+        3500,
+        5500,
+        8800
       ],
       "sequence": [
         [
@@ -2523,7 +2523,7 @@
         }
       ],
       "provenance": "guess",
-      "basis": "designed. Objectives, their texts, categories, counts, medal points and target groups are the client tables (derived); the order (Thunderfoot, a branch, Octog, Mordechai) follows https://wildstaronline-archive.fandom.com/wiki/Skullcano and the anchors. Medals by points like the other dungeons: bosses 3 x 500 = 1500; optionals 321 Tugga 500, 440 Gruh'ar 500, six of 300 (333, 334, 335, 336, 365 and the path's own 337 or 338) and Kill Enemies 5345 2000 = 4800; the timer bonus 3203 2500; challenges 300 each: 841, 941-944 and the path's 838 or 839 = 1800 (840 has no points in the table). The two paths are worth the same, so the thresholds do not depend on the branch (guess: bronze = every boss and optional, the launch rule of https://wildstaronline-archive.fandom.com/wiki/Skullcano): bronze 6300; silver 8800 = bronze + the 45-minute bonus; gold 10600 = silver + the challenges. The branch (339 Chasm / 340 Cavern) is chosen at random when Thunderfoot dies (the research does not know how retail chose; guess) and its objectives, the other path's challenge failing, follow."
+      "basis": "designed. Objectives, their texts, categories, counts, medal points and target groups are the client tables (derived); the order (Thunderfoot, a branch, Octog, Mordechai) follows https://wildstaronline-archive.fandom.com/wiki/Skullcano and the anchors. Medals by points like the other dungeons: bosses 3 x 500 = 1500; optionals 321 Tugga 500, 440 Gruh'ar 500, six of 300 (333, 334, 335, 336, 365 and the path's own 337 or 338) and Kill Enemies 5345 2000 = 4800; the timer bonus 3203 2500; challenges 300 each: 841, 941-944 and the path's 838 or 839 = 1800 (840 has no points in the table). The thresholds are the event's own: bronze 3500, silver 5500, gold 8800 (derived). The branch (339 Chasm / 340 Cavern) is chosen at random when Thunderfoot dies (the research does not know how retail chose; guess) and its objectives, the other path's challenge failing, follow."
     },
     {
       "id": 151,
@@ -6023,6 +6023,24 @@
         "kind": "script"
       },
       "scope": "instance",
+      "script_activates": [
+        4490,
+        4493,
+        4492,
+        4491,
+        4494,
+        4343,
+        4345
+      ],
+      "radii": {
+        "4490": 8.5,
+        "4493": 8.5,
+        "4492": 8.5,
+        "4491": 8.5,
+        "4494": 8.5,
+        "4343": 8.5,
+        "4345": 8.5
+      },
       "medal": "points",
       "thresholds": [
         4000,
@@ -6034,22 +6052,43 @@
           4341
         ],
         [
+          4490
+        ],
+        [
           4342
+        ],
+        [
+          4493
         ],
         [
           4496
         ],
         [
+          4492
+        ],
+        [
           4495
+        ],
+        [
+          4491
         ],
         [
           4497
         ],
         [
+          4494
+        ],
+        [
           4498
         ],
         [
+          4343
+        ],
+        [
           4499
+        ],
+        [
+          4345
         ],
         [
           4346
@@ -6100,7 +6139,7 @@
         "4499": 1
       },
       "provenance": "guess",
-      "basis": "designed. Objectives, texts, counts, medal points and target groups are the client tables (derived); the order (Invulnotron, Gromka, Iruki, then Seek-N-Slaughter, Icebox Mk. 2 and Super-Invulnotron in the Seminar, Wrathbone) is the order of the objectives and anchors (https://wildstar.fandom.com/wiki/Protogames_Academy, https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/). Medal points: bosses 500 + 500 + 750 + 500 + 500 + 750 + 500 = 4000; Immortal (4436) 3500; the timer bonus 4960 2500 (23 minutes); the seven veteran-only challenges 4930-4936 500 each. Thresholds (guess: no source gives them; the launch rule of Skullcano: bronze = all objectives, silver = within the time limit, gold = silver plus the challenges): bronze 4000 (every boss), silver 6500 (+ the 23-minute bonus), gold 10000 (+ no deaths). On normal the veteran-only challenges are failed at the start, and on veteran the ones that need a mechanic we have not built (4930, 4931, 4932, 4933) are, so that no medal points are given for them."
+      "basis": "designed. Objectives, texts, counts, medal points and target groups are the client tables (derived); the order (Invulnotron, Gromka, Iruki, then Seek-N-Slaughter, Icebox Mk. 2 and Super-Invulnotron in the Seminar, Wrathbone) is the order of the objectives and anchors (https://wildstar.fandom.com/wiki/Protogames_Academy, https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/). Medal points: bosses 500 + 500 + 750 + 500 + 500 + 750 + 500 = 4000; Immortal (4436) 3500; the timer bonus 4960 2500 (23 minutes); the seven veteran-only challenges 4930-4936 500 each. Thresholds (guess: no source gives them; the launch rule of Skullcano: bronze = all objectives, silver = within the time limit, gold = silver plus the challenges): bronze 4000 (every boss), silver 6500 (+ the 23-minute bonus), gold 10000 (+ no deaths). On normal the veteran-only challenges are failed at the start, and on veteran the ones that need a mechanic we have not built (4930, 4931, 4932, 4933) are, so that no medal points are given for them. A gather objective stands before every boss (every member inside its 15 m volume: 4490 before Invulnotron, 4493 Gromka, 4492 Iruki, 4491, 4494 and 4343 the three bosses of the Seminar, 4345 Wrathbone), and the boss's own objective opens when it is done (a player's recollection of the live dungeon: the group readies in a blue circle before each fight; guess: which of the Seminar's three gather objectives is whose). None of them activates by itself: the map script activates each when the group is where it is (`script_activates`), the first when the group has been carried to the first room. The gather volumes are counted within 8.5 m, not the 15 m of their WorldLocation2 (`radii`): the ring that marks them (Creature2 70003, model scale 0.5) is smaller than 15 m as the client draws it, and a player beside the ring was counted as inside (a tester on the client). 8.5 m is the radius of the location under the same model at the same scale in Evil from the Ether (Creature2 71003 \"Gather Ring (.5 scale)\" at WL50278, radius 8.557: NexusForever world capture); guess, to check against the ring on the client."
     },
     {
       "id": 672,

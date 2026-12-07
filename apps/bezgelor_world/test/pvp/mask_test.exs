@@ -10,7 +10,8 @@ defmodule BezgelorWorld.Pvp.MaskTest do
   # red = 0, blue = 1
   defp started(opts \\ %{}) do
     {m, events} = @spawns |> Mask.new(Map.merge(@rules, opts)) |> Mask.start(0)
-    assert [{:neutral_spawned, {1.0, 1.5, 2.5}}] = events
+    assert [{:neutral_spawned, p}] = events
+    assert p in @spawns
     m
   end
 
@@ -42,23 +43,28 @@ defmodule BezgelorWorld.Pvp.MaskTest do
       assert {:error, :already_carrying} = Mask.steal(m, 7, 0, 1, 11)
     end
 
-    test "an untouched neutral mask returns to the next spawn point after the timeout" do
+    test "an untouched neutral mask returns to another spawn point after the timeout" do
       m = started()
+      {:ground, first, _} = m.neutral
       assert {^m, []} = Mask.tick(m, 499)
-      assert {m, [{:neutral_removed}, {:neutral_spawned, {2.0, 1.5, 2.5}}]} = ok(Mask.tick(m, 500))
-      assert {_m, [{:neutral_removed}, {:neutral_spawned, {3.0, 1.5, 2.5}}]} = ok(Mask.tick(m, 1_000))
+      assert {_m, [{:neutral_removed}, {:neutral_spawned, p}]} = ok(Mask.tick(m, 500))
+      assert p in @spawns and p != first
     end
 
-    test "the spawn points rotate and wrap" do
+    test "no spawn point comes back before all four were used" do
       m = started()
+      {:ground, first, _} = m.neutral
+
       positions =
-        Enum.map_reduce(1..5, m, fn i, m ->
+        Enum.map_reduce(1..7, m, fn i, m ->
           {m, ev} = Mask.tick(m, i * 500)
           {Enum.find_value(ev, fn {:neutral_spawned, p} -> p; _ -> nil end), m}
         end)
         |> elem(0)
 
-      assert positions == [{2.0, 1.5, 2.5}, {3.0, 1.5, 2.5}, {4.0, 1.5, 2.5}, {1.0, 1.5, 2.5}, {2.0, 1.5, 2.5}]
+      # the first four masks use the four places, then the next four again
+      assert [first | Enum.take(positions, 3)] |> Enum.uniq() |> length() == 4
+      assert positions |> Enum.drop(3) |> Enum.uniq() |> length() == 4
     end
   end
 
@@ -71,7 +77,8 @@ defmodule BezgelorWorld.Pvp.MaskTest do
       assert Mask.carried_by(m, 7) == nil
       assert m.placed == %{7 => 1}
       assert {^m, []} = Mask.tick(m, 1_099)
-      assert {_m, [{:neutral_spawned, {2.0, 1.5, 2.5}}]} = ok(Mask.tick(m, 1_100))
+      assert {_m, [{:neutral_spawned, p}]} = ok(Mask.tick(m, 1_100))
+      assert p in @spawns
     end
 
     test "socketing without a mask is refused" do
@@ -140,7 +147,8 @@ defmodule BezgelorWorld.Pvp.MaskTest do
       m = started()
       {m, _} = Mask.pickup_neutral(m, 7, 0, 10)
       {m, _} = Mask.drop(m, 7, {9.0, 1.5, 9.0}, 20)
-      assert {_m, [{:neutral_removed}, {:neutral_spawned, {2.0, 1.5, 2.5}}]} = ok(Mask.tick(m, 520))
+      assert {_m, [{:neutral_removed}, {:neutral_spawned, p}]} = ok(Mask.tick(m, 520))
+      assert p in @spawns
     end
 
     test "a dropped stolen mask: the thief's team takes it again, the owner's team sends it home" do

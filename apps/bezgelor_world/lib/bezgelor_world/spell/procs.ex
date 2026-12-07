@@ -49,7 +49,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 20 | the holder landed a heal (on itself or another unit; a tick of a heal over time too) | the item specials named "On Heal Other ..." (8798-8845, their spells cast at the healed unit, target 4); the AMPs' tooltips: "When healing, you have a chance to summon a Companion" (Companion), "Landing a direct heal grants Savior to the target" (Savior, target 12), "Landing a heal grants ..." (Scalpel! Forceps!), "Your heals have a chance to grant a Defense" (Hard to Hit); "direct" ones name group 248 (Emission, Triage, Runic Healing; not Mending Probes' heal over time) |
   | 44 | the holder left combat | "On Exit Combat: Stealth - Cooldown" (63366) |
   | 51 | the holder avoided (deflected) an attack | Nano Skin: Evasive's "Deflect Addition" (87860) |
-  | 145 | the holder landed a critical hit or heal | the item specials that act "on critical" (Probing Strike, Pyropulse, Staggering, Vampirism; their tooltips count critical heals); the Warrior's "On Start" 46707 gives Breaching Strikes' Fluff 54378, which its cast needs. Direct hits and heals only: periodic ticks do not fire it |
+  | 145 | the holder dealt a critical hit | the item specials that act "on critical" (Probing Strike, Pyropulse, Staggering, Vampirism); the Warrior's "On Start" 46707 gives Breaching Strikes' Fluff 54378, which its cast needs |
   | 217 / 218 | the holder entered / left stealth | Nano Skin stances' "Stealth Buff" / "Remove Stealth Buff" |
 
   Target (dataBits03, designed): 4 and 12 are the other unit of the event (the
@@ -104,6 +104,11 @@ defmodule BezgelorWorld.Spell.Procs do
   @avoided 51
   @dealt_crit 145
   @dealt_multi_hit 251
+  # 87: the holder's vital (class resource) changed. Augmented Blade's turn-off (79753: casts
+  # 57357 "Spell Remove" while Kinetic Energy is under 250, its condition 37374) and the Warrior's
+  # Kinetic Fury (buffs at 500 and 750 Kinetic Energy, removed below) watch it; 22 rows of the
+  # level 1-50 kits use it. Designed reading from those rows (no source names the trigger).
+  @vital_changed 87
   @entered_stealth 217
   @left_stealth 218
 
@@ -124,6 +129,7 @@ defmodule BezgelorWorld.Spell.Procs do
       avoided: @avoided,
       dealt_crit: @dealt_crit,
       dealt_multi_hit: @dealt_multi_hit,
+      vital_changed: @vital_changed,
       entered_stealth: @entered_stealth,
       left_stealth: @left_stealth
     }

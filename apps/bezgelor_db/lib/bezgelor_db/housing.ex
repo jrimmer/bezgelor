@@ -62,6 +62,114 @@ defmodule BezgelorDb.Housing do
     error in Ecto.ConstraintError -> {:error, error.message}
   end
 
+  # -- communities ----------------------------------------------------------------------
+
+  @doc "The residence of community `guild_id` (its `guild_owner_id`), or nil."
+  @spec community_of(integer()) :: Residence.t() | nil
+  def community_of(guild_id), do: Repo.get_by(Residence, guild_owner_id: guild_id)
+
+  @doc """
+  Create community `guild_id`'s residence (no owner) on property `property` with
+  its `plots`; the existing one when there is one.
+  """
+  @spec create_community(integer(), map(), [map()]) :: Residence.t()
+  def create_community(guild_id, attrs, plots) do
+    Repo.transaction(fn ->
+      case community_of(guild_id) do
+        %Residence{} = existing ->
+          existing
+
+        nil ->
+          residence =
+            %Residence{}
+            |> Residence.changeset(Map.put(attrs, :guild_owner_id, guild_id))
+            |> Repo.insert!()
+
+          for plot <- plots do
+            %ResidencePlot{} |> ResidencePlot.changeset(Map.put(plot, :residence_id, residence.id)) |> Repo.insert!()
+          end
+
+          residence
+      end
+    end)
+    |> case do
+      {:ok, residence} -> residence
+      _ -> community_of(guild_id)
+    end
+  end
+
+  @doc "The residences placed in community residence `community_id`, loaded like `load/1`."
+  @spec placed(integer()) :: [Residence.t()]
+  def placed(community_id) do
+    from(r in Residence, where: r.community_id == ^community_id, order_by: r.property_info_id)
+    |> Repo.all()
+    |> Repo.preload([:plots, :decor, :owner, neighbours: :character])
+  end
+
+  @doc "Place a residence on a free property, serializing claims on the community."
+  @spec place_in_community(integer(), integer(), integer()) :: {:ok, Residence.t()} | {:error, term()}
+  def place_in_community(residence_id, community_id, property) do
+    Repo.transaction(fn ->
+      community =
+        from(r in Residence, where: r.id == ^community_id and not is_nil(r.guild_owner_id), lock: "FOR UPDATE")
+        |> Repo.one()
+
+      if is_nil(community), do: Repo.rollback(:no_community)
+
+      occupied =
+        from(r in Residence,
+          where: r.community_id == ^community_id and r.property_info_id == ^property and r.id != ^residence_id
+        )
+        |> Repo.exists?()
+
+      if occupied, do: Repo.rollback(:taken)
+
+      case __MODULE__.update(residence_id, %{community_id: community_id, property_info_id: property}) do
+        {:ok, residence} -> residence
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
+  @doc "Up to `limit` public communities in random order: `[%{id, name, owner_name}]`."
+  @spec random_communities(pos_integer()) :: [map()]
+  def random_communities(limit \\ 50) do
+    from(r in Residence,
+      where: not is_nil(r.guild_owner_id) and r.privacy_level == 0,
+      order_by: fragment("random()"),
+      limit: ^limit,
+      select: %{id: r.id, name: r.name, guild_id: r.guild_owner_id}
+    )
+    |> Repo.all()
+  end
+
+  @doc "Move decor rows `decor_ids` of residence `from` into residence `to` (crated)."
+  @spec move_decor(integer(), integer(), [integer()]) :: non_neg_integer()
+  def move_decor(from, to, decor_ids) do
+    {n, _} =
+      from(d in ResidenceDecor, where: d.residence_id == ^from and d.id in ^decor_ids)
+      |> Repo.update_all(
+        set: [
+          residence_id: to,
+          decor_type: 0,
+          plot_index: 2_147_483_647,
+          hook_index: 0,
+          scale: 0.0,
+          x: 0.0,
+          y: 0.0,
+          z: 0.0,
+          qx: 0.0,
+          qy: 0.0,
+          qz: 0.0,
+          qw: 1.0,
+          decor_parent_id: 0,
+          updated_at: DateTime.utc_now() |> DateTime.truncate(:second)
+        ]
+      )
+
+    n
+  end
+
   @doc "A residence with its plots, decor and neighbours (with names), or nil."
   @spec load(integer()) :: Residence.t() | nil
   def load(residence_id) do

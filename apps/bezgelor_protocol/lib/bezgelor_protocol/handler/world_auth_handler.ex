@@ -12,6 +12,10 @@ defmodule BezgelorProtocol.Handler.WorldAuthHandler do
   3. Update encryption to use session-key-derived key
   4. Wait for client to send ClientCharacterList (handled separately)
 
+  On a test world (`BezgelorProtocol.Handoff.client?/0`) a key this world does not know is
+  offered to live instead (`BezgelorProtocol.Handoff.Entry.redeem/1`): the player chose this
+  realm on live's Change Realm. Everywhere else nothing changes.
+
   Note: Character list is NOT sent here. The client will request it
   via ClientCharacterList packet, which is handled by CharacterListHandler.
   """
@@ -22,6 +26,7 @@ defmodule BezgelorProtocol.Handler.WorldAuthHandler do
   alias BezgelorProtocol.PacketReader
   alias BezgelorCrypto.PacketCrypt
   alias BezgelorDb.Accounts
+  alias BezgelorProtocol.Handoff
 
   require Logger
 
@@ -86,8 +91,13 @@ defmodule BezgelorProtocol.Handler.WorldAuthHandler do
     # to prevent race conditions between session lookup and account ID verification
     case Accounts.validate_session_key_with_account(packet.email, session_key_hex, packet.account_id) do
       {:error, :session_not_found} ->
-        Logger.debug("Invalid session for email: #{packet.email}")
-        {:error, :invalid_session}
+        if Handoff.client?() do
+          # A test world: a key it does not know may be one live issued for the switch here.
+          Handoff.Entry.redeem(packet)
+        else
+          Logger.debug("Invalid session for email: #{packet.email}")
+          {:error, :invalid_session}
+        end
 
       {:error, :session_expired} ->
         Logger.info("Session expired for email: #{packet.email}")

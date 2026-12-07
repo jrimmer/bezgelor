@@ -69,6 +69,15 @@ defmodule BezgelorWorld.Quest.Communicator do
   def delivered?(quest_id), do: delivering(quest_id) != []
 
   @doc """
+  Whether `quest_id` is turned in by communicator: a call delivers the quest while waiting on that same
+  quest (CommunicatorMessages questIdDelivered = quest00/01/02 = the quest: "Scientific Method" 6650's
+  call 3168 from its receiver, Professor Cornelius, once the quest is achieved).
+  """
+  @spec turns_in?(non_neg_integer()) :: boolean()
+  def turns_in?(quest_id),
+    do: Enum.any?(delivering(quest_id), fn m -> Enum.any?(@quest_conditions, fn {q, _} -> f(m, q) == quest_id end) end)
+
+  @doc """
   Whether a call that delivers `quest_id` meets the player's conditions, so the
   quest may be accepted without a quest giver (NexusForever `QuestAdd`). The
   player's location isn't checked (the client checked it when it showed the
@@ -161,23 +170,12 @@ defmodule BezgelorWorld.Quest.Communicator do
         s = if s in [5, 6, 7], do: 0, else: s
 
         cond do
-          s in [1, 2] and state in 5..10 ->
-            QuestLog.objective_complete?(log, quest_id, state - 5)
-
-          s in [1, 2] and state in 14..19 ->
-            not QuestLog.objective_complete?(log, quest_id, state - 14)
-
-          state == 11 ->
-            s in [0, 4] or (s == 3 and (Info.retakeable?(info) or Info.repeat_period(info) != 0))
-
-          state == 12 ->
-            s in [1, 2]
-
-          state == 13 ->
-            s in [2, 3]
-
-          true ->
-            s == state
+          s in [1, 2] and state in 5..10 -> QuestLog.objective_complete?(log, quest_id, state - 5)
+          s in [1, 2] and state in 14..19 -> not QuestLog.objective_complete?(log, quest_id, state - 14)
+          state == 11 -> s in [0, 4] or (s == 3 and Info.take_again?(info))
+          state == 12 -> s in [1, 2]
+          state == 13 -> s in [2, 3]
+          true -> s == state
         end
 
       :error ->

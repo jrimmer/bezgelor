@@ -517,6 +517,14 @@ defmodule BezgelorWorld.Zone.DuelHooks do
   @spec sanctuary?(non_neg_integer() | nil) :: boolean()
   def sanctuary?(zone_id), do: pvp_rules(zone_id, 8) == @pvp_rules_sanctuary
 
+  @doc """
+  The PvP rules of world zone `zone_id` (ZonePvpRules: 0 None, 1 ExileStronghold,
+  2 DominionStronghold, 3 Sanctuary, 4 Pvp, 5 ExilePVPStronghold, 6 DominionPVPStronghold):
+  the first non-zero WorldZone.pvpRules up the parent chain.
+  """
+  @spec zone_pvp_rules(non_neg_integer() | nil) :: non_neg_integer()
+  def zone_pvp_rules(zone_id), do: pvp_rules(zone_id, 8)
+
   defp pvp_rules(nil, _), do: 0
   defp pvp_rules(_, 0), do: 0
 

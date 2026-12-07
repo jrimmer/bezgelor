@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
 
   import Bitwise
 
-  alias BezgelorProtocol.{ClientOracle, PacketReader}
+  alias BezgelorProtocol.{AbilityPackets, ClientOracle, PacketReader}
   alias BezgelorWorld.Path.MemoryStore
   alias BezgelorWorld.Zone.PlayerPaths
 
@@ -195,7 +195,7 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
     assert Enum.all?([33, 34, 156], &info.path.missions[&1].completed)
   end
 
-  describe "an episode is sent once per path log (client crash in OnPlayerPathRefresh, 2026-12-03)" do
+  describe "an episode is sent once per map entry (client crashes in OnPlayerPathRefresh, 2026-12-03 and 2026-12-06)" do
     # The client deletes the episode it holds before building the one a second
     # ServerPathEpisodeProgress describes, and its path UI reads the deleted one.
     defp sent_episodes(out), do: for(data <- payloads(out, :server_path_episode_progress), do: elem(episode_header(data), 0))
@@ -246,29 +246,60 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
       assert opcodes(out) == [:server_path_set_current_episode]
     end
 
-    test "a new path log (map entry) sends them again" do
+    test "a new map entry sends them again (its ServerChangeWorld emptied the client's)" do
       {info, _} = PlayerPaths.entered(with_algoroc_progress(), @algoroc)
       {_info, out} = PlayerPaths.entered(info, @algoroc)
       assert sent_episodes(out) == [40]
     end
+
+    test "a path change back and forth sends each path's episode once: the path log keeps the client's" do
+      # Northern Wilds: Soldier episode 8, Explorer episode 9.
+      {info, out} = PlayerPaths.entered(info(), @northern_wilds_sub)
+      assert sent_episodes(out) == [8]
+
+      {info, out} = PlayerPaths.request(info, {:force_change, 3})
+      oracle!(out)
+      assert :server_path_initialise in opcodes(out)
+      assert sent_episodes(out) == [9]
+      assert current_episode(payloads(out, :server_path_set_current_episode)) == 9
+
+      {info, out} = PlayerPaths.request(info, {:force_change, 0})
+      oracle!(out)
+      assert :server_path_initialise in opcodes(out)
+      assert sent_episodes(out) == []
+      assert current_episode(payloads(out, :server_path_set_current_episode)) == 8
+      assert info.path.episode == 8
+
+      {_info, out} = PlayerPaths.request(info, {:force_change, 3})
+      assert sent_episodes(out) == []
+      assert current_episode(payloads(out, :server_path_set_current_episode)) == 9
+    end
+
+    test "a path unlock doesn't send the episodes the client holds" do
+      {info, _} = PlayerPaths.entered(with_algoroc_progress(), @algoroc)
+      {_info, out} = PlayerPaths.request(info, {:force_unlock, 2})
+      oracle!(out)
+      assert :server_path_initialise in opcodes(out)
+      assert sent_episodes(out) == []
+      assert current_episode(payloads(out, :server_path_set_current_episode)) == 40
+    end
   end
 
   describe "path XP and levels" do
-    test "XP up to a level with an ability adds it to the spell book" do
+    test "XP up to a level with an ability fills an empty spell-book slot" do
       # Soldier level 3 (120 XP); level 4 (270) grants "Back into the Fray" (69661).
       MemoryStore.save_entry(@character_id, %{path: 0, unlocked: true, total_xp: 120, level_rewarded: 3})
-      info = info()
+      info = put_in(info(), [:spells, :abilities], [18_309, nil, 18_585])
 
       {info, out} = PlayerPaths.add_xp(info, 150)
-      oracle!(out)
-
-      assert total_xp(payloads(out, :server_path_update_xp)) == 270
-      assert :server_item_add in opcodes(out)
-      assert :server_spell_update in opcodes(out)
-
       base = BezgelorProtocol.AbilityPackets.spell4_base(69661)
-      assert info.spells.abilities == [base]
-      assert_received {:abilities_added, [^base]}
+
+      {updates, out} = Enum.split_with(out, &match?({:ability_slots, _, _}, &1))
+      assert [{:ability_slots, [18_309, ^base, 18_585], grants}] = updates
+      assert [{:server_item_add, _}, {:server_spell_update, _}] = grants
+      oracle!(out ++ Enum.map(grants, fn {opcode, data} -> {:player, opcode, data} end))
+      assert total_xp(payloads(out, :server_path_update_xp)) == 270
+      assert info.spells.abilities == [18_309, base, 18_585]
       assert info.path.entries[0].level_rewarded == 4
       assert MemoryStore.dump(@character_id).entries[0].total_xp == 270
     end
@@ -330,6 +361,43 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
   end
 
   describe "path change" do
+    test "changes learned Path abilities without moving class or returning Path cast indexes" do
+      for path <- [0, 1] do
+        MemoryStore.save_entry(@character_id, %{
+          path: path,
+          unlocked: true,
+          total_xp: 270,
+          level_rewarded: 4
+        })
+      end
+
+      soldier = AbilityPackets.spell4_base(69_661)
+      settler = AbilityPackets.spell4_base(32_759)
+      info = put_in(info(), [:spells, :abilities], [18_309, soldier])
+
+      {settler_info, out} = PlayerPaths.change_path(info, 1, false)
+      assert settler_info.spells.abilities == [18_309, {:vacant, soldier}, settler]
+
+      assert [{:ability_slots, _, packets}] =
+               Enum.filter(out, &match?({:ability_slots, _, _}, &1))
+
+      assert [
+               {:server_ability_remove, _},
+               {:server_spell_update, _},
+               {:server_item_add, _},
+               {:server_spell_update, _}
+             ] =
+               packets
+
+      assert Enum.take(packets, 2) ==
+               AbilityPackets.removal_packets(info.character, [{1, soldier}])
+
+      oracle!(Enum.map(packets, fn {opcode, data} -> {:player, opcode, data} end))
+
+      {soldier_info, _} = PlayerPaths.change_path(settler_info, 0, false, force: true)
+      assert soldier_info.spells.abilities == [18_309, soldier, {:vacant, settler}]
+    end
+
     test "a locked path can't be activated; a GM can" do
       {info, _} = PlayerPaths.entered(info(), @northern_wilds_sub)
 
@@ -339,7 +407,9 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
       {info, out} = PlayerPaths.request(info, {:force_change, 3})
       oracle!(out)
 
-      assert [<<0>>] = payloads(out, :server_path_change_result)
+      # No request to answer: the client's PlayerPath addon reads a change result into the Mission
+      # Log window it asked from, and raises an Addon Error when that window isn't open.
+      assert payloads(out, :server_path_change_result) == []
       assert [{:all, :server_set_unit_path_type, _}] =
                Enum.filter(out, &match?({_, :server_set_unit_path_type, _}, &1))
 
@@ -358,6 +428,21 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
       assert [<<0xA6>>] = payloads(out, :server_path_change_result)
       {_info, out} = PlayerPaths.change_path(info, 0, true)
       assert [<<0xA4>>] = payloads(out, :server_path_change_result)
+    end
+
+    test "the player's own change to an unlocked path, off cooldown, is answered Ok first" do
+      {info, _} = PlayerPaths.entered(info(), @northern_wilds_sub)
+      {info, _} = PlayerPaths.request(info, {:force_unlock, 2})
+
+      {info, out} = PlayerPaths.change_path(info, 2, false)
+      oracle!(out)
+
+      assert [<<0>>] = payloads(out, :server_path_change_result)
+      ops = opcodes(out)
+      assert Enum.find_index(ops, &(&1 == :server_path_change_result)) <
+               Enum.find_index(ops, &(&1 == :server_set_unit_path_type))
+
+      assert info.path.active == 2
     end
 
     test "the active path again is refused" do

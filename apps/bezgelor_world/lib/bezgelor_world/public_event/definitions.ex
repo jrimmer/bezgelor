@@ -30,6 +30,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       an objective spawn is the replacement of a static unit that was killed early).
     * `sequence` - `[[objective ids], ...]`: each step activates when the
       previous one has succeeded (the first with the initial objectives).
+    * `script_activates` - objectives of the sequence that do not activate by themselves when the step before
+      them is done: a script activates them (`{:public_event, :activate, ...}`) when their moment comes (a
+      gather objective that waits for the group to be carried to its room). The sequence goes on from them.
     * `credit` - `%{objective_id => %{kill: [ids], activate: [ids],
       interact: [ids], collect: [item ids]}}`: what else counts.
     * `may_fail` - Main objectives whose failure doesn't fail the event.
@@ -62,6 +65,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       (Ultimate Protogames scores every objective itself; designed, see `public_event_dungeons.json`).
     * `locations` - `%{objective_id => WorldLocation2 id}`: the area of an objective the client table leaves
       without one (a gather objective: the Hycrest Insurrection's "Go into the Basement");
+    * `radii` - `%{objective_id => metres}`: the radius of a gather or `enter` objective's area where it is not its
+      WorldLocation2's (the area is marked on the ground by a ring that is smaller than the location's radius);
     * `faction_teams` - `%{faction id => public event team}`: which team a
       member joins by its faction (a battleground's temporary team factions,
       391 Red -> team 6 and 392 Blue -> team 7);
@@ -71,6 +76,13 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       (default #{60_000}).
     * `idle_reset_ms` - an event nobody is in ends quietly after this
       (default #{180_000}).
+    * `alongside` - `%{objective_id => [ids]}`: objectives that activate with
+      it, outside the sequence (a step's timed bonus, an invisible counter);
+    * `succeed_with` - `%{objective_id => [ids]}`: still-active objectives that
+      succeed when it does (a "before the time runs out" bonus);
+    * `abilities` - `%{objective_id => %{spell, creatures}}`: the objective's
+      ability (its button while it is active), crediting it when used on one
+      of `creatures`.
   """
 
   require Logger
@@ -170,6 +182,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       may_fail: e["may_fail"] || [],
       not_required: e["not_required"] || [],
       no_complete: e["no_complete"] || [],
+      script_activates: e["script_activates"] || [],
       scope: Map.get(%{"instance" => :instance, "zone" => :zone}, e["scope"], :area),
       medal: Map.get(%{"bonus" => :bonus, "points" => :points}, e["medal"], :contribution),
       bonus: e["bonus"] || [],
@@ -179,11 +192,15 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       phase_on: Enum.map(e["phase_on"] || [], &phase_on/1),
       thresholds: e["thresholds"] || [25, 50, 100],
       points: int_map(e["points"], & &1),
+      radii: int_map(e["radii"], &num/1),
       locations: int_map(e["locations"], & &1),
       faction_teams: int_map(e["faction_teams"], & &1),
       no_reward: e["no_reward"] == true,
       cooldown_ms: e["cooldown_ms"] || 60_000,
-      idle_reset_ms: e["idle_reset_ms"] || 180_000
+      idle_reset_ms: e["idle_reset_ms"] || 180_000,
+      alongside: int_map(e["alongside"], & &1),
+      succeed_with: int_map(e["succeed_with"], & &1),
+      abilities: int_map(e["abilities"], &%{spell: &1["spell"], creatures: &1["creatures"] || []})
     }
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)
     |> Map.new()

@@ -26,9 +26,9 @@ defmodule BezgelorCore.ZoneTest do
       assert %{world_id: 1387} = Zone.starting_location(@veteran, @dominion, 12)
     end
 
-    test "Novice characters of every race start in the New Player Experience" do
-      for race <- [1, 3, 4, 16], do: assert(%{world_id: 3460} = Zone.starting_location(@novice, @exile, race))
-      for race <- [1, 5, 12, 13], do: assert(%{world_id: 3460} = Zone.starting_location(@novice, @dominion, race))
+    test "Novice characters start on their faction's arkship" do
+      for race <- [1, 3, 4, 16], do: assert(%{world_id: 1537, zone_id: 4813} = Zone.starting_location(@novice, @exile, race))
+      for race <- [1, 5, 12, 13], do: assert(%{world_id: 1634, zone_id: 4844} = Zone.starting_location(@novice, @dominion, race))
     end
   end
 

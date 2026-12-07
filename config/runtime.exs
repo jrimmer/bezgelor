@@ -103,6 +103,13 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("CREATU
   value -> raise "CREATURE_ABILITIES is not true or false: #{inspect(value)}"
 end
 
+# FALL_DAMAGE: off, log (the default) or on (BezgelorWorld.Zone.FallDamage).
+case config_env() != :test && String.downcase(String.trim(System.get_env("FALL_DAMAGE", ""))) do
+  value when value in [false, ""] -> :ok
+  value when value in ~w(off log on) -> config :bezgelor_world, fall_damage: String.to_atom(value)
+  value -> raise "FALL_DAMAGE is not off, log or on: #{inspect(value)}"
+end
+
 # LOGOUT_COUNTDOWN_SECONDS: how long a logout outside a capital or a residence waits. Unset keeps
 # the game's 30 seconds; 0 lets a testing server switch characters at once.
 case config_env() != :test && String.trim(System.get_env("LOGOUT_COUNTDOWN_SECONDS", "")) do
@@ -161,10 +168,16 @@ if System.get_env("STOREFRONT_JOKES") in ~w(1 true on yes) do
 end
 
 # Live events (holidays) that are on (docs/design/live-events.md): LIVE_EVENTS, comma separated ids
-# of apps/bezgelor_data/priv/data/designed_live_events.json (`winterfest`). Unset, none.
+# of apps/bezgelor_data/priv/data/designed_live_events.json (`winterfest`). Unset, none. These are on
+# whatever the calendar says. LIVE_EVENT_CALENDAR is a calendar file of your own, or `off`; unset, the
+# shipped dates (designed_event_calendar.json).
 if live_events = System.get_env("LIVE_EVENTS") do
   config :bezgelor_world,
     live_events: live_events |> String.split(",", trim: true) |> Enum.map(&String.trim/1)
+end
+
+if calendar = System.get_env("LIVE_EVENT_CALENDAR") do
+  config :bezgelor_world, live_event_calendar: if(calendar == "off", do: false, else: calendar)
 end
 
 # The server instance this node runs (docs/design/instances.md). INSTANCE_NAME labels it
@@ -205,6 +218,68 @@ end
 # random salt generated once and kept in the event_settings table.
 if salt = System.get_env("EVENTS_IP_SALT") do
   config :bezgelor_events, ip_salt: salt
+end
+
+# The realm handoff (docs/design/test-world.md): one login for live and a disposable test world.
+# Off unless REALM_HANDOFF_SECRET is set (never in tests, which configure it themselves).
+#   live:       REALM_HANDOFF_SECRET, HANDOFF_REALMS (trusted test realm ids, comma separated) and
+#               HANDOFF_LISTEN (the private listener, default 127.0.0.1:4003)
+#   test world: REALM_HANDOFF_SECRET (the same) and HANDOFF_URL (live's listener, http://host:port)
+handoff_secret = System.get_env("REALM_HANDOFF_SECRET", "") |> String.trim()
+
+if config_env() != :test and handoff_secret != "" do
+  if byte_size(handoff_secret) < 32,
+    do: raise("REALM_HANDOFF_SECRET must be at least 32 characters (openssl rand -hex 32)")
+
+  realms =
+    System.get_env("HANDOFF_REALMS", "")
+    |> String.split(",", trim: true)
+    |> Enum.map(fn id ->
+      case Integer.parse(String.trim(id)) do
+        {n, ""} when n > 0 -> n
+        _ -> raise "HANDOFF_REALMS holds realm ids separated by commas: #{inspect(id)}"
+      end
+    end)
+
+  listen =
+    with [ip, port] <- System.get_env("HANDOFF_LISTEN", "127.0.0.1:4003") |> String.trim() |> String.split(":"),
+         {:ok, ip} <- :inet.parse_address(String.to_charlist(ip)),
+         {port, ""} when port in 1..65_535 <- Integer.parse(port) do
+      {ip, port}
+    else
+      _ -> raise "HANDOFF_LISTEN is ADDRESS:PORT (for example 127.0.0.1:4003)"
+    end
+
+  url =
+    case System.get_env("HANDOFF_URL", "") |> String.trim() do
+      "" ->
+        nil
+
+      url ->
+        case URI.parse(url) do
+          %URI{scheme: scheme, host: host, path: path}
+          when scheme in ["http", "https"] and is_binary(host) and path in [nil, "", "/"] ->
+            String.trim_trailing(url, "/")
+
+          _ ->
+            raise "HANDOFF_URL is http://host:port with no path: #{inspect(url)}"
+        end
+    end
+
+  # Live's return tickets are signed with a key the test world never sees, derived from this
+  # node's SECRET_KEY_BASE (a random key per start when it is unset, as in development).
+  ticket_key =
+    case System.get_env("SECRET_KEY_BASE", "") do
+      "" -> nil
+      base -> :crypto.mac(:hmac, :sha256, base, "bezgelor realm handoff return ticket v1")
+    end
+
+  config :bezgelor_protocol, :handoff,
+    secret: handoff_secret,
+    realms: realms,
+    listen: listen,
+    url: url,
+    ticket_key: ticket_key
 end
 
 if config_env() == :prod and System.get_env("LOG_LEVEL") in ~w(debug info notice warning error) do

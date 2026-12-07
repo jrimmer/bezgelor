@@ -30,12 +30,6 @@
   "instances"
  ],
  "records": {
-  "designed_live_events.json": {
-   "area": "Open world and spawns: Live events",
-   "sections": [
-    "events"
-   ]
-  },
   "creature_abilities.json": {
    "area": "Combat and classes: Creature abilities",
    "sections": [
@@ -59,6 +53,11 @@
    "sections": [
     "spawns"
    ]
+  },
+  "hazard_areas.json": {
+   "area": "Open world and spawns: Environmental hazards",
+   "provenance": "derived",
+   "basis": "The Everstar Grove's Radioactive Pools (Hazard 190): the weights of the terrain layer 644 EverstarGroveTech_Eldan_Plasma of the client's Eastern map, sampled at 34 by 34 vertices from each cell's blend map; a point is in a pool at a weight of 0.5 or more (a choice)."
   },
   "designed_scenery.json": {
    "area": "Open world and spawns: Quest spawns",
@@ -226,18 +225,30 @@
     "ships",
     "held_back"
    ]
+  },
+  "settler_structures.json": {
+   "area": "Quests and paths: Path missions",
+   "provenance": "derived",
+   "basis": "The structures of Settler improvements the client names no creature for, each group with its own basis and provenance (derived where a creature's description names the improvement, guess where only a recording of the path shows it)."
+  },
+  "designed_live_events.json": {
+   "area": "Open world and spawns: Live events",
+   "sections": [
+    "events"
+   ]
+  },
+  "designed_event_calendar.json": {
+   "area": "Open world and spawns: Live events",
+   "sections": [
+    "rules"
+   ]
   }
  },
  "files": {
-  "designed_live_event_spawns.json": {
-   "area": "Open world and spawns: Live events",
-   "provenance": "derived",
-   "basis": "The units a live event puts in the open world, at WorldLocation2 rows the client's quest data names for them (each entry says which). Ids and positions only."
-  },
   "store_catalog.json": {
-    "area": "Economy: Store catalog",
-    "provenance": "reference",
-    "basis": "The store catalog a contributor (quanticascience) reports retail sold at the end, from retail packet captures: categories, offers, prices, and the store's own names and descriptions, which are the game publisher's text and are included by the maintainer's decision. Not checked by us."
+   "area": "Economy: Store catalog",
+   "provenance": "reference",
+   "basis": "The store catalog a contributor (quanticascience) reports retail sold at the end, from retail packet captures: categories, offers, prices, and the store's own names and descriptions, which are the game publisher's text and are included by the maintainer's decision. Not checked by us."
   },
   "reward_rotations.json": {
    "area": "Economy: Reward rotations",
@@ -398,6 +409,11 @@
    "area": "New player experience: Docking bay consoles",
    "provenance": "guess",
    "basis": "Designed text, not retail: what a New Player Experience docking bay console tells the player about its destination (the file's _comment)."
+  },
+  "designed_live_event_spawns.json": {
+   "area": "Open world and spawns: Live events",
+   "provenance": "derived",
+   "basis": "The units a live event puts in the open world, at WorldLocation2 rows the client's quest data names for them (each entry says which). Ids and positions only."
   }
  },
  "excluded": {

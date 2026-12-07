@@ -30,9 +30,12 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
     * `{:cc_state, %{state, removed, interrupt_armor, result, diminishing_returns, cast_data}}` -
       CombatLogCCState (type 1): the CCState (5 bits), removed (1 bit), the interrupt armor it takes
       (uint32), the CCStateApplyRulesResult (4 bits: 0 Ok, 3 Target_Immune, 4 Target_InfiniteInterruptArmor,
-      5 Target_InterruptArmorReduced, 6 Target_InterruptArmorBlocked, 7 Stacking_DoesNotStack,
-      9 DiminishingReturns_TriggerCap; the server sends 10 on a removal), the state's
-      CCStateDiminishingReturns id (14 bits), cast data. Read by the client at 0x14009f170.
+      5 Stacking_DoesNotStack, 7 Target_InterruptArmorReduced, ...; 10 on a removal), the state's
+      CCStateDiminishingReturns id (14 bits), cast data. One entry when the state lands, one when it goes.
+    * `{:cc_state_break, %{unit_id, state}}` - CombatLogCCStateBreak (type 2): the unit (uint32) broke out
+      of the CCState (5 bits).
+    * `{:falling_damage, %{unit_id, amount}}` - CombatLogFallingDamage (type 8): the unit
+      (uint32) and the health it lost to a fall (uint32).
     * `{:durability_loss, %{unit_id, amount}}` - CombatLogDurabilityLoss (type
       29): unit id (uint32) and an amount (float). The client's combat log shows
       "Your equipped items suffer a minor durability loss" when it is the
@@ -47,15 +50,18 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
 
   @type_absorption 0
   @type_cc_state 1
+  @type_cc_state_break 2
   @type_damage 3
   @type_multi_hit 6
   @type_life_steal 9
+  @type_multi_hit 6
   @type_heal 12
   @type_deflect 17
   @type_immune 18
   @type_mount 25
   @type_delay_death 10
   @type_durability_loss 29
+  @type_falling_damage 8
 
   defstruct [:entry]
 
@@ -109,6 +115,14 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
      |> write_cast_data(h.cast_data)}
   end
 
+  def write(%__MODULE__{entry: {:falling_damage, f}}, writer) do
+    {:ok,
+     writer
+     |> PacketWriter.write_bits(@type_falling_damage, 6)
+     |> PacketWriter.write_bits(f.unit_id, 32)
+     |> PacketWriter.write_bits(f.amount, 32)}
+  end
+
   def write(%__MODULE__{entry: {:durability_loss, d}}, writer) do
     {:ok,
      writer
@@ -135,6 +149,14 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
      |> PacketWriter.write_bits(Map.get(c, :result, 0), 4)
      |> PacketWriter.write_bits(Map.get(c, :diminishing_returns, 0), 14)
      |> write_cast_data(c.cast_data)}
+  end
+
+  def write(%__MODULE__{entry: {:cc_state_break, b}}, writer) do
+    {:ok,
+     writer
+     |> PacketWriter.write_bits(@type_cc_state_break, 6)
+     |> PacketWriter.write_uint32(b.unit_id)
+     |> PacketWriter.write_bits(b.state, 5)}
   end
 
   # A DelayDeath kept the unit alive: only the cast data (the saved unit, no target, the
@@ -170,4 +192,5 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
   end
 
   defp write_bool(writer, value), do: PacketWriter.write_bits(writer, if(value, do: 1, else: 0), 1)
+
 end

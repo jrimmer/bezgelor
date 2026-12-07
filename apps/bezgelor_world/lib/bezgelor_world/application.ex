@@ -55,6 +55,7 @@ defmodule BezgelorWorld.Application do
       # zones' first ticks are recorded.
       BezgelorWorld.Telemetry,
       BezgelorWorld.WorldManager,
+      BezgelorWorld.Ability.EntryGuard,
       # Registry for zone instance processes
       {Registry, keys: :unique, name: BezgelorWorld.ZoneRegistry},
       # One supervisor per running world (Zone.WorldSupervisor), by world id
@@ -82,6 +83,10 @@ defmodule BezgelorWorld.Application do
       BezgelorWorld.Notices,
       # When each character may use /c stuck again (an ETS table that outlives zone changes)
       BezgelorWorld.Stuck.Cooldowns,
+      # The reward rotation bonuses each character received this rotation (an ETS table)
+      BezgelorWorld.Rewards.RotationClaims,
+      # Each online character's time played this session (/played)
+      BezgelorWorld.PlayedTime,
       # Group loot that stays tradable to the group for a while (an ETS table that outlives zone changes)
       BezgelorWorld.Trade.GroupWindow,
       # Ends commodity orders and auctions whose time is up (everything it ends is in the database)
@@ -97,6 +102,12 @@ defmodule BezgelorWorld.Application do
       BezgelorWorld.Social.Supervisor
     ]
 
+    # The dates of the live events: turns holidays on and off (docs/design/live-events.md).
+    base_children =
+      if BezgelorWorld.LiveEvents.Calendar.enabled?(),
+        do: base_children ++ [BezgelorWorld.LiveEvents.Calendar],
+        else: base_children
+
     # Player-to-player trades: a registry by character id and a supervisor for the
     # per-pair trade processes (BezgelorWorld.Trade).
     base_children = base_children ++ BezgelorWorld.Trade.children()
@@ -107,15 +118,14 @@ defmodule BezgelorWorld.Application do
         port = Application.get_env(:bezgelor_world, :port, 24000)
         Logger.info("Starting World Server on #{host}:#{port}")
 
-        [
-          # Start the TCP listener for world connections
-          {BezgelorProtocol.TcpListener,
-           host: host,
-           port: port,
-           handler: BezgelorProtocol.Connection,
-           handler_opts: [connection_type: :world],
-           name: :world_listener}
-        ]
+        # Start the TCP listener for world connections
+        world_listener_children(
+          host: host,
+          port: port,
+          handler: BezgelorProtocol.Connection,
+          handler_opts: [connection_type: :world],
+          name: :world_listener
+        )
       else
         Logger.info("World Server disabled (start_server: false)")
         []
@@ -172,6 +182,26 @@ defmodule BezgelorWorld.Application do
     end
 
     result
+  end
+
+  @doc """
+  The world listener's place in the tree. A test world that takes live's players
+  (`BezgelorProtocol.Handoff.client?/0`, docs/design/test-world.md) leaves it to the handoff
+  gate, which opens it only while live speaks this build's contract; every other server starts
+  it directly, as it always has.
+  """
+  @spec world_listener_children(keyword()) :: [{module(), keyword()}]
+  def world_listener_children(listener) do
+    if BezgelorProtocol.Handoff.client?() do
+      BezgelorProtocol.Handoff.Entry.init_tickets()
+
+      [
+        {DynamicSupervisor, name: BezgelorWorld.Handoff.ListenerSupervisor, strategy: :one_for_one},
+        {BezgelorWorld.Handoff.Gate, listener: listener, supervisor: BezgelorWorld.Handoff.ListenerSupervisor}
+      ]
+    else
+      [{BezgelorProtocol.TcpListener, listener}]
+    end
   end
 
   @impl true

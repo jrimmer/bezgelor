@@ -18,8 +18,9 @@ defmodule BezgelorWorld.Guild.Bank do
 
   ## Rules (designed)
 
-  * The player must be a member of a **guild** (type 1) with a rank that sees
-    the tab; a guild has as many tabs as bank tab perks (up to 5, 128 slots each).
+  * The player must be a member of a **guild** (type 1) or a **war party** (type 3)
+    with a rank that sees the tab; a guild has as many tabs as bank tab perks (up
+    to 5, 128 slots each), a war party one vault tab (its boss tokens are kept there).
   * Deposit needs the rank's deposit bit; a bound item can't go in. A stack
     may be split (the count the client sends, 0 = all). A stack dropped on the
     same item merges up to the stack limit; dropping on a different item is refused.
@@ -60,6 +61,8 @@ defmodule BezgelorWorld.Guild.Bank do
   @credits 1
   @location_inventory 1
   @tab_base 100
+  # Guilds (1) and war parties (3, one vault tab) have a bank.
+  @bank_types [1, 3]
 
   @type ctx :: %{character_id: integer(), character_name: String.t()}
 
@@ -474,7 +477,7 @@ defmodule BezgelorWorld.Guild.Bank do
     result =
       Guilds.transaction(fn ->
         data = Guilds.lock_data(gid) || rollback(:not_found)
-        tabs = tab_count(gid)
+        tabs = tab_count(gid, Guilds.get(gid).type)
 
         case action do
           {:money, delta} ->
@@ -559,15 +562,12 @@ defmodule BezgelorWorld.Guild.Bank do
     data = Guilds.lock_data(gid) || rollback(:not_a_guild)
     member = Guilds.lock_member(gid, cid) || rollback(:not_in_that_guild)
     guild = Guilds.get(gid)
-    if guild.type != 1, do: rollback(:no_bank)
+    if guild.type not in @bank_types, do: rollback(:no_bank)
     rank = Guilds.get_rank(gid, member.rank) || rollback(:not_in_that_guild)
-    %{data: data, member: member, rank: rank, tabs: tab_count(gid)}
+    %{data: data, member: member, rank: rank, tabs: tab_count(gid, guild.type)}
   end
 
-  defp tab_count(gid) do
-    ids = MapSet.new(Guilds.perk_ids(gid))
-    Rules.bank_tab_count(Map.new(ids, &{&1, true}))
-  end
+  defp tab_count(gid, type), do: Rules.bank_tabs(type, Map.new(Guilds.perk_ids(gid), &{&1, true}))
 
   defp tab_exists(%{tabs: tabs}, tab) when tab >= 0 and tab < tabs, do: :ok
   defp tab_exists(_, _), do: {:error, :not_a_bank_tab}
@@ -578,10 +578,10 @@ defmodule BezgelorWorld.Guild.Bank do
 
   # The access of a member outside a transaction (opening a tab).
   defp access(gid, cid) do
-    with %{type: 1} <- Guilds.get(gid),
+    with %{type: type} when type in @bank_types <- Guilds.get(gid),
          %{} = member <- Guilds.get_member(gid, cid),
          %{} = rank <- Guilds.get_rank(gid, member.rank) do
-      {:ok, %{member: member, rank: rank, tabs: tab_count(gid)}}
+      {:ok, %{member: member, rank: rank, tabs: tab_count(gid, type)}}
     else
       %{} -> {:error, :no_bank}
       _ -> {:error, :not_in_that_guild}

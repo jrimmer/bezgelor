@@ -45,7 +45,7 @@ defmodule BezgelorWorld.Tutorial.Arkship do
       voyage: t["voyage"],
       departures:
         for d <- t["departures"] || [] do
-          %{creature_id: d["creature_id"], destination: d["destination"], objective_id: d["objective_id"]}
+          %{creature_id: d["creature_id"], destination: d["destination"], objective_id: d["objective_id"], also: d["also"] || []}
         end,
       locations: Map.new(t["locations"] || %{}, fn {k, l} -> {k, location(l)} end),
       destinations: Map.new(t["destinations"] || %{}, fn {k, l} -> {k, location(l)} end),
@@ -59,7 +59,36 @@ defmodule BezgelorWorld.Tutorial.Arkship do
             communicator: p["communicator"]
           }
         end,
+      protocol: protocol(t["protocol"]),
+      defenses:
+        for d <- t["defenses"] || [] do
+          %{after: d["after"], objective: d["objective"], wl: d["wl"], radius: d["radius"] || 10.0, waves: d["waves"] || []}
+        end,
+      on_death: Map.new(t["on_death"] || [], &{&1["creature_id"], &1["spawn"]}),
       quest_ids: arkship_quests(doc)
+    }
+  end
+
+  defp protocol(nil), do: nil
+
+  defp protocol(p) do
+    lines = fn list -> for [id, ms] <- list || [], do: {id, ms} end
+
+    %{
+      quest: p["quest"],
+      guide: p["guide"],
+      barrier: p["barrier"],
+      hint: p["hint"],
+      range: p["voice_range"] || 200.0,
+      arrival: lines.(p["arrival"]),
+      steps:
+        for s <- p["steps"] || [] do
+          %{wl: s["wl"], radius: s["radius"], lines: lines.(s["lines"]), opens: s["opens"], shows: s["shows"] || []}
+        end,
+      quest_lines: Map.new(p["quest_lines"] || %{}, fn {k, v} -> {state_code(k), lines.(v)} end),
+      completed_opens: p["completed_opens"],
+      exit: %{wl: p["exit"]["wl"], radius: p["exit"]["radius"], lines: lines.(p["exit"]["lines"]), to: p["exit"]["to"]},
+      barriers: for([x, y, z] <- p["barriers"] || [], do: {x / 1, y / 1, z / 1})
     }
   end
 
@@ -83,8 +112,175 @@ defmodule BezgelorWorld.Tutorial.Arkship do
   end
 
   @doc "The player entered the map: the first visit's prompts (spawns come with the instance)."
-  def arrival(spec, player, quests, _spawned?) do
-    if Enum.all?(spec.quest_ids, &(quests.(&1) == nil)), do: prompts(spec, player, :arrival), else: []
+  def arrival(spec, player, quests, spawned?) do
+    first =
+      if Enum.all?(spec.quest_ids, &(quests.(&1) == nil)),
+        do: story_intro(spec, player) ++ prompts(spec, player, :arrival),
+        else: []
+
+    wait = if first != [], do: arrival_length(spec), else: 0
+    first ++ protocol_arrival(spec.protocol, player, quests, spawned?, wait)
+  end
+
+  # -- the Cryo Awakening Protocol --------------------------------------------------------------------------
+  # Its quest has one objective (the Holobots); the other steps are places on the corridor, said by the guide
+  # (Noelia) and held by the barriers. Progress (`steps` done, per player) lives in the map script.
+
+  # Barriers still closed for the quest's state, and the welcome on a first visit.
+  defp protocol_arrival(nil, _player, _quests, _spawned?, _wait), do: []
+
+  # `wait`: the arrival cinematic's length; the guide's welcome starts when it ends.
+  defp protocol_arrival(p, player, quests, spawned?, wait) do
+    state = state(quests, p.quest)
+
+    closed =
+      cond do
+        state == @completed -> []
+        state in [@accepted, @achieved] -> [p.completed_opens]
+        true -> Enum.to_list(0..(length(p.barriers) - 1))
+      end
+
+    barriers =
+      if spawned?,
+        do: [],
+        else: for(i <- closed, do: {:spawn, p.barrier, Enum.at(p.barriers, i), %{tag: {:protocol_barrier, i}, yaw: 0.0}})
+
+    hints =
+      if spawned? or state != nil or is_nil(p.hint),
+        do: [],
+        else: for({step, i} <- Enum.with_index(p.steps), at <- [anchor(step.wl)], at != nil, do: {:spawn, p.hint, at, %{tag: {:protocol_hint, i}}})
+
+    barriers ++ hints ++ if(state == nil, do: say(p, player, p.arrival, wait), else: [])
+  end
+
+  @doc """
+  A tick of the protocol for one player: `{actions, done}`. `done` counts the places reached (the steps); the quest's
+  hand-in sets it to steps + 1 (the map script, on `{:protocol_completed, guid}`); the exit then sets steps + 2.
+  """
+  def protocol_tick(%{protocol: nil}, _player, _quests, done), do: {[], done}
+
+  def protocol_tick(%{protocol: p} = spec, player, quests, done) do
+    steps = length(p.steps)
+    state = state(quests, p.quest)
+
+    cond do
+      done < steps and state == nil ->
+        step = Enum.at(p.steps, done)
+
+        if at?(player, step.wl, step.radius),
+          do: {say(p, player, step.lines) ++ open(step.opens) ++ reached(p, step, done), done + 1},
+          else: {[], done}
+
+      # The quest handed in leaves the quest list (its state reads nil): every step passed and the quest no longer
+      # in progress means the last barrier (opened at the hand-in) has been crossed.
+      done == steps + 1 and at?(player, p.exit.wl, max(p.exit.radius, 10.0)) ->
+        exit_ms = p.exit.lines |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+        drop = teleport(spec, player, p.exit.to) ++ cinematic_after_exit(spec, player)
+        {say(p, player, p.exit.lines) ++ [{:timer, {:later, player.guid, :protocol_exit}, exit_ms, drop}], steps + 2}
+
+      true ->
+        {[], done}
+    end
+  end
+
+  defp cinematic_after_exit(spec, player) do
+    case cinematic(spec, :protocol_exit) do
+      nil -> []
+      module -> [{:cinematic_on_arrival, player.guid, module}]
+    end
+  end
+
+  # The guide's lines one after the other: the first now, each next one when the previous has been said.
+  defp say(p, player, lines, start \\ 0) do
+    {actions, _} =
+      Enum.map_reduce(lines, start, fn {id, ms}, at ->
+        speak = {:speak, {:creature_id, p.guide}, id, p.range}
+        action = if at == 0, do: speak, else: {:timer, {:later, player.guid, id}, at, [speak]}
+        {action, at + ms}
+      end)
+
+    actions
+  end
+
+  # A step reached: its hint arrow goes, what it shows appears over its anchor (the Nexus hologram over the display).
+  defp reached(p, step, i) do
+    shown =
+      case anchor(step.wl) do
+        {x, y, z} -> for id <- step.shows, do: {:spawn, id, {x, y + 3.0, z}, %{tag: {:protocol_shown, i}}}
+        nil -> []
+      end
+
+    if(p.hint, do: [{:despawn, {:spawned, {:protocol_hint, i}}}], else: []) ++ shown
+  end
+
+  defp anchor(wl_id) do
+    case BezgelorData.get_world_location(wl_id) do
+      {:ok, wl} -> {wl.position0 / 1, wl.position1 / 1, wl.position2 / 1}
+      _ -> nil
+    end
+  end
+
+  defp open(nil), do: []
+  defp open(i), do: [{:despawn, {:spawned, {:protocol_barrier, i}}}]
+
+  defp protocol_quest(nil, _player, _quest_id, _new), do: []
+
+  defp protocol_quest(%{quest: quest_id} = p, player, quest_id, new) do
+    # The hand-in also marks the protocol done for the player (`{:protocol_completed, guid}`, kept by the map
+    # script): the exit then works whatever steps were passed before the quest was taken.
+    opens = if new == @completed, do: open(p.completed_opens) ++ [{:protocol_completed, player.guid}], else: []
+    say(p, player, Map.get(p.quest_lines, new, [])) ++ opens
+  end
+
+  defp protocol_quest(_p, _player, _quest_id, _new), do: []
+
+  defp at?(%{position: {x, y, z}}, wl_id, radius) do
+    case BezgelorData.get_world_location(wl_id) do
+      {:ok, wl} -> :math.sqrt((x - wl.position0) ** 2 + (y - wl.position1) ** 2 + (z - wl.position2) ** 2) <= radius
+      _ -> false
+    end
+  end
+
+  defp at?(_player, _wl_id, _radius), do: false
+
+  # The cinematics built from their scene actors (`BezgelorWorld.Cinematic.ArkshipScene`), by world and moment:
+  # `:arrival` on the first visit, `:protocol_exit` and `{:arrive, objective}` play once the teleport has landed, `{:objective, objective}` at
+  # once, `{:objective_then, objective}` => `{module, next}` plays and completes `next` when it ends. The departure plays
+  # the recorded scenes (`@departure_scenes`).
+  @cinematics %{
+    1537 => %{
+      :arrival => BezgelorWorld.Cinematic.ArkshipExileDruseraCryo,
+      :protocol_exit => BezgelorWorld.Cinematic.ArkshipExileCryo,
+      {:objective, 15_736} => BezgelorWorld.Cinematic.ArkshipExileSadie,
+      {:arrive, 15_728} => BezgelorWorld.Cinematic.ArkshipExileTram,
+      {:arrive, 15_743} => BezgelorWorld.Cinematic.ArkshipExileBridge
+    },
+    1634 => %{
+      :arrival => BezgelorWorld.Cinematic.ArkshipDominionDruseraCryo,
+      :protocol_exit => BezgelorWorld.Cinematic.ArkshipDominionCryo,
+      {:objective, 12_875} => BezgelorWorld.Cinematic.ArkshipDominionSuspiciousCitizen,
+      {:objective, 19_154} => BezgelorWorld.Cinematic.ArkshipDominionInterrogation,
+      {:arrive, 16_148} => BezgelorWorld.Cinematic.ArkshipDominionTram,
+      # entering the Imperial Sanctorium plays the Sanctum; its end completes the "CINEMATIC" objective 19188
+      {:objective_then, 19_187} => {BezgelorWorld.Cinematic.ArkshipDominionSanctum, 19_188}
+    }
+  }
+
+  defp cinematic(spec, moment), do: get_in(@cinematics, [spec.world_id, moment])
+
+  defp arrival_length(spec) do
+    case cinematic(spec, :arrival) do
+      nil -> 0
+      module -> if function_exported?(module, :duration, 0), do: module.duration(), else: 0
+    end
+  end
+
+  # The arrival cinematic on the first visit (no quest of the map taken yet).
+  defp story_intro(spec, player) do
+    case cinematic(spec, :arrival) do
+      nil -> []
+      module -> [{:cinematic, player.guid, module}]
+    end
   end
 
   @doc "A quest changed state."
@@ -92,23 +288,43 @@ defmodule BezgelorWorld.Tutorial.Arkship do
     teleports =
       for %{quest: ^quest_id, state: ^new, to: to} <- spec.quest_teleports, action <- teleport(spec, player, to), do: action
 
+    scene =
+      case cinematic(spec, {:quest, quest_id, new}) do
+        nil -> []
+        module -> [{:cinematic_on_arrival, player.guid, module}]
+      end
+
     accepted = if new == @accepted, do: prompts(spec, player, {:accepted, quest_id}), else: []
-    teleports ++ accepted
+    teleports ++ scene ++ accepted ++ protocol_quest(spec.protocol, player, quest_id, new)
   end
 
   @doc "An objective progressed: a finished tram/teleporter step moves the player."
   def objective_changed(spec, player, quest_id, index, quests, _construct?) do
     if objective_done?(quests, quest_id, index) do
+      objective_id =
+        with {:ok, info} <- Info.get(quest_id), %{id: id} <- Enum.at(info.objectives, index), do: id, else: (_ -> nil)
+
       teleport =
-        with {:ok, info} <- Info.get(quest_id),
-             %{id: objective_id} <- Enum.at(info.objectives, index),
-             to when is_binary(to) <- Map.get(spec.objective_teleports, objective_id) do
-          teleport(spec, player, to)
-        else
+        case Map.get(spec.objective_teleports, objective_id) do
+          to when is_binary(to) -> teleport(spec, player, to)
           _ -> []
         end
 
-      teleport ++ prompts(spec, player, {:objective, quest_id, index})
+      scenes =
+        for {moment, kind} <- [{{:objective, objective_id}, :cinematic}, {{:arrive, objective_id}, :cinematic_on_arrival}],
+            module <- [cinematic(spec, moment)],
+            module != nil,
+            do: {kind, player.guid, module}
+
+      defense = for d <- spec.defenses, d.after == objective_id, do: {:tutorial_defense, player.guid, d}
+
+      then =
+        case cinematic(spec, {:objective_then, objective_id}) do
+          {module, next} -> [{:cinematic, player.guid, module}, {:timer, {:later, player.guid, next}, module.duration(), [{:advance_objective, player.guid, next, 1}]}]
+          nil -> []
+        end
+
+      teleport ++ scenes ++ then ++ defense ++ prompts(spec, player, {:objective, quest_id, index})
     else
       escort(spec, player, quest_id, index, quests)
     end
@@ -129,6 +345,35 @@ defmodule BezgelorWorld.Tutorial.Arkship do
     end
   end
 
+  @doc """
+  The waves of a defense (`spec.defenses`), wave `n` around its anchor: spawn actions tagged
+  `{:tutorial_defense, objective, n}`.
+  """
+  def defense_wave(%{wl: wl, radius: r, waves: waves, objective: objective}, n) do
+    with ids when is_list(ids) <- Enum.at(waves, n),
+         {:ok, w} <- BezgelorData.get_world_location(wl) do
+      count = length(ids)
+
+      for {id, i} <- Enum.with_index(ids) do
+        a = 2 * :math.pi() * i / max(count, 1)
+        at = {w.position0 + r * :math.cos(a), w.position1, w.position2 + r * :math.sin(a)}
+        {:spawn, id, at, %{tag: {:tutorial_defense, objective, n}}}
+      end
+    else
+      _ -> []
+    end
+  end
+
+  @doc "What a creature's death leaves (`spec.on_death`): the unit to spawn where it fell."
+  def on_death(spec, %{creature_id: id, position: at}) do
+    case Map.get(spec.on_death, id) do
+      nil -> []
+      spawn -> [{:spawn, spawn, at, %{}}]
+    end
+  end
+
+  def on_death(_spec, _unit), do: []
+
   @doc "A unit used: the Departures Terminals."
   def activated(spec, player, unit, _kind, quests) do
     with %{} = d <- Enum.find(spec.departures, &(&1.creature_id == unit.creature_id)),
@@ -136,7 +381,7 @@ defmodule BezgelorWorld.Tutorial.Arkship do
       voyage = spec.voyage
 
       if state(quests, voyage) in [@accepted, @achieved] and objective_done?(quests, voyage, 0) do
-        [{:advance_objective, player.guid, d.objective_id, 1} | travel(spec, player, d.destination)]
+        for(o <- [d.objective_id | d.also], do: {:advance_objective, player.guid, o, 1}) ++ depart(spec, player, d.destination)
       else
         [{:log, :info, "[Tutorial] departure #{d.creature_id} refused: briefing not done"}]
       end
@@ -170,6 +415,27 @@ defmodule BezgelorWorld.Tutorial.Arkship do
     case Map.get(spec.locations, key) do
       nil -> [{:log, :warning, "[Tutorial] no location #{key}"}]
       loc -> [{:teleport, player.guid, Map.take(loc, [:world_id, :zone_id, :position, :rotation])}]
+    end
+  end
+
+  # The departure: the recorded retail scenes, in the order the captures show them (the Nexus intro, then the
+  # arkship exit), played around the player (`BezgelorWorld.Cinematic.Recorded`), then the drop to Nexus when
+  # they end (`{:timer, {:depart, guid}, ms, actions}`, run by the map script).
+  @departure_scenes %{
+    1537 => [{"gc195_w3460_45033", 45_033}, {"gc071_w3460_20600_exile", 20_600}],
+    1634 => [{"gc196_w3460_52034", 52_034}, {"gc071_w3460_20600", 20_600}]
+  }
+
+  defp depart(spec, player, key) do
+    case Map.get(@departure_scenes, spec.world_id) do
+      nil ->
+        travel(spec, player, key)
+
+      scenes ->
+        total = scenes |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+
+        for({name, _ms} <- scenes, do: {:cinematic, player.guid, {BezgelorWorld.Cinematic.Recorded, name}}) ++
+          [{:timer, {:depart, player.guid}, total + 1_000, travel(spec, player, key)}]
     end
   end
 

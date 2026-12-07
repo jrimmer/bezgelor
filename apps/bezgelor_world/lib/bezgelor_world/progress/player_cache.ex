@@ -23,11 +23,14 @@ defmodule BezgelorWorld.Progress.PlayerCache do
 
   @type facts :: %{
           achievements: MapSet.t(non_neg_integer()),
+          achievement_bits: %{non_neg_integer() => non_neg_integer()},
+          datacubes: MapSet.t(non_neg_integer()),
+          zone_map: BezgelorWorld.Lore.ZoneMap.t(),
           titles: MapSet.t(non_neg_integer()),
           tradeskills: %{non_neg_integer() => non_neg_integer()}
         }
 
-  @empty %{achievements: MapSet.new(), titles: MapSet.new(), tradeskills: %{}}
+  @empty %{achievements: MapSet.new(), achievement_bits: %{}, datacubes: MapSet.new(), zone_map: %{}, titles: MapSet.new(), tradeskills: %{}}
 
   @doc "Create the table (once, at application start)."
   @spec init() :: :ok
@@ -76,6 +79,15 @@ defmodule BezgelorWorld.Progress.PlayerCache do
   def facts(engine) do
     %{
       achievements: MapSet.new(BezgelorWorld.Progress.Achievements.completed_ids(engine.achievements)),
+      # Each achievement's 64 progress bits (data1 high, data0 low): its checklist (prerequisite 201).
+      achievement_bits:
+        Map.new(engine.achievements.rows, fn {id, r} ->
+          {id, Bitwise.bor(Bitwise.bsl(r.data1 || 0, 32), r.data0 || 0)}
+        end),
+      # The datacubes the character knows (prerequisite 218).
+      datacubes: BezgelorWorld.Lore.Datacubes.known_ids(get_in(engine, [Access.key(:lore, %{}), :datacubes]) || %{}),
+      # The hex groups revealed per zone map (prerequisite 41: a map's explored percent).
+      zone_map: get_in(engine, [Access.key(:lore, %{}), :zone_map]) || %{},
       titles: MapSet.new(BezgelorWorld.Progress.Titles.owned_ids(engine.titles)),
       tradeskills: Map.get(engine.character, :tradeskills) || %{}
     }

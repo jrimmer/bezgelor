@@ -20,8 +20,7 @@ players' addons, which creatures each mission counted (path_mission_creatures; a
 its PathMission id). Jabbithole identifies a creature by name and world, not by Creature2 id, so each
 is matched to the Creature2 rows of that name (English LocalizedText) captured in that world; a name
 that only one Creature2 row has is taken even when no capture has it. A name with no Creature2 row,
-or several none of which is captured in that world, is left out: the file holds ids only, no names.
-The run says how many were left out.
+or several none of which is captured in that world, is listed under "unresolved" with no id.
 
 `BezgelorData.Paths.scan_targets/1` adds these creatures to the derived ones: a mission keeps every
 target it had (provenance: reference, the ids derived by name).
@@ -88,9 +87,9 @@ def build(dump, data_dir):
         if r.get("enabled") == "t" and r["path_mission_id"] in missions:
             listed[missions[r["path_mission_id"]]].add(r["creature_id"])
 
-    out, left_out = {}, set()
+    out = {}
     for mission in sorted(int(k) for k in scans):
-        found = set()
+        found, unresolved = set(), set()
         for jid in listed.get(mission, ()):
             c = creatures.get(jid)
             if not c:
@@ -104,11 +103,9 @@ def build(dump, data_dir):
             elif len(rows) == 1:
                 found |= rows
             else:
-                left_out.add((name, world))
-        if found:
-            out[str(mission)] = {"creatures": sorted(found)}
-    if left_out:
-        print(f"{len(left_out)} creature names matched no id and are left out", file=sys.stderr)
+                unresolved.add(f"{name} (world {world})")
+        if found or unresolved:
+            out[str(mission)] = {"creatures": sorted(found), "unresolved": sorted(unresolved)}
     return {
         "_comment": ("Scientist scan targets recorded by Jabbithole (path_mission_creatures), matched to Creature2 by "
                      "name and world; written by tools/ground_truth/jabbithole_scan_targets.py, do not edit. Added to "
@@ -135,7 +132,8 @@ def main():
         return
     open(a.out, "w").write(text)
     m = result["missions"]
-    print(f"wrote {a.out}: {len(m)} missions, {sum(len(v['creatures']) for v in m.values())} creatures")
+    print(f"wrote {a.out}: {len(m)} missions, {sum(len(v['creatures']) for v in m.values())} creatures, "
+          f"{sum(len(v['unresolved']) for v in m.values())} unresolved names")
 
 
 if __name__ == "__main__":

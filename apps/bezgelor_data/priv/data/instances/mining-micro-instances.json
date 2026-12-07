@@ -1,0 +1,640 @@
+{
+ "instances": [
+  {
+   "schema": "bezgelor.instance.v2",
+   "generated_by": "hand-written: World 3164 (type 10), Creature2 35379, 67438, 67442, InstancePortal 154",
+   "slug": "mining-micro-whitevale",
+   "name": "Wurm Tunnel (Whitevale)",
+   "kind": "micro",
+   "world_id": 3164,
+   "public_event_ids": [],
+   "entrances": [
+    {
+     "kind": "start",
+     "label": "arrival",
+     "world_id": 3164,
+     "position": [
+      -67.614,
+      -1259.865,
+      64.16
+     ],
+     "yaw": 95.08,
+     "provenance": "reference",
+     "basis": "where players arrived in the mine in the live game"
+    }
+   ],
+   "notes": [
+    "Entered through a Wurm Tunnel (Creature2 35379) found while mining in Whitevale (BezgelorWorld.Scripts.WurmTunnel); left by the Escape Rope (Creature2 67438, InstancePortal 154, an exit)."
+   ],
+   "spawns": [
+    {
+     "id": 1,
+     "creature_id": 35675,
+     "position": [
+      -87.83,
+      -1266.35,
+      59.38
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 2,
+     "creature_id": 35675,
+     "position": [
+      -43.06,
+      -1264.33,
+      -9.65
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 3,
+     "creature_id": 35675,
+     "position": [
+      -87.38,
+      -1267.18,
+      74.96
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 4,
+     "creature_id": 35675,
+     "position": [
+      -61.58,
+      -1263.14,
+      -14.97
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 5,
+     "creature_id": 35673,
+     "position": [
+      -74.55,
+      -1267.55,
+      90.49
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 6,
+     "creature_id": 35673,
+     "position": [
+      -73.07,
+      -1265.6,
+      54.03
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 7,
+     "creature_id": 35673,
+     "position": [
+      -9.53,
+      -1264.76,
+      -29.02
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 8,
+     "creature_id": 35676,
+     "position": [
+      -62.24,
+      -1266.86,
+      91.2
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 9,
+     "creature_id": 35674,
+     "position": [
+      -87.49,
+      -1264.81,
+      37.61
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 10,
+     "creature_id": 67442,
+     "position": [
+      -65.05,
+      -1241.8,
+      58.9
+     ],
+     "yaw": 0,
+     "entity_type": 10,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 11,
+     "creature_id": 67438,
+     "position": [
+      -64.93,
+      -1260.94,
+      59.0
+     ],
+     "yaw": 0,
+     "entity_type": 14,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    }
+   ],
+   "encounters": []
+  },
+  {
+   "schema": "bezgelor.instance.v2",
+   "generated_by": "hand-written: World 3159 (type 10), Creature2 35379, 67438, 67442, InstancePortal 154",
+   "slug": "mining-micro-celestion",
+   "name": "Wurm Tunnel (Celestion)",
+   "kind": "micro",
+   "world_id": 3159,
+   "public_event_ids": [],
+   "entrances": [
+    {
+     "kind": "start",
+     "label": "arrival",
+     "world_id": 3159,
+     "position": [
+      -34.815,
+      -1206.532,
+      132.283
+     ],
+     "yaw": -159.04,
+     "provenance": "reference",
+     "basis": "where players arrived in the mine in the live game"
+    }
+   ],
+   "notes": [
+    "Entered through a Wurm Tunnel (Creature2 35379) found while mining in Celestion (BezgelorWorld.Scripts.WurmTunnel); left by the Escape Rope (Creature2 67438, InstancePortal 154, an exit)."
+   ],
+   "spawns": [
+    {
+     "id": 1,
+     "creature_id": 35612,
+     "position": [
+      42.36,
+      -1195.02,
+      21.54
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 2,
+     "creature_id": 35612,
+     "position": [
+      -2.75,
+      -1195.97,
+      0.67
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 3,
+     "creature_id": 35612,
+     "position": [
+      -19.89,
+      -1195.88,
+      73.1
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 4,
+     "creature_id": 35612,
+     "position": [
+      -58.71,
+      -1198.91,
+      16.28
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 5,
+     "creature_id": 35612,
+     "position": [
+      -43.65,
+      -1198.93,
+      49.97
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 6,
+     "creature_id": 35612,
+     "position": [
+      -63.66,
+      -1199.01,
+      28.83
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 7,
+     "creature_id": 35612,
+     "position": [
+      -1.4,
+      -1197.15,
+      56.65
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 8,
+     "creature_id": 35612,
+     "position": [
+      47.37,
+      -1198.65,
+      118.06
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 9,
+     "creature_id": 35612,
+     "position": [
+      38.76,
+      -1195.19,
+      93.0
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 10,
+     "creature_id": 35612,
+     "position": [
+      13.95,
+      -1195.29,
+      37.5
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 11,
+     "creature_id": 35612,
+     "position": [
+      -41.49,
+      -1197.84,
+      26.7
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 12,
+     "creature_id": 35612,
+     "position": [
+      -74.51,
+      -1212.84,
+      166.67
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 13,
+     "creature_id": 35612,
+     "position": [
+      -43.65,
+      -1212.52,
+      149.63
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 14,
+     "creature_id": 35612,
+     "position": [
+      -8.82,
+      -1195.73,
+      195.59
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 15,
+     "creature_id": 35612,
+     "position": [
+      -23.6,
+      -1212.38,
+      138.87
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 16,
+     "creature_id": 35612,
+     "position": [
+      -35.87,
+      -1201.66,
+      194.23
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 17,
+     "creature_id": 35612,
+     "position": [
+      -67.71,
+      -1212.83,
+      148.16
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 18,
+     "creature_id": 35612,
+     "position": [
+      -67.4,
+      -1209.52,
+      184.59
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 19,
+     "creature_id": 35612,
+     "position": [
+      -15.97,
+      -1208.84,
+      176.22
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 20,
+     "creature_id": 35612,
+     "position": [
+      14.74,
+      -1212.82,
+      149.99
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 21,
+     "creature_id": 35612,
+     "position": [
+      -2.33,
+      -1193.98,
+      183.14
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 22,
+     "creature_id": 67442,
+     "position": [
+      -37.76,
+      -1192.22,
+      127.5
+     ],
+     "yaw": 0,
+     "entity_type": 10,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 23,
+     "creature_id": 67442,
+     "position": [
+      37.06,
+      -1171.83,
+      -4.95
+     ],
+     "yaw": 0,
+     "entity_type": 10,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 24,
+     "creature_id": 67438,
+     "position": [
+      -37.78,
+      -1211.4,
+      127.98
+     ],
+     "yaw": 0,
+     "entity_type": 14,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 25,
+     "creature_id": 67438,
+     "position": [
+      37.04,
+      -1191.66,
+      -4.94
+     ],
+     "yaw": 0,
+     "entity_type": 14,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    }
+   ],
+   "encounters": []
+  },
+  {
+   "schema": "bezgelor.instance.v2",
+   "generated_by": "hand-written: World 3162 (type 10), Creature2 35379, 67438, 67442, InstancePortal 154",
+   "slug": "mining-micro-galeras",
+   "name": "Wurm Tunnel (Galeras)",
+   "kind": "micro",
+   "world_id": 3162,
+   "public_event_ids": [],
+   "entrances": [
+    {
+     "kind": "start",
+     "label": "arrival",
+     "world_id": 3162,
+     "position": [
+      9.175,
+      -1157.834,
+      -124.517
+     ],
+     "yaw": -161.98,
+     "provenance": "reference",
+     "basis": "where players arrived in the mine in the live game"
+    }
+   ],
+   "notes": [
+    "Entered through a Wurm Tunnel (Creature2 35379) found while mining in Galeras (BezgelorWorld.Scripts.WurmTunnel); left by the Escape Rope (Creature2 67438, InstancePortal 154, an exit)."
+   ],
+   "spawns": [
+    {
+     "id": 1,
+     "creature_id": 35674,
+     "position": [
+      -36.68,
+      -1182.49,
+      157.27
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 2,
+     "creature_id": 35674,
+     "position": [
+      -23.21,
+      -1182.44,
+      147.67
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 3,
+     "creature_id": 35673,
+     "position": [
+      47.97,
+      -1177.47,
+      154.91
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 4,
+     "creature_id": 35673,
+     "position": [
+      -34.7,
+      -1182.59,
+      139.28
+     ],
+     "yaw": 0,
+     "entity_type": 5,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 5,
+     "creature_id": 67438,
+     "position": [
+      -49.84,
+      -1166.52,
+      55.48
+     ],
+     "yaw": 0,
+     "entity_type": 14,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    },
+    {
+     "id": 6,
+     "creature_id": 67442,
+     "position": [
+      -50.04,
+      -1146.44,
+      55.52
+     ],
+     "yaw": 0,
+     "entity_type": 10,
+     "provenance": "reference",
+     "basis": "placed as in the live game"
+    }
+   ],
+   "encounters": []
+  }
+ ]
+}

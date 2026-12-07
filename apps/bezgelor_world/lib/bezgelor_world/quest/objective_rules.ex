@@ -170,7 +170,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   # Words that play an emote: `universalCommand00/01` of the Emotes table, which are the same in
   # every language ("shout", "kneel", "makeitrain").
-  @emote_slash ~r/\/(\w+)/
+  @emote_slash ~r/\/(\w+)/u
   # "Shout at ...", "Kneel before ...", "Bow toward ...": the objective's first word names the emote.
   @emote_lead ~r/^\s*(\w+)\s+(?:at|before|toward|towards)\b/i
 
@@ -207,25 +207,50 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # An objective with neither `data` nor a TargetGroup names its unit only in its text
   # ("Perform a /drink before the $(creature=65412) ...", 18573, a repeat of 18564 with the
   # group dropped): the creature in the text is the target.
-  defp text_names?(%{id: objective_id} = objective, creature_id) do
+  defp text_names?(%{id: _} = objective, creature_id) do
     Map.get(objective, :data, 0) in [0, nil] and Map.get(objective, :target_group, 0) in [0, nil] and
-      case Store.get_quest_objective(objective_id) do
-        {:ok, row} ->
-          Enum.any?([:localizedTextIdFull, :localizedTextIdShort], fn key ->
-            case BezgelorData.get_text(Map.get(row, key) || 0) do
-              {:ok, text} when is_binary(text) ->
-                Enum.any?(Regex.scan(~r/\$[mp]?\(creature=(\d+)\)/, text), fn [_, id] ->
-                  String.to_integer(id) == creature_id
-                end)
+      text_creature?(objective, creature_id, ~r/\$[mp]?\(creature=(\d+)\)/)
+  end
 
-              _ ->
-                false
-            end
-          end)
+  defp text_names?(_objective, _creature_id), do: false
 
-        _ ->
-          false
-      end
+  # A VirtualCollect (32) with no TargetGroup and no unit the client ties to it names where its
+  # virtual item comes from only in its text: "Jump through $m(creature=58900) to charge the
+  # $(creature=58867)" (Tresayne's Late Arrival 7759), "Collect $vitem=1173 by killing
+  # $(creature=27743)" (18496). `data` is the virtual item, not a unit. Using or killing the
+  # creature the text names counts.
+  defp virtual_text_names?(objective, creature_id),
+    do: creature_id in virtual_collect_text_units(objective)
+
+  @doc """
+  The creatures a VirtualCollect (32) objective with no TargetGroup names in its text, where its
+  virtual item comes from (`$(creature=N)`, `$m(creature=N)`, `$creature=N`); `[]` for any other
+  objective.
+  """
+  @spec virtual_collect_text_units(map()) :: [non_neg_integer()]
+  def virtual_collect_text_units(%{id: _, type: @virtual_collect} = objective) do
+    if Map.get(objective, :target_group, 0) in [0, nil],
+      do: text_units(objective, ~r/\$[mp]?\(?creature=(\d+)/),
+      else: []
+  end
+
+  def virtual_collect_text_units(_objective), do: []
+
+  defp text_creature?(objective, creature_id, pattern),
+    do: creature_id in text_units(objective, pattern)
+
+  defp text_units(%{id: objective_id}, pattern) do
+    case Store.get_quest_objective(objective_id) do
+      {:ok, row} ->
+        for key <- [:localizedTextIdFull, :localizedTextIdShort],
+            {:ok, text} when is_binary(text) <- [BezgelorData.get_text(Map.get(row, key) || 0)],
+            [_, id] <- Regex.scan(pattern, text),
+            uniq: true,
+            do: String.to_integer(id)
+
+      _ ->
+        []
+    end
   end
 
   @doc "Is `objective` one that an emote credits (its text names an emote, `emote_matches?/4`)?"
@@ -287,19 +312,27 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     slashed ++ lead
   end
 
+  defp localized_command(row) do
+    case BezgelorData.get_text(Map.get(row, :localizedTextIdCommand) || 0) do
+      {:ok, word} when is_binary(word) -> String.trim(word)
+      _ -> nil
+    end
+  end
+
   # Command word => the Emotes ids it plays, from the Emotes table.
   defp emote_commands do
     case :persistent_term.get({__MODULE__, :emote_commands}, nil) do
       nil ->
         rows = Store.list(:emotes)
 
+        # The universal commands (/shout) and the command in the client's language (/hurler),
+        # which a non-English objective text names.
         commands =
           for row <- rows,
-              key <- [:universalCommand00, :universalCommand01],
-              word = Map.get(row, key),
+              word <- [Map.get(row, :universalCommand00), Map.get(row, :universalCommand01), localized_command(row)],
               is_binary(word) and word != "",
               reduce: %{} do
-            acc -> Map.update(acc, String.downcase(word), [row.id], &[row.id | &1])
+            acc -> Map.update(acc, String.downcase(word), [row.id], &Enum.uniq([row.id | &1]))
           end
 
         if rows != [], do: :persistent_term.put({__MODULE__, :emote_commands}, commands)
@@ -801,7 +834,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         data == creature_id or in_group?.(data) or in_group?.(tg)
 
       {:kill, @virtual_collect} ->
-        in_group?.(tg)
+        in_group?.(tg) or virtual_text_names?(objective, creature_id)
 
       # data 0 + TargetGroup: escort/kill/talk targets as often as objects. A step that says to
       # defeat its own unit counts that unit's kill (`defeat_step?/1`).
@@ -829,7 +862,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
       # (A looted objective's unit drops the item instead: the loot counts, not the use.)
       {:activate, @virtual_collect} ->
-        in_group?.(tg) or (anim_stand_in?(objective, creature_id) and not looted?(objective))
+        in_group?.(tg) or (anim_stand_in?(objective, creature_id) and not looted?(objective)) or
+          (virtual_text_names?(objective, creature_id) and not looted?(objective))
 
       {:activate, @gather_resource} ->
         data == creature_id
@@ -880,13 +914,32 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   defp virtual_twin?(virtual_id, item_id) do
     with {:ok, virtual} <- Store.get(:virtual_items, virtual_id),
          {:ok, item} <- Store.get(:items, item_id),
-         true <- Map.get(item, :type_id) == Map.get(virtual, :item2TypeId),
-         name when is_binary(name) <- plain_name(Map.get(virtual, :localizedTextIdName)) do
-      plain_name(Map.get(item, :name_text_id)) == name
+         true <- Map.get(item, :type_id) == Map.get(virtual, :item2TypeId) do
+      same_name?(virtual, item) or same_icon?(virtual, item)
     else
       _ -> false
     end
   end
+
+  defp same_name?(virtual, item) do
+    name = plain_name(Map.get(virtual, :localizedTextIdName))
+    is_binary(name) and plain_name(Map.get(item, :name_text_id)) == name
+  end
+
+  # The translations do not always give the pair the same name (French: "Huile d'Oxien" for the
+  # VirtualItem, "Huile oxienne" for the Item2), but the pair keeps the same icon
+  # ("Icon_ItemMisc_potion_0004", the Item2's carrying a "ClientSprites:" prefix).
+  defp same_icon?(virtual, item) do
+    case {icon(Map.get(virtual, :buttonIcon)), icon(Map.get(item, :icon))} do
+      {nil, _} -> false
+      {a, b} -> a == b
+    end
+  end
+
+  defp icon(name) when is_binary(name) and name != "",
+    do: name |> String.split(":") |> List.last() |> String.downcase()
+
+  defp icon(_), do: nil
 
   # A text without its plural markup ("Oxian Oil{p:Oxian Oil}").
   defp plain_name(text_id) when is_integer(text_id) and text_id > 0 do
@@ -1083,6 +1136,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # "through" are not movement into a unit ("Read through the Datacube", "Dig through
   # Darkloam Graves", "Sneak through Ivory Hall", "Make your way through the Alpha Sanctum").
   @through ~r/\b(?:jump|jumping|move|moving|go|going|run|running|fly|flying|fall|falling)\s+through\b/i
+  # The same in a French client: "Sauter à travers les champs de stase" (15897), "en sautant à
+  # travers" (15898), "Sauter au travers des mystifibres" (7517), "Passer à travers les rayons"
+  # (8842), "Traverser les holo-anneaux" (19019). A place to cross ("Traverser les ponts") has no
+  # unit to pass through, which `pass_through_unit?/1` also requires.
+  @through_fr ~r/\b(?:saut\w*|pass\w*|tomb\w*|vol\w*|cour\w*)\s+(?:à|au)\s+travers\b|\btravers(?:er|ant)\b/iu
 
   @doc """
   Does QuestObjective `objective_id` say, in its full or short text, that the player
@@ -1101,7 +1159,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       {:ok, row} ->
         Enum.any?([:localizedTextIdFull, :localizedTextIdShort], fn key ->
           case BezgelorData.get_text(Map.get(row, key) || 0) do
-            {:ok, text} when is_binary(text) -> Regex.match?(@through, text)
+            {:ok, text} when is_binary(text) -> Regex.match?(@through, text) or Regex.match?(@through_fr, text)
             _ -> false
           end
         end)
@@ -1216,7 +1274,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   """
   def event_stand_in?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) != [] and
-      (not event_defined?(objective.data) or unserved?(objective))
+      (not event_defined?(objective.data) or unserved?(objective)) and
+      not BezgelorWorld.Quest.Holdouts.holdout?(objective)
   end
 
   @doc """
@@ -1234,7 +1293,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   """
   def paired_event?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) == [] and
-      not event_runs_for_quest?(objective)
+      not event_runs_for_quest?(objective) and not BezgelorWorld.Quest.Holdouts.holdout?(objective)
   end
 
   @doc """
@@ -1424,16 +1483,55 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   defp equip_text_item(objective_id) do
     with {:ok, row} <- Store.get_quest_objective(objective_id) do
-      Enum.find_value([:localizedTextIdFull, :localizedTextIdShort], fn key ->
-        with {:ok, text} when is_binary(text) <- BezgelorData.get_text(Map.get(row, key) || 0),
-             [_, id] <- Regex.run(@equip_text, text) do
-          String.to_integer(id)
-        else
+      texts =
+        for key <- [:localizedTextIdFull, :localizedTextIdShort],
+            {:ok, text} when is_binary(text) <- [BezgelorData.get_text(Map.get(row, key) || 0)],
+            do: text
+
+      Enum.find_value(texts, fn text ->
+        case Regex.run(@equip_text, text) do
+          [_, id] -> String.to_integer(id)
           _ -> nil
         end
-      end)
+      end) || Enum.find_value(texts, &named_tool/1)
     else
       _ -> nil
+    end
+  end
+
+  # A client whose texts are not English writes the item's name instead of its link ("S'équiper de
+  # l'extracto-laser de novice"): the tradeskill tool (Item2 family 28) whose name, alone of its
+  # kind, is in the text.
+  @tool_family 28
+
+  defp named_tool(text) do
+    text = String.downcase(text)
+
+    case for({name, ids} <- tool_names(), String.contains?(text, name), do: {name, ids})
+         |> Enum.sort_by(fn {name, _ids} -> -String.length(name) end) do
+      [{_name, [id]} | _] -> id
+      _ -> nil
+    end
+  end
+
+  defp tool_names do
+    case :persistent_term.get({__MODULE__, :tool_names}, nil) do
+      nil ->
+        names =
+          for item <- Store.list(:items),
+              Map.get(item, :family_id) == @tool_family,
+              {:ok, name} <- [BezgelorData.get_text(Map.get(item, :name_text_id) || 0)],
+              name = name |> String.replace(~r/\{[pPsS]:[^}]*\}/, "") |> String.trim() |> String.downcase(),
+              String.length(name) >= 8,
+              reduce: %{} do
+            acc -> Map.update(acc, name, [item.id], &Enum.uniq([item.id | &1]))
+          end
+
+        :persistent_term.put({__MODULE__, :tool_names}, names)
+        names
+
+      names ->
+        names
     end
   end
 

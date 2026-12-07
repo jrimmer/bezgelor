@@ -202,6 +202,23 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   @doc """
+  Is the checklist bit `bit` (a unit's QuestChecklistIdx) of objective `index` of quest `quest_id`
+  set, as prerequisite type 94 reads it: the quest is in the log as Accepted or Achieved, the
+  objective exists and is a checklist (`Info.checklist?/1`), the bit is under 32, and the
+  objective's mask (`wire_progress/3`) has it. Anything else is false.
+  """
+  @spec unit_checked?(t(), non_neg_integer(), non_neg_integer(), term()) :: boolean()
+  def unit_checked?(%__MODULE__{quests: quests}, quest_id, index, bit) do
+    with %{state: state} = quest when state in [@accepted, @achieved] <- Map.get(quests, quest_id),
+         {:ok, info} <- Info.get(quest_id),
+         %{} = objective <- Enum.at(info.objectives, index) do
+      checklist_bit?(quest, objective, index, bit)
+    else
+      _ -> false
+    end
+  end
+
+  @doc """
   The progress of objective `index` of the quest as the client's QuestObjective0-5 prerequisites (types
   22, 23, 33-36) read it (FUN_14049f4d0): the objective's goal once the quest is Completed (FUN_140551840),
   else its current progress; 0 for a quest the player does not have or an index the quest does not have.
@@ -325,7 +342,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   defp check_repeatable(%{state: @completed} = quest, info, now) do
     cond do
-      Info.repeat_period(info) == 0 -> {:error, :already_completed}
+      not Info.take_again?(info) -> {:error, :already_completed}
       quest.reset != nil and DateTime.compare(now, quest.reset) == :lt -> {:error, :not_reset}
       true -> :ok
     end
@@ -828,7 +845,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   @doc """
-  Whether objective `index` can progress: a sequential objective waits for the
+  Whether objective `index` can progress (the objective flags 0x2 and 0x1): a sequential objective waits for the
   required objectives before it. NexusForever waits for every earlier one, but an
   optional objective is one the player may skip ("Join Rogum as he gives you a
   tour" ahead of "Use the Woodhaven Taxi Stand", Touring Woodhaven 9087), so an
@@ -836,15 +853,28 @@ defmodule BezgelorWorld.Quest.QuestLog do
   docs/design/designed-values.md, Quests).
   """
   def can_update?(quest, info, objective, index) do
-    if Info.sequential?(objective) do
-      info.objectives
-      |> Enum.take(index)
-      |> Enum.with_index()
-      |> Enum.all?(fn {o, i} ->
-        Info.optional?(o) or complete?(o, Enum.at(quest.objectives, i))
-      end)
-    else
-      true
+    cond do
+      Info.sequential?(objective) ->
+        info.objectives
+        |> Enum.take(index)
+        |> Enum.with_index()
+        |> Enum.all?(fn {o, i} ->
+          Info.optional?(o) or complete?(o, Enum.at(quest.objectives, i))
+        end)
+
+      # Objective flag 0x1: it follows the chain before it. It waits only while an earlier objective
+      # is neither complete nor able to progress itself (so a step behind a blocked sequential step
+      # waits too); 2156 objectives carry it.
+      Info.follows_chain?(objective) ->
+        info.objectives
+        |> Enum.take(index)
+        |> Enum.with_index()
+        |> Enum.all?(fn {o, i} ->
+          complete?(o, Enum.at(quest.objectives, i)) or can_update?(quest, info, o, i)
+        end)
+
+      true ->
+        true
     end
   end
 
@@ -1146,7 +1176,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
   # By communicator: Quest2 flag 0x8 (NexusForever), or flag 0x10000, the call that closes the quest
   # (`Info.call_turn_in?/1`: the client sends this hand-in only from such a call).
   defp check_receiver(info, true, _ctx) do
-    if Info.communicator_received?(info) or Info.call_turn_in?(info),
+    if Info.communicator_received?(info) or Info.call_turn_in?(info) or
+           BezgelorWorld.Quest.Communicator.turns_in?(info.id),
       do: :ok,
       else: {:error, :no_communicator}
   end

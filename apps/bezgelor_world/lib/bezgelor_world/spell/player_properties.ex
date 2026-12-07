@@ -126,6 +126,7 @@ defmodule BezgelorWorld.Spell.PlayerProperties do
         Map.update(acc, property, BezgelorData.Store.unit_property_default(property) + offset, &(&1 + offset))
       end)
     end)
+    |> Map.merge(matrix_properties(character), fn _property, a, b -> a + b end)
     |> then(fn props ->
       Enum.reduce(set_scalars, props, fn {property, scalar}, acc ->
         Map.update(acc, property, BezgelorData.Store.unit_property_default(property) * scalar, &(&1 * scalar))
@@ -167,6 +168,23 @@ defmodule BezgelorWorld.Spell.PlayerProperties do
   end
 
   def equipped_items(_character), do: []
+
+  # The Primal Matrix's stat rewards (`BezgelorWorld.PrimalMatrix.properties/2`): `:primal_matrix` when the
+  # character carries its allocations, else its database rows.
+  defp matrix_properties(character) do
+    allocations =
+      case character do
+        %{primal_matrix: nodes} when is_map(nodes) -> nodes
+        %{id: id} when is_integer(id) -> BezgelorDb.PrimalMatrix.nodes(id)
+        _ -> %{}
+      end
+
+    BezgelorWorld.PrimalMatrix.properties(allocations, Map.get(character, :class))
+  rescue
+    _ -> %{}
+  catch
+    :exit, _ -> %{}
+  end
 
   @doc "Base properties (`%{property_id => value}`) for a class at a level."
   @spec base(non_neg_integer() | nil, non_neg_integer() | nil) :: %{non_neg_integer() => float()}

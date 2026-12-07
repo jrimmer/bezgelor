@@ -12,14 +12,18 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
       at the bases; they and every mask are invulnerable objects;
     * **initialized**: public event 217 starts (objectives 775 and 776, "Red/Blue
       Team Moodie Masks Collected", 5 each; every member joins the team of its
-      temporary faction): the client's tracker and scoreboard;
-    * **in progress**: the first neutral mask (3009) appears; a timer drives the
-      mask timeouts. Activating a mask or a totem (the client's 3 second cast,
+      temporary faction): the client's tracker and scoreboard; and its sub event
+      366 ("Complete the Battleground", world 797) with objective 1392 "Prepare for
+      Battle", as the Slaughterdome's sub events do;
+    * **preparation**: "Prepare for Battle" (1392) shows during the countdown;
+    * **in progress**: "Prepare for Battle" is done and 1383 ("Participate in the
+      Smash and Grab", the client's text) is active; the first neutral mask (3009)
+      appears; a timer drives the mask timeouts. Activating a mask or a totem (the client's 3 second cast,
       range 5) picks it up, steals the enemy's, recovers a dropped mask or
       scores at the team's own totem. A carrier gets the carrier spell (Sprint and
       Dash disabled); a carrier who dies or leaves drops the mask where they were;
     * **time expired**: the team with more masks wins (a draw if level);
-    * **finish**: the public event ends (the scoreboard is shown); the group
+    * **finish**: both public events end (the scoreboard is shown); the group
       finder announces the result and pays the rewards.
 
   Every step reaches the client's MatchTracker as a LuaEvent
@@ -32,6 +36,11 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
   alias BezgelorWorld.Script.Context
 
   @event 217
+  # The sub event (PublicEvent 366, world 797, type 11 like the Slaughterdome's 209-211): objective
+  # 1392 "Prepare for Battle" (flags 0x9), then 1383 "Participate in the Smash and Grab" (0x18).
+  @sub_event 366
+  @prepare 1392
+  @fight 1383
   # PublicEventObjective: Red (team 6) 775, Blue (team 7) 776.
   @objective %{0 => 775, 1 => 776}
   @neutral 3009
@@ -43,6 +52,20 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
   @stolen_aura %{0 => 1490, 1 => 1488}
   @invulnerable %{invulnerable: true, passive: true, stationary: true}
   @tick_ms 1_000
+  # The announcer (VisualEffect rows of the sound type, each wrapping one SoundEvent line), by team (Red 0, Blue 1):
+  # "The Red/Blue team has dropped / recovered / stolen / picked up a Moodie mask!", "... is close to victory!",
+  # "... has won!".
+  @announce %{
+    dropped: %{0 => 19956, 1 => 19957},
+    recovered: %{0 => 19958, 1 => 19959},
+    stolen: %{0 => 19960, 1 => 19961},
+    picked_up: %{0 => 19962, 1 => 19963},
+    imminent: %{0 => 19964, 1 => 19965},
+    won: %{0 => 19966, 1 => 19967}
+  }
+  # The neutral mask's appearance sound; "The battle has started / been won / been lost!".
+  @mask_spawn_sound 19989
+  @battle_sound %{start: 20035, won: 20036, lost: 20037}
   # The client enforces the 5 unit cast range; the server tolerates a little drift.
   @range_slack 3.0
 
@@ -67,12 +90,22 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
   end
 
   @impl true
-  def on_pvp_match_state(:initialized, _ctx), do: [{:public_event, :start, @event}]
+  def on_pvp_match_state(:initialized, _ctx),
+    do: [{:public_event, :start, @event}, {:public_event, :start, @sub_event}]
+
+  def on_pvp_match_state(:preparation, _ctx), do: [{:public_event, :activate, @sub_event, {@prepare, 1}}]
 
   def on_pvp_match_state(:in_progress, ctx) do
     s = state(ctx)
     {mask, events} = Mask.start(s.mask, Context.now(ctx))
-    {Enum.flat_map(events, &translate(&1, mask)) ++ [{:timer, :tick, @tick_ms}], %{s | mask: mask}}
+
+    sub = [
+      {:public_event, :advance, @sub_event, {@prepare, 1}},
+      {:public_event, :activate, @sub_event, @fight}
+    ]
+
+    {[{:sound, :players, @battle_sound.start} | sub ++ Enum.flat_map(events, &translate(&1, mask))] ++
+       [{:timer, :tick, @tick_ms}], %{s | mask: mask}}
   end
 
   # The clock ran out: the team with more masks wins (NF: always a draw).
@@ -95,8 +128,21 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
     s = state(ctx)
     result = if winner == :draw or reason == :cancelled, do: :failure, else: :success
 
-    {[{:cancel_timer, :tick}, {:public_event, :complete, @event, result}], %{s | done: true, result: {winner, reason}}}
+    {[{:cancel_timer, :tick}, {:public_event, :complete, @sub_event, result}, {:public_event, :complete, @event, result}] ++
+       end_sounds(winner, reason, ctx), %{s | done: true, result: {winner, reason}}}
   end
+
+  # The winning team is announced to all; each player hears "won" or "lost" for their own team.
+  defp end_sounds(winner, reason, ctx) when winner in [0, 1] and reason != :cancelled do
+    [{:sound, :players, @announce.won[winner]}] ++
+      for p <- Context.players(ctx), p.team in [0, 1],
+          do: {:sound, p.guid, if(p.team == winner, do: @battle_sound.won, else: @battle_sound.lost)}
+  end
+
+  defp end_sounds(_winner, _reason, _ctx), do: []
+
+  @doc false
+  def announce, do: @announce
 
   @impl true
   def on_timer(:tick, _data, ctx) do
@@ -183,7 +229,9 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
       :ok
     else
       lua = if carried, do: Mask.lua_drop(carried), else: []
-      {Enum.flat_map(events, &translate(&1, mask)) ++ for({id, arg} <- lua, do: {:lua_event, :players, id, [arg]}), %{s | mask: mask}}
+      sound = if carried, do: [{:sound, :players, @announce.dropped[carrier_team(carried)]}], else: []
+      {Enum.flat_map(events, &translate(&1, mask)) ++ for({id, arg} <- lua, do: {:lua_event, :players, id, [arg]}) ++ sound,
+       %{s | mask: mask}}
     end
   end
 
@@ -191,7 +239,8 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
 
   @doc false
   # The actions of one Mask event; `mask` is the state after it.
-  def translate(event, mask), do: lua(event) ++ do_translate(event, mask)
+  def translate(event, mask),
+    do: lua(event) ++ do_translate(event, mask) ++ for(id <- sounds(event, mask), do: {:sound, :players, id})
 
   defp lua(event), do: for({id, arg} <- Mask.lua_events(event), do: {:lua_event, :players, id, [arg]})
 
@@ -248,6 +297,18 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
   defp do_translate(_event, _mask), do: []
 
   defp dropped_tag(owner), do: :"dropped_#{owner}"
+
+  defp carrier_team({:neutral, team}), do: team
+  defp carrier_team({:stolen, _owner, thief}), do: thief
+
+  # The announcer line of a Mask event (heard by every player of the match).
+  defp sounds({:neutral_spawned, _pos}, _mask), do: [@mask_spawn_sound]
+  defp sounds({:picked_neutral, _guid, team}, _mask), do: [@announce.picked_up[team]]
+  defp sounds({:picked_dropped, _guid, team, _owner}, _mask), do: [@announce.picked_up[team]]
+  defp sounds({:stolen, _guid, thief, _owner}, _mask), do: [@announce.stolen[thief]]
+  defp sounds({:recovered, owner, _why}, _mask), do: [@announce.recovered[owner]]
+  defp sounds({:score, team, n}, mask), do: if(n == mask.rules.to_win - 1, do: [@announce.imminent[team]], else: [])
+  defp sounds(_event, _mask), do: []
 
   # -- data --------------------------------------------------------------------------------------
 

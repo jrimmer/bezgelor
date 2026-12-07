@@ -155,6 +155,10 @@ config :bezgelor_world,
   # weapon trail and sound with its animation; the hits still land after the spell's effect
   # delay (BezgelorWorld.Spell.Caster `go_shift`). true: the Go waits for the delay, as before.
   player_go_waits_for_effect_delay: false,
+  # A player's channeled cast sends no TelegraphPositions in its ServerSpellGo: the client draws
+  # the channel's telegraph on the caster itself, and positions left a second, fixed telegraph
+  # where the channel began. true: send them, as before (BezgelorWorld.Spell.Caster).
+  player_channel_go_telegraphs: false,
   # Creatures' hits on players (and players' pets) are multiplied by this (1.0 = unchanged,
   # 2.0 = double). Designed, not retail (BezgelorWorld.Spell.DamageCalculator.creature_scaled/3).
   # CREATURE_DAMAGE_MULTIPLIER overrides it when the server starts (config/runtime.exs).
@@ -169,10 +173,10 @@ config :bezgelor_world,
   # Unscripted creatures cast their listed abilities (creature_abilities.json) in a fight; false:
   # they only auto-attack. CREATURE_ABILITIES overrides it when the server starts (config/runtime.exs).
   creature_abilities: true,
-  # A player's channeled cast sends no TelegraphPositions in its ServerSpellGo: the client draws
-  # the channel's telegraph on the caster itself, and positions left a second, fixed telegraph
-  # where the channel began. true: send them, as before (BezgelorWorld.Spell.Caster).
-  player_channel_go_telegraphs: false,
+  # Fall damage (BezgelorWorld.Zone.FallDamage): :off, :log (each fall is logged with what it would
+  # cost; nothing is taken) or :on. FALL_DAMAGE overrides it when the server starts (config/runtime.exs).
+  # The client's own ClientFallingDamage (0x00FB) already takes a fall's damage: :on would take it twice.
+  fall_damage: :log,
   # A player's ServerSpellStart (and ServerSpellConfirmCast) names the caster as primary target
   # only, not as caster: the client pinned a cast's server-placed caster telegraph (the Esper's
   # Telekinetic Strike) where the cast began, beside the one that follows the player. true: name

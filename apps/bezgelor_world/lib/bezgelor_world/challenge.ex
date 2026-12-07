@@ -339,6 +339,33 @@ defmodule BezgelorWorld.Challenge do
   @doc "Is a challenge active?"
   def active?(%__MODULE__{active: a}, id), do: Map.has_key?(a, id)
 
+  @doc "A challenge's objective completion as its entry sends it (0 when it is not running)."
+  def objective_completion_of(%__MODULE__{active: a}, id) do
+    case {Map.get(a, id), info(id)} do
+      {nil, _} -> 0
+      {_run, nil} -> 0
+      {run, info} -> objective_completion(info, run)
+    end
+  end
+
+  @doc "The tier of a challenge's run (0 when it is not running), as its `current_tier` entry is sent."
+  def current_tier(%__MODULE__{active: a}, id), do: (Map.get(a, id) || %{}) |> Map.get(:tier, 0)
+
+  @doc "How many times the player completed a challenge (its record's `completion_count`)."
+  def completion_count(%__MODULE__{} = s, id), do: record(s, id).completion_count
+
+  @doc "A challenge's current count (its `current_count` entry): 0 when it isn't running."
+  def current_count(%__MODULE__{active: a}, id), do: (Map.get(a, id) || %{}) |> Map.get(:count, 0)
+
+  @doc "Is a challenge on cooldown (not running, its cooldown not over), as its `on_cooldown` entry is sent?"
+  def on_cooldown?(%__MODULE__{} = s, id, now) do
+    r = record(s, id)
+    not active?(s, id) and is_integer(r.cooldown_until) and r.cooldown_until > now
+  end
+
+  @doc "Is a challenge unlocked (recorded as unlocked, or running), as its `unlocked` entry is sent?"
+  def unlocked?(%__MODULE__{} = s, id), do: record(s, id).unlocked or active?(s, id)
+
   @doc "The active challenge of a type, if any."
   def active_of_type(%__MODULE__{active: a}, type),
     do: Enum.find_value(a, fn {id, r} -> if r.type == type, do: id end)

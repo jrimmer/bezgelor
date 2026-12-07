@@ -805,7 +805,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   defp repeatable?(quest_id) do
     case Info.get(quest_id) do
-      {:ok, info_q} -> Info.repeat_period(info_q) != 0
+      {:ok, info_q} -> Info.take_again?(info_q)
       :error -> false
     end
   end
@@ -1415,6 +1415,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         # Learning to Shop: the account's first OmniBit, if it never had one (designed).
         out = out ++ learning_to_shop(info, quest_id)
 
+        # The Primal Matrix: Drusera's essences for the starting node.
+        out = out ++ Enum.map(BezgelorWorld.PrimalMatrix.Welcome.accepted(character_id(info), quest_id), &player/1)
+
         # CompleteQuest objectives are credited by `credit_completed_quests/1`
         # once the accept is in the log, as for every other change.
         {info, out}
@@ -1579,6 +1582,22 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     {Map.delete(info, :reward_source), out}
   end
 
+  # RewardProperty 1 (experience).
+  @reward_property_xp 1
+
+  # The XP bonus of the player's RewardPropertyModifier auras, those of its entitlement buffs left
+  # out (they are in `xp_bonus`).
+  defp aura_xp_bonus(info) do
+    entitlement = Map.get(info, :entitlement_buffs, [])
+
+    for %{reward_bonus: {@reward_property_xp, bonus}, spell4_id: spell} <-
+          Map.values(Map.get(info, :auras) || %{}),
+        spell not in entitlement,
+        reduce: 0.0 do
+      acc -> acc + bonus
+    end
+  end
+
   # ExpReason.Cheat: GM grants are not boosted.
   @xp_reason_cheat 1
 
@@ -1587,11 +1606,15 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def grant_xp(info, amount, reason) do
     # The XP bonus of an entitlement buff (2-Step Verification: +5%), except for GM grants
     # (reason 1, Cheat).
+    # and the XP bonus of its RewardPropertyModifier auras (the Settler's Experience Stations).
     amount =
       if reason == @xp_reason_cheat,
         do: amount,
         else:
-          BezgelorWorld.Account.EntitlementEffects.apply_xp(amount, Map.get(info, :xp_bonus, 0.0))
+          BezgelorWorld.Account.EntitlementEffects.apply_xp(
+            amount,
+            Map.get(info, :xp_bonus, 0.0) + aura_xp_bonus(info)
+          )
 
     character = info.character
     level = Map.get(character, :level) || 1
@@ -1600,6 +1623,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     rest_pool = Map.get(character, :rest_bonus_xp) || 0
 
     case Experience.grant(level, total, amount, reason, rest_pool) do
+      %{packet: nil} when level >= 50 and amount >= 1 ->
+        elder_points(info, amount, reason, rest_pool)
+
       %{packet: nil} ->
         {info, []}
 
@@ -1624,6 +1650,41 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         {info, level_out} = levels_gained(info, levels)
         {info, [player(packet) | level_out]}
     end
+  end
+
+  # Elder Points, the experience of level 50 (the retail sessions of level-50 characters: ServerElderPoints sent with
+  # each ServerExperienceGained-worth of gain): the gain, with the rested part as experience takes it (50% of the
+  # gain on kills and quests, out of the rested pool), fills a gauge; every 75 000 points make an Elder Gem
+  # (CurrencyType 3), credited as any currency reward. The gauge and the points earned in all are saved.
+  @elder_points_per_gem 75_000
+  @elder_gem_currency 3
+  @rest_reasons [2, 3]
+
+  defp elder_points(info, amount, reason, rest_pool) do
+    character = info.character
+    rest = if reason in @rest_reasons, do: min(trunc(amount * 0.5), max(rest_pool, 0)), else: 0
+    gained = amount + rest
+    gauge = (Map.get(character, :elder_points) || 0) + gained
+    total = (Map.get(character, :elder_points_total) || 0) + gained
+    gems = div(gauge, @elder_points_per_gem)
+    gauge = rem(gauge, @elder_points_per_gem)
+
+    character =
+      character
+      |> Map.put(:elder_points, gauge)
+      |> Map.put(:elder_points_total, total)
+      |> Map.put(:rest_bonus_xp, rest_pool - rest)
+
+    info = %{info | character: character}
+
+    if is_integer(Map.get(character, :id)) do
+      Store.impl().save_elder_points(character.id, gauge, total)
+      if rest > 0, do: Store.impl().save_experience(character.id, character.total_xp || 0, 50, rest_pool - rest)
+    end
+
+    packet = %BezgelorProtocol.Packets.World.ServerElderPoints{gained: gained, gauge: gauge, total: total, rest_bonus: rest}
+    {info, gem_out} = if gems > 0, do: perform(info, {:currency, @elder_gem_currency, gems}), else: {info, []}
+    {info, [player(packet) | gem_out]}
   end
 
   # NexusForever GrantLevel: Stat Level to everyone who sees the player, and the
@@ -1918,6 +1979,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp perform(info, {:xp, amount, reason}), do: grant_xp(info, amount, reason)
 
   defp perform(info, {:currency, currency_type, amount}) do
+    # A buff on the player may raise the gain (the Flask of Festivity's +25% Winterfest coins).
+    spells = BezgelorWorld.Spell.Auras.spell_ids(Map.get(info, :auras) || %{})
+    bonus = BezgelorWorld.Account.EntitlementEffects.currency_bonus(spells, currency_type)
+    amount = BezgelorWorld.Account.EntitlementEffects.apply_currency(amount, bonus)
+
     case character_id(info) do
       nil ->
         {info, []}
@@ -1939,6 +2005,13 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
                  new_value: total
                })
              ]}
+
+          # A currency the server keeps no balance for (no CharacterCurrency column): nothing to
+          # credit, and the rest of the reward and the turn-in go ahead. Logged once per currency,
+          # not on every turn-in (designed-values.md).
+          {:error, {:unsupported_currency, _}} ->
+            warn_untracked_currency(currency_type)
+            {info, []}
 
           {:error, reason} ->
             Logger.warning(
@@ -2075,6 +2148,21 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp perform(info, {:unhandled_reward, type, reward_id}) do
     Logger.warning("[Quest] Unhandled quest reward type #{type} (Quest2Reward #{reward_id})")
     {info, []}
+  end
+
+  # A quest currency reward in a currency with no column (`perform/2`): said once per currency.
+  defp warn_untracked_currency(currency_type) do
+    key = {__MODULE__, :untracked_currency, currency_type}
+
+    if :persistent_term.get(key, false) == false do
+      :persistent_term.put(key, true)
+
+      Logger.warning(
+        "[Quest] Currency #{currency_type} is not kept by the server; quest rewards in it are not granted (logged once)"
+      )
+    end
+
+    :ok
   end
 
   defp store(info, fun) do

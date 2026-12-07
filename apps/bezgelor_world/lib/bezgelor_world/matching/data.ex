@@ -7,10 +7,10 @@ defmodule BezgelorWorld.Matching.Data do
 
   A map is **available** when this server can put a team into it: an
   instanced world with instance data and a start position (the F4b instance
-  documents). PvP maps are available when they are unrated battlegrounds or open
-  arenas whose instance data has a `pvp` block and a start for each team
-  (Walatiki Temple, the Slaughterdome); rated battlegrounds, rated arenas and
-  warplots are not built.
+  documents). PvP maps are available when they are unrated battlegrounds, open
+  arenas or Warplots whose instance data has a `pvp` block and a start for each
+  team (Walatiki Temple, the Slaughterdome, the Warplot arena); rated
+  battlegrounds and rated arenas are not built (`Rules.pvp_built?/1`).
   NexusForever's `MatchingQueueValidator` refuses the same way, with
   UnableToQueue, for a world without a map entrance. The portal lists the
   unavailable ones so it is clear what is missing.
@@ -81,8 +81,8 @@ defmodule BezgelorWorld.Matching.Data do
       end
 
     if Rules.pvp?(mt),
-      # A battleground: its instance data has a start for each team and a PvP
-      # block the map script reads; rated play, arenas and warplots are not built.
+      # A PvP map (battleground, open arena, Warplot): its instance data has a start for each
+      # team and a PvP block the map script reads; rated play is not built.
       do: Rules.pvp_built?(mt) and Instances.kind(instance) == :pvp and is_map(instance["pvp"]) and Instances.team_start(instance, 0) != nil,
       else: Instances.start(instance) != nil
   end

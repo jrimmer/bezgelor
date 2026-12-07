@@ -366,6 +366,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # Members within an objective's WorldLocation2 radius (ParticipantsInTriggerVolume).
   defp presence(state, event) do
     enter = Map.get(event.definition, :enter, [])
+    radii = Map.get(event.definition, :radii, %{})
 
     for {oid, %{status: :active, def: %{type: type, location: loc}}} <- event.objectives,
         type == :participants_in_trigger_volume or oid in enter,
@@ -373,7 +374,8 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         {:ok, wl} <- [BezgelorData.get_world_location(loc)],
         into: %{} do
       center = {wl.position0, wl.position1, wl.position2}
-      r = max(wl.radius || 0.0, 5.0)
+      # (the definition's radius where it gives one, `radii`)
+      r = radii[oid] || max(wl.radius || 0.0, 5.0)
 
       {oid,
        Enum.count(event.members, fn {guid, _} ->
@@ -632,6 +634,23 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
         if depot, do: with_event(state, id, effect, &PublicEvent.credit(&1, guid, {:depot, depot}, &2)), else: state
       end)
+    end
+  end
+
+  @doc "Whether objective ability `spell4_id` belongs to an active objective of a running event here."
+  def ability?(state, spell4_id),
+    do: Enum.any?(get(state).events, fn {_id, event} -> PublicEvent.ability?(event, spell4_id) end)
+
+  @doc "A player used objective ability `spell4_id` on unit `target_id`: it counts for the objective it belongs to."
+  def ability_used(state, guid, spell4_id, target_id, effect) do
+    case state.zone_creatures.creatures[target_id] do
+      %{entity: %{creature_id: cid}} when is_integer(cid) ->
+        Enum.reduce(Map.keys(get(state).events), state, fn id, state ->
+          with_event(state, id, effect, &PublicEvent.credit(&1, guid, {:ability, spell4_id, cid}, &2))
+        end)
+
+      _ ->
+        state
     end
   end
 
@@ -986,6 +1005,13 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     Map.merge(pe.last, running)
   end
 
+  defp objective_percent(o) do
+    case PublicEvent.required(o) do
+      r when is_integer(r) and r > 0 -> o.count * 100 / r
+      _ -> 0.0
+    end
+  end
+
   @doc """
   What prerequisite types 117 and 118 read about a player (`Spell.Prerequisite`):
   `:public_events`, the ids of the running events the player is in, and
@@ -999,6 +1025,9 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   @spec unit_view(map(), non_neg_integer()) :: %{
           public_events: MapSet.t(),
           public_event_objectives: map(),
+          public_event_objective_counts: %{non_neg_integer() => non_neg_integer()},
+          public_event_objective_percents: %{non_neg_integer() => float()},
+          public_event_checklists: %{non_neg_integer() => non_neg_integer()},
           public_event_teams: %{non_neg_integer() => non_neg_integer()}
         }
   def unit_view(state, guid) do
@@ -1008,6 +1037,23 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       public_events: MapSet.new(mine, &elem(&1, 0)),
       public_event_objectives:
         for({_id, e} <- mine, {oid, o} <- e.objectives, into: %{}, do: {oid, status_code(o.status)}),
+      # The counts of the objectives of the active events (prerequisite 123).
+      public_event_objective_counts:
+        for({_id, e} <- mine, PublicEvent.active?(e), {oid, o} <- e.objectives, into: %{}, do: {oid, o.count}),
+      # How far each objective of the active events is, 0-100: count over required (prerequisite 162).
+      public_event_objective_percents:
+        for({_id, e} <- mine, PublicEvent.active?(e), {oid, o} <- e.objectives, into: %{}, do: {oid, objective_percent(o)}),
+      # The checklist masks of the checklist objectives of the active events, as they are sent
+      # (prerequisite 119).
+      public_event_checklists:
+        for(
+          {_id, e} <- mine,
+          PublicEvent.active?(e),
+          {oid, %{def: %{type: type}} = o} <- e.objectives,
+          type in [:activate_target_group_checklist, :talk_to_checklist],
+          into: %{},
+          do: {oid, PublicEvent.checklist_mask(o.count)}
+        ),
       public_event_teams:
         for({id, e} <- mine, PublicEvent.active?(e), team = PublicEvent.team_of(e, guid), into: %{}, do: {id, team})
     }

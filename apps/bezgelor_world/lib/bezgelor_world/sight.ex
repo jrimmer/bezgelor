@@ -13,7 +13,8 @@ defmodule BezgelorWorld.Sight do
     * **Line of sight.** Over the terrain (`BezgelorData.Terrain`, the client's own
       heightmaps): the terrain under the line between the two units' eyes
       (#{1.5} m above where they stand) must not rise more than #{0.5} m above it
-      (`clear?/3`). Only the terrain is known, not buildings, props or water; a unit
+      (`clear?/3`), and no solid triangle of a building or a prop may cross it
+      (`BezgelorData.Collision`: the client's .i3 / .dgn / .m3 collision meshes); a unit
       more than #{1.0} m under the terrain (a cave, a room under a hill) is out of what
       the heightmap describes, so the line is taken as clear, as it is with no terrain
       file. A creature does not aggro across a ridge, a stationary one gives up a target
@@ -85,8 +86,9 @@ defmodule BezgelorWorld.Sight do
 
       [from_ground, to_ground | heights] = Terrain.heights(map, points)
 
-      under?(fy, from_ground) or under?(ty, to_ground) or
-        line_above?(samples, heights, fy + @eye_height, ty + @eye_height)
+      (under?(fy, from_ground) or under?(ty, to_ground) or
+         line_above?(samples, heights, fy + @eye_height, ty + @eye_height)) and
+        BezgelorData.Collision.line_of_sight?(world_id, from, to, eyes: @eye_height, terrain: false)
     else
       _ -> true
     end

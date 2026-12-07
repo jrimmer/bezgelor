@@ -395,8 +395,20 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     assert [%{property: 134}] = for({_g, aura} <- auras(actions), do: aura.modifier)
   end
 
-  # CCStates.defaultBreakProbability: Sleep (CCState 1) 1.0, every other state 0 (the tooltips, texts 14341,
-  # 77509, 192082, say any damage wakes): a damage-over-time tick that takes health off a sleeper removes it.
+  test "the Stuck unstuck (SupportStuck) kills its caster: 52577 free, 53455 costing durability" do
+    unit = player(1)
+
+    assert Enum.any?(
+             run(%{spell4_id: 52_577}, unit),
+             &match?({:support_stuck, 0x2000_0001, true}, &1)
+           )
+
+    assert Enum.any?(
+             run(%{spell4_id: 53_455}, unit),
+             &match?({:support_stuck, 0x2000_0001, false}, &1)
+           )
+  end
+
   describe "Sleep breaks on damage" do
     # Spell4 20 "[TEST] Basic DoT instant spell": damage every 1.5 s, 10 Kinetic Energy.
     defp dot_on(mob) do
@@ -438,19 +450,5 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
       assert [{:damage, _, 0, _}] = for({:damage, _, _, _} = d <- actions, do: d)
       assert wakes(actions) == []
     end
-  end
-
-  test "the Stuck unstuck (SupportStuck) kills its caster: 52577 free, 53455 costing durability" do
-    unit = player(1)
-
-    assert Enum.any?(
-             run(%{spell4_id: 52_577}, unit),
-             &match?({:support_stuck, 0x2000_0001, true}, &1)
-           )
-
-    assert Enum.any?(
-             run(%{spell4_id: 53_455}, unit),
-             &match?({:support_stuck, 0x2000_0001, false}, &1)
-           )
   end
 end

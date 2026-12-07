@@ -123,6 +123,10 @@ class Ctx:
         for w in self.wls.values():
             if w.get('worldZoneId'):
                 self.wls_by_zone[w['worldZoneId']].append(w)
+        # The creatures Jabbithole recorded taking part in each event (tools/ground_truth/jabbithole_event_units.py).
+        ref = os.path.join(g.DATA, 'public_event_units_reference.json')
+        self.event_units = ({int(k): v['creatures'] for k, v in json.load(open(ref))['events'].items()}
+                            if os.path.exists(ref) else {})
         self.quests_by_event = self._quests_by_event()
         self.run_before = self._run_before()
 
@@ -344,6 +348,18 @@ def in_area(ctx, world, cid, pos, radius):
     return [p for p in ctx.spawn_by_cid[world].get(cid, ()) if dist(p, pos) <= radius * 2]
 
 
+def named_elsewhere(ctx, ev, o):
+    """Creature ids the texts of the event's other objectives name (a Creature2 reference or a creature's name)."""
+    ids = set()
+    for other in objective_rows(ctx, ev.id):
+        if other['id'] == o['id']:
+            continue
+        ids.update(text_creatures(ctx, other['text']))
+        for _i, _n, _variant, allids in name_candidates(ctx, other['text']):
+            ids.update(allids)
+    return ids
+
+
 def resolve_creatures(ctx, ev, o, pos, radius, use_group=True, want=None, group_first=False):
     """Creature ids an objective is about: the text's creature references, a name of two or more words, the
     objective's TargetGroup, a word of the text found on the creatures of the area. (ids, why). `want` 'activate'
@@ -383,9 +399,27 @@ def resolve_creatures(ctx, ev, o, pos, radius, use_group=True, want=None, group_
     if pos:
         ids, tok = area_token(ctx, ev, text, pos, radius)
         ids = usable(ids)
-        if ids:
-            return ids, 'the word "%s" of the text names %d captured creature kinds in the area (%s)' % (
-                tok, len(ids), ', '.join(sorted({ctx.cname(c) for c in ids})[:3]))
+        found = (ids, 'the word "%s" of the text names %d captured creature kinds in the area (%s)' % (
+            tok, len(ids), ', '.join(sorted({ctx.cname(c) for c in ids})[:3]))) if ids else None
+        if found and '(the nearest' not in tok:
+            return found
+        # Before the nearest creature of a word of the text, captured far from the event: the units Jabbithole's
+        # players recorded in this event, those captured in the area first. A creature another objective of the
+        # event names (its boss) is that objective's, not one of these units.
+        if o['type'] in EVENT_UNITS:
+            rec = [c for c in usable(ctx.event_units.get(ev.id, ()))
+                   if c in ctx.ours.creatures and is_unit_name(ctx.cname(c)) and c not in named_elsewhere(ctx, ev, o)]
+            near = [c for c in rec if in_area(ctx, ev.world, c, pos, radius)]
+            if near or rec:
+                # The weakest kind first (Creature2Difficulty), then the most captured in the world: the event spawns
+                # its first kind when none stands in the area, and a camp's boss is not its rank and file.
+                ids = sorted(near or rec, key=lambda c: (ctx.ours.creatures[c].get('difficulty_id') or 0,
+                                                         -len(ctx.spawn_by_cid[ev.world].get(c, ())), c))
+                return ids, 'Jabbithole recorded %d creature kinds in the event (%s)%s' % (
+                    len(rec), ', '.join(sorted({ctx.cname(c) for c in ids})[:3]),
+                    ', %d captured in the area' % len(near) if near else '')
+        if found:
+            return found
     return [], ''
 
 

@@ -194,10 +194,46 @@
     ]
   },
   {
+    "date": "2026-12-06",
+    "title": "The Northern Wilds avalanche, and Protogames Academy: the way on after each boss",
+    "new": [
+      {
+        "text": "Northern Wilds: avalanches now slide down the slope above the path to the Ancient Tower from time to time. Being caught knocks you down and awards Snow Smash.",
+        "credit": "Community contribution"
+      }
+    ],
+    "fixed": [
+      {
+        "text": "Protogames Academy: after a boss falls you now reach the next one. A launcher appears in the middle of the first room; step into it and it throws you across to Gromka the Flamewitch, and back for Iruki Boldbeard.",
+        "credit": "Reported by players"
+      },
+      "Protogames Academy: each platform of the first room now has a Holo-Crypt, and if you die you wake at the nearest one, so a group that wipes on Gromka the Flamewitch comes back on her side of the room.",
+      "Scripted moves inside an instance, such as the room changes of Ultimate Protogames, now move you on your own screen as well as for the players around you.",
+      "Algoroc: Wrathbone, the last boss of Protogames Academy, no longer stands in the open world, where he dropped the dungeon's loot. He is fought inside the dungeon only.",
+      "Protogames Academy: after Iruki Boldbeard and after Super-Invulnotron a teleporter appears where you gathered for the fight. Walk into it to go on to the next area. The group is no longer moved there after a wait.",
+      "Protogames Academy: you arrive in the Mandatory Review Zone further back, at its entrance, and the exit portal there appears only when Wrathbone falls, above the spot where you gathered for the fight.",
+      "Protogames Academy: a player who steps into a teleporter dissolves at once and the screen then fades to black, before the next area loads.",
+      "Protogames Academy: you arrive in the Intermediate Survival Seminar at its entrance, and its ready circle stands on the floor.",
+      "Protogames Academy: the gate of the last arena stands open when the group arrives, shuts when the fight begins and stays shut.",
+      "Protogames Academy: in the Intermediate Survival Seminar the ready circle for the next assessment opens the moment the boss before it falls.",
+      "Protogames Academy: a Holo-Crypt stands in the Intermediate Survival Seminar and one in the Mandatory Review Zone, so a defeated group wakes in the area it was fighting in.",
+      "Protogames Academy: abilities cannot be used while the Launcher throws you across the first room, until you have landed.",
+      "Protogames Academy: the TANK, HEALER and DPS Specialist holograms stand on their bases in the Intermediate Survival Seminar and explain their role when used."
+    ]
+  },
+  {
     "date": "2026-12-05",
     "title": "Creature abilities, cross-faction groups, the retail store, triggered AMPs, damage over time that ticks, ships from the capitals, and quest fixes",
     "version": "1.1.3",
     "new": [
+      {
+        "text": "Everstar Grove: after Elderoot burns, the refuge now shows the attack: fires in the camp and on his crown, dead and weeping settlers, settlers fleeing and Dominion ships over the grove.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Everstar Grove: waking Elderoot at the Espernetic Interface and listening to him now play their cinematics, the tree waking up and the Dominion attack that burns it.",
+        "credit": "Community contribution"
+      },
       {
         "text": "Northern Wilds: handing in Empowered Tower now plays the cinematic of the Ancient Tower powering up.",
         "credit": "Community contribution"
@@ -217,9 +253,102 @@
       {
         "text": "/played now tells you your time played: this session, in total and at your current level.",
         "credit": "Community contribution"
+      },
+      {
+        "text": "Northern Wilds: once Wreckage Refuge is done, drinking Nooks' Warm Brew by the wreckage fire now gives Feeling Warm, a small run speed bonus.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Creatures that counter spells, such as the Neutralizers, now interrupt the spell you are casting.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Northern Wilds: the Skeech Frostlord now waits at the bottom of Coldburrow Cavern for Slay Frosty, and taking the Xenobreeder's head earns Xeno Evil. Other achievements for obtaining an item now count too.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Northern Wilds: once Contact with Thayd is done, the burning wreck of the rescue ship now lies by the landing zone of Settler's Reach.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Achievements that a spell advances can now be earned, such as Snow Smash from the Northern Wilds avalanche, The Big Cheese in Thayd, Spines of Doom and the emotes at capital NPCs.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Disguise spells that change your faction now work: the Crowe Bandit Disguise makes you one of the bandits while it lasts, and other quest spells that change your faction for a while now do so.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The Advanced and Expert Riding Licenses now work: using one teaches the riding skill for good, takes you off your mount, and your next ride is faster.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The Settler's Experience Stations now raise the experience you gain while their buff lasts, and spells that give path experience now give it.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Spells that give a bar of buttons now show it, and a button casts its spell: the Soldier's Weapon Locker now hands out its weapons. Spells that give an item now give it.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Spells that give reputation now give it, and the settlers' buffs that calm a faction (the Canimids of Auroria, the Hycrest Watch) now make its creatures leave you alone while they last.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Seven more open-world events now run: Security Avatar Shutdown and a Hidden Mine in Algoroc, the four Hidden Caverns of Galeras and the Meteorite Crash in Malgrave; several hidden-area events now fill with the creatures that lived there.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Engineer: the bot commands (Artillery Bot Barrage, Bruiser Bot Blitz, Repair Bot Shield Boost and the others) now make your bot use its ability.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Creatures of level 30 and above now knock you down, pull you or root you with the telegraphs that are meant to; lower-level creatures still hit without those effects.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Spells that give an item now give it, such as the weapons of the Soldier's Weapon Locker.",
+        "credit": "Community contribution"
       }
     ],
     "improved": [
+      "An attack its target deflects entirely now shows as a miss on that target, for the attacker and the target.",
+      {
+        "text": "Vendors: 178 more merchants now sell what they sold on the live servers, as recorded in Jabbithole's database, among them Merchant Jonas and Armorer Rica. 405 of the 881 vendors now have their retail stock.",
+        "credit": "Community contribution"
+      },
+      {
+        "credit": "Community contribution",
+        "text": "Northern Wilds: Scientists can scan the Eldan Statue behind the Dominion camp of Bloodbloom Vale. The scan gives the Eldan Infusion and the statue's Eldan Power to players nearby, and the statue can be scanned again."
+      },
+      {
+        "credit": "Community contribution",
+        "text": "Challenges: thirteen challenges such as Frantic Field Medicine, Minefield Mayhem, Picking the Desert Rose and Garr Egg Squish now count what you heal, detonate, pick, burn or squish, instead of ending at a marker."
+      },
+      {
+        "text": "Redmoon Terror: Ish'amel, the Redmoon Engineers, Mordechai, Star-Eater and Laveka now speak over the communicator as each of their fights opens.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The Gauntlet: the objective tracker now asks you to speak to Pilot Taboro first and then gather in the shuttle's airlock, which takes the group to the Proving Ground.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Datascape: the Oculus's three Optimized Memory Probes are now P2-Z, TX-67 and ED-1, each with its own name, and each one counts for the objective that names it.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Datascape: Gloomclaw now comes up at the corridor sections the client places, one in each section of the corridor, instead of points spaced evenly along it.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Walatiki Temple and Crimelords of Whitevale: players arrive at new starting points (the Walatiki team starts, and a spot in the Blood Scions Clubhouse away from the first objective's goal).",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Walatiki Temple: the objective tracker now shows Prepare for Battle during the countdown, as the Slaughterdome does.",
+        "credit": "Community contribution"
+      },
       {
         "text": "The store now shows the retail catalog: the categories, offers and prices the game sold at the end, with their discounts.",
         "credit": "Community contribution"
@@ -339,9 +468,11 @@
       {
         "text": "Linux: the game starts instead of the old NCSOFT patcher when the client was copied through a zip.",
         "credit": "Community contribution"
-      }
+      },
+      "When the server ends your session (a kick by a game master, a suspended account), the game now tells you why instead of reporting a lost connection."
     ],
     "fixed": [
+      "A vendor's window now shows the prices the vendor charges and pays: items for sale were listed at a quarter of their price, and items you sell at four times what the vendor gives.",
       {
         "text": "The Stuck window's Resurrect button now works: after a 10 second cast you die, and the death window offers only Wake at Holo-Crypt, which takes you away. It cannot be used in combat, and it is greyed for 20 minutes after use.",
         "credit": "Community contribution"
@@ -509,6 +640,10 @@
     ],
     "improved": [
       {
+        "text": "Scientists: scan missions now count the creatures they counted on the live servers, as recorded by Jabbithole. Missions such as Skeech Physiology accept creatures they ignored before, and none loses one.",
+        "credit": "Community contribution"
+      },
+      {
         "text": "Many quests of levels 31 to 50 in Wilderrun, Murkmire, Malgrave and Grimvault now have the characters and objects they need where the marker points. Some inside caves and buildings cannot be reached yet.",
         "credit": "Reported by players"
       },
@@ -526,7 +661,35 @@
       },
       "/c why on a character or object the game offers you no use of now says so and gives the reason.",
       "/c why on a creature your quest ability works on, such as a Rowsdower in Rowsdower at Stake, now first tells you to target it and press the button beside the quest step.",
-      "The website has a new look: the top of every page shows whether the server is online, how many players are on and the current release, and the home page has a new layout that opens on a different picture of Nexus each time."
+      "The website has a new look: the top of every page shows whether the server is online, how many players are on and the current release, and the home page has a new layout that opens on a different picture of Nexus each time.",
+      {
+        "text": "Challenges: the objects and creatures of eight challenges, such as the beer cans of Don't Drink and Fly, the fallen fruit of Fruit of the Bloom and the Grublings of Grubling Gluttony, now appear in the world.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Soldier: 17 missions in Whitevale, Wilderrun and Grimvault, and two Grimvault holdouts, now have their beacon, so they can be started.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Quests: steps that ask you to collect something from a creature only their text names, such as in Tresayne's Late Arrival, now count when you use or defeat it.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Everstar Grove: the Radioactive Pools round the Dawngrazer Rampage vista are dangerous again. Standing in them fills a radiation meter, and the higher it climbs the harder the radiation poisons you.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Settler: an improvement built at a depot now appears beside it while it lasts, such as a buff station, the bank box, the Exile mortar team or the Aurin War Council.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Explorer: in the Northern Wilds, the Unusual Rock and the Hidden Path switches now reveal a way of stones up to the vistas of Direct Survivors to Camp and Sniper Support.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Quests: in Spatial Anomaly, the anomaly now leaves a green residue on its way that boosts your jump, so you can follow it up the cliff, and catching it saves you from the fall back down.",
+        "credit": "Community contribution"
+      }
     ],
     "fixed": [
       {

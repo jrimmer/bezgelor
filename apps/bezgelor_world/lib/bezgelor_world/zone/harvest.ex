@@ -142,7 +142,7 @@ defmodule BezgelorWorld.Zone.Harvest do
       zone_id: state.zone_id
     )
 
-    state
+    BezgelorWorld.Scripts.WurmTunnel.mined(state, node, info)
   end
 
   @doc """

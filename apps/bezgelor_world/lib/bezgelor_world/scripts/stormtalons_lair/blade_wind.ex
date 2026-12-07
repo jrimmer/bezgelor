@@ -27,6 +27,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
   require Logger
 
   alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Scripts.StormtalonsLair.Voice
 
   @lightning_strike 38_751
   @static_discharge 26_633
@@ -36,6 +37,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
   # TelegraphDamage 1829: circle r5; Spell4 38751 cast 2 s (derived).
   @strike_radius 5.0
   @strike_land_ms 2_000
+  # How often he taunts in combat: designed (the five CombatTaunt lines exist, no source says when).
+  @taunt_ms 30_000
   # Wisp rings per Channeler death: {count (reference [BW]/[DU]), radius, speed} (radius and speed guess).
   @rings [{2, 24.0, 4.0}, {5, 32.0, 5.0}, {1, 6.0, 2.0}, {1, 14.0, 3.0}]
   # The four Channeler posts (WorldLocation2 28625-28628, derived positions; their use is a guess).
@@ -88,6 +91,14 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
     end
   end
 
+  # His combat taunts (Play_BossVO_BladeWind_CombatTaunt, five lines): one now and then while he fights.
+  def on_timer(:taunt, _data, ctx) do
+    case owner(ctx) do
+      %{alive?: true, in_combat?: true} -> [Voice.line(:blade_wind, :taunt), {:timer, :taunt, @taunt_ms}]
+      _ -> :ok
+    end
+  end
+
   def on_timer(name, data, ctx), do: super(name, data, ctx)
 
   defp ctx_actions(result) do
@@ -117,10 +128,30 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
   # this is only a safety): straight to phase 3.
   @impl true
   def on_damaged(attacker, amount, ctx) do
-    Encounter.chain(super(attacker, amount, ctx), ctx, fn ctx ->
-      if state(ctx).phase == 2 and live_channelers(ctx) == [] and state(ctx).down < 4, do: phase_three(ctx), else: :ok
+    before = state(ctx).phase
+
+    result =
+      Encounter.chain(super(attacker, amount, ctx), ctx, fn ctx ->
+        if state(ctx).phase == 2 and live_channelers(ctx) == [] and state(ctx).down < 4, do: phase_three(ctx), else: :ok
+      end)
+
+    # Phase 2 begins: the Channelers feed him ("Acolytes! Infuse me with pure primal energy!").
+    Encounter.chain(result, ctx, fn ctx ->
+      if before != 2 and state(ctx).phase == 2, do: [Voice.line(:blade_wind, :channel_start)], else: :ok
     end)
   end
+
+  @impl true
+  def on_enter_combat(target, ctx),
+    do: Encounter.chain(super(target, ctx), ctx, fn _ -> [Voice.line(:blade_wind, :introduction), {:timer, :taunt, @taunt_ms}] end)
+
+  # His voiced spells: Thunder Cross (38786 N / 63231 V), Electrostatic Pulse (39074).
+  @impl true
+  def on_cast_completed(spell4_id, _targets, _ctx) when spell4_id in [38_786, 63_231],
+    do: [Voice.line(:blade_wind, :thunder_cross)]
+
+  def on_cast_completed(39_074, _targets, _ctx), do: [Voice.line(:blade_wind, :electrostatic_pulse)]
+  def on_cast_completed(_spell4_id, _targets, _ctx), do: :ok
 
   # A Channeler that dies while he is not fighting (struck just before a wipe, killed after the reset,
   # or its death signal arriving after the reset): it does not count; its post is filled again.
@@ -133,7 +164,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
     {count, radius, speed} = Enum.at(@rings, min(down, length(@rings)) - 1)
     Logger.info("[Script] Blade-Wind: Channeler #{down} of 4 down, #{count} Static Wisp(s)", zone_id: ctx.world_id)
     Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Blade-Wind the Invoker", mechanic: "channeler_down", outcome: "#{down}"})
-    wisps = wisp_ring(ctx, down, count, radius, speed)
+    wisps = wisp_ring(ctx, down, count, radius, speed) ++ [Voice.line(:blade_wind, :channeler_killed)]
     ctx = %{ctx | state: %{s | down: down}}
 
     if down >= 4 or live_channelers(ctx) == [],
@@ -149,7 +180,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
       [
         {:set_flags, :self, %{invulnerable: false}},
         {:cast, :self, @static_discharge, :self},
-        {:threat_reset, :self}
+        {:threat_reset, :self},
+        Voice.line(:blade_wind, :channel_end)
       ]
     end)
   end
@@ -191,7 +223,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
   @impl true
   def on_death(killer, ctx) do
     Encounter.chain(super(killer, ctx), ctx, fn ctx ->
-      {despawn_wisps(ctx), Map.merge(state(ctx), %{down: 0, strike: nil})}
+      {despawn_wisps(ctx) ++ [Voice.line(:blade_wind, :death)], Map.merge(state(ctx), %{down: 0, strike: nil})}
     end)
   end
 

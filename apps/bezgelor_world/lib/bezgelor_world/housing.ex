@@ -143,7 +143,9 @@ defmodule BezgelorWorld.Housing do
           rotation: {0.0, 0.0, 0.0}
         }
 
-    Map.put(base, :instance, %{owner: {:residence, residence.id}})
+    # A residence placed in a community is on the community's map, in its instance.
+    owner = Map.get(residence, :community_id) || residence.id
+    Map.put(base, :instance, %{owner: {:residence, owner}})
   end
 
   @doc """
@@ -169,6 +171,11 @@ defmodule BezgelorWorld.Housing do
     req |> Map.put(:owner, owner) |> Map.put(:bypass_limit, true)
   end
 
+  # A war party's Warplot (the sky map, a :warplot world) is a residence too: keyed by it when the location
+  # names it (BezgelorWorld.Housing.Warplot).
+  def instance_request(%{kind: :warplot} = req, %{owner: {:residence, _} = owner}),
+    do: req |> Map.put(:owner, owner) |> Map.put(:bypass_limit, true)
+
   def instance_request(req, _opts), do: req
 
   defp character_name(character_id) do
@@ -181,8 +188,19 @@ defmodule BezgelorWorld.Housing do
   @doc "The running zone instance of a residence, or nil."
   @spec zone(integer()) :: pid() | nil
   def zone(residence_id) do
-    case Manager.call({:bound, {:residence, residence_id}, world_id()}) do
-      %{key: key} -> BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, key)
+    # A community's residence runs on the community map; a residence placed in a community
+    # has no instance of its own (its owner edits it through the database meanwhile).
+    world =
+      case safe(fn -> Db.get(residence_id) end) do
+        %{guild_owner_id: gid} when is_integer(gid) -> BezgelorWorld.Housing.Community.world_id()
+        %{community_id: cid} when is_integer(cid) -> nil
+        _ -> world_id()
+      end
+
+    with w when is_integer(w) <- world,
+         %{key: key} <- Manager.call({:bound, {:residence, residence_id}, w}) do
+      BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, key)
+    else
       _ -> nil
     end
   end
@@ -303,6 +321,10 @@ defmodule BezgelorWorld.Housing do
         r.owner_id == character_id ->
           :owner
 
+        # A community's members enter its map whatever its privacy.
+        is_integer(Map.get(r, :guild_owner_id)) and r.guild_owner_id in BezgelorWorld.Guild.Manager.guild_ids(character_id) ->
+          :owner
+
         true ->
           case safe(fn -> Db.neighbour(r.id, character_id) end) do
             %{permission: p} -> if p == Rules.roommate(), do: :roommate, else: :neighbour
@@ -394,7 +416,10 @@ defmodule BezgelorWorld.Housing do
   # RequestRandomVisit and VisitNeighborResidence send a character identity
   # (the random list carries the owners' identities).
   defp find_visit_target(%{target: {_realm, id}}) when is_integer(id) and id > 0 do
-    safe(fn -> Db.get_by_owner(id) end)
+    case BezgelorWorld.Housing.Community.from_identity(id) do
+      nil -> safe(fn -> Db.get_by_owner(id) end)
+      community -> safe(fn -> Db.get(community) end)
+    end
   end
 
   defp find_visit_target(_), do: nil
