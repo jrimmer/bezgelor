@@ -3573,9 +3573,13 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info(:scripts_reloaded, state),
     do: {:noreply, ScriptHooks.reloaded(state, &script_effect/2)}
 
-  # Public events and challenges (BezgelorWorld.Zone.ActivityHooks).
-  def handle_info(:activity_tick, state),
-    do: {:noreply, ActivityHooks.tick(state, &script_effect/2)}
+  # Public events and challenges (BezgelorWorld.Zone.ActivityHooks), and the players' breath under water
+  # (BezgelorWorld.Zone.Breath: a player whose breath runs out drowns).
+  def handle_info(:activity_tick, state) do
+    state = ActivityHooks.tick(state, &script_effect/2)
+    {state, drowned} = BezgelorWorld.Zone.Breath.tick(state, &send_packet_to_player/3)
+    {:noreply, Enum.reduce(drowned, state, &player_died(&2, &1, nil))}
+  end
 
   def handle_info({:stuck_fire, guid, token}, state),
     do: {:noreply, CommandHooks.stuck_fire(state, guid, token)}
