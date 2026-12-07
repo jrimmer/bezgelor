@@ -793,22 +793,10 @@ defmodule BezgelorDb.Inventory do
     end
   end
 
-  # Support integer currency_id for backwards compatibility
+  # A currency by its CurrencyType id (the client's table, `@currency_type_fields`: 3 = Elder Gems, 5 = Prestige ...).
+  # The old private numbering (2 = Elder Gems, 5 = Glory ...) disagreed with the client and is gone.
   def modify_currency(character_id, currency_id, amount) when is_integer(currency_id) do
-    # Map legacy integer IDs to currency types
-    currency_type =
-      case currency_id do
-        1 -> :gold
-        2 -> :elder_gems
-        3 -> :renown
-        4 -> :prestige
-        5 -> :glory
-        6 -> :crafting_vouchers
-        7 -> :war_coins
-        8 -> :shade_silver
-        9 -> :protostar_promissory_notes
-        _ -> nil
-      end
+    currency_type = currency_field(currency_id)
 
     if currency_type do
       modify_currency(character_id, currency_type, amount)
