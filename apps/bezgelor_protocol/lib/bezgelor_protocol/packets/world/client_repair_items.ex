@@ -5,7 +5,7 @@ defmodule BezgelorProtocol.Packets.World.ClientRepairItems do
   the guild-funded `Guild:RepairItemVendor` / `Guild:RepairAllItemsVendor`).
   NexusForever has no name for it.
 
-  Three uint64 (the client's pack function, WildStar64 `0x140088e60`), in
+  Three uint64, in
   the order captured from the live client (2026-12-06):
 
     * `item_guid`: the item to repair, 0 to repair everything

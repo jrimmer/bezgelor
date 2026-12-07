@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Group.QuestShare do
 
   The sharer is told how it went with ServerQuestShareResult (audience 1, the
   sharer's table). The results and their texts are the client's (handler
-  0x140603610, the tables it fills at 0x14079f070); which result is sent when is
+  the client, the tables it fills at the client); which result is sent when is
   designed:
 
     * 26 "$1n was offered the quest $2n.": for each player offered it.

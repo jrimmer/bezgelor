@@ -4,7 +4,7 @@ defmodule BezgelorWorld.Warplots.Arena do
   the arena's properties (97 Red, 98 Blue), sent with the map entry.
 
   The client holds the loading screen of a housing world (World.type 2, 5, 7 or 8: the arena is 8) until it has a
-  residence whose plots are all built, plot 0 included (0x1403e8000, 0x1405b19b0): without them it never sends
+  residence whose plots are all built, plot 0 included: without them it never sends
   ClientEnteredWorld. Each side's Warplot is its war party's (`BezgelorWorld.Housing.Warplot`) moved to the
   side's property; a side without a war party gets the bare Warplot (the Main Foundation alone).
   """

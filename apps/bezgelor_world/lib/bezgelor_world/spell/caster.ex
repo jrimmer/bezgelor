@@ -2296,7 +2296,7 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # Build 16042 maps Spell4.propertyFlags bit 0x4 to the flag read by the
-  # vital failure path (0x1403b1d20). Then the caster prerequisite can waive
+  # vital failure path. Then the caster prerequisite can waive
   # a vital requirement, rather than being an additional requirement.
   defp vital_prerequisite_override?(casting),
     do: Bitwise.band(Map.get(casting, :propertyFlags) || 0, 0x4) != 0

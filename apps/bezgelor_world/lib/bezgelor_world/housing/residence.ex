@@ -159,7 +159,7 @@ defmodule BezgelorWorld.Housing.Residence do
       owner_id: r.owner_id || 0,
       guild_owner_id: community || 0,
       # ResidenceType: 1 a residence, 3 a Warplot (on a Warplot property: the client's "inside a building"
-      # test, 0x1405aff90, skips it), 5 a community's.
+      # test, the client, skips it), 5 a community's.
       type:
         cond do
           r.property_info_id in [96, 97, 98] -> 3

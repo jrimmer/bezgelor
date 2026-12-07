@@ -311,7 +311,7 @@ defmodule BezgelorWorld.Quest.Info do
 
   @doc """
   A Completed quest can be taken again: flag 0x20 or a repeat period. The client's availability
-  check (FUN_140552490, mask bit 0, reason 2) refuses a quest it holds in any state, except a
+  check (mask bit 0, reason 2) refuses a quest it holds in any state, except a
   Completed one with flag 0x20 or a repeat period (Quest2 +0x1b4); such a quest is offered again,
   with no wait for a flag-0x20 quest, which has no period. "Mining Opportunity" (5284, flags 0x21)
   is one: its giver shows it again once it is done.

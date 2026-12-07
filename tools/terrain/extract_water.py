@@ -3,7 +3,7 @@
 
     python tools/terrain/extract_water.py --maps NewCentral[,Arcterra...] [--export D:/export] [--out DIR]
 
-A cell's GtAW sub-chunk (client FUN_1402e5720, read by D:/export/tools/area_eau.py) holds its water planes: u32
+A cell's GtAW sub-chunk (read by the water tool) holds its water planes: u32
 count, then per plane a 0x50-byte header (u32 WorldWaterType id: 8 lava, 6/10 poison, 4 tar...; 4 x u32
 WorldWaterLayer; +0x40 u32 index count, +0x44 u32 vertex count), the u32 triangle indices and the 0x48-byte
 vertices (3 f32 world x y z first). Checked: the retail creatures of NewCentral the props and terrain leave in the

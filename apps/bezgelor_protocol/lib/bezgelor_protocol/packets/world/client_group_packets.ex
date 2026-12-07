@@ -115,7 +115,7 @@ defmodule BezgelorProtocol.Packets.World.ClientGroup do
   end
 
   # The client's own identity (ignored: the server knows who sent it) and the pinged
-  # position, three floats (the zone map's click handler, 0x1406bfa00).
+  # position, three floats (the zone map's click handler).
   defp do_read(:client_zone_map_ping, r) do
     with {:ok, _identity, r} <- read_identity(r),
          {:ok, x, r} <- PacketReader.read_float32(r),

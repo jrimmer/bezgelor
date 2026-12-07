@@ -217,7 +217,7 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
 
     test "a Completed quest with flag 0x20 can be taken again, as the client offers it" do
       # "Mining Opportunity" (5284, flags 0x21: auto-complete and 0x20, no repeat period), given
-      # by "Loftite" Pike (21146) in Algoroc. The client's FUN_140552490 lets a Completed quest
+      # by "Loftite" Pike (21146) in Algoroc. The client lets a Completed quest
       # with flag 0x20 through, so Pike shows it again; the server refused the accept with
       # "You have already finished this quest" (report 603).
       {:ok, info} = Info.get(5284)

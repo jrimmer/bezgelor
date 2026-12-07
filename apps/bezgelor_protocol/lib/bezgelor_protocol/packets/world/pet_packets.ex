@@ -184,7 +184,7 @@ defmodule BezgelorProtocol.Packets.World.ClientPet do
   | 0x0073 | ClientPetBarCommand | ShortcutSet slot u32, button index u32 (a type 12 shortcut) |
 
   The class pet messages' layouts are the client's pack functions (0x1400898b0 and
-  0x14007ec70, run by the oracle); a pet bar button sends its bar's slot and its index; the
+  the client, run by the oracle); a pet bar button sends its bar's slot and its index; the
   command is the button's objectId (0 attack, 1 stop, 2 dismiss: the client's GetPetDismissCommand
   finds the type 11 objectId 2 button of a pet's bar) and `Pet_SetStance(unit, stance)`
   sends ClientPetSetStance.

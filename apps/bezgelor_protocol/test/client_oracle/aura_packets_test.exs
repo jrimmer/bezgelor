@@ -93,7 +93,7 @@ defmodule BezgelorProtocol.ClientOracle.AuraPacketsTest do
     })
   end
 
-  # The client's pack functions (0x14007ec70 ClientPetSetStance, 0x1400898b0 ClientPetCommand)
+  # The client's pack functions (ClientPetSetStance, ClientPetCommand)
   # write what our readers take back.
   test "ClientPetSetStance and ClientPetCommand read back from the client's pack" do
     assert {:ok, payload, 37} =

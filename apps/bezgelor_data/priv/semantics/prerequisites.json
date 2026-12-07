@@ -10689,7 +10689,7 @@
    ],
    "meaning": "Read as type 59: the unit's stack count of the aura Spell4 objectId, compared with value.",
    "name": "Spell60",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares and how it differs from case 59.",
+   "next_experiment": "Read the inline case in the client for what it compares and how it differs from case 59.",
    "special_cases": [],
    "status": "probable",
    "tests": []

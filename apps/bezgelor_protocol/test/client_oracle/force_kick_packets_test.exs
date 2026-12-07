@@ -1,5 +1,5 @@
 defmodule BezgelorProtocol.ClientOracle.ForceKickPacketsTest do
-  @moduledoc "ServerForceKick (0x036A) against the client's own unpack function (0x14007e950)."
+  @moduledoc "ServerForceKick (0x036A) against the client's own unpack function."
   use ExUnit.Case, async: true
 
   @moduletag :client_oracle

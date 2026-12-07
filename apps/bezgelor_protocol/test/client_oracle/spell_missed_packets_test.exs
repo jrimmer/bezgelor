@@ -1,5 +1,5 @@
 defmodule BezgelorProtocol.ClientOracle.SpellMissedPacketsTest do
-  @moduledoc "ServerSpellMissed (0x07FB) against the client's own unpack function (0x1400956e0)."
+  @moduledoc "ServerSpellMissed (0x07FB) against the client's own unpack function."
   use ExUnit.Case, async: true
 
   @moduletag :client_oracle

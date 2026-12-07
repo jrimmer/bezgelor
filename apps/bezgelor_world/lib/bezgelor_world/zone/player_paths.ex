@@ -18,10 +18,10 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   ## Episodes (designed from the client's handlers)
 
   The client only knows the episodes and missions the server sends, and
-  forgets them on every map entry: the ServerChangeWorld (`0x1403b6de0`) and
-  ServerPlayerCreate (`0x1403b5f80`) handlers delete them all (`0x14056e380`).
-  ServerPathInitialise doesn't: its handler (`0x1404927d0`) builds the new
-  path object, which copies the old one's episode map (`0x14056e070`), so a
+  forgets them on every map entry: the ServerChangeWorld and
+  ServerPlayerCreate handlers delete them all.
+  ServerPathInitialise doesn't: its handler builds the new
+  path object, which copies the old one's episode map, so a
   path change or unlock keeps every episode the client holds. So on entering
   a zone instance, and when the player crosses into another top-level zone,
   the player gets ServerPathEpisodeProgress for the episode of its active path
@@ -36,7 +36,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   points at the deleted object. The path UI's handler walks that map, and the
   client crashed reading the freed episode's missions (`0x1406edc4f`,
   "OnPlayerPathRefresh", 2026-12-02 and 2026-12-03, both on a map entry at
-  zone 0 whose zone resolution then sent the episode again; and `0x1403d7bd9`
+  zone 0 whose zone resolution then sent the episode again; and the client
   in PathMission:GetType, 2026-12-06, on GM path changes back and forth, each
   of which sent the new path's episode again). An episode the client already
   holds is made current with ServerPathSetCurrentEpisode alone; its missions'

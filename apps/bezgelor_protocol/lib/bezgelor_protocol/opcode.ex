@@ -123,7 +123,7 @@ defmodule BezgelorProtocol.Opcode do
     # (see Packets.World.ServerUnitStealth).
     {:server_unit_stealth, 0x08F5, "ServerUnitStealth"},
     # A pet command button of the pet bar (ActionBarShortcutSet shortcut type 11): two u32, the
-    # client's pack function 0x14007ec70 (the name is ours; it sits between ServerPendingWorldRemoval
+    # client's pack function (the name is ours; it sits between ServerPendingWorldRemoval
     # 0x0689 and ServerPetCustomisationFailed 0x068B in the client's alphabetical message ids).
     {:client_pet_command, 0x068A, "ClientPetCommand"},
     # The same two u32 (ShortcutSet slot, button index), sent for a shortcut of type 12 (the pet bar

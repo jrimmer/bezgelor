@@ -156,7 +156,7 @@ defmodule BezgelorWorld.Spell.Vital do
   end
 
   # Build 16042's caster vital check converts evals 5..9 to percent of max
-  # (0x1403b1c9e), then uses the same comparison table as evals 0..4 (0x1407a1750).
+  #, then uses the same comparison table as evals 0..4.
   # These aren't the comparison IDs in the separate Prerequisite table.
   defp compare_requirement(0, actual, required), do: actual == required
   defp compare_requirement(1, actual, required), do: actual > required

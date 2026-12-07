@@ -2,8 +2,8 @@ defmodule BezgelorProtocol.Packets.World.ServerForceKick do
   @moduledoc """
   ServerForceKick (0x036A): the server is ending the connection, and why.
 
-  `reason` 5 bits (WildStar64 unpack 0x14007e950, struct 4 bytes). The client turns the reason
-  into the text it shows with 0x1400168a0, a jump table over reasons 6 to 20; the texts are the
+  `reason` 5 bits (the client's unpack, struct 4 bytes). The client turns the reason
+  into the text it shows with the client, a jump table over reasons 6 to 20; the texts are the
   client's own (its localized text ids in parentheses):
 
   | Reason | Text |

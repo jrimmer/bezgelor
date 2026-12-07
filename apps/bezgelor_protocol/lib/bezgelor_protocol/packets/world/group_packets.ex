@@ -556,7 +556,7 @@ defmodule BezgelorProtocol.Packets.World.ServerZoneMapPing do
   @moduledoc """
   ServerZoneMapPing (0x045A): a player pinged the zone map. Pinger identity, Position Vector3.
 
-  The client (dispatch case 0x1403f07a3) looks the identity up among the player units it
+  The client (dispatch case) looks the identity up among the player units it
   knows and, if found, raises the Lua event ZoneMapPing(unit id, position) that the zone
   map draws; an identity it has no unit for is ignored.
   """
@@ -615,7 +615,7 @@ defmodule BezgelorProtocol.Packets.World.ServerQuestShareResult do
   ServerQuestShareResult (0x0461): how a quest share went, shown as a chat line. QuestId
   15 bits, Audience 3 bits, Result uint32, UnitId uint32 (the client's layout).
 
-  The client (handler 0x140603610) picks the text from one of three result tables by
+  The client (handler) picks the text from one of three result tables by
   `audience`: 1 for the player who shared, 2 for the player offered the quest, 3 for a third
   set it has (log full, level, prerequisites, group, cannot share). `$1` is the unit
   `unit_id` names (the player itself when 0), `$2` the quest. The results are listed in

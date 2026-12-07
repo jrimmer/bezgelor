@@ -196,7 +196,7 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   @doc """
   The item's level (Item2 PowerLevel), sent as EffectiveItemLevel. The client averages it over an inspected
   player's equipped items for `Unit:GetEffectiveItemLevel` (its ServerInspectPlayerResponse handler,
-  WildStar64 `0x1403deff0`); with 0 every inspected player reads 0.
+  the client); with 0 every inspected player reads 0.
   """
   @spec item_level(term()) :: non_neg_integer()
   def item_level(item_id) do

@@ -15,11 +15,11 @@ defmodule BezgelorProtocol.Packets.World.ServerVendorItemsUpdated do
   ```
 
   The two multipliers go buy first, then sell (NexusForever names them the other way round).
-  The client's unpack (WildStar64 0x140097ca0) stores the first at struct +0x20 and the
-  second at +0x24; its handler (0x1403db9a0) copies them to the vendor at +0x36dc and +0x36e0.
-  The vendor list it builds for each item (0x14047aba0) and `Item:GetBuyPrice` (0x14041bf80)
-  multiply the item's credit price by +0x36dc; `Item:GetSellPrice` (0x14041bcc0) and
-  0x140675763 multiply the item's sell value by +0x36e0. Read from the disassembly (the method
+  The client's unpack stores the first at struct +0x20 and the
+  second at +0x24; its handler copies them to the vendor at +0x36dc and +0x36e0.
+  The vendor list it builds for each item and `Item:GetBuyPrice`
+  multiply the item's credit price by +0x36dc; `Item:GetSellPrice` and
+  the client multiply the item's sell value by +0x36e0. Read from the disassembly (the method
   names from the client's Lua tables); The Genesis Prime's schema (Jim Daily) has the same order.
 
   Items are `%{index, item_id, category_index}` with optional `:extra_cost1`

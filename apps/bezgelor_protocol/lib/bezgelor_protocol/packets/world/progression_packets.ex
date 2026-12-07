@@ -162,7 +162,7 @@ defmodule BezgelorProtocol.Packets.World.ServerReputationOverrideAdd do
   @moduledoc """
   ServerReputationOverrideAdd (0x08D7), to the player: while it holds, the client reads its standing
   with `faction_id` (Faction2) as `value` instead of its reputation (the faction table's callback
-  0x1403cac00 looks the overrides up first), without changing the reputation it holds. A spell's
+  the client looks the overrides up first), without changing the reputation it holds. A spell's
   ReputationModify aura sends it (`Spell.AuraEffects`). `unit_id` must be the player's own unit
   (NexusForever: the client ignores any other).
   """

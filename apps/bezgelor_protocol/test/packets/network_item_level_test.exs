@@ -1,7 +1,7 @@
 defmodule BezgelorProtocol.NetworkItemLevelTest do
   @moduledoc """
   An item is sent with its Item2 PowerLevel as EffectiveItemLevel. The client averages that over an
-  inspected player's equipped items for `Unit:GetEffectiveItemLevel` (WildStar64 `0x1403deff0`), so
+  inspected player's equipped items for `Unit:GetEffectiveItemLevel`, so
   with 0 every other player read item level 0.
   """
   use ExUnit.Case, async: true

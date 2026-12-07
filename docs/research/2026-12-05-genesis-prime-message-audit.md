@@ -53,14 +53,14 @@ these are not errors.
 ## Open items
 
 1. **Names of the seven damage amounts.** The widths agree; the names from the second value on do not. In the
-   client's combat-log handler (`0x140563dc0`), a multi-hit record's seven amounts go to the add-on's damage table as
+   client's combat-log handler, a multi-hit record's seven amounts go to the add-on's damage table as
    raw damage, damage amount, (third value unused there), absorption, shield, glance and a seventh field, which is The
    Genesis Prime's order; we name them raw, scaled raw, absorbed, shield, adjusted, overkill and glance. Whether the
    effect result in `ServerSpellGo` reaches the same record still needs the unpack that fills it, so nothing is
    changed yet.
 2. **What `0x015C` is.** Both servers read 3 bits. We treat it as breaking a knockdown and `0x00DE` as the dash; The
-   Genesis Prime calls `0x015C` a dash. The client sends `0x015C` (`0x14039f8cd`) after a check that can refuse with
-   result `0x13D` (`0x1403ae8c0`), and keeps the 3-bit value with the time it was sent; what sets that value is not
+   Genesis Prime calls `0x015C` a dash. The client sends `0x015C` after a check that can refuse with
+   result `0x13D`, and keeps the 3-bit value with the time it was sent; what sets that value is not
    read yet.
 3. **Handlers that ignore a useful body.** `0x00F2` carries the WorldZone the player stands in (15 bits) and
    `0x00FB` a float.

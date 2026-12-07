@@ -506,7 +506,7 @@ defmodule BezgelorProtocol.Teleport do
   The zone carried the connection's player to `position` itself (a script's
   `{:push, who, position}`: a launcher, an ejector panel, a transfer between the rooms of an
   instance): the client's side of it. The client drops a ServerEntityCommand for a unit it
-  controls (its handler, 0x14057a830, applies the commands only when unit +0xD50 is 0;
+  controls (its handler applies the commands only when unit +0xD50 is 0;
   docs/research/2026-10-13-leap-landing.md), so the unit is moved the way an in-world teleport
   moves it: control taken, the position, control given back (`correction/3`), and with
   `loading_screen: true` the client's loading screen for the world it is in before the control

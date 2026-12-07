@@ -1,7 +1,7 @@
 defmodule BezgelorProtocol.ClientOracle.ClientEntityCommandPacketsTest do
   @moduledoc """
   ClientEntityCommand (0x0637) against the client's own reader for that message (unpack
-  function 0x1400b06f0; 0x0637 is registered in both directions). Each command kind the server
+  function; 0x0637 is registered in both directions). Each command kind the server
   only steps over is followed by a SetPosition and a SetState: the client must read the whole
   payload, every bit, and our reader must find the position after the command.
   """
