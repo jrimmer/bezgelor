@@ -256,6 +256,7 @@
     {
       "id": 679,
       "name": "Protostar Winterfest SuperMall",
+      "phase_on": [{"phase": 1, "on": "active:4476"}, {"phase": 2, "on": "active:4502"}, {"phase": 3, "on": "active:4503"}, {"phase": 4, "on": "active:4504"}, {"phase": 5, "on": "active:4505"}, {"phase": 6, "on": "active:4480"}, {"phase": 7, "on": "active:4484"}, {"phase": 8, "on": "active:4581"}, {"phase": 9, "on": "active:4578"}, {"phase": 10, "on": "active:4577"}],
       "start": {
         "kind": "zone",
         "zone_id": 4616

@@ -22,6 +22,8 @@ defmodule BezgelorWorld.Account.EntitlementEffects do
   @effect_reward_property_modifier 50
   # RewardPropertyType.XP
   @property_xp 1
+  # RewardPropertyType.Currency: `dataBits01` names the CurrencyType
+  @property_currency 2
 
   @doc "The buff spells a character should carry: from the entitlements it or its account holds."
   @spec persistent_spells(integer(), integer()) :: [non_neg_integer()]
@@ -57,6 +59,28 @@ defmodule BezgelorWorld.Account.EntitlementEffects do
     <<f::float-32>> = <<bits::unsigned-32>>
     f
   end
+
+  @doc """
+  The bonus (0.25 = +25%) the spells give to gains of currency `currency_type`: their
+  RewardPropertyModifier rows for the Currency property naming it (the Flask of Festivity's
+  buff, 83657: +0.25 to Winterfest's and Shade's Eve's currencies).
+  """
+  @spec currency_bonus([non_neg_integer()], non_neg_integer()) :: float()
+  def currency_bonus(spells, currency_type) do
+    for spell <- spells,
+        effect <- Store.get_spell4_effects(spell),
+        Map.get(effect, :effectType, 0) == @effect_reward_property_modifier,
+        Map.get(effect, :dataBits00, 0) == @property_currency,
+        Map.get(effect, :dataBits01, 0) == currency_type,
+        reduce: 0.0 do
+      acc -> acc + float(Map.get(effect, :dataBits02, 0))
+    end
+  end
+
+  @doc "`amount` of a currency with the bonus, rounded down (10 coins at +25% are 12)."
+  @spec apply_currency(non_neg_integer(), float()) :: non_neg_integer()
+  def apply_currency(amount, bonus) when bonus > 0, do: max(trunc(amount * (1 + bonus)), amount)
+  def apply_currency(amount, _bonus), do: amount
 
   @doc "`amount` XP with the bonus: rounded, never lower than the plain amount."
   @spec apply_xp(non_neg_integer(), float()) :: non_neg_integer()

@@ -50,7 +50,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
   # WorldLocation2 28443 (Spell4 45341's teleport, derived).
   @pull_point {-124.8, -38.9, 224.5}
   # The map's splines across the arena (Spline2, world 382, derived).
-  @lane_splines [10_864, 10_865, 10_866, 10_867, 10_868, 10_869, 10_900, 11_327, 20_059]
+  @lane_splines [10_864, 10_865, 10_866, 10_867, 10_868, 10_869, 10_900, 11_327, 20_059, 20_060]
   @twister_speed 5.0
   @teleport_random 70_570
   @teleport_cast_ms 2_000
@@ -79,7 +79,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
   @impl true
   def on_enter_combat(target, ctx) do
     Encounter.chain(super(target, ctx), ctx, fn _ ->
-      [{:signal, :map, :aethros_engaged, nil}, Voice.line(:aethros, :introduction)]
+      [{:signal, :map, :aethros_engaged, nil}, Voice.line(:aethros, :introduction)] ++ twisters(ctx, false)
     end)
   end
 
@@ -121,7 +121,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
        {:set_interrupt_armor, :self, @tempest_armor[difficulty]},
        {:cast, :self, @tempest[difficulty], :self}
      ] ++
-       twisters(ctx) ++
+       sweep(ctx) ++
        [
        {:timer, :tempest_end, ms + 300},
        {:timer, :lightning, @lightning_ms[difficulty]},
@@ -161,25 +161,35 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
         do:
           {base ++ [Voice.line(:aethros, :gauntlet_intro), {:timer, :teleport, @teleport_ms}],
            Map.put(state(ctx), :twisters, true)},
-        else: base ++ despawn_twisters(ctx)
+        else: base ++ despawn_twisters(ctx) ++ twisters(ctx, true)
     end)
   end
 
-  # One tornado on each spline, at its first node, sweeping it back and forth; none while some are still out.
-  defp twisters(ctx) do
+  # One tornado on each lane spline, standing at its first node against one of the two walls (7 start on the north
+  # wall, 3 on the south one) until a Tempest sets them sweeping; `again` puts them back after a Tempest.
+  defp twisters(ctx, again) do
     id = @twister[Encounter.difficulty(ctx)] || @twister["normal"]
 
-    if Enum.any?(ctx.spawned, &match?({{:twister, _}, [_ | _]}, &1)) do
+    if not again and Enum.any?(ctx.spawned, &match?({{:twister, _}, [_ | _]}, &1)) do
       []
     else
-      @lane_splines
-      |> Enum.map(&{&1, BezgelorWorld.Script.TimedHazard.lane(&1)})
-      |> Enum.reject(&match?({_, []}, &1))
-      |> Enum.flat_map(fn {spline, [first | _] = points} ->
-        tag = {:twister, spline}
-        [{:spawn, id, first, %{tag: tag}}, {:patrol, {:spawned, tag}, points, speed: @twister_speed, mode: :back_and_forth}]
-      end)
+      for {spline, [first | _]} <- lanes(), do: {:spawn, id, first, %{tag: {:twister, spline}}}
     end
+  end
+
+  # The Tempest sets them crossing the room, wall to wall and back.
+  defp sweep(ctx) do
+    standing = twisters(ctx, false)
+
+    standing ++
+      for {spline, points} <- lanes(),
+          do: {:patrol, {:spawned, {:twister, spline}}, points, speed: @twister_speed, mode: :back_and_forth}
+  end
+
+  defp lanes do
+    @lane_splines
+    |> Enum.map(&{&1, BezgelorWorld.Script.TimedHazard.lane(&1)})
+    |> Enum.reject(&match?({_, []}, &1))
   end
 
   defp despawn_twisters(ctx), do: for({{:twister, _} = tag, _} <- ctx.spawned, do: {:despawn, {:spawned, tag}})
