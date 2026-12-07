@@ -2768,6 +2768,7 @@ defmodule BezgelorWorld.Zone.Instance do
     state = Enum.reduce(state.world_events, state, &send_world_event(&2, entity.guid, &1, true))
 
     deliver(state, entity.guid, resource_packets)
+    send_packet_to_player(state, entity.guid, BezgelorWorld.Zone.Breath.full_packet(entity.guid))
     state = PvpHooks.entered(state, entity.guid, &script_effect/2)
 
     state =
@@ -6343,7 +6344,8 @@ defmodule BezgelorWorld.Zone.Instance do
         send_packet_to_players(state, %ServerEntityDestroy{guid: ghost_guid})
       end
 
-      put_in(state.player_info[guid].ghost, nil)
+      state = put_in(state.player_info[guid].ghost, nil)
+      BezgelorWorld.Zone.Breath.reset(state, guid, &send_packet_to_player/3)
     else
       _ -> state
     end

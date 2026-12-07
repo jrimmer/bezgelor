@@ -8,8 +8,7 @@ defmodule BezgelorWorld.Zone.Breath do
       sessions show Stat 19 going 100, 99.2, 98.4 ... one second apart (1 399 of 1 727 steps at 1.0 s). Out of the
       water it comes back by 25 a second, the step those sessions show most.
     * At 0 the player drowns: the retail server set the health to 0 at once with ServerPlayerHealthUpdate reason
-      0x200 (the client's drowning flag: Breath_FlashEvent and a damage of type 7, `FUN_1403da0b0`); the 4 drownings
-      of the sessions all went straight to 0.
+      0x200. In the live game, health went straight to 0.
     * A player is under water when the water surface (`BezgelorData.Water`) is more than its race's swimming depth
       (Race.swimWaterDepth, 1.0 or 1.5 m) plus a body height of 1 m above its feet: swimming at the surface keeps
       the head out. The 1 m is a designed value (no table gives where the head is).
@@ -30,6 +29,18 @@ defmodule BezgelorWorld.Zone.Breath do
   @drown_mask 0x200
   @head 1.0
 
+  @doc "The player's full breath, sent when the unit enters the map or revives."
+  def full_packet(guid), do: packet(guid, @max)
+
+  @doc "Reset and send the player's breath after a resurrection."
+  def reset(state, guid, send) do
+    send.(state, guid, full_packet(guid))
+
+    update_in(state.player_info[guid], fn info ->
+      info |> Map.put(:breath, @max) |> Map.delete(:under_water)
+    end)
+  end
+
   @doc "One second of breath for every player of the zone: `{state, drowned guids}`."
   @spec tick(map(), (map(), non_neg_integer(), struct() -> any())) :: {map(), [non_neg_integer()]}
   def tick(state, send) do
@@ -40,7 +51,7 @@ defmodule BezgelorWorld.Zone.Breath do
 
         new =
           cond do
-            under -> max(old - @decay, 0.0)
+            under -> max(Float.round(old - @decay, 2), 0.0)
             old < @max -> min(old + @recover, @max)
             true -> old
           end
@@ -52,12 +63,12 @@ defmodule BezgelorWorld.Zone.Breath do
 
         state = put_in(state.player_info[guid][:under_water], under)
         state = if new != old, do: put_in(state.player_info[guid][:breath], new), else: state
-        if new != old, do: send.(state, guid, %ServerEntityStatUpdateFloat{unit_id: guid, stat: @stat_breath, value: Float.round(new, 2)})
+        if new != old, do: send.(state, guid, packet(guid, new))
 
         if under and new == 0.0 do
           Logger.info("[Breath] player #{guid} world #{state.zone_id} drowned at #{inspect({x, y, z})}")
           send.(state, guid, %ServerPlayerHealthUpdate{unit_id: guid, health: 0, mask: @drown_mask})
-          {put_in(state.entities[guid].health, 0) |> put_in([:player_info, guid, :breath], @max), [guid | drowned]}
+          {put_in(state.entities[guid].health, 0), [guid | drowned]}
         else
           {state, drowned}
         end
@@ -66,6 +77,9 @@ defmodule BezgelorWorld.Zone.Breath do
       end
     end)
   end
+
+  defp packet(guid, value),
+    do: %ServerEntityStatUpdateFloat{unit_id: guid, stat: @stat_breath, value: value}
 
   defp under_water?(world_id, {x, y, z}, info) do
     case Water.at(world_id, x, y, z) do
