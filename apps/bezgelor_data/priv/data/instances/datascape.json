@@ -41,14 +41,14 @@
   {
    "kind": "start",
    "position": [
-    -44.1,
-    -227.2,
-    -54.2
+    0.0,
+    32.107,
+    0.0
    ],
-   "yaw": 0.0,
-   "world_location_id": 47472,
+   "yaw": 0.35,
+   "world_location_id": 19279,
    "world_id": 1333,
-   "basis": "WorldLocation2 47472 in the Halls of the Infinite Mind, the destination of the client's own \"Teleport to Halls of the Infinite Mind - Progression Teleporters\" (Spell4 75090, Teleport effect); the same floor (y -227) as the System Daemons anchor 23393 (derived). That the raid starts here and not at WorldLocation2 19279 (the zone origin) is a guess.",
+   "basis": "WorldLocation2 19279, the zone origin (0, 32.107, 0), facing (0, 0.003054, 0, 0.999995): where players arrive in the raid. WorldLocation2 47472 in the Halls of the Infinite Mind (-44.1, -227.2, -54.2) is the destination of the progression teleporters (Spell4 75090), not the start.",
    "provenance": "derived"
   },
   {
