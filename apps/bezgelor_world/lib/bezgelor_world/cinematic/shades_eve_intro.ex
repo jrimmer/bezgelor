@@ -30,12 +30,14 @@ defmodule BezgelorWorld.Cinematic.ShadesEveIntro do
   @actors [68_002, 68_003, 68_004, 68_005]
   @actor_visual 19_480
   @camera 68_002
+  @mute 21_853
+  @full_mix 46_939
 
   # {delay, attach id}: the camera model's Cinematic_Misc_01-05, each starting where the ones before end
   @shots [{0, 7}, {9133, 8}, {18_466, 9}, {23_666, 10}, {27_766, 11}]
 
   @impl true
-  def build(_viewer) do
+  def build(viewer) do
     c =
       new(duration: 39_700, flags: 0x7, cancel: 2)
       |> start_transition(transition(0, 0x1, 2, 1000, 0, 1000))
@@ -55,5 +57,8 @@ defmodule BezgelorWorld.Cinematic.ShadesEveIntro do
       end)
     )
     |> scale_transition(2, 1500, 0, 1500)
+    # the sound, on the viewer as GC126's: the game's own audio muted (21853, System_Cinematic_GameAudio_Mute) and the
+    # scene's full mix (46939: SoundEvent 65985 Play_GC122_ShadesEveIntro_FullMix, stopped by 65986)
+    |> add_keyframes([visual_effect(@mute, viewer.guid), visual_effect(@full_mix, viewer.guid)])
   end
 end
