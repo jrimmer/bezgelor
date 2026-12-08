@@ -6,6 +6,7 @@ defmodule BezgelorWorld.Death.Commands do
       /c death kill            die now (to try the dialog)
       /c death revive          wake up where you lie, at full health, free
       /c death cooldown        end your Wake Here cooldown
+      /c death restore <name>  give back the run a game mode ended (the character is offline)
       /c death mode gentle     switch the whole server to the gentle values
       /c death mode retail     ... or to the retail ones (until the next restart)
       /c death fall            fall damage's mode (`BezgelorWorld.Zone.FallDamage`)
@@ -18,6 +19,7 @@ defmodule BezgelorWorld.Death.Commands do
 
   require Logger
 
+  alias BezgelorWorld.GameModes
   alias BezgelorWorld.Zone.{FallDamage, Instance}
 
   @doc "Run `/c death <args>`; returns lines of text for the player."
@@ -29,10 +31,11 @@ defmodule BezgelorWorld.Death.Commands do
       ["kill"] -> admin(session, :kill)
       ["revive"] -> admin(session, :revive)
       ["cooldown" | _] -> admin(session, :clear_cooldown)
+      ["restore" | name] -> GameModes.Chat.restore(Enum.join(name, " "), session)
       ["mode", mode] when mode in ["gentle", "retail"] -> set_mode(String.to_existing_atom(mode), session)
       ["fall"] -> [fall_status()]
       ["fall", mode] when mode in ["off", "log", "on"] -> set_fall(String.to_existing_atom(mode), session)
-      _ -> ["Usage: /c death [status | kill | revive | cooldown | mode gentle|retail | fall [off|log|on]]"]
+      _ -> ["Usage: /c death [status | kill | revive | cooldown | restore <name> | mode gentle|retail | fall [off|log|on]]"]
     end
   end
 

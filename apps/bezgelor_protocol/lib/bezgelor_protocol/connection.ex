@@ -286,6 +286,22 @@ defmodule BezgelorProtocol.Connection do
     end
   end
 
+  # The server sends the player back to character select (a game mode ended the character's
+  # run, a hardcore death: BezgelorWorld.Zone.DeathHooks). Outside the world nothing happens.
+  def handle_info({:force_logout, reason}, state) do
+    if get_in(state.session_data, [:entity_guid]) != nil do
+      Logger.info("[Connection] forced logout (#{inspect(reason)})")
+
+      case BezgelorProtocol.Handler.LogoutConfirmHandler.force(state) do
+        {:reply_world_encrypted, opcode, payload, new_state} ->
+          do_send_encrypted_world_packet(new_state, opcode, payload)
+          {:noreply, new_state}
+      end
+    else
+      {:noreply, state}
+    end
+  end
+
   # The zone accepted the player's ClientDash (the cast started): its distance is allowed
   # (BezgelorProtocol.MovementCheck.dashed/1). A refused dash sends nothing.
   def handle_info({:dash_granted}, state) do

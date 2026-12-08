@@ -1598,7 +1598,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # ExpReason.Cheat: GM grants are not boosted.
   @xp_reason_cheat 1
 
-  @doc "Grant experience (NexusForever `XpManager.GrantXp`), with level ups and the entitlement XP bonus."
+  @doc """
+  Grant experience (NexusForever `XpManager.GrantXp`), with level ups, the entitlement XP bonus,
+  the character's game modes' share (`BezgelorWorld.GameModes.xp/3`) and their level rewards
+  (`BezgelorWorld.GameModes.rewards/2`).
+  """
   @spec grant_xp(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
   def grant_xp(info, amount, reason) do
     # The XP bonus of an entitlement buff (2-Step Verification: +5%), except for GM grants
@@ -1612,6 +1616,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
             amount,
             Map.get(info, :xp_bonus, 0.0) + aura_xp_bonus(info)
           )
+
+    # Game modes may change it (designed, BezgelorWorld.GameModes); GM grants stay as they are.
+    amount =
+      if reason == @xp_reason_cheat,
+        do: amount,
+        else: BezgelorWorld.GameModes.xp(info.character, amount, reason)
 
     character = info.character
     level = Map.get(character, :level) || 1
@@ -1641,8 +1651,55 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         if is_integer(Map.get(character, :id)),
           do: Store.impl().save_experience(character.id, new_total, new_level, rest_pool - used)
 
+        BezgelorWorld.GameModes.grant_rewards(
+          Map.get(character, :id),
+          BezgelorWorld.GameModes.rewards(character, levels)
+        )
+
         {info, level_out} = levels_gained(info, levels)
         {info, [player(packet) | level_out]}
+    end
+  end
+
+  @doc """
+  The player loses `fraction` (0.0-1.0) of the experience its whole current level takes, from
+  its floor to the next level's (a game mode's death penalty,
+  `BezgelorWorld.GameModes.death_xp_loss/2`); it never drops below the level's floor, so it never
+  loses a level. Without the client's XpPerLevel table (or at the top level) it loses nothing.
+  `{info, lost}`. The client shows the new total at the next login: no message lowers it.
+  """
+  @spec lose_xp(map(), float()) :: {map(), non_neg_integer()}
+  def lose_xp(info, fraction) when is_number(fraction) and fraction > 0 do
+    character = info.character
+    level = Map.get(character, :level) || 1
+    total = Map.get(character, :total_xp) || 0
+    floor = Experience.min_xp_for_level(level) || 0
+    span = level_span(level)
+    lost = trunc(span * min(fraction, 1.0)) |> min(total - floor) |> max(0)
+
+    if lost == 0 do
+      {info, 0}
+    else
+      character = Map.put(character, :total_xp, total - lost)
+      rest = Map.get(character, :rest_bonus_xp) || 0
+
+      if is_integer(Map.get(character, :id)),
+        do: Store.impl().save_experience(character.id, total - lost, level, rest)
+
+      {%{info | character: character}, lost}
+    end
+  end
+
+  def lose_xp(info, _fraction), do: {info, 0}
+
+  @doc "The experience level `level` takes, from its floor to the next level's (0 when unknown)."
+  @spec level_span(pos_integer()) :: non_neg_integer()
+  def level_span(level) do
+    with floor when is_integer(floor) <- Experience.min_xp_for_level(level),
+         next when is_integer(next) <- Experience.min_xp_for_level(level + 1) do
+      max(next - floor, 0)
+    else
+      _ -> 0
     end
   end
 

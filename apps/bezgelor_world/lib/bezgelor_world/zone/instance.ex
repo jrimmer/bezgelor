@@ -797,6 +797,14 @@ defmodule BezgelorWorld.Zone.Instance do
     do: GenServer.cast(via_tuple(zone_id, instance_id), {:broadcast_packet, packet, exclude_guid})
 
   @doc """
+  Fields of the player's character changed outside the zone (`/c mode <id> confirm`,
+  `BezgelorWorld.GameModes.Chat`): the zone's copy takes them, and the group manager hears the
+  player again so its rules see them.
+  """
+  def character_changed({zone_id, instance_id}, guid, fields) when is_map(fields),
+    do: GenServer.cast(via_tuple(zone_id, instance_id), {:character_changed, guid, fields})
+
+  @doc """
   A player's active title changed (`BezgelorWorld.Progress`): the zone keeps it
   for players who enter later and tells everyone here (ServerTitleSet).
   """
@@ -2116,6 +2124,28 @@ defmodule BezgelorWorld.Zone.Instance do
     do:
       {:noreply,
        update_quests(state, guid, &PlayerQuests.reputation_standing(&1, faction, amount))}
+
+  def handle_cast({:character_changed, guid, fields}, state) do
+    case {state.player_info[guid], state.entities[guid]} do
+      {%{character: character} = info, entity} ->
+        character = Map.merge(character, fields)
+        state = put_in(state.player_info[guid], %{info | character: character})
+
+        if entity && info[:connection],
+          do:
+            GroupHooks.entered(
+              {state.zone_id, state.instance_id},
+              entity,
+              character,
+              info.connection
+            )
+
+        {:noreply, state}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
 
   def handle_cast({:title_changed, guid, title_id}, state) do
     case state.player_info do
@@ -5961,7 +5991,7 @@ defmodule BezgelorWorld.Zone.Instance do
       state = put_in(state.player_info[guid].ghost, ghost)
 
       # The dialog, its timers and the Death tutorial (Zone.DeathHooks).
-      DeathHooks.died(state, guid, ghost_guid || 0)
+      DeathHooks.died(state, guid, ghost_guid || 0, attacker)
     else
       _ -> state
     end
@@ -6133,6 +6163,8 @@ defmodule BezgelorWorld.Zone.Instance do
     # The creatures its client is not shown (BezgelorWorld.Sight.in_view?/3).
     |> Map.put(:unseen, unseen_units(info))
     |> Map.merge(PvpHooks.unit_fields_of(info))
+    # Open player combat from a game mode (BezgelorWorld.GameModes.hostile?/2).
+    |> Map.merge(BezgelorWorld.GameModes.unit_fields(info[:character]))
     |> Map.put(:interrupt_armor, PlayerAuras.interrupt_armor(info))
     |> Map.merge(%{
       shield: PlayerResources.shield(info),

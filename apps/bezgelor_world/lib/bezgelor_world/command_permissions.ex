@@ -45,6 +45,8 @@ defmodule BezgelorWorld.CommandPermissions do
     {"guess", :public, []},
     {"wip", :public, []},
     {"news", :public, []},
+    {"mode", :public, []},
+    {"hardcore", :public, []},
     {"help", :public, []},
 
     # Getting around
@@ -61,7 +63,8 @@ defmodule BezgelorWorld.CommandPermissions do
        {["status"], "characters.view"},
        {["kill"], "characters.kill"},
        {["revive"], "characters.revive"},
-       {["cooldown"], "characters.revive"}
+       {["cooldown"], "characters.revive"},
+       {["restore"], "characters.revive"}
      ]},
     {"mount", "collections.grant_mounts", []},
     {"achievement", "collections.grant_achievements",

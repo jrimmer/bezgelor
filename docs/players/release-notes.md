@@ -5,6 +5,14 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-09: Game modes and Hardcore
+
+### ✨ New Features
+
+- A server can now offer game modes, rule sets a new character chooses with /c mode. A character may combine several. Each server decides which modes it offers; none is on by default. (Community contribution)
+- Hardcore, the first game mode: one life. A hardcore character that dies stays in the list but can no longer enter the world. Battlegrounds, arenas, duels and /c stuck do not count. /c hardcore confirm chooses it, up to level 3. (Community contribution)
+- Hardcore characters trade, group and mail items only with other hardcore characters, and cannot use the exchange or the auction house. (Community contribution)
+
 ## 2026-12-08: 1.1.5: Fall damage, Protogames Academy and Stormtalon's Lair bosses, Crafting Voucher turn-ins, lighter busy zones, and community fixes
 
 ### ✨ New Features

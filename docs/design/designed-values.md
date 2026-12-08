@@ -1968,6 +1968,37 @@ docs/research/2026-10-14-death-and-flavour.md.
   :death_overrides)` — the hundreds of older tests wake at once; the death tests set the real
   values — `config/test.exs` — designed (tests only)
 
+## Game modes and the hardcore mode
+
+Every mode is described in `config/game_modes.exs` as building blocks (`BezgelorWorld.GameModes.Mode`); none
+is offered unless `enabled` names it (`GAME_MODES=hardcore`). Retail had no game modes; every value here is
+designed. Where: `config/game_modes.exs`, `BezgelorWorld.GameModes` (the blocks), `BezgelorWorld.GameMode` (rules
+no block covers), `BezgelorWorld.GameModes.Chat`, `BezgelorWorld.Zone.DeathHooks`.
+
+- `A character may have several modes; every rule of each applies, the first refusal wins` — designed
+- `Joining: /c mode <id> confirm (or /c hardcore confirm) at level 3 or lower (join_max_level), alive; final` —
+  the creation screen has no field for it; level 3 is the Veteran start's level — designed
+- `A mode the server stops offering stops applying: its characters play as normal ones` — designed
+- `Level rewards per mode (rewards: level => titles, items, credits; items and credits by system mail)` — none
+  set by default — designed
+- `Hardcore: not in a group to join` — designed
+- `A hardcore death: no resurrection of any kind; the run ends at once and the player returns to character
+  select after 10 s (logout_delay_ms)` — the delay lets the player read the message — designed
+- `A character whose run ended stays in the list and cannot be selected while the mode is on; its player may
+  delete it; a GM restores it with /c death restore <name>` — keeps the record instead of deleting. It is not
+  marked locked (ServerCharacterList is_locked): the client refuses to delete a locked character, which would
+  keep the slot taken — designed
+- `Deaths that do not count for Hardcore: battlegrounds and arenas, the Stuck window's death, a GM's kill;
+  open-world deaths to players count (player_kills_count)` — designed
+- `The realm hears each ended run (announce)` — designed
+- `Hardcore: trade, groups and mail with items or credits only between hardcore characters; no exchange or
+  auction house; text mail and guilds open to all` — designed
+- `Example modes, commented out in config/game_modes.exs: Slow (xp_rate 0.5), Death Toll (death_xp_loss 0.1 of
+  the experience the whole current level takes, never below its floor), Common Gear (max_equip_quality 2, white), Warmonger
+  (open_pvp: two such characters of different factions may fight anywhere), Self-Found (forbid trade, items by
+  mail and the market)` — designed
+- Status: designed. Hardcore tested in a client; the framework and the example modes untested in a client.
+
 ## Flavour: communicator talking heads and death commentary
 
 - `When each instance line plays (talking_heads.json, 65 triggers in Protogames Academy, Ultimate

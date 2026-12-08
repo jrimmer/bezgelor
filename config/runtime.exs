@@ -94,6 +94,21 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("CROSS_
   value -> raise "CROSS_FACTION_GROUPS is not true or false: #{inspect(value)}"
 end
 
+# GAME_MODES: the game modes characters may choose (BezgelorWorld.GameModes, `/c mode`), a
+# comma-separated list of ids described in config/game_modes.exs, such as `hardcore`. None unless
+# set; `none` turns them all off. The world refuses to start with an id it does not know.
+case config_env() != :test && String.downcase(String.trim(System.get_env("GAME_MODES", ""))) do
+  value when value in [false, ""] ->
+    :ok
+
+  "none" ->
+    config :bezgelor_world, :game_modes, enabled: []
+
+  value ->
+    ids = value |> String.split(",", trim: true) |> Enum.map(&String.trim/1)
+    config :bezgelor_world, :game_modes, enabled: ids
+end
+
 # CREATURE_ABILITIES: whether unscripted creatures cast abilities besides their auto-attack
 # (BezgelorWorld.Zone.CreatureAbilityRotation). On unless set to false (or 0, off, no).
 case config_env() != :test && String.downcase(String.trim(System.get_env("CREATURE_ABILITIES", ""))) do

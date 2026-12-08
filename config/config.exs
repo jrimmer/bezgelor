@@ -217,6 +217,9 @@ config :bezgelor_events,
   partition_months_ahead: 2,
   maintenance: true
 
+# Game modes: their descriptions, and which the server offers (GAME_MODES).
+import_config "game_modes.exs"
+
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"
