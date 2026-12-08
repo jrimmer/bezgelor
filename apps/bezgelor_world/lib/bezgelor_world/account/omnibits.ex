@@ -1,21 +1,23 @@
 defmodule BezgelorWorld.Account.OmniBits do
   @moduledoc """
-  OmniBits earned by playing: every experience gain (a kill, a quest, a challenge, a public event...; at
-  level 50 the Elder Points that take its place) credits the account with OmniBits, up to a weekly limit.
+  OmniBits earned by playing: defeating a creature that gives experience can drop OmniBits on the account, up to
+  a weekly limit.
 
-    * **Per gain**: GameFormula 1250 (15). A Signature account gets twice that again as its bonus, sent apart
-      on ServerAccountCurrencyGrant (`signature_bonus`) so the client's notice shows it.
-    * **Weekly limit**: GameFormula 1251 (100 000) x reward property 33 of the account's tier (2.0 for
-      Signature; 1 when the tier has no row), the client's own `nWeeklyBonusMax`. What is left of the week
-      is what is credited; nothing past it.
-    * **The week** starts at the weekly reset (`BezgelorWorld.Instances.Rules.reset_at/2`). What was earned
-      is the sum of this source's transactions since then (reason `"experience"`), sent to the client as
-      ServerOmnibitsWeeklyBonus after each credit and at world entry.
+    * **Per drop**: 1 OmniBit; a Signature account gets 2 more as its bonus (3 in all), sent apart on
+      ServerAccountCurrencyGrant (`signature_bonus`) so the client's notice shows it. The Cosmic Reward "OmniBit
+      Drop Rate" (Cosmic tier 5, unlocked at 56 000 Cosmic Reward Points) adds one more (2 / 4).
+    * **One drop per minute** at most. Retail allowed one every 7 minutes; a minute suits a small server.
+    * **Weekly limit**: 120 OmniBits, 360 for a Signature account. Nothing past it.
+    * **The week** starts at the weekly reset (`BezgelorWorld.Instances.Rules.reset_at/2`). What was earned is
+      the sum of this source's transactions since then (reason `"experience"`).
+    * **The client's weekly tooltip** shows its own maximum (GameFormula 1251 x reward property 33) minus what
+      ServerOmnibitsWeeklyBonus says was earned; the server sends the value that makes it show what is really
+      left of the week.
     * **What the player sees**: the OmniBits burst out of the player as loot bits (ServerLootNotify, one
       AccountCurrency bit per OmniBit, exploding at once), between the credit and the week's total.
 
-  GM experience (ExpReason Cheat) earns nothing. Not modelled: the OmniBit boosts (the "increases OmniBit
-  loot" items), and the smaller amounts low-level characters were credited.
+  The amounts, the limits and the minute are designed values (retail's 1 / 3 per drop, 120 / 360 a week, the
+  Cosmic +1, and the 7 minutes cut to one). Only experience for a creature kill drops OmniBits.
   """
 
   alias BezgelorData.Store
@@ -25,50 +27,60 @@ defmodule BezgelorWorld.Account.OmniBits do
   alias BezgelorWorld.Instances.Rules
 
   @omnibits 6
+  @loyalty 8
   @reason "experience"
-  @per_gain_formula 1250
-  @weekly_formula 1251
-  @weekly_property 33
-  @default_per_gain 15
-  @default_weekly 100_000
+  @per_drop 1
+  @signature_bonus 2
+  @cosmic_points 56_000
+  @weekly %{0 => 120, 1 => 360}
+  @cooldown_s 60
+  @client_weekly_formula 1251
+  @client_weekly_property 33
   @no_entitlements %{account: %{}, character: %{}}
 
+  @doc "Designed values: `%{per_drop, signature_bonus, cosmic_points, weekly, cooldown_s}`."
+  def designed,
+    do: %{per_drop: @per_drop, signature_bonus: @signature_bonus, cosmic_points: @cosmic_points, weekly: @weekly, cooldown_s: @cooldown_s}
+
   @doc """
-  The credit for one gain, as `{base, signature_bonus}`, with `earned` already this week out of `limit`:
-  the base first, then the bonus, each cut to what the week has left.
+  One drop as `{base, signature_bonus}`, with `earned` already this week out of `limit`: the base first (1, 2
+  with the Cosmic drop rate), then the Signature bonus, each cut to what the week has left.
   """
-  @spec split(non_neg_integer(), non_neg_integer(), 0 | 1, non_neg_integer(), non_neg_integer()) ::
-          {non_neg_integer(), non_neg_integer()}
-  def split(per_gain, earned, tier, limit, bonus_factor \\ 2) do
+  @spec split(non_neg_integer(), 0 | 1, boolean(), non_neg_integer()) :: {non_neg_integer(), non_neg_integer()}
+  def split(earned, tier, cosmic, limit) do
     left = max(limit - earned, 0)
-    base = min(per_gain, left)
-    bonus = if tier == 1, do: min(per_gain * bonus_factor, left - base), else: 0
+    base = min(@per_drop + if(cosmic, do: 1, else: 0), left)
+    bonus = if tier == 1, do: min(@signature_bonus, left - base), else: 0
     {base, bonus}
   end
 
   @doc """
-  Credit the OmniBits of one experience gain: the packets for the player (empty when nothing is due).
-  The credit, then the pinata the client bursts out of the player (`player_guid`; one OmniBit per bit),
-  then the week's total.
+  The OmniBits of one creature kill: the packets for the player (empty when nothing drops: the minute since the
+  last drop is not over, or the week's limit is reached). The credit, then the burst out of the player
+  (`player_guid`), then the week's total.
   """
-  @spec earn(integer() | nil, non_neg_integer() | nil) :: [struct()]
-  def earn(account_id, player_guid \\ nil)
+  @spec earn(integer() | nil, non_neg_integer() | nil, DateTime.t()) :: [struct()]
+  def earn(account_id, player_guid \\ nil, now \\ DateTime.utc_now())
 
-  def earn(account_id, player_guid) when is_integer(account_id) do
-    tier = Tier.of(account_id)
-    earned = earned_this_week(account_id)
-    {base, bonus} = split(per_gain(), earned, tier, weekly_limit(tier))
-
-    with amount when amount > 0 <- base + bonus,
-         {:ok, _balance, packets} <-
-           Currencies.grant(account_id, @omnibits, amount, @reason, signature_bonus: bonus) do
-      packets ++ pinata(player_guid, amount) ++ [%ServerOmnibitsWeeklyBonus{earned: earned + amount}]
+  def earn(account_id, player_guid, now) when is_integer(account_id) do
+    if Db.gained_since(account_id, @omnibits, @reason, DateTime.add(now, -@cooldown_s)) > 0 do
+      []
     else
-      _ -> []
+      tier = Tier.of(account_id)
+      earned = earned_this_week(account_id, now)
+      {base, bonus} = split(earned, tier, cosmic?(account_id), weekly_limit(tier))
+
+      with amount when amount > 0 <- base + bonus,
+           {:ok, _balance, packets} <-
+             Currencies.grant(account_id, @omnibits, amount, @reason, signature_bonus: bonus) do
+        packets ++ pinata(player_guid, amount) ++ [weekly(tier, earned + amount)]
+      else
+        _ -> []
+      end
     end
   end
 
-  def earn(_account_id, _player_guid), do: []
+  def earn(_account_id, _player_guid, _now), do: []
 
   @doc """
   The OmniBits bursting out of the player: ServerLootNotify owned by the player, exploding at once, one
@@ -85,9 +97,15 @@ defmodule BezgelorWorld.Account.OmniBits do
 
   @doc "ServerOmnibitsWeeklyBonus for world entry."
   @spec weekly_packet(integer()) :: ServerOmnibitsWeeklyBonus.t()
-  def weekly_packet(account_id), do: %ServerOmnibitsWeeklyBonus{earned: earned_this_week(account_id)}
+  def weekly_packet(account_id), do: weekly(Tier.of(account_id), earned_this_week(account_id))
 
-  @doc "OmniBits the account earned from experience since this week's reset."
+  # The client shows (its maximum - earned) as what is left: send the earned value that leaves the real rest.
+  defp weekly(tier, earned) do
+    left = max(weekly_limit(tier) - earned, 0)
+    %ServerOmnibitsWeeklyBonus{earned: max(client_weekly_max(tier) - left, 0)}
+  end
+
+  @doc "OmniBits the account earned from creature kills since this week's reset."
   @spec earned_this_week(integer(), DateTime.t()) :: non_neg_integer()
   def earned_this_week(account_id, now \\ DateTime.utc_now()),
     do: Db.gained_since(account_id, @omnibits, @reason, week_start(now))
@@ -96,17 +114,23 @@ defmodule BezgelorWorld.Account.OmniBits do
   @spec week_start(DateTime.t()) :: DateTime.t()
   def week_start(now), do: DateTime.add(Rules.reset_at(:weekly, now), -7 * 86_400)
 
-  @doc "The weekly limit of a tier: GameFormula 1251 x reward property 33."
+  @doc "The weekly limit of a tier: 120, or 360 for Signature."
   @spec weekly_limit(0 | 1) :: non_neg_integer()
-  def weekly_limit(tier),
-    do: trunc(formula(@weekly_formula, @default_weekly) * Rewards.value(tier, @no_entitlements, @weekly_property, 1))
+  def weekly_limit(tier), do: Map.get(@weekly, tier, @weekly[0])
 
-  defp per_gain, do: formula(@per_gain_formula, @default_per_gain)
+  @doc "The client's own weekly maximum: GameFormula 1251 x reward property 33 of the tier."
+  @spec client_weekly_max(0 | 1) :: non_neg_integer()
+  def client_weekly_max(tier) do
+    base =
+      case Store.get_game_formula(@client_weekly_formula) do
+        {:ok, row} -> Map.get(row, :dataint0) || 0
+        :error -> 0
+      end
 
-  defp formula(id, default) do
-    case Store.get_game_formula(id) do
-      {:ok, row} -> Map.get(row, :dataint0) || default
-      :error -> default
-    end
+    trunc(base * Rewards.value(tier, @no_entitlements, @client_weekly_property, 1))
   end
+
+  @doc "Whether the account has the Cosmic Reward \"OmniBit Drop Rate\" (56 000 Cosmic Reward Points)."
+  @spec cosmic?(integer()) :: boolean()
+  def cosmic?(account_id), do: Map.get(Db.balances(account_id), @loyalty, 0) >= @cosmic_points
 end

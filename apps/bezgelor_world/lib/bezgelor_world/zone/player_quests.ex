@@ -1581,16 +1581,18 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   # ExpReason.Cheat: GM grants are not boosted.
   @xp_reason_cheat 1
+  # ExpReason.KillCreature: the only experience that drops OmniBits.
+  @xp_reason_kill_creature 2
 
   @doc """
   Grant experience (NexusForever `XpManager.GrantXp`), with level ups and the entitlement XP bonus, and
-  the OmniBits every gain earns (`BezgelorWorld.Account.OmniBits`; not for GM grants).
+  the OmniBits a creature kill drops (`BezgelorWorld.Account.OmniBits`).
   """
   @spec grant_xp(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
   def grant_xp(info, amount, reason) do
     {info, out} = grant_experience(info, amount, reason)
 
-    if out != [] and reason != @xp_reason_cheat do
+    if out != [] and reason == @xp_reason_kill_creature do
       earned = BezgelorWorld.Account.OmniBits.earn(Map.get(info.character, :account_id), Map.get(info, :guid))
       {info, out ++ Enum.map(earned, &player/1)}
     else
