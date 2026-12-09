@@ -6089,6 +6089,16 @@ stated.
   single published NF vendor, then from the archived retail list (next entries);
   the older generated `npc_vendors.json` only decides which creatures get the
   interaction flag. Where: `vendor.ex`, `entity_vendors.json`. Status: designed.
+- **A creature whose affiliation the client marks as a reputation vendor is a
+  vendor**, filed as `reputation` when the affiliation map in
+  `tools/npc_vendors.py` does not name it: the affiliation's minimap marker is
+  MiniMapMarker `VendorReputation` (81), or its overhead icon is
+  `UI_CRB_Overhead_A_Vendor_Reputation.m3`. It adds 60 creatures in 33
+  affiliations, among them the faction merchants of Algoroc, Whitevale and
+  Celestion (issue 366). Their stock is the generated list (guess) until an
+  archived list is matched to them. Where: `tools/npc_vendors.py`
+  `reputation_affiliations/1`, `npc_vendors.json`. Status: derived (the vendor
+  flag, from the client's marks); the `reputation` slug is designed.
 - **The stock generator keeps an archived or database list by creature id**, not
   by the record's `vendor_id`: the ids are the order of `npc_vendors.json`, so a
   vendor added there shifts the ids after it, and a checkout without the
