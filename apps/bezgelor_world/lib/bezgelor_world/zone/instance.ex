@@ -2261,12 +2261,19 @@ defmodule BezgelorWorld.Zone.Instance do
     log_reach(state, guid, unit_id, :activate)
     log_unknown_unit(state, guid, unit_id, :cast)
 
-    if Creatures.busy?(state.zone_creatures, unit_id, guid) do
-      # SetBusy (Spell.UnitEffects): another player is using the unit.
-      Logger.debug("[Quest] #{guid} pressed busy unit #{unit_id}")
-      {:noreply, state}
-    else
-      activate_unit_cast(state, guid, unit_id, client_cast_id)
+    cond do
+      Creatures.busy?(state.zone_creatures, unit_id, guid) ->
+        # SetBusy (Spell.UnitEffects): another player is using the unit.
+        Logger.debug("[Quest] #{guid} pressed busy unit #{unit_id}")
+        {:noreply, state}
+
+      Discoveries.uncovered?(state.player_info[guid], unit_id) ->
+        # Spent for the player and out of their view (Zone.Discoveries): its spell is not cast.
+        Logger.debug("[Discovery] #{guid} pressed uncovered indicator #{unit_id}")
+        {:noreply, state}
+
+      true ->
+        activate_unit_cast(state, guid, unit_id, client_cast_id)
     end
   end
 
@@ -3267,6 +3274,16 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:respawn_creature, guid}, state) do
     state = %{state | zone_creatures: Creatures.respawn(state.zone_creatures, guid)}
     state = QuestFoes.respawned(state, guid)
+
+    # Its next life: a player who had used it up sees it again unless it is still spent for them
+    # (`unit_done?/4`: an uncovered discovery); one it is kept from by a gate or a script does not
+    # (`introduce_creature/2`).
+    state =
+      for {player_guid, %{hidden_units: hidden}} <- state.player_info,
+          MapSet.member?(hidden, guid),
+          reduce: state,
+          do: (state -> refresh_hidden(state, player_guid))
+
     introduce_creature(state, guid)
     {:noreply, state}
   end
@@ -4367,10 +4384,13 @@ defmodule BezgelorWorld.Zone.Instance do
       viewers = BezgelorWorld.CreatureViewers.viewers(guid)
       packets = BezgelorProtocol.CreatureView.packets_for(creature)
 
-      # (Not to another player than the one a unit is for, `CreatureView.shown_to?/2`.)
-      for {player_guid, %{connection: connection}} <- state.player_info,
+      # (Not to another player than the one a unit is for, `CreatureView.shown_to?/2`, nor to a
+      # player it is kept from, `unseen_units/1`: an uncovered discovery that respawned came back
+      # into the view of the player who uncovered it.)
+      for {player_guid, %{connection: connection} = info} <- state.player_info,
           BezgelorProtocol.CreatureView.shown_to?(creature, player_guid),
           connection not in viewers,
+          not unseen?(info, guid),
           %Entity{position: player_position} <- [state.entities[player_guid]],
           distance(player_position, position) <= @view_range do
         BezgelorWorld.CreatureViewers.add(guid, connection)
@@ -4586,6 +4606,13 @@ defmodule BezgelorWorld.Zone.Instance do
       [:gated_units, :hidden_units, :script_hidden]
       |> Enum.map(&(Map.get(info, &1) || MapSet.new()))
       |> Enum.reduce(&MapSet.union/2)
+
+  defp unseen?(info, unit_id),
+    do:
+      Enum.any?(
+        [:gated_units, :hidden_units, :script_hidden],
+        &MapSet.member?(Map.get(info, &1) || MapSet.new(), unit_id)
+      )
 
   # Run a Caster function for a creature (given its caster and spell unit) and
   # perform the actions: packets to the zone's players, scheduled execution and
@@ -7423,9 +7450,13 @@ defmodule BezgelorWorld.Zone.Instance do
           state
         end
 
-      if Discoveries.explorer?(Map.get(character, :active_path)),
-        do: update_quests(state, guid, &PlayerPaths.add_xp(&1, Discoveries.path_xp(tier))),
-        else: state
+      state =
+        if Discoveries.explorer?(Map.get(character, :active_path)),
+          do: update_quests(state, guid, &PlayerPaths.add_xp(&1, Discoveries.path_xp(tier))),
+          else: state
+
+      # Spent for the player: out of their view as the stash appears (`unit_done?/4`).
+      hide_spent_unit(state, guid, unit_id)
     else
       _ -> state
     end
@@ -8263,7 +8294,14 @@ defmodule BezgelorWorld.Zone.Instance do
   # (`event_unit_objectives/3`), and a running event objective it has not counted for keeps
   # it, as a quest objective does: a Cargo Crate of They Came from Fragment Zero!, counted
   # for "Collect Cargo Crates" (4431), goes.
-  defp unit_done?(state, guid, unit_id, creature_id) do
+  # A discovery indicator the player uncovered is spent for them while their session lasts
+  # (Zone.Discoveries), whatever its quests.
+  defp unit_done?(state, guid, unit_id, creature_id),
+    do:
+      Discoveries.uncovered?(Map.get(state.player_info, guid), unit_id) or
+        used_unit_done?(state, guid, unit_id, creature_id)
+
+  defp used_unit_done?(state, guid, unit_id, creature_id) do
     with %{} = info <- Map.get(state.player_info, guid),
          {event_key, _period} = key <- unit_key(state, unit_id, creature_id) do
       counted = event_unit_objectives(state, guid, event_key)

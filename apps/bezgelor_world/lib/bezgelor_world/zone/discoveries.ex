@@ -32,10 +32,13 @@ defmodule BezgelorWorld.Zone.Discoveries do
       creature's does (`Zone.Loot.harvested/4`), rolled then as a solo Challenger humanoid of the
       player's level for Tier 1 and a solo Superior for Tiers 2 to 4 (`profile/2`), and the stash
       goes; another player's opening gives nothing;
-    * an Explorer gets path XP when uncovering, `path_xp/1` by tier (the PathXpModify of the spell
-      has no amount the server can read);
-    * a player uncovers an indicator once until it respawns (Tier 2 despawns itself; Tiers 1 and 4
-      stay, so the player's uncovered set guards them).
+    * an Explorer gets path XP when uncovering, `path_xp/1` by tier (besides the 1 of the spell's own
+      PathXpModify, dataBits00);
+    * a player uncovers an indicator once a session (Tier 2 despawns itself; the others stay, so the
+      player's uncovered set guards them), and an uncovered indicator is spent for them
+      (`uncovered?/2`): it leaves their view as the stash appears, stays out of it when it respawns,
+      and their presses on it cast nothing. Left in view, it stood over the stash and took the clicks
+      meant for it, and each cast of the uncovering spell gave its 1 path XP again.
 
   Logs `[Discovery]`.
   """
@@ -103,6 +106,13 @@ defmodule BezgelorWorld.Zone.Discoveries do
 
   @doc "Is `path` (a character's active path) the Explorer?"
   def explorer?(path), do: path == @explorer
+
+  @doc """
+  Has the player (their zone `player_info`) uncovered the indicator `unit_id` this session? It is
+  then spent for them: out of their view, and their presses on it cast nothing.
+  """
+  def uncovered?(%{discovered: discovered}, unit_id), do: MapSet.member?(discovered, unit_id)
+  def uncovered?(_info, _unit_id), do: false
 
   @doc "The loot profile of a tier's stash for a player of `level`."
   @spec profile(1..4, pos_integer()) :: Profile.t()
