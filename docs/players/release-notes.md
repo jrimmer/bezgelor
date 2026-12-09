@@ -28,6 +28,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### 🔧 Fixes
 
+- Kraggar the Earth-Render: his earthquakes can no longer be interrupted, as in the original game, and their shaking now ends when the cast bar does. (Community contribution)
 - Logging out after a teleport and a walk back now saves the place where you are standing.
 - Closing the game in the middle of a fall no longer saves that spot in mid-air: you come back where your place was last saved on the ground.
 - Creatures that are snared, for example by a Spellslinger's Chill, now chase you more slowly.

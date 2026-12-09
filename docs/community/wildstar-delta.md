@@ -7769,7 +7769,7 @@ The guesses and the values still to tune:
 | World bosses: Kraggar (Level 3) | Damage scale 0.35 on every hit (properties 141-143 times 0.35, and the raid-wide pulses the script deals) | guess, to tune in the client |
 | World bosses: Kraggar (Level 3) | Health: the creature formula's 16,781,287 (14,264,587 before the Stamina term of 2026-10-12), no tuning | derived, guess for the target |
 | World bosses: Kraggar (Level 3) | Leash 100 (the generic encounter default is 60) | guess |
-| World bosses: Kraggar (Level 3) | Interrupt armor: infinite normally, 3 while an earthquake is cast, 5 while Boulder Collapse is cast | guess |
+| World bosses: Kraggar (Level 3) | Interrupt armor: infinite, 5 while Boulder Collapse is cast | guess |
 | World bosses: Level 2 (Gargantua, Grendelus, King Honeygrave, Mechathorn; Doomthorn retired) | Damage scale 0.35 for all four, health untouched (16,781,287; King Honeygrave 14,264,586) | guess, to tune in the client |
 | World bosses: Level 2 (Gargantua, Grendelus, King Honeygrave, Mechathorn; Doomthorn retired) | Their adds hit at 0.35 too (the bomb, probes, swarms, SubUnits, generators) | guess |
 | World bosses: Level 2 (Gargantua, Grendelus, King Honeygrave, Mechathorn; Doomthorn retired) | Leash 100 for all four | guess |
