@@ -34,11 +34,13 @@ defmodule BezgelorWorld.Zone.Discoveries do
       goes; another player's opening gives nothing;
     * an Explorer gets path XP when uncovering, `path_xp/1` by tier (besides the 1 of the spell's own
       PathXpModify, dataBits00);
-    * a player uncovers an indicator once a session (Tier 2 despawns itself; the others stay, so the
-      player's uncovered set guards them), and an uncovered indicator is spent for them
-      (`uncovered?/2`): it leaves their view as the stash appears, stays out of it when it respawns,
-      and their presses on it cast nothing. Left in view, it stood over the stash and took the clicks
-      meant for it, and each cast of the uncovering spell gave its 1 path XP again.
+    * an uncovered indicator is spent for the player for `spent_ms/0` (an hour; whether retail renewed
+      an indicator for a player at all, and how often, is not verified), across logouts and trips to
+      other zones while the zone runs (`uncovered?/3`): it leaves their view as the stash appears and
+      stays out of it, also when it respawns or they come back, and their presses on it cast nothing.
+      Left in view, it stood over the stash and took the clicks meant for it, and each cast of the
+      uncovering spell gave its 1 path XP again; a player's set that lasted only their session let a
+      logout turn up a new stash at once.
 
   Logs `[Discovery]`.
   """
@@ -66,6 +68,9 @@ defmodule BezgelorWorld.Zone.Discoveries do
   # EntityType CollectableUnit (ServerEntityCreate): the client offers the stash's activate spell.
   @collectable_unit 8
   @chest_ms 120_000
+  # An uncovered indicator is spent for its player for an hour (designed: whether retail renewed an
+  # indicator for a player at all, and after how long, is not verified).
+  @spent_ms 3_600_000
   @explorer 3
   @path_xp %{1 => 100, 2 => 200, 3 => 300, 4 => 400}
   # Creature2Difficulty: 4 is a solo Challenger, 5 a solo Superior (`Profile.rank_group/1`).
@@ -107,12 +112,25 @@ defmodule BezgelorWorld.Zone.Discoveries do
   @doc "Is `path` (a character's active path) the Explorer?"
   def explorer?(path), do: path == @explorer
 
+  @doc "How long an uncovered indicator stays spent for the player who uncovered it (ms)."
+  def spent_ms, do: @spent_ms
+
   @doc """
-  Has the player (their zone `player_info`) uncovered the indicator `unit_id` this session? It is
-  then spent for them: out of their view, and their presses on it cast nothing.
+  Is the indicator `unit_id` spent for a player at `now`? `uncovered` is the zone's record of what the
+  player uncovered, `%{unit_id => expires_at}` (ms, on `now`'s clock), kept by their character: a
+  logout or a trip to another zone does not renew an indicator. While spent it is out of their view
+  and their presses on it cast nothing.
   """
-  def uncovered?(%{discovered: discovered}, unit_id), do: MapSet.member?(discovered, unit_id)
-  def uncovered?(_info, _unit_id), do: false
+  def uncovered?(uncovered, unit_id, now), do: left_ms(uncovered, unit_id, now) > 0
+
+  @doc "ms until the indicator `unit_id` is no longer spent for the player (0: it is not)."
+  def left_ms(uncovered, unit_id, now), do: max(Map.get(uncovered || %{}, unit_id, now) - now, 0)
+
+  @doc "The player's record with `unit_id` uncovered at `now`; the expired entries are dropped."
+  def uncover(uncovered, unit_id, now) do
+    for({id, at} <- uncovered || %{}, at > now, into: %{}, do: {id, at})
+    |> Map.put(unit_id, now + @spent_ms)
+  end
 
   @doc "The loot profile of a tier's stash for a player of `level`."
   @spec profile(1..4, pos_integer()) :: Profile.t()

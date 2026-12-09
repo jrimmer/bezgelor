@@ -2267,7 +2267,7 @@ defmodule BezgelorWorld.Zone.Instance do
         Logger.debug("[Quest] #{guid} pressed busy unit #{unit_id}")
         {:noreply, state}
 
-      Discoveries.uncovered?(state.player_info[guid], unit_id) ->
+      uncovered?(state, guid, unit_id) ->
         # Spent for the player and out of their view (Zone.Discoveries): its spell is not cast.
         Logger.debug("[Discovery] #{guid} pressed uncovered indicator #{unit_id}")
         {:noreply, state}
@@ -2515,6 +2515,7 @@ defmodule BezgelorWorld.Zone.Instance do
     # A client that just loaded the world (`:arriving`, from the world entry) is left alone
     # for a moment (Zone.Arrival).
     info = if Map.get(character, :arriving), do: Arrival.arrived(info), else: info
+    info = hide_uncovered(info, state, entity.guid)
 
     # Resources that start full and abilities with charges (Zone.PlayerResources).
     {info, resource_packets} = PlayerResources.enter(info, entity.guid)
@@ -7421,11 +7422,12 @@ defmodule BezgelorWorld.Zone.Instance do
            Creatures.get(state.zone_creatures, unit_id, now()),
          creature_id when is_integer(creature_id) <- creature_id_of(creature),
          tier when is_integer(tier) <- Discoveries.tier(creature_id),
-         discovered = Map.get(info, :discovered, MapSet.new()),
-         false <- MapSet.member?(discovered, unit_id) do
+         false <- uncovered?(state, guid, unit_id) do
       character = Map.get(info, :character) || %{}
       {yaw, _, _} = indicator.rotation || {0.0, 0.0, 0.0}
-      state = put_in(state.player_info[guid][:discovered], MapSet.put(discovered, unit_id))
+      record = Discoveries.uncover(uncovered(state, guid), unit_id, now())
+      by_player = Map.put(Map.get(state, :uncovered_discoveries, %{}), guid, record)
+      state = Map.put(state, :uncovered_discoveries, by_player)
 
       # The stash is the uncovering player's alone (`only_for`): no other player is sent it.
       {state, stash} =
@@ -7460,6 +7462,27 @@ defmodule BezgelorWorld.Zone.Instance do
     else
       _ -> state
     end
+  end
+
+  # The indicators each character uncovered (Zone.Discoveries), `%{unit_id => expires_at}` by player
+  # guid: the character's, so the record outlasts a logout or a trip to another zone.
+  defp uncovered(state, guid), do: Map.get(Map.get(state, :uncovered_discoveries, %{}), guid)
+
+  defp uncovered?(state, guid, unit_id),
+    do: Discoveries.uncovered?(uncovered(state, guid), unit_id, now())
+
+  # A player who comes back while indicators they uncovered are still spent: those are out of
+  # their view from the start (the zone entry sync reads `hidden_units`), and looked at again when
+  # their hour is up (`refresh_hidden/2`).
+  defp hide_uncovered(info, state, guid) do
+    t = now()
+    spent = for {unit_id, at} <- uncovered(state, guid) || %{}, at > t, do: {unit_id, at - t}
+
+    Enum.each(spent, fn {_, left} ->
+      Process.send_after(self(), {:recheck_hidden, guid}, left + 100)
+    end)
+
+    Map.put(info, :hidden_units, MapSet.new(spent, &elem(&1, 0)))
   end
 
   # A Discovery Stash opened ("Opening Chest" succeeded on it): the player who uncovered it gets their
@@ -8133,6 +8156,9 @@ defmodule BezgelorWorld.Zone.Instance do
           {quest, event} -> max(quest, event)
         end
 
+      # (An uncovered discovery: when its hour is up.)
+      expires = max(expires, Discoveries.left_ms(uncovered(state, guid), unit_id, now()))
+
       Process.send_after(self(), {:recheck_hidden, guid}, expires + 100)
       hidden = info |> Map.get(:hidden_units, MapSet.new()) |> MapSet.put(unit_id)
 
@@ -8294,12 +8320,10 @@ defmodule BezgelorWorld.Zone.Instance do
   # (`event_unit_objectives/3`), and a running event objective it has not counted for keeps
   # it, as a quest objective does: a Cargo Crate of They Came from Fragment Zero!, counted
   # for "Collect Cargo Crates" (4431), goes.
-  # A discovery indicator the player uncovered is spent for them while their session lasts
-  # (Zone.Discoveries), whatever its quests.
+  # A discovery indicator the player uncovered is spent for them for its hour (Zone.Discoveries),
+  # whatever its quests.
   defp unit_done?(state, guid, unit_id, creature_id),
-    do:
-      Discoveries.uncovered?(Map.get(state.player_info, guid), unit_id) or
-        used_unit_done?(state, guid, unit_id, creature_id)
+    do: uncovered?(state, guid, unit_id) or used_unit_done?(state, guid, unit_id, creature_id)
 
   defp used_unit_done?(state, guid, unit_id, creature_id) do
     with %{} = info <- Map.get(state.player_info, guid),

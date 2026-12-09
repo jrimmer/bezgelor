@@ -7,7 +7,7 @@
         "text": "Discoveries: uncovering one now turns up a Discovery Stash only you can see. Open it for your loot; it goes once opened, or after two minutes. Before, the loot dropped at once and a chest stayed behind that could not be opened.",
         "credit": "Reported by players"
       },
-      "Discoveries: a discovery you have uncovered now fades from view, so it no longer stands in the way of its stash, and pressing it again no longer gives path experience."
+      "Discoveries: a discovery you have uncovered now fades from view for an hour, so it no longer stands in the way of its stash. Pressing it again, or logging out and back in, no longer turns up another stash or more path experience."
     ]
   },
   {
