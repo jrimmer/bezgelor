@@ -41,7 +41,7 @@ defmodule BezgelorWorld.Script.Encounter do
   fires while the boss is casting tries again after `@busy_retry_ms`.
 
   An ability with a `hazard` (see `EncounterSpec`) is cast by a creature
-  spawned on the chosen player's position (timer `{:hazard, tag}` despawns it),
+  spawned on the chosen player's position, tagged `{:"hazard_<index>", n}` (its own timer `{:hazard, tag}` despawns it),
   because a spell's telegraph is placed where its caster stands.
 
   ## Game events (F12)
@@ -285,7 +285,7 @@ defmodule BezgelorWorld.Script.Encounter do
       # Back to how it spawned: a phase may have made it invulnerable, passive
       # or silent (an encounter module's shield phase).
       restore = [{:set_flags, :self, %{invulnerable: false, passive: false}}, {:hold, :self, 0} | setup_actions(spec)]
-      {[{:cancel_timers}] ++ hazards_gone(spec) ++ restore ++ spec.on_reset ++ despawn, reset_state(state(ctx))}
+      {[{:cancel_timers}] ++ hazards_gone(spec, ctx) ++ restore ++ spec.on_reset ++ despawn, reset_state(state(ctx))}
     end
   end
 
@@ -317,7 +317,7 @@ defmodule BezgelorWorld.Script.Encounter do
     spec = args(ctx)
     Logger.info("[Script] #{spec.name} defeated", zone_id: ctx.world_id)
     emit(:encounter_defeated, ctx)
-    {[{:cancel_timers}] ++ hazards_gone(spec) ++ spec.on_death, reset_state(state(ctx))}
+    {[{:cancel_timers}] ++ hazards_gone(spec, ctx) ++ spec.on_death, reset_state(state(ctx))}
   end
 
   @impl true
@@ -382,21 +382,19 @@ defmodule BezgelorWorld.Script.Encounter do
     positions =
       for guid <- targets, is_integer(guid), %{position: position} <- [Context.player(ctx, guid)], do: position
 
-    if positions == [] do
-      # Nobody to aim at: nothing explodes.
-      []
-    else
-      tag = hazard_tag(ability)
+    opts =
+      if(hazard.level, do: [level: hazard.level], else: []) ++
+        if(hazard.faction, do: [faction: hazard.faction], else: [])
 
-      opts =
-        [tag: tag, count: 1] ++
-          if(hazard.level, do: [level: hazard.level], else: []) ++
-          if(hazard.faction, do: [faction: hazard.faction], else: [])
+    # Each hazard unit has a tag of its own, so it casts at itself and goes on its own timer (with one tag per
+    # ability, every unit still standing recast each new one's spell at the oldest, and each cast re-armed one
+    # shared despawn: Trogun's Fissures piled up).
+    hazards =
+      Enum.flat_map(positions, fn position ->
+        tag = {hazard_tag(ability), System.unique_integer([:positive])}
 
-      spawns = for position <- positions, do: {:spawn, hazard.creature, position, opts}
-
-      spawns ++
         [
+          {:spawn, hazard.creature, position, [tag: tag, count: 1] ++ opts},
           # A portal explodes; it does not fight (no aggro, no swings, nothing to kill).
           {:set_flags, {:spawned, tag}, %{passive: true, stationary: true, invulnerable: true}},
           {:auto_attack, {:spawned, tag}, false}
@@ -404,9 +402,14 @@ defmodule BezgelorWorld.Script.Encounter do
           hazard_scale(hazard, tag) ++
           [
             {:cast, {:spawned, tag}, ability.spell4_id, {:spawned, tag}},
+            # (its `linger_ms` outlasts the spell's landing: a unit despawned first hit nothing; Homing Barrage and
+            # Snap Trap stayed only as long as their spell and never landed)
             {:timer, {:hazard, tag}, hazard.linger_ms}
-          ] ++ extra(ability, List.first(targets), ctx)
-    end
+          ]
+      end)
+
+    # Nobody to aim at: nothing explodes.
+    if hazards == [], do: [], else: hazards ++ extra(ability, List.first(targets), ctx)
   end
 
   # A hazard's own damage scale (opt-in: `hazard.damage_scale`), so a boss's attack from a unit on the player is
@@ -440,8 +443,10 @@ defmodule BezgelorWorld.Script.Encounter do
 
   defp hazard_tag(ability), do: :"hazard_#{ability.index}"
 
-  defp hazards_gone(spec) do
-    for a <- spec.abilities, a.hazard != nil, do: {:despawn, {:spawned, hazard_tag(a)}}
+  # Every hazard unit still standing (each has its own `{hazard_tag, n}` tag).
+  defp hazards_gone(spec, ctx) do
+    tags = for a <- spec.abilities, a.hazard != nil, into: MapSet.new(), do: hazard_tag(a)
+    for {{name, _n} = tag, [_ | _]} <- ctx.spawned, MapSet.member?(tags, name), do: {:despawn, {:spawned, tag}}
   end
 
   # F12: the fight's events. The fields are the same for every type.
