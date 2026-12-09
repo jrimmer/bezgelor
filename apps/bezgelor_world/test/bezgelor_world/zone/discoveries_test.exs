@@ -285,6 +285,53 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
     refute Enum.any?(collect_packets(1_000), &created?(&1, unit))
   end
 
+  test "an uncovered indicator stays spent when the player logs out and comes back",
+       %{id: id, zone: zone} do
+    guid =
+      enter(zone, quiet_connection(),
+        id: id,
+        position: @beside,
+        character: [level: 5, active_path: @explorer],
+        health: 10_000
+      )
+
+    unit = uncover(zone, guid)
+    await_stash(zone)
+
+    # A new session of the same character: the indicator is out of their view from the start, and
+    # their press turns up no second stash and no path XP (a logout gave both at once).
+    Instance.leave(zone, guid)
+    collect_packets(200)
+
+    ^guid =
+      enter(zone, connection(),
+        id: id,
+        position: @beside,
+        character: [level: 5, active_path: @explorer],
+        health: 10_000
+      )
+
+    assert unit in Instance.hidden_units(zone, guid)
+    collect_packets(200)
+    Instance.activate_unit(zone, guid, unit)
+    packets = collect_packets(3_000)
+    refute @uncovering_tier2 in spell_starts(packets)
+    refute :server_path_update_xp in ops(packets)
+    assert length(stashes(zone)) == 1
+  end
+
+  test "an uncovered indicator is spent for an hour" do
+    uncovered = Discoveries.uncover(%{}, 7, 1_000)
+    assert Discoveries.uncovered?(uncovered, 7, 1_000 + 3_599_999)
+    refute Discoveries.uncovered?(uncovered, 7, 1_000 + 3_600_000)
+    refute Discoveries.uncovered?(uncovered, 8, 1_000)
+    refute Discoveries.uncovered?(nil, 7, 1_000)
+    assert Discoveries.left_ms(uncovered, 7, 1_000 + 600_000) == 3_000_000
+    # A later uncovering drops the ones whose hour is up.
+    assert Discoveries.uncover(uncovered, 8, 1_000 + 3_600_000) == %{8 => 1_000 + 7_200_000}
+    assert Discoveries.spent_ms() == 3_600_000
+  end
+
   test "the stash by the player's level, its loot profile and the designed values" do
     assert Discoveries.tier(11_254) == 1 and Discoveries.tier(11_257) == 4 and
              Discoveries.tier(1) == nil
