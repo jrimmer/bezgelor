@@ -5,6 +5,12 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-10: Discoveries leave a stash to open
+
+### 🔧 Fixes
+
+- Discoveries: uncovering one now turns up a Discovery Stash. Open it to get your loot, and it disappears once opened, or after two minutes. Before, the loot dropped at once and a chest stayed behind that could not be opened. (Reported by players)
+
 ## 2026-12-09: 1.2.0: OmniBits from kills, Esper fixes, /c idea, less server work in busy places, Forgot password, and many quest fixes
 
 ### ✨ New Features

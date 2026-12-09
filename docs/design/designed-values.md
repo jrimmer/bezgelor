@@ -2399,16 +2399,26 @@ table or NF data has drop rates) and **to tune**.
   items. Status: derived (absence of evidence).
 - **Quest items unchanged:** CollectItem drops still go straight into the bag
   (`PlayerQuests.quest_drops/2`), not as pinatas. Status: designed.
-- **Discoveries: uncovering one turns up a chest with loot** (2026-11-29, production report 12, bez-wb66). The
-  "Discovery - Tier N - Indicator" units (Creature2 11254, 11255, 11256, 11257; about 250 captured) cast
-  "Uncovering Discovery" (Spell4 7105, Tier 2 83956: Activate, PathXpModify under prerequisite 35845 (Explorer), a
-  30 s Fluff, and for Tier 2 a DespawnUnit 6 s later); nothing summons a chest, and the chest units (15847-15849,
-  18021) have no captured spawn, so retail placed it server-side. Designed (a guess): the Generic Discovery Chest
-  (18021) appears at the indicator for 2 minutes and the uncovering player's loot drops at it as a creature's does,
-  rolled as a solo Challenger humanoid of the player's level for Tier 1 and a solo Superior for Tiers 2-4; an
-  Explorer also gets 100, 200, 300 or 400 path XP by tier (the spell's PathXpModify has no amount the server can
-  read); a player uncovers an indicator once while their session lasts (Tiers 1 and 4 do not despawn). Where:
-  `Zone.Discoveries` (`profile/2`, `chest_ms/0`, `path_xp/1`), `Zone.Instance.discovery_uncovered/3`; logs
+- **Discoveries: uncovering one turns up a Discovery Stash the player opens for the loot** (2026-11-29, production
+  report 12, bez-wb66; the stash 2026-12-09). The "Discovery - Tier N - Indicator" units (Creature2 11254, 11255,
+  11256, 11257; about 250 captured) cast "Uncovering Discovery" (Spell4 7105, Tier 2 83956: Activate, PathXpModify
+  under prerequisite 35845 (Explorer), a 30 s Fluff, and for Tier 2 a DespawnUnit 6 s later); nothing summons a
+  container, and none of the containers (the Discovery Stashes 72341-72351, the chest nodes 15847-15849, the
+  Generic Discovery Chest 18021) has a captured spawn, so retail placed it server-side. The container is the
+  client's "Discovery Stash" ("Discovery Stash - Discovery - Micro Loot - Levels 06-09" to "Levels 50-50",
+  72341-72351): CreationTypeEnum 8, activate spell 83883 "Discovery - Looting chest or pet" (a 2 s "Opening
+  Chest" whose one effect is Activate, 2 m), and the faction (219) and flags of the retail Secret Stashes of the
+  same model, which were captured as CollectableUnits (23111 and others, EntityType 8). Which container retail
+  used is not recorded. The earlier stand-in, the Generic Discovery Chest (18021: CreationTypeEnum 1, no activate
+  spell, placed as a NonPlayer unit), could not be opened, and players reported a chest that stayed after the loot
+  had dropped. Designed (a guess): the stash of the player's level band (the highest band that holds the level,
+  else the nearest) appears at the indicator as a CollectableUnit for 2 minutes; when the uncovering player's
+  "Opening Chest" succeeds, their loot drops at it as a creature's does, rolled as a solo Challenger humanoid of
+  the player's level for Tier 1 and a solo Superior for Tiers 2-4, and the stash goes; another player's opening
+  gives nothing; unopened, it goes after the 2 minutes. An Explorer also gets 100, 200, 300 or 400 path XP by tier
+  on uncovering (the spell's PathXpModify has no amount the server can read); a player uncovers an indicator once
+  while their session lasts (Tiers 1 and 4 do not despawn). Where: `Zone.Discoveries` (`stash/1`, `profile/2`,
+  `chest_ms/0`, `path_xp/1`), `Zone.Instance.discovery_uncovered/3` and `discovery_stash_opened/3`; logs
   `[Discovery]`. Status: designed.
 
 ## Classes and resources

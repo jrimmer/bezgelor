@@ -3015,9 +3015,9 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # A discovery's chest goes when its time is up (Zone.Discoveries).
-  def handle_info({:discovery_chest_expired, chest}, state),
-    do: {:noreply, ScriptHooks.despawn_unit(state, chest, &script_effect/2)}
+  # A discovery's stash goes when its time is up, unless it was opened (Zone.Discoveries).
+  def handle_info({:discovery_stash_expired, stash}, state),
+    do: {:noreply, remove_discovery_stash(state, stash)}
 
   # A freed captive's cheer is over (`passed_unit_spent/5`).
   def handle_info({:captive_freed, guid, captive_id, traps}, state),
@@ -7348,6 +7348,7 @@ defmodule BezgelorWorld.Zone.Instance do
     |> exit_unit_activated(guid, unit_id, quests)
     |> discovery_uncovered(guid, unit_id)
     |> tag_auras(guid, unit_id, quests)
+    |> discovery_stash_opened(guid, unit_id)
   end
 
   # A quest unit that hands the player the tag its quest's other units ask for (Quest.TagAuras: the AI
@@ -7382,8 +7383,9 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # A discovery indicator uncovered (Zone.Discoveries, bez-wb66): a chest with the player's loot,
-  # and path XP for an Explorer; once per indicator per player.
+  # A discovery indicator uncovered (Zone.Discoveries, bez-wb66): a Discovery Stash for the player
+  # to open, and path XP for an Explorer; once per indicator per player. `state.discovery_stashes`
+  # keeps each stash's owner and tier until it is opened or its time is up.
   defp discovery_uncovered(state, guid, unit_id) do
     with %{} = info <- state.player_info[guid],
          %{entity: %Entity{position: position} = indicator} = creature <-
@@ -7396,31 +7398,26 @@ defmodule BezgelorWorld.Zone.Instance do
       {yaw, _, _} = indicator.rotation || {0.0, 0.0, 0.0}
       state = put_in(state.player_info[guid][:discovered], MapSet.put(discovered, unit_id))
 
-      {state, chest} =
+      {state, stash} =
         ScriptHooks.spawn_unit(
           state,
-          Discoveries.chest(),
+          Discoveries.stash(Map.get(character, :level)),
           position,
-          %{yaw: yaw},
+          %{yaw: yaw, entity_type: Discoveries.entity_type()},
           &script_effect/2
         )
 
       Logger.info(
-        "[Discovery] #{Map.get(character, :name) || guid} uncovers a tier #{tier} discovery (unit #{unit_id}): chest #{inspect(chest)}"
+        "[Discovery] #{Map.get(character, :name) || guid} uncovers a tier #{tier} discovery (unit #{unit_id}): stash #{inspect(stash)}"
       )
 
       state =
-        case chest && Creatures.get(state.zone_creatures, chest, now()) do
-          %{entity: %Entity{} = chest_entity} ->
-            Process.send_after(self(), {:discovery_chest_expired, chest}, Discoveries.chest_ms())
-
-            drops =
-              Discoveries.roll(tier, Map.get(character, :level) || 1, Map.get(character, :class))
-
-            Loot.harvested(state, guid, chest_entity, drops)
-
-          _ ->
-            state
+        if stash do
+          Process.send_after(self(), {:discovery_stash_expired, stash}, Discoveries.chest_ms())
+          stashes = Map.get(state, :discovery_stashes, %{})
+          Map.put(state, :discovery_stashes, Map.put(stashes, stash, %{owner: guid, tier: tier}))
+        else
+          state
         end
 
       if Discoveries.explorer?(Map.get(character, :active_path)),
@@ -7428,6 +7425,39 @@ defmodule BezgelorWorld.Zone.Instance do
         else: state
     else
       _ -> state
+    end
+  end
+
+  # A Discovery Stash opened ("Opening Chest" succeeded on it): the player who uncovered it gets their
+  # loot, dropped at it as a creature's is, and the stash goes. Another player's opening gives nothing.
+  defp discovery_stash_opened(state, guid, unit_id) do
+    with %{owner: ^guid, tier: tier} <- Map.get(Map.get(state, :discovery_stashes, %{}), unit_id),
+         %{} = info <- state.player_info[guid],
+         %{entity: %Entity{} = stash} <- Creatures.get(state.zone_creatures, unit_id, now()) do
+      character = Map.get(info, :character) || %{}
+      drops = Discoveries.roll(tier, Map.get(character, :level) || 1, Map.get(character, :class))
+
+      Logger.info(
+        "[Discovery] #{Map.get(character, :name) || guid} opens stash #{unit_id}: #{length(drops)} drops"
+      )
+
+      state
+      |> Loot.harvested(guid, stash, drops)
+      |> remove_discovery_stash(unit_id)
+    else
+      _ -> state
+    end
+  end
+
+  defp remove_discovery_stash(state, stash) do
+    case Map.pop(Map.get(state, :discovery_stashes, %{}), stash) do
+      {nil, _} ->
+        state
+
+      {_, stashes} ->
+        state
+        |> Map.put(:discovery_stashes, stashes)
+        |> ScriptHooks.despawn_unit(stash, &script_effect/2)
     end
   end
 
