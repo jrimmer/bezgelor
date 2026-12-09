@@ -71,6 +71,9 @@ count. If a death was the server's fault, tell a game master: they can give the 
 Hardcore characters trade, group and send items or money by mail only with other Hardcore characters,
 and cannot use the Commodities Exchange or the Auction House. Plain letters and guilds are open to everyone.
 
+Every ten levels a Hardcore character receives a reward by mail: a bag at level 10, a decor item at 20, a
+housing FABkit at 30, a pet at 40 and a mount at 50.
+
 ## The numbers
 
 | | Gentle (now) | Original game |

@@ -63,7 +63,7 @@ config :bezgelor_world, :game_modes,
     hardcore: [
       name: "Hardcore",
       description:
-        "Hardcore: one life. A hardcore character that dies can never be played again. It trades, groups and mails items only with other hardcore characters, and cannot use the exchange or the auction house. Battlegrounds, arenas, duels and /c stuck do not count.",
+        "Hardcore: one life. A hardcore character that dies can never be played again. It trades, groups and mails items only with other hardcore characters, and cannot use the exchange or the auction house. Battlegrounds, arenas, duels and /c stuck do not count. Every ten levels brings a reward by mail.",
       join_max_level: 3,
       join_alone: true,
       permadeath: true,
@@ -72,6 +72,18 @@ config :bezgelor_world, :game_modes,
       forbid: [:market],
       logout_delay_ms: 10_000,
       announce: true,
-      rewards: %{}
+      # A reward every ten levels, by system mail (Item2 ids).
+      rewards: %{
+        # Tactical Whimfiber Rig (bag)
+        10 => [{:items, [{29208, 1}]}],
+        # "Attack of the Planet Reapers!" (decor)
+        20 => [{:items, [{41244, 1}]}],
+        # Blasted Landscape FABkit (housing)
+        30 => [{:items, [{31379, 1}]}],
+        # Lopp Snowpaw (pet)
+        40 => [{:items, [{53847, 1}]}],
+        # Road Render (Red) (mount)
+        50 => [{:items, [{77729, 1}]}]
+      }
     ]
   ]

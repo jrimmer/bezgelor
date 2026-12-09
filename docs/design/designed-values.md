@@ -1981,6 +1981,8 @@ no block covers), `BezgelorWorld.GameModes.Chat`, `BezgelorWorld.Zone.DeathHooks
 - `A mode the server stops offering stops applying: its characters play as normal ones` — designed
 - `Level rewards per mode (rewards: level => titles, items, credits; items and credits by system mail)` — none
   set by default — designed
+- `Hardcore rewards: one item by system mail every ten levels: 10 a bag (Item2 29208), 20 a decor item (41244),
+  30 a housing FABkit (31379), 40 a pet (53847), 50 a mount (77729)` — a reason to keep a run going — designed
 - `Hardcore: not in a group to join` — designed
 - `A hardcore death: no resurrection of any kind; the run ends at once and the player returns to character
   select after 10 s (logout_delay_ms)` — the delay lets the player read the message — designed

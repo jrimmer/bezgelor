@@ -63,6 +63,7 @@ showed; "refused" means the action did not happen and the player read the reason
 |---|---|
 | `GAME_MODES` naming a mode that `config/game_modes.exs` does not describe (a typo) | the server refuses to start and names the mode |
 | A test reward set for Hardcore at level 10 (an item and 1 platinum), then `/c character level 10` | the item and the credits arrive in two system mails, one per reward; the test reward is not part of the change |
+| Hardcore's rewards (`config/game_modes.exs`), a hardcore character raised with `/c character level 10`, 20, 30, 40 and 50 | at each step one system mail with that level's item: the bag, the decor item, the housing FABkit, the pet and the mount |
 
 ## Round 4: the example modes
 
