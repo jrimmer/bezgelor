@@ -6089,6 +6089,12 @@ stated.
   single published NF vendor, then from the archived retail list (next entries);
   the older generated `npc_vendors.json` only decides which creatures get the
   interaction flag. Where: `vendor.ex`, `entity_vendors.json`. Status: designed.
+- **The stock generator keeps an archived or database list by creature id**, not
+  by the record's `vendor_id`: the ids are the order of `npc_vendors.json`, so a
+  vendor added there shifts the ids after it, and a checkout without the
+  harvested pages would otherwise hand each kept list to the wrong vendor.
+  Where: `tools/vendor_inventory_generator.py` `archived_from_stock/1`,
+  `database_from_stock/1`. Status: designed.
 - **A vendor with an archived retail page sells exactly that list** (Jabbithole,
   2014-2017, with thanks; issue 213); the page's order
   is the window's order and its position the purchase index. Where:
