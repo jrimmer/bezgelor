@@ -42,7 +42,7 @@ showed; "refused" means the action did not happen and the player read the reason
 
 | Test | Result |
 |---|---|
-| Killed by a GM (`/c kill`) | the run goes on |
+| Killed by a GM (`/c death kill`) | the run goes on |
 | Killed by a creature in the open world | farewell message; realm announcement naming the creature ("slain by ..."); back to character select after 10 seconds |
 | Character list after that death | the character is still listed |
 | Selecting it | refused |
@@ -76,8 +76,6 @@ The examples were uncommented in `config/game_modes.exs` and offered together, e
 | Common Gear | equip grey and white items | works |
 | Slow | experience from kills and quests | half of a normal character's |
 | Death Toll | die, then log out and back in | a tenth of the current level's experience is gone |
-| Death Toll | die with less than a tenth of the level earned | experience stops at the level's start; no level is lost |
-| Hardcore and Slow combined | join both, play, die | half experience, and the death ends the run |
 
 ## Known limits seen in the client
 
@@ -92,4 +90,7 @@ The examples were uncommented in `config/game_modes.exs` and offered together, e
 * A death from the Stuck window. The rules do not count it (`game_modes_rules_test.exs`).
 * A lost duel is not a death: the blow that would kill leaves 1 health and ends the duel (`Zone.DuelHooks`), so the
   death rules never see it.
+* Death Toll with less than a tenth of the level earned (unit tests cover that the experience stops at the level's
+  start).
+* A character with Hardcore and Slow together.
 * The group finder does not keep hardcore and normal characters apart yet.

@@ -11,7 +11,7 @@ defmodule BezgelorWorld.GameModesRulesTest do
   alias BezgelorWorld.GameModes.Mode
 
   # The shipped config's modes (Hardcore, and the commented examples' blocks).
-  @shipped :bezgelor_world |> Application.get_env(:game_modes, []) |> Keyword.get(:modes, [])
+  @shipped :bezgelor_world |> Application.compile_env(:game_modes, []) |> Keyword.get(:modes, [])
 
   @examples [
     slow_xp: [name: "Slow", xp_rate: 0.5],
