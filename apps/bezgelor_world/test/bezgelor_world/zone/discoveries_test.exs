@@ -1,7 +1,9 @@
 defmodule BezgelorWorld.Zone.DiscoveriesTest do
   @moduledoc """
   Production report 12 (bez-wb66): "Interacting with a discovery does nothing". Uncovering a
-  discovery indicator now turns up a chest with the player's loot (`BezgelorWorld.Zone.Discoveries`).
+  discovery indicator turns up a Discovery Stash (`BezgelorWorld.Zone.Discoveries`); the player opens
+  it for the loot, and it goes. Players reported a chest that stayed and could not be opened, the loot
+  having dropped when the indicator was used.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -11,9 +13,15 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
   # The Tier 2 indicator (Creature2 11255) of Northern Wilds 3.6 m from where report 12 was filed.
   @indicator {4421.6, -740.1295, -5468.103}
   @beside {4420.3, -740.7, -5471.4}
+  # Within reach of the stash's "Opening Chest" (Spell4 83883, 2 m).
+  @at_hand {4421.0, -740.13, -5468.6}
+  @opening_chest 83_883
+  # The Discovery Stash a level 5 player turns up (Levels 06-09).
+  @stash 72_341
   @tier2 11_255
   @explorer 3
   @soldier 0
+  @collectable_unit 8
 
   setup do
     id = 70_000 + System.unique_integer([:positive])
@@ -23,7 +31,7 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
     {:ok, id: id, zone: zone}
   end
 
-  defp chests(zone), do: creatures_of(zone, Discoveries.chest(), @indicator, 1.0)
+  defp stashes(zone), do: creatures_of(zone, @stash, @indicator, 1.0)
 
   defp uncover(zone, guid) do
     assert [%{entity: %{guid: unit}} | _] = creatures_of(zone, @tier2, @indicator, 1.0)
@@ -31,7 +39,20 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
     unit
   end
 
-  test "uncovering a discovery turns up a chest at it, with the player's loot and an Explorer's path XP",
+  # The stash's unit id, once it has appeared (the uncovering is a 2 s cast).
+  defp await_stash(zone) do
+    assert [%{entity: %{guid: stash}}] =
+             eventually(fn -> if (s = stashes(zone)) != [], do: s end, 5_000) || []
+
+    stash
+  end
+
+  # A connection whose packets go nowhere: a player whose packets the test does not read.
+  defp quiet_connection, do: connection(spawn_link(fn -> Process.sleep(:infinity) end))
+
+  defp ops(packets), do: for({op, _} <- packets, do: op)
+
+  test "uncovering a discovery turns up a Discovery Stash at it, the loot inside, and an Explorer's path XP",
        %{id: id, zone: zone} do
     guid =
       enter(zone, connection(),
@@ -46,11 +67,66 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
     uncover(zone, guid)
 
     # The uncovering is a 2 s cast.
-    assert eventually(fn -> chests(zone) != [] end, 5_000)
-    ops = for {op, _} <- collect_packets(1_000), do: op
-    # The loot at the chest (as a creature's is dropped) and the Explorer's path XP.
-    assert :server_loot_notify in ops
+    assert eventually(fn -> stashes(zone) != [] end, 5_000)
+    ops = ops(collect_packets(1_000))
     assert :server_path_update_xp in ops
+    # The loot waits in the stash until the player opens it.
+    refute :server_loot_notify in ops
+
+    # A CollectableUnit, as the retail Secret Stashes of the same model were sent: the client
+    # offers it and casts its "Opening Chest".
+    assert [%{spawn_def: %{entity_type: @collectable_unit}}] = stashes(zone)
+  end
+
+  test "opening the stash drops the player's loot, and the stash goes", %{id: id, zone: zone} do
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: @at_hand,
+        character: [level: 5, active_path: @soldier],
+        health: 10_000
+      )
+
+    collect_packets(200)
+    uncover(zone, guid)
+    stash = await_stash(zone)
+    collect_packets(500)
+
+    # "Opening Chest" is a 2 s cast.
+    Instance.activate_unit(zone, guid, stash)
+    await_spell_start(@opening_chest)
+    assert eventually(fn -> stashes(zone) == [] end, 5_000)
+    assert :server_loot_notify in ops(collect_packets(1_000))
+  end
+
+  test "a stash opens for the player who uncovered it, not for another", %{id: id, zone: zone} do
+    owner =
+      enter(zone, quiet_connection(),
+        id: id,
+        position: @at_hand,
+        character: [level: 5, active_path: @soldier],
+        health: 10_000
+      )
+
+    other =
+      enter(zone, connection(),
+        id: id + 1,
+        position: @at_hand,
+        character: [level: 5, active_path: @soldier],
+        health: 10_000
+      )
+
+    uncover(zone, owner)
+    stash = await_stash(zone)
+    collect_packets(500)
+
+    # The other player's "Opening Chest" goes through, and gives nothing.
+    Instance.activate_unit(zone, other, stash)
+    await_spell_start(@opening_chest)
+    ops = ops(collect_packets(3_000))
+    assert :server_spell_go in ops
+    refute :server_loot_notify in ops
+    assert [%{entity: %{guid: ^stash}}] = stashes(zone)
   end
 
   test "a player uncovers an indicator once", %{id: id, zone: zone} do
@@ -65,20 +141,34 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
     collect_packets(200)
 
     unit = uncover(zone, guid)
-    assert eventually(fn -> chests(zone) != [] end, 5_000)
+    assert eventually(fn -> stashes(zone) != [] end, 5_000)
     collect_packets(500)
 
-    # Again, if the indicator is still there: no second chest.
+    # Again, if the indicator is still there: no second stash.
     if creatures_of(zone, @tier2, @indicator, 1.0) != [],
       do: Instance.activate_unit(zone, guid, unit)
 
     collect_packets(3_000)
-    assert length(chests(zone)) == 1
+    assert length(stashes(zone)) == 1
   end
 
-  test "the chest's loot profile and the designed values" do
+  test "the stash by the player's level, its loot profile and the designed values" do
     assert Discoveries.tier(11_254) == 1 and Discoveries.tier(11_257) == 4 and
              Discoveries.tier(1) == nil
+
+    # Discovery Stash - Discovery - Micro Loot - Levels 06-09 (72341), 09-12 (72342), 14-16 (72343),
+    # 46-48 (72348), 50-50 (72350); bands share their ends and the higher one takes it; a level
+    # between bands or below the first takes the nearest.
+    assert Discoveries.stash(5) == @stash
+    assert Discoveries.stash(7) == 72_341
+    assert Discoveries.stash(9) == 72_342
+    assert Discoveries.stash(10) == 72_342
+    assert Discoveries.stash(15) == 72_343
+    assert Discoveries.stash(47) == 72_348
+    assert Discoveries.stash(50) == 72_350
+    assert Discoveries.stash(1) == 72_341
+    assert Discoveries.stash(13) in [72_342, 72_343]
+    assert Discoveries.stash?(72_346) and not Discoveries.stash?(18_021)
 
     assert BezgelorWorld.Loot.Profile.lootable?(Discoveries.profile(1, 5))
     assert Discoveries.profile(1, 5).rank == :challenger
