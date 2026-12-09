@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorCore.Entity
-  alias BezgelorProtocol.CreatureView
+  alias BezgelorProtocol.{CreatureView, PacketReader}
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.{Discoveries, Instance}
 
@@ -18,6 +18,8 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
   # Within reach of the stash's "Opening Chest" (Spell4 83883, 2 m).
   @at_hand {4421.0, -740.13, -5468.6}
   @opening_chest 83_883
+  # "Uncovering Tier 2 Discovery".
+  @uncovering_tier2 83_956
   # The Discovery Stash a level 5 player turns up (Levels 06-09).
   @stash 72_341
   @tier2 11_255
@@ -67,6 +69,15 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
         sent_creates()
     after
       50 -> []
+    end
+  end
+
+  # The Spell4 ids of the ServerSpellStarts among `packets` (cast id 32 bits, then the id, 18).
+  defp spell_starts(packets) do
+    for {:server_spell_start, data} <- packets do
+      {:ok, _cast, reader} = PacketReader.read_uint32(PacketReader.new(data))
+      {:ok, spell4_id, _} = PacketReader.read_bits(reader, 18)
+      spell4_id
     end
   end
 
@@ -227,6 +238,51 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
 
     collect_packets(3_000)
     assert length(stashes(zone)) == 1
+  end
+
+  test "the uncovered indicator leaves the player's view for good, and pressing it again casts nothing",
+       %{id: id, zone: {world_id, instance_id} = zone} do
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: @beside,
+        character: [level: 5, active_path: @explorer],
+        health: 10_000
+      )
+
+    collect_packets(200)
+    unit = uncover(zone, guid)
+    await_stash(zone)
+
+    # Out of the player's view as the stash appears: it stood over the stash and took the clicks
+    # meant for it (Tiers 1, 3 and 4 never go of themselves; Tier 2 goes 6 s later).
+    assert_receive {:connection_message, {:hide_creature, ^unit}}, 1_000
+    assert unit in Instance.hidden_units(zone, guid)
+
+    # A press that still reaches the server casts nothing: the uncovering spell's own
+    # PathXpModify gave 1 path XP for each cast, again and again.
+    collect_packets(200)
+    Instance.activate_unit(zone, guid, unit)
+    packets = collect_packets(3_000)
+    refute @uncovering_tier2 in spell_starts(packets)
+    refute :server_path_update_xp in ops(packets)
+
+    # It stays out of view when the zone looks at the player's spent units again, and so while it
+    # is away (Tier 2 despawns itself 6 s after the uncovering): a look then brought it back
+    # into view when it respawned.
+    instance = GenServer.whereis(Instance.via_tuple(world_id, instance_id))
+    send(instance, {:recheck_hidden, guid})
+    refute_receive {:connection_message, {:unhide_creature, ^unit}}, 500
+    assert eventually(fn -> creatures_of(zone, @tier2, @indicator, 1.0) == [] end, 10_000)
+    send(instance, {:recheck_hidden, guid})
+    refute_receive {:connection_message, {:unhide_creature, ^unit}}, 500
+    assert unit in Instance.hidden_units(zone, guid)
+
+    # Nor does its respawn: the zone sent the respawned unit to every player in range.
+    collect_packets(200)
+    send(instance, {:respawn_creature, unit})
+    assert eventually(fn -> creatures_of(zone, @tier2, @indicator, 1.0) != [] end, 5_000)
+    refute Enum.any?(collect_packets(1_000), &created?(&1, unit))
   end
 
   test "the stash by the player's level, its loot profile and the designed values" do
