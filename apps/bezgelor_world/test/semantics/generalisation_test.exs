@@ -198,8 +198,8 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
   # telegraph (0x04): a player casting at hostile creatures, then at friendly players; then a
   # creature casting at players, for the rows a creature's own spell runs on itself (DespawnUnit
   # on the caster: a mine that went off, "Despawn Self").
-  defp scenarios do
-    player = spell_unit(@caster_guid, :player, 166)
+  defp scenarios(player_overrides \\ %{}) do
+    player = spell_unit(@caster_guid, :player, 166, player_overrides)
     creature = spell_unit(@caster_guid, :creature, @hostile_faction)
 
     for {caster, primary, other} <- [
@@ -249,6 +249,15 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
        do: AuraEffects.handles?(effect)
 
   defp cooldown_persistence_gate?(_effect), do: false
+
+  test "lasting cooldown modifier coverage accounts for the caster persistence gate" do
+    # This self-targeted modifier requires the caster to be in combat.
+    assert {:ok, effect} = Store.get(:spell4_effects, 179_382)
+    world = %{effect_id: fn -> 1 end}
+
+    assert spell_effect_route(effect, scenarios(), world) == :gated
+    assert spell_effect_route(effect, scenarios(%{in_combat?: true}), world) == :action
+  end
 
   defp spell_effect_coverage do
     scenarios = scenarios()
