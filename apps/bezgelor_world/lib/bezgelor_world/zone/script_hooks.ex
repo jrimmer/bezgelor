@@ -2104,8 +2104,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   # casts with the boss's offensive stats when the boss itself hits at full strength (no
   # encounter `damage_scale` below 1 on it): retail Flame Waves hit for Gromka's numbers (about
   # 900 a tick at level 10, retail footage), not the invisible unit's (241). A boss tuned down
-  # (the 0.08 of jrimmer/bezgelor#169) keeps its helpers at their own stats, as before;
-  # `retail_instance_damage` lends the stats whatever the boss's scale.
+  # (the 0.08 of jrimmer/bezgelor#169) keeps its helpers at their own stats, as before.
   defp inherit_offense(state, key, guid, creature_id, opts) do
     with true <- opts[:inherit_stats] == true or rankless?(creature_id),
          owner when is_integer(owner) <- owner_of(state, key),
@@ -2113,7 +2112,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
          level = owner_entity.level || 1,
          own = Map.get(owner_entity, :properties) || %{},
          base = BezgelorWorld.CreatureProperties.properties(owner_cid, level),
-         true <- retail_instance_damage?() or full_strength?(own, base) do
+         true <- full_strength?(own, base) do
       copied = Map.new(@offensive_properties, fn p -> {p, Map.get(own, p) || base[p] || 0.0} end)
 
       update_creatures(state, [guid], fn c ->
@@ -2153,8 +2152,6 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       end
     end)
   end
-
-  defp retail_instance_damage?, do: Application.get_env(:bezgelor_world, :retail_instance_damage, false) == true
 
   defp rankless?(creature_id) do
     case BezgelorData.Store.get(:creatures, creature_id) do
