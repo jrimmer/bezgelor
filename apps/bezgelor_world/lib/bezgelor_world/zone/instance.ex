@@ -4367,7 +4367,9 @@ defmodule BezgelorWorld.Zone.Instance do
       viewers = BezgelorWorld.CreatureViewers.viewers(guid)
       packets = BezgelorProtocol.CreatureView.packets_for(creature)
 
+      # (Not to another player than the one a unit is for, `CreatureView.shown_to?/2`.)
       for {player_guid, %{connection: connection}} <- state.player_info,
+          BezgelorProtocol.CreatureView.shown_to?(creature, player_guid),
           connection not in viewers,
           %Entity{position: player_position} <- [state.entities[player_guid]],
           distance(player_position, position) <= @view_range do
@@ -7398,12 +7400,13 @@ defmodule BezgelorWorld.Zone.Instance do
       {yaw, _, _} = indicator.rotation || {0.0, 0.0, 0.0}
       state = put_in(state.player_info[guid][:discovered], MapSet.put(discovered, unit_id))
 
+      # The stash is the uncovering player's alone (`only_for`): no other player is sent it.
       {state, stash} =
         ScriptHooks.spawn_unit(
           state,
           Discoveries.stash(Map.get(character, :level)),
           position,
-          %{yaw: yaw, entity_type: Discoveries.entity_type()},
+          %{yaw: yaw, entity_type: Discoveries.entity_type(), only_for: guid},
           &script_effect/2
         )
 

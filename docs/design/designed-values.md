@@ -2412,14 +2412,16 @@ table or NF data has drop rates) and **to tune**.
   used is not recorded. The earlier stand-in, the Generic Discovery Chest (18021: CreationTypeEnum 1, no activate
   spell, placed as a NonPlayer unit), could not be opened, and players reported a chest that stayed after the loot
   had dropped. Designed (a guess): the stash of the player's level band (the highest band that holds the level,
-  else the nearest) appears at the indicator as a CollectableUnit for 2 minutes; when the uncovering player's
-  "Opening Chest" succeeds, their loot drops at it as a creature's does, rolled as a solo Challenger humanoid of
-  the player's level for Tier 1 and a solo Superior for Tiers 2-4, and the stash goes; another player's opening
-  gives nothing; unopened, it goes after the 2 minutes. An Explorer also gets 100, 200, 300 or 400 path XP by tier
-  on uncovering (the spell's PathXpModify has no amount the server can read); a player uncovers an indicator once
-  while their session lasts (Tiers 1 and 4 do not despawn). Where: `Zone.Discoveries` (`stash/1`, `profile/2`,
-  `chest_ms/0`, `path_xp/1`), `Zone.Instance.discovery_uncovered/3` and `discovery_stash_opened/3`; logs
-  `[Discovery]`. Status: designed.
+  else the nearest) appears at the indicator as a CollectableUnit for 2 minutes, for the uncovering player alone
+  (no other player is sent it, whether near it when it appears or coming in or up while it stands; whether retail
+  showed it to others is not verified, and shown to all it stood for them while only its owner could open it); when
+  the uncovering player's "Opening Chest" succeeds, their loot drops at it as a creature's does, rolled as a solo
+  Challenger humanoid of the player's level for Tier 1 and a solo Superior for Tiers 2-4, and the stash goes;
+  another player's opening gives nothing; unopened, it goes after the 2 minutes. An Explorer also gets 100, 200,
+  300 or 400 path XP by tier on uncovering (the spell's PathXpModify has no amount the server can read); a player
+  uncovers an indicator once while their session lasts (Tiers 1 and 4 do not despawn). Where: `Zone.Discoveries`
+  (`stash/1`, `profile/2`, `chest_ms/0`, `path_xp/1`), `Zone.Instance.discovery_uncovered/3` and
+  `discovery_stash_opened/3`, `BezgelorProtocol.CreatureView.shown_to?/2`; logs `[Discovery]`. Status: designed.
 
 ## Classes and resources
 

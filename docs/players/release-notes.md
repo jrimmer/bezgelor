@@ -9,7 +9,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### 🔧 Fixes
 
-- Discoveries: uncovering one now turns up a Discovery Stash. Open it to get your loot, and it disappears once opened, or after two minutes. Before, the loot dropped at once and a chest stayed behind that could not be opened. (Reported by players)
+- Discoveries: uncovering one now turns up a Discovery Stash only you can see. Open it for your loot; it goes once opened, or after two minutes. Before, the loot dropped at once and a chest stayed behind that could not be opened. (Reported by players)
 
 ## 2026-12-09: 1.2.0: OmniBits from kills, Esper fixes, /c idea, less server work in busy places, Forgot password, and many quest fixes
 
