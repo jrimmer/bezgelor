@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Protogames Academy (Welt 3173, Event 667): Schadens-/Heilwerte der Bosszauber.
+"""Protogames Academy (world 3173, public event 667): damage and healing of the bosses' spells.
 
-Liest die extrahierten Client-Tabellen (BEZGELOR_DATA_DIR, sonst
-~/.local/share/bezgelor/data) und rechnet fuer jeden Zauber der sieben Bosse
-den Grundwert so, wie ihn Bezgelor (DamageCalculator.base_value, nach der
-Client-Funktion EffectValue) fuer eine Kreatur als Zaubernden rechnet:
+Reads the extracted client tables (BEZGELOR_DATA_DIR, else ~/.local/share/bezgelor/data)
+and computes, for every spell of the seven bosses, the base value the way Bezgelor
+(DamageCalculator.base_value, after the client's EffectValue) computes it for a
+creature caster:
 
-    Mult * (Statteil + (Basis + Einheitenteil) * Typ-Mult)
+    multiplier * (stat part + (base + unit part) * type multiplier)
 
-Statteil = Summe(Parameterwert * Stat), Assault Power = AssaultRating * GameFormula1266.f0,
-fuer NPCs gedeckelt/halbiert nach GameFormula 712. Werte VOR Varianz (95-102 %),
-Ruestung, Krit, Glancing und vor Bezgelors damage_scale.
+stat part = sum(parameter value * stat), assault power = AssaultRating * GameFormula 1266 f0,
+capped and divided for NPCs by GameFormula 712. Values are BEFORE variance (95-102%),
+armor, crit, glancing and any encounter damage_scale.
 
-Aufruf:  python3 boss_damage.py [--out datei.md] [--json datei.json]
+Usage:  python3 boss_damage.py [--out file.md] [--json file.json]
 """
 import json, os, re, struct, sys, math, argparse
 
@@ -22,7 +22,7 @@ DATA = os.environ.get("BEZGELOR_DATA_DIR") or os.path.join(
 def load(name, key):
     p = os.path.join(DATA, name)
     if not os.path.exists(p):
-        sys.exit(f"fehlt: {p}")
+        sys.exit(f"missing: {p}")
     with open(p, encoding="utf-8") as f:
         d = json.load(f)
     rows = d.get(key)
@@ -62,7 +62,7 @@ def f32(bits):
     v = struct.unpack("<f", struct.pack("<I", int(bits) & 0xFFFFFFFF))[0]
     return 0.0 if (math.isnan(v) or math.isinf(v)) else v
 
-# ---- Kreatur-Eigenschaften (BezgelorWorld.CreatureProperties) ----
+# ---- Creature properties (BezgelorWorld.CreatureProperties) ----
 LAST = max(clevel)
 def prop(cid, level, p):
     c = creatures.get(cid, {})
@@ -93,12 +93,12 @@ def prop(cid, level, p):
         v += 14 * prop(cid, level, 40)
     return v
 
-# ---- Effektwert (BezgelorWorld.Spell.DamageCalculator.base_value) ----
+# ---- Effect value (BezgelorWorld.Spell.DamageCalculator.base_value) ----
 STAT = {1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 11: 40}
 STATP = {1, 2, 3, 4, 5, 11, 12, 13}
-PNAME = {7: "% max. HP des Ziels", 8: "% max. HP des Zaubernden", 19: "% akt. HP des Ziels",
-         21: "% fehlende HP des Ziels", 15: "% Schild des Ziels", 17: "% max. Schild des Ziels",
-         10: "x Stufe", 18: "x Stufenbudget"}
+PNAME = {7: "% target max health", 8: "% caster max health", 19: "% target current health",
+         21: "% target missing health", 15: "% target shield", 17: "% target max shield",
+         10: "x level", 18: "x level budget"}
 
 def params(e):
     return [(g(e, f"parameterType0{i}"), float(g(e, f"parameterValue0{i}"))) for i in range(4) if g(e, f"parameterType0{i}")]
@@ -146,7 +146,7 @@ def effect_value(cid, level, e):
     else:
         tm, tb = 1.0, 0
     typed = (tb + unit) * tm
-    # NPC-Normalisierung (GameFormula 712)
+    # NPC normalisation (GameFormula 712)
     f = formula(712)
     per_level = g(f, "datafloat0") or 70.0
     offset = g(f, "datafloat01") or 100.0
@@ -168,31 +168,31 @@ def effect_value(cid, level, e):
     tgt = [(PNAME[t], v * tm * mult / divisor) for t, v in target_terms]
     return mult * (sp2 + typed), sp, cap, tgt
 
-# ---- Bosse ----
+# ---- Bosses ----
 TAGS = [
     ("Invulnotron", "e4342", (67475, 10), (71082, 50)),
-    ("Gromka die Flammenhexe", "e4496", (67594, 10), (71319, 50)),
-    ("Iruki Stolzbart", "e4495", (67663, 10), (71538, 50)),
-    ("Such-und-Tot-Bot (Seek-N-Slaughter)", "e4497", (67668, 10), (71203, 50)),
-    ("Borerbot (Icebox Mk. 2)", "e4498", (67757, 10), (71205, 50)),
+    ("Gromka the Flamewitch", "e4496", (67594, 10), (71319, 50)),
+    ("Iruki Boldbeard", "e4495", (67663, 10), (71538, 50)),
+    ("Seek-N-Slaughter", "e4497", (67668, 10), (71203, 50)),
+    ("Icebox Mk. 2", "e4498", (67757, 10), (71205, 50)),
     ("Super-Invulnotron", "e4499", (68096, 10), (71209, 50)),
-    ("Bosbein (Wrathbone)", "e4346", (67944, 10), (71226, 50)),
+    ("Wrathbone", "e4346", (67944, 10), (71226, 50)),
 ]
-# Zauber, die eine Hilfseinheit wirkt (Beschreibung -> Kreatur N/V)
+# Spells a helper unit casts (description pattern -> creature normal/veteran, name)
 HELPER = [
-    (r"Fire Totem", (67609, 71320), "Feuertotem"),
-    (r"Flame Wave", (67619, 71321), "Flammenwellen-Spawner"),
+    (r"Fire Totem", (67609, 71320), "Fire Totem"),
+    (r"Flame Wave", (67619, 71321), "Flame Wave spawner"),
     (r"Bomb (Explosion|Fuse)", (67724, 71204), "Bomb-O-Tron"),
-    (r"Frost Machine", (67738, 71207), "Frostmaschine"),
+    (r"Frost Machine", (67738, 71207), "Frost Machine"),
     (r"Melee Mech", (68242, 71208), "Melee Mech"),
     (r"Botherbot", (68101, 71213), "Botherbot"),
     (r"Pillar|Tower|Generator", (68062, 68062), "Energized Generator"),
     (r"Fire Add|Adds \(Detonate|Fire Elemental", (67977, 71229), "Flameling"),
-    (r"Meteor Add", (68025, 68025), "Meteor-Einheit"),
+    (r"Meteor Add", (68025, 68025), "Meteor unit"),
     (r"Sharpnel|Shrapnel", (68095, 68095), "Rock Shrapnel"),
     (r"Burn Down \(Detonate", (68079, 68079), "Summoned Bomb"),
 ]
-DT = {1: "phys.", 2: "Tech", 3: "Magie", 4: "Heilung"}
+DT = {1: "physical", 2: "tech", 3: "magic", 4: "heal"}
 CC = 'Stun Sleep Root Disarm Silence Polymorph Fear Hold Knockdown Vulnerability VulnerabilityWithAct Disorient Disable Taunt DeTaunt Blind Knockback Pushback Pull PositionSwitch Tether Snare Interrupt Daze Subdue Grounded DisableCinematic AbilityRestriction'.split()
 
 def diff_of(e):
@@ -208,31 +208,31 @@ def shape(tid):
         return None
     sh = t.get("damageShapeEnum", 0)
     p = [round(float(t.get(f"param0{k}", 0) or 0), 1) for k in range(4)]
-    return {0: f"Kreis r{p[0]:g}", 1: f"Ring {p[0]:g}-{p[1]:g}", 2: f"Rechteck {p[0]:g}x{p[2]:g}",
-            7: f"Rechteck {p[0]:g}x{p[2]:g}", 3: f"Kreuz {p[0]:g}x{p[2]:g}", 4: f"Kegel {p[1]:g}m {p[2]:g}°",
-            8: f"Kegel {p[1]:g}m {p[2]:g}°", 5: f"Torte r{p[1]:g} {p[2]:g}°"}.get(sh, f"Form{sh}")
+    return {0: f"circle r{p[0]:g}", 1: f"ring {p[0]:g}-{p[1]:g}", 2: f"rectangle {p[0]:g}x{p[2]:g}",
+            7: f"rectangle {p[0]:g}x{p[2]:g}", 3: f"cross {p[0]:g}x{p[2]:g}", 4: f"cone {p[1]:g}m {p[2]:g}°",
+            8: f"cone {p[1]:g}m {p[2]:g}°", 5: f"pie r{p[1]:g} {p[2]:g}°"}.get(sh, f"shape{sh}")
 
 out, js = [], []
 def w(s=""):
     out.append(s)
 
 f1266 = formula(1266)
-w("# Protogames Academy – Bosszauber mit Zahlen")
+w("# Protogames Academy: boss spells with numbers")
 w()
-w(f"Datenquelle: `{DATA}`. GameFormula 1266 f0 (AP-Skala) = {g(f1266,'datafloat0')}, 712 = "
+w(f"Data: `{DATA}`. GameFormula 1266 f0 (assault power scale) = {g(f1266,'datafloat0')}, 712 = "
   f"{[g(formula(712),k) for k in ('datafloat0','datafloat01','datafloat02','datafloat03')]}")
 w()
-w("Spalten: **Grundwert** = Treffer vor Varianz (95-102 %), Rüstung, Krit, Glancing und Bezgelors damage_scale; "
-  "DoT = pro Tick, mal Ticks = gesamt. N = normal (Stufe 10), V = Veteran (Stufe 50). "
-  "Koeff = Parameterwert aus Spell4Effects (Typ 12 = Assault Power).")
+w("Columns: **base** = a hit before variance (95-102%), armor, crit, glancing and any damage_scale; "
+  "DoT = per tick, x ticks = total. N = normal (level 10), V = veteran (level 50). "
+  "Coeff = parameter value from Spell4Effects (type 12 = assault power).")
 for name, tag, (ncid, nlvl), (vcid, vlvl) in TAGS:
     w(); w(f"## {name}")
     for lab, cid, lvl in (("N", ncid, nlvl), ("V", vcid, vlvl)):
-        w(f"- {lab}: Creature2 {cid}, Stufe {lvl}: HP {prop(cid,lvl,7):,.0f}, AssaultRating {prop(cid,lvl,35):,.1f}, "
+        w(f"- {lab}: Creature2 {cid}, level {lvl}: health {prop(cid,lvl,7):,.0f}, AssaultRating {prop(cid,lvl,35):,.1f}, "
           f"InterruptArmor {prop(cid,lvl,44):g}" + (f" (Override {overrides.get(cid,{}).get(44)})" if 44 in overrides.get(cid, {}) else "")
-          + f", DmgDealt phys/tech/magie {prop(cid,lvl,141):g}/{prop(cid,lvl,142):g}/{prop(cid,lvl,143):g}")
+          + f", damage dealt physical/tech/magic {prop(cid,lvl,141):g}/{prop(cid,lvl,142):g}/{prop(cid,lvl,143):g}")
     w()
-    w("| Spell4 | Zauber | Wirkzeit | Telegraf | Art | Koeff | Grundwert N | Grundwert V | Wirker | Beschreibung |")
+    w("| Spell4 | Spell | Timing | Telegraph | Kind | Coeff | Base N | Base V | Caster | Description |")
     w("|---|---|---|---|---|---|---|---|---|---|")
     rx = re.compile(r"\b" + tag + r"\b")
     ids = sorted(i for i, s in spells.items() if rx.search(s.get("description", "") or ""))
@@ -247,7 +247,7 @@ for name, tag, (ncid, nlvl), (vcid, vlvl) in TAGS:
             who = helper[1]
         cast = s.get("cast_time", 0) or 0
         chan = s.get("channel_max_time", 0) or 0
-        timing = (f"Wirken {cast/1000:g} s" if cast else "") + (f" Kanal {chan/1000:g} s" if chan else "")
+        timing = (f"cast {cast/1000:g} s" if cast else "") + (f" channel {chan/1000:g} s" if chan else "")
         shapes = [x for x in (shape(t) for t in tel.get(sid, [])) if x]
         rows = []
         for e in sorted(effects.get(sid, []), key=lambda e: g(e, "orderIndex")):
@@ -265,8 +265,8 @@ for name, tag, (ncid, nlvl), (vcid, vlvl) in TAGS:
             tick, dur = g(e, "tickTime"), g(e, "durationTime")
             ticks = int(dur // tick) if tick and dur else 0
             kind = DT.get(4 if typ in (10, 0x76) else g(e, "damageType"), str(g(e, "damageType"))) + (" DoT" if tick else "")
-            if typ == 0x76: kind = "Schildheilung"
-            if typ == 0x8A: kind += " (Schild)"
+            if typ == 0x76: kind = "shield heal"
+            if typ == 0x8A: kind += " (shield)"
             coeff = ", ".join(f"T{t}:{v:g}" for t, v in params(e)) or "-"
             def fmt(lab):
                 if lab not in vals:
@@ -275,7 +275,7 @@ for name, tag, (ncid, nlvl), (vcid, vlvl) in TAGS:
                 sfx = "".join(f" + {v*100:g}{n}" for n, v in tgt)
                 s = f"{val:,.0f}{sfx}"
                 if ticks:
-                    s += f" x{ticks} = {val*ticks:,.0f}" + (f" ({tick/1000:g}s/Tick)")
+                    s += f" x{ticks} = {val*ticks:,.0f}" + (f" ({tick/1000:g} s/tick)")
                 return s
             rows.append((kind, coeff, fmt("N"), fmt("V"), d))
             js.append({"boss": name, "spell4": sid, "desc": desc, "type": typ, "damageType": g(e, "damageType"),
