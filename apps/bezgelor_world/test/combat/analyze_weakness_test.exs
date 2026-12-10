@@ -36,11 +36,12 @@ defmodule BezgelorWorld.Combat.AnalyzeWeaknessTest do
   for {tier, child, duration} <- [{1, 60_738, 8_000}, {9, 60_748, 12_000}] do
     test "rank #{tier} boosts only the Stalker who marked the target, until expiry", ctx do
       %{attacker: owner, plain: plain} = ctx
-      {marked, deadline} = mark(ctx, unquote(tier), unquote(child), unquote(duration))
+      {marked, deadlines} = mark(ctx, unquote(tier), unquote(child), unquote(duration))
       other = %{owner | guid: owner.guid + 1}
 
       # The three rows must not stack on a single hit. Check each damage school.
       for school <- 1..3 do
+        deadline = Map.fetch!(deadlines, school)
         effect = %{@damage | damageType: school}
         before = hit(owner, plain, effect, deadline - 1)
 
@@ -55,7 +56,8 @@ defmodule BezgelorWorld.Combat.AnalyzeWeaknessTest do
 
   test "a tick or a missile uses the mark that is active when its damage lands", ctx do
     %{attacker: owner, plain: plain} = ctx
-    {marked, deadline} = mark(ctx, 1, 60_738, 8_000)
+    {marked, deadlines} = mark(ctx, 1, 60_738, 8_000)
+    deadline = Map.fetch!(deadlines, @damage.damageType)
     before = hit(owner, plain, @damage, deadline - 1)
     boosted = round(before * 1.2)
 
@@ -118,7 +120,16 @@ defmodule BezgelorWorld.Combat.AnalyzeWeaknessTest do
       end)
 
     assert proc.duration == duration
-    {Unit.from_creature(state), proc.expires_at}
+    marked = Unit.from_creature(state)
+
+    # Each school row receives its own insertion timestamp.
+    deadlines =
+      for %{caster: ^owner, code: code, expires_at: deadline, at_impact: true} <-
+            marked.personal_mods,
+          into: %{},
+          do: {code - 5, deadline}
+
+    {marked, deadlines}
   end
 
   defp hit(attacker, victim, effect, now) do
