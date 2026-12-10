@@ -7271,7 +7271,7 @@ Vendor types, prices and stock. 889 records in 4 files: reference 406, derived 7
 
 ### Economy and items: chosen in code
 
-192 entries in the [designed-values register](../design/designed-values.md): 22 guess or to tune, 132 designed with a stated basis, 17 deviations from NexusForever, 21 taken from the client.
+192 entries in the [designed-values register](../design/designed-values.md): 22 guess or to tune, 131 designed with a stated basis, 17 deviations from NexusForever, 22 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7280,7 +7280,7 @@ Vendor types, prices and stock. 889 records in 4 files: reference 406, derived 7
 | Economy | 1 | 0 | 1 | 0 | 0 |
 | Inventory and vendors | 20 | 2 | 7 | 10 | 1 |
 | Loot | 28 | 6 | 17 | 0 | 5 |
-| Marketplace: commodity exchange (CX) and auction house (AH) | 23 | 2 | 19 | 0 | 2 |
+| Marketplace: commodity exchange (CX) and auction house (AH) | 23 | 2 | 18 | 0 | 3 |
 | Storefront, reward tracks and daily login | 44 | 5 | 35 | 0 | 4 |
 | Trade (player to player) | 22 | 2 | 19 | 0 | 1 |
 
