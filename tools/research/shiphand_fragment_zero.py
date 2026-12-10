@@ -179,16 +179,17 @@ b.definition = definition(
            'enter_zones': {'4421': 4625}})
 
 # -- the encounters ---------------------------------------------------------------------------------------------------------
+# scale=1.0: retail damage on normal, not the dungeons' 0.08 (a bot-simulator stopgap, GitHub #169); the other shiphands keep 0.08.
 b.encounters = [
-    K.boss('alpha', 'Prototype Alpha', 4423, ids(67526), 'prototype-alpha-278', 'prototype-alpha-278-veteran', level=6,
+    K.boss('alpha', 'Prototype Alpha', 4423, ids(67526), 'prototype-alpha-278', 'prototype-alpha-278-veteran', level=6, scale=1.0,
            notes='One of the three Xenobyte prototypes of the Incubation Complex; any order (objectives 4423, 4449, 4450 are active together).'),
-    K.boss('beta', 'Prototype Beta', 4449, ids(67527), 'prototype-beta-278', 'prototype-beta-278-veteran', level=6,
+    K.boss('beta', 'Prototype Beta', 4449, ids(67527), 'prototype-beta-278', 'prototype-beta-278-veteran', level=6, scale=1.0,
            notes='One of the three Xenobyte prototypes; the same ability list as Alpha and Delta (the archived pages list the same five spells).'),
-    K.boss('delta', 'Prototype Delta', 4450, ids(67528), 'prototype-delta-278', 'prototype-delta-278-veteran', level=6,
+    K.boss('delta', 'Prototype Delta', 4450, ids(67528), 'prototype-delta-278', 'prototype-delta-278-veteran', level=6, scale=1.0,
            notes='One of the three Xenobyte prototypes; the same ability list as Alpha and Beta.'),
-    K.boss('matron', 'Project "Matron"', 4417, ids(69088), 'project-matron-280', 'project-matron-280-veteran', level=6,
+    K.boss('matron', 'Project "Matron"', 4417, ids(69088), 'project-matron-280', 'project-matron-280-veteran', level=6, scale=1.0,
            notes='The Biomatics Chamber boss (Skeech Queen 2H Staff kit): Arcane Bolt is her auto-attack; the rest are her rotation.'),
-    K.boss('life_overseer', 'Life-Overseer', 4444, ids(67522), 'life-overseer-279', 'life-overseer-279-veteran', level=6,
+    K.boss('life_overseer', 'Life-Overseer', 4444, ids(67522), 'life-overseer-279', 'life-overseer-279-veteran', level=6, scale=1.0,
            notes='The Creche boss, a Pell scientist\'s remote body (Humanoid 2H Staff kit).'),
 ]
 # -- Level 2: what else the mission does ---------------------------------------------------------------------------------------------
