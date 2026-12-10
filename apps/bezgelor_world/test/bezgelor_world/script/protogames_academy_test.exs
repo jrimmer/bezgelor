@@ -502,6 +502,10 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   defp cast_spell(_), do: nil
   defp aura_ids(zone, guid), do: for({_, a} <- Map.get(Instance.get_creature(zone, guid), :auras) || %{}, do: a.spell4_id)
   defp casts_at_spawned(zone), do: for({_, cast} <- actions(zone), {:spawned, _} <- [elem_or(cast, 1)], match?({:cast, _, _, _}, cast) or match?({:cast, _, _, _, _}, cast), do: elem(cast, 2))
+  # (casts of his own at a unit he spawned: Wrathbone's Magma Rock)
+  defp thrown_at_spawned(zone),
+    do: for({_, {:cast, :self, spell, {:spawned, _}}} <- actions(zone), do: spell)
+
   defp elem_or(tuple, i) when is_tuple(tuple) and tuple_size(tuple) > i, do: elem(tuple, i)
   defp elem_or(_, _), do: nil
   # Gromka's totems' flame: each totem's one held cast (`repeat_ms`), and any other cast of it
@@ -2033,11 +2037,12 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert_receive {:encounter_event, :mechanic, %{mechanic: "ground_and_pound", outcome: "interrupted"}}, 2_000
     end
 
-    test "Magma Rock: the circle falls on a player from a unit, then eight Magma Shards fly outward" do
+    test "Magma Rock: he throws the rock at a unit in front of him, then eight Magma Shards fly outward" do
       spec = spec(@wrathbone, abilities: ["Magma Rock"], first: 150, every: 60_000)
       extra = [{:creature, [68_095], Shrapnel, nil}]
       {zone, _player, _guid} = fight(@wrathbone, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}, extra: extra) |> pull()
-      assert eventually(fn -> 76_999 in casts_at_spawned(zone) end, 4_000), "Magma Rock from a unit on the player"
+      assert eventually(fn -> 76_999 in thrown_at_spawned(zone) end, 4_000), "Magma Rock thrown by him at a unit"
+      refute 76_999 in casts_at_spawned(zone), "the unit cast Magma Rock itself"
       assert 68_086 in spawned_ids(zone)
       assert eventually(fn -> length(Enum.filter(spawned_ids(zone), &(&1 == 68_095))) == 8 end, 9_000), "eight shards"
       assert eventually(fn -> 77_004 in casts(zone) end, 4_000), "a shard casts its circle"
