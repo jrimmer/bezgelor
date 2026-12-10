@@ -5,6 +5,12 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-10: Reputation merchants open their shops
+
+### 🔧 Fixes
+
+- Merchants who trade for a faction's reputation, such as Merchant Holdster in Algoroc, Fenan Sunstrider in Whitevale and Melri Gladewalker in Celestion, now open their shop. They sell a provisional list until their retail stock is added. (Community contribution)
+
 ## 2026-12-09: 1.2.0: OmniBits from kills, Esper fixes, /c idea, less server work in busy places, Forgot password, and many quest fixes
 
 ### ✨ New Features

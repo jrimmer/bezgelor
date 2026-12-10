@@ -1,5 +1,15 @@
 [
   {
+    "date": "2026-12-10",
+    "title": "Reputation merchants open their shops",
+    "fixed": [
+      {
+        "text": "Merchants who trade for a faction's reputation, such as Merchant Holdster in Algoroc, Fenan Sunstrider in Whitevale and Melri Gladewalker in Celestion, now open their shop. They sell a provisional list until their retail stock is added.",
+        "credit": "Community contribution"
+      }
+    ]
+  },
+  {
     "version": "1.2.0",
     "date": "2026-12-09",
     "title": "OmniBits from kills, Esper fixes, /c idea, less server work in busy places, Forgot password, and many quest fixes",
