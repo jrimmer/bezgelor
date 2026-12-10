@@ -12,7 +12,7 @@ Statuses: **established** (the client's code or several independent sources agre
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7797 of 10031 (78%) | 19 |
 | Prerequisites | 273 | 35 | 21 | 172 | 45 | 36737 of 49184 (75%) | 1 |
-| Spell effects | 151 | 15 | 40 | 17 | 79 | 123769 of 131010 (94%) | 12 |
+| Spell effects | 151 | 15 | 40 | 17 | 79 | 123769 of 131010 (94%) | 14 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1291 of 3703 (35%) | 162 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 0 |
 
@@ -462,7 +462,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **123769 of 131010** (94%);
 * rows of established or probable values: **112601 of 113694** (99%);
-* special cases: **12** registered; the lint finds 12 per-id code paths in the implementation (0 unlisted).
+* special cases: **13** registered; the lint finds 14 per-id code paths in the implementation (1 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -707,7 +707,8 @@ Every type's used columns have an entry in the registry (with the data's statist
 | where | kind | ids | issue |
 |---|---|---|---|
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:191` | id list attribute `@round_caster_spells` | 40_599 | #837 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2847` | id list attribute `@fields_at_caster` | 35_526 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2416` | id list attribute `@unavailable_readiness_prerequisites` | 20_897, 23_773, 29_143, 29_798, 36_529 | #708 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2982` | id list attribute `@fields_at_caster` | 35_526 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:60` | id list attribute `@links` | 22522, 42148, 25951, 78061 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:66` | id list attribute `@volatility_links` | 25626, 35741, 25538, 35967 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:84` | id list attribute `@marker_returns` | 23_592 | #238 |
@@ -715,9 +716,10 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:133` | id list attribute `@unaimed` | 26_865, 26_867 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:118` | id list attribute `@only_spells` | 51_963, 56_992, 41_594, 41_579, 61_006, 57_786 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:127` | id list attribute `@only_triggers` | 58_450, 52_081, 69_704 | #463 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:70` | id list attribute `@ravel_signal_left_out` | 44_214 | #746 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:74` | id list attribute `@pad_jumps` | 82_554, 82_606, 82_607, 82_711, 82_854, 88_619 | bez-wb7 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:72` | id list attribute `@ravel_signal_left_out` | 44_214 | #746 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:76` | id list attribute `@pad_jumps` | 82_554, 82_606, 82_607, 82_711, 82_854, 88_619 | bez-wb7 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:65` | id list attribute `@riding_spells` | 52539, 80530 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:82` | id list attribute `@vehicle_bars` | 22_404, 320 | **unlisted** |
 
 ### Client differential
 
