@@ -1078,7 +1078,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-3",
@@ -1094,7 +1095,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-4",
@@ -1110,7 +1112,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-5",
@@ -1126,7 +1129,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-6",
@@ -1142,7 +1146,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-7",
@@ -1158,7 +1163,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-8",
@@ -1174,7 +1180,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-9",
@@ -1190,7 +1197,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-10",
@@ -1206,7 +1214,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-11",
@@ -1222,7 +1231,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-12",
@@ -1238,7 +1248,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-13",
@@ -1254,7 +1265,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-14",
@@ -1270,7 +1282,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-15",
@@ -1286,7 +1299,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-16",
@@ -1302,7 +1316,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-17",
@@ -1318,7 +1333,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-18",
@@ -1334,7 +1350,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-19",
@@ -1350,7 +1367,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-20",
@@ -1366,7 +1384,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-21",
@@ -1382,7 +1401,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-22",
@@ -1398,7 +1418,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-23",
@@ -1414,7 +1435,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-24",
@@ -1430,7 +1452,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-25",
@@ -1446,7 +1469,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-26",
@@ -1462,7 +1486,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-27",
@@ -1478,7 +1503,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-28",
@@ -1494,7 +1520,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-29",
@@ -1510,7 +1537,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-30",
@@ -1526,7 +1554,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-31",
@@ -1542,7 +1571,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-32",
