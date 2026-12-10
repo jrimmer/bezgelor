@@ -11329,12 +11329,12 @@
     },
     {
      "kind": "client-code",
-     "note": "The condition reads the Spell4Prerequisites row objectId and walks the player's recent events (kind, time): flags 0x20/0x40/0x100/0x80/0xc00 select kinds 4/5/6/7/8; one within value ms (0: GameFormula 100 dataint0, 4000) makes Equal true, NotEqual false. Kind 8 is recorded for the player's own ServerSpellGo, kind 6 for each unit its spell hits.",
+     "note": "The condition reads the Spell4Prerequisites row objectId and walks the player's recent events (kind, time): flags 0x20/0x40/0x100/0x80/0xc00 select kinds 4/5/6/7/8; one within value ms (0: GameFormula 100 dataint0, 4000) makes Equal true, NotEqual false. Kind 8 is recorded when the player's own ServerSpellGo has targets, kind 6 when one of them is a critical (combat result 1); kind 4 comes from ServerSpellRemove, which Bez does not send; kinds 5 and 7 have no source.",
      "source": "Prerequisite type 92 handler; recent-event list writer; ServerSpellGo handler"
     }
    ],
    "hypotheses": [],
-   "meaning": "An event of a kind the Spell4Prerequisites row objectId selects happened to the player within value ms (0: GameFormula 100): kind 8 the player's spell going off, kind 6 a unit hit by it; kinds 4, 5 and 7 not recorded yet.",
+   "meaning": "An event of a kind the Spell4Prerequisites row objectId selects happened to the player within value ms (0: GameFormula 100): kind 8 the player's spell going off on targets, kind 6 a critical of it; kinds 4, 5 and 7 never recorded. The client checks it itself for the action bar runner glow (Spell4.prerequisiteIdRunner).",
    "name": "RecentEvent",
    "next_experiment": "",
    "special_cases": [],
