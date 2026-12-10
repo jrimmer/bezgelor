@@ -65,7 +65,7 @@ defmodule BezgelorProtocol.MapEntry do
   The add-to-map packets for `character` at `spawn`, and the session with the
   character, spawn and ability order recorded for world entry. `cooldowns`
   (`%{spell4_id => remaining_ms}`) are spell cooldowns still running (carried
-  over by a teleport).
+  over by a teleport). Shared group timers are carried in the `shared_cooldowns` option.
 
   `opts`: `player_create: false` leaves out ServerPlayerCreate, for a world change
   after login (`BezgelorProtocol.Teleport`). The client keeps what it carries across
@@ -77,7 +77,7 @@ defmodule BezgelorProtocol.MapEntry do
   first-entry code of 25 addons: retail showed the window at login only. The loading
   screen waits for ServerInstanceSettings (0x1403b67e0 sets +0x6420), not for
   ServerPlayerCreate. The Ability items are re-sent with ServerItemAdd
-  (`AbilityPackets.initial_packets/3`) on every entry. NexusForever sends
+  (`AbilityPackets.initial_packets/4`) on every entry. NexusForever sends
   ServerPlayerCreate on every map entry.
   (docs/research/2026-10-14-teleport-arrival-and-welcome.md)
   """
@@ -86,6 +86,7 @@ defmodule BezgelorProtocol.MapEntry do
     player_create? = Keyword.get(opts, :player_create, true)
     player_guid = BezgelorCore.EntityId.player(character.id)
     cooldowns = recall_cooldowns(character, cooldowns)
+    shared_cooldowns = Keyword.get(opts, :shared_cooldowns, %{})
 
     # The 2-Step Verification reward (entitlement 9 and its title) follows the account's
     # 2FA state; synced before the entitlements and titles below are read (#119).
@@ -156,7 +157,7 @@ defmodule BezgelorProtocol.MapEntry do
         player_create(player_create?, character, inventory) ++
         # NexusForever sends TitleManager.SendTitles right after ServerPlayerCreate.
         [{:server_titles, encode(titles(character.id))}] ++
-        AbilityPackets.initial_packets(character, cooldowns, spec) ++
+        AbilityPackets.initial_packets(character, cooldowns, spec, shared_cooldowns) ++
         # Pet flair, account currencies, reward properties and the account inventory follow.
         account_packets(BezgelorWorld.Account.Login.after_player_create(character)) ++
         # The quest log with the map entry (NexusForever QuestManager.SendInitialPackets in
@@ -193,8 +194,10 @@ defmodule BezgelorProtocol.MapEntry do
         # Spell cooldowns the zone instance's caster starts with (deadlines):
         # the Recall cooldown survives a logout.
         carried_cooldowns: carried_deadlines(state, cooldowns),
+        # Every inventory rebuild starts a new slot layout, even on the same map.
+        map_entry_ref: make_ref(),
         # Ability inventory order: a cast's BagIndex indexes this list.
-        abilities: AbilityPackets.abilities(character),
+        abilities: AbilityPackets.abilities(character, AbilityPackets.active_amp_ids(spec)),
         # Unlocked mount spells, from Ability slot AbilityPackets.mount_slot_base().
         mount_abilities: AbilityPackets.mount_abilities(character)
       })

@@ -32,6 +32,7 @@ defmodule BezgelorWorld.E2E.KitAurasTest do
   @position {4150.8, -724.1, -5382.8}
   @yetis [11945, 11948, 51126]
   @resources [{6, 1000}, {8, 100}, {9, 100}, {15, 1000}]
+  @readiness %{32_129 => 50_150, 41_477 => 58_451, 41_864 => 70_459, 46_690 => 69_706}
 
   setup_all do
     {:ok, _} =
@@ -214,6 +215,22 @@ defmodule BezgelorWorld.E2E.KitAurasTest do
 
     client =
       Enum.reduce(@resources, client, fn {vital, amount}, client -> chat(client, "!character resource #{vital} #{amount}") end)
+
+    if readiness = @readiness[spell4.id] do
+      # Focused tests cover earning readiness. Give it directly in this kit sweep.
+      Instance.cast_spell(@zone, player, %{
+        spell4_id: readiness,
+        target_id: player,
+        user_initiated: false
+      })
+
+      wait_until(
+        fn ->
+          Enum.any?(Instance.spell_state(@zone, player).auras, &(&1.spell4_id == readiness))
+        end,
+        5_000
+      )
+    end
 
     client = TestClient.send_packet(client, :client_cast_spell, cast_packet(n, index, target, true))
     # Its own start, or its surged version's (Spell Surge).

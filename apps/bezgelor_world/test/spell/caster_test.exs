@@ -2,9 +2,9 @@ defmodule BezgelorWorld.Spell.CasterTest do
   use ExUnit.Case, async: true
 
   alias BezgelorData.Store
-  alias BezgelorProtocol.PacketWriter
+  alias BezgelorProtocol.{PacketReader, PacketWriter}
   alias BezgelorProtocol.Packets.World.{ServerSpellCastResult, ServerSpellInterrupted1}
-  alias BezgelorWorld.Spell.Caster
+  alias BezgelorWorld.Spell.{Auras, Caster}
 
   # Warrior spells (Spell4Base ids): Kick (instant, 20s cooldown, global cooldown
   # enum 3), Relentless Strikes (instant, global cooldown enum 0, GCD 750 ms).
@@ -115,6 +115,342 @@ defmodule BezgelorWorld.Spell.CasterTest do
     assert [{:to_all, :server_spell_start, _} | _] = actions
   end
 
+  describe "ranked and shared cooldowns" do
+    test "a personal cooldown follows the ability to another rank without a shared group" do
+      {caster, _, now} = execute_cooldown(Caster.new(), %{spell4_base_id: @kick}, @unit, 0)
+      request = %{spell4_base_id: @kick, tier: 4, client_cast_id: 2}
+
+      assert {^caster, [{:to_caster, :server_spell_cast_result, payload}]} =
+               Caster.cast(caster, request, @unit, 5_000)
+
+      assert payload == encode_result(2, 58_596, 0x0F)
+      assert {_, [{:to_all, :server_spell_start, _} | _]} =
+               Caster.cast(caster, request, @unit, now + 20_000)
+    end
+
+    test "Haunt and Pyrokinetic Flame lock each other for group 229's eight seconds" do
+      unit = Map.merge(@unit, %{class: 3, vitals: %{15 => 100.0}, properties: %{5 => 100.0}})
+      haunt = %{spell4_base_id: 19_139, tier: 4, client_cast_id: 2}
+      flame = %{spell4_base_id: 22_282, tier: 4, client_cast_id: 2}
+
+      for {source, source_spell, personal_ms, next, next_spell} <- [
+            {haunt, 55_122, 8_000, flame, 61_121},
+            {flame, 61_121, 10_000, haunt, 55_122}
+          ] do
+        {caster, actions, now} = execute_cooldown(Caster.new(), source, unit, -20_000)
+
+        assert cooldown_entries(actions) ==
+                 [{1, source_spell, source_spell, personal_ms}, {2, source_spell, 229, 8_000}]
+
+        assert {^caster, [{:to_caster, :server_spell_cast_result, payload}]} =
+                 Caster.cast(caster, next, unit, now + 7_999)
+
+        assert payload == encode_result(2, next_spell, 0x0F)
+        assert {_, [{:to_all, :server_spell_start, _} | _]} =
+                 Caster.cast(caster, next, unit, now + 8_000)
+
+        if personal_ms > 8_000 do
+          assert {^caster, [{:to_caster, :server_spell_cast_result, payload}]} =
+                   Caster.cast(caster, %{source | tier: 1}, unit, now + 8_000)
+
+          assert payload == encode_result(2, 36_821, 0x0F)
+        end
+      end
+    end
+
+    test "tagged shared cooldowns use Cooldown Reduction, but an untagged zero row stays zero" do
+      unit = Map.put(@unit, :properties, %{136 => 0.5})
+
+      {_caster, actions, _} = execute_cooldown(Caster.new(), %{spell4_base_id: 19_139}, unit, 0)
+      assert cooldown_entries(actions) == [{1, 32_943, 32_943, 4_000}, {2, 32_943, 229, 4_000}]
+
+      # Bruiser Bot's Blitz lists group 207, a zero-duration row. Its untagged
+      # spell must not impose its 15-second personal cooldown on the summon.
+      {caster, actions, _} =
+        execute_cooldown(Caster.new(), %{spell4_id: 35_501}, @unit, 0)
+
+      assert cooldown_entries(actions) == [{1, 35_501, 35_501, 15_000}]
+      assert caster.shared_cooldowns == %{}
+    end
+
+    test "a generated cast does not inherit a player press's shared cooldown restriction" do
+      {caster, _, _} = execute_cooldown(Caster.new(), %{spell4_base_id: 19_139}, @unit, 0)
+      unit = Map.merge(@unit, %{class: 3, vitals: %{15 => 100.0}, properties: %{5 => 100.0}})
+      request = %{spell4_id: 36_821, user_initiated: false}
+
+      assert {_, [{:to_all, :server_spell_start, _} | _]} =
+               Caster.cast(caster, request, unit, 1_000)
+    end
+
+    defp execute_cooldown(caster, request, unit, now) do
+      {caster, actions} = Caster.cast(caster, request, unit, now)
+      assert {:schedule, delay, cast_id} = Enum.find(actions, &match?({:schedule, _, _}, &1))
+      {caster, actions} = Caster.execute(caster, cast_id, unit, now + delay)
+      {caster, actions, now + delay}
+    end
+
+    defp cooldown_entries(actions) do
+      for {:to_caster, :server_spell_cooldown_start, payload} <- actions do
+        reader = PacketReader.new(payload)
+        assert {:ok, type, reader} = PacketReader.read_bits(reader, 3)
+        assert {:ok, spell4, reader} = PacketReader.read_bits(reader, 18)
+        assert {:ok, type_id, reader} = PacketReader.read_uint32(reader)
+        assert {:ok, ms, _} = PacketReader.read_uint32(reader)
+        {type, spell4, type_id, ms}
+      end
+    end
+  end
+
+  describe "cast prerequisites" do
+    test "root refuses Urgent Withdrawal without spending a charge" do
+      caster = Caster.new()
+      id = 34_522
+      {:ok, spell} = Store.get(:spells, id)
+      assert %{prerequisiteIdCasterCast: 36_006} = Store.get_spell4_casting(id)
+      assert Caster.charges_left(caster, spell) == 2
+
+      ready =
+        Map.merge(@unit, %{type: :player, class: 2, rotation: {0.0, 0.0, 0.0}, cc_states: []})
+
+      request = %{spell4_id: id, client_cast_id: 1}
+
+      assert {^caster, [{:to_caster, :server_spell_cast_result, payload}]} =
+               Caster.cast(caster, request, %{ready | cc_states: [2]}, 0)
+
+      assert payload == encode_result(1, id, 0x97)
+
+      {caster, actions} = Caster.cast(caster, request, ready, 1)
+      assert [{:to_all, :server_spell_start, _} | _] = actions
+      assert {:schedule, delay, cast_id} = Enum.find(actions, &match?({:schedule, _, _}, &1))
+      assert Caster.charges_left(caster, spell) == 1
+
+      {_caster, actions} = Caster.execute(caster, cast_id, ready, 1 + delay)
+      assert {:forced_move, ready.guid, {1.0, 2.0, 11.0}} in actions
+    end
+
+    test "the class escape exceptions allow Stun and Knockdown but not Hold" do
+      # Unstoppable Force, Fade Out, Calm, Shatter Impairment, Tactical Retreat and Stim Drone.
+      for {id, class} <- [
+            {30_568, 1},
+            {33_081, 3},
+            {41_603, 4},
+            {42_803, 2},
+            {38_913, 5},
+            {39_565, 5}
+          ] do
+        assert {:ok, %{caster_cc_conditions_id: 11}} = Store.get(:spells, id)
+        assert {:ok, %{ccStateMask: 0x0C00_1080}} = Store.get_spell4_cc_conditions(11)
+        unit = Map.merge(@unit, %{type: :player, class: class, alive?: true})
+
+        for state <- [0, 8] do
+          {_caster, actions} =
+            Caster.cast(Caster.new(), %{spell4_id: id}, Map.put(unit, :cc_states, [state]), 0)
+
+          assert [{:to_all, :server_spell_start, _} | _] = actions
+        end
+
+        request = %{spell4_id: id, client_cast_id: 1}
+        caster = Caster.new()
+
+        assert {^caster, [{:to_caster, :server_spell_cast_result, payload}]} =
+                 Caster.cast(caster, request, Map.put(unit, :cc_states, [7]), 0)
+
+        assert payload == encode_result(1, id, 204)
+      end
+    end
+
+    test "Shatter Impairment can break Stun and Knockdown, and grants an absorb" do
+      id = 42_803
+      {:ok, spell} = Store.get(:spells, id)
+
+      assert {:ok, %{ccStateMask: _}} =
+               Store.get_spell4_cc_conditions(spell.caster_cc_conditions_id)
+
+      for state <- [0, 8] do
+        unit =
+          Map.merge(@unit, %{
+            type: :player,
+            class: 2,
+            properties: %{35 => 100.0, 36 => 100.0},
+            cc_states: [state]
+          })
+
+        {caster, actions} = Caster.cast(Caster.new(), %{spell4_id: id}, unit, 0)
+        assert [{:to_all, :server_spell_start, _} | _] = actions
+        assert {:schedule, delay, cast_id} = Enum.find(actions, &match?({:schedule, _, _}, &1))
+
+        {_caster, actions} = Caster.execute(caster, cast_id, unit, delay)
+        guid = unit.guid
+
+        assert {:remove_auras, ^guid, {:cc_mask, mask}, :removed, []} =
+                 Enum.find(actions, &match?({:remove_auras, _, _, _, _}, &1))
+
+        assert Bitwise.band(mask, Bitwise.bsl(1, state)) != 0
+
+        assert Enum.any?(actions, fn
+                 {:apply_aura, ^guid, %{absorb: amount, duration: 10_000}} -> amount > 0
+                 _ -> false
+               end)
+      end
+    end
+
+    test "Breaching Strikes requires the readiness aura its startup passive can grant" do
+      caster = Caster.new()
+      request = %{spell4_id: 32_353, client_cast_id: 9}
+      unit = Map.merge(@unit, %{type: :player, class: 1, auras: []})
+
+      assert {^caster, [{:to_caster, :server_spell_cast_result, payload}]} =
+               Caster.cast(caster, request, unit, 0)
+
+      assert payload == encode_result(9, 32_353, 0x97)
+
+      {_caster, actions} = Caster.cast(caster, request, %{unit | auras: [54_378]}, 0)
+      assert [{:to_all, :server_spell_start, _} | _] = actions
+    end
+
+    test "all Dual Shock ranks require the Multi-Heal aura for player casts" do
+      caster = Caster.new()
+      unit = Map.merge(@unit, %{type: :player, class: 4, vitals: %{15 => 100}, auras: []})
+
+      for tier <- 1..9 do
+        assert {:ok, %{id: spell}} = Store.get_spell4_for_tier(47_807, tier)
+        assert %{prerequisiteIdCasterCast: 36_529} = Store.get_spell4_casting(spell)
+        request = %{spell4_id: spell, client_cast_id: 9}
+
+        assert {^caster, [{:to_caster, :server_spell_cast_result, payload}]} =
+                 Caster.cast(caster, request, unit, 0)
+
+        assert payload == encode_result(9, spell, 0x97)
+
+        assert {_, [{:to_all, :server_spell_start, _} | _]} =
+                 Caster.cast(caster, request, %{unit | auras: [59_037]}, 0)
+
+        assert {_, [{:to_all, :server_spell_start, _} | _]} =
+                 Caster.cast(caster, Map.put(request, :user_initiated, false), unit, 0)
+      end
+    end
+
+    test "readiness gates each player-cast rank without gating generated casts" do
+      # Atomic Spear's type-0 slot naming Overdrive is not a readiness alternative.
+      for {base, prerequisite, class, other_aura} <- [
+            {18_360, 20_897, 1, 42_908},
+            {25_673, 23_773, 2, 70_459},
+            {26_059, 29_798, 2, 50_150}
+          ],
+          tier <- 1..9 do
+        assert {:ok, %{id: spell}} = Store.get_spell4_for_tier(base, tier)
+        assert %{prerequisiteIdCasterCast: ^prerequisite} = Store.get_spell4_casting(spell)
+
+        caster = Caster.new()
+        unit = Map.merge(@unit, %{type: :player, class: class, auras: [other_aura]})
+        request = %{spell4_id: spell, client_cast_id: 9}
+
+        assert {^caster, [{:to_caster, :server_spell_cast_result, payload}]} =
+                 Caster.cast(caster, request, unit, 0)
+
+        assert payload == encode_result(9, spell, 0x97)
+
+        assert {_, [{:to_all, :server_spell_start, _} | _]} =
+                 Caster.cast(caster, Map.put(request, :user_initiated, false), unit, 0)
+      end
+    end
+
+    test "Flame Burst is only admitted during its five-second readiness window" do
+      caster = Caster.new()
+      unit = Map.merge(@unit, %{type: :player, class: 7, action_set: [30_666], auras: []})
+      request = %{spell4_base_id: 30_666, client_cast_id: 9}
+
+      for id <- [46_690 | Enum.to_list(53_083..53_090)] do
+        assert %{prerequisiteIdCasterCast: 29_143} = Store.get_spell4_casting(id)
+      end
+
+      refusal = encode_result(9, 46_690, 0x97)
+
+      assert {^caster, [{:to_caster, :server_spell_cast_result, ^refusal}]} =
+               Caster.cast(caster, request, unit, 0)
+
+      {proc_cast, actions} =
+        Caster.cast(Caster.new(), %{spell4_id: 69_706, user_initiated: false}, unit, 0)
+
+      assert {:schedule, opens, cast_id} = Enum.find(actions, &match?({:schedule, _, _}, &1))
+      {_proc_cast, actions} = Caster.execute(proc_cast, cast_id, unit, opens)
+
+      assert {:apply_aura, _, %{spell4_id: 69_706, duration: 5_000} = aura} =
+               Enum.find(actions, &match?({:apply_aura, _, _}, &1))
+
+      {auras, _events} = Auras.add(%{}, aura, opens)
+      {active, []} = Auras.expire(auras, opens + 4_999)
+      ready = %{unit | auras: Enum.map(Map.values(active), & &1.spell4_id)}
+
+      assert {_, [{:to_all, :server_spell_start, _} | _]} =
+               Caster.cast(caster, request, ready, opens + 4_999)
+
+      # Use the original caster so the rejection cannot be due to a cooldown.
+      {expired, [{:removed, %{spell4_id: 69_706}, :expired}]} = Auras.expire(auras, opens + 5_000)
+      closed = %{unit | auras: Enum.map(Map.values(expired), & &1.spell4_id)}
+
+      assert {^caster, [{:to_caster, :server_spell_cast_result, ^refusal}]} =
+               Caster.cast(caster, request, closed, opens + 5_000)
+    end
+
+    test "Restraint checks its selected target for an existing Restraint aura" do
+      caster = Caster.new()
+      unit = Map.merge(@unit, %{type: :player, class: 3})
+      target = %{guid: 77, type: :creature, position: {2.0, 2.0, 3.0}, auras: []}
+      request = %{spell4_id: 32_815, target_id: target.guid, client_cast_id: 11}
+      passing = %{unit: fn 77 -> target end}
+      failing = %{unit: fn 77 -> %{target | auras: [32_815]} end}
+
+      assert {^caster, [{:to_caster, :server_spell_cast_result, payload}]} =
+               Caster.cast(caster, request, unit, 0, failing)
+
+      assert payload == encode_result(11, 32_815, 0x119)
+
+      {_caster, actions} = Caster.cast(caster, request, unit, 0, passing)
+      assert [{:to_all, :server_spell_start, _} | _] = actions
+    end
+
+    test "a queued Recharge rechecks its Actuator prerequisite before admission" do
+      ready = Map.merge(@unit, %{type: :player, class: 4, vitals: %{6 => 1}})
+      depleted = %{ready | vitals: %{6 => 0}}
+      {caster, _} = Caster.cast(Caster.new(), %{spell4_id: 58_832}, ready, 0)
+      finish = Caster.global_cooldown_until(caster)
+      request = %{spell4_id: 42_596, client_cast_id: 12}
+
+      assert is_integer(finish) and finish > 0
+      {queued, [{:schedule_queued, 1, 0}]} = Caster.cast(caster, request, ready, finish - 1)
+
+      assert {^caster, [{:to_caster, :server_spell_cast_result, payload}]} =
+               Caster.cast_queued(queued, 0, depleted, finish)
+
+      assert payload == encode_result(12, 42_596, 0x97)
+    end
+
+    test "base Plasma Wall needs more than 250 Kinetic Energy unless Overdrive is active" do
+      caster = Caster.new()
+      request = %{spell4_base_id: 23_169, client_cast_id: 13}
+      unit = Map.merge(@unit, %{type: :player, class: 1})
+
+      for energy <- [249, 250] do
+        poor = Map.put(unit, :vitals, %{6 => energy})
+
+        assert {^caster, [{:to_caster, :server_spell_cast_result, _}]} =
+                 Caster.cast(caster, request, poor, 0)
+      end
+
+      for {energy, auras} <- [{251, []}, {249, [42_908]}, {250, [42_908]}, {251, [42_908]}] do
+        ready = Map.merge(unit, %{auras: auras, vitals: %{6 => energy}})
+        {_caster, actions} = Caster.cast(caster, request, ready, 0)
+        assert [{:to_all, :server_spell_start, _} | _] = actions
+      end
+
+      # The second tier uses an inclusive comparison, unlike the base rank.
+      at_threshold = Map.put(unit, :vitals, %{6 => 250})
+      {_caster, actions} = Caster.cast(caster, Map.put(request, :tier, 2), at_threshold, 0)
+      assert [{:to_all, :server_spell_start, _} | _] = actions
+    end
+  end
+
   test "spells with global cooldown enum 0 wait for the global cooldown (queued, not rejected)" do
     {caster, _} = Caster.cast(Caster.new(), %{spell4_base_id: @relentless_strikes}, @unit, 0)
 
@@ -191,7 +527,8 @@ defmodule BezgelorWorld.Spell.CasterTest do
     # The client starts its global cooldown for enums 0 and 1 (0x14046afc0). Breaching
     # Strikes (Spell4 32353, SpellLevel): enum 1, globalCooldownId 103 = 500 ms.
     test "an enum 1 ability (Breaching Strikes) still starts the abilities' global cooldown" do
-      {caster, actions} = Caster.cast(Caster.new(), %{spell4_id: 32_353}, @unit, 0)
+      unit = Map.put(@unit, :auras, [54_378])
+      {caster, actions} = Caster.cast(Caster.new(), %{spell4_id: 32_353}, unit, 0)
       assert [{:to_all, :server_spell_start, _} | _] = actions
       assert Caster.global_cooldown_until(caster) == 500
 
