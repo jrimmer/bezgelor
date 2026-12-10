@@ -2423,9 +2423,10 @@ table or NF data has drop rates) and **to tune**.
   zones while the zone runs (a server restart clears it): it leaves their view as the stash appears and stays out
   of it, also when it respawns (Tiers 1, 3 and 4 do not despawn) or they come back, and their presses on it cast
   nothing. Left in view, it took the clicks meant for the stash and each cast gave the spell's 1 path XP again; a
-  set that lasted only the player's session let a logout turn up a new stash at once. The hour is not verified:
+  set that lasted only the player's session let a logout turn up a new stash at once. The zone's record keeps only
+  what is still spent: each uncovering drops every player's entries whose hour is up. The hour is not verified:
   whether retail renewed an indicator for a player at all, and how often, is not known. Where: `Zone.Discoveries`
-  (`stash/1`, `profile/2`, `chest_ms/0`, `path_xp/1`, `spent_ms/0`, `uncovered?/3`),
+  (`stash/1`, `profile/2`, `chest_ms/0`, `path_xp/1`, `spent_ms/0`, `uncovered?/3`, `prune/2`),
   `Zone.Instance.discovery_uncovered/3` and `discovery_stash_opened/3`,
   `BezgelorProtocol.CreatureView.shown_to?/2`; logs `[Discovery]`. Status: designed.
 
