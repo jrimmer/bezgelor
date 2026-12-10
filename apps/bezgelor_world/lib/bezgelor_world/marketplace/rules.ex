@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Marketplace.Rules do
   alias BezgelorData.Store
   alias BezgelorDb.Marketplace.Settings
   alias BezgelorWorld.Account.Rewards
-  alias BezgelorWorld.ItemProperties
+  alias BezgelorWorld.{Durability, ItemProperties, Vendor}
 
   # RewardPropertyType
   @commodity_orders 15
@@ -37,7 +37,7 @@ defmodule BezgelorWorld.Marketplace.Rules do
   @flag_depreciated 0x4000
 
   # GameFormula 1049: the auction listing fee (`GetItemAuctionCost`): dataint0 is the
-  # smallest fee in copper, datafloat0 the share of the item's value.
+  # smallest fee per item in copper, datafloat0 the share of the item's vendor sell price.
   @fee_formula 1049
   @default_fee_min 100
   @default_fee_share 0.25
@@ -144,17 +144,29 @@ defmodule BezgelorWorld.Marketplace.Rules do
   # -- the listing fee --------------------------------------------------------------------
 
   @doc """
-  The fee to list `quantity` of an item on the auction house, in copper: the
-  client's `GetItemAuctionCost` is a share (GameFormula 1049: 25%) of the item's
-  value with a minimum (100 copper); for a stack the share is of the whole stack.
-  Taken when the item is listed and never refunded.
+  The fee to list `quantity` of an item on the auction house, in copper, as the
+  client computes the "cost to post" it shows (`MarketplaceLib.GetItemAuctionCost`,
+  WildStar64 `0x140760820` -> `0x1403e01c0`): a share (GameFormula 1049: 25%) of
+  the item's vendor sell price (ItemInfo +0x58, the first sell entry:
+  `Vendor.sell_price/1`), in single precision and truncated, at least the minimum
+  (100 copper), per item; then times the stack count. Taken when the item is
+  listed and never refunded. `sell:` overrides the sell price (tests).
   """
   @spec listing_fee(non_neg_integer(), pos_integer(), keyword()) :: pos_integer()
   def listing_fee(item_id, quantity, opts \\ []) do
-    value = Keyword.get_lazy(opts, :value, fn -> BezgelorWorld.Vendor.item_value(item_id) end)
+    sell = Keyword.get_lazy(opts, :sell, fn -> sell_amount(item_id) end)
     min = formula(@fee_formula, :dataint0, @default_fee_min)
     share = formula(@fee_formula, :datafloat0, @default_fee_share)
-    max(min, trunc(value * quantity * share))
+    per_item = trunc(Durability.f32(Durability.f32(sell) * Durability.f32(share)))
+    max(min, per_item) * quantity
+  end
+
+  # The amount of the item's first sell entry, whatever its currency (the client reads it so).
+  defp sell_amount(item_id) do
+    case Store.get(:items, item_id) do
+      {:ok, _} -> item_id |> Vendor.sell_price() |> hd() |> elem(1)
+      :error -> 0
+    end
   end
 
   # -- limits (reward properties, as the client shows them) -----------------------------------------

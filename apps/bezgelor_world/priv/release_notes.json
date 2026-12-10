@@ -1,5 +1,15 @@
 [
   {
+    "date": "2026-12-10",
+    "title": "The auction house takes the fee it shows",
+    "fixed": [
+      {
+        "text": "Auction house: listing an item now costs the fee the window shows. Before, it usually took about six and a half times as much.",
+        "credit": "Community contribution"
+      }
+    ]
+  },
+  {
     "version": "1.2.0",
     "date": "2026-12-09",
     "title": "OmniBits from kills, Esper fixes, /c idea, less server work in busy places, Forgot password, and many quest fixes",

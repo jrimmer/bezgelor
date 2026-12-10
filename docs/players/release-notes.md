@@ -5,6 +5,12 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-10: The auction house takes the fee it shows
+
+### 🔧 Fixes
+
+- Auction house: listing an item now costs the fee the window shows. Before, it usually took about six and a half times as much. (Community contribution)
+
 ## 2026-12-09: 1.2.0: OmniBits from kills, Esper fixes, /c idea, less server work in busy places, Forgot password, and many quest fixes
 
 ### ✨ New Features
