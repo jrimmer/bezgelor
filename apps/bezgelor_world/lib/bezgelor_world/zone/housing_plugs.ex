@@ -149,7 +149,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   end
 
   defp node_spawns(r, index, plug, gen, anchor) do
-    for spawn_def <- Plugs.node_spawns(r.id, index, plug, anchor),
+    for spawn_def <- Plugs.node_spawns(r.id, index, plug, anchor, Plugs.plot_socket_id(r.property_info_id, index)),
         do: put_in(spawn_def.housing[:gen], gen)
   end
 

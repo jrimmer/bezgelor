@@ -33,10 +33,9 @@ defmodule BezgelorWorld.Housing.PlugsTest do
     end
 
     test "the nodes are harvest creatures of the plug's tradeskill and tier" do
-      for id <- Plugs.harvest_plug_ids() do
-        {kind, tier} = Plugs.harvest(id)
+      for id <- Plugs.harvest_plug_ids(), {kind, tier} = Plugs.harvest(id), kind != :garden do
         spawns = Plugs.node_spawns(7, 2, id, {1500.0, -700.0, 1300.0})
-        assert length(spawns) == if(kind == :garden, do: 6, else: 4)
+        assert length(spawns) == 4
 
         for s <- spawns do
           assert s.entity_type == 5
@@ -46,11 +45,19 @@ defmodule BezgelorWorld.Housing.PlugsTest do
           node = BezgelorData.Tradeskills.harvest_node(s.creature_id)
           assert node, "creature #{s.creature_id} is no harvest node"
 
-          expected = %{mining: 13, relic: 18, survivalist: 15, garden: 20}[kind]
+          expected = %{mining: 13, relic: 18, survivalist: 15}[kind]
           assert node.tradeskill_id == expected
-          if kind != :garden, do: assert(node.tier == tier)
+          assert node.tier == tier
         end
       end
+    end
+
+    test "a garden plug lays a 3 x 2 grid of plant grounds on its socket" do
+      spawns = Plugs.node_spawns(7, 2, 8, {1490.0, -714.0, 1488.5}, 1164)
+      assert length(spawns) == 6
+      assert Enum.all?(spawns, &(&1.entity_type == 35 and &1.creature_id == 5086 and &1.socket_id == 1164))
+      xs = spawns |> Enum.map(&hd(&1.position)) |> Enum.uniq() |> Enum.sort()
+      assert xs == [1485.0, 1490.0, 1495.0]
     end
 
     test "the nodes form a ring of 6 m around the anchor" do

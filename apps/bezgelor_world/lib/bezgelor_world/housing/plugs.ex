@@ -71,12 +71,17 @@ defmodule BezgelorWorld.Housing.Plugs do
     survivalist: %{1 => {24_861, 24_914}, 2 => {27_281, 27_645}, 3 => {29_522, 27_661}, 4 => {29_518, 27_658}, 5 => {29_544, 27_673}}
   }
 
-  # Garden plants (Farmer): Spirovine and Honeywheat alternate.
-  @garden_plants [{20_128, 24_904}, {5_096, 24_902}]
+  # Garden plug: a 3 x 2 grid of plantable ground units, 5 m apart.
+  @garden_ground 5_086
+  @garden_ground_display 22_418
+  @garden_ground_health 135
+  @garden_ground_faction 994
+  @garden_rows 2
+  @garden_cols 3
+  @garden_spacing 5.0
 
   @ring_radius 6.0
   @node_count 4
-  @garden_node_count 6
   # Where plot anchors sit around the residence entrance (designed).
   @anchor_radius 14.0
   @anchor_spread :math.pi() * 2 / 9
@@ -104,13 +109,39 @@ defmodule BezgelorWorld.Housing.Plugs do
   %{residence_id, plot, plug_id, kind}`): HarvestUnits (entity type 5).
   """
   @spec node_spawns(non_neg_integer(), non_neg_integer(), non_neg_integer(), {number(), number(), number()}) :: [map()]
-  def node_spawns(residence_id, plot_index, plug_id, {ax, ay, az}) do
+  def node_spawns(residence_id, plot_index, plug_id, anchor, socket_id \\ 0)
+
+  def node_spawns(residence_id, plot_index, plug_id, {ax, ay, az}, socket_id) do
     case harvest(plug_id) do
       nil ->
         []
 
+      {:garden, tier} ->
+        housing = %{residence_id: residence_id, plot: plot_index, plug_id: plug_id, kind: :garden, tier: tier}
+
+        for row <- 0..(@garden_rows - 1), col <- 0..(@garden_cols - 1) do
+          %{
+            entity_type: 35,
+            creature_id: @garden_ground,
+            socket_id: socket_id,
+            health: @garden_ground_health,
+            quest_checklist_idx: 0,
+            position: [ax + (col - 1) * @garden_spacing, ay * 1.0, az + (row - 0.5) * @garden_spacing],
+            rotation: {0.0, 0.0, 0.0},
+            area_id: 0,
+            display_info: @garden_ground_display,
+            outfit_info: 0,
+            faction1: @garden_ground_faction,
+            faction2: @garden_ground_faction,
+            respawn_time_ms: 0,
+            patrol_path_id: nil,
+            designed: true,
+            housing: housing
+          }
+        end
+
       {kind, tier} ->
-        count = if kind == :garden, do: @garden_node_count, else: @node_count
+        count = @node_count
 
         for i <- 0..(count - 1) do
           {creature_id, display_info} = node(kind, tier, i)
@@ -136,7 +167,6 @@ defmodule BezgelorWorld.Housing.Plugs do
     end
   end
 
-  defp node(:garden, _tier, i), do: Enum.at(@garden_plants, rem(i, length(@garden_plants)))
   defp node(kind, tier, _i), do: @nodes |> Map.fetch!(kind) |> Map.fetch!(tier)
 
   @doc """
@@ -153,6 +183,15 @@ defmodule BezgelorWorld.Housing.Plugs do
     case Map.get(Application.get_env(:bezgelor_world, :housing_plot_anchors, %{}), {property_id, index}) do
       {_, _, _} = position -> position
       nil -> socket_anchor(property_id, index) || arc_anchor(property_id, index, entrance)
+    end
+  end
+
+  @doc "WorldSocket id of plot `index` of property `property_id`, or 0."
+  @spec plot_socket_id(non_neg_integer(), non_neg_integer()) :: non_neg_integer()
+  def plot_socket_id(property_id, index) do
+    case Enum.find(Data.plots_for_property(property_id), &(&1.housingPropertyPlotIndex == index)) do
+      %{worldSocketId: id} -> id
+      _ -> 0
     end
   end
 
