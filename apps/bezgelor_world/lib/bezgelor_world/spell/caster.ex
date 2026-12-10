@@ -1649,6 +1649,7 @@ defmodule BezgelorWorld.Spell.Caster do
            out_of_sight(missed, unit, root_spell4_id(cast, spell4)) ++
            cooldown_changes ++
            [{:spell_success, spell4.id, hit}] ++
+           recent_events(unit, hit) ++
            completed_action(last?, unit, spell4, hit) ++ teleports ++ proxy_actions ++ next}
     end
   end
@@ -4452,6 +4453,12 @@ defmodule BezgelorWorld.Spell.Caster do
     do: [{:dealt_crit, caster_unit.guid, victim.guid, source}]
 
   defp crit_procs(_d, _caster_unit, _victim, _source), do: []
+
+  # Prerequisite 92: kind 8 the player's spell goes off, kind 6 it hits.
+  defp recent_events(%{type: :player, guid: guid}, hit),
+    do: [{:recent_event, guid, 8}] ++ if(hit != [], do: [{:recent_event, guid, 6}], else: [])
+
+  defp recent_events(_unit, _hit), do: []
 
   # A Multi-Hit: the attacker's procs on a Multi-Hit (trigger 251; Atomize becomes usable).
   defp multi_procs(%{multi_hit: %{}}, caster_unit, victim, source),
