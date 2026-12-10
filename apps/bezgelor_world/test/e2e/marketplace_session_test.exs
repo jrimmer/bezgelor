@@ -24,7 +24,9 @@ defmodule BezgelorWorld.E2E.MarketplaceSessionTest do
   @position {4030.0, -842.4, -1831.0}
   @auctioneer 45_058
   @broker 45_060
-  @weapon 13_176
+  # 50873 is a level 5 weapon without the bind-on-pickup bit 0x08 (Item2 bind_flags 16), as in
+  # marketplace_test.exs. 13176, used before, carries 0x08 and the auction house refuses it.
+  @weapon 50_873
   @material 15_891
   @unchecked [:server_entity_create, :server_entity_command, :server_item_add]
 
@@ -389,6 +391,8 @@ defmodule BezgelorWorld.E2E.MarketplaceSessionTest do
     {a, removed} = TestClient.expect(a, :server_commodity_auction_removed)
     assert {{^order_id, @material, 0, 1_000}, rest} = read_order(PacketReader.new(removed))
     assert {:ok, 2, _} = PacketReader.read_bits(rest, 32)
+    {a, proceeds} = TestClient.expect(a, :server_mail_available)
+    assert {"Sold: " <> _, 5_280, []} = mail_summary(proceeds)
 
     assert MarketLedger.mailbox(beta.character.id).items == 1 + 10
     assert Marketplace.get_order(order_id).status == :filled
