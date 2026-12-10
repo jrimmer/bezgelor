@@ -633,7 +633,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         _ -> 0
       end
 
-    window = if value == 0, do: recent_event_window(), else: value
+    window =
+      case {value, Store.get_game_formula(@formula_recent_event_window)} do
+        {0, {:ok, %{dataint0: ms}}} -> ms
+        _ -> value
+      end
     events = Map.get(unit, :recent_events) || %{}
     now = System.monotonic_time(:millisecond)
 
@@ -647,13 +651,6 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       @equal -> recent?
       @not_equal -> not recent?
       _ -> false
-    end
-  end
-
-  defp recent_event_window do
-    case Store.get_game_formula(@formula_recent_event_window) do
-      {:ok, %{dataint0: ms}} -> ms
-      _ -> 0
     end
   end
 
