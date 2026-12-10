@@ -173,6 +173,14 @@ config :bezgelor_world,
   # the client's, BezgelorWorld.Harvest.Tools). GATHERING_TOOL_DAMAGE_MULTIPLIER overrides it
   # when the server starts (config/runtime.exs).
   gathering_tool_damage_multiplier: 1.0,
+  # true: every dungeon encounter hits as hard as the client tables say (retail). The encounters'
+  # designed `damage_scale` (0.08 on normal, tuned for the bot simulator, jrimmer/bezgelor#169)
+  # is ignored, and units a boss spawns without a rank of their own (Creature2 difficulty 0:
+  # Gromka's Flame Waves, Wrathbone's shards, hazard casters) cast with the boss's offensive
+  # stats. Protogames Academy needs no switch: it has no damage scale, and a boss at full
+  # strength always lends its stats (Zone.ScriptHooks inherit_offense). RETAIL_INSTANCE_DAMAGE
+  # overrides it when the server starts (config/runtime.exs).
+  retail_instance_damage: false,
   # Groups and PvE group finder teams may hold both factions (docs/design/designed-values.md,
   # "Groups"). CROSS_FACTION_GROUPS overrides it when the server starts (config/runtime.exs).
   matching_cross_faction: true,

@@ -120,6 +120,8 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       on the timer or when a crowd control ends; it stays taken until the script sets the armor again or the boss
       resets. The script flag `armor_recharge` (`{"flags": {"armor_recharge": false}}`) does the same for the
       length of one mechanic.
+    * `hazard.faction`: the hazard creature's faction, a Faction2 id or `"owner"` (the boss's: it spares the
+      boss and its adds)
     * `hazard.damage_scale` (Skullcano): the damage scale of the hazard creature, so
       that the boss's attack from a unit on the player is tuned like the boss's own.
 

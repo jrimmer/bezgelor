@@ -110,6 +110,9 @@ defmodule BezgelorWorld.Loot.InstanceAddsLootTest do
     {:ok, :killed, _} = Instance.damage_creature(ctx.zone, flameling, me, 100)
     assert items(ctx.pid, flameling) == [], "a Flameling dropped boss loot: #{inspect(items(ctx.pid, flameling))}"
 
+    # nothing at all, not even junk or money (retail: a tester, 2026-12-09; the data's "loot": "none")
+    assert Instance.loot_list(ctx.pid).drops |> Enum.filter(&(&1.owner == flameling)) == []
+
     boss = spawn_creature(ctx.zone, @wrathbone)
     {:ok, :killed, _} = Instance.damage_creature(ctx.zone, boss, me, 100)
     assert [%{drop: %{quality: 4}}] = items(ctx.pid, boss)

@@ -41,6 +41,11 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     * A victim under Vulnerability (CCState 9, Moment of Opportunity) takes
       50% more damage (the MoO spells' tooltip: "takes 50% extra damage"),
       and the combat log says so (`target_vulnerable`).
+    * Armor does not mitigate an effect that is a share of the target's health
+      (parameter type 7, 19 or 21: Bomb-O-Tron's 75% of maximum health): retail
+      footage of Protogames Academy shows those hits at their full share
+      (`health_share?/1`); nor does such a hit crit (designed, a tester's decision,
+      2026-12-10: no retail footage shows one).
   """
 
   alias BezgelorData.Store
@@ -84,6 +89,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @entity_type_player 20
   @entity_type_ghost 23
 
+  @target_health_parameters [@target_max_health, @target_current_health, @target_missing_health]
   @stat_parameters [@brutality, @finesse, @tech, @moxie, @insight, @grit, @assault_power, @support_power]
 
   # Property
@@ -213,14 +219,16 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       # Strikethrough beyond the victim's deflect pierces armor.
       pierce = min(rating_percent(attacker, @rating_armor_pierce) + max(strikethrough - deflect, 0.0), 1.0)
 
-      damage = round(damage * (1 - mitigation(victim, damage_type) * (1 - pierce)))
+      mitigated = if health_share?(effect), do: 0.0, else: mitigation(victim, damage_type)
+      damage = round(damage * (1 - mitigated * (1 - pierce)))
       damage = round(damage * taken_multiplier(victim, damage_type))
       vulnerable? = vulnerable?(victim)
       damage = if vulnerable?, do: round(damage * @vulnerability_multiplier), else: damage
       # A Multi-Hit is a second, smaller hit: a share of the hit before the crit.
       # Damage-over-time ticks do not Multi-Hit (designed).
       multi = if Keyword.get(opts, :periodic, false), do: nil, else: multi_hit(attacker, base, damage, random)
-      {damage, result} = crit(attacker, victim, damage, random)
+      # A share of the target's health does not crit (a tester, 2026-12-10: a Flameling's 25% landed as a 975 crit).
+      {damage, result} = if health_share?(effect), do: {damage, @hit}, else: crit(attacker, victim, damage, random)
       {damage, glance} = glance(victim, damage, random)
 
       # ShieldMitigationMax is a share of the hit: kept within 0-100%, so a
@@ -616,6 +624,17 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
       acc + value * scale
     end)
+  end
+
+  @doc """
+  Is the effect's amount a share of the target's health (parameter type 7
+  target maximum health, 19 current health or 21 missing health)? Armor does
+  not mitigate such a hit (`calculate/4`): in retail footage of Protogames
+  Academy, Bomb-O-Tron's 75% of maximum health landed at the full share.
+  """
+  @spec health_share?(map()) :: boolean()
+  def health_share?(effect) do
+    Enum.any?(parameters(effect), fn {type, value} -> type in @target_health_parameters and value != 0.0 end)
   end
 
   @doc """

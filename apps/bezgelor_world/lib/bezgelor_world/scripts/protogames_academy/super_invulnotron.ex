@@ -8,8 +8,11 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.SuperInvulnotron do
   "3 Bots" (79077 / 77136 / 77137), a tower signal (78985) and a pillar explosion (77139) that gives him a Moment
   of Opportunity (77002). How they fit together is ours (guess):
 
-    * he is shielded (untouchable) from the pull; with the shield comes a wave of three Botherbots
-      (68101) and an Energized Generator (68062) in the arena;
+    * he is shielded (untouchable) from the pull; with the shield comes a wave: an Energized Generator (68062)
+      and Botherbots (68101) that attack nobody and run about (`Scripts.ProtogamesAcademy.Botherbot`); the first
+      wave, the generator and two bots at the arena's edge, the bots circling it in opposite directions; every
+      later wave, the generator and three bots at random places, running a random way (a tester on retail
+      footage, 2026-12-09);
     * destroying the generator shatters the shield: the pillar's explosion gives him the Moment of
       Opportunity (10 s Vulnerability); 14 s later the shield and the next wave return.
 
@@ -27,11 +30,17 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.SuperInvulnotron do
   require Logger
 
   alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Scripts.ProtogamesAcademy.Botherbot
 
   @moo 77_002
+  # Pillar - Damage (77139): half the maximum health of every player above 75% within 200 m, and the
+  # Moment of Opportunity on him (client Spell4Effects 200612 and its MoO row).
+  @pillar_damage 77_139
   @generators [68_062]
   @watch_ms 2_000
   @safety_ms 10_000
+  # the Seminar's radius is 49 m (WorldLocation 50174); the waves keep within this of his spawn point
+  @edge_m 44.0
 
   @impl true
   def on_load(ctx), do: Encounter.chain(super(ctx), ctx, fn ctx -> {[], Map.merge(state(ctx), %{shield: false, wave: 0})} end)
@@ -53,15 +62,27 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.SuperInvulnotron do
         :ok
 
       true ->
-        level = (Context.owner(ctx) || %{})[:level]
+        owner = Context.owner(ctx) || %{}
+        level = owner[:level]
         opts = fn base -> base ++ if(level, do: [level: level], else: []) end
+        wave = s.wave + 1
+        center = owner[:spawn_position] || owner[:position]
+        edge = extra["arena_radius_m"] || @edge_m
+        {generator_at, bots} = wave_places(wave, center, edge)
+        {cx, cy, cz} = center
 
-        {[
-           {:set_flags, :self, %{invulnerable: true}},
-           {:spawn, hd(@generators), {:around, :self, extra["generator_radius"] || 14.0}, opts.(tag: "generators", count: 1, faction: 1230)},
-           {:spawn, bot(ctx), {:around, :self, 14.0}, opts.(tag: "bots", count: 3, faction: 1322, aggro: true)},
-           {:timer, :shield_watch, watch_ms(ctx)}
-         ], s |> Map.merge(%{shield: true, wave: s.wave + 1}) |> Map.put(:shielded_at, Context.now(ctx))}
+        actions =
+          [
+            {:set_flags, :self, %{invulnerable: true}},
+            {:spawn, hd(@generators), generator_at, opts.(tag: "generators", count: 1, faction: 1230)}
+          ] ++
+            for({at, yaw} <- bots, do: {:spawn, bot(ctx), at, opts.(tag: "bots", count: 1, faction: 1322, yaw: yaw)}) ++
+            [
+              {:signal, {:creature_id, bot(ctx)}, "arena", %{"center" => [cx, cy, cz], "edge_m" => edge, "circle" => wave == 1}},
+              {:timer, :shield_watch, watch_ms(ctx)}
+            ]
+
+        {actions, s |> Map.merge(%{shield: true, wave: wave}) |> Map.put(:shielded_at, Context.now(ctx))}
     end
   end
 
@@ -101,18 +122,45 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.SuperInvulnotron do
   @impl true
   def on_death(killer, ctx), do: Encounter.chain(super(killer, ctx), ctx, fn ctx -> {[], %{state(ctx) | shield: false}} end)
 
+  # Where a wave stands (a tester on retail footage, 2026-12-09): the first, a generator and two Botherbots at the
+  # arena's edge, the two on the lanes they circle on (`Botherbot`), half a turn apart; every later one, a generator
+  # and three Botherbots at random places, the bots facing a random way. Returns the generator's place and
+  # `[{place, yaw}]` for the bots.
+  @doc false
+  def wave_places(1, {cx, cy, cz}, edge) do
+    a = :rand.uniform() * 2 * :math.pi()
+    at = fn r, angle -> {cx + r * :math.cos(angle), cy, cz + r * :math.sin(angle)} end
+    {at.(edge, a + :math.pi() / 2), [{at.(edge, a), 0.0}, {at.(edge - Botherbot.lane_m(), a + :math.pi()), 0.0}]}
+  end
+
+  def wave_places(_wave, {cx, cy, cz}, edge) do
+    random = fn from, to ->
+      a = :rand.uniform() * 2 * :math.pi()
+      r = edge * (from + :rand.uniform() * (to - from))
+      {cx + r * :math.cos(a), cy, cz + r * :math.sin(a)}
+    end
+
+    {random.(0.4, 0.85), for(_ <- 1..3, do: {random.(0.2, 0.9), :rand.uniform() * 2 * :math.pi()})}
+  end
+
   defp break_shield(s, ctx, cause) do
     Logger.info("[Script] #{args(ctx).name}: the shield breaks (#{cause}, wave #{s.wave})", zone_id: ctx.world_id)
     Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: args(ctx).name, mechanic: "shield", outcome: "broken"})
 
-    {[
-       {:cancel_timer, :shield_watch},
-       {:set_flags, :self, %{invulnerable: false}},
-       {:cast, :self, @moo, :self},
-       {:signal, :map, "shield_broken", %{"boss" => "super_invulnotron"}},
-       {:timer, :wave, args(ctx).extra["cycle_ms"] || 14_000}
-     ], %{s | shield: false}}
+    {[{:cancel_timer, :shield_watch}, {:set_flags, :self, %{invulnerable: false}}] ++
+       pillar_damage(cause) ++
+       [
+         {:cast, :self, @moo, :self},
+         {:signal, :map, "shield_broken", %{"boss" => "super_invulnotron"}},
+         {:timer, :wave, args(ctx).extra["cycle_ms"] || 14_000}
+       ], %{s | shield: false}}
   end
+
+  # The pillar's explosion when it is destroyed: 77139 hurts the players (retail footage, 2026-12-09: a level
+  # 10 player took 1,143 + 380, about half their health) and gives him the MoO. The MoO is cast as well, so the
+  # shield's end never hangs on the explosion; the safety net (no generator) has no explosion.
+  defp pillar_damage("generator down"), do: [{:cast, :self, @pillar_damage, :self}]
+  defp pillar_damage(_cause), do: []
 
   # A living generator of his wave (`spawned` keeps a unit's id until it despawns; a dead one does not count).
   defp generator_standing?(ctx) do

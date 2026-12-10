@@ -1,5 +1,26 @@
 [
   {
+    "date": "2026-12-10",
+    "title": "Protogames Academy hits as hard as it did on retail",
+    "improved": [
+      "Protogames Academy: bosses and their Flame Waves, meteors and other helpers now hit as hard as they did on the original servers, no longer at a small part of that.",
+      "Protogames Academy: a Shield and Destroy that nobody interrupts now takes half of everyone's health on normal instead of killing the group. On veteran it still kills.",
+      "Protogames Academy: Super-Invulnotron's Botherbots run about the room instead of attacking: the first two circle the edge in opposite directions, later ones run in random directions and turn round at the walls and when they collide."
+    ],
+    "fixed": [
+      "Attacks that take a share of your health, such as the Bomb-O-Tron's explosion, are no longer reduced by your armor and can no longer be critical hits.",
+      "Protogames Academy: Seek-N-Slaughter's homing missiles, Wrathbone's Ground and Pound and magma shards, and the explosion of Super-Invulnotron's pillar now deal damage.",
+      "Protogames Academy: Botherbots no longer use Bothersome Blade on normal, and Melee Mechs have the health they had on retail.",
+      "Protogames Academy: Wrathbone's magma shards fly outward from where the rock landed again instead of staying in a heap.",
+      "Protogames Academy: Seek-N-Slaughter's homing missiles no longer hit him, and Super-Invulnotron's pillar explosion no longer hits its own generator.",
+      "Protogames Academy: Wrathbone's Flamelings no longer drop loot, experience or OmniBits, as on the original servers.",
+      "Protogames Academy: Botherbots keep Smashy up the whole time they run, as on the original servers, and Wrathbone's magma shards only hurt players who stand in their circles, no longer anyone they once touched.",
+      "Protogames Academy: Wrathbone throws his Magma Rock himself and slams it down in front of him; it shatters on impact and the shards show their circles at once.",
+      "Protogames Academy: Wrathbone's Flamelings have the 11,300 health they had on the original servers.",
+      "Protogames Academy: Flamelings that are still alive when the transition ends now explode for a quarter of every player's health."
+    ]
+  },
+  {
     "version": "1.2.0",
     "date": "2026-12-09",
     "title": "OmniBits from kills, Esper fixes, /c idea, less server work in busy places, Forgot password, and many quest fixes",

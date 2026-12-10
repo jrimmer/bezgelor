@@ -82,7 +82,10 @@ defmodule BezgelorWorld.Script.Encounter do
     case Map.get(spec, :tuning, %{})[difficulty(ctx)] do
       %{} = t ->
         if(is_integer(t.health) and t.health > 0, do: [{:set_max_health, :self, t.health}], else: []) ++
-          if(is_number(t.damage_scale) and t.damage_scale != 1, do: [{:set_damage_scale, :self, t.damage_scale}], else: [])
+          if(is_number(t.damage_scale) and t.damage_scale != 1 and not retail_damage?(),
+            do: [{:set_damage_scale, :self, t.damage_scale}],
+            else: []
+          )
 
       _ ->
         []
@@ -363,6 +366,12 @@ defmodule BezgelorWorld.Script.Encounter do
 
   defp burst_timers(_ability), do: []
 
+  # A hazard's faction: a Faction2 id, or "owner" (its boss's): a hazard on the boss's side spares the
+  # boss and its adds. The invisible casters' faction 691 is not friendly to the boss, so Seek-N-Slaughter's
+  # Homing Missile hit him as well as the players (Protogames Academy playtest, 2026-12-09).
+  defp hazard_faction("owner", ctx), do: (Context.owner(ctx) || %{})[:faction]
+  defp hazard_faction(faction, _ctx), do: faction
+
   # What an ability does when its timer fires: the cast, then its own actions (adds that
   # come with it, a fixate on the player it was aimed at).
   # (an ability with no spell only does its actions: cages that come back, a wave of adds)
@@ -389,9 +398,9 @@ defmodule BezgelorWorld.Script.Encounter do
       tag = hazard_tag(ability)
 
       opts =
-        [tag: tag, count: 1] ++
+        [tag: tag, count: 1, inherit_stats: true] ++
           if(hazard.level, do: [level: hazard.level], else: []) ++
-          if(hazard.faction, do: [faction: hazard.faction], else: [])
+          if(hazard.faction, do: [faction: hazard_faction(hazard.faction, ctx)], else: [])
 
       spawns = for position <- positions, do: {:spawn, hazard.creature, position, opts}
 
@@ -411,8 +420,14 @@ defmodule BezgelorWorld.Script.Encounter do
 
   # A hazard's own damage scale (opt-in: `hazard.damage_scale`), so a boss's attack from a unit on the player is
   # tuned like the boss's own.
-  defp hazard_scale(%{damage_scale: x}, tag) when is_number(x) and x != 1, do: [{:set_damage_scale, {:spawned, tag}, x}]
+  defp hazard_scale(%{damage_scale: x}, tag) when is_number(x) and x != 1 do
+    if retail_damage?(), do: [], else: [{:set_damage_scale, {:spawned, tag}, x}]
+  end
+
   defp hazard_scale(_hazard, _tag), do: []
+
+  # `config :bezgelor_world, retail_instance_damage: true`: no designed damage scales (see config.exs).
+  defp retail_damage?, do: Application.get_env(:bezgelor_world, :retail_instance_damage, false) == true
 
   # An ability's own actions; `:ability_target` / `:random_player` in a fixate are the player it was aimed at / any.
   defp extra(%{actions: actions}, target, ctx), do: resolve_actions(actions, target, ctx)

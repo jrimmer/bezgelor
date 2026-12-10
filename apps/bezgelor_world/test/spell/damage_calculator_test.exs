@@ -98,6 +98,45 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
     assert d.adjusted_damage == round(base * 0.25)
   end
 
+  test "armor does not mitigate a share of the target's health (parameter types 7, 19, 21)" do
+    # Bomb-O-Tron (Spell4 76342): 75% of the target's maximum health.
+    share = %{
+      id: 1,
+      spellId: 76_342,
+      targetFlags: 4,
+      effectType: 8,
+      damageType: 1,
+      dataBits00: 1_065_353_216,
+      parameterType00: 7,
+      parameterValue00: 0.75
+    }
+
+    armored = %{@mob | max_health: 4_000, health: 4_000, properties: %{42 => 300.0}}
+    assert DamageCalculator.health_share?(share)
+    refute DamageCalculator.health_share?(@kick_damage)
+
+    {:hit, d} = DamageCalculator.calculate(@player, armored, share, random: fixed())
+    assert d.adjusted_damage == 3_000
+
+    # Kick on the same victim is still mitigated.
+    attacker = %{@player | properties: %{35 => 10_000.0}}
+    base = DamageCalculator.base_damage(attacker, armored, @kick_damage)
+    {:hit, kick} = DamageCalculator.calculate(attacker, armored, @kick_damage, random: fixed())
+    assert kick.adjusted_damage == round(base * 0.6)
+  end
+
+  test "a share of the target's health does not crit" do
+    # Flameling Detonate (Spell4 76781): 25% of the target's maximum health.
+    share = %{id: 1, spellId: 76_781, targetFlags: 4, effectType: 8, damageType: 3, dataBits00: 1_065_353_216, parameterType00: 7, parameterValue00: 0.25}
+    critter = %{@player | properties: %{102 => 0.5, 35 => 10_000.0}}
+    victim = %{@mob | max_health: 4_000, health: 4_000}
+
+    assert {:hit, %{combat_result: result, adjusted_damage: 1_000}} =
+             DamageCalculator.calculate(critter, victim, share, random: fixed(100, 1))
+
+    refute result == 1
+  end
+
   test "deflect" do
     dodgy = %{@mob | properties: %{101 => 0.5}}
 

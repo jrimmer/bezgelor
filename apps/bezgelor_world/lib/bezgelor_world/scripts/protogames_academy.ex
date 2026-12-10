@@ -1475,67 +1475,263 @@ end
 
 defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Shrapnel do
   @moduledoc """
-  A Magma Shard (Creature2 68095 "Rock Shrapnel"), thrown by Wrathbone's Magma Rock: it flies outward from
-  the nearest rock (Creature2 68086) for 6 s and casts the 2 m circle of Spell4 77004 (whose damage is Magma
-  Shard 77006) every 1.5 s. The retail units moved along eight fixed angles for 10 s (77005-77031).
+  A Magma Shard (Creature2 68095 "Rock Shrapnel"), thrown by Wrathbone's Magma Rock: it flies straight ahead
+  (the facing Wrathbone spawns it with, one of eight angles round where the rock landed) for 10 s. The retail units
+  moved along eight fixed angles for 10 s (77005-77031), evenly outward from the middle (a tester on retail footage,
+  2026-12-09).
+
+  It casts its circle, 77004, the moment it comes, where the rock shatters (a tester on retail footage, 2026-12-10:
+  the rock shatters on impact and the shards have their telegraphs at once; retail's 77003 casts all eight circles
+  at the landing), and holds it on until it goes (`repeat_ms` 500): an endless
+  spell whose periodic Proxy row casts Magma Shard 77006 every 500 ms at whoever is in its 2 m circle (derived:
+  Spell4Effects 199992, tickTime 500, targetFlags 4; TelegraphDamage 14232). Each repeat places the circle where
+  the shard now is and takes whoever stands in it then (`Spell.Caster`'s held_area_proxy). Before, the row left an
+  endless aura on whoever the circle touched once, and Magma Shard ticked on them however far they ran (playtest
+  log, 2026-12-09: twelve hits of about 1,050 from one shard in 6 s, the last 22 m away from it).
+
+  It used to take its way from the nearest Magma Rock (68086); the rock is gone after 5.4 s, the moment the shards
+  come, so they found none, took their own place as the middle and stood in a heap.
   """
   use BezgelorWorld.Script, creature: 68_095
 
-  alias BezgelorWorld.Script.Context
-
   @circle 77_004
+  # 77004's row 199992 ticks every 500 ms
+  @circle_tick_ms 500
   @speed 4.0
-  @fly_ms 6_000
-  @tick_ms 1_500
+  @fly_ms 10_000
+
+  @doc "Where a shard at `position` facing `yaw` ends its flight: `@speed` for `@fly_ms` straight ahead."
+  def destination({x, y, z}, yaw) do
+    run = @speed * @fly_ms / 1000
+    {x - :math.sin(yaw) * run, y, z - :math.cos(yaw) * run}
+  end
+
+  @doc "The facing that flies a shard along `angle` (radians round the landing point, as Wrathbone places them)."
+  def yaw_for(angle), do: :math.atan2(-:math.cos(angle), -:math.sin(angle))
 
   @impl true
   def on_load(ctx) do
-    with %{position: {x, y, z}} <- owner(ctx) do
-      {cx, _cy, cz} =
-        case ctx |> Context.creatures(68_086) |> Enum.filter(& &1.alive?) |> Enum.min_by(&Context.distance(&1.position, {x, y, z}), fn -> nil end) do
-          %{position: center} -> center
-          nil -> {x, y, z}
-        end
+    case owner(ctx) do
+      %{position: {_, _, _} = position} = unit ->
+        yaw = elem(unit[:rotation] || {0.0, 0.0, 0.0}, 0)
 
-      {dx, dz} = {x - cx, z - cz}
-      length = max(:math.sqrt(dx * dx + dz * dz), 0.001)
-      distance = @speed * @fly_ms / 1000
-      destination = {x + dx / length * distance, y, z + dz / length * distance}
+        [
+          {:set_flags, :self, %{invulnerable: true, passive: true}},
+          {:auto_attack, :self, false},
+          {:move_to, :self, destination(position, yaw), @speed},
+          {:cast, :self, @circle, nil, repeat_ms: @circle_tick_ms},
+          {:timer, :gone, @fly_ms}
+        ]
 
-      {[
-         {:set_flags, :self, %{invulnerable: true, passive: true}},
-         {:auto_attack, :self, false},
-         {:move_to, :self, destination, @speed},
-         {:cast, :self, @circle, :self},
-         {:timer, :tick, @tick_ms}
-       ], %{ms: 0}}
-    else
-      _ -> :ok
+      _ ->
+        :ok
+    end
+  end
+
+  # (its held circle goes with it)
+  @impl true
+  def on_timer(:gone, _data, _ctx), do: [{:despawn, :self}]
+
+  def on_timer(_name, _data, _ctx), do: :ok
+end
+
+defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Botherbot do
+  @moduledoc """
+  A Botherbot (Creature2 68101 / veteran 71213), Super-Invulnotron's waves: it attacks nobody and runs about the
+  Seminar, a hazard to step around (challenge 4519: nobody hit by Botherbots). It casts Smashy once, soon after it
+  comes, and holds it on for good while it runs (77081: a 6 m circle round it, endless, whose damage strikes whoever
+  is inside; the cast is held on with `repeat_ms` 2000, its cast time, and each repeat places the circle where the bot
+  now is: the row's tickTime 250 struck far too often, a tester on retail footage, 2026-12-10). Its two 6 m circles
+  (TelegraphDamage 14243 and 14244) each strike: on retail footage it always hit twice (the same tester). Retail cast it through [DNT] Forced Move 77084, which proxies Smashy once (derived: Spell4Effects
+  of 77081 and 77084; a tester on retail footage, 2026-12-09: "Smashy permanent, also while running"). Super-Invulnotron tells it the arena (signal `arena`:
+  its middle, the radius to keep within, and `circle` for the first wave):
+
+    * the first wave's two: round the edge of the arena in opposite directions, on two lanes a few metres apart,
+      so that they meet level with each other without touching; the one on the outer lane runs one way, the
+      inner the other;
+    * the later waves': straight along its facing (Super-Invulnotron spawns it facing a random way) until it
+      reaches the arena's edge or bumps into another Botherbot, the generator or the boss; then it turns round,
+      with some randomness, and runs on.
+
+  Reference: a tester on retail footage, 2026-12-09. Speed, lanes, cadence and the turn's spread are guesses.
+  """
+  use BezgelorWorld.Script, creature: [68_101, 71_213]
+
+  alias BezgelorWorld.Script.Context
+
+  @speed 7.0
+  @step_ms 300
+  @bump_m 3.0
+  # the first wave's two lanes: the edge and @lane_m inside it
+  @lane_m 3.0
+  @default_edge_m 44.0
+  @smashy 77_081
+  # once per its 2 s cast (a tester, 2026-12-10: about 120 a hit, but not every 250 ms as its row's tickTime)
+  @smashy_tick_ms 2_000
+  @others [68_101, 71_213, 68_062, 68_096, 71_209]
+
+  @doc "The gap between the first wave's two lanes."
+  def lane_m, do: @lane_m
+
+  @doc "Where a unit at `position` running along `yaw` meets the circle of `radius` round `center`."
+  def edge_point({px, py, pz}, yaw, {cx, _cy, cz}, radius) do
+    {dx, dz} = {-:math.sin(yaw), -:math.cos(yaw)}
+    {ox, oz} = {px - cx, pz - cz}
+    b = ox * dx + oz * dz
+    c = ox * ox + oz * oz - radius * radius
+    t = max(-b + :math.sqrt(max(b * b - c, 0.0)), 0.0)
+    {px + dx * t, py, pz + dz * t}
+  end
+
+  @doc "The facing from `from` toward `to` (the convention of `edge_point/4`)."
+  def yaw_toward({fx, _, fz}, {tx, _, tz}), do: :math.atan2(-(tx - fx), -(tz - fz))
+
+  @impl true
+  def on_load(ctx) do
+    case owner(ctx) do
+      %{position: {_, _, _} = position} = unit ->
+        yaw = elem(unit[:rotation] || {0.0, 0.0, 0.0}, 0)
+
+        # (until Super-Invulnotron names the arena: round where it appeared)
+        {[
+           {:set_flags, :self, %{passive: true, stationary: false}},
+           {:auto_attack, :self, false},
+           {:timer, :step, @step_ms},
+           {:timer, :smashy, 500 + :rand.uniform(1_000)}
+         ], %{yaw: yaw, casting_until: nil, mode: :straight, center: position, edge: @default_edge_m}}
+
+      _ ->
+        :ok
     end
   end
 
   @impl true
-  def on_timer(:tick, _data, ctx) do
-    ms = state(ctx).ms + @tick_ms
+  def on_signal(name, data, ctx) when is_binary(name), do: on_signal(String.to_atom(name), data, ctx)
 
-    if ms >= @fly_ms,
-      do: {[{:despawn, :self}], %{ms: ms}},
-      else: {[{:cast, :self, @circle, :self}, {:timer, :tick, @tick_ms}], %{ms: ms}}
+  def on_signal(:arena, %{"center" => [x, y, z], "edge_m" => edge} = data, ctx) do
+    s = Map.merge(state(ctx), %{center: {x, y, z}, edge: edge})
+
+    case owner(ctx) do
+      %{position: {px, _, pz} = position} ->
+        if data["circle"] do
+          # its lane is where it stands: the outer lane runs one way, the inner the other
+          radius = Context.distance(position, {x, y, z})
+          dir = if radius >= edge - @lane_m / 2, do: 1, else: -1
+          {[], Map.merge(s, %{mode: :circle, radius: radius, dir: dir, angle: :math.atan2(pz - z, px - x)})}
+        else
+          {[], s}
+        end
+
+      _ ->
+        :ok
+    end
+  end
+
+  def on_signal(_name, _data, _ctx), do: :ok
+
+  @impl true
+  def on_timer(:step, _data, ctx) do
+    s = state(ctx)
+
+    case owner(ctx) do
+      %{alive?: true, position: position} ->
+        cond do
+          # (the clock is monotonic and may be negative: no cast is nil, not 0)
+          is_integer(s.casting_until) and Context.now(ctx) < s.casting_until ->
+            {[{:timer, :step, @step_ms}], s}
+
+          s.mode == :circle ->
+            # two steps ahead along its lane
+            angle = s.angle + s.dir * @speed * 2 * @step_ms / 1000 / max(s.radius, 1.0)
+            {[{:move_to, :self, lane_point(s, angle, position), @speed}, {:timer, :step, @step_ms}], %{s | angle: angle}}
+
+          at_edge?(ahead(position, s.yaw), s) or bumped?(ctx, position, s.yaw) ->
+            # turn round: back the way it came, give or take 60 degrees; at the edge, always inward
+            yaw = s.yaw + :math.pi() + (:rand.uniform() - 0.5) * (:math.pi() / 1.5)
+            yaw = if at_edge?(ahead(position, s.yaw), s), do: inward(position, yaw, s), else: yaw
+            s = %{s | yaw: yaw}
+            {run(position, s) ++ [{:timer, :step, @step_ms}], s}
+
+          true ->
+            {run(position, s) ++ [{:timer, :step, @step_ms}], s}
+        end
+
+      _ ->
+        :ok
+    end
+  end
+
+  # once, held on: its circle goes with it and strikes every tick (moduledoc)
+  def on_timer(:smashy, _data, ctx) do
+    case owner(ctx) do
+      %{alive?: true} -> [{:cast, :self, @smashy, nil, repeat_ms: @smashy_tick_ms, every_area: true}]
+      _ -> :ok
+    end
   end
 
   def on_timer(_name, _data, _ctx), do: :ok
+
+  defp lane_point(%{center: {cx, _, cz}, radius: radius}, angle, {_, y, _}),
+    do: {cx + radius * :math.cos(angle), y, cz + radius * :math.sin(angle)}
+
+  # Short legs, a step's run past the next check (the entity's place is where its leg ends): two steps ahead
+  # along its facing, never past the edge.
+  defp run(position, s) do
+    to = ahead(position, s.yaw)
+    to = if at_edge?(to, s), do: edge_point(position, s.yaw, s.center, s.edge), else: to
+    [{:move_to, :self, to, @speed}]
+  end
+
+  defp ahead({x, y, z}, yaw) do
+    run = @speed * 2 * @step_ms / 1000
+    {x - :math.sin(yaw) * run, y, z - :math.cos(yaw) * run}
+  end
+
+  defp at_edge?(position, s), do: Context.distance(position, s.center) >= s.edge - 1.0
+
+  # Still heading outward at the edge (a turn that went sideways): aim back at the middle, give or take 45 degrees.
+  defp inward({px, _, pz} = position, yaw, %{center: {cx, _, cz} = center}) do
+    outward = -:math.sin(yaw) * (px - cx) + -:math.cos(yaw) * (pz - cz)
+    if outward > 0, do: yaw_toward(position, center) + (:rand.uniform() - 0.5) * (:math.pi() / 2), else: yaw
+  end
+
+  # Another bot, the generator or the boss within @bump_m ahead of it.
+  defp bumped?(ctx, {px, _, pz} = position, yaw) do
+    {dx, dz} = {-:math.sin(yaw), -:math.cos(yaw)}
+
+    ctx
+    |> Context.creatures_in_range(position, @bump_m)
+    |> Enum.any?(fn c ->
+      {cx, _, cz} = c.position
+      c.guid != ctx.owner and c.creature_id in @others and c.alive? and (cx - px) * dx + (cz - pz) * dz > 0
+    end)
+  end
 end
 
 defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Flameling do
   @moduledoc """
   A Flameling (Creature2 67977 / 71229), Wrathbone's swarm: its death tells him (the swarm ends with the last one);
   when the transition ends and it lives it detonates (Spell4 76781 "Adds (Detonate)") and is gone.
+
+  Detonate has no telegraph: its row 199270 takes 25% of the maximum health of each unit it aims at (targetFlags 4,
+  parameter type 7, magic) and its row 199271 200% of the Flameling's own (targetFlags 1, after 500 ms: it blows
+  itself up). So the Flameling casts it at every living player within its 200 m reach, the whole arena (derived:
+  Spell4Effects of 76781; reference: a tester on retail footage, 2026-12-10: 757 + 252 from one at about 4.5k
+  health). Cast at itself, as before, it hurt nobody.
   """
   use BezgelorWorld.Script, creature: [67_977, 71_229]
 
+  alias BezgelorWorld.Script.Context
+
   @detonate 76_781
+  # Detonate's max_range
+  @reach_m 200.0
   @boss [67_944, 71_226]
-  @gone_ms 800
+  # it blows itself up 500 ms after Detonate (its row 199271); the corpse stays for its death to play out (at 800 ms
+  # it was gone mid-fall, a tester, 2026-12-10)
+  @gone_ms 4_000
+  # Detonate's row 199271 (200% of its own health) comes 500 ms after the cast
+  @blow_ms 500
 
   @impl true
   def on_death(_killer, ctx), do: for(id <- @boss, do: {:signal, {:creature_id, id}, :flameling_down, %{guid: ctx.owner}})
@@ -1545,7 +1741,15 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Flameling do
 
   def on_signal(:detonate, _data, ctx) do
     case owner(ctx) do
-      %{alive?: true} -> [{:cast, :self, @detonate, :self}, {:timer, :gone, @gone_ms}]
+      %{alive?: true, position: at} ->
+        hits =
+          for p <- Context.players(ctx), p.alive?, Context.distance(p.position, at) <= @reach_m,
+              do: {:cast, :self, @detonate, p.guid}
+
+        # it does nothing more (here it got one more Burn in, a tester, 2026-12-10), and the 200% on itself is
+        # done by the kill path: the row's damage on its own caster is not dealt
+        [{:auto_attack, :self, false}, {:hold, :self, @blow_ms + 100}] ++
+          hits ++ [{:timer, :blown, @blow_ms}, {:timer, :gone, @gone_ms}]
       _ -> :ok
     end
   end
@@ -1553,6 +1757,13 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Flameling do
   def on_signal(_name, _data, _ctx), do: :ok
 
   @impl true
+  def on_timer(:blown, _data, ctx) do
+    case owner(ctx) do
+      %{alive?: true} -> [{:kill, :self}]
+      _ -> :ok
+    end
+  end
+
   def on_timer(:gone, _data, _ctx), do: [{:despawn, :self}]
   def on_timer(_name, _data, _ctx), do: :ok
 end
