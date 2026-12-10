@@ -12,7 +12,7 @@ Statuses: **established** (the client's code or several independent sources agre
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7797 of 10031 (78%) | 19 |
 | Prerequisites | 273 | 35 | 21 | 172 | 45 | 36737 of 49184 (75%) | 1 |
-| Spell effects | 151 | 15 | 40 | 17 | 79 | 123769 of 131010 (94%) | 14 |
+| Spell effects | 151 | 15 | 40 | 17 | 79 | 123778 of 131010 (94%) | 18 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1291 of 3703 (35%) | 162 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 0 |
 
@@ -460,9 +460,9 @@ Registry: [`apps/bezgelor_data/priv/semantics/spell_effects.json`](../../apps/be
 
 Coverage (data rows our implementation handles generically, from the generalisation test):
 
-* all rows: **123769 of 131010** (94%);
+* all rows: **123778 of 131010** (94%);
 * rows of established or probable values: **112601 of 113694** (99%);
-* special cases: **13** registered; the lint finds 14 per-id code paths in the implementation (1 unlisted).
+* special cases: **19** registered; the lint finds 18 per-id code paths in the implementation (1 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -512,7 +512,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 43 | GiveItemToPlayer | probable | 38 | 100% |  |
 | 44 | GiveLootTableToPlayer | unknown | 29 | 0% |  |
 | 45 | NpcLootTableModify | unknown | 2 | 0% |  |
-| 46 | ThreatModification | hypothesis | 152 | 25% | `BezgelorWorld.Spell.AuraEffects` |
+| 46 | ThreatModification | hypothesis | 152 | 31% | `BezgelorWorld.Spell.AuraEffects` |
 | 47 | ThreatTransfer | probable | 32 | 53% |  |
 | 48 | WarplotTeleport | unknown | 2 | 0% |  |
 | 49 | CraftItem | unknown | 1 | 0% |  |
@@ -601,11 +601,11 @@ Handled means our code has a generic route that could complete the row; whether 
 | 146 | ActivateSpellCooldown | unknown | 1 | 0% |  |
 | 148 | SharedHealthPool | unknown | 13 | 0% |  |
 | 149 | Kill | unknown | 17 | 0% |  |
-| 151 | PersonalDmgHealMod | probable | 145 | 90% |  |
+| 151 | PersonalDmgHealMod | probable | 145 | 90% | `apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex`, `apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex` |
 
 Types in the client's SpellEffectType enum that no Spell4Effects row uses (17) are in the registry but not in this table.
 
-`EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 122763 of the 131010 rows handled or visual; the dispatch handles 123769. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
+`EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 122763 of the 131010 rows handled or visual; the dispatch handles 123778. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
 
 ### Per-type data columns: established or probable
 
@@ -706,20 +706,28 @@ Every type's used columns have an entry in the registry (with the data's statist
 
 | where | kind | ids | issue |
 |---|---|---|---|
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:194` | id list attribute `@round_caster_spells` | 40_599 | #837 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2779` | id list attribute `@unavailable_readiness_prerequisites` | 20_897, 23_773, 29_143, 29_798, 36_529 | #708 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3347` | id list attribute `@fields_at_caster` | 35_526 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:195` | id list attribute `@round_caster_spells` | 40_599 | #837 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2780` | id list attribute `@unavailable_readiness_prerequisites` | 20_897, 23_773, 29_798, 36_529 | #708 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2783` | function head with a literal id `defp readiness_unavailable?(29_143)` | 29_143 | #708 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3351` | id list attribute `@fields_at_caster` | 35_526 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:60` | id list attribute `@links` | 22522, 42148, 25951, 78061 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:66` | id list attribute `@volatility_links` | 25626, 35741, 25538, 35967 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:84` | id list attribute `@marker_returns` | 23_592 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:85` | id list attribute `@markers` | 35_444 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:133` | id list attribute `@unaimed` | 26_865, 26_867 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:118` | id list attribute `@only_spells` | 51_963, 56_992, 41_594, 41_579, 61_006, 57_786 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:127` | id list attribute `@only_triggers` | 58_450, 52_081, 69_704 | #463 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:128` | id list attribute `@only_triggers` | 58_450, 52_081, 69_704 | #463 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:137` | id list attribute `@glance_readiness_rows` | 119_202, 178_862 | #708 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:257` | membership in literal ids `in [46_707, 58_450]` | 46_707, 58_450 | #708 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex:121` | function head with a literal id `defp stacked(%{effect_id: 147_730, modifier: modifier, stacks: stacks})` | 147_730 | #708 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:72` | id list attribute `@ravel_signal_left_out` | 44_214 | #746 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:76` | id list attribute `@pad_jumps` | 82_554, 82_606, 82_607, 82_711, 82_854, 88_619 | bez-wb7 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:65` | id list attribute `@riding_spells` | 52539, 80530 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:82` | id list attribute `@vehicle_bars` | 22_404, 320 | **unlisted** |
+
+Registered outside the linted files:
+
+* `apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex` (`@analyze_weakness_damage_rows`), value 151: Analyze Weakness increases damage from the marking Stalker. Its rows use the mark on the target when a delayed hit lands, so a mark that appeared or expired in flight is reflected in the hit. (#237)
 
 ### Client differential
 
