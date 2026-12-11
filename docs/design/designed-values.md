@@ -3224,15 +3224,20 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   being at the marker, as every EnterArea is. Making it a ride had left it to the ride alone, and a player who walked
   there got nothing. It is the only EnterArea among the ride objectives; the other nine stay ride only. Where:
   `Quest.ObjectiveRules.location_objective?/1`. Status: derived (the type's own rule), no switch.
-- **The wait for Horizon's teleporter** (2026-12-08, reports 1151, 1844, 1935, 1983, 1995, 2113, 2131): "Wait as the
-  Teleporter is constructed" (6959, 13760, sequential after the materials) is done by being within the approach column
-  of the invisible Building Teleporter 36601: its hit radius plus a 12 m reach, where other approach units use 4 m. The
-  seven reports stood 0.8 to 10.8 m from it, 1844 furthest. The reach is keyed by objective in `@construction_units`
-  (`Quest.ObjectiveRules`); no other objective or spawn names 36601. There is no wall or level check: the rule is the
-  distance alone, so a player can finish it from the far side of the fence. Retail ran a script; how long it waited is
-  not in the client data, so no wait is imposed, and no construction animation or teleporter appearance is played.
-  Switch `construction_wait_steps: false`. Where: `Quest.ObjectiveRules.approach_unit?/1`, `approach_reach/1`.
-  Status: designed, not checked in a client.
+- **The wait for Horizon's teleporter** (2026-12-08, reports 1151, 1844, 1935, 1983, 1995, 2113, 2131; 2026-12-11,
+  #931): "Wait as the Teleporter is constructed" (6959, 13760, sequential after the materials) is an ActivateEntity
+  of the invisible Building Teleporter 36601, which gives the player nothing to use: retail's server script did it.
+  The step is done **5 s** after the materials are in, wherever the player stands; a player held at the step gets
+  the same wait on entering a zone of the map, which a login does too. Basis: a recording of the quest on the
+  retail servers ([Let's Play WildStar Part 13, 8:41 to 8:50](https://www.youtube.com/watch?v=XWprdIABrT4&t=521s)):
+  the player uses the materials, the step turns to the wait while the construction plays, and 4.5 to 5 s later it
+  is done and the teleporter stands there; the player does not move. The client draws the construction and the
+  teleporter from the quest state: 36601 is a build animation prop (PRP_BuildAnim_Generic_1x1) that plays its
+  Default_Death (3.3 s) once 6959 is achieved or completed (prerequisite 14224), and the Teleporter 36596 shows
+  from then on (visibility 14224). From 2026-12-08 to 2026-12-11 the step was done by coming within 12 m of 36601
+  instead (the reports stood 0.8 to 10.8 m from it), which a player who waited without moving never got. Switch
+  `construction_wait_steps: false`. Where: `Scripts.HorizonTeleporter`. Status: reference (the 5 s and that no
+  move is needed: the recording); designed (the zone entry).
 - **The mount quests' second receiver** (2026-12-08, reports 710, 1758, 1919, 1931): Crankshaft 75901 (10611) and
   Throttle 75902 (10613) also stand on their quest's alternate receiver location (Quest2
   `worldLocation2IdAltReceiver00`: WorldLocation2 53249 and 53263), beside the course of the last step, in

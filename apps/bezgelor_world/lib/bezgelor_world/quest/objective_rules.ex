@@ -885,7 +885,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   `inert_units_moved/4`, the column of `BezgelorWorld.Zone.PassThrough`), or nil when coming near
   it does nothing: a unit of an `inert_step?/1` that is not a `marker_step?/1`. The column's radius is
   the unit's hit radius (`BezgelorWorld.Spell.Unit.hit_radius/1`) plus the approach reach
-  (`#{@approach_reach}` m, 12 m for the Horizon construction: `approach_reach/1`), its height
+  (`#{@approach_reach}` m), its height
   `approach_height/1`.
 
   The first such step was designed by hand: "Break up the fighting at The Emperor's Blessing"
@@ -904,7 +904,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @spec approach_radius(non_neg_integer()) :: float() | nil
   def approach_radius(creature_id) do
     if approach_unit?(creature_id),
-      do: BezgelorWorld.Spell.Unit.hit_radius(creature_id) + approach_reach(creature_id)
+      do: BezgelorWorld.Spell.Unit.hit_radius(creature_id) + @approach_reach
   end
 
   @doc "How far above and below its spawn point an approach unit's column reaches: its hit radius, at least #{@approach_height} m."
@@ -940,35 +940,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # quest is above level 15, and whether the approach rule goes that far is an open question.
   @designed_approach_units %{8_204 => 24_218}
 
-  # "Wait as the Teleporter is constructed" (Horizon 6959, 13760): retail's wait was a server script.
-  # Its one unit, the invisible Building Teleporter 36601 beside the materials, gives the player nothing
-  # to press, so being at the construction does the step (reports 1151, 1844, 1935, 1983, 1995, 2113,
-  # 2131). Objective => {unit, reach in metres}. The reach is wider than the approach reach: the seven
-  # reports stood 0.8 to 10.8 m from the unit (1844 at 10.8 m, the furthest), and the reports say the
-  # construction fence stays in place. 12 m reaches every filed position with 1.2 m to spare. Our
-  # choice, not retail evidence (docs/design/designed-values.md, Quests). No other objective or spawn
-  # names 36601. On unless `construction_wait_steps: false`.
-  @construction_units %{13_760 => {36_601, 12.0}}
-
-  defp construction_entry(creature_id) do
-    Enum.find(@construction_units, fn {_objective, {unit, _reach}} -> unit == creature_id end)
-  end
-
-  defp approach_reach(creature_id) do
-    case construction_entry(creature_id) do
-      {_objective, {_unit, reach}} -> reach
-      nil -> @approach_reach
-    end
-  end
-
-  defp construction_unit?(creature_id), do: construction_entry(creature_id) != nil
+  # ("Wait as the Teleporter is constructed", Horizon 6959, 13760, is done by its construction's script,
+  # `BezgelorWorld.Scripts.HorizonTeleporter`, not by coming up to the invisible Building Teleporter 36601.)
 
   defp designed_approach_unit?(creature_id),
     do:
-      (creature_id in Map.values(@designed_approach_units) and
-         Application.get_env(:bezgelor_world, :designed_approach_steps, false)) or
-        (construction_unit?(creature_id) and
-           Application.get_env(:bezgelor_world, :construction_wait_steps, true))
+      creature_id in Map.values(@designed_approach_units) and
+        Application.get_env(:bezgelor_world, :designed_approach_steps, false)
 
   # Steps done by standing in their unit, only while that step is the open one, by creature:
   # `{quest id, objective index}`. "Stand in the Flames of the Righteous" (Trial of Purity 6341, 9749) is

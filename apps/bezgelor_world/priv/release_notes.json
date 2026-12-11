@@ -1,5 +1,15 @@
 [
   {
+    "date": "2026-12-11",
+    "title": "Horizon's teleporter",
+    "fixed": [
+      {
+        "text": "Horizon: the teleporter is built about five seconds after you assemble the materials, without your having to move.",
+        "credit": "Reported by players"
+      }
+    ]
+  },
+  {
     "version": "1.2.1",
     "date": "2026-12-10",
     "title": "Protogames Academy rebuilt: Super-Invulnotron and Seek-N-Slaughter reworked, Everstar Grove brought to life, a Discovery Stash, and 110 fixes",
