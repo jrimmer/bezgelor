@@ -3,10 +3,7 @@
     "date": "2026-12-11",
     "title": "Farside's creatures",
     "new": [
-      {
-        "text": "Farside now has its creatures, objects and gathering nodes, placed where players saw them in retail. Some quest givers and quest targets are still missing.",
-        "credit": "Community contribution"
-      }
+      {"text": "Farside now has its creatures, objects and gathering nodes, placed where players saw them in retail. Some quest givers and quest targets are still missing.", "group": "World", "credit": "Community contribution"}
     ]
   },
   {

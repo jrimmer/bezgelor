@@ -9,6 +9,8 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### ✨ New Features
 
+**World**
+
 - Farside now has its creatures, objects and gathering nodes, placed where players saw them in retail. Some quest givers and quest targets are still missing. (Community contribution)
 
 ## 2026-12-10: 1.2.1: Protogames Academy rebuilt: Super-Invulnotron and Seek-N-Slaughter reworked, Everstar Grove brought to life, a Discovery Stash, and 110 fixes
