@@ -36,6 +36,10 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
       for creature_id <- [47_687, 47_688, 13_120, 73_500, 52_989, 20_791, 20_870, 20_875, 11_205],
           do: assert(ObjectiveRules.pass_through_unit?(creature_id), "#{creature_id}")
 
+      # A used Loftite Crystal of Empowered Tower goes from view, though it is no scenery object.
+      assert ObjectiveRules.gone_when_passed?(11_205)
+      refute ObjectiveRules.gone_when_passed?(47_687)
+
       # Inert units that are used otherwise: the Spectre of Despair and the Font of Shed
       # Tears (emotes, 9689), the Queue Supervisor (emote, 10640), Calidor Antevian
       # (escort, 6878), the Strange Panel (an escort's checklist, 6878), Belle Walker

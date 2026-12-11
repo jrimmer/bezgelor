@@ -3375,6 +3375,11 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   read as a pass-through text (only 4485 has it; "Jump into the Stinger", "Base jump into the ICI base" and
   "move into the first blue circle" are left out). Where: `quest/objective_rules.ex` `@designed_credit_units`,
   `@through`, `build_pass_through_units/1`. Status: designed, not yet checked in the client.
+  A crystal the player has used goes from their view (Sebastian, 2026-12-11, in a client test: "zählt, aber
+  kristalle zerbrechen nicht"; in retail they shattered). 11205 is a plain creature (CreationTypeEnum 0) of the
+  scenery faction 219, so `scenery_object?/1` does not take it; `ObjectiveRules.gone_when_passed?/1` lists it, and
+  `Zone.Instance` hides it as it hides a used Whimfiber, until the player's record of it runs out. No shatter
+  effect is played (none is known for it).
 - **Coldburrow Cavern prisoners** (2026-12-11, Sebastian; quest 3668 "Indigenous Intelligence", objective 4745
   "Rescue Exile Prisoners inside Coldburrow Cavern", count 5). Two kinds of prisoner, separate units: the Skeech
   cocoon, Imprisoned Survivor 14124 (PRP_GoodieBag_Skeetch, TargetGroup 7261, the objective's target), and the Exile

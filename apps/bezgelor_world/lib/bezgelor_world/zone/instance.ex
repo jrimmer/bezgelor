@@ -6508,7 +6508,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp passed_unit_spent(state, guid, position, unit_id, creature_id) do
     cond do
-      ObjectiveRules.scenery_object?(creature_id) ->
+      ObjectiveRules.scenery_object?(creature_id) or ObjectiveRules.gone_when_passed?(creature_id) ->
         hide_spent_unit(state, guid, unit_id)
 
       (traps = trap_units(state, position, unit_id)) != [] ->

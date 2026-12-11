@@ -1225,6 +1225,19 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   @doc """
+  Does a pass-through unit of `creature_id` that a player has used up go from their view, though it
+  is not a scenery object (`scenery_object?/1`)? The Loftite Crystals of "Empowered Tower" (11205,
+  "Loftite Crystal - Q3485 - Northern Wilds - Jump Collect", objective 4485) are a plain creature
+  (CreationTypeEnum 0) of the scenery faction 219; in retail a crystal shattered when a player
+  jumped into it (Sebastian, 2026-12-11), so it goes like a Whimfiber. Designed
+  (docs/design/designed-values.md, "Loftite Crystals").
+  """
+  @gone_when_passed MapSet.new([11_205])
+
+  @spec gone_when_passed?(non_neg_integer()) :: boolean()
+  def gone_when_passed?(creature_id), do: MapSet.member?(@gone_when_passed, creature_id)
+
+  @doc """
   CompleteEvent (25) objective whose public event the server doesn't run: the
   seven Exile 1-15 quests that name one ("Gallow's Departed" 4023 event 92,
   "Rowsdower at Stake" 316, "Ghost Intel" 314, "Coming in Hot!" 99, "The
