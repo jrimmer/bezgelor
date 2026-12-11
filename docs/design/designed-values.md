@@ -4023,13 +4023,13 @@ and why.
 - **The Coldburrow Xenobreeder** (2026-12-04). "Off with Her Head!" (3783, Northern Wilds) starts from Xenobreeder's
   Head (item 6954), which the Coldburrow Xenobreeder (Creature2 36884) drops (`quest_starter_drops.json`, from the
   archived Jabbithole item page). Neither the capture nor `tools/designed_spawns/generate.py` places her: the quest has
-  no objective and no marker. She now stands at the back of Coldburrow Cavern (zone 597) at (5054.32, -713.39,
-  -5770.76), 63 m past the deepest captured skeech and the cave's Xenobite Eggs; the x and z are those read for the
-  quest from a walkthrough video of the zone's quests, the height is the cave floor there, and the position was played
-  on a NexusForever-based server (she stood on the floor, could be fought, and her head started the quest). Level 6
+  no objective and no marker. She now stands at the back of Coldburrow Cavern (zone 597) at (5057.5, -712.5, -5787.5),
+  the median of the 31 Jabbithole sightings of her (creatures 657, 27684), whole metres to the metre's middle
+  (2026-12-11, Sebastian: retail screenshots show her there; before, (5054.32, -713.39, -5770.76) from a walkthrough
+  video, 17 m short of them, played on a NexusForever-based server). Level 6
   (Creature2 maxLevel) and a 60 s respawn, as the generator gives a kill target. Unlike a guessed kill stand-in beside a
   quest giver she does not hold her fire (`"stand_in": false`): she is in her own cave. Where: `designed_scenery.json`.
-  Status: guess (the position; that she is in the cave is retail's, from her description and her eggs).
+  Status: derived (the position, from retail sightings; the height is not checked in the client).
 
 ## Wounded quest units
 
