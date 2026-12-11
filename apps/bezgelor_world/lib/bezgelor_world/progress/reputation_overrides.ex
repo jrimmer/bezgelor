@@ -7,7 +7,7 @@ defmodule BezgelorWorld.Progress.ReputationOverrides do
 
   Coldburrow Cavern (Northern Wilds): killing the Coldburrow Xenobreeder (Creature2 36884) makes the
   other Coldburrow Skeech (Faction2 463, hostile to the Exiles' 165 by its relationship rows) neutral,
-  yellow, to the player for good, and to every member of their group the kill credits (Sebastian,
+  yellow, to the player for good, and to every member of their group the kill credits (a community tester,
   2026-12-11, from retail: "gelb werden für immer", "für gruppe"). The client tables hold no trace of
   it. Designed: the amount 0.0 (Neutral, the middle of the ladder), kept as the character's
   reputation with 463 (`character_reputations`), so it lasts; the zone sends the override at every

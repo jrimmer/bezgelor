@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisonersTest do
   @moduledoc """
   Coldburrow Cavern had two of the retail prisoners of "Indigenous Intelligence" (3668, objective
   4745): two Skeech cocoons (Imprisoned Survivor 14124) and no Exile (Captured Exile Survivor
-  12487/12488). In retail five Exiles sat free (a sixth placed in the client by Sebastian) (three by the Xenobreeder, two at the fire) and every
+  12487/12488). In retail five Exiles sat free (a sixth placed in the client by a community tester) (three by the Xenobreeder, two at the fire) and every
   other prisoner hung in a cocoon: `BezgelorWorld.Scripts.ColdburrowPrisoners` places them so.
   """
   use ExUnit.Case, async: true

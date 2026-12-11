@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Progress.XenoEvilTest do
   @moduledoc """
   Achievement 3475 "Xeno Evil" ("Retrieve the Coldburrow Xenobreeder's head", Achievement type 9,
   zone 35): its one checklist row is the item Xenobreeder's Head (6954), which the Coldburrow
-  Xenobreeder (Creature2 36884) drops. Type 9 is script-driven, so nothing awarded it (Sebastian,
+  Xenobreeder (Creature2 36884) drops. Type 9 is script-driven, so nothing awarded it (a community tester,
   2026-12-11: "das achievement wird grad auch nicht verteilt").
   """
   use ExUnit.Case, async: true

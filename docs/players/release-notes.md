@@ -9,7 +9,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### ✨ New Features
 
-- Northern Wilds: finishing Body in the Snow now brings the Buried Survivor out of the snow; he walks down the slope and leaves. (Community contribution)
+- Northern Wilds: finishing Body in the Snow now brings the Buried Survivor out of the snow; he runs down the slope and leaves. (Community contribution)
 - Coldburrow Cavern: the prisoners are back where they were held in retail, the captured Exiles by the Xenobreeder and at the fire and the rest in Skeech cocoons; freeing an Exile counts for Indigenous Intelligence too. (Community contribution)
 - Coldburrow Cavern: once you and your group have killed the Coldburrow Xenobreeder, the other Coldburrow Skeech turn yellow to you for good and no longer attack you on sight. (Community contribution)
 

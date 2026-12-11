@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Scripts.ColdburrowDatacube do
   @moduledoc """
   The datacube of Coldburrow Cavern (Northern Wilds, world 426): "DATACUBE: Decelerated Gestation"
   (Creature2 22286, Datacube 52). The NexusForever capture has no spawn of it (the other three
-  Northern Wilds datacubes, 11098, 13354 and 18690, are captured); Sebastian, 2026-12-11: it is
+  Northern Wilds datacubes, 11098, 13354 and 18690, are captured); a community tester, 2026-12-11: it is
   missing.
 
   Its place is the client's own: Datacube 52's WorldLocation2 47901 (5034.62, -713.30, -5766.74). The
