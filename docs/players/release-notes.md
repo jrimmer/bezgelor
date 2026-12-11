@@ -5,6 +5,31 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-11: Northern Wilds: the Buried Survivor, Coldburrow Cavern and the Loftite Crystals
+
+### ✨ New Features
+
+**Quests**
+
+- Northern Wilds: finishing Body in the Snow now brings the Buried Survivor out of the snow; he runs down the slope and leaves. (Community contribution)
+- Coldburrow Cavern: the prisoners are back where they were held in retail, the captured Exiles by the Xenobreeder and at the fire and the rest in Skeech cocoons; freeing an Exile counts for Indigenous Intelligence too. (Community contribution)
+
+**World**
+
+- Coldburrow Cavern: once you and your group have killed the Coldburrow Xenobreeder, the other Coldburrow Skeech turn yellow to you for good and no longer attack you on sight. (Community contribution)
+
+### 🔧 Fixes
+
+**Quests**
+
+- Northern Wilds: in Empowered Tower, jumping into the Loftite Crystals outside Exo-Lab 729 now collects their fragments, and a crystal you have used disappears. (Community contribution)
+
+**World**
+
+- Coldburrow Cavern: walking over a Xenobite Egg now smashes it and counts for Xenobite Egg Smasher. (Community contribution)
+- Coldburrow Cavern: the datacube Decelerated Gestation is back. (Community contribution)
+- Coldburrow Cavern: the Coldburrow Xenobreeder stands where she was in retail, deeper in the cave beside her three captive Exiles. (Community contribution)
+
 ## 2026-12-10: 1.2.1: Protogames Academy rebuilt: Super-Invulnotron and Seek-N-Slaughter reworked, Everstar Grove brought to life, a Discovery Stash, and 110 fixes
 
 ### ✨ New Features
