@@ -17,11 +17,12 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisoners do
   Human Remains (4997, -719, -5716), the only other pair of spots that close together (`free_spots/0`).
   Two of the eighteen are left out (Sebastian, 2026-12-11, in the client: "weg"; at 4989.19, -709.30,
   -5758.66 and 4995.69, -710.03, -5762.63), and the cocoon at 5044, -715, -5756 is a free Exile instead,
-  where Sebastian placed it in the client ("improsened weg, dafür normaler"), so `spots/0` has fifteen
-  and there are six free Exiles.
+  where Sebastian placed it in the client ("improsened weg, dafür normaler"), and the cocoons at
+  5016, -708, -5702 and 4991, -707, -5690 are left out too ("weg"), so `spots/0` has thirteen and there are
+  six free Exiles.
 
   At load the script puts an Exile at each free spot (male and female in turn) and a cocoon at each
-  other spot with no captured cocoon within 2 m (`cocoon_spots/0`, 8). Spot heights: the archive's
+  other spot with no captured cocoon within 2 m (`cocoon_spots/0`, 6). Spot heights: the archive's
   whole metres to the metre's middle (x + 0.5, y - 0.5, z - 0.5), as the Whitevale/Ellevar calibration
   of the Farside spawns found. Freeing an Exile counts for 4745 as freeing a cocoon does (`ObjectiveRules`
   `@designed_credit_units`). Designed (docs/design/designed-values.md, "Coldburrow Cavern prisoners").
@@ -38,11 +39,9 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisoners do
     {4948, -708, -5677},
     {4965, -705, -5666},
     {4971, -706, -5739},
-    {4991, -707, -5690},
     {4995, -720, -5722},
     {5002, -720, -5717},
     {5011, -710, -5776},
-    {5016, -708, -5702},
     {5034, -711, -5676},
     {5041, -717, -5707},
     {5056, -710, -5796},
@@ -58,7 +57,7 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisoners do
   @captured [{4965.535, -705.1281, -5666.395}, {4971.736, -706.2438, -5739.497}]
   @same_spot 2.0
 
-  @doc "The fifteen prisoner spots (Jabbithole whole metres to the metre's middle)."
+  @doc "The thirteen prisoner spots (Jabbithole whole metres to the metre's middle)."
   def spots, do: for({x, y, z} <- @raw, do: {x + 0.5, y - 0.5, z - 0.5})
 
   # Free Exiles placed in the client (Sebastian's position command: x y z and the facing in degrees).
