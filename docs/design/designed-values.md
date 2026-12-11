@@ -3280,7 +3280,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   unit had which bit in retail is unknown; any distinct numbering behaves the
   same. Since 2026-12-08 the soldier-activate checklists (types 27 and 28) are numbered too, by their
   TargetGroup: of those, only the four designed Cage Panels 35249 of Caged Science (5261, report 1791)
-  change. Where: `quest/checklist_index.ex`, `zone/creatures.ex`
+  change. Since 2026-12-11 the path missions driven as checklists (Explorer ActivateChecklist,
+  Soldier Demolition and Rescue with a mode) are numbered too, and such a mission sets the used
+  unit's own bit (`Path.Missions.add_check/3`): the client shows a Dead Explorer of Rockridge
+  Recovery (3180) by prerequisite type 107 compared NotEqual, which WildStar64.exe 0x14049fff0
+  answers with the mission's objective flags `& (1 << the unit's QuestChecklistIdx)`. The four
+  designed Dead Explorers read 0 and the server set the lowest clear bit, so the first one used took
+  all four away (issue #1274, report 2099). 106 spawns in worlds 22, 51 and 1061 change index. A unit
+  whose bit another unit already set (two captured units of mission 3146 share one) takes the
+  highest clear bit, from 31 down, so the mission stays completable. Where: `quest/checklist_index.ex`, `zone/creatures.ex`
   `world_spawn_defs/1`; checked for levels 1-15 by
   `test/quest/checklist_indices_data_test.exs`. Status: derived.
 - **A unit's activation counts when its activate spell succeeds** (not when

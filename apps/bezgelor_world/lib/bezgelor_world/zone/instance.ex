@@ -7334,7 +7334,14 @@ defmodule BezgelorWorld.Zone.Instance do
     # units with an activate spell; spell-less units get it in plain_activation_credit.
     |> update_quests(
       guid,
-      activated.(&PlayerPaths.activated(&1, &2, unit_key(state, unit_id, &2)))
+      activated.(
+        &PlayerPaths.activated(
+          &1,
+          &2,
+          unit_key(state, unit_id, &2),
+          own_checklist_bit(state, unit_id)
+        )
+      )
     )
     |> activity_used(guid, :activate, unit_id)
     |> virtual_item_drops(guid, unit_id)
@@ -7558,7 +7565,12 @@ defmodule BezgelorWorld.Zone.Instance do
         )
         |> update_quests(
           guid,
-          &PlayerPaths.activated(&1, creature_id, unit_key(state, unit_id, creature_id))
+          &PlayerPaths.activated(
+            &1,
+            creature_id,
+            unit_key(state, unit_id, creature_id),
+            own_checklist_bit(state, unit_id)
+          )
         )
 
       if not spent_before? and unit_done?(state, guid, unit_id, creature_id) do
@@ -8021,7 +8033,12 @@ defmodule BezgelorWorld.Zone.Instance do
         )
       end)
       |> update_quests(guid, fn info, _entity ->
-        PlayerPaths.activated(info, creature_id, unit_key(state, unit_id, creature_id))
+        PlayerPaths.activated(
+          info,
+          creature_id,
+          unit_key(state, unit_id, creature_id),
+          own_checklist_bit(state, unit_id)
+        )
       end)
       # (public events and challenges count it too, as for an activation by spell: Zone.PublicEvents;
       # before the hiding, which weighs what the events counted)
@@ -8264,6 +8281,15 @@ defmodule BezgelorWorld.Zone.Instance do
 
       nil ->
         nil
+    end
+  end
+
+  # The unit's index as `checklist_bit/2` reads it, but nil when its spawn has none (a script's
+  # unit): a path checklist mission then takes its lowest clear bit (`Path.Missions.add_check/3`).
+  defp own_checklist_bit(state, unit_id) do
+    case Creatures.get(state.zone_creatures, unit_id, now()) do
+      %{spawn_def: %{quest_checklist_idx: idx}} when is_integer(idx) -> checklist_bit(state, unit_id)
+      _ -> nil
     end
   end
 

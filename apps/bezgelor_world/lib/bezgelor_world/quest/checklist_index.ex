@@ -231,8 +231,29 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
       |> keys_of()
       |> Enum.reduce(acc, fn key, acc -> Map.update(acc, key, [o.id], &[o.id | &1]) end)
     end)
+    |> add_path_checklists()
   rescue
     _ -> %{}
+  end
+
+  # A path mission driven as a checklist (`Path.Missions.driver/1`: Explorer ActivateChecklist, and
+  # Soldier Demolition or Rescue with a mode) has one bit per unit too, read by the unit's index
+  # (`Path.Missions.add_check/3`). The four designed Dead Explorers of Rockridge Recovery (3180,
+  # TargetGroup 8152) all read 0, so the first one used took all four away (issue #1274).
+  defp add_path_checklists(keys) do
+    for row <- Store.list(:path_missions),
+        {:activate_checklist, target} <- [BezgelorWorld.Path.Missions.driver(row)],
+        key <- path_keys(target),
+        reduce: keys do
+      acc -> Map.update(acc, key, [{:path_mission, row.id}], &[{:path_mission, row.id} | &1])
+    end
+  end
+
+  defp path_keys(target) do
+    for {kind, field} <- [creature: :creature2Id, group: :targetGroupId],
+        id = Map.get(target, field, 0),
+        is_integer(id) and id > 0,
+        do: {kind, id}
   end
 
   # What a checklist objective's units are (ObjectiveRules.matches?/3 for these types).

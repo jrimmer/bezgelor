@@ -122,15 +122,35 @@ defmodule BezgelorWorld.Path.Missions do
     }
   end
 
-  @doc "One more checklist bit (the lowest clear one) of a checklist mission."
-  @spec add_check(progress(), map()) :: progress()
-  def add_check(%{completed: true} = progress, _target), do: progress
+  @doc """
+  One more checklist bit of a checklist mission: the used unit's QuestChecklistIdx `bit`; when
+  another unit already set that bit, the highest clear bit, from 31 down, as quest checklists fill
+  (`QuestLog.wire_progress/3`); for a unit without one (`nil`), the lowest clear bit below the
+  count.
 
-  def add_check(progress, target) do
-    bit = Enum.find(0..31, &(band(progress.objective_flags, bsl(1, &1)) == 0))
+  The client reads a target unit's own bit: Rockridge Recovery's Dead Explorers (3180) show by
+  prerequisite type 107 compared NotEqual, which WildStar64.exe 0x14049fff0 answers with the
+  mission's objective flags `& (1 << the unit's QuestChecklistIdx)` (issue #1274). Setting
+  another unit's bit shows that unit done. Captured units can share an index (two of the five
+  of mission 3146): the fill keeps such a mission completable.
+  """
+  @spec add_check(progress(), map(), non_neg_integer() | nil) :: progress()
+  def add_check(progress, target, bit \\ nil)
+
+  def add_check(%{completed: true} = progress, _target, _bit), do: progress
+
+  def add_check(progress, target, bit) do
+    clear? = &(band(progress.objective_flags, bsl(1, &1)) == 0)
+
+    bit =
+      cond do
+        is_integer(bit) and bit in 0..31 and clear?.(bit) -> bit
+        is_integer(bit) and bit in 0..31 -> Enum.find(31..0//-1, clear?)
+        true -> Enum.find(0..(needed(target) - 1)//1, clear?)
+      end
 
     flags =
-      if bit && bit < needed(target),
+      if bit,
         do: bor(progress.objective_flags, bsl(1, bit)),
         else: progress.objective_flags
 
