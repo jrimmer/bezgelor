@@ -3379,13 +3379,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   "Rescue Exile Prisoners inside Coldburrow Cavern", count 5). Two kinds of prisoner, separate units: the Skeech
   cocoon, Imprisoned Survivor 14124 (PRP_GoodieBag_Skeetch, TargetGroup 7261, the objective's target), and the Exile
   sitting on the ground, Captured Exile Survivor 12487 (male) / 12488 (female). The capture had two cocoons and no
-  Exile. The Jabbithole archive (creatures 841, 27694) saw Exiles at eighteen spots, two of them the captured
-  cocoons'. **Our choice:** a map script puts an Exile at each of the other sixteen (male and female in turn),
-  passive and stationary, heights at the metre's middle (y - 0.5), and no cocoon over any Exile (Sebastian: a cocoon
-  laid over every Exile was wrong); freeing an Exile counts for 4745 as a cocoon does (its own activate spell 48903
-  names quest 3668; no objective names TargetGroup 1112). The three guessed cocoons of the designed spawns stay.
-  Where: `Scripts.ColdburrowPrisoners`, `quest/objective_rules.ex` `@designed_credit_units`. Status: designed, not
-  yet checked in the client.
+  Exile. The Jabbithole archive (creatures 841, 27694, 27689) saw prisoners at eighteen spots without telling the
+  two kinds apart. Sebastian (retail): five Exiles sat free, three by the Coldburrow Xenobreeder and two at the
+  fire; every other prisoner hung in a cocoon. **Our choice:** a map script puts the five Exiles (male and female
+  in turn) at the three spots 4-8 m from the archive's Xenobreeder sightings and at the pair of spots at -720 m by
+  the Human Remains (our reading of "at the fire"), and a cocoon at each other spot without a captured one (11),
+  all passive and stationary, heights at the metre's middle (y - 0.5); freeing an Exile counts for 4745 as a
+  cocoon does (its own activate spell 48903 names quest 3668; no objective names TargetGroup 1112). The three
+  guessed cocoons of the designed spawns stay. Where: `Scripts.ColdburrowPrisoners`, `quest/objective_rules.ex`
+  `@designed_credit_units`. Status: designed, not yet checked in the client.
 - **Coldburrow Cavern's datacube** (2026-12-11, Sebastian). "DATACUBE: Decelerated Gestation" (Creature2 22286,
   Datacube 52) had no captured spawn. A map script spawns it at Datacube 52's WorldLocation2 47901 (derived: the
   zone's captured datacubes stand on theirs); its facing (0) is our choice. Where: `Scripts.ColdburrowDatacube`.

@@ -3,25 +3,28 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisoners do
   The Exile prisoners of Coldburrow Cavern (Northern Wilds, world 426) for "Indigenous Intelligence"
   (quest 3668), objective 4745 "Rescue Exile Prisoners inside Coldburrow Cavern" (count 5).
 
-  Two kinds of prisoner: the Skeech cocoon, Imprisoned Survivor 14124 (display
+  Two kinds of prisoner, separate units: the Skeech cocoon, Imprisoned Survivor 14124 (display
   PRP_GoodieBag_Skeetch_YellowGreen_000, TargetGroup 7261, the objective's own target), and the Exile
   sitting free on the ground, Captured Exile Survivor 12487 (male) or 12488 (female) (TargetGroup 1112).
-  Both have an activate spell, "Freeing Prisoner" (46773, 48903). They are separate prisoners, not one
-  unit inside the other (Sebastian, 2026-12-11: a cocoon laid over every Exile is wrong).
+  Both have an activate spell, "Freeing Prisoner" (46773, 48903).
 
   The NexusForever capture has two cocoons (spawns 491 and 492) and no Exile. The Jabbithole archive
-  (retail sightings, creatures 841 and 27694 "Captured Exile Survivor", Coldburrow Cavern) saw Exiles at
-  the eighteen spots of `spots/0`; two of them are the captured cocoons' spots (the archive's names there
-  are not to be trusted). Sebastian, 2026-12-11: the Exiles are the prisoners that are missing.
+  (retail sightings, creatures 841, 27694 and 27689, Coldburrow Cavern) saw prisoners at the eighteen spots
+  of `spots/0`; its names do not tell a cocoon from an Exile. Sebastian, 2026-12-11 (retail): there were
+  five free Exiles, three by the Coldburrow Xenobreeder and two at the fire; every other prisoner hung in
+  a cocoon. The three by the Xenobreeder are the three spots 4-8 m from where the archive saw her
+  (5052-5064, -711, -5777..-5795); the two at the fire are our reading: the pair at -720 m beside the
+  Human Remains (4997, -719, -5716), the only other pair of spots that close together (`free_spots/0`).
 
-  At load the script puts an Exile at every spot with no captured cocoon within 2 m (`exile_spots/0`,
-  16), male and female in turn. Spot heights: the archive's whole metres to the metre's middle
-  (x + 0.5, y - 0.5, z - 0.5), as the Whitevale/Ellevar calibration of the Farside spawns found.
-  Freeing an Exile counts for 4745 as freeing a cocoon does (`ObjectiveRules` `@designed_credit_units`).
-  Designed (docs/design/designed-values.md, "Coldburrow Cavern prisoners").
+  At load the script puts an Exile at each free spot (male and female in turn) and a cocoon at each
+  other spot with no captured cocoon within 2 m (`cocoon_spots/0`, 11). Spot heights: the archive's
+  whole metres to the metre's middle (x + 0.5, y - 0.5, z - 0.5), as the Whitevale/Ellevar calibration
+  of the Farside spawns found. Freeing an Exile counts for 4745 as freeing a cocoon does (`ObjectiveRules`
+  `@designed_credit_units`). Designed (docs/design/designed-values.md, "Coldburrow Cavern prisoners").
   """
   use BezgelorWorld.Script, map: [426]
 
+  @cocoon 14_124
   @male 12_487
   @female 12_488
 
@@ -47,6 +50,9 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisoners do
     {5076, -712, -5749}
   ]
 
+  # The free Exiles (Jabbithole whole metres): three by the Xenobreeder, two at the fire.
+  @free [{5056, -710, -5796}, {5060, -710, -5794}, {5062, -711, -5791}, {4995, -720, -5722}, {5002, -720, -5717}]
+
   # The capture's two cocoons (spawns 491, 492).
   @captured [{4965.535, -705.1281, -5666.395}, {4971.736, -706.2438, -5739.497}]
   @same_spot 2.0
@@ -54,24 +60,34 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisoners do
   @doc "The eighteen prisoner spots (Jabbithole whole metres to the metre's middle)."
   def spots, do: for({x, y, z} <- @raw, do: {x + 0.5, y - 0.5, z - 0.5})
 
-  @doc "The spots that get an Exile: those with no captured cocoon within 2 m."
-  def exile_spots,
-    do: Enum.reject(spots(), fn s -> Enum.any?(@captured, &(dist(&1, s) <= @same_spot)) end)
+  @doc "The five spots of the free Exiles."
+  def free_spots, do: for({x, y, z} <- @free, do: {x + 0.5, y - 0.5, z - 0.5})
 
-  @doc "The Exile held at spot `i` (0-based): male and female in turn."
+  @doc "The spots that get a cocoon: every other spot with no captured cocoon within 2 m."
+  def cocoon_spots,
+    do:
+      Enum.reject(spots(), fn s ->
+        s in free_spots() or Enum.any?(@captured, &(dist(&1, s) <= @same_spot))
+      end)
+
+  @doc "The Exile at free spot `i` (0-based): male and female in turn."
   def exile(i), do: if(rem(i, 2) == 0, do: @male, else: @female)
 
   @impl true
   def on_load(_ctx) do
     exiles =
-      for {spot, i} <- Enum.with_index(exile_spots()),
+      for {spot, i} <- Enum.with_index(free_spots()),
           do: {:spawn, exile(i), spot, %{tag: {:exile, i}}}
 
+    cocoons =
+      for {spot, i} <- Enum.with_index(cocoon_spots()),
+          do: {:spawn, @cocoon, spot, %{tag: {:cocoon, i}}}
+
     passive =
-      for {_, _, _, %{tag: tag}} <- exiles,
+      for {_, _, _, %{tag: tag}} <- exiles ++ cocoons,
           do: {:set_flags, {:spawned, tag}, %{passive: true, stationary: true}}
 
-    {exiles ++ passive, %{}}
+    {exiles ++ cocoons ++ passive, %{}}
   end
 
   defp dist({ax, ay, az}, {bx, by, bz}),

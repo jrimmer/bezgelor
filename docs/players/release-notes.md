@@ -10,7 +10,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 ### ✨ New Features
 
 - Northern Wilds: finishing Body in the Snow now brings the Buried Survivor out of the snow; he walks down the slope and leaves. (Community contribution)
-- Coldburrow Cavern: the captured Exiles are back at the places they were held in retail; freeing one counts for Indigenous Intelligence. (Community contribution)
+- Coldburrow Cavern: the prisoners are back where they were held in retail, the captured Exiles by the Xenobreeder and at the fire and the rest in Skeech cocoons; freeing an Exile counts for Indigenous Intelligence too. (Community contribution)
 
 ### 🔧 Fixes
 
