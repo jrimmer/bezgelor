@@ -5,6 +5,13 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-11: Spellslinger, Engineer and Esper fixes
+
+### 🔧 Fixes
+
+- Spellslinger: Rapid Fire's telegraph is drawn on your target instead of under you, its area hits around the target, its shots make their sound, and with no target it still fires at the spot ahead of you.
+- Engineer and Esper: Bio Shell, Mortar Strike, Unstable Anomaly, Unsteady Miasma, Pyrokinetic Flame and Telekinetic Storm now go off at the end of their range when they hit no foe, as their tooltips say.
+
 ## 2026-12-10: 1.2.1: Protogames Academy rebuilt: Super-Invulnotron and Seek-N-Slaughter reworked, Everstar Grove brought to life, a Discovery Stash, and 110 fixes
 
 ### ✨ New Features
