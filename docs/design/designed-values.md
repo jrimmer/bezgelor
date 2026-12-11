@@ -3400,13 +3400,6 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Datacube 52) had no captured spawn. A map script spawns it at Datacube 52's WorldLocation2 47901 (derived: the
   zone's captured datacubes stand on theirs); its facing (0) is our choice. Where: `Scripts.ColdburrowDatacube`.
   Status: derived place, designed facing.
-- **Coldburrow Cavern's egg field** (2026-12-11, Sebastian; retail video https://www.youtube.com/watch?v=QScgJtxNp0M,
-  recorded late 2018). The mossy slope of the cave is covered in Xenobite Eggs (12836) in retail and had none
-  here (the capture's twelve lie elsewhere in the cave). **Our choice:** twelve eggs in two rings (4 at 2.5 m, 8 at
-  5 m) round the moss's middle as Sebastian measured it on our server (5038.50, -715.15, -5756.88), all at that
-  height (no data gives the slope); a smashed one comes back at its spot after 300 s, the captured eggs' respawn
-  time. The Jabbithole archive saw an egg there (5036.5-5037.5, -715.5, -5756.5..-5757.5). Where:
-  `Scripts.ColdburrowEggField`. Status: designed, not yet checked in the client.
 - **Steps on units the client offers nothing on are done where they happen** (2026-12-03, the level 1-15 sweep
   of objectives no player can complete; reports 277, 279). The Vigilance design made general. An ActivateEntity
   (5) step whose every unit (`data` when a creature, and its TargetGroup's) has no activate spell, prompt or
