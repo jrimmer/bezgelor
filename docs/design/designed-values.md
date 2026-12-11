@@ -4006,6 +4006,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   retail's count of 1 fits a scripted credit and may have waited for the whole wave); **reset** the live extractors
   leave when no live player is in the chamber, and a new wave comes for the next player at the step there (a relog,
   a death, a trip out, a character already stuck). Status: guess until checked in a client.
+- **Show and Tell (4766): the illusions and the buzzbing's return** (2026-12-11, issue #925). Retail's script ran
+  two steps the client tables leave without a trigger. (1) "Use Radu's illusions to learn the Captured Crimson
+  Airman's greatest fear" (6583): Spell4 26722 "Project Fears - Action Bar" sets action bar 138, the threats
+  26718-26721 (each only a RavelSignal), and nothing grants it. A player on that step gets the bar when talking to
+  Mesmer Radu (22274) or coming within 20 m of the airman (17621), and loses it 20 m away or when the step is
+  done; threatening him with a buzzbing (26720) within 20 m does the step, as the next step captures a buzzbing;
+  the other threats do nothing. (2) "Return the Captive Honeysting Buzzbing to Radu" (7525): Radu's
+  prerequisiteIdAnimState 7200 offers him only while objective 0 is active (5720, 5719), so using him could not do
+  it; coming back within 10 m of Radu with the buzzbing captured does it, and no captive follows the player. The
+  triggers and the 20 m and 10 m are our choice. Where: `scripts/show_and_tell.ex`. Status: designed, not checked
+  in a client.
 
 ## Designed spawns (#102)
 
