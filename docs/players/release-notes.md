@@ -5,7 +5,7 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
-## 2026-12-11: Northern Wilds: the Buried Survivor and the avalanches
+## 2026-12-11: Northern Wilds: the Buried Survivor
 
 ### ✨ New Features
 
