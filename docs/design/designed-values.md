@@ -3385,6 +3385,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   an Exile counts for 4745 as a cocoon does (its own activate spell 48903 names quest 3668; no objective names
   TargetGroup 1112). The three guessed cocoons of the designed spawns stay. Where: `Scripts.ColdburrowPrisoners`,
   `quest/objective_rules.ex` `@designed_credit_units`. Status: designed, not yet checked in the client.
+- **Coldburrow Cavern's datacube** (2026-12-11, Sebastian). "DATACUBE: Decelerated Gestation" (Creature2 22286,
+  Datacube 52) had no captured spawn. A map script spawns it at Datacube 52's WorldLocation2 47901 (derived: the
+  zone's captured datacubes stand on theirs); its facing (0) is our choice. Where: `Scripts.ColdburrowDatacube`.
+  Status: derived place, designed facing.
 - **Steps on units the client offers nothing on are done where they happen** (2026-12-03, the level 1-15 sweep
   of objectives no player can complete; reports 277, 279). The Vigilance design made general. An ActivateEntity
   (5) step whose every unit (`data` when a creature, and its TargetGroup's) has no activate spell, prompt or
