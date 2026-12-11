@@ -488,8 +488,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @designed_credit_units Map.put(@designed_credit_units, 4_485, [{[:activate], 11_205}])
 
   # "Indigenous Intelligence" (3668), objective 4745 "Rescue Exile Prisoners inside Coldburrow Cavern": its
-  # TargetGroup 7261 names only the Skeech cocoon, Imprisoned Survivor 14124. The Exile held in it, Captured
-  # Exile Survivor 12487/12488 (TargetGroup 1112, which no objective names), has an activate spell of its own,
+  # TargetGroup 7261 names only the Skeech cocoon, Imprisoned Survivor 14124. The other prisoners, the Exiles
+  # sitting on the ground, Captured Exile Survivor 12487/12488 (TargetGroup 1112, which no objective names), has an activate spell of its own,
   # "Freeing Prisoner" (48903, "Q3668 - Activate + Signals + Set Busy - Adv Obj"): freeing it counts too
   # (`BezgelorWorld.Scripts.ColdburrowPrisoners` puts them at the retail spots).
   @designed_credit_units Map.put(@designed_credit_units, 4_745, [
