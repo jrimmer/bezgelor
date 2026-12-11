@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisonersTest do
   @moduledoc """
   Coldburrow Cavern had two of the retail prisoners of "Indigenous Intelligence" (3668, objective
   4745): two Skeech cocoons (Imprisoned Survivor 14124) and no Exile (Captured Exile Survivor
-  12487/12488). In retail five Exiles sat free (three by the Xenobreeder, two at the fire) and every
+  12487/12488). In retail five Exiles sat free (a sixth placed in the client by Sebastian) (three by the Xenobreeder, two at the fire) and every
   other prisoner hung in a cocoon: `BezgelorWorld.Scripts.ColdburrowPrisoners` places them so.
   """
   use ExUnit.Case, async: true
@@ -11,20 +11,23 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisonersTest do
 
   alias BezgelorWorld.Scripts.ColdburrowPrisoners, as: P
 
-  test "eighteen spots: five free Exiles, eleven new cocoons, two captured cocoons" do
-    assert length(P.spots()) == 16
-    assert length(P.free_spots()) == 5
-    assert Enum.all?(P.free_spots(), &(&1 in P.spots()))
-    assert length(P.cocoon_spots()) == 9
+  test "fifteen archive spots: five free Exiles, eight new cocoons, two captured cocoons; one Exile placed in the client" do
+    assert length(P.spots()) == 15
+    assert length(P.free_spots()) == 6
+    assert Enum.all?(Enum.take(P.free_spots(), 5), &(&1 in P.spots()))
+    assert {5044.15, -715.31, -5755.46} in P.free_spots()
+    assert_in_delta P.free_yaw(5), -18.44 * :math.pi() / 180, 1.0e-9
+    assert P.free_yaw(0) == 0.0
+    assert length(P.cocoon_spots()) == 8
     assert MapSet.disjoint?(MapSet.new(P.free_spots()), MapSet.new(P.cocoon_spots()))
     refute {4965.5, -705.5, -5666.5} in P.cocoon_spots()
   end
 
-  test "load spawns five Exiles and eleven cocoons, none on another" do
+  test "load spawns six Exiles and eight cocoons, none on another" do
     {actions, _} = P.on_load(nil)
     spawns = for {:spawn, id, pos, _opts} <- actions, do: {id, pos}
-    assert Enum.count(spawns, fn {id, _} -> id in [12_487, 12_488] end) == 5
-    assert Enum.count(spawns, fn {id, _} -> id == 14_124 end) == 9
+    assert Enum.count(spawns, fn {id, _} -> id in [12_487, 12_488] end) == 6
+    assert Enum.count(spawns, fn {id, _} -> id == 14_124 end) == 8
     assert length(Enum.uniq_by(spawns, &elem(&1, 1))) == 14
     assert Enum.count(actions, &match?({:set_flags, _, %{passive: true}}, &1)) == 14
   end

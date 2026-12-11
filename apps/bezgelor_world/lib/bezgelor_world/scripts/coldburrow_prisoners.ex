@@ -16,10 +16,12 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisoners do
   (5052-5064, -711, -5777..-5795); the two at the fire are our reading: the pair at -720 m beside the
   Human Remains (4997, -719, -5716), the only other pair of spots that close together (`free_spots/0`).
   Two of the eighteen are left out (Sebastian, 2026-12-11, in the client: "weg"; at 4989.19, -709.30,
-  -5758.66 and 4995.69, -710.03, -5762.63), so `spots/0` has sixteen.
+  -5758.66 and 4995.69, -710.03, -5762.63), and the cocoon at 5044, -715, -5756 is a free Exile instead,
+  where Sebastian placed it in the client ("improsened weg, dafür normaler"), so `spots/0` has fifteen
+  and there are six free Exiles.
 
   At load the script puts an Exile at each free spot (male and female in turn) and a cocoon at each
-  other spot with no captured cocoon within 2 m (`cocoon_spots/0`, 9). Spot heights: the archive's
+  other spot with no captured cocoon within 2 m (`cocoon_spots/0`, 8). Spot heights: the archive's
   whole metres to the metre's middle (x + 0.5, y - 0.5, z - 0.5), as the Whitevale/Ellevar calibration
   of the Farside spawns found. Freeing an Exile counts for 4745 as freeing a cocoon does (`ObjectiveRules`
   `@designed_credit_units`). Designed (docs/design/designed-values.md, "Coldburrow Cavern prisoners").
@@ -43,7 +45,6 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisoners do
     {5016, -708, -5702},
     {5034, -711, -5676},
     {5041, -717, -5707},
-    {5044, -715, -5756},
     {5056, -710, -5796},
     {5060, -710, -5794},
     {5062, -711, -5791},
@@ -57,11 +58,23 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisoners do
   @captured [{4965.535, -705.1281, -5666.395}, {4971.736, -706.2438, -5739.497}]
   @same_spot 2.0
 
-  @doc "The sixteen prisoner spots (Jabbithole whole metres to the metre's middle)."
+  @doc "The fifteen prisoner spots (Jabbithole whole metres to the metre's middle)."
   def spots, do: for({x, y, z} <- @raw, do: {x + 0.5, y - 0.5, z - 0.5})
 
-  @doc "The five spots of the free Exiles."
-  def free_spots, do: for({x, y, z} <- @free, do: {x + 0.5, y - 0.5, z - 0.5})
+  # Free Exiles placed in the client (Sebastian's position command: x y z and the facing in degrees).
+  @placed [{{5044.15, -715.31, -5755.46}, -18.44}]
+
+  @doc "The six spots of the free Exiles."
+  def free_spots,
+    do: for({x, y, z} <- @free, do: {x + 0.5, y - 0.5, z - 0.5}) ++ for({pos, _} <- @placed, do: pos)
+
+  @doc "The facing (radians) of the Exile at free spot `i`: the placed ones' own, else 0."
+  def free_yaw(i) do
+    case Enum.at(@placed, i - length(@free)) do
+      {_, degrees} when i >= length(@free) -> degrees * :math.pi() / 180
+      _ -> 0.0
+    end
+  end
 
   @doc "The spots that get a cocoon: every other spot with no captured cocoon within 2 m."
   def cocoon_spots,
@@ -77,7 +90,7 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisoners do
   def on_load(_ctx) do
     exiles =
       for {spot, i} <- Enum.with_index(free_spots()),
-          do: {:spawn, exile(i), spot, %{tag: {:exile, i}}}
+          do: {:spawn, exile(i), spot, %{tag: {:exile, i}, yaw: free_yaw(i)}}
 
     cocoons =
       for {spot, i} <- Enum.with_index(cocoon_spots()),
