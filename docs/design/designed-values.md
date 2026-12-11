@@ -4036,6 +4036,21 @@ and why.
   quest giver she does not hold her fire (`"stand_in": false`): she is in her own cave. Where: `designed_scenery.json`.
   Status: derived (the position, from retail sightings; the height is not checked in the client).
 
+- **The Coldburrow Skeech after the Xenobreeder** (2026-12-11, Sebastian from retail: "Wenn man Coldburrow
+  Xenobreeder tötet, werden die anderen skeeches dort gelb für einen", "gelb werden für immer", "für gruppe").
+  Killing the Coldburrow Xenobreeder (36884) makes the Coldburrow Skeech (Faction2 463, hostile to the Exiles by its
+  relationship rows) yellow to every player the kill credits (the actor and the group members who took part), for
+  good. The client tables have no trace of it, and 463 carries Faction2 flag bit 0 (not tracked by the reputation
+  window), so ServerReputationUpdate is dropped for it. The client does take ServerReputationOverrideAdd (0x08D7) for
+  any faction: 0x1403cb6e0 stores the amount in an override map the faction table reads ahead of the reputation list
+  (0x1403cac00). **Our choice:** `Progress.ReputationOverrides`: the kill sets the character's reputation with 463 to
+  0.0 (Neutral), saved like any reputation (so it lasts) and set once; the zone sends the override at the kill and
+  at every entry; a unit of 463 no longer starts a fight with a player holding it
+  (`Zone.CreatureCombat.aggro_target/3`), and the player can still attack them, as a yellow unit can be attacked.
+  The Xenobreeder herself is of 463 too, so after her first death she is yellow to that player as well (not known
+  from retail). Status: designed; the override's effect on the client's colour is read from the client, not yet seen
+  in one.
+
 ## Wounded quest units
 
 - **A unit there to be healed stands wounded** (2026-12-04, production report 1008, `Zone.WoundedUnits`). A unit
