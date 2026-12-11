@@ -5,6 +5,12 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-11: Northern Wilds: the Buried Survivor and the avalanches
+
+### ✨ New Features
+
+- Northern Wilds: finishing Body in the Snow now brings the Buried Survivor out of the snow; he walks down the slope and leaves. (Community contribution)
+
 ## 2026-12-05: 1.1.3: Creature abilities, cross-faction groups, the retail store, triggered AMPs, damage over time that ticks, ships from the capitals, and quest fixes
 
 ### ✨ New Features

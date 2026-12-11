@@ -3964,6 +3964,14 @@ and why.
   (`designed_spawn_moves.json`, `"retire": true`, a new option of `DesignedSpawns.apply_moves/3`) and the one ship (20990)
   stands 15 m east of the remaining panel (4518.0, -701.1, -5164.1). Whether retail had two ships with a panel each is
   open: the evidence (two units, "one of") would allow it. Status: designed (the project's reading), not a capture.
+- **The Buried Survivor of Body in the Snow** (2026-12-11, the owner's account of retail). Finishing "Body in the
+  Snow" (quest 3689, a client-only quest at the Body in the Snow, Creature2 12545) brings out the Buried Survivor
+  (Creature2 12549, "Q3689 - Quest NPC"), who walks down the slope and goes. The capture has neither him nor a
+  spline for him. His walk is the Jabbithole archive's eight sightings of him (archive creature 6167), ordered down
+  the slope from the body (3993.5, -653.5, -5674.5) to (3976.5, -687.5, -5644.5), metre centres of the archive's
+  whole metres. Each completion spawns one survivor for that player's completion; he walks at 4 m/s (the escort
+  routes' walk) and goes 2 s after his last point. Where: `BezgelorWorld.Scripts.BodyInTheSnow`. Status: derived
+  (the path, from the archive), designed (speed and the 2 s).
 - **Northern Wilds has three avalanches, the rolling ones** (2026-12-11, the owner's statement after a check against the
   Jabbithole sightings). The capture holds twelve Avalanches (Creature2 15615): three that roll down the slope on client
   splines (spawns 495-497, splines 3873, 3916, 3915) and nine with no spline (498-506), six of them as pairs under 1 m

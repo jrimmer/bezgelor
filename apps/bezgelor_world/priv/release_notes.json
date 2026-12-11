@@ -1,5 +1,15 @@
 [
   {
+    "date": "2026-12-11",
+    "title": "Northern Wilds: the Buried Survivor and the avalanches",
+    "new": [
+      {
+        "text": "Northern Wilds: finishing Body in the Snow now brings the Buried Survivor out of the snow; he walks down the slope and leaves.",
+        "credit": "Community contribution"
+      }
+    ]
+  },
+  {
     "date": "2026-12-05",
     "title": "Creature abilities, cross-faction groups, the retail store, triggered AMPs, damage over time that ticks, ships from the capitals, and quest fixes",
     "version": "1.1.3",
