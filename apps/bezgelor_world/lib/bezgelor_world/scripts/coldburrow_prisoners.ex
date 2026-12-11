@@ -9,15 +9,17 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisoners do
   Both have an activate spell, "Freeing Prisoner" (46773, 48903).
 
   The NexusForever capture has two cocoons (spawns 491 and 492) and no Exile. The Jabbithole archive
-  (retail sightings, creatures 841, 27694 and 27689, Coldburrow Cavern) saw prisoners at the eighteen spots
-  of `spots/0`; its names do not tell a cocoon from an Exile. Sebastian, 2026-12-11 (retail): there were
+  (retail sightings, creatures 841, 27694 and 27689, Coldburrow Cavern) saw prisoners at eighteen spots;
+  its names do not tell a cocoon from an Exile. Sebastian, 2026-12-11 (retail): there were
   five free Exiles, three by the Coldburrow Xenobreeder and two at the fire; every other prisoner hung in
   a cocoon. The three by the Xenobreeder are the three spots 4-8 m from where the archive saw her
   (5052-5064, -711, -5777..-5795); the two at the fire are our reading: the pair at -720 m beside the
   Human Remains (4997, -719, -5716), the only other pair of spots that close together (`free_spots/0`).
+  Two of the eighteen are left out (Sebastian, 2026-12-11, in the client: "weg"; at 4989.19, -709.30,
+  -5758.66 and 4995.69, -710.03, -5762.63), so `spots/0` has sixteen.
 
   At load the script puts an Exile at each free spot (male and female in turn) and a cocoon at each
-  other spot with no captured cocoon within 2 m (`cocoon_spots/0`, 11). Spot heights: the archive's
+  other spot with no captured cocoon within 2 m (`cocoon_spots/0`, 9). Spot heights: the archive's
   whole metres to the metre's middle (x + 0.5, y - 0.5, z - 0.5), as the Whitevale/Ellevar calibration
   of the Farside spawns found. Freeing an Exile counts for 4745 as freeing a cocoon does (`ObjectiveRules`
   `@designed_credit_units`). Designed (docs/design/designed-values.md, "Coldburrow Cavern prisoners").
@@ -34,9 +36,7 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisoners do
     {4948, -708, -5677},
     {4965, -705, -5666},
     {4971, -706, -5739},
-    {4989, -709, -5759},
     {4991, -707, -5690},
-    {4995, -709, -5763},
     {4995, -720, -5722},
     {5002, -720, -5717},
     {5011, -710, -5776},
@@ -57,7 +57,7 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisoners do
   @captured [{4965.535, -705.1281, -5666.395}, {4971.736, -706.2438, -5739.497}]
   @same_spot 2.0
 
-  @doc "The eighteen prisoner spots (Jabbithole whole metres to the metre's middle)."
+  @doc "The sixteen prisoner spots (Jabbithole whole metres to the metre's middle)."
   def spots, do: for({x, y, z} <- @raw, do: {x + 0.5, y - 0.5, z - 0.5})
 
   @doc "The five spots of the free Exiles."

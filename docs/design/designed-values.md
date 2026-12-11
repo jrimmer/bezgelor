@@ -3388,7 +3388,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   two kinds apart. Sebastian (retail): five Exiles sat free, three by the Coldburrow Xenobreeder and two at the
   fire; every other prisoner hung in a cocoon. **Our choice:** a map script puts the five Exiles (male and female
   in turn) at the three spots 4-8 m from the archive's Xenobreeder sightings and at the pair of spots at -720 m by
-  the Human Remains (our reading of "at the fire"), and a cocoon at each other spot without a captured one (11),
+  the Human Remains (our reading of "at the fire"), and a cocoon at each other spot without a captured one (9;
+  two of the archive's spots, at 4989/-5759 and 4995/-5763, are left out after a client check by Sebastian),
   all passive and stationary, heights at the metre's middle (y - 0.5); freeing an Exile counts for 4745 as a
   cocoon does (its own activate spell 48903 names quest 3668; no objective names TargetGroup 1112). The three
   guessed cocoons of the designed spawns stay. Where: `Scripts.ColdburrowPrisoners`, `quest/objective_rules.ex`
