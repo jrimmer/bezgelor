@@ -225,6 +225,15 @@ Within each area the most gameplay-relevant entries come first.
   client code or retail source states it. Where: `spell/telegraph_rows.ex`
   `geometry_key/1`, `merge_identical?/1`. Status: guess (stop-gap), to confirm
   in the client.
+- **A few spells hit a unit once however many of their areas hold it.** Evil
+  Eye (Spell4 56490, Fragment Zero's prototypes) has three drawn rows, all
+  phases, no 0x40 row: two cones (8 m 15 degrees, 6 m 90 degrees) and a 5 x 5
+  square. Counted per row, a player in front of the boss took three hits per
+  tick; retail videos show one (10 (39), https://youtu.be/wUekYjjGdyI?t=257; a player
+  in the cone and the square takes one hit, https://youtu.be/LjaOFIiBE80?t=308).
+  Listed spell by spell, each with retail evidence; the general rule above
+  stays. Where: `spell/telegraph_rows.ex` `once_per_unit?/1`,
+  `spell/caster.ex`. Status: reference (retail videos).
 - **Caster vital requirements and costs are checked** (Spell4
   `casterInnateRequirement`, innate costs) before the global cooldown, so an
   unaffordable cast is not queued. NF doesn't check them. Where:
@@ -1484,6 +1493,14 @@ Within each area the most gameplay-relevant entries come first.
   `BezgelorWorld.CreatureProperties` (`@health_per_stamina`,
   `@verified_overrides`). Status: reference (fitted from retail captures;
   docs/design/semantic-registry.md, "Creature max health").
+- **Fragment Zero's Xenobite eggs have no Stamina part in their max health**
+  (Creature2 68811, 68812): 73 at their level 1 instead of 101. Basis: in
+  the retail videos one 76 hit kills an egg, even for a level 9 player
+  (https://youtu.be/wUekYjjGdyI?t=201). Against it: the captures give 101
+  for 140 other creatures of the same profile (archetype 29, difficulty 1,
+  tier 1, level 1). An exception for these two only. Where:
+  `BezgelorWorld.CreatureProperties` (`@no_stamina_health`). Status: designed
+  (retail video against the captures).
 - **Only BaseHealth (7) and Stamina (40) take their Creature2OverrideProperties
   value**; the other overridden properties (interrupt armor, move speed,
   recharge times, regen, armor) keep the CreatureLevel x multiplier default
@@ -2043,6 +2060,13 @@ Within each area the most gameplay-relevant entries come first.
   with no duration in `VisualEffect` are listed (a timed one would play again each time the creature came into
   view). The server keeps no record of them. Basis: ids reported by a contributor from retail captures, not
   published or checked. Where: `CreatureView.packets_for/1`. Status: reference (on the contributor's account), not
+  tried in a client.
+- **Creature look before a fight** (ServerSpellVisualEffectRemoveList): a creature named in `creature_pre_fight_look.json`
+  loses its listed effects when it enters combat and gets them back when it evades; one in combat is created without
+  them. Fragment Zero's Life-Overseer (67522, veteran 69635) is the one: his captured effects are a barrier bubble and a
+  green life-drain glow (VisualEffect 45786-45790, 45822, 46519), which retail shows before his cinematic, not in the
+  fight. Basis: the VisualEffect rows (derived), a player's recollection of retail (guess). Where:
+  `BezgelorData.CreatureVisualEffects.until_combat?/1`, `Zone.CreatureCombat` `pre_fight_look/2`. Status: designed, not
   tried in a client.
 - **Creature ambient emotes:** a creature listed in `creature_ambient_emotes.json` that is idle, patrolling or
   wandering with a player near plays one of its emotes (by weight, silent) every `gap_ms`, 75-125 % of it. The first
