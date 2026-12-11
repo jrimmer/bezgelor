@@ -24,7 +24,10 @@ defmodule BezgelorWorld.Scripts.Shiphand do
     * `events` - `%{"213" => %{"on_success" => %{"start" => 214, "teleport" => 24756}}}`: what the end of an event before the
       mission's own does;
     * `teleports` - `%{"2" => wl}`: the group is taken to a WorldLocation2 when a phase begins;
-    * `phase_auras` - `%{"2" => [spell]}`: every player gets these auras when a phase begins (the Skeech ambush's root);
+    * `phase_auras` - `%{"2" => [spell]}`: every player gets these auras when a phase begins;
+    * `phase_traps` - `%{"2" => [%{creature, spell, linger_ms, lift}]}`: when a phase begins a unit of `creature` appears at every live
+      player (raised `lift` metres, as its model reaches below its origin) and casts `spell` at them, and goes after `linger_ms` (Fragment Zero's Skeech ambush: a Bone Trap roots each player;
+      the root is a crowd control, which a player's cast on themselves does not land, `Spell.AuraEffects`);
     * `join_auras` - `[spell]`: a player who joins gets them (Fragment Zero's low gravity);
     * `death_spawns` - `[%{creatures, spawn, aggro}]`: what comes out of a creature that dies (the Xenobite eggs' hatchlings);
     * `waves` - `[%{id, creatures, sites, pack, every_ms, cap, start, stop, aggro}]`: a pack of creatures appears at a site every
@@ -736,8 +739,31 @@ defmodule BezgelorWorld.Scripts.Shiphand do
     Expedition.phase_actions(world, phase, difficulty(ctx)) ++
       ((cfg["teleports"][key] && [{:teleport, :players, {:world_location, cfg["teleports"][key]}}]) ||
          []) ++
-      for(spell <- cfg["phase_auras"][key] || [], do: {:apply_aura, :players, spell})
+      for(spell <- cfg["phase_auras"][key] || [], do: {:apply_aura, :players, spell}) ++
+      traps(cfg["phase_traps"][key] || [], ctx)
   end
+
+  # A trap unit at each live player, which casts its spell at that player and goes after `linger_ms`.
+  defp traps(traps, ctx) do
+    for t <- traps, p <- Context.players(ctx), p.alive?, action <- trap(t, p), do: action
+  end
+
+  defp trap(t, player) do
+    tag = {:trap, t["creature"], player.guid}
+    {x, y, z} = player.position
+
+    [
+      # birth: the client plays the trap's OnBirth action (Creature2ActionSet 3852, "OnBirth - Trap Sping": Default_Birth),
+      # the trap snapping shut, only when the unit is created with UseDefaultBirthSequence
+      {:spawn, t["creature"], {x, y + (t["lift"] || 0.0), z},
+       [tag: tag, birth: true] ++ if(t["faction"], do: [faction: t["faction"]], else: [])},
+      {:apply_aura, player.guid, t["spell"], {:spawned, tag}},
+      {:timer, {:trap_gone, tag}, t["linger_ms"] || 6_500}
+    ]
+  end
+
+  @doc "A trap's time is up (`phase_traps`)."
+  def trap_gone(tag), do: [{:despawn, {:spawned, tag}}]
 
   @doc "`:normal` or `:veteran`."
   def difficulty(ctx) do
@@ -798,6 +824,10 @@ defmodule BezgelorWorld.Scripts.Shiphand.Phases do
       @impl true
       def on_public_event_phase(phase, ctx),
         do: BezgelorWorld.Scripts.Shiphand.phase(unquote(world), phase, ctx)
+
+      @impl true
+      def on_timer({:trap_gone, tag}, _data, _ctx), do: BezgelorWorld.Scripts.Shiphand.trap_gone(tag)
+      def on_timer(_name, _data, _ctx), do: :ok
     end
   end
 end
