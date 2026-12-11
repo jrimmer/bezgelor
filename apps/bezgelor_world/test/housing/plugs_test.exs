@@ -242,4 +242,20 @@ defmodule BezgelorWorld.Housing.PlugsTest do
       assert Buffs.rested_bonus([]) == 0.0
     end
   end
+
+  test "a sown seed grows into its harvestable plant on the ground" do
+    assert Plugs.plant(2) == {[28_673, 28_693, 20_128], 25 * 60_000}
+    assert Plugs.stage(1000, 0) == {0, 500}
+    assert Plugs.stage(1000, 600) == {1, 400}
+    assert Plugs.stage(1000, 1000) == {2, 0}
+    assert Plugs.plant(99) == nil
+
+    ground = %{entity_type: 35, creature_id: 5_086, socket_id: 7, health: 135, display_info: 22_418, faction1: 994, faction2: 994,
+               position: [1.0, 2.0, 3.0], housing: %{kind: :garden, plot: 1}}
+
+    grown = Plugs.grown_spawn(ground, 20_128)
+    assert %{entity_type: 5, creature_id: 20_128, position: [1.0, 2.0, 3.0], housing: %{kind: :plant, plot: 1, ground: ^ground}} = grown
+    refute Map.has_key?(grown, :socket_id)
+    assert %{entity_type: 0, creature_id: 28_673, housing: %{kind: :growing}} = Plugs.grown_spawn(ground, 28_673, 0)
+  end
 end

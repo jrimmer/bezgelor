@@ -186,6 +186,57 @@ defmodule BezgelorWorld.Housing.Plugs do
     end
   end
 
+  # HousingPlantSeed (effect 135) plant id => {sprouting, adolescent, harvestable Creature2, growth minutes}.
+  @plants %{
+    1 => {28_683, 28_703, 19_814, 80},
+    2 => {28_673, 28_693, 20_128, 25},
+    3 => {28_679, 28_699, 5_096, 30},
+    4 => {28_674, 28_694, 25_897, 30},
+    5 => {28_678, 28_698, 25_898, 35},
+    6 => {28_677, 28_697, 25_899, 60},
+    7 => {28_676, 28_696, 25_901, 25},
+    8 => {28_675, 28_695, 25_900, 20},
+    9 => {28_680, 28_700, 27_930, 35},
+    10 => {28_681, 28_701, 27_953, 60},
+    11 => {28_682, 28_702, 27_961, 40},
+    12 => {28_684, 28_704, 27_967, 40},
+    13 => {28_686, 28_706, 27_975, 90},
+    14 => {28_685, 28_705, 28_013, 65},
+    15 => {28_688, 28_708, 28_015, 80},
+    16 => {28_687, 28_707, 28_019, 60},
+    17 => {28_690, 28_710, 28_022, 120},
+    18 => {28_689, 28_709, 28_027, 90},
+    19 => {28_691, 28_711, 28_031, 55},
+    20 => {28_692, 28_712, 28_034, 105}
+  }
+
+  @doc "`{[sprouting, adolescent, harvestable], growth ms}` of a seed's plant id, or nil."
+  @spec plant(non_neg_integer()) :: {[pos_integer()], pos_integer()} | nil
+  def plant(id) do
+    with {sprout, young, ripe, minutes} <- Map.get(@plants, id), do: {[sprout, young, ripe], minutes * 60_000}
+  end
+
+  @doc "The stage (0 sprouting, 1 adolescent, 2 harvestable) of a plant `elapsed` ms after sowing, and ms to the next."
+  @spec stage(pos_integer(), non_neg_integer()) :: {0..2, non_neg_integer()}
+  def stage(total, elapsed) when elapsed >= total, do: {2, 0}
+  def stage(total, elapsed) when elapsed * 2 >= total, do: {1, total - elapsed}
+  def stage(total, elapsed), do: {0, div(total + 1, 2) - elapsed}
+
+  @doc "The plant at `stage` standing on a garden ground unit (its spawn): only the harvestable one (2) can be gathered, then it is gone."
+  @spec grown_spawn(map(), pos_integer(), 0..2) :: map()
+  def grown_spawn(ground, creature, stage \\ 2) do
+    %{
+      ground
+      | entity_type: if(stage == 2, do: 5, else: 0),
+        creature_id: creature,
+        display_info: 0,
+        faction1: 0,
+        faction2: 0,
+        housing: Map.merge(ground.housing, %{kind: if(stage == 2, do: :plant, else: :growing), ground: ground})
+    }
+    |> Map.drop([:socket_id, :health])
+  end
+
   @doc "WorldSocket id of plot `index` of property `property_id`, or 0."
   @spec plot_socket_id(non_neg_integer(), non_neg_integer()) :: non_neg_integer()
   def plot_socket_id(property_id, index) do
