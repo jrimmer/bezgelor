@@ -27,6 +27,7 @@ defmodule BezgelorWorld.Progress.ReputationOverridesTest do
     assert s.reputation[@skeech] == 0.0
     assert {:save_reputation, @skeech, 0.0} in effects
     assert {:zone_reputation, @skeech, 0.0} in effects
+    assert Enum.any?(effects, &match?({:send, %BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow{text_id: 116_109}}, &1))
   end
 
   test "a second kill changes nothing, other kills set nothing" do

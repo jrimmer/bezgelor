@@ -17,13 +17,24 @@ defmodule BezgelorWorld.Progress.ReputationOverrides do
   Xenobreeder").
   """
 
-  alias BezgelorProtocol.Packets.World.ServerReputationOverrideAdd
+  alias BezgelorProtocol.Packets.World.{ServerReputationOverrideAdd, ServerStoryPanelCustomShow}
   alias BezgelorWorld.Faction
 
   # creature id => [{faction, amount}] its death sets for each credited player
   @kills %{
     36_884 => [{463, 0.0}]
   }
+
+  # faction => the story panel the player sees when the standing is given (StoryPanel 1566: text
+  # 116109 "The Skeech in the area appear to recognize your superiority and are cautiously avoiding
+  # you!", window type 1, 8000 ms, style 0; seen on a retail screenshot of the Xenobreeder's death)
+  @panels %{
+    463 => %ServerStoryPanelCustomShow{text_id: 116_109, panel_type: 1, duration_ms: 8_000, style: 0}
+  }
+
+  @doc "The story panel shown when a standing with `faction` is given (nil for none)."
+  @spec panel(non_neg_integer()) :: struct() | nil
+  def panel(faction), do: Map.get(@panels, faction)
 
   @factions @kills |> Map.values() |> List.flatten() |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
 

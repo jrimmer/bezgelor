@@ -4050,6 +4050,9 @@ and why.
   0.0 (Neutral), saved like any reputation (so it lasts) and set once; the zone sends the override at the kill and
   at every entry; a unit of 463 no longer starts a fight with a player holding it
   (`Zone.CreatureCombat.aggro_target/3`), and the player can still attack them, as a yellow unit can be attacked.
+  Each such kill shows the story panel of a retail screenshot (Sebastian, 2026-12-11): StoryPanel 1566, text 116109
+  "The Skeech in the area appear to recognize your superiority and are cautiously avoiding you!" (window type 1,
+  8000 ms), sent as ServerStoryPanelCustomShow with that row's values.
   The Xenobreeder herself is of 463 too, so after her first death she is yellow to that player as well (not known
   from retail). Status: designed; the override's effect on the client's colour is read from the client, not yet seen
   in one.

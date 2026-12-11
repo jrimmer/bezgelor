@@ -129,9 +129,12 @@ defmodule BezgelorWorld.Progress.Engine do
   # A standing with a faction the reputation window does not track (`ReputationOverrides`): kept as
   # the character's reputation with it, and told to the client by the zone (ServerReputationOverrideAdd,
   # through `{:zone_reputation, ...}`). Set once: a standing the character holds stays as it is.
+  # Each kill shows the faction's story panel, if it has one (the Skeech "cautiously avoiding you").
   defp core_event(state, {:reputation_override, faction, amount}, _now) do
+    panel = for p <- [ReputationOverrides.panel(faction)], p != nil, do: {:send, p}
+
     if Map.has_key?(state.reputation, faction) do
-      {state, [], []}
+      {state, panel, []}
     else
       {%{state | reputation: Map.put(state.reputation, faction, amount)},
        [
@@ -139,7 +142,7 @@ defmodule BezgelorWorld.Progress.Engine do
          {:zone_reputation, faction, amount},
          {:log, :info,
           "[Reputation] #{state.name}: standing #{amount} with #{Reputation.name(faction)} (#{faction}), an override"}
-       ], []}
+       ] ++ panel, []}
     end
   end
 
