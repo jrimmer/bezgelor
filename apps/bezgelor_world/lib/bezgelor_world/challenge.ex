@@ -26,7 +26,12 @@ defmodule BezgelorWorld.Challenge do
       must remain for silver and gold in tiers 1 and 2;
     * what counts, by type: Combat (0) kills of the TargetGroup `target`;
       Ability (1) casts of Spell4 `target`; General (2) a Spell4 or TargetGroup
-      target like the others, or with target 0 the touches of its challenge
+      target like the others (a Spell4 that is one of a unit's activate spells
+      with the unit's other activate spells: the Wiggleroot Radish's three pulls,
+      `general_casts/1`; one the player cannot produce, a virtual item or an
+      Activate-only spell no unit casts, with the uses of the reward pane's units
+      instead: Help Wanted's wine glasses, Roan Tipping's roans, `pane_uses?/1`),
+      or with target 0 the touches of its challenge
       NPCs (`touch_creatures/1`: Flitterfly Chaser's flitterflies) when it has
       some, or with a reward pane the uses of the pane's units (Frantic Field
       Medicine's wounded; `pane_counts?/1`), else reaching its indicator location; Item (4) and Collect (5) kills or uses (activations) of the
@@ -74,6 +79,8 @@ defmodule BezgelorWorld.Challenge do
   @type_item 4
   @type_collect 5
   @type_checklist 7
+
+  @effect_activate 7
 
   # `inside`: the challenges whose start place the player stood in at the last check
   # (`arrived/3` starts a challenge on the way in, not while the player stays).
@@ -137,13 +144,92 @@ defmodule BezgelorWorld.Challenge do
             if(c.challengeTypeEnum == @type_collect and c.targetGroupIdRewardPane in [0, nil],
               do: collect_creatures(c.target),
               else: []
-            )
+            ),
+          casts: general_casts(c),
+          pane_uses: pane_uses?(c)
         }
 
       :error ->
         nil
     end
   end
+
+  # A General challenge's Spell4 target that is one of a unit's activate spells, among others the client
+  # chooses by their prerequisites: the Wiggleroot Radish (33717) of "Everything's Coming Up Radishes"
+  # (521, target 37176 "Radish Pull - lvl 1") offers lvl 2 (38433) and lvl 3 (38434) once Gardener's Grip
+  # (38432) stacks (prerequisites 12970, 12972), so no pull after the first was 37176 (issue #982). The
+  # other activate spells of the units that have the target count too, those no other unit uses.
+  defp general_casts(%{challengeTypeEnum: @type_general, target: t})
+       when is_integer(t) and t > 0 do
+    index = activate_index()
+    holders = Map.get(index, t, MapSet.new())
+
+    for c <- holders,
+        s <- activate_spells(c),
+        s != t,
+        MapSet.subset?(Map.get(index, s, MapSet.new()), holders),
+        uniq: true,
+        do: s
+  end
+
+  defp general_casts(_c), do: []
+
+  # A General challenge with a reward pane whose target the player cannot produce: not a TargetGroup, and
+  # either no Spell4 (a virtual item: "Help Wanted", 708, collects "Used wine" 553 from the wine glasses
+  # and bottles of pane 5268) or a Spell4 with only an Activate effect that no unit activates with ("Roan
+  # Tipping", 138: "Tip Roan - Activate" 28252, while the sleeping roans of pane 7578 activate with the
+  # generic 1817). The uses of the pane's units count, as an Item or Collect challenge's do (issue #982).
+  defp pane_uses?(%{challengeTypeEnum: @type_general, target: t, targetGroupIdRewardPane: pane})
+       when is_integer(t) and t > 0 and is_integer(pane) and pane > 0 do
+    Store.get_target_group(t) == :error and
+      case Store.get(:spells, t) do
+        {:ok, _} -> not Map.has_key?(activate_index(), t) and only_activate?(t)
+        _ -> true
+      end
+  end
+
+  defp pane_uses?(_c), do: false
+
+  defp only_activate?(spell4_id) do
+    case Store.get_spell4_effects(spell4_id) do
+      [_ | _] = effects -> Enum.all?(effects, &(Map.get(&1, :effectType) == @effect_activate))
+      _ -> false
+    end
+  end
+
+  # Spell4 id -> the Creature2 ids that have it as an activate spell (`spell4IdActivate00-03`).
+  defp activate_index do
+    case :persistent_term.get({__MODULE__, :activate_index}, nil) do
+      nil ->
+        rows = Store.list(:creatures_full)
+
+        index =
+          Enum.reduce(rows, %{}, fn row, acc ->
+            Enum.reduce(activate_spells(row), acc, fn s, acc ->
+              Map.update(acc, s, MapSet.new([row_id(row)]), &MapSet.put(&1, row_id(row)))
+            end)
+          end)
+
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if rows != [], do: :persistent_term.put({__MODULE__, :activate_index}, index)
+        index
+
+      index ->
+        index
+    end
+  end
+
+  defp activate_spells(%{} = row),
+    do: for(i <- 0..3, s = Map.get(row, :"spell4IdActivate0#{i}") || 0, s > 0, do: s)
+
+  defp activate_spells(creature_id) when is_integer(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, row} -> activate_spells(row)
+      _ -> []
+    end
+  end
+
+  defp row_id(row), do: Map.get(row, :ID) || Map.get(row, :id)
 
   @doc """
   The collectable of a Collect challenge with no reward pane, by the virtual item it collects
@@ -705,6 +791,10 @@ defmodule BezgelorWorld.Challenge do
        do: tg in groups
 
   defp takes_use?(%{type: @type_checklist, target: tg}, groups), do: tg in groups
+
+  defp takes_use?(%{type: @type_general, pane_uses: true, reward_pane: tg}, groups),
+    do: tg in groups
+
   defp takes_use?(%{type: @type_general, target: t}, groups) when t > 0, do: t in groups
   defp takes_use?(_info, _groups), do: false
 
@@ -725,6 +815,9 @@ defmodule BezgelorWorld.Challenge do
   defp counts?(%{type: @type_ability, target: spell}, {:cast, spell}), do: true
   defp counts?(%{type: @type_general, target: t}, {:cast, t}) when t > 0, do: true
 
+  # The target's alternates on the same units (`general_casts/1`).
+  defp counts?(%{type: @type_general, casts: [_ | _] = casts}, {:cast, s}), do: s in casts
+
   defp counts?(%{type: @type_general, target: 0, touch: [_ | _] = creatures}, {:touch, cid}),
     do: cid in creatures
 
@@ -736,6 +829,13 @@ defmodule BezgelorWorld.Challenge do
          {:activate, _cid, groups}
        )
        when tg > 0,
+       do: pane_counts?(info) and tg in groups
+
+  # A target the player cannot produce, and a pane whose units are used (`pane_uses?/1`).
+  defp counts?(
+         %{type: @type_general, pane_uses: true, reward_pane: tg} = info,
+         {:activate, _cid, groups}
+       ),
        do: pane_counts?(info) and tg in groups
 
   defp counts?(%{type: @type_general, target: t}, {:kill, _cid, groups}) when t > 0,
@@ -1061,9 +1161,10 @@ defmodule BezgelorWorld.Challenge do
   # milliseconds) and its first tier has one: 13 challenges, from Frantic Field Medicine (112) to
   # The Price of Clean Energy (1114). Pulp-Gulp Guzzler (666, time-tiered) and the three whose tier
   # is 0 (Grounding the Storm 743, Top of the World 753, Diagnostic Tests 1078) keep the indicator.
+  # (Also a General challenge whose target the player cannot produce, `pane_uses?/1`: Roan Tipping
+  # 138, Help Wanted 708.)
   defp pane_counts?(%{
          type: @type_general,
-         target: 0,
          reward_pane: tg,
          time_tiered: false,
          tiers: [n | _]

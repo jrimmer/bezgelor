@@ -7560,6 +7560,13 @@ defmodule BezgelorWorld.Zone.Instance do
           guid,
           &PlayerPaths.activated(&1, creature_id, unit_key(state, unit_id, creature_id))
         )
+        # A touch collectable counts for challenges and public events too, as a press does
+        # (`plain_activation_credit/3`): Record Time's Data Beacon, issue #982.
+        |> then(fn state ->
+          if ObjectiveRules.touch_collectable?(creature_id),
+            do: activity_used(state, guid, :activate, unit_id),
+            else: state
+        end)
 
       if not spent_before? and unit_done?(state, guid, unit_id, creature_id) do
         Logger.debug(
