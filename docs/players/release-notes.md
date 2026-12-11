@@ -5,11 +5,12 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
-## 2026-12-11: Northern Wilds: the Buried Survivor, the Loftite Crystals and the Xenobite Eggs
+## 2026-12-11: Northern Wilds: the Buried Survivor, Coldburrow Cavern and the Loftite Crystals
 
 ### ✨ New Features
 
 - Northern Wilds: finishing Body in the Snow now brings the Buried Survivor out of the snow; he walks down the slope and leaves. (Community contribution)
+- Coldburrow Cavern: the captured Exiles and their Skeech cocoons are back at the places they were held in retail; freeing either counts for Indigenous Intelligence. (Community contribution)
 
 ### 🔧 Fixes
 

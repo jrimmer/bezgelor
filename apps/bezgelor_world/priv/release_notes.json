@@ -1,10 +1,14 @@
 [
   {
     "date": "2026-12-11",
-    "title": "Northern Wilds: the Buried Survivor, the Loftite Crystals and the Xenobite Eggs",
+    "title": "Northern Wilds: the Buried Survivor, Coldburrow Cavern and the Loftite Crystals",
     "new": [
       {
         "text": "Northern Wilds: finishing Body in the Snow now brings the Buried Survivor out of the snow; he walks down the slope and leaves.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Coldburrow Cavern: the captured Exiles and their Skeech cocoons are back at the places they were held in retail; freeing either counts for Indigenous Intelligence.",
         "credit": "Community contribution"
       }
     ],

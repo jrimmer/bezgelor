@@ -3375,6 +3375,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   read as a pass-through text (only 4485 has it; "Jump into the Stinger", "Base jump into the ICI base" and
   "move into the first blue circle" are left out). Where: `quest/objective_rules.ex` `@designed_credit_units`,
   `@through`, `build_pass_through_units/1`. Status: designed, not yet checked in the client.
+- **Coldburrow Cavern prisoners** (2026-12-11, Sebastian; quest 3668 "Indigenous Intelligence", objective 4745
+  "Rescue Exile Prisoners inside Coldburrow Cavern", count 5). A prisoner is a Skeech cocoon, Imprisoned Survivor
+  14124 (PRP_GoodieBag_Skeetch, TargetGroup 7261, the objective's target), and the Exile in it, Captured Exile
+  Survivor 12487 (male) / 12488 (female). The capture had two cocoons and no Exile. The Jabbithole archive
+  (creatures 841, 27694, 27689) saw prisoners at eighteen spots, both units at one metre where both were seen.
+  **Our choice:** a map script puts an Exile at every spot (male and female in turn) and a cocoon at each spot
+  with no captured cocoon within 2 m (16), passive and stationary, heights at the metre's middle (y - 0.5); freeing
+  an Exile counts for 4745 as a cocoon does (its own activate spell 48903 names quest 3668; no objective names
+  TargetGroup 1112). The three guessed cocoons of the designed spawns stay. Where: `Scripts.ColdburrowPrisoners`,
+  `quest/objective_rules.ex` `@designed_credit_units`. Status: designed, not yet checked in the client.
 - **Steps on units the client offers nothing on are done where they happen** (2026-12-03, the level 1-15 sweep
   of objectives no player can complete; reports 277, 279). The Vigilance design made general. An ActivateEntity
   (5) step whose every unit (`data` when a creature, and its TargetGroup's) has no activate spell, prompt or

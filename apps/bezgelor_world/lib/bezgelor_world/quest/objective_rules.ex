@@ -487,6 +487,16 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # TargetGroup names. Moving through one counts, once per crystal and player (`pass_through_unit?/1`).
   @designed_credit_units Map.put(@designed_credit_units, 4_485, [{[:activate], 11_205}])
 
+  # "Indigenous Intelligence" (3668), objective 4745 "Rescue Exile Prisoners inside Coldburrow Cavern": its
+  # TargetGroup 7261 names only the Skeech cocoon, Imprisoned Survivor 14124. The Exile held in it, Captured
+  # Exile Survivor 12487/12488 (TargetGroup 1112, which no objective names), has an activate spell of its own,
+  # "Freeing Prisoner" (48903, "Q3668 - Activate + Signals + Set Busy - Adv Obj"): freeing it counts too
+  # (`BezgelorWorld.Scripts.ColdburrowPrisoners` puts them at the retail spots).
+  @designed_credit_units Map.put(@designed_credit_units, 4_745, [
+                           {[:activate], 12_487},
+                           {[:activate], 12_488}
+                         ])
+
   defp designed_credit?(objective_id, {kind, creature_id}) do
     Enum.any?(Map.get(@designed_credit_units, objective_id, []), fn {kinds, id} ->
       id == creature_id and kind in kinds
