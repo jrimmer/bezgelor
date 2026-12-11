@@ -3364,6 +3364,42 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   designed spawns no longer place creatures 7029 and 7031 there (`NOT_UNIT_DATA`). Basis: the markers stand on
   those units; no client data links them. Where: `quest/objective_rules.ex` `@designed_credit_units`,
   `tools/designed_spawns/generate.py`. Status: designed.
+- **The Loftite Crystals of Empowered Tower are collected by jumping into them** (2026-12-11, Sebastian; quest
+  3486, objective 4485). "Collect Loftite Crystal Fragments outside Exo-Lab 729 by jumping into them or by
+  destroying Crystal Guardians" (VirtualCollect of VirtualItem 206, count 5) has TargetGroup 4985, which holds
+  only the Crystal Guardian 11925 and a prototype brawler 11924: the crystals could not be jumped into for
+  progress. The crystals are the Loftite Crystal 11205 ("Loftite Crystal - Q3485 - Northern Wilds - Jump
+  Collect": no activate spell, no prompt, a model with no auto attack), captured ten times among the Crystal
+  Guardians; no TargetGroup names them. **Our choice:** moving through one counts once per crystal and player,
+  as the stasis fields and the Tremor Ridge Loftite Crystals of "By Leaps and Bounds" do, and "jumping into" is
+  read as a pass-through text (only 4485 has it; "Jump into the Stinger", "Base jump into the ICI base" and
+  "move into the first blue circle" are left out). Where: `quest/objective_rules.ex` `@designed_credit_units`,
+  `@through`, `build_pass_through_units/1`. Status: designed, not yet checked in the client.
+  A crystal the player has used goes from their view (Sebastian, 2026-12-11, in a client test: "zählt, aber
+  kristalle zerbrechen nicht"; in retail they shattered). 11205 is a plain creature (CreationTypeEnum 0) of the
+  scenery faction 219, so `scenery_object?/1` does not take it; `ObjectiveRules.gone_when_passed?/1` lists it, and
+  `Zone.Instance` hides it as it hides a used Whimfiber, until the player's record of it runs out. No shatter
+  effect is played (none is known for it).
+- **Coldburrow Cavern prisoners** (2026-12-11, Sebastian; quest 3668 "Indigenous Intelligence", objective 4745
+  "Rescue Exile Prisoners inside Coldburrow Cavern", count 5). Two kinds of prisoner, separate units: the Skeech
+  cocoon, Imprisoned Survivor 14124 (PRP_GoodieBag_Skeetch, TargetGroup 7261, the objective's target), and the Exile
+  sitting on the ground, Captured Exile Survivor 12487 (male) / 12488 (female). The capture had two cocoons and no
+  Exile. The Jabbithole archive (creatures 841, 27694, 27689) saw prisoners at eighteen spots without telling the
+  two kinds apart. Sebastian (retail): five Exiles sat free, three by the Coldburrow Xenobreeder and two at the
+  fire; every other prisoner hung in a cocoon. **Our choice:** a map script puts the five Exiles (male and female
+  in turn) at the three spots 4-8 m from the archive's Xenobreeder sightings and at the pair of spots at -720 m by
+  the Human Remains (our reading of "at the fire"), and a cocoon at each other spot without a captured one (6;
+  after a client check by Sebastian four of the archive's spots, at 4989/-5759, 4995/-5763, 5016/-5702 and
+  4991/-5690, are left out, and
+  the one at 5044/-5756 holds a sixth free Exile at his placed position, facing -18.44 degrees),
+  all passive and stationary, heights at the metre's middle (y - 0.5); freeing an Exile counts for 4745 as a
+  cocoon does (its own activate spell 48903 names quest 3668; no objective names TargetGroup 1112). The three
+  guessed cocoons of the designed spawns stay. Where: `Scripts.ColdburrowPrisoners`, `quest/objective_rules.ex`
+  `@designed_credit_units`. Status: designed, not yet checked in the client.
+- **Coldburrow Cavern's datacube** (2026-12-11, Sebastian). "DATACUBE: Decelerated Gestation" (Creature2 22286,
+  Datacube 52) had no captured spawn. A map script spawns it at Datacube 52's WorldLocation2 47901 (derived: the
+  zone's captured datacubes stand on theirs); its facing (0) is our choice. Where: `Scripts.ColdburrowDatacube`.
+  Status: derived place, designed facing.
 - **Steps on units the client offers nothing on are done where they happen** (2026-12-03, the level 1-15 sweep
   of objectives no player can complete; reports 277, 279). The Vigilance design made general. An ActivateEntity
   (5) step whose every unit (`data` when a creature, and its TargetGroup's) has no activate spell, prompt or
@@ -3964,6 +4000,20 @@ and why.
   (`designed_spawn_moves.json`, `"retire": true`, a new option of `DesignedSpawns.apply_moves/3`) and the one ship (20990)
   stands 15 m east of the remaining panel (4518.0, -701.1, -5164.1). Whether retail had two ships with a panel each is
   open: the evidence (two units, "one of") would allow it. Status: designed (the project's reading), not a capture.
+- **The Buried Survivor of Body in the Snow** (2026-12-11, the owner's account of retail). Finishing "Body in the
+  Snow" (quest 3689, a client-only quest at the Body in the Snow, Creature2 12545) brings out the Buried Survivor
+  (Creature2 12549, "Q3689 - Quest NPC"), who walks down the slope and goes. The capture has neither him nor a
+  spline for him. His walk is the Jabbithole archive's eight sightings of him (archive creature 6167), ordered down
+  the slope from the body (3993.5, -653.5, -5674.5) to (3976.5, -687.5, -5644.5), metre centres of the archive's
+  whole metres. Each completion spawns one survivor for that player's completion; he walks at 4 m/s (the escort
+  routes' walk) and goes 2 s after his last point. Where: `BezgelorWorld.Scripts.BodyInTheSnow`. Status: derived
+  (the path, from the archive), designed (speed and the 2 s).
+- **Northern Wilds has three avalanches, the rolling ones** (2026-12-11, the owner's statement after a check against the
+  Jabbithole sightings). The capture holds twelve Avalanches (Creature2 15615): three that roll down the slope on client
+  splines (spawns 495-497, splines 3873, 3916, 3915) and nine with no spline (498-506), six of them as pairs under 1 m
+  apart. The Jabbithole archive (retail 2014-2016) saw Avalanche 68 times, all along the rolling slope between
+  (3950, -664, -5674) and (4020, -724, -5546). The nine without a spline are retired (`designed_spawn_moves.json`); the
+  three rolling ones stay. Status: designed (the owner's statement), consistent with the archive's sightings.
 - **The Camp Icefury ship controls take the player to Tremor Ridge** (2026-11-30, bez-ujtb). The controls' activate
   spell (32386, "Depart Northern Wilds - Yes/No CSI") has an Activate effect only, as the Celestion portal's, so using
   them completed 3963 and left the player in the Northern Wilds: no step teleport covered objective 5201 ("This also
@@ -3974,13 +4024,31 @@ and why.
 - **The Coldburrow Xenobreeder** (2026-12-04). "Off with Her Head!" (3783, Northern Wilds) starts from Xenobreeder's
   Head (item 6954), which the Coldburrow Xenobreeder (Creature2 36884) drops (`quest_starter_drops.json`, from the
   archived Jabbithole item page). Neither the capture nor `tools/designed_spawns/generate.py` places her: the quest has
-  no objective and no marker. She now stands at the back of Coldburrow Cavern (zone 597) at (5054.32, -713.39,
-  -5770.76), 63 m past the deepest captured skeech and the cave's Xenobite Eggs; the x and z are those read for the
-  quest from a walkthrough video of the zone's quests, the height is the cave floor there, and the position was played
-  on a NexusForever-based server (she stood on the floor, could be fought, and her head started the quest). Level 6
+  no objective and no marker. She now stands at the back of Coldburrow Cavern (zone 597) at (5057.5, -712.5, -5787.5),
+  the median of the 31 Jabbithole sightings of her (creatures 657, 27684), whole metres to the metre's middle
+  (2026-12-11, Sebastian: retail screenshots show her there; before, (5054.32, -713.39, -5770.76) from a walkthrough
+  video, 17 m short of them, played on a NexusForever-based server). Level 6
   (Creature2 maxLevel) and a 60 s respawn, as the generator gives a kill target. Unlike a guessed kill stand-in beside a
   quest giver she does not hold her fire (`"stand_in": false`): she is in her own cave. Where: `designed_scenery.json`.
-  Status: guess (the position; that she is in the cave is retail's, from her description and her eggs).
+  Status: derived (the position, from retail sightings; the height is not checked in the client).
+
+- **The Coldburrow Skeech after the Xenobreeder** (2026-12-11, Sebastian from retail: "Wenn man Coldburrow
+  Xenobreeder tötet, werden die anderen skeeches dort gelb für einen", "gelb werden für immer", "für gruppe").
+  Killing the Coldburrow Xenobreeder (36884) makes the Coldburrow Skeech (Faction2 463, hostile to the Exiles by its
+  relationship rows) yellow to every player the kill credits (the actor and the group members who took part), for
+  good. The client tables have no trace of it, and 463 carries Faction2 flag bit 0 (not tracked by the reputation
+  window), so ServerReputationUpdate is dropped for it. The client does take ServerReputationOverrideAdd (0x08D7) for
+  any faction: 0x1403cb6e0 stores the amount in an override map the faction table reads ahead of the reputation list
+  (0x1403cac00). **Our choice:** `Progress.ReputationOverrides`: the kill sets the character's reputation with 463 to
+  0.0 (Neutral), saved like any reputation (so it lasts) and set once; the zone sends the override at the kill and
+  at every entry; a unit of 463 no longer starts a fight with a player holding it
+  (`Zone.CreatureCombat.aggro_target/3`), and the player can still attack them, as a yellow unit can be attacked.
+  Each such kill shows the story panel of a retail screenshot (Sebastian, 2026-12-11): StoryPanel 1566, text 116109
+  "The Skeech in the area appear to recognize your superiority and are cautiously avoiding you!" (window type 1,
+  8000 ms), sent as ServerStoryPanelCustomShow with that row's values.
+  The Xenobreeder herself is of 463 too, so after her first death she is yellow to that player as well (not known
+  from retail). Status: designed; the override's effect on the client's colour is read from the client, not yet seen
+  in one.
 
 ## Wounded quest units
 
@@ -6329,6 +6397,7 @@ Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
 - `Item (4) and Collect (5) count kills of creatures in targetGroupIdRewardPane, one each` — the virtual items and drops aren't built; the pane lists the creatures that drop them — `Challenge.counts?/2` — designed
 - `General (2) with target 0 counts reaching worldLocation2IdIndicator (within its radius, at least 6 units)` — races and vistas ("Reach the top ... before time runs out") — `Challenge:@reach_radius` — designed
 - `General (2) with target 0 whose area has challenge NPCs counts touching them instead (Flitterfly Chaser, 410)` — the challenge NPCs are the Creature2 rows whose description reads "CHnnn ... Challenge NPC" (derived from the client data; only 410 has any: 28977 "CH410 - Everstar Butterfly - Challenge NPC", 129 spawns in world 990); tier 6 (ChallengeTier 929) and achievement 3505 "Flitter Flyin'" (type 12, value 6) agree. A catch is coming within 3.5 units (3D) of a flitterfly: it gives the Butterfly Buff (Spell4 50157, refreshed), counts one, starts the unlocked challenge anywhere in its area (no start place needed), steps 3505 (`{:scripted_step, id}`) and hides that flitterfly from the catcher for 5 minutes; reaching the indicator no longer counts — `Scripts.EverstarFlitterfly` (`catch_range/0`, `back_ms/0`, `buff/0`), `Challenge.touch_creatures/1`, `ScriptedAwards.for_touch/1` — designed (range, hide time), derived (the NPCs, buff, tier, achievement) (2026-12-04)
+- `Xenobite Egg Smasher (107): walking over an egg smashes it` — a Combat challenge (TargetGroup 1854 = Xenobite Egg 12836, ChallengeTier 158: ten) that counts kills, and nothing broke the eggs: no activate spell, and players walk over them (Sebastian, 2026-12-11, retail). A living player who comes within 2 m of a living egg kills it, credited to that player (the kill path, so the challenge counts and starts it); it comes back after its spawn's respawn time (300 s) — `Scripts.ColdburrowXenobiteEggs` (`smash_range/0`) — designed (the range; 2 m covers a player running past at 7 m/s between two 250 ms creature ticks) (2026-12-11)
 - `Ability (1) counts each executed cast of the target spell` — the target is a Spell4 id (45 of 45 rows) — `Challenge.counts?/2` — designed
 - `Time-tiered (0x08): the goal is tier 0 (at least 1); silver and gold need tier 1 and tier 2 ms left` — the client computes Duration - tierGoal - elapsed for these — `Challenge.time_tiers/2` — derived (client)
 - `The timer running out with a tier reached completes the challenge with that tier (TimerExpired, then Completed)` — the client's TimerExpired shows "Time Expired: ... Achieved" when CurrentTier > 0 — `Challenge.tick/3` — derived (client)
@@ -10959,6 +11028,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   before their first use; no character holds 1730 and the Crimson Isle controls were never used. Status: derived (the
   awarding events from the achievement text and quest data); the gate is read from the client and matches production,
   not yet seen in a client (GM test: `/c achievement grant 1730` beside the controls).
+  Xeno Evil (2026-12-11, a community report: the achievement was never awarded): achievement 3475 ("Retrieve the
+  Coldburrow Xenobreeder's head", type 9, zone 35, prerequisite 19) has one checklist row, objectId 6954 = the item
+  Xenobreeder's Head that the Coldburrow Xenobreeder (Creature2 36884) drops and that starts "Off with Her Head!"
+  (3783). Type 9 is script-driven (`BezgelorData.AchievementTypes`), so `ScriptedAwards.for_loot/1` awards it when the
+  head is looted (the quest drop is created with reason Loot, `item.acquired` source loot), and a character holding
+  3783 (Accepted or Achieved) gets it at its next quest or zone change. Status: derived from the achievement's
+  checklist and text; not yet seen in a client.
 
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the

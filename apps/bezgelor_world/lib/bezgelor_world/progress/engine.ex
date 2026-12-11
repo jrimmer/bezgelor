@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Progress.Engine do
   }
 
   alias BezgelorWorld.Lore.Events, as: LoreEvents
-  alias BezgelorWorld.Progress.{Achievements, Reputation, ScriptedAwards, Targets, Titles}
+  alias BezgelorWorld.Progress.{Achievements, Reputation, ReputationOverrides, ScriptedAwards, Targets, Titles}
   alias BezgelorWorld.Spell.{Prerequisite, Unit}
 
   @type t :: %{
@@ -119,12 +119,42 @@ defmodule BezgelorWorld.Progress.Engine do
 
     awards = for id <- ScriptedAwards.for_kill(creature_id), do: {:scripted_grant, id}
 
-    {state, effects, follow_ups ++ gains ++ awards}
+    standings =
+      for {faction, amount} <- ReputationOverrides.for_kill(creature_id),
+          do: {:reputation_override, faction, amount}
+
+    {state, effects, follow_ups ++ gains ++ awards ++ standings}
+  end
+
+  # A standing with a faction the reputation window does not track (`ReputationOverrides`): kept as
+  # the character's reputation with it, and told to the client by the zone (ServerReputationOverrideAdd,
+  # through `{:zone_reputation, ...}`). Set once: a standing the character holds stays as it is.
+  # Each kill shows the faction's story panel, if it has one (the Skeech "cautiously avoiding you").
+  defp core_event(state, {:reputation_override, faction, amount}, _now) do
+    panel = for p <- [ReputationOverrides.panel(faction)], p != nil, do: {:send, p}
+
+    if Map.has_key?(state.reputation, faction) do
+      {state, panel, []}
+    else
+      {%{state | reputation: Map.put(state.reputation, faction, amount)},
+       [
+         {:save_reputation, faction, amount},
+         {:zone_reputation, faction, amount},
+         {:log, :info,
+          "[Reputation] #{state.name}: standing #{amount} with #{Reputation.name(faction)} (#{faction}), an override"}
+       ] ++ panel, []}
+    end
   end
 
   defp core_event(state, {:quest_complete, quest_id} = event, now) do
     {state, effects, follow_ups} = count(state, event, now)
     awards = for id <- ScriptedAwards.for_quest_complete(quest_id), do: {:scripted_grant, id}
+    {state, effects, follow_ups ++ awards}
+  end
+
+  defp core_event(state, {:loot, item_id, _count, _quality} = event, now) do
+    {state, effects, follow_ups} = count(state, event, now)
+    awards = for id <- ScriptedAwards.for_loot(item_id), do: {:scripted_grant, id}
     {state, effects, follow_ups ++ awards}
   end
 

@@ -86,6 +86,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Quest.{QuestLog, Relations}
   alias BezgelorWorld.Zone.PathHooks
   alias BezgelorWorld.Zone.QuestFoes
+  alias BezgelorWorld.Progress.{ReputationCache, ReputationOverrides}
   alias BezgelorWorld.Zone.DuelHooks
   alias BezgelorWorld.Zone.TradeHooks
   alias BezgelorWorld.Zone.PvpHooks
@@ -2018,10 +2019,14 @@ defmodule BezgelorWorld.Zone.Instance do
     {:noreply, state}
   end
 
-  def handle_cast({:reputation_standing, guid, faction, amount}, state),
-    do:
-      {:noreply,
-       update_quests(state, guid, &PlayerQuests.reputation_standing(&1, faction, amount))}
+  def handle_cast({:reputation_standing, guid, faction, amount}, state) do
+    # A standing the reputation window does not track goes to the client as an override
+    # (`Progress.ReputationOverrides`: the Coldburrow Skeech after the Xenobreeder).
+    if ReputationOverrides.override?(faction),
+      do: Enum.each(ReputationOverrides.packets(guid, %{faction => amount}), &send_packet_to_player(state, guid, &1))
+
+    {:noreply, update_quests(state, guid, &PlayerQuests.reputation_standing(&1, faction, amount))}
+  end
 
   def handle_cast({:title_changed, guid, title_id}, state) do
     case state.player_info do
@@ -2427,6 +2432,10 @@ defmodule BezgelorWorld.Zone.Instance do
     state = ActivityHooks.entered(state, entity.guid, &script_effect/2)
     # Quest foes the player's log already needs turned (Quest.Foes).
     state = QuestFoes.sync(state, entity.guid)
+    # Standings the client holds as overrides (Progress.ReputationOverrides), at every entry.
+    for packet <-
+          ReputationOverrides.packets(entity.guid, ReputationCache.get(Map.get(character, :id))),
+        do: send_packet_to_player(state, entity.guid, packet)
 
     # The class's innate passives (stances), right after entry
     # (Spell.AuraEffects: lasting-until-removed auras).
@@ -4114,6 +4123,7 @@ defmodule BezgelorWorld.Zone.Instance do
          stealthed?: PlayerAuras.stealthed?(info),
          arriving?: Arrival.arriving?(info),
          aggro_immune?: PlayerAuras.aggro_immune?(info),
+         reputation: ReputationCache.get(Map.get(info.character, :id)),
          # What its client is not shown, and the world for line of sight (BezgelorWorld.Sight).
          unseen: unseen_units(info),
          world_id: state.zone_id
@@ -6508,7 +6518,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp passed_unit_spent(state, guid, position, unit_id, creature_id) do
     cond do
-      ObjectiveRules.scenery_object?(creature_id) ->
+      ObjectiveRules.scenery_object?(creature_id) or ObjectiveRules.gone_when_passed?(creature_id) ->
         hide_spent_unit(state, guid, unit_id)
 
       (traps = trap_units(state, position, unit_id)) != [] ->
