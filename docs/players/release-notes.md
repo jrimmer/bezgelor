@@ -5,6 +5,14 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-11: Farside's creatures
+
+### ✨ New Features
+
+**World**
+
+- Farside now has its creatures, objects and gathering nodes, placed where players saw them in retail. Some quest givers and quest targets are still missing. (Community contribution)
+
 ## 2026-12-10: 1.2.1: Protogames Academy rebuilt: Super-Invulnotron and Seek-N-Slaughter reworked, Everstar Grove brought to life, a Discovery Stash, and 110 fixes
 
 ### ✨ New Features
