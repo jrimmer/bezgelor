@@ -11009,6 +11009,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   before their first use; no character holds 1730 and the Crimson Isle controls were never used. Status: derived (the
   awarding events from the achievement text and quest data); the gate is read from the client and matches production,
   not yet seen in a client (GM test: `/c achievement grant 1730` beside the controls).
+  Xeno Evil (2026-12-11, a community report: the achievement was never awarded): achievement 3475 ("Retrieve the
+  Coldburrow Xenobreeder's head", type 9, zone 35, prerequisite 19) has one checklist row, objectId 6954 = the item
+  Xenobreeder's Head that the Coldburrow Xenobreeder (Creature2 36884) drops and that starts "Off with Her Head!"
+  (3783). Type 9 is script-driven (`BezgelorData.AchievementTypes`), so `ScriptedAwards.for_loot/1` awards it when the
+  head is looted (the quest drop is created with reason Loot, `item.acquired` source loot), and a character holding
+  3783 (Accepted or Achieved) gets it at its next quest or zone change. Status: derived from the achievement's
+  checklist and text; not yet seen in a client.
 
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the

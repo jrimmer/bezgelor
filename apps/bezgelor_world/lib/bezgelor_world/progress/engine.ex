@@ -128,6 +128,12 @@ defmodule BezgelorWorld.Progress.Engine do
     {state, effects, follow_ups ++ awards}
   end
 
+  defp core_event(state, {:loot, item_id, _count, _quality} = event, now) do
+    {state, effects, follow_ups} = count(state, event, now)
+    awards = for id <- ScriptedAwards.for_loot(item_id), do: {:scripted_grant, id}
+    {state, effects, follow_ups ++ awards}
+  end
+
   # An achievement the retail scripts awarded (`ScriptedAwards`): completed at once, as a GM grant is,
   # unless the character has it.
   defp core_event(state, {:scripted_grant, id}, now) do
