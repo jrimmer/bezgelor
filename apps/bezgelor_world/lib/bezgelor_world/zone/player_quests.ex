@@ -1125,6 +1125,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   is the one the last ClientZoneChange set (`:world_zone_id`). Checked on zone entry, and after every
   quest change and level up; once Mentioned (or taken) the record's own quest condition fails, so a
   call rings once. `unit` is the player's spell unit (the delivered quests' prerequisites read it).
+
+  The delivered quest must be one the player could take, its own Prerequisite row included, as for a
+  call of the client's (`communicator_player/2`). The client withdraws a Mention whose quest fails its
+  availability check, the prerequisite with it (FUN_1405fccb0: ClientCommunicatorAction Engaged 0), and
+  its giver does not list the quest: a call for such a quest came back after every zone change and could
+  not be answered (issue #986, "Ability Training 101" 8944, whose 6232 reads "level < 1").
   """
   @spec designed_calls(map(), map()) :: {map(), outbound()}
   def designed_calls(info, unit \\ %{}) do
@@ -1136,7 +1142,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
           # Cheap checks first: this runs after every quest change of every player.
           player =
             if QuestLog.quest_state(log(info), call.questIdDelivered) == nil,
-              do: info |> designed_player(unit) |> Map.put(:zones, zones)
+              do: info |> communicator_player(unit) |> Map.put(:zones, zones)
 
           if player && Communicator.meets?(call, player) do
             quest_id = call.questIdDelivered
@@ -1797,27 +1803,6 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       with nil <- QuestLog.quest_state(log, quest_id),
            {:ok, info_q} <- Info.get(quest_id) do
         QuestLog.meets_prerequisites?(log, info_q, player)
-      else
-        _ -> false
-      end
-    end
-
-    Map.put(player, :deliverable?, deliverable?)
-  end
-
-  # The player for a designed call. The delivered quest's own Prerequisite row is not read: a
-  # Mentioned quest is taken without it (`QuestLog.accept/3`), and the quest a call exists for may carry
-  # one no player meets (8944's 6232 reads "level < 1"); its faction, race, class, level, prerequisite
-  # quests and exclusions still are.
-  defp designed_player(info, unit) do
-    player = communicator_player(info, unit)
-    log = log(info)
-    open = %{player | meets_prerequisite: fn _ -> true end}
-
-    deliverable? = fn quest_id ->
-      with nil <- QuestLog.quest_state(log, quest_id),
-           {:ok, info_q} <- Info.get(quest_id) do
-        QuestLog.meets_prerequisites?(log, info_q, open)
       else
         _ -> false
       end

@@ -3386,20 +3386,19 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `quest/communicator.ex` (`in_progress_deliveries/3`), `zone/player_quests.ex`
   (`mention_missed_calls/3`), `zone/quest_commands.ex`. Status: designed
   (a tester command).
-- **8944 "Ability Training 101" is Mentioned by a designed call** (an Exile of level 4 or more in Northern Wilds,
-  WorldZone 35, who does not have the quest). Its Quest2 flag 0x400 hides it at its giver (the M.A.C. 54658 at
-  Settler's Reach) until the client holds it as Mentioned. Retail Mentioned it with a Northern Wilds call
-  (Jabbithole: "Started by: Call in Northern Wilds"), and our client has no such row (ID 5109, between 5108 and
-  5110, is missing); its three siblings 9018, 9034 and 9166 each have one (5110, 5130, 5417). The server now
-  does what that call did: `designed_calls.json` holds the record, with the fields of a CommunicatorMessages row
-  modelled on 5417 (WorldZone, level 4, the quest not yet taken, Exile), and the server sends
-  ServerQuestStateChange Mentioned and stores it, so a relog's ServerQuestInit carries it. It is checked on zone
-  entry, level up and every quest change, and rings once. The quest's own Prerequisite 6232 ("level < 1") is not
-  read for a designed call, as a Mentioned quest is taken without it. The zone and the level are a guess, and the
-  owner can remove the record at any time (decision 2026-10-21). Basis: the record's `basis`,
+- **8944 "Ability Training 101" is not Mentioned** (2026-12-11, issue #986; a designed call Mentioned it from
+  2026-10-21). Its Quest2 flag 0x400 hides it at its giver (the M.A.C. 54658 at Settler's Reach) until the client
+  holds it as Mentioned. Retail Mentioned it with a Northern Wilds call (Jabbithole: "Started by: Call in Northern
+  Wilds"), and our client has no such row (ID 5109, between 5108 and 5110, is missing). The server rang a designed
+  call in its place, but the client could not take the quest: with no row, its missed call in Recent Calls cannot
+  be answered (Datachron.lua: `CommunicatorLib.CallContact`), and its Prerequisite 6232 ("level < 1"), which its
+  three siblings 9018, 9034 and 9166 share, makes the client withdraw the Mention (ClientCommunicatorAction
+  Engaged 0); the giver's list runs the same availability check (FUN_140552550). The call came back after every
+  zone change. Designed calls now read the delivered quest's own prerequisite, as the client's calls do, and
+  `designed_calls.json` holds no record. The mechanism stays for a call a client can answer. Basis:
   docs/research/2026-10-10-quest-objectives.md, "Flag-0x400 quests that no call delivers". Where:
-  `quest/designed_calls.ex`, `zone/player_quests.ex` (`designed_calls/2`), `zone/instance.ex`
-  (`update_quests`). Status: guess (8944's zone and level).
+  `quest/designed_calls.ex`, `zone/player_quests.ex` (`designed_calls/2`). Status: derived (the client's own
+  checks).
 - **Flag-0x400 quests that no call delivers are left undelivered: 7016, 3618 and 3664** (in levels 1-15). The
   server sends no Mention for them, so a real client's giver offers none of them. Only a call,
   ServerQuestStateChange or ServerQuestInit sets a quest Mentioned in the client (FUN_1405fbdc0 and its five

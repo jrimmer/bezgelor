@@ -324,6 +324,10 @@ What the data and the archives say about each quest:
     modelled on 5417 (Northern Wilds, level 4, the quest not yet taken, Exile)
     and the server sends ServerQuestStateChange Mentioned (a guess; the owner
     may remove it).
+  - Removed 2026-12-11 (issue #986): the client could not take it. The missed
+    call has no row to play, and 8944's prerequisite 6232 ("level < 1", shared
+    by its siblings) makes the client withdraw the Mention, so it came back
+    after every zone change.
 - **7016, 3618 and 3664 have no text.** Their titles (293353, 109614,
   113256) and every other text id they carry have no string in the client's
   en-US language file. Jabbithole has no page for them.

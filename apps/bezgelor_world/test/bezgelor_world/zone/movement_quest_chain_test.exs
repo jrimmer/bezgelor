@@ -284,19 +284,40 @@ defmodule BezgelorWorld.Zone.MovementQuestChainTest do
     refute hidden?(pid, guid, unit)
   end
 
+  # A designed call of the test's own (the data file holds none since issue #986): "Spatial Anomaly" (4526,
+  # Exile, Northern Wilds, Quest2 flag 0x400, no Prerequisite row).
   test "a designed call and a level that arrived without a quest update are noticed at the next step",
        %{zone: zone, pid: pid} do
+    key = {BezgelorWorld.Quest.DesignedCalls, :all}
+    before = :persistent_term.get(key, nil)
+
+    :persistent_term.put(key, [
+      %{
+        id: "test-4526",
+        questIdDelivered: 4526,
+        worldZoneId: 35,
+        minLevel: 4,
+        factionId: 167,
+        quest00: 4526,
+        state00: 0
+      }
+    ])
+
+    on_exit(fn ->
+      if before, do: :persistent_term.put(key, before), else: :persistent_term.erase(key)
+    end)
+
     guid = enter(zone)
     walk(zone, guid, 1)
 
-    assert QuestLog.quest_state(state(pid).player_info[guid].quests || QuestLog.new(), 8944) ==
+    assert QuestLog.quest_state(state(pid).player_info[guid].quests || QuestLog.new(), 4526) ==
              nil
 
-    # Northern Wilds (WorldZone 35): the designed call 8944.
+    # Northern Wilds (WorldZone 35): the designed call.
     change(pid, fn s -> update_in(s.player_info[guid], &Map.put(&1, :world_zone_id, 35)) end)
     walk(zone, guid, 2)
 
-    assert QuestLog.quest_state(state(pid).player_info[guid].quests, 8944) ==
+    assert QuestLog.quest_state(state(pid).player_info[guid].quests, 4526) ==
              QuestLog.state(:mentioned)
 
     change(pid, fn s -> update_in(s.player_info[guid].character, &Map.put(&1, :level, 5)) end)
