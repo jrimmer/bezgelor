@@ -947,7 +947,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # reports stood 0.8 to 10.8 m from the unit (1844 at 10.8 m, the furthest), and the reports say the
   # construction fence stays in place. 12 m reaches every filed position with 1.2 m to spare. Our
   # choice, not retail evidence (docs/design/designed-values.md, Quests). No other objective or spawn
-  # names 36601. On unless `construction_wait_steps: false`.
+  # names 36601.
   @construction_units %{13_760 => {36_601, 12.0}}
 
   defp construction_entry(creature_id) do
@@ -967,8 +967,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     do:
       (creature_id in Map.values(@designed_approach_units) and
          Application.get_env(:bezgelor_world, :designed_approach_steps, false)) or
-        (construction_unit?(creature_id) and
-           Application.get_env(:bezgelor_world, :construction_wait_steps, true))
+        construction_unit?(creature_id)
 
   # Steps done by standing in their unit, only while that step is the open one, by creature:
   # `{quest id, objective index}`. "Stand in the Flames of the Righteous" (Trial of Purity 6341, 9749) is

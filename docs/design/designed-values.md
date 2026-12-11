@@ -1278,14 +1278,14 @@ Within each area the most gameplay-relevant entries come first.
   (26866, ForcedMove kind 9) on it; with no foe it did nothing but spend its cooldown. The client
   has "Pounce - Blink no Target" (26867: Spell4 42678, tiers 2-9 60535-60542; ForcedMove kind 3,
   25 m forward in 250 ms, then the Pounce AE 42683), which no client row casts. With
-  `:pounce_without_foe` (on by default; `POUNCE_WITHOUT_FOE=off` turns it off), a Pounce execution that fired none of its
+  the designed rule, a Pounce execution that fired none of its
   proxies casts Blink no Target of the same tier on the caster. Evidence for the leap: client data
   (the spell and its effects). Evidence that retail cast it there: none in the data; archive hints
   only (2014-07-31 notes: Pounce among the "forward movement spells" castable while sprinting;
   2015-05-05 notes: "Tier 4 should no longer root enemies at the start of the cast if no enemies are
   hit"). The reports and issue 1001 (expected: a leap with no enemy target) settle that the
   player expects the leap, so it is on by default. Where: `spell/designed_links.ex`
-  `unaimed/2`, `config :bezgelor_world, :pounce_without_foe`. Status: designed.
+  `unaimed/2`. Status: designed.
 - **Effect base value: the client's formula, truncated.** The formula itself
   is the client's (`EffectValue` 0x140565600, checked by the client
   differential: stat part rounded half away from zero, level budget for
@@ -3231,7 +3231,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (`Quest.ObjectiveRules`); no other objective or spawn names 36601. There is no wall or level check: the rule is the
   distance alone, so a player can finish it from the far side of the fence. Retail ran a script; how long it waited is
   not in the client data, so no wait is imposed, and no construction animation or teleporter appearance is played.
-  Switch `construction_wait_steps: false`. Where: `Quest.ObjectiveRules.approach_unit?/1`, `approach_reach/1`.
+  Where: `Quest.ObjectiveRules.approach_unit?/1`, `approach_reach/1`.
   Status: designed, not checked in a client.
 - **The mount quests' second receiver** (2026-12-08, reports 710, 1758, 1919, 1931): Crankshaft 75901 (10611) and
   Throttle 75902 (10613) also stand on their quest's alternate receiver location (Quest2
@@ -13345,7 +13345,7 @@ Convention in `docs/design/provenance.md`; report `docs/community/wildstar-delta
   rider's client to perform; the server moves nothing. The trigger is 4 m round the spawn point, the half width of the
   single ramp (`PRP_Racing_JumpPad_002.m3`, 3.16 m by its header bounds, times modelScale 1.25); the edges of the
   double and triple ramps are outside it. The Knock to Target jumps of quests 10115 to 10117 are not built. Where:
-  `speed_pads.json` (kind `jump_pad`), `Zone.SpeedPads`, `Spell.SupportEffects`; switch `jump_pads` / `JUMP_PADS`.
+  `speed_pads.json` (kind `jump_pad`), `Zone.SpeedPads`, `Spell.SupportEffects`.
   Status: derived (pairs, arc height, trigger), designed (the crossing), not checked in a client.
 
 Hoverboard speed pads and holorings (bez-wb7). The pads are ordinary captured creatures with no activate
