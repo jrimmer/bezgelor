@@ -5,11 +5,15 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
-## 2026-12-11: Northern Wilds: the Buried Survivor
+## 2026-12-11: Northern Wilds: the Buried Survivor and the Loftite Crystals
 
 ### ✨ New Features
 
 - Northern Wilds: finishing Body in the Snow now brings the Buried Survivor out of the snow; he walks down the slope and leaves. (Community contribution)
+
+### 🔧 Fixes
+
+- Northern Wilds: in Empowered Tower, jumping into the Loftite Crystals outside Exo-Lab 729 now collects their fragments. (Community contribution)
 
 ## 2026-12-05: 1.1.3: Creature abilities, cross-faction groups, the retail store, triggered AMPs, damage over time that ticks, ships from the capitals, and quest fixes
 

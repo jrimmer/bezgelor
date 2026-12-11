@@ -3364,6 +3364,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   designed spawns no longer place creatures 7029 and 7031 there (`NOT_UNIT_DATA`). Basis: the markers stand on
   those units; no client data links them. Where: `quest/objective_rules.ex` `@designed_credit_units`,
   `tools/designed_spawns/generate.py`. Status: designed.
+- **The Loftite Crystals of Empowered Tower are collected by jumping into them** (2026-12-11, Sebastian; quest
+  3486, objective 4485). "Collect Loftite Crystal Fragments outside Exo-Lab 729 by jumping into them or by
+  destroying Crystal Guardians" (VirtualCollect of VirtualItem 206, count 5) has TargetGroup 4985, which holds
+  only the Crystal Guardian 11925 and a prototype brawler 11924: the crystals could not be jumped into for
+  progress. The crystals are the Loftite Crystal 11205 ("Loftite Crystal - Q3485 - Northern Wilds - Jump
+  Collect": no activate spell, no prompt, a model with no auto attack), captured ten times among the Crystal
+  Guardians; no TargetGroup names them. **Our choice:** moving through one counts once per crystal and player,
+  as the stasis fields and the Tremor Ridge Loftite Crystals of "By Leaps and Bounds" do, and "jumping into" is
+  read as a pass-through text (only 4485 has it; "Jump into the Stinger", "Base jump into the ICI base" and
+  "move into the first blue circle" are left out). Where: `quest/objective_rules.ex` `@designed_credit_units`,
+  `@through`, `build_pass_through_units/1`. Status: designed, not yet checked in the client.
 - **Steps on units the client offers nothing on are done where they happen** (2026-12-03, the level 1-15 sweep
   of objectives no player can complete; reports 277, 279). The Vigilance design made general. An ActivateEntity
   (5) step whose every unit (`data` when a creature, and its TargetGroup's) has no activate spell, prompt or

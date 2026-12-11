@@ -1,10 +1,16 @@
 [
   {
     "date": "2026-12-11",
-    "title": "Northern Wilds: the Buried Survivor",
+    "title": "Northern Wilds: the Buried Survivor and the Loftite Crystals",
     "new": [
       {
         "text": "Northern Wilds: finishing Body in the Snow now brings the Buried Survivor out of the snow; he walks down the slope and leaves.",
+        "credit": "Community contribution"
+      }
+    ],
+    "fixed": [
+      {
+        "text": "Northern Wilds: in Empowered Tower, jumping into the Loftite Crystals outside Exo-Lab 729 now collects their fragments.",
         "credit": "Community contribution"
       }
     ]

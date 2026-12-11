@@ -479,6 +479,14 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # and A Repugnant Position (7597) never opened (levelling bot, 2026-12-03).
   @designed_credit_units Map.put(@designed_credit_units, 11_557, [{[:activate], 31_663}])
 
+  # "Empowered Tower" (3486, Northern Wilds), objective 4485: "Collect Loftite Crystal Fragments outside
+  # Exo-Lab 729 by jumping into them or by destroying Crystal Guardians" (VirtualCollect of VirtualItem 206,
+  # count 5). Its TargetGroup 4985 holds only the Crystal Guardian 11925 and a prototype brawler (11924);
+  # the crystals to jump into are the Loftite Crystals 11205 ("Loftite Crystal - Q3485 - Northern Wilds -
+  # Jump Collect", no activate spell, no prompt), captured ten times round the Crystal Guardians, which no
+  # TargetGroup names. Moving through one counts, once per crystal and player (`pass_through_unit?/1`).
+  @designed_credit_units Map.put(@designed_credit_units, 4_485, [{[:activate], 11_205}])
+
   defp designed_credit?(objective_id, {kind, creature_id}) do
     Enum.any?(Map.get(@designed_credit_units, objective_id, []), fn {kinds, id} ->
       id == creature_id and kind in kinds
@@ -1082,7 +1090,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # holorings" (19019), "falling through Primal Energy Balls" (18558). Other verbs before
   # "through" are not movement into a unit ("Read through the Datacube", "Dig through
   # Darkloam Graves", "Sneak through Ivory Hall", "Make your way through the Alpha Sanctum").
-  @through ~r/\b(?:jump|jumping|move|moving|go|going|run|running|fly|flying|fall|falling)\s+through\b/i
+  # "jumping into" is the Loftite Crystals of "Empowered Tower" (4485, "... by jumping into
+  # them or by destroying Crystal Guardians"), the only objective with it; "Jump into the
+  # Stinger" (6972), "Base jump into the ICI base" (7320) and "move into the first blue
+  # circle" (21271) are a ride, a fall and a place, and are left out.
+  @through ~r/\b(?:(?:jump|jumping|move|moving|go|going|run|running|fly|flying|fall|falling)\s+through|jumping\s+into)\b/i
 
   @doc """
   Does QuestObjective `objective_id` say, in its full or short text, that the player
@@ -1154,7 +1166,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         }
       end
 
-    named = MapSet.new(Enum.flat_map(objectives, &[&1.data, &1.target_group]))
+    named =
+      MapSet.new(
+        Enum.flat_map(objectives, &([&1.data, &1.target_group] ++ designed_use_units(&1.id)))
+      )
 
     for creature <- Store.list(:creatures_full),
         id = Map.get(creature, :ID) || Map.get(creature, :id),
