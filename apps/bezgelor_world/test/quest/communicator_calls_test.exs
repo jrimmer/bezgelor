@@ -179,9 +179,10 @@ defmodule BezgelorWorld.Quest.CommunicatorCallsTest do
 
   describe "flag-0x400 quests that no call delivers (docs/research/2026-10-10-quest-objectives.md)" do
     # {quest, its Creature2 giver, its prerequisite quests}. 8944 "Ability Training 101" (Northern
-    # Wilds) was delivered by a call our client's CommunicatorMessages lacks (the server rings a
-    # designed one, see below); 7016, 3618 and 3664 have no text in the client and look cut. Nothing in
-    # the client but a call, ServerQuestStateChange or ServerQuestInit makes a quest Mentioned.
+    # Wilds) was delivered by a call our client's CommunicatorMessages lacks; the server rang a designed
+    # one until issue #986 (DesignedCallsTest): the client could not take it. 7016, 3618 and 3664 have no
+    # text in the client and look cut. Nothing in the client but a call, ServerQuestStateChange or
+    # ServerQuestInit makes a quest Mentioned.
     @undelivered [
       {8944, 54_658, []},
       {7016, 24_627, []},
@@ -209,92 +210,6 @@ defmodule BezgelorWorld.Quest.CommunicatorCallsTest do
 
     test "9018, 9034 and 9166, the other three Ability Training 101 quests, each have a call" do
       for quest <- [9018, 9034, 9166], do: assert(Communicator.delivered?(quest), "#{quest}")
-    end
-  end
-
-  describe "designed calls (designed_calls.json: 8944 \"Ability Training 101\", a guess)" do
-    @northern_wilds 35
-    @dominion_faction 166
-
-    defp wilds_info(level, overrides \\ %{}) do
-      character = %{id: 7, level: level, race: 1, class: 1, faction_id: @exile}
-      Map.merge(%{character: character, quests: QuestLog.new()}, overrides)
-    end
-
-    defp state_changes(out), do: for({:player, :server_quest_state_change, _} = p <- out, do: p)
-
-    test "an Exile at level 4 entering Northern Wilds hears it: 8944 is Mentioned and the M.A.C. offers it" do
-      {info, out} = PlayerQuests.zone_entered(wilds_info(4), @world, @northern_wilds)
-
-      assert QuestLog.quest_state(info.quests, 8944) == 5
-      assert [_] = state_changes(out)
-
-      mentioned = Map.new(QuestLog.init_packet(info.quests).inactive, &{&1.quest_id, {&1.state, []}})
-      assert {:new, 8944} in ClientActivation.dialog(54_658, mentioned)
-    end
-
-    test "the Mentioned state comes back in a relog's ServerQuestInit, and rings once" do
-      {info, _} = PlayerQuests.zone_entered(wilds_info(5), @world, @northern_wilds)
-      assert %{quest_id: 8944, state: 5} in QuestLog.init_packet(info.quests).inactive
-
-      assert {_, out} = PlayerQuests.designed_calls(info)
-      assert state_changes(out) == []
-    end
-
-    test "it rings when the level rises or a quest changes, not only on zone entry" do
-      {info, out} = PlayerQuests.zone_entered(wilds_info(3), @world, @northern_wilds)
-      assert state_changes(out) == []
-      assert QuestLog.quest_state(info.quests, 8944) == nil
-
-      info = put_in(info.character.level, 4)
-      {info, out} = PlayerQuests.designed_calls(info)
-      assert [_] = state_changes(out)
-      assert QuestLog.quest_state(info.quests, 8944) == 5
-    end
-
-    test "it does not ring elsewhere, for a character who has the quest, or for a Dominion one" do
-      {_, out} = PlayerQuests.zone_entered(wilds_info(4), @world, 1088)
-      assert state_changes(out) == []
-
-      has = wilds_info(4, %{quests: QuestLog.new([%{id: 8944, state: 1, objectives: [0]}])})
-      {info, out} = PlayerQuests.designed_calls(Map.put(has, :world_zone_id, @northern_wilds))
-      assert out == []
-      assert QuestLog.quest_state(info.quests, 8944) == 1
-
-      done = wilds_info(4, %{quests: QuestLog.new([%{id: 8944, state: 3}])})
-      assert {_, []} = PlayerQuests.designed_calls(Map.put(done, :world_zone_id, @northern_wilds))
-
-      dominion = put_in(wilds_info(4).character.faction_id, @dominion_faction)
-      {info, out} = PlayerQuests.zone_entered(dominion, @world, @northern_wilds)
-      assert state_changes(out) == []
-      assert QuestLog.quest_state(info.quests, 8944) == nil
-    end
-  end
-
-  describe "ignoring a call (ClientQuestSetIgnore: the red X in Recent Calls)" do
-    test "ClientQuestSetIgnore has a handler" do
-      registrations = BezgelorWorld.HandlerRegistration.registrations()
-      assert {:client_quest_set_ignore, BezgelorWorld.Handler.QuestHandler.SetIgnore} in registrations
-    end
-
-    test "8944 \"Ability Training 101\": ignored, it leaves Recent Calls and the call does not ring again" do
-      {info, _} = PlayerQuests.zone_entered(wilds_info(4), @world, @northern_wilds)
-      assert QuestLog.quest_state(info.quests, 8944) == 5
-
-      {info, out} = PlayerQuests.set_ignored(info, 8944, true)
-      assert [_] = state_changes(out)
-      assert QuestLog.quest_state(info.quests, 8944) == 7
-
-      # Not Mentioned again: not on a quest change, nor at the next zone entry, nor after a relog.
-      assert {info, []} = PlayerQuests.designed_calls(info)
-      {info, out} = PlayerQuests.zone_entered(info, @world, @northern_wilds)
-      assert state_changes(out) == []
-      assert %{quest_id: 8944, state: 7} in QuestLog.init_packet(info.quests).inactive
-
-      # Unignore from the quest log: Mentioned again.
-      {info, out} = PlayerQuests.set_ignored(info, 8944, false)
-      assert [_] = state_changes(out)
-      assert QuestLog.quest_state(info.quests, 8944) == 5
     end
   end
 
