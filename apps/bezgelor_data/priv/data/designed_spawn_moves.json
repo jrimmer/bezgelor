@@ -61,72 +61,24 @@
    "world_id": 426,
    "creature_id": 15615,
    "from": [
-    4019.94,
-    -724.067,
-    -5546.338
+    4019.371,
+    -724.0646,
+    -5546.614
    ],
-   "label": "Avalanche - Northern Wilds, spawn 504 (the second of a pair)",
-   "basis": "designed: the owner (2026-12-11) asked for three resting avalanches placed after Jabbithole. Jabbithole sightings (retail 2014-2016) of Avalanche 3293 in Northern Wilds: 68 rows, all on the slope from about (3950, -664, -5674) down to (4020, -724, -5546); none at the top of the slope. Spawn 504 stands within 1 m of another avalanche spawn; the capture holds each of the three resting places twice. A designed removal.",
+   "label": "Avalanche - Northern Wilds, spawn 498 (a resting avalanche without a spline)",
+   "basis": "designed: the owner (2026-12-11) states that Northern Wilds has three avalanches only, the ones that roll down the slope on client splines (spawns 495-497, splines 3873, 3916, 3915). The capture holds nine more Avalanches with no spline, six of them as pairs under 1 m apart. The Jabbithole archive (retail 2014-2016) saw Avalanche 68 times, all along the rolling slope between (3950, -664, -5674) and (4020, -724, -5546). A designed removal.",
    "retire": true
   },
   {
    "world_id": 426,
    "creature_id": 15615,
    "from": [
-    4016.397,
-    -727.8233,
-    -5519.326
+    4017.037,
+    -727.8962,
+    -5519.177
    ],
-   "label": "Avalanche - Northern Wilds, spawn 506 (the second of a pair)",
-   "basis": "designed: the owner (2026-12-11) asked for three resting avalanches placed after Jabbithole. Jabbithole sightings (retail 2014-2016) of Avalanche 3293 in Northern Wilds: 68 rows, all on the slope from about (3950, -664, -5674) down to (4020, -724, -5546); none at the top of the slope. Spawn 506 stands within 1 m of another avalanche spawn; the capture holds each of the three resting places twice. A designed removal.",
-   "retire": true
-  },
-  {
-   "world_id": 426,
-   "creature_id": 15615,
-   "from": [
-    4027.004,
-    -712.6877,
-    -5596.71
-   ],
-   "label": "Avalanche - Northern Wilds, spawn 502 (the second of a pair)",
-   "basis": "designed: the owner (2026-12-11) asked for three resting avalanches placed after Jabbithole. Jabbithole sightings (retail 2014-2016) of Avalanche 3293 in Northern Wilds: 68 rows, all on the slope from about (3950, -664, -5674) down to (4020, -724, -5546); none at the top of the slope. Spawn 502 stands within 1 m of another avalanche spawn; the capture holds each of the three resting places twice. A designed removal.",
-   "retire": true
-  },
-  {
-   "world_id": 426,
-   "creature_id": 15615,
-   "from": [
-    3859.867,
-    -649.405,
-    -5552.602
-   ],
-   "label": "Avalanche - Northern Wilds, spawn 501 (upper slope, never seen in retail)",
-   "basis": "designed: the owner (2026-12-11) asked for three resting avalanches placed after Jabbithole. Jabbithole sightings (retail 2014-2016) of Avalanche 3293 in Northern Wilds: 68 rows, all on the slope from about (3950, -664, -5674) down to (4020, -724, -5546); none at the top of the slope. Spawn 501 stands on the upper slope with no spline, where Jabbithole never saw an avalanche. A designed removal.",
-   "retire": true
-  },
-  {
-   "world_id": 426,
-   "creature_id": 15615,
-   "from": [
-    3873.443,
-    -615.8052,
-    -5786.482
-   ],
-   "label": "Avalanche - Northern Wilds, spawn 503 (upper slope, never seen in retail)",
-   "basis": "designed: the owner (2026-12-11) asked for three resting avalanches placed after Jabbithole. Jabbithole sightings (retail 2014-2016) of Avalanche 3293 in Northern Wilds: 68 rows, all on the slope from about (3950, -664, -5674) down to (4020, -724, -5546); none at the top of the slope. Spawn 503 stands on the upper slope with no spline, where Jabbithole never saw an avalanche. A designed removal.",
-   "retire": true
-  },
-  {
-   "world_id": 426,
-   "creature_id": 15615,
-   "from": [
-    3831.955,
-    -628.4116,
-    -5665.653
-   ],
-   "label": "Avalanche - Northern Wilds, spawn 505 (upper slope, never seen in retail)",
-   "basis": "designed: the owner (2026-12-11) asked for three resting avalanches placed after Jabbithole. Jabbithole sightings (retail 2014-2016) of Avalanche 3293 in Northern Wilds: 68 rows, all on the slope from about (3950, -664, -5674) down to (4020, -724, -5546); none at the top of the slope. Spawn 505 stands on the upper slope with no spline, where Jabbithole never saw an avalanche. A designed removal.",
+   "label": "Avalanche - Northern Wilds, spawn 499 (a resting avalanche without a spline)",
+   "basis": "designed: the owner (2026-12-11) states that Northern Wilds has three avalanches only, the ones that roll down the slope on client splines (spawns 495-497, splines 3873, 3916, 3915). The capture holds nine more Avalanches with no spline, six of them as pairs under 1 m apart. The Jabbithole archive (retail 2014-2016) saw Avalanche 68 times, all along the rolling slope between (3950, -664, -5674) and (4020, -724, -5546). A designed removal.",
    "retire": true
   },
   {
@@ -137,13 +89,81 @@
     -713.0021,
     -5597.235
    ],
-   "to": [
-    4013.5,
-    -714.5,
-    -5606.5
+   "label": "Avalanche - Northern Wilds, spawn 500 (a resting avalanche without a spline)",
+   "basis": "designed: the owner (2026-12-11) states that Northern Wilds has three avalanches only, the ones that roll down the slope on client splines (spawns 495-497, splines 3873, 3916, 3915). The capture holds nine more Avalanches with no spline, six of them as pairs under 1 m apart. The Jabbithole archive (retail 2014-2016) saw Avalanche 68 times, all along the rolling slope between (3950, -664, -5674) and (4020, -724, -5546). A designed removal.",
+   "retire": true
+  },
+  {
+   "world_id": 426,
+   "creature_id": 15615,
+   "from": [
+    3859.867,
+    -649.405,
+    -5552.602
    ],
-   "label": "Avalanche - Northern Wilds, spawn 500 (third resting place, after Jabbithole)",
-   "basis": "designed: the owner (2026-12-11) asked for three resting avalanches placed after Jabbithole. Jabbithole sightings (retail 2014-2016) of Avalanche 3293 in Northern Wilds: 68 rows, all on the slope from about (3950, -664, -5674) down to (4020, -724, -5546); none at the top of the slope. Spawns 498 and 499 have sightings within 1 m; spawn 500 has none within 9 m, the nearest resting cluster is (4012, -714, -5606) and (4014, -714, -5606), stored cut toward zero, so the metre centres are averaged to (4013.5, -714.5, -5606.5). Moved 10 m."
+   "label": "Avalanche - Northern Wilds, spawn 501 (a resting avalanche without a spline)",
+   "basis": "designed: the owner (2026-12-11) states that Northern Wilds has three avalanches only, the ones that roll down the slope on client splines (spawns 495-497, splines 3873, 3916, 3915). The capture holds nine more Avalanches with no spline, six of them as pairs under 1 m apart. The Jabbithole archive (retail 2014-2016) saw Avalanche 68 times, all along the rolling slope between (3950, -664, -5674) and (4020, -724, -5546). A designed removal.",
+   "retire": true
+  },
+  {
+   "world_id": 426,
+   "creature_id": 15615,
+   "from": [
+    4027.004,
+    -712.6877,
+    -5596.71
+   ],
+   "label": "Avalanche - Northern Wilds, spawn 502 (a resting avalanche without a spline)",
+   "basis": "designed: the owner (2026-12-11) states that Northern Wilds has three avalanches only, the ones that roll down the slope on client splines (spawns 495-497, splines 3873, 3916, 3915). The capture holds nine more Avalanches with no spline, six of them as pairs under 1 m apart. The Jabbithole archive (retail 2014-2016) saw Avalanche 68 times, all along the rolling slope between (3950, -664, -5674) and (4020, -724, -5546). A designed removal.",
+   "retire": true
+  },
+  {
+   "world_id": 426,
+   "creature_id": 15615,
+   "from": [
+    3873.443,
+    -615.8052,
+    -5786.482
+   ],
+   "label": "Avalanche - Northern Wilds, spawn 503 (a resting avalanche without a spline)",
+   "basis": "designed: the owner (2026-12-11) states that Northern Wilds has three avalanches only, the ones that roll down the slope on client splines (spawns 495-497, splines 3873, 3916, 3915). The capture holds nine more Avalanches with no spline, six of them as pairs under 1 m apart. The Jabbithole archive (retail 2014-2016) saw Avalanche 68 times, all along the rolling slope between (3950, -664, -5674) and (4020, -724, -5546). A designed removal.",
+   "retire": true
+  },
+  {
+   "world_id": 426,
+   "creature_id": 15615,
+   "from": [
+    4019.94,
+    -724.067,
+    -5546.338
+   ],
+   "label": "Avalanche - Northern Wilds, spawn 504 (a resting avalanche without a spline)",
+   "basis": "designed: the owner (2026-12-11) states that Northern Wilds has three avalanches only, the ones that roll down the slope on client splines (spawns 495-497, splines 3873, 3916, 3915). The capture holds nine more Avalanches with no spline, six of them as pairs under 1 m apart. The Jabbithole archive (retail 2014-2016) saw Avalanche 68 times, all along the rolling slope between (3950, -664, -5674) and (4020, -724, -5546). A designed removal.",
+   "retire": true
+  },
+  {
+   "world_id": 426,
+   "creature_id": 15615,
+   "from": [
+    3831.955,
+    -628.4116,
+    -5665.653
+   ],
+   "label": "Avalanche - Northern Wilds, spawn 505 (a resting avalanche without a spline)",
+   "basis": "designed: the owner (2026-12-11) states that Northern Wilds has three avalanches only, the ones that roll down the slope on client splines (spawns 495-497, splines 3873, 3916, 3915). The capture holds nine more Avalanches with no spline, six of them as pairs under 1 m apart. The Jabbithole archive (retail 2014-2016) saw Avalanche 68 times, all along the rolling slope between (3950, -664, -5674) and (4020, -724, -5546). A designed removal.",
+   "retire": true
+  },
+  {
+   "world_id": 426,
+   "creature_id": 15615,
+   "from": [
+    4016.397,
+    -727.8233,
+    -5519.326
+   ],
+   "label": "Avalanche - Northern Wilds, spawn 506 (a resting avalanche without a spline)",
+   "basis": "designed: the owner (2026-12-11) states that Northern Wilds has three avalanches only, the ones that roll down the slope on client splines (spawns 495-497, splines 3873, 3916, 3915). The capture holds nine more Avalanches with no spline, six of them as pairs under 1 m apart. The Jabbithole archive (retail 2014-2016) saw Avalanche 68 times, all along the rolling slope between (3950, -664, -5674) and (4020, -724, -5546). A designed removal.",
+   "retire": true
   }
  ]
 }
