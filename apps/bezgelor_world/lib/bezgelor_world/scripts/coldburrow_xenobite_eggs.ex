@@ -3,7 +3,7 @@ defmodule BezgelorWorld.Scripts.ColdburrowXenobiteEggs do
   The Xenobite Eggs of Coldburrow Cavern (Creature2 12836, "Xenobite Egg - Northern Wilds - Act II -
   Quest Object"; twelve captured spawns in world 426): the eggs of "Xenobite Egg Smasher" (challenge 107,
   Combat, TargetGroup 1854 = 12836, ChallengeTier 158: ten eggs). A player smashes one by walking over
-  it (Sebastian, 2026-12-11).
+  it (a community tester, 2026-12-11).
 
   The egg has no activate spell and nothing in the client tables says how it breaks; a Combat
   challenge counts kills. So a player who comes within `smash_range/0` of a living egg kills it,

@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Progress.ReputationOverridesTest do
   @moduledoc """
   Killing the Coldburrow Xenobreeder (Creature2 36884) makes the Coldburrow Skeech (Faction2 463)
-  yellow to every credited player for good (Sebastian, 2026-12-11, from retail).
+  yellow to every credited player for good (a community tester, 2026-12-11, from retail).
   """
   use ExUnit.Case, async: true
 

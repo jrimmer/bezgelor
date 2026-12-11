@@ -10,14 +10,14 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisoners do
 
   The NexusForever capture has two cocoons (spawns 491 and 492) and no Exile. The Jabbithole archive
   (retail sightings, creatures 841, 27694 and 27689, Coldburrow Cavern) saw prisoners at eighteen spots;
-  its names do not tell a cocoon from an Exile. Sebastian, 2026-12-11 (retail): there were
+  its names do not tell a cocoon from an Exile. A community tester, 2026-12-11 (retail): there were
   five free Exiles, three by the Coldburrow Xenobreeder and two at the fire; every other prisoner hung in
   a cocoon. The three by the Xenobreeder are the three spots 4-8 m from where the archive saw her
   (5052-5064, -711, -5777..-5795); the two at the fire are our reading: the pair at -720 m beside the
   Human Remains (4997, -719, -5716), the only other pair of spots that close together (`free_spots/0`).
-  Two of the eighteen are left out (Sebastian, 2026-12-11, in the client: "weg"; at 4989.19, -709.30,
+  Two of the eighteen are left out (a community tester, 2026-12-11, in the client: "weg"; at 4989.19, -709.30,
   -5758.66 and 4995.69, -710.03, -5762.63), and the cocoon at 5044, -715, -5756 is a free Exile instead,
-  where Sebastian placed it in the client ("improsened weg, dafür normaler"), and the cocoons at
+  where a community tester placed it in the client ("improsened weg, dafür normaler"), and the cocoons at
   5016, -708, -5702 and 4991, -707, -5690 are left out too ("weg"), so `spots/0` has thirteen and there are
   six free Exiles.
 
@@ -60,7 +60,7 @@ defmodule BezgelorWorld.Scripts.ColdburrowPrisoners do
   @doc "The thirteen prisoner spots (Jabbithole whole metres to the metre's middle)."
   def spots, do: for({x, y, z} <- @raw, do: {x + 0.5, y - 0.5, z - 0.5})
 
-  # Free Exiles placed in the client (Sebastian's position command: x y z and the facing in degrees).
+  # Free Exiles placed in the client (a tester's position command: x y z and the facing in degrees).
   @placed [{{5044.15, -715.31, -5755.46}, -18.44}]
 
   @doc "The six spots of the free Exiles."

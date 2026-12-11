@@ -10,7 +10,8 @@ defmodule BezgelorWorld.Scripts.BodyInTheSnow do
   sightings of him (retail 2014-2016, 8 rows, archive creature 6167), ordered down the slope and
   with whole metres made metre centres (the archive cuts toward zero: x + 0.5, y - 0.5,
   z - 0.5). Each completion spawns its own survivor for the player who finished the quest.
-  The speed is the walk of the escort routes (4 m/s); how long he stays at the end is designed.
+  The speed is 9 m/s (a community tester, 2026-12-11, from retail; before: the escort routes' walk, 4 m/s); how long he
+  stays at the end is designed.
   Designed (docs/design/designed-values.md, "The Buried Survivor of Body in the Snow").
   """
   use BezgelorWorld.Script, quest: 3689
@@ -18,7 +19,7 @@ defmodule BezgelorWorld.Scripts.BodyInTheSnow do
   @quest 3689
   @completed 3
   @survivor 12_549
-  @speed 4.0
+  @speed 9.0
   @park_ms 2_000
 
   # The body (12545, spawn 269) at 3993.3, -653.9, -5674.0, then down the slope to where the
