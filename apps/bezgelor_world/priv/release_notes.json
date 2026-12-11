@@ -1,7 +1,7 @@
 [
   {
     "date": "2026-12-11",
-    "title": "Northern Wilds: the Buried Survivor and the Loftite Crystals",
+    "title": "Northern Wilds: the Buried Survivor, the Loftite Crystals and the Xenobite Eggs",
     "new": [
       {
         "text": "Northern Wilds: finishing Body in the Snow now brings the Buried Survivor out of the snow; he walks down the slope and leaves.",
@@ -11,6 +11,10 @@
     "fixed": [
       {
         "text": "Northern Wilds: in Empowered Tower, jumping into the Loftite Crystals outside Exo-Lab 729 now collects their fragments.",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Coldburrow Cavern: walking over a Xenobite Egg now smashes it and counts for Xenobite Egg Smasher.",
         "credit": "Community contribution"
       }
     ]

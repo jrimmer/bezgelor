@@ -5,7 +5,7 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
-## 2026-12-11: Northern Wilds: the Buried Survivor and the Loftite Crystals
+## 2026-12-11: Northern Wilds: the Buried Survivor, the Loftite Crystals and the Xenobite Eggs
 
 ### ✨ New Features
 
@@ -14,6 +14,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 ### 🔧 Fixes
 
 - Northern Wilds: in Empowered Tower, jumping into the Loftite Crystals outside Exo-Lab 729 now collects their fragments. (Community contribution)
+- Coldburrow Cavern: walking over a Xenobite Egg now smashes it and counts for Xenobite Egg Smasher. (Community contribution)
 
 ## 2026-12-05: 1.1.3: Creature abilities, cross-faction groups, the retail store, triggered AMPs, damage over time that ticks, ships from the capitals, and quest fixes
 
