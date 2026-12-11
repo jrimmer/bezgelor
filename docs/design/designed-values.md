@@ -3964,6 +3964,15 @@ and why.
   (`designed_spawn_moves.json`, `"retire": true`, a new option of `DesignedSpawns.apply_moves/3`) and the one ship (20990)
   stands 15 m east of the remaining panel (4518.0, -701.1, -5164.1). Whether retail had two ships with a panel each is
   open: the evidence (two units, "one of") would allow it. Status: designed (the project's reading), not a capture.
+- **Three resting avalanches on the Northern Wilds slope** (2026-12-11, the owner's request after a check against the
+  Jabbithole sightings). The capture holds twelve Avalanches (Creature2 15615): three that roll down the slope on client
+  splines (spawns 495-497, splines 3873, 3916, 3915), three that stand on the upper slope with no spline (501, 503, 505),
+  and three resting places at the foot that it holds twice each (498/504, 499/506, 500/502, under 1 m apart). The
+  Jabbithole archive (retail 2014-2016) saw Avalanche 68 times, all on the slope between (3950, -664, -5674) and
+  (4020, -724, -5546), never on the upper slope. The second of each pair and the three upper ones are retired
+  (`designed_spawn_moves.json`); 498 and 499 stay (sightings within 1 m), 500 moves 10 m to the nearest resting cluster
+  (4013.5, -714.5, -5606.5, the metre centres of the archive's sightings, which are cut toward zero). The rolling
+  three stay. Status: designed (the owner's choice), with the archive's sightings as the basis for the places.
 - **The Camp Icefury ship controls take the player to Tremor Ridge** (2026-11-30, bez-ujtb). The controls' activate
   spell (32386, "Depart Northern Wilds - Yes/No CSI") has an Activate effect only, as the Celestion portal's, so using
   them completed 3963 and left the player in the Northern Wilds: no step teleport covered objective 5201 ("This also
