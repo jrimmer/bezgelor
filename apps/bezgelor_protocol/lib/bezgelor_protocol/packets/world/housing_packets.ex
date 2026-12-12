@@ -262,6 +262,33 @@ defmodule BezgelorProtocol.Packets.World.Housing do
     end)
   end
 
+  # 0x0526: public communities to visit (HousingLib.RequestRandomCommunityList):
+  # count, then per community its identity, its name and its leader's name.
+  packet ServerHousingRandomCommunityList, :server_housing_random_community_list, communities: [] do
+    Enum.reduce(p.communities, Housing.u32(w, length(p.communities)), fn c, w ->
+      w
+      |> Housing.identity(c.id)
+      |> PacketWriter.write_wide_string(c.name || "")
+      |> PacketWriter.write_wide_string(c.owner_name || "")
+    end)
+  end
+
+  # 0x04DD: the residences placed in the player's community: count, then per
+  # residence its identity, its owner's name and its property index (0-4).
+  packet ServerHousingPlacedResidencesList, :server_housing_placed_residences_list, residences: [] do
+    Enum.reduce(p.residences, Housing.u32(w, length(p.residences)), fn r, w ->
+      w
+      |> Housing.identity(r.id)
+      |> PacketWriter.write_wide_string(r.owner_name || "")
+      |> Housing.u32(r.index)
+    end)
+  end
+
+  # 0x024D: a community renamed: its identity and the result (7 bits, 0 success).
+  packet ServerHousingCommunityRename, :server_housing_community_rename, community: 0, result: 0 do
+    w |> Housing.identity(p.community) |> PacketWriter.write_bits(p.result, 7)
+  end
+
   # 0x0508: the plug (FABkit) vendor list; ListType must be 0 or the client
   # ignores the contents (NexusForever).
   packet ServerHousingVendorList, :server_housing_vendor_list, plugs: [], list_type: 0 do

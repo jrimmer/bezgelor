@@ -37,7 +37,7 @@ defmodule BezgelorWorld.Housing.Residence do
   @doc "From a loaded `BezgelorDb.Schema.Residence` (plots, decor, owner, neighbours preloaded)."
   @spec from_db(struct()) :: t()
   def from_db(row) do
-    base = Map.take(row, [:id, :owner_id, :guild_owner_id | @columns])
+    base = Map.take(row, [:id, :owner_id, :guild_owner_id, :community_id | @columns])
 
     owner_name =
       case Map.get(row, :owner) do
@@ -150,17 +150,20 @@ defmodule BezgelorWorld.Housing.Residence do
   def packet_residence(r, opts \\ []) do
     exterior = Exterior.parts(r)
 
+    community = Map.get(r, :guild_owner_id)
+
     %{
       id: r.id,
-      neighbourhood_id: 0,
+      # A community and the residences placed in it share one neighbourhood: the community's residence.
+      neighbourhood_id: if(community, do: r.id, else: Map.get(r, :community_id) || 0),
       owner_id: r.owner_id || 0,
-      guild_owner_id: 0,
-      # ResidenceType.Residence
-      type: 1,
+      guild_owner_id: community || 0,
+      # ResidenceType: 1 a residence, 5 a community's.
+      type: if(community, do: 5, else: 1),
       tile_id: 0,
       name: r.name || "",
       property_info_id: r.property_info_id,
-      residence_info_id: exterior.residence_info_id,
+      residence_info_id: if(community, do: 30, else: exterior.residence_info_id),
       wallpaper: exterior.wallpaper,
       entryway: exterior.entryway,
       roof: exterior.roof,

@@ -105,6 +105,10 @@ defmodule BezgelorWorld.Guild.Operations do
   defp run(state, cid, gid, :set_my_recruitment_availability, op, _now),
     do: Core.availability(state, cid, gid, op.data)
 
+  # A community's plots: data the plot index; the removal names the member in text.
+  defp run(state, cid, gid, :plot_reservation, op, now), do: Core.reserve_plot(state, cid, gid, op.data, now)
+  defp run(state, cid, gid, :plot_reservation_removal, op, now), do: Core.remove_plot_reservation(state, cid, gid, op.text, now)
+
   defp run(state, _cid, gid, operation, _op, _now) do
     {state, [{:log, :debug, "[Guild] operation #{inspect(operation)} on guild #{gid} is not handled here"}]}
   end

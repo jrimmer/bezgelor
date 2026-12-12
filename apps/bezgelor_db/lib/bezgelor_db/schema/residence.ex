@@ -16,6 +16,7 @@ defmodule BezgelorDb.Schema.Residence do
   schema "residences" do
     belongs_to(:owner, BezgelorDb.Schema.Character)
     field(:guild_owner_id, :integer)
+    field(:community_id, :integer)
     field(:property_info_id, :integer, default: 35)
     field(:name, :string, default: "")
     field(:privacy_level, :integer, default: 0)
@@ -37,7 +38,7 @@ defmodule BezgelorDb.Schema.Residence do
     timestamps(type: :utc_datetime)
   end
 
-  @fields ~w(owner_id guild_owner_id property_info_id name privacy_level wallpaper_id roof_decor_info_id
+  @fields ~w(owner_id guild_owner_id community_id property_info_id name privacy_level wallpaper_id roof_decor_info_id
              entryway_decor_info_id door_decor_info_id ground_wallpaper_id music_id sky_wallpaper_id flags
              resource_sharing garden_sharing)a
 
