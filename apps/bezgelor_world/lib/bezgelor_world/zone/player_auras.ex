@@ -16,7 +16,6 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
       that have none any more (`reputation_overrides/1`);
     * `:faction` - `{:set, faction}` or `:restored` when a FactionSet aura changed the player's
       faction (`faction/1`);
-    * `:absorb_gone` - an absorb shield's aura went (clear the pool);
     * `:cc` - CC states that landed (interrupt the player's cast);
     * `:events` - the raw `Spell.Auras` events.
 
@@ -32,18 +31,62 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     ServerEntityStatUpdateInteger,
     ServerUnitStealth
   }
-  alias BezgelorWorld.Spell.{AuraPackets, Auras, InterruptArmor, Prerequisite}
+  alias BezgelorWorld.Spell.{AuraPackets, Auras, DiminishingReturns, InterruptArmor, Prerequisite}
+  alias BezgelorWorld.Zone.PlayerResources
   alias BezgelorProtocol.Packets.World.Housing.ServerShowActionBar
 
   @stat_interrupt_armor 21
+  @diminishing_cc DiminishingReturns.ruled()
 
   @type outbound :: [{:to_all | :to_player, atom(), binary()}]
 
   @doc "An aura lands on the player."
-  @spec apply(map(), non_neg_integer(), map(), integer()) :: {map(), outbound(), map()}
-  def apply(info, guid, aura, now) do
+  @spec apply(map(), non_neg_integer(), map(), integer(), non_neg_integer() | nil) ::
+          {map(), outbound(), map()}
+  def apply(info, guid, aura, now, stack_count \\ nil)
+
+  def apply(info, guid, %{cc_state: cc} = aura, now, stack_count) when cc in @diminishing_cc do
+    case DiminishingReturns.apply_aura(Map.get(info, :cc_dr, %{}), aura, now) do
+      {:ok, aura, history} ->
+        add(Map.put(info, :cc_dr, history), guid, aura, now, stack_count)
+
+      {:immune, history} ->
+        {opcode, data} =
+          AuraPackets.cc_log(guid, aura.caster_guid, aura.spell4_id, cc,
+            result: AuraPackets.cc_result(:diminishing_returns_trigger_cap)
+          )
+
+        {Map.put(info, :cc_dr, history), [{:to_all, opcode, data}], %{}}
+    end
+  end
+
+  def apply(info, guid, aura, now, stack_count), do: add(info, guid, aura, now, stack_count)
+
+  defp add(info, guid, aura, now, stack_count) do
     before = auras(info)
-    {after_auras, events} = Auras.add(before, aura, now)
+    {after_auras, events} = Auras.add(before, aura, now, stack_count)
+
+    info =
+      case List.keyfind(events, :added, 0) do
+        {:added, %{absorb: _} = added} ->
+          info
+          |> rebind_recast_absorb(events, added)
+          |> PlayerResources.retain_absorbs(after_auras)
+          |> PlayerResources.add_absorb(added, now)
+
+        _ ->
+          info
+      end
+
+    finish(info, guid, before, after_auras, events)
+  end
+
+  @doc "Update an existing aura's stack count from zone state."
+  @spec set_stack_count(map(), non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
+          {map(), outbound(), map()}
+  def set_stack_count(info, guid, spell4_id, count) do
+    before = auras(info)
+    {after_auras, events} = Auras.set_stack_count(before, spell4_id, count)
     finish(info, guid, before, after_auras, events)
   end
 
@@ -81,12 +124,18 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   """
   @spec check_persistence(map(), non_neg_integer(), map()) :: {map(), outbound(), map()}
   def check_persistence(info, guid, unit) do
-    failing = fn a -> Enum.any?(Map.get(a, :persistence, []), &(not Prerequisite.met?(&1, unit))) end
+    failing = fn a -> Enum.any?(Map.get(a, :persistence, []), &(not persistence_met?(a, &1, unit))) end
 
     if Enum.any?(Map.values(auras(info)), &(Map.get(&1, :persistence, []) != [])),
       do: remove(info, guid, failing, :persistence),
       else: {info, [], %{}}
   end
+
+  # The Rage decay helper persists while this Warrior still has its own stacks.
+  defp persistence_met?(%{effect_id: 217_944, caster_guid: guid}, id, %{guid: guid} = unit),
+    do: Prerequisite.met?(id, unit, unit)
+
+  defp persistence_met?(_aura, id, unit), do: Prerequisite.met?(id, unit)
 
   @doc "Periodic auras due a tick: `{info, due}`."
   @spec advance_ticks(map(), integer()) :: {map(), [map()]}
@@ -150,8 +199,30 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
 
   defp auras(info), do: Map.get(info, :auras) || %{}
 
+  # A weaker recast keeps its existing remainder and deadline under the new id.
+  defp rebind_recast_absorb(
+         info,
+         events,
+         %{spell4_id: spell, caster_guid: caster, effect_id: row} = added
+       ) do
+    previous =
+      Enum.find_value(events, fn
+        {:removed,
+         %{spell4_id: ^spell, caster_guid: ^caster, effect_id: ^row, effect_unique_id: id},
+         :replaced} ->
+          id
+
+        _ ->
+          nil
+      end)
+
+    if previous,
+      do: PlayerResources.rebind_absorb(info, previous, added.effect_unique_id),
+      else: info
+  end
+
   defp finish(info, guid, before, after_auras, events) do
-    info = Map.put(info, :auras, after_auras)
+    info = info |> PlayerResources.retain_absorbs(after_auras) |> Map.put(:auras, after_auras)
     packets = for {opcode, bin} <- AuraPackets.for_events(guid, events, after_auras), do: {:to_all, opcode, bin}
     # A Tether: the player's own client holds it to the anchor (Spell.Tether).
     packets = packets ++ for({:added, %{tether: %{anchor_id: anchor}}} <- events, do: tether_unit(anchor))
@@ -232,6 +303,19 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     touched = for {kind, a, _} <- events, kind == :removed, do: a
     touched = touched ++ for({:added, a} <- events, do: a)
 
+    # One stack update describes the whole application, including other rows
+    # with property changes that did not have their own event.
+    changed_stacks =
+      for {:stacks, %{cast_key: key, spell4_id: spell, effect_unique_id: id}, count} <- events,
+          match?(%{stacks: old} when old != count, before[id]),
+          into: MapSet.new(),
+          do: {key, spell}
+
+    touched =
+      if MapSet.size(changed_stacks) > 0,
+        do: touched ++ Enum.filter(Map.values(after_auras), &MapSet.member?(changed_stacks, {&1.cast_key, &1.spell4_id})),
+        else: touched
+
     properties = for %{modifier: %{property: p}} <- touched, uniq: true, do: p
 
     stealth =
@@ -265,12 +349,6 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     |> put_if(overrides != nil, :reputation_overrides, overrides)
     |> put_if(faction != nil, :faction, faction)
     |> put_if(armor_before != armor_after, :interrupt_armor, armor_after)
-    # (A re-cast shield replaces the old aura but keeps its new pool.)
-    |> put_if(
-      Enum.any?(events, &match?({:removed, %{absorb: true}, reason} when reason != :replaced, &1)),
-      :absorb_gone,
-      true
-    )
     |> put_if(true, :cc, for({:added, %{cc_state: cc}} when is_integer(cc) <- events, do: cc))
   end
 
