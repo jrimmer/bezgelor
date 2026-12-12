@@ -16,6 +16,13 @@ defmodule BezgelorData.UnitNameGroups do
   creature's own id: 790 of the 1,223 members of the type 9 groups are Creature2 ids (the rest name
   deleted creatures) and the 51 objectives that use them name those creatures. A designed reading
   (docs/design/designed-values.md, Quests).
+
+  The reading fails where the group lists a unit name id that is not the creature's id. "The
+  Calmwater Ritual" (5853), objective 8895 (TalkToTargetGroup, group 2787), lists 25575, a
+  Graveyard wheelbarrow, while its text names the Calmwater Lightningchanter, Creature2 34846.
+  Where a TalkToTargetGroup objective's type 9 group lists one id and its text names one other
+  creature, that creature carries the id (`alias_of/1`, `name_id/1`). Designed; off with
+  `config :bezgelor_data, :unit_name_text_alias, false`.
   """
 
   alias BezgelorData.Store
@@ -26,6 +33,98 @@ defmodule BezgelorData.UnitNameGroups do
   @spec member?(non_neg_integer()) :: boolean()
   def member?(creature_id) when is_integer(creature_id), do: MapSet.member?(members(), creature_id)
   def member?(_creature_id), do: false
+
+  @talk_to_target_group 18
+
+  @doc """
+  The unit name id a creature sends in its entity-create packet: its own id where a type 9 group
+  lists it, the id its objective's group lists in its place (`alias_of/1`), else 0.
+  """
+  @spec name_id(non_neg_integer()) :: non_neg_integer()
+  def name_id(creature_id) when is_integer(creature_id) do
+    if member?(creature_id), do: creature_id, else: Map.get(aliases(), creature_id, 0)
+  end
+
+  def name_id(_creature_id), do: 0
+
+  @doc "The unit name id a text-named creature takes from its objective's type 9 group, if any."
+  @spec alias_of(non_neg_integer()) :: non_neg_integer() | nil
+  def alias_of(creature_id), do: Map.get(aliases(), creature_id)
+
+  @doc """
+  creature id => unit name id, for the creatures a TalkToTargetGroup objective's text names where
+  its type 9 group lists one id that is not that creature's.
+  """
+  @spec aliases() :: %{non_neg_integer() => non_neg_integer()}
+  def aliases do
+    if Application.get_env(:bezgelor_data, :unit_name_text_alias, true) do
+      case :persistent_term.get({__MODULE__, :aliases}, nil) do
+        nil ->
+          case build_aliases(Store.list(:quest_objectives)) do
+            {:ok, map} ->
+              :persistent_term.put({__MODULE__, :aliases}, map)
+              map
+
+            # Static data not loaded yet: no aliases, and nothing cached.
+            :unavailable ->
+              %{}
+          end
+
+        map ->
+          map
+      end
+    else
+      %{}
+    end
+  end
+
+  defp build_aliases([]), do: :unavailable
+
+  defp build_aliases(objectives) do
+    if :ets.whereis(:bezgelor_data_texts) == :undefined do
+      :unavailable
+    else
+      {:ok,
+       for(
+         %{type: @talk_to_target_group} = objective <- objectives,
+         [member] <- [type_9_members(objective)],
+         [creature] <- [text_creatures(objective)],
+         creature != member,
+         match?({:ok, _}, Store.get_creature_full(creature)),
+         into: %{},
+         do: {creature, member}
+       )}
+    end
+  rescue
+    # a table dropped between the check and the read
+    ArgumentError -> :unavailable
+  end
+
+  defp type_9_members(objective) do
+    group_id = Map.get(objective, :targetGroupIdRewardPane, 0)
+    group_id = if group_id in [0, nil], do: Map.get(objective, :data, 0), else: group_id
+
+    case Store.get(:target_groups, group_id) do
+      {:ok, %{type: @type_9} = group} ->
+        for i <- 0..6, id = Map.get(group, :"data#{i}", 0), is_integer(id) and id != 0, do: id
+
+      _ ->
+        []
+    end
+  end
+
+  defp text_creatures(objective) do
+    case BezgelorData.get_text(Map.get(objective, :localizedTextIdFull) || 0) do
+      {:ok, text} when is_binary(text) ->
+        ~r/\$[mp]?\(?creature=(\d+)/
+        |> Regex.scan(text)
+        |> Enum.map(fn [_, id] -> String.to_integer(id) end)
+        |> Enum.uniq()
+
+      _ ->
+        []
+    end
+  end
 
   @doc "The creature ids of every type 9 group."
   @spec members() :: MapSet.t()
@@ -55,6 +154,7 @@ defmodule BezgelorData.UnitNameGroups do
   @spec reset() :: :ok
   def reset do
     :persistent_term.erase({__MODULE__, :members})
+    :persistent_term.erase({__MODULE__, :aliases})
     :ok
   end
 end
