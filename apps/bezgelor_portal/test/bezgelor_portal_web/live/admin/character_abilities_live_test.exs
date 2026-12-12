@@ -9,8 +9,9 @@ defmodule BezgelorPortalWeb.Admin.CharacterAbilitiesLiveTest do
   @moduletag permissions: ["characters.view", "characters.modify_abilities"]
 
   alias BezgelorCore.Entity
-  alias BezgelorDb.{Accounts, ActionSets, Authorization, Characters}
-  alias BezgelorWorld.WorldManager
+  alias BezgelorDb.{Accounts, ActionSets, Authorization, Characters, Paths}
+  alias BezgelorProtocol.AbilityPackets
+  alias BezgelorWorld.{Portal, WorldManager}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @world_id 59_997
@@ -84,6 +85,89 @@ defmodule BezgelorPortalWeb.Admin.CharacterAbilitiesLiveTest do
     assert "character.ability_reset" in actions
   end
 
+  test "Reset action sets removes the saved bars and restores only the starter bar on reload",
+       %{conn: conn, character: character} do
+    original = ActionSets.load(character.id)
+    saved = %{original.sets[0] | shortcuts: %{12 => {3, 26}}}
+
+    original = %{
+      original
+      | active: 1,
+        unlocked_specs: [0, 2],
+        unlocked_amps: [20],
+        bonus_power: 3,
+        bonus_tier_points: 2,
+        last_switch_at: ~U[2026-10-11 12:00:00.000000Z],
+        sets: %{0 => saved, 1 => saved}
+    }
+
+    assert :ok = ActionSets.save(character.id, original)
+    {:ok, view, _} = live(conn, ~p"/admin/characters/#{character.id}")
+    view |> element("button[phx-value-tab='abilities']") |> render_click()
+
+    assert view |> element("button", "Reset action sets") |> render_click() =~ "Reset sets"
+    assert ActionSets.load(character.id) == %{original | sets: %{}}
+
+    restored = AbilityPackets.spec_state(Characters.get_character(character.id))
+    starter = %{0 => @relentless, 1 => 37968, 2 => 38017}
+    assert restored.sets[0] == %{ActionSets.empty_set() | slots: starter}
+    assert restored.sets[1] == ActionSets.empty_set()
+  end
+
+  test "offline bonus and unlock edits preserve a nonzero Path spell and leave unsaved sets absent",
+       %{conn: conn, character: character} do
+    # Settler's Campfire, earned at Settler level 4 (270 Path XP).
+    campfire = 18975
+    assert :ok = Paths.set_active_path(character.id, 1)
+
+    earned = %{path: 1, unlocked: true, total_xp: 270, level_rewarded: 4}
+    assert :ok = Paths.save_entry(character.id, earned)
+
+    bar = %{ActionSets.empty_set() | slots: %{3 => campfire}}
+    sets = %{0 => ActionSets.empty_set(), 1 => bar}
+    assert :ok = ActionSets.save(character.id, %{ActionSets.new_state() | sets: sets})
+
+    {:ok, view, _} = live(conn, ~p"/admin/characters/#{character.id}")
+    view |> element("button[phx-value-tab='abilities']") |> render_click()
+
+    view |> form("#bonus-form", %{"power" => "3", "points" => "2"}) |> render_submit()
+    state = ActionSets.load(character.id)
+    assert {state.bonus_power, state.bonus_tier_points} == {3, 2}
+    assert state.sets == sets
+
+    view |> element("#set-2 button", "Unlock") |> render_click()
+    state = ActionSets.load(character.id)
+    assert 2 in state.unlocked_specs
+    assert state.sets == sets
+
+    restored = AbilityPackets.spec_state(Characters.get_character(character.id))
+    assert restored.sets[0] == ActionSets.empty_set()
+    assert restored.sets[1].slots == %{3 => campfire}
+  end
+
+  test "offline bonus reductions account for tier points spent in an inactive set",
+       %{character: character} do
+    # At level 10, there is one native point. Each of these tier-2 abilities costs one.
+    assert {:ok, _} = Characters.admin_set_level(character, 10)
+    spent = %{
+      ActionSets.empty_set()
+      | slots: %{0 => @relentless, 1 => 37968},
+        tiers: %{@relentless => 2, 37968 => 2}
+    }
+
+    sets = %{0 => ActionSets.empty_set(), 1 => spent}
+    original = %{ActionSets.new_state() | bonus_tier_points: 2, sets: sets}
+    assert :ok = ActionSets.save(character.id, original)
+
+    assert {:error, :ability_budget_exceeded} =
+             Portal.ability_command(character.id, {:bonus, 0, 0})
+
+    assert ActionSets.load(character.id) == original
+
+    assert :ok = Portal.ability_command(character.id, {:bonus, 0, 1})
+    assert ActionSets.load(character.id) == %{original | bonus_tier_points: 1}
+  end
+
   test "action sets can be unlocked, locked and given bonus power and points", %{conn: conn, character: character} do
     {:ok, view, _} = live(conn, ~p"/admin/characters/#{character.id}")
     view |> element("button[phx-value-tab='abilities']") |> render_click()
@@ -117,8 +201,8 @@ defmodule BezgelorPortalWeb.Admin.CharacterAbilitiesLiveTest do
     refute has_element?(view, "#ability-actions")
   end
 
-  test "an online character is changed through its zone and told at once",
-       %{conn: conn, character: character} do
+  test "an online character is changed through its zone, told at once, and audit logged",
+       %{conn: conn, character: character, admin: admin} do
     {:ok, _pid} = InstanceSupervisor.start_instance(@world_id, 1, %{id: @world_id, name: "Ability Test Zone"})
     on_exit(fn -> InstanceSupervisor.stop_instance(@world_id, 1) end)
 
@@ -167,10 +251,15 @@ defmodule BezgelorPortalWeb.Admin.CharacterAbilitiesLiveTest do
     html = view |> element("button[phx-value-tab='abilities']") |> render_click()
     assert html =~ "Online"
 
-    view |> element("button", "Reset AMPs") |> render_click()
+    assert view |> element("button", "Reset AMPs") |> render_click() =~ "Reset amps"
     assert ActionSets.load(character.id).sets[0].amps == []
     assert_receive {:sent, :server_amp_list}, 2_000
     assert_receive {:sent, :server_ability_points}, 2_000
+
+    assert [%{target_type: "character", target_id: target_id, details: %{"online" => true}}] =
+             Authorization.list_audit_log(admin_id: admin.id, action: "character.ability_reset")
+
+    assert target_id == character.id
   end
 
   test "a player sees their own character's sets read-only", %{conn: conn, admin: admin} do

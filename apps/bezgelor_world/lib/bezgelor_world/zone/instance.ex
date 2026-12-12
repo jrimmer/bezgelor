@@ -263,17 +263,19 @@ defmodule BezgelorWorld.Zone.Instance do
   @doc """
   Enter after a teleport, carrying spell cooldowns (`%{spell4_id =>
   remaining_ms}`) from the instance the player left (`transfer_out/2`).
+  The map entry reference scopes ability inventory changes to this visit.
   """
   def enter(
         {zone_id, instance_id},
         %Entity{type: :player} = entity,
         character,
         connection,
-        cooldowns
+        cooldowns,
+        map_entry_ref \\ nil
       ) do
     GenServer.call(
       via_tuple(zone_id, instance_id),
-      {:enter, entity, character, connection, cooldowns},
+      {:enter, entity, character, connection, cooldowns, map_entry_ref},
       @call_timeout
     )
   end
@@ -916,12 +918,39 @@ defmodule BezgelorWorld.Zone.Instance do
   def spec_grant({zone_id, instance_id}, guid, grant),
     do: GenServer.cast(via_tuple(zone_id, instance_id), {:spec_grant, guid, grant})
 
-  @doc "An administrator's change to a player's action sets (`SpecHooks.admin/3`); `{:error, :not_found}` when it is not here."
+  @doc "An administrator's change to a player's action sets (`SpecHooks.admin/3`)."
   @spec spec_admin({non_neg_integer(), instance_id()}, non_neg_integer(), term()) ::
-          :ok | {:error, :not_found}
-  def spec_admin({zone_id, instance_id}, guid, action),
-    do:
-      GenServer.call(via_tuple(zone_id, instance_id), {:spec_admin, guid, action}, @call_timeout)
+          :ok | {:error, term()}
+  def spec_admin({zone_id, instance_id}, guid, action) do
+    # The queue timeout and the zone compete to claim the pending request (0).
+    # Once the zone has started (1), wait for the result so a committed edit is audited.
+    claim = :atomics.new(1, [])
+
+    request =
+      :gen_server.send_request(
+        via_tuple(zone_id, instance_id),
+        {:spec_admin, guid, action, claim}
+      )
+
+    case :gen_server.wait_response(request, @call_timeout) do
+      :timeout ->
+        case :atomics.compare_exchange(claim, 1, 0, 2) do
+          :ok ->
+            # Cancelled before the zone started. Discard any eventual reply.
+            :gen_server.receive_response(request, 0)
+            {:error, :zone_unavailable}
+
+          1 ->
+            spec_admin_reply(:gen_server.receive_response(request, :infinity))
+        end
+
+      response ->
+        spec_admin_reply(response)
+    end
+  end
+
+  defp spec_admin_reply({:reply, reply}), do: reply
+  defp spec_admin_reply({:error, _}), do: {:error, :zone_unavailable}
 
   @doc """
   A player activated (used) a unit: ClientActivateUnitCast (`:cast`, credits
@@ -2494,6 +2523,10 @@ defmodule BezgelorWorld.Zone.Instance do
         not BezgelorWorld.Spell.Prerequisite.met?(prerequisite_id, unit) ->
           {:reply, :prerequisite, state}
 
+        not SpecHooks.item_point_cap_met?(Map.get(info, :spec), Map.get(request, :spell4_id)) ->
+          refuse_cast(state, guid, request, @cast_result_spell_prerequisites)
+          {:reply, :refused, state}
+
         true ->
           now = System.monotonic_time(:millisecond)
           state = dismount_player(state, guid)
@@ -2514,15 +2547,20 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @impl true
-  def handle_call({:spec_admin, guid, action}, _from, state) do
-    if Map.has_key?(state.player_info, guid),
-      do: {:reply, :ok, SpecHooks.admin(state, guid, action)},
-      else: {:reply, {:error, :not_found}, state}
+  def handle_call({:spec_admin, guid, action, claim}, _from, state) do
+    case :atomics.compare_exchange(claim, 1, 0, 1) do
+      :ok ->
+        {reply, state} = SpecHooks.admin(state, guid, action)
+        {:reply, reply, state}
+
+      2 ->
+        {:reply, {:error, :zone_unavailable}, state}
+    end
   end
 
   @impl true
   def handle_call({:enter, entity, character, connection}, from, state),
-    do: handle_call({:enter, entity, character, connection, %{}}, from, state)
+    do: handle_call({:enter, entity, character, connection, %{}, nil}, from, state)
 
   def handle_call({:fall_landed, guid, drop}, _from, state) do
     position =
@@ -2559,7 +2597,7 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  def handle_call({:enter, entity, character, connection, cooldowns}, _from, state) do
+  def handle_call({:enter, entity, character, connection, cooldowns, map_entry_ref}, _from, state) do
     # Re-entering (e.g. back to character select and in again on the same
     # connection) replaces the previous registration.
     state = drop_player(state, entity.guid, :reenter)
@@ -2579,6 +2617,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
     info = %{
       connection: connection,
+      map_entry_ref: map_entry_ref,
       monitor: Process.monitor(connection),
       character: character,
       # Base + equipment properties for spell damage, and the default attack
@@ -3894,6 +3933,8 @@ defmodule BezgelorWorld.Zone.Instance do
         end
 
       all_actions = actions
+      {state, actions} = complete_progression_item(state, guid, actions)
+
       # A ground cast's field unit (Spell.FieldUnit) is in the world before its ServerSpellStart.
       {spawns, actions} = Enum.split_with(actions, &match?({:spawn_field_unit, _}, &1))
 
@@ -3904,10 +3945,39 @@ defmodule BezgelorWorld.Zone.Instance do
 
       {state_actions, actions} = Enum.split_with(actions, &state_action?/1)
       Enum.each(actions, &perform_spell_action(state, guid, info, &1))
-      state = %{state | player_info: Map.put(state.player_info, guid, %{info | caster: caster})}
+      state = put_in(state.player_info[guid].caster, caster)
       {Enum.reduce(state_actions, state, &apply_state_action(&2, guid, &1)), all_actions}
     else
       _ -> {state, nil}
+    end
+  end
+
+  # Unlike an ordinary consumable, a progression item has not executed
+  # successfully until both the inventory and the ability state are saved.
+  defp complete_progression_item(state, guid, actions) do
+    case List.keytake(actions, :progression_item_used, 0) do
+      {{:progression_item_used, use, grant, request}, actions} ->
+        case SpecHooks.grant_from_item(state, guid, use, grant) do
+          {:ok, state} ->
+            {state, actions}
+
+          {:error, reason} ->
+            Logger.warning("[ItemUse] progression item #{use.item_id} refused: #{inspect(reason)}")
+            refuse_cast(state, guid, request, Caster.cast_results().spell_unknown)
+
+            # Keep its normal cast cleanup, but do not report an executed spell.
+            actions =
+              Enum.reject(actions, fn
+                {:to_all, :server_spell_go, _} -> true
+                {:spell_success, _, _} -> true
+                _ -> false
+              end)
+
+            {state, actions}
+        end
+
+      nil ->
+        {state, actions}
     end
   end
 
@@ -7387,51 +7457,30 @@ defmodule BezgelorWorld.Zone.Instance do
           end)
 
         kept = AbilityPackets.drop_abilities(known, gone)
-        added = active_harvest -- AbilityPackets.present(kept)
+        {slots, added, grants} = AbilityPackets.grant_abilities(character, kept, active_harvest)
 
         if gone == [] and added == [] do
           state
         else
-          packets =
-            AbilityPackets.removal_packets(
-              character,
-              for(
-                {base, index} <- Enum.with_index(known),
-                base in gone,
-                do: {index, base}
-              )
-            ) ++ AbilityPackets.added_packets(character, length(kept), added)
+          removed = for {base, index} <- Enum.with_index(known), base in gone, do: {index, base}
+          removals = AbilityPackets.removal_packets(character, removed)
+          book = AbilityPackets.book_packet(character, AbilityPackets.present(slots), spec)
 
-          Enum.each(packets, fn {opcode, data} ->
-            Connection.send_packet(connection, opcode, data)
-          end)
-
-          book =
-            AbilityPackets.book_packet(
-              character,
-              AbilityPackets.present(kept ++ added),
-              spec
-            )
-
-          {book_opcode, book_data} = AbilityPackets.encode(book)
-          Connection.send_packet(connection, book_opcode, book_data)
-
-          if gone != [] do
-            for index <- 0..(BezgelorData.Abilities.max_specs() - 1) do
-              action_set = AbilityPackets.action_set_packet(spec, index, character.level || 1)
-              {opcode, data} = AbilityPackets.encode(action_set)
-              Connection.send_packet(connection, opcode, data)
+          bars =
+            if gone == [] do
+              []
+            else
+              for index <- 0..(BezgelorData.Abilities.max_specs() - 1) do
+                spec
+                |> AbilityPackets.action_set_packet(index, character.level || 1)
+                |> AbilityPackets.encode()
+              end
             end
 
-            send(connection, {:abilities_removed, gone})
-          end
+          packets = removals ++ grants ++ [AbilityPackets.encode(book)] ++ bars
+          Connection.update_ability_slots(connection, info[:map_entry_ref], slots, packets)
 
-          if added != [] do
-            send(connection, {:abilities_added, added})
-          end
-
-          updated_info = put_in(info.spells.abilities, kept ++ added)
-          %{state | player_info: Map.put(state.player_info, guid, updated_info)}
+          put_in(state.player_info[guid].spells.abilities, slots)
         end
 
       _ ->
@@ -7519,8 +7568,14 @@ defmodule BezgelorWorld.Zone.Instance do
       }
 
       Enum.each(outbound, fn
-        {:player, opcode, data} -> Connection.send_packet(info.connection, opcode, data)
-        {:all, opcode, data} -> send_to_players(state, opcode, data, nil)
+        {:player, opcode, data} ->
+          Connection.send_packet(info.connection, opcode, data)
+
+        {:all, opcode, data} ->
+          send_to_players(state, opcode, data, nil)
+
+        {:ability_slots, slots, packets} ->
+          Connection.update_ability_slots(info.connection, info[:map_entry_ref], slots, packets)
       end)
 
       state = ScriptHooks.quests_changed(state, guid, old_quests, info[:quests], &script_effect/2)
@@ -7547,27 +7602,23 @@ defmodule BezgelorWorld.Zone.Instance do
   defp leveled_up(state, guid, old_level) do
     with %{character: character, connection: connection} = info <- state.player_info[guid],
          %Entity{} = entity <- state.entities[guid] do
-      # The new items take the slots after the list as the client holds it (removed slots included).
-      {new_abilities, ability_packets} =
-        AbilityPackets.level_up_packets(
+      {slots, _added, ability_packets} =
+        AbilityPackets.grant_level_up_abilities(
           character,
           old_level,
           Map.get(info.spells, :amp_ids),
-          length(info.spells.abilities)
+          info.spells.abilities
         )
 
-      Enum.each(
-        ability_packets ++ locked_book(info, character, old_level, new_abilities),
-        fn {opcode, data} ->
-          Connection.send_packet(connection, opcode, data)
-        end
-      )
+      packets = ability_packets ++ locked_book(info, character, old_level, slots)
 
-      if new_abilities != [], do: send(connection, {:abilities_added, new_abilities})
+      if packets != [],
+        do: Connection.update_ability_slots(connection, info[:map_entry_ref], slots, packets)
+
       # The connection's copy of the character is from world entry: its level checks (instance
       # portals) read the new level from here on.
       if is_pid(connection), do: send(connection, {:level_changed, character.level})
-      info = update_in(info.spells.abilities, &(&1 ++ new_abilities))
+      info = put_in(info.spells.abilities, slots)
 
       properties = PlayerProperties.for_character(character)
       # With the auras, as on an equipment change: the maximum kept and the values sent agree.
@@ -7625,8 +7676,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A level that brings AMP abilities within reach (level 16) lists them in the Action Set
   # Builder, locked: the book again, with them at tier 0 (AbilityPackets.locked_abilities/2).
-  defp locked_book(%{spec: %{} = spec} = info, character, old_level, new_abilities) do
-    granted = AbilityPackets.present(info.spells.abilities ++ new_abilities)
+  defp locked_book(%{spec: %{} = spec}, character, old_level, slots) do
+    granted = AbilityPackets.present(slots)
     locked = AbilityPackets.locked_abilities(character, granted)
 
     if locked -- AbilityPackets.locked_abilities(%{character | level: old_level}, granted) == [],
@@ -7634,7 +7685,7 @@ defmodule BezgelorWorld.Zone.Instance do
       else: [AbilityPackets.encode(AbilityPackets.book_packet(character, granted, spec))]
   end
 
-  defp locked_book(_info, _character, _old_level, _new_abilities), do: []
+  defp locked_book(_info, _character, _old_level, _slots), do: []
 
   # Quest events that only need the player (see the quest_event casts).
   # Movement is by far the most frequent quest event and almost never changes anything: what a quest

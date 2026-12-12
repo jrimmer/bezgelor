@@ -8042,6 +8042,17 @@ The instance machinery (`BezgelorWorld.Instances`, `Instances.Rules`,
   (NF sets NewMail every time); ServerChangeWorld resets the client's player
   data. Where: `Mail.Service.login/2`. Status: NF deviation (no repeated
   chime).
+- **Initial world entry allows three minutes for the client to acknowledge the
+  map load.** The connection reserves the character's saved build before it
+  sends the map packets and releases the claim after zone admission. Repeating
+  the same character selection does not reset the deadline. If the client stops
+  responding but the connection stays open, the expired acknowledgment is
+  rejected and the timeout closes the connection and releases the claim. A
+  fresh selection can then retry. If the connection process exits first, its
+  claim is cleaned up without waiting for the timeout. Basis: keep the build
+  consistent between login packets and zone admission without indefinitely
+  blocking admin edits during an abandoned load. Where: `Connection`,
+  `WorldEntryHandler`, and `AbilityEntryGuard`. Status: designed.
 
 ## Everstar Grove Radioactive Pools (environmental hazards)
 
@@ -10061,6 +10072,15 @@ and are *not* listed here.
   the same state "Unavailable". Other AMPs need no unlock. The 12 "Tim test
   aug" rows (class 16) belong to no class. Where: `BezgelorData.Amps`. Status:
   designed from the Lua.
+- **Point-granting items respect caps of 10 bonus AMP power and 7 bonus
+  ability tier points.** At the cap, an attempted redemption leaves the item
+  and its cooldown untouched. Basis: at level 50, build 16042 grants 47 AMP
+  power and 41 tier points before item bonuses. The caps bring those totals
+  to 57 and 48, matching the reported pre-Matrix totals of about 57 and 48 in
+  [AMP and tier point research](../research/2026-10-28-amp-tier-primal-matrix.md).
+  Where: `Zone.SpecHooks.item_point_cap_met?/2` and the item grant checks in
+  the same module. Status: designed from reported totals, awaiting a retail
+  redemption capture.
 - **A category's second tier needs 3 power on its first-tier AMPs, the third
   11 on the first two** (EldanAugmentationCategory `tier2CostAmount00` /
   `tier3CostAmount00`, read as the addon does); the three mixed categories
