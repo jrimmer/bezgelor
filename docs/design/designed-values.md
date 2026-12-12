@@ -246,6 +246,31 @@ Within each area the most gameplay-relevant entries come first.
   pierce cuts mitigation as `1 - resist x (1 - pierce)`.** Basis: Reloaded
   "Deep Dive: Combat Stat Revamp" (reference) and a 2017 player damage model
   (greenyneko, reference, medium). Where: `calculate/4`. Status: reference.
+- **Verified spell rows add their armor pierce to the attacker's total.**
+  Build 16042's Damage rows carry the share as a float in `dataBits04`.
+  Breaching Strikes (tooltip 235617) pierces 20% on both base hits.
+  Surged Charged Shot (269506), True Shot (289995), surged Wild Barrage
+  (308188), Telekinetic Storm (553616), Blade Dance (507897), Shred (510470),
+  Impale (510597), Savage Strikes (517754), Flak Cannon (491265) and the
+  Warrior gadget Bellow (473258) establish specific fractional rows.
+  The eligible Risen Murder Rune DoT (228151,
+  tooltip 759933) pierces 100%. Unassigned fractions and 1.0 values, including
+  retired effects, retain their previous behavior. For the verified rows,
+  add the share to rating-based pierce and excess Strikethrough and cap
+  at 100%. This composition has not been verified against retail damage.
+  Where: `spell/damage_calculator.ex`. Status: client (identified rows),
+  designed (composition).
+- **Vigor scales rolled damage by `1 + health_fraction × vigor_bonus`.**
+  Build 16042's `GetVigor` (`0x14064b820`) gets a multiplier from GameFormula
+  1244, RatingVigor (57) and BaseVigor (196), then displays its difference
+  from 1.0 as a percent. Client text 711610 ties the bonus to current health.
+  The linear scale and its application to Multi-Hit follow the
+  [2017 retail damage model](https://www.greenyneko.com/2017/12/damage-calculation-in-wildstar.html).
+  The server uses the attacker's existing roll-time snapshot, including the
+  stored caster snapshot for periodic ticks, and folds the factor into the
+  variance step before rounding. The client helper does not establish timing
+  or rounding. Where: `spell/damage_calculator.ex`. Status: client (rating),
+  reference (linear scale), designed (pipeline placement).
 - **Deflect critical hit (1236) takes from the attacker's crit chance;
   critical mitigation (1242, as the client maps it) shrinks the crit bonus
   as `bonus x (1 - mitigation)`.** The multiplicative reading is ours (the
@@ -317,25 +342,50 @@ Within each area the most gameplay-relevant entries come first.
   0, 0.5, for 10 s). Surged Charged Shot: C1 sets 0 s, the second stage 4 s. Rows
   (selector, mode): 0/0 53, 0/2 37, 0/3 178, 1/0 11, 1/2 22, 1/3 47, 2/0 10,
   2/1 13, 2/2 76, 2/3 6, 3/0 26, 3/2 10, 3/3 32, and one malformed row (29191,
-  mode 219). The new cooldowns are sent after ServerSpellGo, since the client
-  applies the effect itself when the Go lists it. Not yet modelled: a row with a
-  duration or Spell4Effects flags 0x2 (Well Equipped, Stalwart, Technician,
-  timed GCD reductions) also stays on the unit while it lasts and changes
-  cooldowns as they start (0x14046a890, also used by `Spell:GetCooldownTime`);
-  global cooldowns aren't matched by selector 3. Where:
+  mode 219). Updates to running cooldowns are sent after ServerSpellGo, since
+  the client applies the listed effect itself. A row with a duration or
+  Spell4Effects flags 0x2 also stays on the unit while it lasts and changes
+  cooldowns as they start (0x14046a890, also used by `Spell:GetCooldownTime`).
+  At start, modifiers run in application order. Mode 0 uses the original
+  duration, not the accumulated result. Mode 1 uses the accumulated result.
+  Both multiply in single precision. The server uses active self-applied
+  auras for matching personal and shared cooldown starts. Finite shared-group
+  resets to zero keep a separate deadline so they can outlast a tap window.
+  Packets that create timers before SpellGo carry the duration before lasting
+  effects, but after the Cooldown Reduction property. The client applies
+  lasting effects on timer creation (0x14046a3d0). Updates to existing timers,
+  including after ThresholdClear, carry the final duration.
+  The server does not implement the client's separate selector-3 evaluator for
+  global cooldown IDs (0x14046a760). Where:
   `spell/cooldown_modifier.ex`, `spell/caster.ex` `modify_cooldowns/3`. Status:
   from the client (modes, selectors 0-2), derived (selector 3's columns).
+- **Shared cooldowns** start a separate timer for each Spell4
+  spellCoolDownId00–02 group listed on an ability. Build 16042's routine at 0x14046b1e0
+  starts Type 1 on the casting Spell4 and Type 2 on each group using the
+  SpellCoolDown row. For example, group 229 lasts 8 s for both Haunt and
+  Pyrokinetic Flame, but Flame's personal cooldown lasts 10 s. For spells
+  tagged 1, 2 or 7, the client uses the personal duration for a zero-valued
+  group row and scales positive group durations by CooldownReductionModifier
+  (0x14046b2d0–0x14046b32b, predicate 0x1404823c0). Re-extract
+  Spell4Aura.json to enable shared cooldowns. Without the flag, a legacy
+  row starts only its personal cooldown.
+  Personal cooldowns keep the original Spell4 for exact-rank effects and
+  packets, but admission also checks its Spell4Base so switching ranks does
+  not clear it. One-shot modifiers use the source Spell4 for either type,
+  as the client does (0x14046b96a–0x14046ba1f). Status: client timing and
+  packet types, server rank continuity safeguard.
 - **AMP property effects on other spells** (`docs/design/amp-spell-effects.md`).
   Four UnitProperty2 values that AMP augment spells modify are read by the spell
   system, each a multiplier that defaults to 1.0 (so no AMP, no change):
-  136 CooldownReductionModifier scales a spell's own Spell4 cooldown (rounded;
-  0 starts none; not the global cooldown, charges or ModifySpellCooldown);
+  136 CooldownReductionModifier scales a spell's personal cooldown (rounded)
+  and its shared cooldowns (see above). It does not scale the global cooldown,
+  charges or ModifySpellCooldown.
   135 FocusCostModifier scales Focus costs only (the client's Character window
   shows it times 100); 162 HealingMultiplierOutgoing (healer) and 163
   HealingMultiplierIncoming (healed unit) scale what a Heal effect restores,
   after the crit (not HealShields or absorbs). Which spells each applies to is
   our reading of the property names; no table or client text lists them. Where:
-  `spell/caster.ex` `start_cooldown/4`, `spell/vital.ex` `scale_costs/2`,
+  `spell/caster.ex` `start_cooldown/5`, `spell/vital.ex` `scale_costs/2`,
   `spell/damage_calculator.ex` `heal/4`. Status: designed (values from the
   tables, scope ours).
 - **Spell search margin: 20 units** beyond a telegraph's radius when
@@ -455,6 +505,26 @@ Within each area the most gameplay-relevant entries come first.
   `Spell.DamageCalculator`, `Spell.Caster`, `ServerCombatLog`. Status: designed (the rules, and that the entry is
   sent for every Multi-Hit), client (the formulas and the entry's layout).
 
+- **Multi-Heal**. A direct player-to-player health heal, including a
+  self-heal, can roll an extra heal using the existing Multi-Hit chance and
+  amount stats. It applies after the main heal, shares the target's health
+  cap, and reports healing and overheal in a separate CombatLogMultiHeal
+  entry (type 13). Later immediate heal rows use the health left by earlier
+  rows of the same cast, including their bonus heals. Timed health heals
+  retain their rolls but settle healing, overheal and threat against current
+  health on impact. A tracked cast announces its primary heal at impact so
+  the client shows the settled amount and generates the primary log itself.
+  Periodic heals, including instant descendants of periodic proxies, do not
+  roll Multi-Heal. Shield heals and life drains are also excluded. The separate
+  proc trigger 253 is scoped to Dual Shock readiness (141665) and Armor
+  Coating (141551). Armor Coating applies its six-second mitigation to the
+  healed unit at most once every two seconds.
+  Basis: those Spell4Effects rows, tooltip 534839 and the client's
+  CombatLogMultiHeal layout.
+  Where: `Spell.DamageCalculator`, `Spell.SupportEffects`, `Spell.Procs` and
+  `ServerCombatLog`. Status: designed (the heal calculation and dispatch
+  scope), client (the event entry layout and readiness row).
+
 - **Crowd control lasts the holder's CC duration factor, and none at 0.** A
   crowd control's duration on a unit is multiplied by its factor: property 165
   (CC Duration Modifier, 1.0 by default) less its CC resilience (GameFormula
@@ -547,13 +617,108 @@ Within each area the most gameplay-relevant entries come first.
   was read. Where: `spell/caster.ex` `end_channels/4`. Status: designed.
 - **Stack types (Spell4StackGroup.stackTypeEnum):** 0 and 2 count a group's
   applications per caster, 1 and 3 across casters; 4 and 5 (and group 2, the
-  default for 26,699 spells) don't group. The same spell again replaces its
-  earlier application, carrying one more stack up to stackCap; a different
-  spell of a full group replaces the lowest stackPriority (oldest first) or is
-  refused when everything there outranks it. Basis: how the tables use the
+  default for 26,699 spells) don't group. Upgraded Bolster (group 2410) counts
+  per caster because its type-60 cast prerequisite limits only that caster's
+  stacks. Each upgraded Bolster cast keeps its own tick and expiry timers up
+  to the group's two-application cap. Other same-spell reapplications replace
+  the earlier application, carrying one more stack up to stackCap. A cast
+  competing for a full group's slot replaces the lowest stackPriority (oldest
+  first) or is refused when everything there outranks it. Basis: how the tables use the
   types (debuffs from several players are type 1, self buffs type 0); no
   client or NF source names them. Where: `spell/auras.ex` `rule/1`,
   `add_application/3`. Status: designed.
+- **Expired stack candidates can still have a final tick due.** Exclude
+  them from stacking and slot competition. If the next tick was scheduled
+  at or before the deadline, keep that row for the zone's
+  normal tick-before-expiry sweep. This preserves ranked Bolster's final
+  heal and Telekinetic Storm's seventh pulse without extending either aura
+  or carrying stacks into the new cast.
+- **Kinetic Rage scales by its own aggregate stack count.** Build 16042
+  Spell4 79757, tooltip 679906, adds 0.5% Melee Damage and subtracts 1.5
+  percentage points of Lifesteal per stack. The melee property uses
+  `1 + 0.005 × stacks` rather than compounding, a reading of the tooltip's
+  `pctAdd` field. Each stack contributes five Kinetic Energy to the
+  existing 250 ms drain tick. The off helper takes one stack every 500 ms
+  while Augmented Blade is off. This rule does not apply to other auras.
+  Where: effects 217981, 217975, 210337/210352 and 217944/217947.
+  Status: derived from the tooltip and effect rows. Adding instead of
+  compounding the melee percentage is designed.
+- **Other class property modifiers scale only on a per-effect allowlist.**
+  Join build 16042's Spell4Aura and Spell4StackGroup to lasting property rows,
+  then match the effect references in the English tooltips to explicit
+  per-stack wording. Trace the candidates back to a class ability, stance
+  or AMP through a supported cast or proc path. A stack group tells how
+  applications count, not whether or how a property scales. The three damage
+  school rows of Fury, Whirlwind Empower and Ruin share the same flat bonus
+  and timer. Percentage fields expressed as `pctAdd` add the change above
+  1.0 per stack, consistent with Kinetic Rage. Reapplying a stack does not
+  introduce a different duration rule.
+
+  | Aura | Spell4Effects rows | Build 16042 text |
+  | --- | --- | --- |
+  | Armor Shred | 147783 | 735469 |
+  | Fury | 148057–148059 | 550726 |
+  | Whirlwind Empower | 209925–209927 | 516890, 679381 |
+  | Try and Hurt Me | 137162 | 531960, 551308 |
+  | Forceful Impact | 137224, 137226 | 551343 |
+  | High Voltage | 178585 | 491229, 491667 |
+  | Energy Charge I–III | 138554, 138560, 138561 | 501298, 501302, 501305 |
+  | Killer Instinct | 91462 | 528933 |
+  | Preparation | 145187 | 514986 |
+  | Ruin | 229864–229866 | 627036 |
+  | Razor Disk | 221395 | 739364 |
+  | Evasive | 229930 | 766311 |
+  | Gunslinger | 149167 | 525554 |
+
+  Empower from Power Hitter (effect 147730, text 550776) uses the same flat
+  rule. Cornered is a refresh-only control at cap one. Medic Power Charge
+  is an aggregate counter with no property modifier. Neither proves
+  refresh-only property behavior at a cap above one. Indomitable names a
+  stack count and a single armor amount but does not establish the
+  multi-stack formula. Savage Strike's short speed buff has no per-stack
+  amount in its tooltip. Keep their modifiers unchanged. Try and Hurt Me's
+  periodic builder honors prerequisite 38897. It adds a stack from 30 through
+  70 Volatility inclusive or while either suit aura is active. This gate
+  applies only to new applications and does not remove stacks already earned.
+  Effects behind missing sources or dependent on a separate property consumer
+  are not generalized here.
+- **Whirlwind builds Empower on landed hits and does not consume it.** Tooltip
+  516890 grants Empower for each hit. The Tier 4–8 damage proxy awards it only
+  when its damage row lands on that target. Deflections and immunities do not
+  qualify, but a fully absorbed hit does. The Whirlwind damage proxy also
+  belongs to the removal proc's direct-hit group 333, so that proc alone
+  excludes Whirlwind's root and damage proxy bases. Other direct hits
+  still consume the bonus. This does not add the Swiftness movement aura.
+- **Tier 8 Ruin builds one damage stack per target it afflicts.** Tooltip
+  510919 awards the bonus for each target hit. The bonus proxy runs after
+  the normal damage-over-time row but before the stealth row. Check the
+  same damage eligibility as both rows so immune or evading targets give
+  no stack. The separate Suit Power refund is unchanged.
+- **Player attack category and damage type have separate multipliers.**
+  Build 16042's Spell.CodeEnumSchool registration (0x1405e8afd) assigns
+  0 to Spell, 1 to Melee, 2 to Ranged and 3 to Unarmed. Read the effect
+  owner's Spell4Base school, and apply property 140 to Spell, 138 to Melee
+  and 139 to Ranged before truncating the base value. The client's
+  EffectValue formula already applies property 140 to damage type 0,
+  so count it once. Relentless Strikes effect 177056 and Quick Draw effect
+  99526 both deal Physical damage and use Melee and Spell respectively.
+  Charged Shot effect 83529 uses Ranged and deals Magic damage.
+  Smackdown's nine ranks (base 37482) hit through Spell-category base 15997.
+  That child inherits Melee when cast through Smackdown. The client supplies
+  the category mapping, and the calculator order is designed.
+  Tempest Refuge's six morale auras write identical penalties to attack
+  categories and damage types. Apply the damage-type penalty once and
+  apply the healing rows. Exhausted keeps 85% of damage on Normal or
+  70% on Veteran before rounding. Separate modifiers such as Kinetic Rage
+  still apply.
+- **Augmented Blade and Power Link stop below 250 Kinetic Energy outside
+  Overdrive.** Their On-state procs (210339, 210455 and 210642) use the same
+  strict energy and Overdrive prerequisite (37374) before casting their
+  ordinary off helpers (57357 and 79789). Energy changes and the periodic
+  resource pass check the listeners, including when Overdrive expires at zero
+  energy. Power Link's helper removes the caster's toggle and periodic auras.
+  Pending Blade-on ticks cannot add stacks once the cutoff holds, and existing
+  Rage stacks decay normally. Basis: build 16042 rows and the related #550 fix.
 - **A stack is carried by the newest cast:** the old application's buff is
   removed (ServerSpellBuffRemove) and the new one gets the count
   (ServerSpellBuffsUpdate). Where: `spell/auras.ex`, `spell/aura_packets.ex`.
@@ -664,7 +829,8 @@ Within each area the most gameplay-relevant entries come first.
 - **Proc triggers** (Spell4Effects 14 dataBits00): 0 holder died, 12 dealt
   damage, 16 took damage, 20 landed a heal (on itself or another, a heal over
   time's ticks too, even at full health: designed), 44 left combat, 51 avoided an attack, 145 landed a
-  critical hit or heal (direct ones: periodic ticks do not fire it), 217 / 218
+  critical hit or heal (direct ones, plus The Power!'s explicit periodic row
+  208461 for critical Telekinetic Storm ticks in group 607), 217 / 218
   entered / left stealth; other triggers never fire. Target dataBits03 4 and
   12 are the event's other unit, else the holder; dataBits02 chance. Basis:
   proc and target spell names (see `spell/procs.ex`; for 12 the AMP tooltips,
@@ -673,7 +839,9 @@ Within each area the most gameplay-relevant entries come first.
   Armor: "critical hit or heal"). Where: `spell/procs.ex`. Status: designed.
 - **How often a proc fires**: at most dataBits05 times (at least once) in a
   window of dataBits04 ms that opens at its first firing; 0xFFFFFFFF is no
-  window and no limit; a proc is never used up. Basis: the client's tooltips
+  window and no limit. The count does not consume the listener. One-use
+  effects can consume a marker or a stack in the child cast, as Whirlwind
+  Empower and Mental Overflow do. Basis: the client's tooltips
   ("This can only occur $(eff=91364.data05rawint) times every
   $(eff=91364.data04ms)s", "Can occur ... data05 times every ... data04"; 334
   print dataBits04 alone as "Can only occur every Ns"); no row has a dataBits05
@@ -708,18 +876,40 @@ Within each area the most gameplay-relevant entries come first.
   themselves off, and two damage procs could set each other off. Where:
   `spell/procs.ex` `from_proc?/2`, `zone/instance.ex` `damage_procs/4`. Status:
   designed.
-- **Class On Start passives: the Warrior's (46707), and the Multi-Hit rows of
-  the Engineer's (58450) and the Medic's (52081)**, on world entry with the
-  AMP and stance passives (their procs, as every proc, are never used up).
+- **Class On Start passives: the Warrior's (46707), selected rows of the
+  Engineer's (58450) and Medic's (52081), the Stalker's deflect row
+  (70634), and the Spellslinger's critical-hit row (69704)**, on world
+  entry with the AMP and stance passives. Their activation counts reset
+  per window.
   The Warrior's trigger-145 row gives Breaching Strikes' Fluff 54378, which
   the ability's cast prerequisite 22726 asks for. The Medic's trigger-251 row
   (130893) gives Atomize's Fluff 54913 (prerequisite 22952) while Atomize is
   on the action set; the Engineer's (139875) casts 58451 on its own
-  condition. Nothing else grants these Fluffs. On the Engineer's and Medic's
-  passives only trigger 251 fires: their other rows on triggers the server
-  fires would give every character tier effects (Gamma Rays' tier-8 actuator
-  names only its spells and no condition on the holder). Esper 75261 and
-  Stalker 70634 have no trigger-251 row and are not cast. The Spellslinger's
+  condition. The Medic's trigger-253 row (141665) gives Dual Shock's
+  five-second readiness aura 59037 on a qualifying Multi-Heal from spell
+  group 248 when Dual Shock is on the action set (holder prerequisite
+  23994). With refreshed casting data, all nine ranks require that aura
+  (caster prerequisite 36529).
+  Glanced direct attacks trigger Warrior row 119202
+  and Engineer row 178862 to ready slotted Atomic Spear and Feedback.
+  The separate Feedback Tier 4 row 204049 shortens a running Feedback cooldown
+  by 500 ms at most once per second (build 16042 tooltip 491709 and effect
+  204043). The ability must be slotted with a selected rank of at least 5
+  (displayed Tier 4), as required by prerequisite 36465. A Glance without a
+  running Feedback cooldown does not start the modifier's window.
+  Plasma Wall's own Glance row can deal damage to the attacker. The
+  Medic row 212574 refunds one Actuator to the caster when a Gamma Rays hit
+  lands from group 622. Build 16042 includes only the displayed Tier 8 center
+  spell (52427) and lines (52437, 52446) in that group. The three share the
+  row's 500 ms window. Build 16042 tooltip 514632 describes a landed hit.
+  Bezgelor interprets this to include direct hits spent entirely on a
+  player's shield or absorb. The defense-only damage event dispatches only
+  this refund row.
+  Other Engineer and Medic startup rows stay disabled.
+  Stalker row 179699 checks that Decimate is slotted when the Stalker
+  deflects. It resets Decimate's cooldown at most once every three seconds
+  (build 16042 tooltip 451641 and effects 179699 and 231551). Esper 75261
+  is not cast. The Spellslinger's
   69704 is cast for its trigger-145 row (175756) only (2026-12-08, reports
   1354, 1469, 1588, 1635: "Flame Burst never becomes usable after a crit"): it
   gives Flame Burst's Crit Fluff 69706 (5 s), which the ability's cast
@@ -728,11 +918,27 @@ Within each area the most gameplay-relevant entries come first.
   only other grant of 69706 is the Multi-Burst AMP's trigger-251 row (135027).
   Its trigger-214 rows (Runic Healing's no-move bonuses, one a tier-8 bonus)
   do not fire; its Proxy row casts 29461 as the Warrior's does. Switch:
-  `config :bezgelor_world, :spellslinger_on_start, false` leaves it out.
+  `config :bezgelor_world, :spellslinger_on_start, false` skips the passive
+  and restores the prior server-side cast admission for Flame Burst.
+  Atomic Spear and Feedback require readiness when innate passives and
+  Glance procs are enabled. Quick Burst requires readiness when innate
+  passives are enabled. Disabling a source restores the previous admission
+  for the abilities it readies.
   Basis: Spell4 "<Class> - On Start" and Spell4Base spellClass 40; that retail
   cast them on entry is not shown by any table or capture (first proposed in
   #460, "retail packet data", not supplied). Where: `zone/spec_hooks.ex`
-  `@class_start`, `spell/procs.ex` `@only_triggers`. Status: designed.
+  `@class_start`, `spell/procs.ex` `@only_triggers` and
+  `@glance_start_rows` and `@multi_heal_rows`. Status: designed.
+- **Fissure's one-use Actuator refund.** Displayed Tier 4 and higher grant
+  helper 70598 in combat. Build 16042 tooltip 514917 says the next ability
+  that spends Actuators refunds one. Group 82 contains costless proxies and
+  omits higher Gamma Rays ranks and Flash even though they pay Actuators.
+  For this row eligibility is checked at the actual Actuator debit, before a
+  hit can end the duel and clear combat. Child 70602 adds one Actuator through
+  42568 and explicitly removes helper 70598. The refund does not depend on Mental Overflow's
+  trigger-10 switch and does not repeat when the row's one-second window
+  elapses. Where: `spell/caster.ex`, `zone/instance.ex` and `spell/procs.ex`.
+  Status: designed (the debit event interprets client spell and tooltip data).
 - **ForcedMove kinds (dataBits00):** 0, 1, 3 along the caster's facing; 4, 12
   away (the caster backwards, others away from the caster); 9, 10 to the
   primary target (the caster) or pulled to the caster (others); 8, 13 pulled;
@@ -952,12 +1158,34 @@ Within each area the most gameplay-relevant entries come first.
 - **Taunt and Pacify (Detaunt) diminish:** at most 3 applications on a unit
   in any rolling 10 s, each 25% shorter (100%, 75%, 50%); a 4th is refused.
   The only published DR rule (patch notes 07/31/2014, reference); the other
-  CC categories have no DR (their curve was never published). Creatures
-  only (taunts target creatures). Where: `spell/diminishing_returns.ex`,
-  `zone/creatures.ex` `apply_aura/4`. Status: reference (rule), designed
+  CC categories have no DR (their curve was never published). The window
+  applies per target and state, on creatures and players. Where:
+  `spell/diminishing_returns.ex`, `zone/creatures.ex`, `zone/player_auras.ex`.
+  Status: reference (rule), designed
   (scope).
-- **Taunt (CCState 13):** the creature attacks the taunter while the taunt
-  lasts. Where: `zone/creature_combat.ex` `taunter/3`. Status: designed.
+- **Taunt and Intimidate (CCState 13):** the creature attacks the source while
+  the control lasts. Intimidate (build 16042 CCStateAdditionalData 171) also
+  matches the highest threat among living players still in the zone when the
+  aura lands. The threat stays after expiry and does not count as damage for
+  kill credit. Other state-13 applications do not match threat.
+  Creatures with encounter-declared immunity, such as Kuralak, refuse state 13
+  before it can affect targeting, threat, or damage.
+  Where: `zone/creature_combat.ex` `taunter/3`, `zone/creatures.ex` `apply_aura/5`.
+  Status: designed (forced targeting and stale threat eligibility), reference
+  (threat match).
+- **Analyze Weakness on player death:** only unexpired Analyze Weakness death
+  listeners (Spell4Effects 231582 through 231590) dispatch on a real player
+  death, before timed auras are cleared. The Stalker who applied the mark must
+  still be alive and present in the same zone. A duel defeat does not dispatch
+  the listener. Other trigger-0 listeners do not dispatch on this path, and NPC
+  death dispatch is unchanged. Where: `zone/instance.ex`, `spell/procs.ex`.
+  Status: from the tables (listener rows), designed (player death scope).
+- **Taunt and Pacify damage reduction:** use the matching CCStateAdditionalData
+  row's positive multiplier below 1. Taunt reduces damage against targets
+  other than its source. Pacify (state 14) reduces damage against its source.
+  When more than one reduction applies, the strongest wins.
+  Where: `spell/threat_control.ex`, `spell/damage_calculator.ex`.
+  Status: from the tables (each factor), designed (overlap).
 - **Stealth:** creatures don't aggro on stealthed players and drop them from
   their target choice; a user cast breaks stealth unless its
   Spell4.spellCastStealthChange is 2 (0 and 1 break it). Damage cancels
@@ -1030,8 +1258,11 @@ Within each area the most gameplay-relevant entries come first.
   `@absorb_factor`; events `combat.heal_threat` (rollup), `combat.heal_aggro`.
   Status: designed, to tune with group play (client check C12).
 - **ThreatModification dataBits00 2 drops the caster** from the target's
-  threat list (Tactical Retreat); other modes do nothing. Where:
-  `spell/aura_effects.ex`. Status: designed.
+  threat list (Tactical Retreat). Calm's mode-0 telegraph rows multiply
+  only existing caster threat by dataBits01, 0.75 at every rank. The
+  full-drop rule is designed. Calm's factor comes from the client table
+  and tooltip. Other forms remain unsupported. Where:
+  `spell/aura_effects.ex`, `zone/instance.ex`.
 - **Absorb shields show as buffs:** the Absorption effect is listed in
   ServerSpellGo with its duration and kept as an aura that goes when the
   shield is used up. Where: `spell/support_effects.ex`, `zone/instance.ex`
@@ -1212,8 +1443,14 @@ Within each area the most gameplay-relevant entries come first.
   float, 1.0 in the kits), per hit and per DoT tick; only player casters.
   Where: `spell/caster.ex` `transfer_heal/3`. Status: designed.
 - **ModifyAbilityCharges:** dataBits00 a Spell4Base, dataBits01 the charges
-  added (capped at the maximum). Where: `spell/support_effects.ex`,
+  added (capped at the held rank's maximum). Where: `spell/support_effects.ex`,
   `spell/charges.ex` `add/3`. Status: designed (from the Onslaught rows).
+- **Spent ability charges stay spent across ranks, action sets and map changes.**
+  The charge packet identifies the base ability. The active rank supplies the
+  cap and recharge quantity, and map loading does not restart the recharge
+  interval. If the active rank has no charges, recovery continues without a
+  packet using the last charged rank. This avoids refilling a pool by changing
+  builds or maps. Status: designed. Retail map-transfer behavior is unverified.
 - **An instant CCStateSet** (no duration, no flag 0x2: Interrupt, a grab's
   Pull) interrupts the target's casts when the state interrupts; armor
   blocks it like any interrupting CC. Where: `spell/aura_effects.ex`.
@@ -8042,6 +8279,17 @@ The instance machinery (`BezgelorWorld.Instances`, `Instances.Rules`,
   (NF sets NewMail every time); ServerChangeWorld resets the client's player
   data. Where: `Mail.Service.login/2`. Status: NF deviation (no repeated
   chime).
+- **Initial world entry allows three minutes for the client to acknowledge the
+  map load.** The connection reserves the character's saved build before it
+  sends the map packets and releases the claim after zone admission. Repeating
+  the same character selection does not reset the deadline. If the client stops
+  responding but the connection stays open, the expired acknowledgment is
+  rejected and the timeout closes the connection and releases the claim. A
+  fresh selection can then retry. If the connection process exits first, its
+  claim is cleaned up without waiting for the timeout. Basis: keep the build
+  consistent between login packets and zone admission without indefinitely
+  blocking admin edits during an abandoned load. Where: `Connection`,
+  `WorldEntryHandler`, and `AbilityEntryGuard`. Status: designed.
 
 ## Everstar Grove Radioactive Pools (environmental hazards)
 
@@ -10061,6 +10309,15 @@ and are *not* listed here.
   the same state "Unavailable". Other AMPs need no unlock. The 12 "Tim test
   aug" rows (class 16) belong to no class. Where: `BezgelorData.Amps`. Status:
   designed from the Lua.
+- **Point-granting items respect caps of 10 bonus AMP power and 7 bonus
+  ability tier points.** At the cap, an attempted redemption leaves the item
+  and its cooldown untouched. Basis: at level 50, build 16042 grants 47 AMP
+  power and 41 tier points before item bonuses. The caps bring those totals
+  to 57 and 48, matching the reported pre-Matrix totals of about 57 and 48 in
+  [AMP and tier point research](../research/2026-10-28-amp-tier-primal-matrix.md).
+  Where: `Zone.SpecHooks.item_point_cap_met?/2` and the item grant checks in
+  the same module. Status: designed from reported totals, awaiting a retail
+  redemption capture.
 - **A category's second tier needs 3 power on its first-tier AMPs, the third
   11 on the first two** (EldanAugmentationCategory `tier2CostAmount00` /
   `tier3CostAmount00`, read as the addon does); the three mixed categories
@@ -12881,10 +13138,13 @@ the values are `Pvp.Rules.hold/0` (config `:pvp_hold` overrides each).
   Where: `Pvp.Rules.rewards/1`, `Pvp.Rewards`. Status: to tune.
 - **PvP Power (UnitProperty2 48) multiplies damage and healing between players
   of a running match and PvP Defense (49) divides damage: each 1000 rating is
-  +10% at level 50 (scaled by 50/level), capped at 50%; healing gets Power only.**
-  Basis: guess (the client has no formula; the public record says Power later
-  affected healing). Where: `Pvp.Rules.power_factor/3`, `Pvp.Combat`. Status:
-  to tune.
+  +10% at level 50 (scaled by 50/level), capped at 50% before signed percentage
+  offsets. Healing gets Power only.** Basis: the rating scale and the ratio
+  are server design choices. The build 16042 UI helpers add the offense offset
+  (166) to the rating-derived damage and healing terms and subtract the defense
+  offset (167) from the remaining-damage term. This establishes the sign and
+  units of the offsets, not the retail server's hit formula. Where:
+  `Pvp.Rules.power_factor/4`, `Pvp.Combat`. Status: to tune.
 - **The reward goes to whoever is in the match at the end; a deserter gets none.**
   Basis: designed. Where: `Matching.Pvp.announce/4`. Status: designed.
 
@@ -13688,11 +13948,12 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   dealt to the Medic reduced", Nerve Induction); 6, 7, 8 the damage the caster deals to the holder ("increasing all
   damage you deal to them", Analyze Weakness: 6, 7 and 8; "All technology damage you deal to foes inside the field",
   Nerve Induction: 7 alone); 12 the healing the caster gives the holder ("Healing received from the caster
-  increased", Fusion Probe). The factor applies after armor and the damage-taken property, before the crit
-  (`Spell.DamageCalculator.personal_multiplier/3`), and to a Heal after the healing properties. Not read: the 14 rows
-  limited to some spells (dataBits04/05: Ruin's and Unsteady Miasma's "$(spell=...) damage increased", whose code
-  disagrees with the rest) and the test codes 9 and 13. Status: derived from the tooltips; where in the damage order
-  the client applies it is our choice.
+  increased", Fusion Probe). Generic damage modifiers apply after armor and the damage-taken property, before
+  the critical roll. Verified class rows for Ruin, Unsteady Miasma, Cheap Shot, Nano Spike, and Sigil of Recovery
+  use their tooltip-backed direction and spell scope. Damage and eligible direct heals use those marks at impact
+  when the effect lands later. Nerve Induction's field membership, other unverified spell selectors, and the test
+  codes 9 and 13 still need separate rules. Status: derived from the tooltips. The placement in the damage order
+  is designed.
 - **Elderoot Refuge aftermath** (2026-12-05). Once "Everything You Ever Wanted to Know" (8784) is achieved, the client
   shows the units whose visibility prerequisite is 8784 achieved or completed (18402, 10009): Elderoot's burning crown
   (Creature2 30127), fires over the refuge's camp (46049), dead settlers and defenders (46016-46022, 51365), weeping
