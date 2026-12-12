@@ -230,7 +230,7 @@ defmodule BezgelorWorld.Group.Core do
   """
   def player_offline(state, cid) do
     case state.players[cid] do
-      %{online: true} = player ->
+      %{online: true} ->
         {state, out0} = end_mentoring(state, cid)
         player = state.players[cid]
         state = put_in(state.players[cid], %{player | online: false})
