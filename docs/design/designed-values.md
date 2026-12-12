@@ -39,6 +39,7 @@ Within each area the most gameplay-relevant entries come first.
   in Elixir.
 
 ## Combat: player
+
 - **Rally and mentoring scale a player to an effective level** (a community contribution). While scaled, base
   properties are those of the effective level, every equipped item, rune and imbuement counts at most at that level
   as its power level, and the damage, rating and CC formulas use it; the real level stays for experience, quests,
@@ -47,8 +48,7 @@ Within each area the most gameplay-relevant entries come first.
     dialog shows), not to the lowest group member's level and gear as the client's "Rally to Group Level" tooltip
     says. Basis: it is the level the server already sends with the instance; for a group below the instance's level
     nobody is scaled either way.
-  * The Group Finder rallies every normal dungeon and adventure, with no option (retail, chosen by the project's
-    tester); expeditions (shiphands) are never rallied: their portals (InstancePortal type 1) open no dialog.
+  * The Group Finder rallies every normal dungeon and adventure, with no option, as retail did; expeditions (shiphands) are never rallied: their portals (InstancePortal type 1) open no dialog.
   * Item power is capped at the effective level (retail clamped rallied gear, patch notes 2015-09-29 and
     2017-03-08; the exact retail formula is not known).
   * Kill experience uses the real level (open question, `LevelScaling` moduledoc).
