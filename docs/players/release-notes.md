@@ -5,6 +5,18 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-12: 1.2.2: Rally to Group Level and mentoring
+
+### ✨ New Features
+
+**Everyone**
+
+- Dungeons and adventures: ticking Rally to Group Level at the portal now scales players above the instance's level down to it for the run: health, shield, stats, gear, damage dealt and taken. Leaving the instance ends it. (Community contribution)
+- Group Finder: normal dungeons and adventures are now always rallied, as on retail. Veteran runs and expeditions stay unscaled. (Community contribution)
+- Groups: Mentor in a lower-level member's group menu now scales you down to their level until either of you stops it or leaves the group. (Community contribution)
+
+- GMs: /c character effectivelevel followed by a level scales a character down for testing (0 ends it), and /c character stat followed by a stat and a value sends a unit stat to the client. (Community contribution)
+
 ## 2026-12-10: 1.2.1: Press F to mine, a Discovery Stash, Everstar Grove brought to life, and 110 fixes
 
 ### ✨ New Features
