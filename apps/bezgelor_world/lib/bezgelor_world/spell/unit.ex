@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Spell.Unit do
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Quest.QuestLog
-  alias BezgelorWorld.Spell.{Auras, PlayerProperties}
+  alias BezgelorWorld.Spell.{Auras, CooldownModifier, PlayerProperties, ThreatControl}
 
   @entity_type_non_player 0
   @entity_type_ai_turret 13
@@ -244,6 +244,8 @@ defmodule BezgelorWorld.Spell.Unit do
       abilities: [],
       action_set: [],
       vitals: %{},
+      cooldown_modifier_auras:
+        creature_state |> Map.get(:auras, %{}) |> Map.values() |> CooldownModifier.auras(),
       # Spell4 ids of the lasting effects on it (UnderSpell prerequisites).
       auras: creature_state |> Map.get(:auras, %{}) |> Map.values() |> Enum.map(& &1.spell4_id),
       # Stack counts per Spell4 (SpellStack prerequisites, Prerequisite type 59).
@@ -270,6 +272,7 @@ defmodule BezgelorWorld.Spell.Unit do
       teleport_to: get_in(creature_state, [Access.key(:script_flags, %{}), :teleport_to]),
       # Crowd-control states it is under (Vulnerability: DamageCalculator).
       cc_states: creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.cc_states(),
+      threat_control: ThreatControl.damage_auras(Map.get(creature_state, :auras, %{})),
       # SpellEffectTypes it is immune to (SpellEffectImmunity auras: Spell.Caster).
       effect_immunities:
         creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.effect_immunities(),
