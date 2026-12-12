@@ -11,7 +11,7 @@ defmodule BezgelorWorld.LevelScaling do
       (`BezgelorWorld.Spell.PlayerProperties.for_character/3`);
     * equipped items count at most at the effective level as their power
       level (`BezgelorWorld.ItemProperties.sum/2`; retail clamped rallied gear
-      to the bracket's maximum level, patch notes of 2017-03-08);
+      to the bracket's maximum level, patch notes of 2015-09-29);
     * the player's unit carries it as `:combat_level`, which the damage,
       rating and CC formulas read instead of `:level`
       (`BezgelorWorld.Spell.DamageCalculator`, `BezgelorWorld.Spell.CcResilience`);
@@ -21,7 +21,8 @@ defmodule BezgelorWorld.LevelScaling do
 
   Rally: a normal-difficulty instance created with the rally option (the
   portal dialog's "Rally to Group Level", and every normal dungeon and
-  adventure the Group Finder makes, as retail did) scales each player above
+  adventure the Group Finder makes, as retail is remembered to have done; no
+  patch note says so) scales each player above
   its level down to it on entry (`rally_level/2`).
 
   Mentoring: a group member mentoring a lower-level one (`GroupLib.AcceptMentoring`,

@@ -48,9 +48,9 @@ Within each area the most gameplay-relevant entries come first.
     dialog shows), not to the lowest group member's level and gear as the client's "Rally to Group Level" tooltip
     says. Basis: it is the level the server already sends with the instance; for a group below the instance's level
     nobody is scaled either way.
-  * The Group Finder rallies every normal dungeon and adventure, with no option, as retail did; expeditions (shiphands) are never rallied: their portals (InstancePortal type 1) open no dialog.
-  * Item power is capped at the effective level (retail clamped rallied gear, patch notes 2015-09-29 and
-    2017-03-08; the exact retail formula is not known).
+  * The Group Finder rallies every normal dungeon and adventure, with no option, as retail is remembered
+    to have done (no patch note says so); expeditions (shiphands) are never rallied: their portals (InstancePortal type 1) open no dialog.
+  * Item power is capped at the effective level (retail clamped rallied gear in PvP, patch notes 2015-09-29; the exact retail formula is not known).
   * Kill experience uses the real level (open question, `LevelScaling` moduledoc).
   * Mentoring lasts across distance and zones until cancelled, the group is left or a member logs out; the
     client's "too far apart" countdown (0x43A) is not sent. Mentoring in a rallied run gives the lower of the two.
