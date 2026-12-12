@@ -59,7 +59,16 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # granted by no table. The cast counts for the Dazed Mutation within reach and sends it off (`spends_unit?/1`: it
   # leaves the player's view, as if it had gone to its mate). Reach: 25 m, ours (the spell has no range of its own).
   # Switch `config :bezgelor_world, lure_recording: false`, which takes both links (and the step after) away.
+  #
+  # "Use the targeting flare to mark Stormwing Catapults for artillery strikes" (In Our Sights 4675, Galeras; GitHub
+  # #1789: ActivateTargetGroupChecklist 7032, TargetGroup 2347 = the catapults 17076, 17406-17408 and 18478, none with
+  # an activate spell). The quest pushes the virtual item 188 "Range Marker", and its spell is Spell4 26606 "Q4675 -
+  # Marking for Artillery" (2 s, 35 m, a ground target), granted by no table: its Proxy casts 38383 "Q4675 Activating",
+  # an Activate whose cast group (TargetGroup 1668) is the same five catapults. Reach: 26606's targetMaxRange, 35 m. A
+  # marked catapult only takes the mark (`@aimed`): it stays in the player's view and counts once.
+  # Switch `config :bezgelor_world, artillery_flare: false`.
   @designed %{
+    7_032 => {26_606, 35.0},
     9_447 => {32_541, 5.0},
     15_812 => {45_251, 25.0},
     15_825 => {45_342, 25.0},
@@ -68,7 +77,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     18_322 => {72_901, 20.0},
     18_324 => {72_901, 20.0}
   }
-  @aimed [40_662]
+  @aimed [40_662, 26_606]
 
   # The Shade's Eve effigy quests (9588 Exile, 9589 Dominion: 18322, 18324) are ActivateEntity with
   # `data` Spell4 72901 "Q9588/9589 Throw Torch" on the Sinister Effigy 63228 (TargetGroup 10889), 15 of
@@ -155,7 +164,11 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     # `config :bezgelor_world, <key>, false` takes that designed link out (the links are read once, at load).
     # A link that is not recorded retail behaviour ships off: `mole_reading` is in only when set to `true`.
     off =
-      for {key, ids, default} <- [{:fire_extinguisher, [6_619], true}, {:mole_reading, [13_944], false}],
+      for {key, ids, default} <- [
+            {:fire_extinguisher, [6_619], true},
+            {:mole_reading, [13_944], false},
+            {:artillery_flare, [7_032], true}
+          ],
           Application.get_env(:bezgelor_world, key, default) != true,
           id <- ids,
           do: id
