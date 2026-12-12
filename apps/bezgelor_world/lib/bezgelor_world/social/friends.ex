@@ -21,12 +21,14 @@ defmodule BezgelorWorld.Social.Friends do
       for each friend's name, class and level with ClientPlayerInfoRequest
       (`Handler.PlayerInfoHandler`), where online is "no last-online time".
       Friends who are online get a ServerFriendshipLastOnlineUpdate of 0 for
-      the new arrival ("X has come online"), and the arrival gets the
-      locations of its online friends.
+      the new arrival ("X has come online"). The arrival's friends' locations
+      are sent only with the switch (see Level up below).
     * **Logout:** friends get a last-online time just past 0 ("X has gone
       offline"; 0 would mean online).
-    * **Zone change and level up:** friends get ServerFriendshipLocationUpdate
-      and ServerFriendshipLevelUpdate.
+    * **Level up:** friends get ServerFriendshipLevelUpdate. Character friends'
+      locations are sent only when asked (ClientFriendshipGetLocations) unless
+      `:unsolicited_locations` is on (`Social.Config`), see issue 1328. Account
+      friends still get their zone on a zone change (see `Social.Friends.Accounts`).
     * **Refusals** come as ServerFriendshipResult; a sent invite is
       confirmed with RequestSent (designed; NexusForever stays silent).
   """
@@ -301,7 +303,8 @@ defmodule BezgelorWorld.Social.Friends do
     with %{} = other <- Presence.get(other_id) do
       send_to(cid, %Packet.LastOnlineUpdate{identity: Social.identity(other_id), days: 0.0})
 
-      with %{id: friendship_id} <- entry(cid, other_id) do
+      with true <- unsolicited_locations?(),
+           %{id: friendship_id} <- entry(cid, other_id) do
         send_to(cid, %Packet.LocationUpdate{locations: [{friendship_id, other.world_zone_id}]})
       end
     end
@@ -531,7 +534,8 @@ defmodule BezgelorWorld.Social.Friends do
           %{world_zone_id: zone} <- [Presence.get(friend.id)],
           do: {friendship.id, zone}
 
-    if locations != [], do: send_to(cid, %Packet.LocationUpdate{locations: Enum.take(locations, 255)})
+    if locations != [] and unsolicited_locations?(),
+      do: send_to(cid, %Packet.LocationUpdate{locations: Enum.take(locations, 255)})
 
     notify_watchers(cid, fn _owner, _id ->
       %Packet.LastOnlineUpdate{identity: Social.identity(cid), days: 0.0}
@@ -565,9 +569,11 @@ defmodule BezgelorWorld.Social.Friends do
   defp presence(:zone, record, _old) do
     cid = record.character_id
 
-    notify_watchers(cid, fn _owner, friendship_id ->
-      %Packet.LocationUpdate{locations: [{friendship_id, record.world_zone_id}]}
-    end)
+    if unsolicited_locations?() do
+      notify_watchers(cid, fn _owner, friendship_id ->
+        %Packet.LocationUpdate{locations: [{friendship_id, record.world_zone_id}]}
+      end)
+    end
 
     with_account(record, &Accounts.zone_changed/1)
   end
@@ -585,6 +591,11 @@ defmodule BezgelorWorld.Social.Friends do
   defp presence(:presence, record, _old), do: with_account(record, &Accounts.presence_changed/1)
 
   # Account friends need an account (test characters and system entities may have none).
+  # Locations are pushed unasked (login, zone change, a friend added) only when
+  # `:unsolicited_locations` is on. The stock FriendsList addon cannot take them
+  # while its window is closed (issue 1328); see `Social.Config`.
+  defp unsolicited_locations?, do: Config.get(:unsolicited_locations)
+
   defp with_account(%{account_id: nil}, _fun), do: :ok
   defp with_account(record, fun), do: fun.(record)
 
