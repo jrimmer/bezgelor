@@ -719,19 +719,17 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
     end
   end
 
-  # Level scaling groundwork (rally, mentoring): send the player's own unit an
-  # effective level in Stat 11 (MentorLevel in NexusForever), to see what the
-  # client does with it (GetBasicStats().nEffectiveLevel, the portrait, the
-  # tooltips). Only the client is told: the server's stats, damage and rewards
-  # still use the real level. 0 clears it; a relog or a world change too.
+  # Level scaling (BezgelorWorld.LevelScaling): scale yourself down to a level, as rally and
+  # mentoring will. Your properties, equipment and combat use it and the client shows it
+  # (Stat 11) until you leave the zone; 0, or your own level or above, ends it.
   defp character(["effectivelevel", level], state) do
     case Integer.parse(level) do
       {n, ""} when n in 0..50 ->
-        packets = stat_packet(state, ServerEntityStatUpdateInteger.stat_mentor_level(), n)
-        {packets ++ system(effective_level_text(n)), state}
+        zone_cast(state, &Instance.set_effective_level(&1, &2, n))
+        reply(state, effective_level_text(n))
 
       _ ->
-        reply(state, "Usage: /c character effectivelevel <level> (1-50, 0 clears)")
+        reply(state, "Usage: /c character effectivelevel <level> (1-50, 0 ends it)")
     end
   end
 
@@ -764,10 +762,10 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
     [{:server_entity_stat_update_integer, encode(packet)}]
   end
 
-  defp effective_level_text(0), do: "Effective level cleared (stat 11 = 0)."
+  defp effective_level_text(0), do: "Effective level ended: back to your own level."
 
   defp effective_level_text(n),
-    do: "Effective level #{n} sent to your client (stat 11). Server stats are unchanged."
+    do: "Scaled to level #{n} until you leave this zone, if below your own (0 ends it)."
 
   defp item(["add", id | rest], state) do
     with {item_id, ""} <- Integer.parse(id),

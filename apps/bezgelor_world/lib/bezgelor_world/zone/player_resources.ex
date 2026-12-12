@@ -166,7 +166,8 @@ defmodule BezgelorWorld.Zone.PlayerResources do
       info.properties
     else
       # The character is a map or a Characters schema struct (no Access).
-      level = info |> Map.get(:character, %{}) |> Map.get(:level) || 1
+      # A scaled player's effective level (BezgelorWorld.LevelScaling), else its level.
+      level = BezgelorWorld.LevelScaling.level(info)
       BezgelorWorld.Spell.PropertyModifiers.apply(info.properties, modifiers, level, &Store.unit_property_default/1)
     end
   end
