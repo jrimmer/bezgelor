@@ -159,6 +159,9 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     # Playtest 2026-12-09: Seek-N-Slaughter's Homing Missile, cast by a hazard of faction 691 (not friendly to him),
     # hit him as well as the players. The bosses' hazards are on their side ("owner": the boss's faction).
     test "the bosses' hazards are on their side: they spare the boss" do
+      # Its bosses lend their spawned units difficulty and stats (opt-in: no other dungeon sets it).
+      for boss <- @bosses, do: assert(spec_for(boss).helpers_inherit, "#{boss} does not set helpers_inherit")
+
       for boss <- @bosses, %{hazard: %{} = h} <- spec_for(boss).abilities do
         assert h.faction == "owner", "a hazard of #{boss} (#{h.creature}) has faction #{inspect(h.faction)}"
       end

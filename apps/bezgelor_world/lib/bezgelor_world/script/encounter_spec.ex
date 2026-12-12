@@ -20,6 +20,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
           "despawn_on_reset": true,        // a wipe despawns it (world bosses)
           "auto_attack": true,             // or false, or [spell4 ids] replacing its swings
           "stationary": false,             // never chases (casts at range)
+          "helpers_inherit": false,        // the units it spawns take its difficulty and offensive stats
           "fixed_facing": false,           // never turns to its target (faces one way all fight)
           "aggressive": false,             // opens fire on players its faction is at peace with
           "passives": [spell4 ids],        // cast on itself on spawn and after each reset
@@ -379,6 +380,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       despawn_on_reset: get(enc, :despawn_on_reset, false),
       auto_attack: get(enc, :auto_attack, true),
       stationary: get(enc, :stationary, false),
+      helpers_inherit: get(enc, :helpers_inherit, false) == true,
       fixed_facing: get(enc, :fixed_facing, false) == true,
       interrupt_armor: get(enc, :interrupt_armor),
       interrupt_armor_recharge: get(enc, :interrupt_armor_recharge, true) != false,

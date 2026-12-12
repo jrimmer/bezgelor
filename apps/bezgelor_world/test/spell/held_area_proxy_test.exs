@@ -36,14 +36,14 @@ defmodule BezgelorWorld.Spell.HeldAreaProxyTest do
       auras: []
     }
 
-  defp run(row, spell4) do
+  defp run(row, spell4, params \\ %{held: true}) do
     targets = [
       %{flags: 0x01, unit: unit(1, :creature), effects: []},
       %{flags: 0x04, unit: unit(2, :player), effects: []},
       %{flags: 0x04, unit: unit(3, :player), effects: []}
     ]
 
-    Caster.run_effect(row, spell4, unit(1, :creature), {targets, [], []}, %{effect_id: fn -> 1 end}, %{})
+    Caster.run_effect(row, spell4, unit(1, :creature), {targets, [], []}, %{effect_id: fn -> 1 end}, params)
   end
 
   test "each unit in the circle gets Magma Shard once, and no aura" do
@@ -51,5 +51,11 @@ defmodule BezgelorWorld.Spell.HeldAreaProxyTest do
 
     refute Enum.any?(actions, &match?({:apply_aura, _, _}, &1))
     assert Enum.sort(for p <- proxies, do: {p.spell4_id, p.target_id}) == [{77_006, 2}, {77_006, 3}]
+  end
+
+  test "a cast nobody holds on keeps the row as it was (Skullcano's Molten Torrent and other content)" do
+    {_targets, _actions, proxies} = run(@row, @circle, %{})
+
+    refute Enum.sort(for p <- proxies, do: {p.spell4_id, p.target_id}) == [{77_006, 2}, {77_006, 3}]
   end
 end

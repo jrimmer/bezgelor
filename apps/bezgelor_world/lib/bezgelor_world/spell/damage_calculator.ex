@@ -638,13 +638,19 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   @doc """
   Is the effect's amount a share of the target's health (parameter type 7
-  target maximum health, 19 current health or 21 missing health)? Such a hit
+  target maximum health, 19 current health or 21 missing health), and nothing
+  else (a row that mixes a share with stat parameters is an ordinary hit)? Such a hit
   pierces only as much armor as its row's own pierce (`row_pierce/1`) and does
   not crit (`calculate/4`).
   """
   @spec health_share?(map()) :: boolean()
   def health_share?(effect) do
-    Enum.any?(parameters(effect), fn {type, value} -> type in @target_health_parameters and value != 0.0 end)
+    # Only a row made of shares alone: 14 rows mix a share with stat parameters (Aethros's Tempest 39682,
+    # Dreadphage Ohmna's Devour and Consume 60925) and keep their armor and crit as before (review of 2026-12-12).
+    case for({type, value} <- parameters(effect), value != 0.0, do: type) do
+      [] -> false
+      types -> Enum.all?(types, &(&1 in @target_health_parameters))
+    end
   end
 
   @doc """

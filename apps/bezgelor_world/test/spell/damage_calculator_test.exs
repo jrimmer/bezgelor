@@ -145,6 +145,12 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
     assert d.adjusted_damage == round(2_000 * (1 - mitigated * 0.5))
   end
 
+  test "a row that mixes a share of health with stat parameters is an ordinary hit" do
+    # Aethros's Tempest (Spell4 39682): 80% of maximum health plus 2.0 assault power.
+    mixed = %{id: 1, spellId: 39_682, targetFlags: 4, effectType: 8, damageType: 3, dataBits00: 1_065_353_216, parameterType00: 7, parameterValue00: 0.8, parameterType01: 12, parameterValue01: 2.0}
+    refute DamageCalculator.health_share?(mixed)
+  end
+
   test "a share of the target's health does not crit" do
     # Flameling Detonate (Spell4 76781): 25% of the target's maximum health.
     share = %{id: 1, spellId: 76_781, targetFlags: 4, effectType: 8, damageType: 3, dataBits00: 1_065_353_216, parameterType00: 7, parameterValue00: 0.25}

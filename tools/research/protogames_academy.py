@@ -195,6 +195,7 @@ def invulnotron_script():
                   + tuning_basis('invulnotron')),
         'encounter': {
             'tuning': tuning('invulnotron'),
+            'helpers_inherit': True,  # the units it spawns take its difficulty and stats (Zone.ScriptHooks)
             'stationary': True,
             'fixed_facing': True,
             'leash_range': 120.0,
@@ -307,6 +308,7 @@ def gromka_script():
                   + tuning_basis('gromka')),
         'encounter': {
             'tuning': tuning('gromka'),
+            'helpers_inherit': True,  # the units it spawns take its difficulty and stats (Zone.ScriptHooks)
             'leash_range': 150.0,
             'auto_attack': [76199, 76200],
             'stationary': True,
@@ -376,6 +378,7 @@ def iruki_script():
                   + tuning_basis('iruki')),
         'encounter': {
             'tuning': tuning('iruki'),
+            'helpers_inherit': True,  # the units it spawns take its difficulty and stats (Zone.ScriptHooks)
             'leash_range': 120.0,
             'stationary': True,
             'auto_attack': nv([76263], [82273]),
@@ -440,6 +443,7 @@ def seek_script():
                   'and Bomb-O-Tron adds that explode unless they are cleaved down; objective 4497 "Defeat Seek-N-Slaughter and destroy Bomb-O-Tron". ' + tuning_basis('seek_n_slaughter')),
         'encounter': {
             'tuning': tuning('seek_n_slaughter'),
+            'helpers_inherit': True,  # the units it spawns take its difficulty and stats (Zone.ScriptHooks)
             'leash_range': 80.0,
             'auto_attack': nv([76176, 76177], [76343, 76344]),
             'interrupt_armor': -1,
@@ -507,6 +511,7 @@ def icebox_script():
                   + tuning_basis('icebox')),
         'encounter': {
             'tuning': tuning('icebox'),
+            'helpers_inherit': True,  # the units it spawns take its difficulty and stats (Zone.ScriptHooks)
             'leash_range': 80.0,
             'auto_attack': [76533, 76534],
             'interrupt_armor': -1,
@@ -570,6 +575,7 @@ def super_script():
                   'two Botherbots come 10 s into the fight and three more as each Moment of Opportunity ends (a tester on retail footage, 2026-12-12), at the walls, which stay; a skipped step\'s pillar comes with the next shield; a line runs from him to each pillar; he runs faster than a player; they attack nobody and run about the room bouncing off its walls with a damaging circle about them. ' + tuning_basis('super_invulnotron')),
         'encounter': {
             'tuning': tuning('super_invulnotron'),
+            'helpers_inherit': True,  # the units it spawns take its difficulty and stats (Zone.ScriptHooks)
             'leash_range': 90.0,
             # (10 m/s, most creature models' run: his Creature2 row names none; a tester: faster than a player)
             'run_speed': 10.0,
@@ -647,6 +653,7 @@ def wrathbone_script():
                   + tuning_basis('wrathbone')),
         'encounter': {
             'tuning': tuning('wrathbone'),
+            'helpers_inherit': True,  # the units it spawns take its difficulty and stats (Zone.ScriptHooks)
             'leash_range': 100.0,
             'auto_attack': [76740, 76741],
             'interrupt_armor': -1,
@@ -718,6 +725,7 @@ def kit(tid, name, ids, spells, armor=None, note=None, tuning=None, stationary=F
         enc['on_spawn'] = [{'flags': {'invulnerable': True, 'passive': True, **({'untargetable': True} if untargetable else {})}}]
     if tuning:
         enc['tuning'] = tuning
+    enc['helpers_inherit'] = True
     return {
         'id': tid, 'name': name, 'role': 'trash', 'creature_id': ids, 'source': 'derived',
         'basis': note or 'Creature2 %s' % json.dumps(ids),

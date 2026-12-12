@@ -267,11 +267,16 @@ Within each area the most gameplay-relevant entries come first.
 - **A unit an encounter's creature spawns takes its owner's difficulty** (script flag `difficulty`, read by
   the Difficulty prerequisite, type 143). Basis: derived (spawned units' rows gated by difficulty, such as
   Homing Missile 76304 and Magma Rock and Shards 77003 / 77006, did nothing without it; Protogames Academy
-  playtest, 2026-12-09). Where: `Zone.ScriptHooks` `inherit_difficulty/3`. Status: designed.
+  playtest, 2026-12-09). Opt-in: only an owner whose encounter data sets `helpers_inherit` (Protogames Academy) passes
+  it on, with the flag, so a rock's shards take it too; elsewhere a spawned unit keeps none, as before (Skullcano's
+  Molten Torrent beams would gain their difficulty-gated second hit, review of 2026-12-12). Where: `Zone.ScriptHooks`
+  `inherit_difficulty/3`. Status: designed.
 - **An area spell takes only units that meet its AoE target prerequisite** (Spell4 `prerequisiteIdAoeTarget`), when
   every condition of it has a rule (`Spell.Prerequisite.handled?/1`; otherwise the units it took before). Basis:
   derived (Super-Invulnotron's Pillar - Damage 77139 names one that takes players; it hit his Energized Generator
-  for 5,880 in a playtest, 2026-12-09). Where: `Spell.AoeTargets` (`target_allowed?/3`). Status: designed.
+  for 5,880 in a playtest, 2026-12-09). Only for a creature's cast: 55 class spells name one too (Stalker Pounce, Nano
+  Field, Spellslinger Affinity, Esper Mirage's heal) and keep the units they took before until tested on their own.
+  Where: `Spell.AoeTargets` (`required_prerequisite/2`). Status: designed.
 - **An encounter hazard of faction "owner" takes its boss's faction**, so it spares the boss and the boss's adds.
   Protogames Academy's hazards are all "owner": the invisible casters' faction 691 is not friendly to the bosses,
   and Seek-N-Slaughter's Homing Missile hit him (playtest, 2026-12-09). Basis: designed. Where: `Script.Encounter`
@@ -11488,7 +11493,8 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   2026-12-09: Meteor Fire 887-907, Flame Wave about 800-900 a tick, Icebox's Blast 549, consistent with a naked level 10
   character on this server at full scale: 972, 885, 576). The 0.08 was tuned for the bot simulator, which has no
   shields, AMPs or healing. Where: `tuning` of the data (none), `Zone.ScriptHooks` `inherit_offense/5` (only for a
-  boss whose damage-dealt multipliers are not scaled down). Status: reference.
+  boss whose encounter data sets `helpers_inherit`, which only this dungeon does, and whose damage-dealt multipliers are
+  not scaled down: other dungeons' hazards keep their own stats). Status: reference.
 - **Kit health: Fire Totem 40,000 (invulnerable), Bomb-O-Tron 5,000, Frost Machine 40,000, Melee Mech 7,300,
   Botherbot 6,000, Energized Generator 12,000, Flameling 11,300; veteran 8 to 12 times.** Basis: reference for the
   Melee Mech's normal 7,300 (retail footage of a level 10 run, 2026-12-09) and the Flameling's 11,300 (Jabbithole,
@@ -11796,7 +11802,9 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   hit (Wrathbone's Magma Shards 77004: as an aura, Magma Shard ticked on whoever the circle had touched once, however far
   they ran, playtest 2026-12-09). Botherbots hold Smashy 77081 on the same way (endless; held on every 2 s, its cast time, not at its row's tickTime 250, which a tester found far too fast on
   retail footage; the units in its 6 m circle; retail cast it once through [DNT] Forced Move 77084; a tester on retail footage: "Smashy permanent, also
-  while running"). Where: `Spell.Caster` (held_area_proxy), `Scripts.ProtogamesAcademy.Shrapnel`, `.Botherbot`.
+  while running"). Only a held cast (`repeat_ms`) is rewritten: 117 endless spells elsewhere carry such a row
+  (Skullcano's Molten Torrent 39391, class spells) and keep what they did before. Where: `Spell.Caster`
+  (held_area_proxy), `Scripts.ProtogamesAcademy.Shrapnel`, `.Botherbot`.
   Status: designed.
 - **Ground and Pound: interrupt armor 2 (veteran 5) only during the channel (30 s, veteran 15 s).** Basis: derived (Spell4
   81837 "Ground and Pound IA"). Status: designed.

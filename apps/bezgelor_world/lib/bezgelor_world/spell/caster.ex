@@ -1531,7 +1531,9 @@ defmodule BezgelorWorld.Spell.Caster do
           root_spell4_id: root_spell4_id(cast, spell4),
           go_shift: Map.get(cast, :go_shift, 0),
           aura_duration_ms: Map.get(cast, :aura_duration_ms),
-          ground_position: Map.get(cast, :ground_position)
+          ground_position: Map.get(cast, :ground_position),
+          # (a held cast: `held_area_proxy/3`)
+          held: repeats?(cast)
         }
 
         {targets, effect_actions, proxies} = execute_effects(spell4, unit, targets, world, params)
@@ -3425,9 +3427,11 @@ defmodule BezgelorWorld.Spell.Caster do
   # at the row's tickTime, and each repeat finds the units in the area anew (Wrathbone's Magma Shards: 77004 ticks
   # Magma Shard 77006 every 0.5 s on whoever stands in the shard's 2 m circle). As an aura, the shard's circle left
   # the tick on everyone it touched once, for good, however far they ran (playtest, 2026-12-09). Designed, as the
-  # endless spells' periodic Damage rows keep their single hit (`bound_periodic_damage/2`).
-  defp held_area_proxy(effect, spell4) do
-    if Map.get(effect, :effectType) == @effect_proxy and (Map.get(effect, :tickTime) || 0) > 0 and
+  # endless spells' periodic Damage rows keep their single hit (`bound_periodic_damage/2`). Only a held cast
+  # (`repeat_ms`, `params.held`) is rewritten: 117 endless spells of other content carry such a row (Skullcano's
+  # Molten Torrent 39391, class spells), and those keep what they did before (review of 2026-12-12).
+  defp held_area_proxy(effect, spell4, params) do
+    if params[:held] == true and Map.get(effect, :effectType) == @effect_proxy and (Map.get(effect, :tickTime) || 0) > 0 and
          Bitwise.band(Map.get(effect, :flags) || 0, 0x2) != 0 and
          Bitwise.band(Map.get(effect, :targetFlags) || 0, @target_telegraph) != 0 and
          (Map.get(effect, :durationTime) || 0) == 0 and (Map.get(spell4, :duration) || 0) == @endless_duration and
@@ -3460,7 +3464,7 @@ defmodule BezgelorWorld.Spell.Caster do
         world \\ %{},
         params \\ %{}
       ) do
-    effect = held_area_proxy(effect, spell4)
+    effect = held_area_proxy(effect, spell4, params)
     flags = Map.get(effect, :targetFlags, 0)
     type = Map.get(effect, :effectType, 0)
 
