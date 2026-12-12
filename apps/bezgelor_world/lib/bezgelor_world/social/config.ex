@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Social.Config do
   | `:whisper_throttle` | `{10, 5}` | at most 10 whispers per 5 seconds per player (designed) |
   | `:chat_throttle` | `{15, 5}` | at most 15 channel lines per 5 seconds per player (designed) |
   | `:max_note_length` | 255 | friend and invite notes (the database column) |
+  | `:unsolicited_locations` | false | character friends' locations pushed unasked (login, zone change, a friend added); see docs/design/designed-values.md (issue 1328) |
   """
 
   @defaults [
