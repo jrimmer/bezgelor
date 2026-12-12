@@ -2752,6 +2752,8 @@ defmodule BezgelorWorld.Zone.Instance do
     if Application.get_env(:bezgelor_world, :innate_passives, true),
       do: send(self(), {:innate_passives, entity.guid})
 
+    state = rally_on_entry(state, entity.guid, connection)
+
     Logger.debug(
       "Player #{entity.guid} entered zone #{state.zone_id} (#{MapSet.size(state.players)} players)"
     )
@@ -4733,6 +4735,35 @@ defmodule BezgelorWorld.Zone.Instance do
     else
       _ -> state
     end
+  end
+
+  # Rally (BezgelorWorld.LevelScaling.rally_level/2): a rallied run scales a player above its
+  # level down to it on entry. Anywhere else the newcomer's own Stat 11 is cleared, for a
+  # client coming out of a rallied run. The newcomer also learns the effective levels of the
+  # players already scaled here (their create packets don't carry it).
+  defp rally_on_entry(state, guid, connection) do
+    for {other, %{effective_level: level}} when is_integer(level) and other != guid <-
+          state.player_info do
+      send_stat(connection, other, ServerEntityStatUpdateInteger.stat_mentor_level(), level)
+    end
+
+    real = get_in(state.player_info, [guid, :character, Access.key(:level)]) || 1
+    rally = LevelScaling.rally_level(Map.get(state.zone_data, :instance), state.zone_id)
+
+    case rally && LevelScaling.normalize(rally, real) do
+      level when is_integer(level) ->
+        apply_effective_level(state, guid, level)
+
+      _ ->
+        send_stat(connection, guid, ServerEntityStatUpdateInteger.stat_mentor_level(), 0)
+        state
+    end
+  end
+
+  defp send_stat(connection, guid, stat, value) do
+    packet = %ServerEntityStatUpdateInteger{unit_id: guid, stat: stat, value: value}
+    {:ok, writer} = ServerEntityStatUpdateInteger.write(packet, PacketWriter.new())
+    Connection.send_packet(connection, ServerEntityStatUpdateInteger.opcode(), PacketWriter.to_binary(writer))
   end
 
   # The properties the client is shown: the player's own with its auras' modifiers (a

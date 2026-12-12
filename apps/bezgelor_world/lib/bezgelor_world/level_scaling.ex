@@ -19,6 +19,11 @@ defmodule BezgelorWorld.LevelScaling do
       the client: 10 on a level 50 player gives `GetBasicStats().nEffectiveLevel`
       10, `GetLevel()` 10 and `IsMentoring()` true; 0 clears it.
 
+  Rally: a normal-difficulty instance created with the rally option (the
+  portal dialog's "Rally to Group Level", and every normal dungeon and
+  adventure the Group Finder makes, as retail did) scales each player above
+  its level down to it on entry (`rally_level/2`).
+
   The real level stays for everything else: experience, quests, rewards,
   ability and AMP unlocks, portal level checks.
   """
@@ -51,6 +56,29 @@ defmodule BezgelorWorld.LevelScaling do
   @spec normalize(integer(), pos_integer()) :: pos_integer() | nil
   def normalize(level, real) when is_integer(level) and level >= 1 and level < real, do: level
   def normalize(_level, _real), do: nil
+
+  @doc """
+  The level a rallied instance scales its players to: the instance's level
+  (`BezgelorWorld.Instances.Rules.scaling_level/1`, the ScalingLevel its portal
+  dialog shows) for a normal run created with `rally`, otherwise nil. `instance`
+  is the zone's instance data (`%{difficulty, rally}`), nil in the open world.
+  """
+  @spec rally_level(map() | nil, non_neg_integer()) :: pos_integer() | nil
+  def rally_level(%{rally: true} = instance, world_id) do
+    with 0 <- Map.get(instance, :difficulty, 0),
+         level when is_integer(level) and level >= 1 <-
+           BezgelorWorld.Instances.Rules.scaling_level(world_id) do
+      level
+    else
+      _ -> nil
+    end
+  end
+
+  def rally_level(_instance, _world_id), do: nil
+
+  @doc "Whether the Group Finder rallies a run: normal dungeons and adventures (retail)."
+  @spec group_finder_rally?(atom(), non_neg_integer()) :: boolean()
+  def group_finder_rally?(kind, difficulty), do: difficulty == 0 and kind in [:dungeon, :adventure]
 
   defp real_level(info), do: max(info |> Map.get(:character, %{}) |> Map.get(:level) || 1, 1)
 end
