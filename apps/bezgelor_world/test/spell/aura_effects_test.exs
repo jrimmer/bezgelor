@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
 
   alias BezgelorProtocol.ClientOracle
   alias BezgelorWorld.Spell.{Caster, PlayerProperties}
+  alias BezgelorWorld.Test.SpellPacketDecode
 
   @pos {100.0, 0.0, 100.0}
   @yaw 1.5
@@ -160,7 +161,7 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
   test "an absorb makes half the threat of a heal of the same size" do
     esper = player(3)
     actions = run(%{spell4_id: 32823}, esper)
-    assert [{:absorb, guid, amount, _}] = Enum.filter(actions, &match?({:absorb, _, _, _}, &1))
+    assert [{guid, amount}] = for({g, %{absorb: n}} <- auras(actions), do: {g, n})
     assert [{:heal_threat, ^guid, ^guid, threat}] = Enum.filter(actions, &match?({:heal_threat, _, _, _}, &1))
 
     effect = %{threatMultiplier: 1.0}
@@ -243,8 +244,12 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
   test "Phantasmal Armor: the absorb is a buff (TimeRemaining in SpellGo, an absorb aura)" do
     esper = player(3)
     actions = run(%{spell4_id: 32823}, esper)
-    assert Enum.any?(auras(actions), fn {_, a} -> a[:absorb] == true and a.duration == 10_000 end)
-    assert Enum.any?(actions, &match?({:absorb, _, _, 10_000}, &1))
+
+    assert Enum.any?(auras(actions), fn
+             {_, %{absorb: amount, duration: 10_000}} -> amount > 0
+             _ -> false
+           end)
+
     # Its proxy 76766 gives a point of interrupt armor for 5 s.
     assert Enum.any?(auras(actions), fn {_, a} -> a[:interrupt_armor] == 1 and a.duration == 5_000 end)
     assert go_effects(actions) != []
@@ -259,6 +264,27 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
 
     plain = run(%{spell4_base_id: 38017}, warrior, [creature(1)])
     assert Enum.any?(auras(plain), fn {_, a} -> a.cc_state == 8 end)
+  end
+
+  test "Zap's Stun aura and SpellGo share the per-target scaled duration" do
+    engineer = player(2)
+
+    for {modifier, expected_ms} <- [{1.1, 2_750}, {0.6, 1_500}] do
+      mob = creature(1, %{properties: %{165 => modifier}})
+      guid = mob.guid
+      actions = run(%{spell4_id: 41_438}, engineer, [mob])
+
+      assert [{^guid, %{cc_state: 0, duration: ^expected_ms, effect_unique_id: effect_id}}] =
+               auras(actions)
+
+      assert [go] =
+               for({:to_all, :server_spell_go, bytes} <- actions, do: SpellPacketDecode.go(bytes))
+
+      assert %{effects: effects} = Enum.find(go.targets, &(&1.unit_id == guid))
+
+      assert %{effect_unique_id: ^effect_id, time_remaining: ^expected_ms} =
+               Enum.find(effects, &(&1.spell4_effect_id == 125_183))
+    end
   end
 
   test "Arcane Shock dispels a dispellable buff (spellClass 36) from its target" do
