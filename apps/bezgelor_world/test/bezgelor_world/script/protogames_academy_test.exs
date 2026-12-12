@@ -2277,14 +2277,14 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
              "his pace: #{inspect(Map.get(Instance.get_creature(zone, guid), :chase_pace))}"
     end
 
-    test "Botherbots: one 10 s after the pull, at the walls, with the DANGER warning and Phineas's line; two more as each Moment of Opportunity ends, with More Botherbots arrive" do
+    test "Botherbots: two 10 s after the pull, at the walls, with the DANGER warning and Phineas's line; three more as each Moment of Opportunity ends, with More Botherbots arrive" do
       capture_events()
       {zone, player, guid} = super_fight(first_ms: :data, moo_ms: 300)
       assert_action(zone, {:timer, :first_bots, 10_000})
       assert botherbots(zone) == []
 
       trigger(zone, script_name(zone, guid), :on_timer, [:first_bots, nil])
-      assert eventually(fn -> length(botherbots(zone)) == 1 end, 3_000), "no first Botherbot: #{inspect(script_errors(zone), limit: 3)}"
+      assert eventually(fn -> length(botherbots(zone)) == 2 end, 3_000), "no first Botherbots: #{inspect(script_errors(zone), limit: 3)}"
       # (the test room: a square of 40 m about {0, 0, 0}; a Botherbot keeps 2.5 m from a wall)
       for %{entity: %{position: {x, _, z}}} <- botherbots(zone), do: assert_in_delta(max(abs(x), abs(z)), 37.5, 0.5, "not at a wall")
       assert_receive {:encounter_event, :mechanic, %{mechanic: "botherbots", outcome: "first"}}, 2_000
@@ -2295,9 +2295,9 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       # His shield brings none; the end of his Moment of Opportunity does.
       _ = super_shielded(zone, player, guid, 70)
       Process.sleep(300)
-      assert length(botherbots(zone)) == 1
+      assert length(botherbots(zone)) == 2
       trigger(zone, script_name(zone, guid), :on_signal, [:generator_down, nil])
-      assert eventually(fn -> length(botherbots(zone)) == 3 end, 3_000), "no Botherbots as his Moment of Opportunity ends"
+      assert eventually(fn -> length(botherbots(zone)) == 5 end, 3_000), "no Botherbots as his Moment of Opportunity ends"
       assert_receive {:encounter_event, :mechanic, %{mechanic: "botherbots", outcome: "more"}}, 2_000
       assert alerts(zone) == [635_016, 635_017]
       assert length(for({_, {:say, {:creature_id, 68_342}, {:line, _}}} <- actions(zone), do: :said)) == 1, "Phineas says his line again"
@@ -2429,7 +2429,8 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert eventually(fn -> pillars(zone) == [] end, 1_000), "the pillar stays"
       hold(zone, guid, {gx + 3.0, gy, gz}, 1_000)
       refute_received {:creature_spell, 76_981, _}, "the pillar exploded twice"
-      refute_received {:creature_spell, 77_139, _}
+      # its explosion hurts the players (Explosion 77139, retail footage 2026-12-09), once
+      assert Enum.count(actions(zone), &match?({_, {:cast, :self, 77_139, :self}}, &1)) == 1
       assert eventually(fn -> 77_001 not in aura_ids(zone, guid) end, 2_000), "the Super ProtoShield aura stays"
       assert script_errors(zone) == []
     end
@@ -2554,7 +2555,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     test "a wipe takes his pillar and his Botherbots away, and the next pull starts unshielded" do
       {zone, player, guid} = super_fight(first_ms: 100)
       _ = super_shielded(zone, player, guid)
-      assert eventually(fn -> length(botherbots(zone)) == 1 end, 3_000)
+      assert eventually(fn -> length(botherbots(zone)) == 2 end, 3_000)
 
       trigger(zone, script_name(zone, guid), :on_evade, [])
       assert eventually(fn -> pillars(zone) == [] and botherbots(zone) == [] end, 3_000), "the pillar or the Botherbots stay after a wipe"

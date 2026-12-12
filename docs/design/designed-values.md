@@ -11717,7 +11717,7 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   under 25% in one Moment of Opportunity: one shield, a quadrant pillar and the middle one; either breaks it, and only
   that one goes: the other stays, his line to it too, until he dies or the group wipes; brought to it unshielded, it
   explodes and goes as any pillar does, 76981's own DespawnUnit row, and nothing else happens).
-  One Botherbot 10 s into the fight and two more as each Moment of Opportunity ends (one at the start, seven at the end),
+  Two Botherbots 10 s into the fight and three more as each Moment of Opportunity ends (a tester on retail footage, 2026-12-12: two at the start, then three),
   which stay: the first wave shows 635016 "DANGER! Botherbot defensive measures enabled!" in the urgent story panel and
   Phineas says 642042, each later one shows 635017 "More Botherbots arrive to make your life miserable!". Players do not
   destroy the pillar: it takes no damage and no spell takes it as a target. Smash and Pound, Blast and Kinetic Lance are
@@ -11747,6 +11747,11 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   the teleporter appears when he dies); designed (the middle). A boss tanked in the middle at 25% stands in the last pillar's
   field as it appears, and his shield breaks at once (a tester, 2026-12-10: never seen in the reference footage, taken as
   how it was). Where: `extra.pillars`. Status: guess.
+- **A pillar that goes off on him also hurts the players: he casts Explosion (77139, Pillar - Damage) as his shield
+  breaks; the safety net (no pillar) does not.** Basis: reference (retail footage, 2026-12-09: a level 10 player took
+  1,143 + 380 and 822 + 675, about half their health), derived (77139: the client's chain names it for the pillar;
+  its AoE target prerequisite takes players only, up to 20 in 200 m). Where: `Scripts.ProtogamesAcademy.SuperInvulnotron`
+  (`break_shield/5`). Status: reference.
 - **A pillar that went off on him goes 200 ms later.** Basis: derived (Pillar Explosion 76981's DespawnUnit row, delayTime
   200). Its explosion is 76981's own visual; a pillar left 1.5 s was set off three times by its field's 0.5 s ticks (a
   tester, 2026-12-10). Where: `Scripts.ProtogamesAcademy.SuperInvulnotron` (`pillar_gone`). Status: derived.

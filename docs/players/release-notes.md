@@ -13,6 +13,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 - Protogames Academy: bosses and their Flame Waves, meteors and other helpers now hit as hard as they did on the original servers, no longer at a small part of that. (Community contribution)
 - Protogames Academy: a Shield and Destroy that nobody interrupts now takes half of everyone's health on normal instead of killing the group. On veteran it still kills. (Community contribution)
+- Protogames Academy: Super-Invulnotron brings two Botherbots at first and three more each time his shield breaks, as on the original servers. (Community contribution)
 - Protogames Academy: a Botherbot's Smashy now strikes with both its circles at once every 2 seconds, as on the original servers, instead of four times a second. (Community contribution)
 
 ### 🔧 Fixes
@@ -25,6 +26,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 - Protogames Academy: Seek-N-Slaughter's homing missiles and Wrathbone's Ground and Pound and magma shards now deal damage. (Community contribution)
 - Protogames Academy: Seek-N-Slaughter's homing missiles no longer hit him. (Community contribution)
+- Protogames Academy: when Super-Invulnotron's pillar explodes on him, the blast now hurts the group as well, as on the original servers. (Community contribution)
 - Protogames Academy: Botherbots no longer use Bothersome Blade on normal, and Melee Mechs have the health they had on retail. (Community contribution)
 - Protogames Academy: Wrathbone's magma shards fly outward from where the rock landed again instead of staying in a heap, and only hurt players who stand in their circles, no longer anyone they once touched. (Community contribution)
 - Protogames Academy: Wrathbone throws his Magma Rock himself and slams it down in front of him; it shatters on impact and the shards show their circles at once. (Community contribution)

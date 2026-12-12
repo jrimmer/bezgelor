@@ -24,9 +24,9 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.SuperInvulnotron do
       he is taken past while unshielded with a lower one also reached gives no shield of its own, but its pillar
       still comes with the next: from 75% to under 25% at once, one shield and two pillars, a quadrant and the
       middle, either of which breaks it; only that one goes (a tester's reference video, 2026-12-10);
-    * one Botherbot (`extra.bots`, `first_count`) arrives `bots.first_ms` (10 s) into the fight, and two more
-      (`count`) as each Moment of Opportunity ends, at the room's walls; they stay (a tester: one at the start,
-      seven at the end). The first wave shows "DANGER! Botherbot defensive measures enabled!" (635016,
+    * two Botherbots (`extra.bots`, `first_count`) arrive `bots.first_ms` (10 s) into the fight, and three more
+      (`count`) as each Moment of Opportunity ends, at the room's walls; they stay (a tester on retail footage, 2026-12-12: two at the start, three with
+      each later wave). The first wave shows "DANGER! Botherbot defensive measures enabled!" (635016,
       `extra.texts.first_bots`) in the client's urgent story panel, and Phineas (`extra.lines.speaker`) says
       `lines.first_bots` (642042); each later wave shows "More Botherbots arrive to make your life miserable!" (635017,
       `texts.more_bots`).
@@ -64,6 +64,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.SuperInvulnotron do
   # The pillar goes this long after it went off on him: Pillar Explosion's DespawnUnit row (76981, delayTime 200,
   # derived). Longer, and its field, held on every 500 ms, set the explosion off again (a tester saw three in 1.5 s).
   @explosion_ms 200
+  # Explosion (Pillar - Damage): its hit on the players as the pillar goes off on him
+  @pillar_damage 77_139
   # The line from him to each of his pillars: "[UPJ] Room 3 - Boss - Energy Bolt" (79016), a Fluff of this dungeon whose
   # client missile (Spell4ClientMissile 11401) is the gold shock beam Shock_Beam_GLD, from the caster's CHESTCTR
   # (ModelAttachment 46) to the target's FX_MISC01 (21) (guess: no row of this fight draws a line; a tester saw a yellow, electric one
@@ -199,15 +201,23 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.SuperInvulnotron do
         do: [{:timer, :pillar_gone, pillar_ms, gone}],
         else: for(guid <- gone, do: {:despawn, guid})
 
+    # The pillar's explosion hurts the players: Explosion 77139, the spell the client's chain names for it (players
+    # only, up to 20 in 200 m: its AoE target prerequisite). Retail footage, 2026-12-09: a level 10 player took
+    # 1,143 + 380 and 822 + 675, about half their health. The safety net (no pillar) has no explosion.
+    blast = if cause == "generator down", do: [{:cast, :self, @pillar_damage, :self}], else: []
+
     {[
        {:cancel_timer, :shield_watch},
        {:set_flags, :self, %{invulnerable: false}},
-       {:remove_aura, :self, @shield},
-       {:cast, :self, @moo, :self},
-       {:cancel_timer, :moo_end},
-       {:timer, :moo_end, num_ms(args(ctx).extra["moo_ms"], @moo_ms)},
-       {:signal, :map, "shield_broken", %{"boss" => "super_invulnotron"}}
-     ] ++ pillar, %{s | shield: false, moo: true}}
+       {:remove_aura, :self, @shield}
+     ] ++
+       blast ++
+       [
+         {:cast, :self, @moo, :self},
+         {:cancel_timer, :moo_end},
+         {:timer, :moo_end, num_ms(args(ctx).extra["moo_ms"], @moo_ms)},
+         {:signal, :map, "shield_broken", %{"boss" => "super_invulnotron"}}
+       ] ++ pillar, %{s | shield: false, moo: true}}
   end
 
   # A living pillar of his (`spawned` keeps a unit's id until it despawns; a dead one does not count).
@@ -290,7 +300,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.SuperInvulnotron do
     y = room_y(ctx)
     first? = s.waves == 0
 
-    count = if(first?, do: bots["first_count"] || 1, else: bots["count"] || 2)
+    count = if(first?, do: bots["first_count"] || 2, else: bots["count"] || 3)
 
     spawns =
       for _ <- 1..max(count, 1)//1 do
