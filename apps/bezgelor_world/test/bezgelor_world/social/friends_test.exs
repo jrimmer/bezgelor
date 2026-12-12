@@ -29,6 +29,18 @@ defmodule BezgelorWorld.Social.FriendsTest do
 
   defp identity(c), do: {1, c.id}
 
+  # Runs `fun` with `config :bezgelor_world, :social, unsolicited_locations: true`.
+  defp with_unsolicited_locations(fun) do
+    previous = Application.get_env(:bezgelor_world, :social, [])
+    Application.put_env(:bezgelor_world, :social, Keyword.put(previous, :unsolicited_locations, true))
+
+    try do
+      fun.()
+    after
+      Application.put_env(:bezgelor_world, :social, previous)
+    end
+  end
+
   # The expiry (days, float32) of the first invite in a ServerFriendshipInviteList:
   # count 16 bits, invite id 64, identity 14 + 64, seen 3, then the float.
   defp invite_days(payload) do
@@ -109,13 +121,27 @@ defmodule BezgelorWorld.Social.FriendsTest do
       _ = b_conn
     end
 
-    test "the player is told where its online friends are", %{a: a, b: b} do
-      {:ok, friendship} = Friendships.put(a.id, b.id, 0)
+    # The FriendsList addon's OnFriendshipLocation reads its window, which exists
+    # only once the Friends tab has been opened; a location update that arrives
+    # at login (before that) raises a Lua error. Locations are sent on request.
+    test "login sends no location update unless the switch is on", %{a: a, b: b} do
+      {:ok, _friendship} = Friendships.put(a.id, b.id, 0)
       logout(a, nil)
       login(a, :a2)
 
-      assert expect(:a2, :server_friendship_location_update) ==
-               encode(%F.LocationUpdate{locations: [{friendship.id, 100}]})
+      refute received?(:a2, :server_friendship_location_update)
+    end
+
+    test "with the switch on, the player is told where its online friends are", %{a: a, b: b} do
+      {:ok, friendship} = Friendships.put(a.id, b.id, 0)
+
+      with_unsolicited_locations(fn ->
+        logout(a, nil)
+        login(a, :a2)
+
+        assert expect(:a2, :server_friendship_location_update) ==
+                 encode(%F.LocationUpdate{locations: [{friendship.id, 100}]})
+      end)
     end
   end
 
@@ -147,8 +173,7 @@ defmodule BezgelorWorld.Social.FriendsTest do
       assert expect(:a, :server_friendship_last_online_update) ==
                encode(%F.LastOnlineUpdate{identity: identity(b), days: 0.0})
 
-      assert expect(:a, :server_friendship_location_update) ==
-               encode(%F.LocationUpdate{locations: [{friendship.id, 100}]})
+      refute received?(:a, :server_friendship_location_update)
 
       assert Friends.friend?(a.id, b.id)
       refute Friends.friend?(b.id, a.id)
@@ -320,6 +345,27 @@ defmodule BezgelorWorld.Social.FriendsTest do
       settle()
       assert expect(:a, :server_friendship_result) == encode(%F.Result{result: 15})
     end
+    # A rival added while the friend is online. The owner hears that it is online
+    # and, only with the switch on, where it is (see the commit that gates it).
+    test "a rival added while online: no location by default", %{a: a, b: b} do
+      Friends.add_by_identity(a.id, identity(b), 3, nil)
+      settle()
+
+      opcodes = for {op, _} <- packets(:a), do: op
+      assert :server_friendship_last_online_update in opcodes
+      refute :server_friendship_location_update in opcodes
+    end
+
+    test "with the switch on, the owner is told where the rival is", %{a: a, b: b} do
+      with_unsolicited_locations(fn ->
+        Friends.add_by_identity(a.id, identity(b), 3, nil)
+        settle()
+        friendship = Friendships.get_pair(a.id, b.id)
+
+        assert expect(:a, :server_friendship_location_update) ==
+                 encode(%F.LocationUpdate{locations: [{friendship.id, 100}]})
+      end)
+    end
   end
 
   describe "notes" do
@@ -361,16 +407,24 @@ defmodule BezgelorWorld.Social.FriendsTest do
       assert days > 0.0
     end
 
-    test "a zone change sends the friend its location", %{a: a, friendship: friendship} do
-      Presence.zone_changed(a.id, 555)
-      settle()
-      assert expect(:b2, :server_friendship_location_update) ==
-               encode(%F.LocationUpdate{locations: [{friendship.id, 555}]})
-
-      # the same zone again says nothing
+    test "a zone change sends no location unless the switch is on", %{a: a} do
       Presence.zone_changed(a.id, 555)
       settle()
       refute received?(:b2, :server_friendship_location_update)
+    end
+
+    test "with the switch on, a zone change sends the friend its location", %{a: a, friendship: friendship} do
+      with_unsolicited_locations(fn ->
+        Presence.zone_changed(a.id, 555)
+        settle()
+        assert expect(:b2, :server_friendship_location_update) ==
+                 encode(%F.LocationUpdate{locations: [{friendship.id, 555}]})
+
+        # the same zone again says nothing
+        Presence.zone_changed(a.id, 555)
+        settle()
+        refute received?(:b2, :server_friendship_location_update)
+      end)
     end
 
     test "a level up sends the friend the level", %{a: a} do
