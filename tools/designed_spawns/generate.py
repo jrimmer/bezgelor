@@ -260,6 +260,7 @@ MAX_SPAWNS_PER_OBJECTIVE = 12
 # 10373: 13 emitters to disable, 12 placed, every player stopped at 11). Only a count the 32-bit mask can hold: a
 # larger one (4745's objective 7355, 99) is not one bit per unit, and keeps the plain cap.
 CHECKLIST_TYPES = (14,)
+PATH_CHECKLIST_TYPES = (14, 17)
 MAX_CHECKLIST_UNITS = 32
 
 
@@ -1615,7 +1616,10 @@ def main():
                 mark_unplaced(cid, 'path', mid, 'path mission %d has no location in a world the server spawns' % mid)
             continue
         count = max(row.get('count', 1), 1)
-        n = max(min(count, MAX_SPAWNS_PER_OBJECTIVE), len(ids))
+        # A checklist mission (Scientist ScanChecklist 14, Explorer ActivateChecklist 17) counts one bit per unit, as a
+        # checklist objective does (`spawn_target`).
+        checklist = m['pathMissionTypeEnum'] in PATH_CHECKLIST_TYPES and count <= MAX_CHECKLIST_UNITS
+        n = max(count if checklist else min(count, MAX_SPAWNS_PER_OBJECTIVE), len(ids))
         for j in range(n):
             cid = ids[j % len(ids)]
             place_on(locs[j % len(locs)]['worldId'], cid, locs, j, n, 0, 'kill' if m['pathMissionTypeEnum'] in (4, 7) else 'activate',
@@ -1644,7 +1648,7 @@ def main():
     # Activation objectives need `count` distinct units (a unit counts once until it
     # respawns). The capture and the rules above may leave fewer live units than count;
     # top the objective up on its own markers until it has count of them (at most
-    # MAX_SPAWNS_PER_OBJECTIVE; a longer count is covered by the respawn). Group members
+    # MAX_SPAWNS_PER_OBJECTIVE, a longer count being covered by the respawn; all of it for a checklist, `spawn_target`). Group members
     # with no spawn yet go first, then members repeat in order. A top-up of a member that
     # already stands nearby is allowed (the 1 m check still keeps units apart); the
     # 40 m spacing only keeps unrelated units from piling up. A kill objective is topped

@@ -12,6 +12,9 @@ defmodule BezgelorWorld.ChecklistUnitsCountTest do
   """
   use ExUnit.Case, async: true
 
+  # The designed spawns are committed data: no client tables, no database.
+  @moduletag :no_client_data
+
   alias BezgelorWorld.DesignedSpawns
 
   @emitters [30_817, 30_818, 30_819, 30_820, 30_821]
@@ -21,7 +24,7 @@ defmodule BezgelorWorld.ChecklistUnitsCountTest do
   end
 
   test "The Storm's Power stands all 13 storm emitters its checklist counts" do
-    assert length(emitters()) >= 13
+    assert length(emitters()) == 13
   end
 
   test "no storm emitter stands on the ridge place no player could use" do
