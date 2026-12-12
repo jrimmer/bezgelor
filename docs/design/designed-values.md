@@ -6026,7 +6026,7 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   about a minute (2026-12-06), long enough to walk through, short enough that the door is shut again as retail's
   likely was. Every use restarts the 60 s; a player who comes back to a shut door opens it with the lever on the
   chamber side (20371); nothing holds it open while a player stands in the doorway. Both levers stay in the
-  view of a player who has used them (2026-12-12, report 2398): the use counts the step "use the lever" (7953), and a
+  view of a player who has used them (2026-12-12, report 2398): 17463's use counts the step "use the lever" (7953), and a
   spent unit is otherwise hidden for its 5 minute respawn period (our choice, below), which left a player who came
   back without a lever to open the shut door. Morek Throg's Lair
   In (14032) and Out (17855) are InstancePortal units with no capture: In stands at WorldLocation2 27102 in the
