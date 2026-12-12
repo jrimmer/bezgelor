@@ -37,7 +37,8 @@ defmodule BezgelorWorld.Social.Config do
     max_text_length: 500,
     whisper_throttle: {10, 5},
     chat_throttle: {15, 5},
-    max_note_length: 255
+    max_note_length: 255,
+    unsolicited_locations: false
   ]
 
   @doc "A setting."

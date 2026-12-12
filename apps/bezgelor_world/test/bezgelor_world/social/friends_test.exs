@@ -29,6 +29,27 @@ defmodule BezgelorWorld.Social.FriendsTest do
 
   defp identity(c), do: {1, c.id}
 
+  defp teleport_to_zone_777(a, conns) do
+    Presence.online(%{
+      character_id: a.id,
+      account_id: a.account_id,
+      name: a.name,
+      faction: a.faction_id,
+      race: a.race,
+      class: a.class,
+      sex: a.sex,
+      path: 0,
+      level: a.level,
+      world_id: 2,
+      instance_id: 1,
+      world_zone_id: 777,
+      guid: 1,
+      connection: conns.a
+    })
+
+    settle()
+  end
+
   # Runs `fun` with `config :bezgelor_world, :social, unsolicited_locations: true`.
   defp with_unsolicited_locations(fun) do
     previous = Application.get_env(:bezgelor_world, :social, [])
@@ -442,27 +463,21 @@ defmodule BezgelorWorld.Social.FriendsTest do
     end
 
     test "a teleport (the same connection again) is a move, not a login", %{a: a, conns: conns} do
-      Presence.online(%{
-        character_id: a.id,
-        account_id: a.account_id,
-        name: a.name,
-        faction: a.faction_id,
-        race: a.race,
-        class: a.class,
-        sex: a.sex,
-        path: 0,
-        level: a.level,
-        world_id: 2,
-        instance_id: 1,
-        world_zone_id: 777,
-        guid: 1,
-        connection: conns.a
-      })
+      teleport_to_zone_777(a, conns)
 
-      settle()
       opcodes = for {op, _} <- packets(:b2), do: op
       refute :server_friendship_last_online_update in opcodes
-      assert :server_friendship_location_update in opcodes
+      refute :server_friendship_location_update in opcodes
+    end
+
+    test "with the switch on, a teleport tells friends the new zone", %{a: a, conns: conns} do
+      with_unsolicited_locations(fn ->
+        teleport_to_zone_777(a, conns)
+
+        opcodes = for {op, _} <- packets(:b2), do: op
+        refute :server_friendship_last_online_update in opcodes
+        assert :server_friendship_location_update in opcodes
+      end)
     end
 
     test "a dropped connection is a logout", %{a: a, conns: conns} do
