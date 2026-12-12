@@ -489,6 +489,17 @@ defmodule BezgelorWorld.Zone.Instance do
     GenServer.cast(via_tuple(zone_id, instance_id), {:set_effective_level, guid, level})
   end
 
+  @doc """
+  Mentoring (BezgelorWorld.Group.Core.mentor/4): player `guid` plays at its mentee's
+  `level`, or stops (nil). In a rallied run it plays at the lower of the two, and when
+  the mentoring ends it goes back to the run's level.
+  """
+  @spec set_mentor_level({non_neg_integer(), instance_id()}, non_neg_integer(), pos_integer() | nil) ::
+          :ok
+  def set_mentor_level({zone_id, instance_id}, guid, level) do
+    GenServer.cast(via_tuple(zone_id, instance_id), {:set_mentor_level, guid, level})
+  end
+
   @doc "A player cancelled one of its casts (ClientSpellStopCast)."
   @spec stop_cast({non_neg_integer(), instance_id()}, non_neg_integer(), non_neg_integer()) :: :ok
   def stop_cast({zone_id, instance_id}, guid, cast_id) do
@@ -1891,6 +1902,19 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_cast({:set_effective_level, guid, level}, state),
     do: {:noreply, apply_effective_level(state, guid, level)}
+
+  def handle_cast({:set_mentor_level, guid, level}, state) do
+    case Map.get(state.player_info, guid) do
+      %{} = info ->
+        state = put_in(state.player_info[guid], Map.put(info, :mentor_level, level))
+        rally = LevelScaling.rally_level(Map.get(state.zone_data, :instance), state.zone_id)
+        effective = [level, rally] |> Enum.filter(&is_integer/1) |> Enum.min(fn -> 0 end)
+        {:noreply, apply_effective_level(state, guid, effective)}
+
+      nil ->
+        {:noreply, state}
+    end
+  end
 
   @impl true
   def handle_cast({:appearance_effect, guid, kind, id}, state),

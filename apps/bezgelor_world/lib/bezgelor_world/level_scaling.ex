@@ -24,6 +24,11 @@ defmodule BezgelorWorld.LevelScaling do
   adventure the Group Finder makes, as retail did) scales each player above
   its level down to it on entry (`rally_level/2`).
 
+  Mentoring: a group member mentoring a lower-level one (`GroupLib.AcceptMentoring`,
+  BezgelorWorld.Group.Core.mentor/4) plays at the mentee's level until either ends it,
+  leaves the group or logs out (`BezgelorWorld.Zone.Instance.set_mentor_level/3`; in a
+  rallied run the lower of the two).
+
   The real level stays for everything else: experience, quests, rewards,
   ability and AMP unlocks, portal level checks.
 
@@ -34,6 +39,9 @@ defmodule BezgelorWorld.LevelScaling do
       shows at its effective level. How
       retail awarded XP while rallied is not documented in the patch notes; to
       be confirmed.
+    * A mentee who levels up while mentored doesn't raise its mentor's level, and
+      the client's "too far apart" countdown (ServerGroupMentorLeftAOI, 0x43A) isn't
+      sent: mentoring lasts across distance and zones.
     * The equipped items' EffectiveItemLevel the client averages for
       `Unit:GetEffectiveItemLevel` (character sheet, Group Finder) still shows
       the unscaled item levels; the server would have to send the equipped
