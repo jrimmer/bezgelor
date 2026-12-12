@@ -1,16 +1,5 @@
 [
   {
-    "version": "1.2.2",
-    "date": "2026-12-12",
-    "title": "Rally to Group Level and mentoring",
-    "new": [
-      {"text": "Dungeons and adventures: ticking Rally to Group Level at the portal now scales players above the instance's level down to it for the run: health, shield, stats, gear, damage dealt and taken. Leaving the instance ends it.", "group": "Everyone", "credit": "Community contribution"},
-      {"text": "Group Finder: normal dungeons and adventures are now always rallied, as on retail. Veteran runs and expeditions stay unscaled.", "group": "Everyone", "credit": "Community contribution"},
-      {"text": "Groups: Mentor in a lower-level member's group menu now scales you down to their level until either of you stops it or leaves the group.", "group": "Everyone", "credit": "Community contribution"},
-      {"text": "GMs: /c character effectivelevel followed by a level scales a character down for testing (0 ends it), and /c character stat followed by a stat and a value sends a unit stat to the client.", "credit": "Community contribution"}
-    ]
-  },
-  {
     "version": "1.2.1",
     "date": "2026-12-10",
     "title": "Press F to mine, a Discovery Stash, Everstar Grove brought to life, and 110 fixes",
