@@ -17,7 +17,9 @@ defmodule BezgelorProtocol.WorldZone do
   cave, a building) that are zones of their own. So a ClientZoneChange to a zone
   on the map zone's branch is taken: a **child** of it (WorldZone parentZoneId,
   at any depth: an interior) or one of its **parents** (the player is in it too).
-  A client can claim only a zone it really is in or a subzone of it. An interior
+  A client can claim only a zone it really is in or a subzone of it, and a subzone of an interior the
+  server already has it in is one too (the Prototype Recombination Wing inside Bio-Mech Complex AH47
+  Level Two). An interior
   the map cannot show at all (a chamber below the terrain, whose cells the map gives
   to the zone above it) is taken when a marker of that zone stands within 10 m of
   the player. Any other report that disagrees with the map is logged and ignored.
@@ -193,6 +195,19 @@ defmodule BezgelorProtocol.WorldZone do
         )
 
         if session[:zone_id] != new, do: change(state, new, :client_parent), else: state
+
+      # A zone inside the interior the session already has the player in (by its markers or the client's
+      # word): a subzone of where the player is. The Prototype Recombination Wing (1695) inside Bio-Mech
+      # Complex AH47 Level Two (1701), both under the map's 405: the client reports the wing at its door,
+      # where Level Two's marker is the nearest, and "An Eerie Eldan Glow" (6881) waited on EnterZone 1695.
+      session[:zone_interior] == true and is_integer(session[:zone_id]) and session[:zone_id] > 0 and
+          session[:zone_id] in ancestors(new) ->
+        Logger.info(
+          "[ZoneChange] #{who(session)}: client reports zone #{new}, a subzone of the interior " <>
+            "#{session[:zone_id]} it is in: taken"
+        )
+
+        take(state, new, :client_subzone)
 
       # An interior the map can't show (a chamber below the terrain, Augmentation Chamber 376 under
       # the map zone 4848 at its marker 26540): the player stands at one of its markers.

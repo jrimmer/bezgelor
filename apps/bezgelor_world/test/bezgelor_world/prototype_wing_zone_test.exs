@@ -33,7 +33,7 @@ defmodule BezgelorWorld.PrototypeWingZoneTest do
 
   defp map?, do: ZoneMap.available?(@world)
 
-  defp state(position, zone_id, extra \\ %{}) do
+  defp state(position, zone_id, extra) do
     %{
       session_data:
         Map.merge(
