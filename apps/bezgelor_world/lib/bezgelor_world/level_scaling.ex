@@ -42,6 +42,10 @@ defmodule BezgelorWorld.LevelScaling do
     * A mentee who levels up while mentored doesn't raise its mentor's level, and
       the client's "too far apart" countdown (ServerGroupMentorLeftAOI, 0x43A) isn't
       sent: mentoring lasts across distance and zones.
+    * Out of range of the mentee the client still offers Mentor in the group
+      menu, but sends nothing (`GroupLib.AcceptMentoring` needs the mentee's unit),
+      so nothing happens and no error is shown. A message telling the player to
+      move closer would help; it would have to come from the client side.
     * The equipped items' EffectiveItemLevel the client averages for
       `Unit:GetEffectiveItemLevel` (character sheet, Group Finder) still shows
       the unscaled item levels; the server would have to send the equipped
