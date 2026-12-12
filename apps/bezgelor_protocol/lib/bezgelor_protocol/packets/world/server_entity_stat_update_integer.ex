@@ -14,10 +14,17 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityStatUpdateInteger do
 
   @stat_level 10
 
+  # NexusForever names stat 11 MentorLevel: the level a mentoring or rallied
+  # player is scaled to (still to be confirmed against the client).
+  @stat_mentor_level 11
+
   @stat_sheathed 15
 
   @doc "Stat Level."
   def stat_level, do: @stat_level
+
+  @doc "Stat MentorLevel (NexusForever's name): the effective level of a scaled player."
+  def stat_mentor_level, do: @stat_mentor_level
 
   @doc "Stat Sheathed: 0 weapons out, 1 sheathed."
   def stat_sheathed, do: @stat_sheathed

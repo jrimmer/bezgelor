@@ -50,6 +50,7 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
   alias BezgelorProtocol.{PacketReader, PacketWriter, Teleport}
   alias BezgelorProtocol.Packets.World.Chat.{ClientChat, ServerChat, ServerChatAccept}
   alias BezgelorProtocol.Packets.World.ServerCombatReward
+  alias BezgelorProtocol.Packets.World.ServerEntityStatUpdateInteger
   alias BezgelorWorld.BindPoint
   alias BezgelorWorld.CommandPermissions
   alias BezgelorWorld.GmActions
@@ -718,12 +719,55 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
     end
   end
 
+  # Level scaling groundwork (rally, mentoring): send the player's own unit an
+  # effective level in Stat 11 (MentorLevel in NexusForever), to see what the
+  # client does with it (GetBasicStats().nEffectiveLevel, the portrait, the
+  # tooltips). Only the client is told: the server's stats, damage and rewards
+  # still use the real level. 0 clears it; a relog or a world change too.
+  defp character(["effectivelevel", level], state) do
+    case Integer.parse(level) do
+      {n, ""} when n in 0..50 ->
+        packets = stat_packet(state, ServerEntityStatUpdateInteger.stat_mentor_level(), n)
+        {packets ++ system(effective_level_text(n)), state}
+
+      _ ->
+        reply(state, "Usage: /c character effectivelevel <level> (1-50, 0 clears)")
+    end
+  end
+
+  # Any integer stat (0-31) on the player's own unit, for working out which
+  # stat the client reads for what. Client-side only, like effectivelevel.
+  defp character(["stat", stat, value], state) do
+    with {s, ""} when s in 0..31 <- Integer.parse(stat),
+         {v, ""} when v >= 0 <- Integer.parse(value) do
+      {stat_packet(state, s, v) ++ system("Sent stat #{s} = #{v} to your client."), state}
+    else
+      _ -> reply(state, "Usage: /c character stat <stat 0-31> <value>")
+    end
+  end
+
   defp character(_args, state),
     do:
       reply(
         state,
-        "Usage: /c character xp <amount> | /c character level <level> | /c character resource <vital> <amount>"
+        "Usage: /c character xp <amount> | /c character level <level> | /c character resource <vital> <amount> | " <>
+          "/c character effectivelevel <level> | /c character stat <stat> <value>"
       )
+
+  defp stat_packet(state, stat, value) do
+    packet = %ServerEntityStatUpdateInteger{
+      unit_id: state.session_data[:entity_guid] || 0,
+      stat: stat,
+      value: value
+    }
+
+    [{:server_entity_stat_update_integer, encode(packet)}]
+  end
+
+  defp effective_level_text(0), do: "Effective level cleared (stat 11 = 0)."
+
+  defp effective_level_text(n),
+    do: "Effective level #{n} sent to your client (stat 11). Server stats are unchanged."
 
   defp item(["add", id | rest], state) do
     with {item_id, ""} <- Integer.parse(id),
