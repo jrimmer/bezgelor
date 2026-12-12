@@ -41,7 +41,7 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Quest.{Info, Relations}
-  alias BezgelorWorld.Spell.{Caster, EffectCoverage, Prerequisite}
+  alias BezgelorWorld.Spell.{AuraEffects, Caster, EffectCoverage, Prerequisite}
 
   @semantics Path.expand("../../../bezgelor_data/priv/semantics", __DIR__)
   @coverage Path.join(@semantics, "coverage.json")
@@ -138,19 +138,21 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
 
     Store.list(:prerequisites)
     |> Enum.flat_map(fn row ->
+      # The trace follows table slot order but may replace a numeric type with an evaluator alias.
+      types = for i <- 0..2, type = Map.get(row, :"prerequisiteTypeId#{i}", 0), type != 0, do: type
+
       try do
         case Prerequisite.trace(row.id, unit) do
           {:ok, _flags, conditions} ->
-            for {{type, _cmp, _obj, _val}, result} <- conditions,
-                do: {type, {row.id, if(result == :unhandled, do: nil, else: :evaluated)}}
+            Enum.zip_with(types, conditions, fn type, {_condition, result} ->
+              {type, {row.id, if(result == :unhandled, do: nil, else: :evaluated)}}
+            end)
 
           :error ->
             []
         end
       rescue
-        e ->
-          for i <- 0..2, t = Map.get(row, :"prerequisiteTypeId#{i}", 0), t != 0,
-              do: {t, {row.id, {:error, Exception.message(e)}}}
+        e -> Enum.map(types, &{&1, {row.id, {:error, Exception.message(e)}}})
       end
     end)
     |> Enum.group_by(&type_id(elem(&1, 0)), &elem(&1, 1))
@@ -234,12 +236,19 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
       if EffectCoverage.outcome(effect) != :unhandled and gated?(effect), do: :gated
   end
 
-  # A caster, target or proxy prerequisite our synthetic units don't meet:
-  # the route exists, the row's own gate stopped it.
+  # A prerequisite our synthetic units don't meet: the route exists, but its gate stopped it.
   defp gated?(effect) do
     Map.get(effect, :prerequisiteIdCasterApply, 0) != 0 or Map.get(effect, :prerequisiteIdTargetApply, 0) != 0 or
-      (Map.get(effect, :effectType) == 0x1A and Map.get(effect, :dataBits06, 0) != 0)
+      (Map.get(effect, :effectType) == 0x1A and Map.get(effect, :dataBits06, 0) != 0) or
+      cooldown_persistence_gate?(effect)
   end
+
+  # Supported lasting cooldown modifiers also check caster persistence on application.
+  defp cooldown_persistence_gate?(%{effectType: 73, prerequisiteIdCasterPersistence: id} = effect)
+       when is_integer(id) and id > 0,
+       do: AuraEffects.handles?(effect)
+
+  defp cooldown_persistence_gate?(_effect), do: false
 
   defp spell_effect_coverage do
     scenarios = scenarios()

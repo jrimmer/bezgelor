@@ -1283,7 +1283,15 @@
       ],
       "hypotheses": [],
       "next_experiment": "",
-      "special_cases": []
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@unavailable_readiness_prerequisites",
+          "ids": [20897, 23773, 29143, 29798, 36529],
+          "issue": "#708",
+          "reason": "These are Spell4 cast prerequisites, not Spell4Effects application prerequisites. Player casts temporarily bypass these readiness gates until the server can grant their auras through normal combat. Atomize already has a readiness producer and is not exempt."
+        }
+      ]
     },
     "prerequisiteIdTargetApply": {
       "name": "prerequisiteIdTargetApply",
@@ -10979,7 +10987,7 @@
     },
     "73": {
       "name": "ModifySpellCooldown",
-      "meaning": "Changes the remaining cooldown of Spell4Base dataBits01: dataBits02 the mode, dataBits03 the amount (a float: a share, or milliseconds).",
+      "meaning": "Changes matching personal and shared cooldowns. dataBits00 selects how dataBits01 identifies the spells, dataBits02 selects the mode, and dataBits03 gives its value. A lasting modifier also affects new matching timers while its aura is active.",
       "status": "probable",
       "hypotheses": [],
       "evidence": [
@@ -11006,10 +11014,12 @@
         }
       ],
       "consumers": [
-        "BezgelorWorld.Spell.SupportEffects (ModifySpellCooldown)"
+        "BezgelorWorld.Spell.SupportEffects (ModifySpellCooldown)",
+        "BezgelorWorld.Spell.AuraEffects (lasting cooldown modifiers)"
       ],
       "tests": [
         "apps/bezgelor_world/test/spell/class_mechanics_test.exs",
+        "apps/bezgelor_world/test/spell/lasting_cooldown_modifier_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
