@@ -289,6 +289,19 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   @spec shield(map()) :: non_neg_integer()
   def shield(info), do: min(Map.get(info, :shield) || shield_max(info), shield_max(info))
 
+  @doc """
+  The shield maximum changed from `old_max` (a player scaled to another level,
+  `BezgelorWorld.LevelScaling`): the shield keeps its fraction of the new
+  maximum, and the zone is told.
+  """
+  @spec rescale_shield(map(), non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
+          {map(), outbound()}
+  def rescale_shield(info, guid, old_shield, old_max) do
+    max = shield_max(info)
+    value = if old_max > 0, do: min(div(old_shield * max, old_max), max), else: max
+    {Map.put(info, :shield, value), [shield_stat(guid, value)]}
+  end
+
   @doc "Damage the shield took (`DamageCalculator` shield_absorb_amount)."
   @spec consume_shield(map(), non_neg_integer(), non_neg_integer(), integer()) :: {map(), outbound()}
   def consume_shield(info, guid, amount, now) do

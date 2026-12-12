@@ -66,6 +66,25 @@ defmodule BezgelorWorld.LevelScalingTest do
     end
   end
 
+  describe "shield" do
+    test "the shield keeps its fraction of the new maximum and the client is told" do
+      alias BezgelorWorld.Zone.PlayerResources
+
+      # Scaled down: 1000 of 2000 before, maximum now 400 (ShieldCapacityMax, property 41).
+      info = %{properties: %{41 => 400.0}, shield: 1000}
+      {info, [{:to_all, :server_entity_stat_update_integer, _}]} =
+        PlayerResources.rescale_shield(info, 7, 1000, 2000)
+
+      assert info.shield == 200
+      assert PlayerResources.shield(info) == 200
+
+      # Back up: full stays full.
+      info = %{properties: %{41 => 2000.0}, shield: 400}
+      {info, _} = PlayerResources.rescale_shield(info, 7, 400, 400)
+      assert info.shield == 2000
+    end
+  end
+
   describe "damage" do
     # A Damage (8) effect scaled by the caster's level only (parameter type 10).
     @per_level_effect %{

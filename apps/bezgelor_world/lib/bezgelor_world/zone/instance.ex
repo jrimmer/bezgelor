@@ -4689,11 +4689,13 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Scale player `guid` to `level` (BezgelorWorld.LevelScaling) or end its scaling (nil after
   # `LevelScaling.normalize/2`): its properties are computed again as on an equipment change, its
-  # health keeps its fraction of the new maximum, and the zone's players are told its effective
-  # level in Stat 11 (0: none).
+  # health and shield keep their fraction of the new maximum, and the zone's players are told its
+  # effective level in Stat 11 (0: none).
   defp apply_effective_level(state, guid, level) do
     with %{character: character} = info <- Map.get(state.player_info, guid),
          %Entity{} = entity <- Map.get(state.entities, guid) do
+      old_shield = PlayerResources.shield(info)
+      old_shield_max = PlayerResources.shield_max(info)
       effective = LevelScaling.normalize(level, Map.get(character, :level) || 1)
       info = Map.put(info, :effective_level, effective)
       state = put_in(state.player_info[guid], info)
@@ -4709,6 +4711,13 @@ defmodule BezgelorWorld.Zone.Instance do
           else: max(div((entity.health || 0) * max_health, old_max), 1)
 
       state = put_in(state.entities[guid], %{entity | health: health})
+
+      state =
+        change_player_resources(
+          state,
+          guid,
+          &PlayerResources.rescale_shield(&1, guid, old_shield, old_shield_max)
+        )
 
       Logger.info(
         "[LevelScaling] #{guid} effective level #{inspect(effective)} (level #{character.level})"
