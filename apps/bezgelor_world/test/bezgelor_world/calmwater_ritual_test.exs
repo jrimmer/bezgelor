@@ -5,14 +5,15 @@ defmodule BezgelorWorld.CalmwaterRitualTest do
   25575, a Creature2 row that is a Graveyard wheelbarrow prop; the text names the chanters,
   Creature2 34846. The group lists the unit name id of the chanters, not their creature id, so the
   chanters were never spawned, the wheelbarrow was spawned in their place, and the client and the
-  server could not match a talk to them (issue 1036: 9 characters held the quest, none finished it).
+  server could not match a talk to them (issue 1036: 9 characters held the quest, none finished
+  it).
   """
   use ExUnit.Case, async: true
 
   alias BezgelorData.UnitNameGroups
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.DesignedSpawns
-  alias BezgelorWorld.Quest.{ObjectiveRules, Relations}
+  alias BezgelorWorld.Quest.{ChecklistIndex, ObjectiveRules, Relations}
 
   @chanter 34_846
   @group 2787
@@ -63,5 +64,42 @@ defmodule BezgelorWorld.CalmwaterRitualTest do
     end
 
     refute Enum.any?(spawns, &(&1.creature_id == @wheelbarrow and Map.get(&1, :quest_id) == 5853))
+  end
+
+  test "the three chanters get three distinct checklist indices" do
+    defs =
+      for %{creature_id: @chanter} = spawn <- DesignedSpawns.for_world(51), do: spawn
+
+    assert length(defs) == 3
+
+    indices =
+      defs |> ChecklistIndex.assign() |> Enum.map(& &1.quest_checklist_idx)
+
+    assert length(Enum.uniq(indices)) == 3
+    assert Enum.all?(indices, &(&1 in 0..31))
+  end
+
+  test "a creature that is neither listed nor aliased still sends unit name id 0" do
+    # Creature2 1, the test unit: no type 9 group lists it and no text names it.
+    refute UnitNameGroups.member?(1)
+    assert UnitNameGroups.alias_of(1) == nil
+
+    state = %{
+      entity: %BezgelorCore.Entity{
+        guid: 0x4000_0002,
+        type: :creature,
+        level: 7,
+        position: {1177.8, -933.2, -3078.6},
+        rotation: {0.0, 0.0, 0.0},
+        health: 100,
+        max_health: 100,
+        creature_id: 1,
+        faction: 363
+      },
+      template: %{display_info: 28_125, max_health: 100, level: 7},
+      spawn_def: %{entity_type: 0, faction1: 363, faction2: 363}
+    }
+
+    assert %{unit_name_id: 0} = ServerEntityCreate.from_creature(state)
   end
 end

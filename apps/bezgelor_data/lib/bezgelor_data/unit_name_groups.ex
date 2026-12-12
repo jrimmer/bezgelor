@@ -60,10 +60,15 @@ defmodule BezgelorData.UnitNameGroups do
     if Application.get_env(:bezgelor_data, :unit_name_text_alias, true) do
       case :persistent_term.get({__MODULE__, :aliases}, nil) do
         nil ->
-          objectives = Store.list(:quest_objectives)
-          map = build_aliases(objectives)
-          if objectives != [], do: :persistent_term.put({__MODULE__, :aliases}, map)
-          map
+          case build_aliases(Store.list(:quest_objectives)) do
+            {:ok, map} ->
+              :persistent_term.put({__MODULE__, :aliases}, map)
+              map
+
+            # Static data not loaded yet: no aliases, and nothing cached.
+            :unavailable ->
+              %{}
+          end
 
         map ->
           map
@@ -73,14 +78,26 @@ defmodule BezgelorData.UnitNameGroups do
     end
   end
 
+  defp build_aliases([]), do: :unavailable
+
   defp build_aliases(objectives) do
-    for %{type: @talk_to_target_group} = objective <- objectives,
-        [member] <- [type_9_members(objective)],
-        [creature] <- [text_creatures(objective)],
-        creature != member,
-        match?({:ok, _}, Store.get_creature_full(creature)),
-        into: %{},
-        do: {creature, member}
+    if :ets.whereis(:bezgelor_data_texts) == :undefined do
+      :unavailable
+    else
+      {:ok,
+       for(
+         %{type: @talk_to_target_group} = objective <- objectives,
+         [member] <- [type_9_members(objective)],
+         [creature] <- [text_creatures(objective)],
+         creature != member,
+         match?({:ok, _}, Store.get_creature_full(creature)),
+         into: %{},
+         do: {creature, member}
+       )}
+    end
+  rescue
+    # a table dropped between the check and the read
+    ArgumentError -> :unavailable
   end
 
   defp type_9_members(objective) do
