@@ -157,6 +157,8 @@ defmodule BezgelorWorld.Script.Encounter do
     |> then(&if(spec.aggro_range, do: Map.put(&1, :aggro_range, spec.aggro_range), else: &1))
     |> then(&if(Map.get(spec, :aggressive), do: Map.put(&1, :aggressive, true), else: &1))
     |> then(&if(Map.get(spec, :fixed_facing), do: Map.put(&1, :fixed_facing, true), else: &1))
+    # (`helpers_inherit`: the units it spawns take its difficulty and offensive stats, Zone.ScriptHooks)
+    |> then(&if(Map.get(spec, :helpers_inherit), do: Map.put(&1, :helpers_inherit, true), else: &1))
     |> then(&if(Map.get(spec, :interrupt_armor_recharge) == false, do: Map.put(&1, :armor_recharge, false), else: &1))
     |> then(&if((range = EncounterSpec.cast_range(spec)) > 0, do: Map.put(&1, :cast_range, range), else: &1))
     |> then(&if(range = EncounterSpec.engage_range(spec), do: Map.put(&1, :engage_range, range), else: &1))
@@ -365,6 +367,12 @@ defmodule BezgelorWorld.Script.Encounter do
 
   defp burst_timers(_ability), do: []
 
+  # A hazard's faction: a Faction2 id, or "owner" (its boss's): a hazard on the boss's side spares the
+  # boss and its adds. The invisible casters' faction 691 is not friendly to the boss, so Seek-N-Slaughter's
+  # Homing Missile hit him as well as the players (Protogames Academy playtest, 2026-12-09).
+  defp hazard_faction("owner", ctx), do: (Context.owner(ctx) || %{})[:faction]
+  defp hazard_faction(faction, _ctx), do: faction
+
   # What an ability does when its timer fires: the cast, then its own actions (adds that
   # come with it, a fixate on the player it was aimed at).
   # (an ability with no spell only does its actions: cages that come back, a wave of adds)
@@ -402,9 +410,9 @@ defmodule BezgelorWorld.Script.Encounter do
       tag = hazard_tag(ability)
 
       opts =
-        [tag: tag, count: 1] ++
+        [tag: tag, count: 1, inherit_stats: true] ++
           if(hazard.level, do: [level: hazard.level], else: []) ++
-          if(hazard.faction, do: [faction: hazard.faction], else: [])
+          if(hazard.faction, do: [faction: hazard_faction(hazard.faction, ctx)], else: [])
 
       spawns = for position <- positions, do: {:spawn, hazard.creature, position, opts}
       # (on itself, or at its player: a telegraph the client places on the cast's primary target goes with them)
