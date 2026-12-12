@@ -14,8 +14,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityStatUpdateInteger do
 
   @stat_level 10
 
-  # NexusForever names stat 11 MentorLevel: the level a mentoring or rallied
-  # player is scaled to (still to be confirmed against the client).
+  # Stat 11, MentorLevel in NexusForever: the level a scaled player plays at.
+  # Client check: 11 = 10 on a level 50 player gives GetBasicStats().nEffectiveLevel
+  # 10, GetLevel() 10 and IsMentoring() true; 0 clears it. Stat 13 does nothing.
   @stat_mentor_level 11
 
   @stat_sheathed 15
