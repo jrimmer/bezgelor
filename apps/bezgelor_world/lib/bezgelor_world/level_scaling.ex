@@ -27,9 +27,16 @@ defmodule BezgelorWorld.LevelScaling do
   The real level stays for everything else: experience, quests, rewards,
   ability and AMP unlocks, portal level checks.
 
-  Not yet done: the equipped items' EffectiveItemLevel the client averages for
-  `Unit:GetEffectiveItemLevel` (character sheet, Group Finder) still shows the
-  unscaled item levels; the server would have to send the equipped items again.
+  Open questions:
+
+    * Kill experience uses the real level (`BezgelorWorld.KillExperience`), so a
+      player rallied well below its level sees grey foes and earns no XP. How
+      retail awarded XP while rallied is not documented in the patch notes; to
+      be confirmed.
+    * The equipped items' EffectiveItemLevel the client averages for
+      `Unit:GetEffectiveItemLevel` (character sheet, Group Finder) still shows
+      the unscaled item levels; the server would have to send the equipped
+      items again.
   """
 
   @doc """
