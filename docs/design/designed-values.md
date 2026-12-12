@@ -317,25 +317,50 @@ Within each area the most gameplay-relevant entries come first.
   0, 0.5, for 10 s). Surged Charged Shot: C1 sets 0 s, the second stage 4 s. Rows
   (selector, mode): 0/0 53, 0/2 37, 0/3 178, 1/0 11, 1/2 22, 1/3 47, 2/0 10,
   2/1 13, 2/2 76, 2/3 6, 3/0 26, 3/2 10, 3/3 32, and one malformed row (29191,
-  mode 219). The new cooldowns are sent after ServerSpellGo, since the client
-  applies the effect itself when the Go lists it. Not yet modelled: a row with a
-  duration or Spell4Effects flags 0x2 (Well Equipped, Stalwart, Technician,
-  timed GCD reductions) also stays on the unit while it lasts and changes
-  cooldowns as they start (0x14046a890, also used by `Spell:GetCooldownTime`);
-  global cooldowns aren't matched by selector 3. Where:
+  mode 219). Updates to running cooldowns are sent after ServerSpellGo, since
+  the client applies the listed effect itself. A row with a duration or
+  Spell4Effects flags 0x2 also stays on the unit while it lasts and changes
+  cooldowns as they start (0x14046a890, also used by `Spell:GetCooldownTime`).
+  At start, modifiers run in application order. Mode 0 uses the original
+  duration, not the accumulated result. Mode 1 uses the accumulated result.
+  Both multiply in single precision. The server uses active self-applied
+  auras for matching personal and shared cooldown starts. Finite shared-group
+  resets to zero keep a separate deadline so they can outlast a tap window.
+  Packets that create timers before SpellGo carry the duration before lasting
+  effects, but after the Cooldown Reduction property. The client applies
+  lasting effects on timer creation (0x14046a3d0). Updates to existing timers,
+  including after ThresholdClear, carry the final duration.
+  The server does not implement the client's separate selector-3 evaluator for
+  global cooldown IDs (0x14046a760). Where:
   `spell/cooldown_modifier.ex`, `spell/caster.ex` `modify_cooldowns/3`. Status:
   from the client (modes, selectors 0-2), derived (selector 3's columns).
+- **Shared cooldowns** start a separate timer for each Spell4
+  spellCoolDownId00–02 group listed on an ability. Build 16042's routine at 0x14046b1e0
+  starts Type 1 on the casting Spell4 and Type 2 on each group using the
+  SpellCoolDown row. For example, group 229 lasts 8 s for both Haunt and
+  Pyrokinetic Flame, but Flame's personal cooldown lasts 10 s. For spells
+  tagged 1, 2 or 7, the client uses the personal duration for a zero-valued
+  group row and scales positive group durations by CooldownReductionModifier
+  (0x14046b2d0–0x14046b32b, predicate 0x1404823c0). Re-extract
+  Spell4Aura.json to enable shared cooldowns. Without the flag, a legacy
+  row starts only its personal cooldown.
+  Personal cooldowns keep the original Spell4 for exact-rank effects and
+  packets, but admission also checks its Spell4Base so switching ranks does
+  not clear it. One-shot modifiers use the source Spell4 for either type,
+  as the client does (0x14046b96a–0x14046ba1f). Status: client timing and
+  packet types, server rank continuity safeguard.
 - **AMP property effects on other spells** (`docs/design/amp-spell-effects.md`).
   Four UnitProperty2 values that AMP augment spells modify are read by the spell
   system, each a multiplier that defaults to 1.0 (so no AMP, no change):
-  136 CooldownReductionModifier scales a spell's own Spell4 cooldown (rounded;
-  0 starts none; not the global cooldown, charges or ModifySpellCooldown);
+  136 CooldownReductionModifier scales a spell's personal cooldown (rounded)
+  and its shared cooldowns (see above). It does not scale the global cooldown,
+  charges or ModifySpellCooldown.
   135 FocusCostModifier scales Focus costs only (the client's Character window
   shows it times 100); 162 HealingMultiplierOutgoing (healer) and 163
   HealingMultiplierIncoming (healed unit) scale what a Heal effect restores,
   after the crit (not HealShields or absorbs). Which spells each applies to is
   our reading of the property names; no table or client text lists them. Where:
-  `spell/caster.ex` `start_cooldown/4`, `spell/vital.ex` `scale_costs/2`,
+  `spell/caster.ex` `start_cooldown/5`, `spell/vital.ex` `scale_costs/2`,
   `spell/damage_calculator.ex` `heal/4`. Status: designed (values from the
   tables, scope ours).
 - **Spell search margin: 20 units** beyond a telegraph's radius when
@@ -547,10 +572,13 @@ Within each area the most gameplay-relevant entries come first.
   was read. Where: `spell/caster.ex` `end_channels/4`. Status: designed.
 - **Stack types (Spell4StackGroup.stackTypeEnum):** 0 and 2 count a group's
   applications per caster, 1 and 3 across casters; 4 and 5 (and group 2, the
-  default for 26,699 spells) don't group. The same spell again replaces its
-  earlier application, carrying one more stack up to stackCap; a different
-  spell of a full group replaces the lowest stackPriority (oldest first) or is
-  refused when everything there outranks it. Basis: how the tables use the
+  default for 26,699 spells) don't group. Upgraded Bolster (group 2410) counts
+  per caster because its type-60 cast prerequisite limits only that caster's
+  stacks. Each upgraded Bolster cast keeps its own tick and expiry timers up
+  to the group's two-application cap. Other same-spell reapplications replace
+  the earlier application, carrying one more stack up to stackCap. A cast
+  competing for a full group's slot replaces the lowest stackPriority (oldest
+  first) or is refused when everything there outranks it. Basis: how the tables use the
   types (debuffs from several players are type 1, self buffs type 0); no
   client or NF source names them. Where: `spell/auras.ex` `rule/1`,
   `add_application/3`. Status: designed.
@@ -1212,8 +1240,14 @@ Within each area the most gameplay-relevant entries come first.
   float, 1.0 in the kits), per hit and per DoT tick; only player casters.
   Where: `spell/caster.ex` `transfer_heal/3`. Status: designed.
 - **ModifyAbilityCharges:** dataBits00 a Spell4Base, dataBits01 the charges
-  added (capped at the maximum). Where: `spell/support_effects.ex`,
+  added (capped at the held rank's maximum). Where: `spell/support_effects.ex`,
   `spell/charges.ex` `add/3`. Status: designed (from the Onslaught rows).
+- **Spent ability charges stay spent across ranks, action sets and map changes.**
+  The charge packet identifies the base ability. The active rank supplies the
+  cap and recharge quantity, and map loading does not restart the recharge
+  interval. If the active rank has no charges, recovery continues without a
+  packet using the last charged rank. This avoids refilling a pool by changing
+  builds or maps. Status: designed. Retail map-transfer behavior is unverified.
 - **An instant CCStateSet** (no duration, no flag 0x2: Interrupt, a grab's
   Pull) interrupts the target's casts when the state interrupts; armor
   blocks it like any interrupting CC. Where: `spell/aura_effects.ex`.
@@ -8042,6 +8076,17 @@ The instance machinery (`BezgelorWorld.Instances`, `Instances.Rules`,
   (NF sets NewMail every time); ServerChangeWorld resets the client's player
   data. Where: `Mail.Service.login/2`. Status: NF deviation (no repeated
   chime).
+- **Initial world entry allows three minutes for the client to acknowledge the
+  map load.** The connection reserves the character's saved build before it
+  sends the map packets and releases the claim after zone admission. Repeating
+  the same character selection does not reset the deadline. If the client stops
+  responding but the connection stays open, the expired acknowledgment is
+  rejected and the timeout closes the connection and releases the claim. A
+  fresh selection can then retry. If the connection process exits first, its
+  claim is cleaned up without waiting for the timeout. Basis: keep the build
+  consistent between login packets and zone admission without indefinitely
+  blocking admin edits during an abandoned load. Where: `Connection`,
+  `WorldEntryHandler`, and `AbilityEntryGuard`. Status: designed.
 
 ## Everstar Grove Radioactive Pools (environmental hazards)
 
@@ -10061,6 +10106,15 @@ and are *not* listed here.
   the same state "Unavailable". Other AMPs need no unlock. The 12 "Tim test
   aug" rows (class 16) belong to no class. Where: `BezgelorData.Amps`. Status:
   designed from the Lua.
+- **Point-granting items respect caps of 10 bonus AMP power and 7 bonus
+  ability tier points.** At the cap, an attempted redemption leaves the item
+  and its cooldown untouched. Basis: at level 50, build 16042 grants 47 AMP
+  power and 41 tier points before item bonuses. The caps bring those totals
+  to 57 and 48, matching the reported pre-Matrix totals of about 57 and 48 in
+  [AMP and tier point research](../research/2026-10-28-amp-tier-primal-matrix.md).
+  Where: `Zone.SpecHooks.item_point_cap_met?/2` and the item grant checks in
+  the same module. Status: designed from reported totals, awaiting a retail
+  redemption capture.
 - **A category's second tier needs 3 power on its first-tier AMPs, the third
   11 on the first two** (EldanAugmentationCategory `tier2CostAmount00` /
   `tier3CostAmount00`, read as the addon does); the three mixed categories
