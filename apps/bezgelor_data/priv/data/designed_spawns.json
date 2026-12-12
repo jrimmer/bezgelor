@@ -23990,9 +23990,9 @@
    "creature_id": 35249,
    "entity_type": 10,
    "position": [
-    4869.856,
-    -1063.542,
-    -4226.937
+    5169.0,
+    -1224.0,
+    -4208.5
    ],
    "rotation": [
     0.0,
@@ -24007,17 +24007,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 5261,
    "role": "activate",
-   "basis": "objective 7647 marker WorldLocation2 37190 (activate of 4)",
-   "provenance": "derived"
+   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190); corrected by hand: stand round the cage room's Jabbithole sighting (5172, -1224, -4208.5), Annihilator Control Room 14A, not at the Exo-Site 14 entrance marker 300 m away (production reports 1997, 1999, 2032); the arrangement round that point is a guess",
+   "provenance": "guess"
   },
   {
    "world_id": 51,
    "creature_id": 35249,
    "entity_type": 10,
    "position": [
-    4872.068,
-    -1063.542,
-    -4225.964
+    5172.0,
+    -1224.0,
+    -4211.5
    ],
    "rotation": [
     0.0,
@@ -24032,17 +24032,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 5261,
    "role": "activate",
-   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190)",
-   "provenance": "derived"
+   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190); corrected by hand: stand round the cage room's Jabbithole sighting (5172, -1224, -4208.5), Annihilator Control Room 14A, not at the Exo-Site 14 entrance marker 300 m away (production reports 1997, 1999, 2032); the arrangement round that point is a guess",
+   "provenance": "guess"
   },
   {
    "world_id": 51,
    "creature_id": 35249,
    "entity_type": 10,
    "position": [
-    4874.094,
-    -1063.542,
-    -4226.752
+    5172.0,
+    -1224.0,
+    -4205.5
    ],
    "rotation": [
     0.0,
@@ -24057,17 +24057,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 5261,
    "role": "activate",
-   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190)",
-   "provenance": "derived"
+   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190); corrected by hand: stand round the cage room's Jabbithole sighting (5172, -1224, -4208.5), Annihilator Control Room 14A, not at the Exo-Site 14 entrance marker 300 m away (production reports 1997, 1999, 2032); the arrangement round that point is a guess",
+   "provenance": "guess"
   },
   {
    "world_id": 51,
    "creature_id": 35249,
    "entity_type": 10,
    "position": [
-    4874.28,
-    -1063.542,
-    -4230.99
+    5175.0,
+    -1224.0,
+    -4208.5
    ],
    "rotation": [
     0.0,
@@ -24082,8 +24082,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 5261,
    "role": "activate",
-   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190)",
-   "provenance": "derived"
+   "basis": "objective 7647 marker WorldLocation2 37190 (activate of 4); corrected by hand: stand round the cage room's Jabbithole sighting (5172, -1224, -4208.5), Annihilator Control Room 14A, not at the Exo-Site 14 entrance marker 300 m away (production reports 1997, 1999, 2032); the arrangement round that point is a guess",
+   "provenance": "guess"
   },
   {
    "world_id": 51,

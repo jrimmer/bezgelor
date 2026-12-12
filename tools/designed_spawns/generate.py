@@ -178,6 +178,24 @@ CORRECTED_PLACES = {
                         "(zone 4380, world 22), on the museum floor; the rule put it in world 51 beside the giver 53812 (report 2145; "
                         "Jabbithole sightings at (-3390, -1032, -1673))"),
 }
+# The same for an activation objective whose units must stand apart: (world, creature, quest) -> ([positions], why), one
+# position per placed unit (the rule's units, in the order it placed them); the count must match, or the run stops.
+CORRECTED_GROUPS = {
+    # "Caged Science" (5261), objective 7647 "Open 4 Eldan Cage Panels": the rule stood the four Cage Panels (35249, "Exo-Lab -
+    # Cage Panel - For XAS Scientists") on the objective's only marker, WorldLocation2 37190 in Exo-Site 14 (zone 786). That
+    # marker is the surface end of the lab's teleporter shaft (QuestObjective 8083 "Go through the teleporter to exit Exo-Lab
+    # 14" has it; the lab's own marker, WorldLocation2 20384 in Annihilator Control Room 14A, zone 2772, lies 153 m below).
+    # Production reports 1997, 1999 and 2032 found the cages empty or open and the panels at the entrance. Jabbithole's users
+    # saw the panel eight times in the control room, all within 25 m of (5172, -1224, -4208.5)
+    # (jabbithole_positions.json); a player filed report 1999 11 m from that point with 0 of 4 opened. The four stand 3 m
+    # round that point, a square of 4.2 m side, each within reach of a player at the middle. Which cage each is, and the
+    # height of the floor under it, are not in any table: guess, to be checked in the control room.
+    (51, 35249, 5261): ([(5175.0, -1224.0, -4208.5), (5172.0, -1224.0, -4205.5), (5169.0, -1224.0, -4208.5),
+                         (5172.0, -1224.0, -4211.5)],
+                        "stand round the cage room's Jabbithole sighting (5172, -1224, -4208.5), Annihilator Control Room 14A, "
+                        "not at the Exo-Site 14 entrance marker 300 m away (production reports 1997, 1999, 2032); the "
+                        "arrangement round that point is a guess"),
+}
 # Repeatable (daily and periodic) quests are left out of the rules by default: there are 650 of them
 # in the band and none was ever placed. These are placed anyway, each with the reason. The audit
 # (docs/design/quest-gear-audit-16-20.md) found "Chomping at the Roots" (Galeras level 20, Oakby Farm
@@ -1927,7 +1945,21 @@ def main():
             # The spot is a client row (a marker or a direction entry), not a guess.
             e['provenance'] = 'derived'
 
+    def correct_groups():
+        """Stand the units of CORRECTED_GROUPS where the table says, one position per unit, after the single corrections."""
+        for (world, cid, qid), (positions, why) in sorted(CORRECTED_GROUPS.items()):
+            hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == (world, cid, qid)]
+            if len(hits) != len(positions):
+                sys.exit('CORRECTED_GROUPS: creature %d of quest %d in world %d matches %d placed units, not %d'
+                         % (cid, qid, world, len(hits), len(positions)))
+            for e, pos in zip(hits, positions):
+                e['position'] = [round(v, 4) for v in pos]
+                e['basis'] = '%s; corrected by hand: %s' % (e['basis'], why)
+                # The centre is a reference sighting; the arrangement round it is ours.
+                e['provenance'] = 'guess'
+
     correct_places()
+    correct_groups()
 
     # An objective's unit that designed_scenery.json already places for the same quest and world is not placed again by a
     # guess (the Leg Bone display 53703 of 9129 stands in the museum from designed_scenery.json; the rule's copy stood 1.3 km

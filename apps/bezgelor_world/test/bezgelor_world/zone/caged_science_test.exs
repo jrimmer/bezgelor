@@ -10,8 +10,11 @@ defmodule BezgelorWorld.Zone.CagedScienceTest do
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.Instance
 
-  # designed_spawns.json, world 51, Exo-Lab 14.
-  @panels {4872.5, -1063.5, -4228.0}
+  # The Exo-Site 14 entrance marker (WorldLocation2 37190), where the panels stood before the fix of #979.
+  @entrance {4872.5, -1063.5, -4228.0}
+  # Jabbithole's sightings of the panel (jabbithole_positions.json, 8 sightings, creature 35249 for quest 5261):
+  # the cage room, Annihilator Control Room 14A, 300 m from the entrance (production report 1999).
+  @panels {5172.0, -1224.0, -4208.5}
 
   setup do
     id = 70_000 + System.unique_integer([:positive])
@@ -24,6 +27,11 @@ defmodule BezgelorWorld.Zone.CagedScienceTest do
   defp panels(zone), do: creatures_of(zone, 35_249, @panels, 8.0)
 
   defp index(panel), do: Map.get(panel.spawn_def || %{}, :quest_checklist_idx) || 0
+
+  test "the four panels stand in the cage room, none at the entrance", %{zone: zone} do
+    assert zone |> creatures_of(35_249, @panels, 12.0) |> length() == 4
+    assert creatures_of(zone, 35_249, @entrance, 12.0) == []
+  end
 
   test "the four panels have a bit each", %{zone: zone} do
     assert zone |> panels() |> Enum.map(&index/1) |> Enum.sort() == [0, 1, 2, 3]

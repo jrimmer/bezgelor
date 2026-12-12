@@ -4733,6 +4733,19 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   the Fortune's Fool where QuestDirection 214 leads (WorldLocation2 17981), not on the marker 17980 at the hull door
   200 m above. Both were first made as moves in `designed_spawn_moves.json`, which is for captured units (the 1.1.6
   gate); the positions are the same. Basis: the capture and the client's direction. Status: derived.
+- **The four Cage Panels of Caged Science stand in the cage room, not at the lab entrance** (#979, reports 1997, 1999
+  and 2032). Objective 7647 (5261) has one map marker, WorldLocation2 37190, the Exo-Site 14 surface end of the lab's
+  teleporter shaft (QuestObjective 8083 "Go through the teleporter to exit Exo-Lab 14" has the same marker), so the rule
+  stood the four panels (35249) there. The cages are 150 m below and 300 m to the side, in Annihilator Control Room 14A
+  (zone 2772); the players found the panels at the entrance and the cages empty or open. The generator's
+  `CORRECTED_GROUPS` (like `CORRECTED_PLACES`, for an objective whose units must stand apart) stands the four on a
+  square of 4.2 m side round Jabbithole's sighting of the panel, (5172, -1224, -4208.5) (8 sightings, creature 35249,
+  quest 5261, `jabbithole_positions.json`). The centre is a reference; the arrangement of the four round it and the
+  height of the floor under each are our choice. The cage scientists (Creature2 23437 to 23439) and the cage forcefield
+  (23556) have no spawn in any table or capture, so the cages themselves are still not placed. The room's own marker,
+  WorldLocation2 20384, lies under the entrance 300 m west of the sighting and was not used: the sighting is where retail
+  showed the panel. Provenance: guess. Client check: in the control room, the four panels stand at their cages.
+  Status: designed, untested in the client.
 - **Kill targets and objects to use respawn after 60 s; NPCs don't.** The
   same creature is not placed twice within **40 units** (a creature that is
   both a receiver and a talk target). Status: designed.
