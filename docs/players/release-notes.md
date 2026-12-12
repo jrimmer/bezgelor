@@ -5,6 +5,32 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-12: Protogames Academy hits as hard as it did on retail
+
+### ⬆️ Improvements
+
+**World**
+
+- Protogames Academy: bosses and their Flame Waves, meteors and other helpers now hit as hard as they did on the original servers, no longer at a small part of that. (Community contribution)
+- Protogames Academy: a Shield and Destroy that nobody interrupts now takes half of everyone's health on normal instead of killing the group. On veteran it still kills. (Community contribution)
+- Protogames Academy: a Botherbot's Smashy now strikes with both its circles at once every 2 seconds, as on the original servers, instead of four times a second. (Community contribution)
+
+### 🔧 Fixes
+
+**Everyone**
+
+- Attacks that take a share of your health, such as the Bomb-O-Tron's explosion, are no longer reduced by your armor and can no longer be critical hits. (Community contribution)
+
+**World**
+
+- Protogames Academy: Seek-N-Slaughter's homing missiles and Wrathbone's Ground and Pound and magma shards now deal damage. (Community contribution)
+- Protogames Academy: Seek-N-Slaughter's homing missiles no longer hit him. (Community contribution)
+- Protogames Academy: Botherbots no longer use Bothersome Blade on normal, and Melee Mechs have the health they had on retail. (Community contribution)
+- Protogames Academy: Wrathbone's magma shards fly outward from where the rock landed again instead of staying in a heap, and only hurt players who stand in their circles, no longer anyone they once touched. (Community contribution)
+- Protogames Academy: Wrathbone throws his Magma Rock himself and slams it down in front of him; it shatters on impact and the shards show their circles at once. (Community contribution)
+- Protogames Academy: Wrathbone's Flamelings have the 11,300 health they had on the original servers, and no longer drop loot, experience or OmniBits. (Community contribution)
+- Protogames Academy: Flamelings that are still alive when the transition ends now explode for a quarter of every player's health. (Community contribution)
+
 ## 2026-12-10: 1.2.1: Protogames Academy rebuilt: Super-Invulnotron and Seek-N-Slaughter reworked, Everstar Grove brought to life, a Discovery Stash, and 110 fixes
 
 ### ✨ New Features

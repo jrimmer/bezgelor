@@ -1,5 +1,24 @@
 [
   {
+    "date": "2026-12-12",
+    "title": "Protogames Academy hits as hard as it did on retail",
+    "improved": [
+      {"text": "Protogames Academy: bosses and their Flame Waves, meteors and other helpers now hit as hard as they did on the original servers, no longer at a small part of that.", "group": "World", "credit": "Community contribution"},
+      {"text": "Protogames Academy: a Shield and Destroy that nobody interrupts now takes half of everyone's health on normal instead of killing the group. On veteran it still kills.", "group": "World", "credit": "Community contribution"},
+      {"text": "Protogames Academy: a Botherbot's Smashy now strikes with both its circles at once every 2 seconds, as on the original servers, instead of four times a second.", "group": "World", "credit": "Community contribution"}
+    ],
+    "fixed": [
+      {"text": "Attacks that take a share of your health, such as the Bomb-O-Tron's explosion, are no longer reduced by your armor and can no longer be critical hits.", "group": "Everyone", "credit": "Community contribution"},
+      {"text": "Protogames Academy: Seek-N-Slaughter's homing missiles and Wrathbone's Ground and Pound and magma shards now deal damage.", "group": "World", "credit": "Community contribution"},
+      {"text": "Protogames Academy: Seek-N-Slaughter's homing missiles no longer hit him.", "group": "World", "credit": "Community contribution"},
+      {"text": "Protogames Academy: Botherbots no longer use Bothersome Blade on normal, and Melee Mechs have the health they had on retail.", "group": "World", "credit": "Community contribution"},
+      {"text": "Protogames Academy: Wrathbone's magma shards fly outward from where the rock landed again instead of staying in a heap, and only hurt players who stand in their circles, no longer anyone they once touched.", "group": "World", "credit": "Community contribution"},
+      {"text": "Protogames Academy: Wrathbone throws his Magma Rock himself and slams it down in front of him; it shatters on impact and the shards show their circles at once.", "group": "World", "credit": "Community contribution"},
+      {"text": "Protogames Academy: Wrathbone's Flamelings have the 11,300 health they had on the original servers, and no longer drop loot, experience or OmniBits.", "group": "World", "credit": "Community contribution"},
+      {"text": "Protogames Academy: Flamelings that are still alive when the transition ends now explode for a quarter of every player's health.", "group": "World", "credit": "Community contribution"}
+    ]
+  },
+  {
     "version": "1.2.1",
     "date": "2026-12-10",
     "title": "Protogames Academy rebuilt: Super-Invulnotron and Seek-N-Slaughter reworked, Everstar Grove brought to life, a Discovery Stash, and 110 fixes",

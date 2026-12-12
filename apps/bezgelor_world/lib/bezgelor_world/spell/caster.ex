@@ -187,8 +187,10 @@ defmodule BezgelorWorld.Spell.Caster do
   }
 
   # A creature's self-cast with no telegraph and no point takes its AoE targets round the creature
-  # only for these spells (round_caster/2): Blade-Wind's Shock 40599 (Static Field's proxy).
-  @round_caster_spells [40_599]
+  # only for these spells (round_caster/2): Blade-Wind's Shock 40599 (Static Field's proxy); Wrathbone's
+  # Ground and Pound 76742 / 82381 (a channel on himself, up to 5 targets in 200 m) and Super-Invulnotron's
+  # Pillar - Damage 77139 (up to 20 in 200 m), which hit nobody without it (Protogames Academy, 2026-12-09).
+  @round_caster_spells [40_599, 76_742, 82_381, 77_139]
 
   # CastResult (NexusForever Game.Static/Spell/CastResult.cs)
   @cast_result_spell_unknown 0x04
@@ -2663,6 +2665,9 @@ defmodule BezgelorWorld.Spell.Caster do
       proxy_point: Map.get(request, :proxy_point),
       # true: a repeat of the held cast that strikes nobody sends no ServerSpellGo (`go_packet/3`).
       quiet_repeats: Map.get(request, :quiet_repeats, false),
+      # Each of its hit areas takes the units inside it, also areas of identical geometry (a script's: Smashy's two
+      # circles hit twice), `select_targets/5`.
+      every_area: Map.get(request, :every_area, false),
       # The most its lasting effects may last, in ms (nil: their durationTime): a buff put
       # back with the time it had left (BezgelorWorld.Zone.RentalMountHooks).
       aura_duration_ms: Map.get(request, :aura_duration_ms),
@@ -3108,7 +3113,9 @@ defmodule BezgelorWorld.Spell.Caster do
 
     # A unit inside two different hit areas is selected twice, as in NexusForever.
     telegraphed =
-      if TelegraphRows.merge_identical?(hit_areas),
+      # (`every_area:`, a script's: each hit area takes a unit inside it, identical or not: Smashy's two 6 m circles
+      # struck twice on retail footage, a tester, 2026-12-10)
+      if TelegraphRows.merge_identical?(hit_areas) and not Map.get(cast, :every_area, false),
         do:
           Enum.uniq_by(telegraphed, fn {t, guid, _target} ->
             {TelegraphRows.geometry_key(t), guid}
@@ -3412,6 +3419,23 @@ defmodule BezgelorWorld.Spell.Caster do
        else: effect
   end
 
+  # A periodic Proxy row aimed at the units in the spell's telegraphs, lasting the spell (flag 0x2), of a spell of
+  # endless duration: each execution proxies its spell (dataBits01) once at every unit then in the telegraphs, like
+  # an instant Proxy row, instead of leaving an endless aura on them. A script holds such a spell on with `repeat_ms`
+  # at the row's tickTime, and each repeat finds the units in the area anew (Wrathbone's Magma Shards: 77004 ticks
+  # Magma Shard 77006 every 0.5 s on whoever stands in the shard's 2 m circle). As an aura, the shard's circle left
+  # the tick on everyone it touched once, for good, however far they ran (playtest, 2026-12-09). Designed, as the
+  # endless spells' periodic Damage rows keep their single hit (`bound_periodic_damage/2`).
+  defp held_area_proxy(effect, spell4) do
+    if Map.get(effect, :effectType) == @effect_proxy and (Map.get(effect, :tickTime) || 0) > 0 and
+         Bitwise.band(Map.get(effect, :flags) || 0, 0x2) != 0 and
+         Bitwise.band(Map.get(effect, :targetFlags) || 0, @target_telegraph) != 0 and
+         (Map.get(effect, :durationTime) || 0) == 0 and (Map.get(spell4, :duration) || 0) == @endless_duration and
+         (Map.get(effect, :dataBits01) || 0) > 0,
+       do: Map.merge(effect, %{dataBits00: effect.dataBits01, dataBits01: 0, tickTime: 0}),
+       else: effect
+  end
+
   # Damage, DistanceDependentDamage and Transference: what a damage immunity (SpellEffectImmunity
   # dataBits00 8, "Immune to Damage") is shown for.
   @damage_types [@effect_damage, 0x0C, @effect_transference]
@@ -3436,6 +3460,7 @@ defmodule BezgelorWorld.Spell.Caster do
         world \\ %{},
         params \\ %{}
       ) do
+    effect = held_area_proxy(effect, spell4)
     flags = Map.get(effect, :targetFlags, 0)
     type = Map.get(effect, :effectType, 0)
 

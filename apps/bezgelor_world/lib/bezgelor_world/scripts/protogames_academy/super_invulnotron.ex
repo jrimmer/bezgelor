@@ -452,7 +452,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Botherbot do
   (tech 0.15) ticks every 250 ms on whoever is in it. Its "[DNT] Forced Move" (77084) has one row only, a Proxy of
   Smashy onto the bot itself: the bot's run is not in the spells. The veteran row (prerequisite 14893) adds
   Bothersome Blade (81965, physical 1.5) every 2 s. Here the bot casts Smashy once as it appears and holds it on,
-  its damage every 250 ms where the bot then is (`repeat_ms`). A repeat that strikes nobody sends the client no Go
+  its damage every 2 s where the bot then is (`repeat_ms`), both circles at once (`every_area`). A repeat that strikes nobody sends the client no Go
   (`quiet_repeats`): each Go started the spell's visuals on the bot again, four times a second, and its arms did not
   spin as it ran (a tester, 2026-12-10; guess: that the Gos were the cause).
 
@@ -464,12 +464,14 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Botherbot do
   alias BezgelorWorld.Script.Context
 
   @smashy 77_081
-  @tick_ms 250
+  # The client's row ticks every 250 ms; retail footage shows a double hit (both 6 m circles) about every 2 s
+  # (a tester, 2026-12-10: 250 ms hit far too often), so each execution takes both circles (`every_area`).
+  @tick_ms 2_000
 
   @impl true
   def on_load(ctx) do
     normal? = ((Context.instance(ctx) || %{})[:difficulty] || 0) == 0
     flags = if normal?, do: %{passive: true, invulnerable: true, untargetable: true}, else: %{passive: true}
-    [{:set_flags, :self, flags}, {:auto_attack, :self, false}, {:cast, :self, @smashy, :self, repeat_ms: @tick_ms, quiet_repeats: true}]
+    [{:set_flags, :self, flags}, {:auto_attack, :self, false}, {:cast, :self, @smashy, :self, repeat_ms: @tick_ms, quiet_repeats: true, every_area: true}]
   end
 end
