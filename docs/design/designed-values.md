@@ -255,11 +255,15 @@ Within each area the most gameplay-relevant entries come first.
   flagged `target_vulnerable` in the combat log. Basis: the MoO spells'
   tooltip "takes 50% extra damage" (client strings 473960/1). Where:
   `calculate/4`. Status: from the client.
-- **Armor does not mitigate a share of the target's health** (parameter type 7, 19 or 21: target maximum,
-  current or missing health). Basis: reference (a tester's reading of a retail recording of Protogames Academy,
-  2026-12-09, and their own retail memory: Bomb-O-Tron's 75% of maximum health landed at its full share; this server
-  cut it to 3,264 of 4,665). Variance, crit, glance and the shield's share still apply (not known). Where:
-  `Spell.DamageCalculator.health_share?/1`, `calculate/4`. Status: reference.
+- **A share of the target's health pierces as much armor as its own row says** (parameter type 7, 19 or 21: target
+  maximum, current or missing health; the Damage row's `dataBits04`, a float, read as its armor pierce). Basis:
+  reference (retail footage of Protogames Academy, a level 10 character with 4,730 health and 35.84% mitigation:
+  Invulnotron's failed Shield and Destroy 76164, 50% with pierce 1.0, took 2,289, the full share; Super-Invulnotron's
+  pillar Explosion 77139, 50% with no pierce, took 1,116 + 371 shield = 1,487, the share less mitigation, 1,517;
+  Bomb-O-Tron's 75% landed at its full share, a tester's reading of a retail recording, 2026-12-09), derived (58
+  ability tooltips call `dataBits04` armor pierce). Only health-share rows read it: 1,404 Damage rows hold 1.0, and
+  ordinary hits are not seen to ignore armor. Variance, glance and the shield's share still apply. Where:
+  `Spell.DamageCalculator.row_pierce/1`, `calculate/4`. Status: reference.
 - **A unit an encounter's creature spawns takes its owner's difficulty** (script flag `difficulty`, read by
   the Difficulty prerequisite, type 143). Basis: derived (spawned units' rows gated by difficulty, such as
   Homing Missile 76304 and Magma Rock and Shards 77003 / 77006, did nothing without it; Protogames Academy

@@ -20,7 +20,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 **Everyone**
 
-- Attacks that take a share of your health, such as the Bomb-O-Tron's explosion, are no longer reduced by your armor and can no longer be critical hits. (Community contribution)
+- Attacks that take a share of your health ignore your armor only where the original game said so, as the Bomb-O-Tron's explosion does; Super-Invulnotron's pillar blast is reduced. They can no longer be critical hits. (Community contribution)
 
 **World**
 

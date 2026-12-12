@@ -98,8 +98,8 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
     assert d.adjusted_damage == round(base * 0.25)
   end
 
-  test "armor does not mitigate a share of the target's health (parameter types 7, 19, 21)" do
-    # Bomb-O-Tron (Spell4 76342): 75% of the target's maximum health.
+  test "a share of the target's health whose row pierces all armor is not mitigated" do
+    # Bomb-O-Tron (Spell4 76342): 75% of the target's maximum health, armor pierce 1.0 (dataBits04).
     share = %{
       id: 1,
       spellId: 76_342,
@@ -107,6 +107,7 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
       effectType: 8,
       damageType: 1,
       dataBits00: 1_065_353_216,
+      dataBits04: 1_065_353_216,
       parameterType00: 7,
       parameterValue00: 0.75
     }
@@ -123,6 +124,25 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
     base = DamageCalculator.base_damage(attacker, armored, @kick_damage)
     {:hit, kick} = DamageCalculator.calculate(attacker, armored, @kick_damage, random: fixed())
     assert kick.adjusted_damage == round(base * 0.6)
+  end
+
+  test "a share of the target's health with no armor pierce of its own is mitigated" do
+    # Super-Invulnotron's Explosion (Spell4 77139): 50% of the target's maximum health, no dataBits04.
+    # Retail: 1,116 + 371 shield on a level 10 character with 4,730 health and 35.84% mitigation.
+    blast = %{id: 1, spellId: 77_139, targetFlags: 4, effectType: 8, damageType: 2, dataBits00: 1_065_353_216, parameterType00: 7, parameterValue00: 0.5}
+    armored = %{@mob | max_health: 4_000, health: 4_000, properties: %{42 => 300.0}}
+    mitigated = DamageCalculator.mitigation(armored, 2)
+
+    assert DamageCalculator.row_pierce(blast) == 0.0
+    assert mitigated > 0.0
+    {:hit, d} = DamageCalculator.calculate(@player, armored, blast, random: fixed())
+    assert d.adjusted_damage == round(2_000 * (1 - mitigated))
+
+    # Half the row's pierce leaves half the mitigation.
+    half = Map.put(blast, :dataBits04, 1_056_964_608)
+    assert DamageCalculator.row_pierce(half) == 0.5
+    {:hit, d} = DamageCalculator.calculate(@player, armored, half, random: fixed())
+    assert d.adjusted_damage == round(2_000 * (1 - mitigated * 0.5))
   end
 
   test "a share of the target's health does not crit" do
