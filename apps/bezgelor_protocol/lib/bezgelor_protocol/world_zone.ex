@@ -17,12 +17,13 @@ defmodule BezgelorProtocol.WorldZone do
   cave, a building) that are zones of their own. So a ClientZoneChange to a zone
   on the map zone's branch is taken: a **child** of it (WorldZone parentZoneId,
   at any depth: an interior) or one of its **parents** (the player is in it too).
-  A client can claim only a zone it really is in or a subzone of it, and a subzone of an interior the
-  server already has it in is one too (the Prototype Recombination Wing inside Bio-Mech Complex AH47
-  Level Two). An interior
+  A client can claim only a zone it really is in or a subzone of it. An interior
   the map cannot show at all (a chamber below the terrain, whose cells the map gives
   to the zone above it) is taken when a marker of that zone stands within 10 m of
-  the player. Any other report that disagrees with the map is logged and ignored.
+  the player. A direct child of the interior the session already has the player in
+  (a room of it: the Prototype Recombination Wing inside Bio-Mech Complex AH47 Level
+  Two) is taken when a marker of the child stands within 20 m. Any other report that
+  disagrees with the map is logged and ignored.
   While the player is in a reported subzone, moving within its parent zone keeps it,
   whatever interior the markers would guess there (the client reports every change of
   its zone; the guess is for when no report came: world entry, a teleport); a reported
@@ -196,14 +197,15 @@ defmodule BezgelorProtocol.WorldZone do
 
         if session[:zone_id] != new, do: change(state, new, :client_parent), else: state
 
-      # A zone inside the interior the session already has the player in (by its markers or the client's
-      # word): a subzone of where the player is. The Prototype Recombination Wing (1695) inside Bio-Mech
-      # Complex AH47 Level Two (1701), both under the map's 405: the client reports the wing at its door,
-      # where Level Two's marker is the nearest, and "An Eerie Eldan Glow" (6881) waited on EnterZone 1695.
-      session[:zone_interior] == true and is_integer(session[:zone_id]) and session[:zone_id] > 0 and
-          session[:zone_id] in ancestors(new) ->
+      # A room of the interior the session already has the player in (by its markers or the
+      # client's word): a direct child of it, with a marker of its own within `@room_reach`. The
+      # Prototype Recombination Wing (1695) inside Bio-Mech Complex AH47 Level Two (1701), both
+      # under the map's 405: the client reports the wing at its door, where Level Two's marker is
+      # the nearest and the wing's 25639 is 12.7 m away, and "An Eerie Eldan Glow" (6881) waited
+      # on EnterZone 1695.
+      room_here?(session, new, position) ->
         Logger.info(
-          "[ZoneChange] #{who(session)}: client reports zone #{new}, a subzone of the interior " <>
+          "[ZoneChange] #{who(session)}: client reports zone #{new}, a room of the interior " <>
             "#{session[:zone_id]} it is in: taken"
         )
 
@@ -446,6 +448,27 @@ defmodule BezgelorProtocol.WorldZone do
   end
 
   def marker_here?(_world_id, _zone_id, _position), do: false
+
+  # How near (m, in three dimensions) a marker of a room of the player's interior must be for the
+  # client's report of the room to be taken (`room_here?/3`): wider than `@marker_reach`, as the
+  # report comes at the room's door (the wing's marker 25639 is 12.7 m from it).
+  @room_reach 20.0
+
+  # Is `zone_id` a direct child of the interior the session has the player in, with a marker of it
+  # (or of a zone inside it) within `@room_reach` of `position`?
+  defp room_here?(session, zone_id, {px, py, pz}) do
+    current = session[:zone_id]
+    world_id = session[:world_id]
+
+    session[:zone_interior] == true and is_integer(current) and current > 0 and
+      is_integer(world_id) and match?([^current | _], ancestors(zone_id)) and
+      Enum.any?(around(location_grid(world_id), px, pz), fn {{x, y, z, marker_zone}, _order} ->
+        (marker_zone == zone_id or zone_id in ancestors(marker_zone)) and
+          (x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2 <= @room_reach * @room_reach
+      end)
+  end
+
+  defp room_here?(_session, _zone_id, _position), do: false
 
   # The interior's marker must be about level with the player: the cavern lies below the terrain, a marker of
   # a cavern 40 m under the player's feet does not put the player in it.
