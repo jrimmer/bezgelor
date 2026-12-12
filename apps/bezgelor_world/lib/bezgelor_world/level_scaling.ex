@@ -30,7 +30,8 @@ defmodule BezgelorWorld.LevelScaling do
   Open questions:
 
     * Kill experience uses the real level (`BezgelorWorld.KillExperience`), so a
-      player rallied well below its level sees grey foes and earns no XP. How
+      player rallied well below its level earns no XP for foes its client
+      shows at its effective level. How
       retail awarded XP while rallied is not documented in the patch notes; to
       be confirmed.
     * The equipped items' EffectiveItemLevel the client averages for
