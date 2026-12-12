@@ -10,9 +10,9 @@ Statuses: **established** (the client's code or several independent sources agre
 
 | subsystem | values | established | probable | hypothesis | unknown | handled generically | special cases |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Quest objective types | 40 | 8 | 18 | 10 | 4 | 7797 of 10031 (78%) | 19 |
+| Quest objective types | 40 | 8 | 18 | 10 | 4 | 7814 of 10031 (78%) | 19 |
 | Prerequisites | 273 | 35 | 21 | 172 | 45 | 36737 of 49184 (75%) | 1 |
-| Spell effects | 151 | 15 | 40 | 17 | 79 | 123769 of 131010 (94%) | 12 |
+| Spell effects | 151 | 15 | 40 | 17 | 79 | 123769 of 131010 (94%) | 13 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1291 of 3703 (35%) | 162 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 0 |
 
@@ -29,8 +29,8 @@ Registry: [`apps/bezgelor_data/priv/semantics/quest_objectives.json`](../../apps
 
 Coverage (data rows our implementation handles generically, from the generalisation test):
 
-* all rows: **7797 of 10031** (78%);
-* rows of established or probable values: **7715 of 9648** (80%);
+* all rows: **7814 of 10031** (78%);
+* rows of established or probable values: **7732 of 9648** (80%);
 * special cases: **19** registered; the lint finds 19 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
@@ -63,7 +63,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 28 | Unknown28 | hypothesis | 5 | 60% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3` |
 | 29 | Unknown29 | unknown | 2 | 0% |  |
 | 31 | Unknown31 | unknown | 260 | 0% |  |
-| 32 | VirtualCollect | probable | 709 | 86% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3`, `BezgelorWorld.Quest.ObjectiveRules.purchase_matches?/3` |
+| 32 | VirtualCollect | probable | 709 | 89% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3`, `BezgelorWorld.Quest.ObjectiveRules.purchase_matches?/3` +1 |
 | 33 | CraftSchematic | probable | 215 | 34% | `BezgelorWorld.Tradeskills.QuestHooks` |
 | 35 | SpellSuccess3 | hypothesis | 10 | 100% | `BezgelorWorld.Zone.PlayerQuests.spell_succeeded/4`, `BezgelorWorld.Quest.Abilities` |
 | 36 | SpellSuccess4 | hypothesis | 6 | 100% | `BezgelorWorld.Zone.PlayerQuests.spell_succeeded/4`, `BezgelorWorld.Quest.Abilities` |
@@ -97,7 +97,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 21 | GatheResource | 1 of 10 | 0 | 8774 |
 | 22 | EnterArea | 3 of 511 | 0 | 6652, 6656, 13975 |
 | 23 | ActivateTargetGroup | 7 of 96 | 0 | 6653, 6657, 8323, 9393, 9819, 12978, 12979 |
-| 32 | VirtualCollect | 96 of 709 | 0 | 6807, 8037, 8584, 8832, 9554, 12655, 12656, 12663 |
+| 32 | VirtualCollect | 79 of 709 | 0 | 6807, 8037, 8584, 8832, 9554, 12655, 12656, 12663 |
 | 33 | CraftSchematic | 141 of 215 | 0 | 8054, 8055, 8056, 8057, 8058, 8059, 8062, 8063 |
 | 38 | ObtainSchematic | 972 of 2520 | 0 | 10615, 10616, 10617, 10618, 10619, 10620, 10621, 10622 |
 | 41 | PvPKills | 2 of 2 | 0 | 18918, 19379 |
@@ -112,20 +112,20 @@ Handled means our code has a generic route that could complete the row; whether 
 |---|---|---|---|
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:89` | id list attribute `@scripted_dummies` | 70_966, 70_967, 70_968, 70_975, 71_382, 71_386 | #220 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:100` | id list attribute `@event_success_keeps_marker` | 19_346 | bez-ftow |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:601` | id list attribute `@designed_credit_units` | 12_584, 32_512 | bez-bchk |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:672` | id list attribute `@extra_credit_units` | 12_905, 33_624 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:674` | id list attribute `@designed_credit_switches` | 6_176, 12_905, 14_398, 14_588, 7_898, 7_911 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:928` | id list attribute `@listed_approach_units` | 6_159, 16_595, 9_737, 28_198, 14_639, 28_198 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:941` | id list attribute `@designed_approach_units` | 8_204, 24_218 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:951` | id list attribute `@construction_units` | 13_760, 36_601 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:984` | id list attribute `@stand_in_steps` | 40_448, 6341, 33_624, 5925, 22_274, 4766 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:987` | id list attribute `@stand_in_switches` | 22_274 | #1585 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1652` | id list attribute `@sole_step_stand_ins` | 4855 | bez-8fzv |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1665` | id list attribute `@follow_up_stand_ins` | 13_062, 6459, 13_692, 21_182, 21_183 | bez-83i0 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1736` | id list attribute `@delivery_tallies` | 12_833, 12_834 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1750` | id list attribute `@lure_reunions` | 15_813, 15_826 | #969 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1767` | id list attribute `@scouting_tallies` | 8_565 | #959 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1784` | id list attribute `@communique_steps` | 9_998 | #972 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:641` | id list attribute `@designed_credit_units` | 12_584, 32_512 | bez-bchk |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:712` | id list attribute `@extra_credit_units` | 12_905, 33_624 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:714` | id list attribute `@designed_credit_switches` | 6_176, 12_905, 14_398, 14_588, 7_898, 7_911 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:968` | id list attribute `@listed_approach_units` | 6_159, 16_595, 9_737, 28_198, 14_639, 28_198 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:981` | id list attribute `@designed_approach_units` | 8_204, 24_218 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:991` | id list attribute `@construction_units` | 13_760, 36_601 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1024` | id list attribute `@stand_in_steps` | 40_448, 6341, 33_624, 5925, 22_274, 4766 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1027` | id list attribute `@stand_in_switches` | 22_274 | #1585 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1695` | id list attribute `@sole_step_stand_ins` | 4855 | bez-8fzv |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1708` | id list attribute `@follow_up_stand_ins` | 13_062, 6459, 13_692, 21_182, 21_183 | bez-83i0 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1779` | id list attribute `@delivery_tallies` | 12_833, 12_834 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1793` | id list attribute `@lure_reunions` | 15_813, 15_826 | #969 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1810` | id list attribute `@scouting_tallies` | 8_565 | #959 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1827` | id list attribute `@communique_steps` | 9_998 | #972 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:62` | id list attribute `@designed` | 9_447, 32_541 | #826 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:71` | id list attribute `@aimed` | 40_662 | #826 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:79` | id list attribute `@counted_by_unit` | 9588, 9589 | #826 |
@@ -462,7 +462,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **123769 of 131010** (94%);
 * rows of established or probable values: **112601 of 113694** (99%);
-* special cases: **12** registered; the lint finds 12 per-id code paths in the implementation (0 unlisted).
+* special cases: **12** registered; the lint finds 13 per-id code paths in the implementation (1 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -706,8 +706,8 @@ Every type's used columns have an entry in the registry (with the data's statist
 
 | where | kind | ids | issue |
 |---|---|---|---|
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:189` | id list attribute `@round_caster_spells` | 40_599 | #837 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2784` | id list attribute `@fields_at_caster` | 35_526 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:191` | id list attribute `@round_caster_spells` | 40_599 | #837 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2818` | id list attribute `@fields_at_caster` | 35_526 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:60` | id list attribute `@links` | 22522, 42148, 25951, 78061 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:66` | id list attribute `@volatility_links` | 25626, 35741, 25538, 35967 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:84` | id list attribute `@marker_returns` | 23_592 | #238 |
@@ -715,9 +715,10 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:133` | id list attribute `@unaimed` | 26_865, 26_867 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:118` | id list attribute `@only_spells` | 51_963, 56_992, 41_594, 41_579, 61_006, 57_786 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:127` | id list attribute `@only_triggers` | 58_450, 52_081, 69_704 | #463 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:70` | id list attribute `@ravel_signal_left_out` | 44_214 | #746 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:74` | id list attribute `@pad_jumps` | 82_554, 82_606, 82_607, 82_711, 82_854, 88_619 | bez-wb7 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:72` | id list attribute `@ravel_signal_left_out` | 44_214 | #746 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:76` | id list attribute `@pad_jumps` | 82_554, 82_606, 82_607, 82_711, 82_854, 88_619 | bez-wb7 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:65` | id list attribute `@riding_spells` | 52539, 80530 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:82` | id list attribute `@vehicle_bars` | 22_404, 320 | **unlisted** |
 
 ### Client differential
 
