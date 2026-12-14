@@ -155,7 +155,7 @@ STAGES[420] = {
         tr('sites', 'done:1731', [
             sp([17857, 17858], 's420_a_guards', wl=13111, dx=6, dz=-8, n=2, ring=5, aggro=False),
             sp(51026, 's420_b_guards', wl=13130, dx=-8, dz=8, n=2, ring=5),
-            sp(18509, 's420_b_guards', wl=13130, dx=0, dz=0),
+            sp(18509, 's420_b_guards', at=[-2371.0, -929.0, -1626.0]),   # retail sightings (Jabbithole, 74): median of the Responsebot's spots
         ]),
         tr('prema', 'cleared:s420_a_guards', [npc(17772, 's420_prema', 13111, dx=0, dz=0)]),
         tr('millithea', 'cleared:s420_b_guards', [npc(49490, 's420_millithea', 13130, dx=0, dz=-3)]),
@@ -208,17 +208,29 @@ BASIS[422] = ('Objectives 191 (steal Shield Parts: the unit "Shield Parts" 48056
 
 # 423 The Great Escape ---------------------------------------------------------------------------------------------------------------------
 FAMILIES = [  # (key, house anchor, father id, family ids)
-    ('thatcher', 24808, 17884, [17884, 17885, 17886, 17887]),
+    # the Thatchers and the Millers stand where the retail sightings put them (Jabbithole medians of the four members: 10-19 spots each);
+    # the earlier placement had the two houses the wrong way round (250-285 m off)
+    ('thatcher', [-2380.0, -924.0, -1232.0], 17884, [17884, 17885, 17886, 17887]),
     ('bell', 24806, 50931, [50931, 50932, 50933, 50934]),
-    ('miller', 40202, 50935, [50935, 50936, 50937, 50938]),
+    ('miller', [-2320.0, -927.0, -1476.0], 50935, [50935, 50936, 50937, 50938]),
 ]
-s423 = [tr('start', 'start', [npc(ids, 's423_' + k, house, n=1, ring=3) for k, house, father, ids in FAMILIES])]
+def house_pos(h):
+    return list(h) if isinstance(h, list) else A(h)
+
+
+def family(ids, k, house):
+    if isinstance(house, list):
+        return sp(ids, 's423_' + k, at=house, n=1, ring=3, no_attack=True, **PROP)
+    return npc(ids, 's423_' + k, house, n=1, ring=3)
+
+
+s423 = [tr('start', 'start', [family(ids, k, house) for k, house, father, ids in FAMILIES])]
 for k, house, father, ids in FAMILIES:
     s423 += [
         tr(k + '_go', 'activated:%d' % father, [
             {'walk': 's423_' + k, 'id': 's423_' + k, 'path': [P(13091, 2, 6)], 'speed': 3.4, 'wait': 30},
             {'flags': 's423_' + k, 'set': {'stationary': False}},
-            sp([17857, 17858], 's423_%s_road' % k, at=mid(house, 13091, 0.55), n=1, ring=3, aggro=True),
+            sp([17857, 17858], 's423_%s_road' % k, at=[round(a + (b - a) * 0.55, 2) for a, b in zip(house_pos(house), A(13091))], n=1, ring=3, aggro=True),
         ]),
         tr(k + '_home', 'walked:s423_' + k, [sp([17857, 17857, 17858], 's423_%s_end' % k, wl=13091, dx=-8, dz=-14, n=1, ring=4, aggro=True)]),
         tr(k + '_safe', 'cleared:s423_%s_end' % k, [adv(203), {'despawn': 's423_' + k}]),
@@ -392,7 +404,9 @@ s430 = [tr('vesna', 'start', [npc(17778, 's430_vesna', 38898, dx=3, dz=3), npc(4
 for disarm, attack, skiff, wl, wait in SKIFFS:
     s430 += [
         tr('skiff_%d' % disarm, 'active:%d' % disarm, [npc(skiff, 's430_skiff_%d' % disarm, wl, dx=0, dz=0)]),
-        tr('attack_%d' % attack, 'active:%d' % attack, [sp([49118, 49118, 50378], 's430_attack_%d' % attack, wl=wl, dx=14, dz=-14, n=1, ring=8, aggro=True)]),
+        tr('attack_%d' % attack, 'active:%d' % attack, [sp([49118, 49118, 50378], 's430_attack_%d' % attack, wl=wl, dx=14, dz=-14, n=1, ring=8, aggro=True),
+                                                  sp(18516, 's430_attack_%d' % attack, wl=wl, dx=14, dz=-14, n=1, ring=8, aggro=True),
+                                                  sp(18517, 's430_attack_%d' % attack, wl=wl, dx=14, dz=-14, n=1, ring=8, aggro=True)]),
         tr('left_%d' % disarm, 'done:%d' % disarm, [{'despawn': 's430_skiff_%d' % disarm}]),
     ]
 STAGES[430] = {'name': 'Raid Warning', 'rally': 1776, 'triggers': s430}
@@ -419,8 +433,8 @@ STAGES[431] = {
             npc(48457, 's431_disk', TUNNEL_END, dx=-3, dz=3),
         ], repeat=False),
         tr('agents', 'done:204', [
-            sp([27148, 27148, 27150], 's431_ici', at=mid(TUNNEL_IN, TUNNEL_END, 0.6), n=1, ring=6, aggro=True),
-            sp([27148, 27148], 's431_ici', at=mid(TUNNEL_IN, TUNNEL_END, 0.25), n=1, ring=5, aggro=True),
+            sp([18516, 18517, 18517], 's431_ici', at=mid(TUNNEL_IN, TUNNEL_END, 0.6), n=1, ring=6, aggro=True),
+            sp([18517, 18517], 's431_ici', at=mid(TUNNEL_IN, TUNNEL_END, 0.25), n=1, ring=5, aggro=True),
         ]),
         tr('out', 'cleared:s431_ici', [adv(1960)]),
         tr('safe', 'done:1960', [{'hazard': 'rocks', 'on': False}, sp(50577, 's431_exit', at=A(TUNNEL_END), passive=True, stationary=True, invulnerable=True, no_attack=True)]),
@@ -445,9 +459,9 @@ STAGES[432] = {
             sp([17857, 17858, 17859], 's432_guards', wl=CHECK, dx=0, dz=0, n=2, ring=9, aggro=False),
         ]),
         tr('guards', 'cleared:s432_guards', [adv(2301), npc(17939, 's432_drive', CHECK, dx=0, dz=10)]),
-        tr('wave1', 'active:2165', [sp(49118, 's432_w1', wl=CHECK, dx=-10, dz=-6, n=4, ring=9, aggro=True)]),
-        tr('wave2', 'cleared:s432_w1', [adv(1868), sp(49118, 's432_w2', wl=CHECK, dx=-10, dz=-6, n=3, ring=10, aggro=True), sp(17859, 's432_w2', wl=CHECK, dx=-10, dz=-6, aggro=True)]),
-        tr('wave3', 'cleared:s432_w2', [adv(1868), sp(49118, 's432_w3', wl=CHECK, dx=-10, dz=-6, n=4, ring=11, aggro=True), sp(17858, 's432_w3', wl=CHECK, dx=-10, dz=-6, n=2, ring=11, aggro=True)]),
+        tr('wave1', 'active:2165', [sp(49118, 's432_w1', wl=CHECK, dx=-10, dz=-6, n=4, ring=9, aggro=True), sp(17742, 's432_w1', wl=CHECK, dx=-10, dz=-6, n=2, ring=9, aggro=True, stationary=True)]),
+        tr('wave2', 'cleared:s432_w1', [adv(1868), sp(49118, 's432_w2', wl=CHECK, dx=-10, dz=-6, n=3, ring=10, aggro=True), sp(17859, 's432_w2', wl=CHECK, dx=-10, dz=-6, aggro=True), sp(26360, 's432_w2', wl=CHECK, dx=-10, dz=-6, aggro=True)]),
+        tr('wave3', 'cleared:s432_w2', [adv(1868), sp(49118, 's432_w3', wl=CHECK, dx=-10, dz=-6, n=4, ring=11, aggro=True), sp(17858, 's432_w3', wl=CHECK, dx=-10, dz=-6, n=2, ring=11, aggro=True), sp(19110, 's432_w3', wl=CHECK, dx=-10, dz=-6, aggro=True, stationary=True)]),
         tr('boss', 'cleared:s432_w3', [adv(1868), sp(50758, 's432_boss', wl=CHECK, dx=-14, dz=-10, aggro=True)]),
         tr('mkii', 'killed:50758', [adv(2165), {'despawn_creature': 53908}, {'despawn_creature': 50775}]),
         tr('lever', 'activated:50775', [{'hurt_pct': 50758, 'pct': 4.0}, {'kill_creature': 53908}, {'despawn_creature': 50775}], repeat=True),
@@ -504,8 +518,9 @@ STAGES[434] = {
         tr('panels', 'walked:s434_lysion', [npc(48597, 's434_panels', CONTROLS, dx=0, dz=0)]),
         tr('hack', 'active:1824', [
             sp([17857, 17858, 17859], 's434_w1', wl=CONTROLS, dx=-14, dz=14, n=2, ring=10, aggro=True),
+            sp(17949, 's434_w1', wl=CONTROLS, dx=-14, dz=14, aggro=True),
         ]),
-        tr('w2', 'cleared:s434_w1', [adv(1824), sp([17857, 17858], 's434_w2', wl=CONTROLS, dx=-14, dz=14, n=2, ring=10, aggro=True), sp(18509, 's434_w2', wl=CONTROLS, dx=-14, dz=14, aggro=True)]),
+        tr('w2', 'cleared:s434_w1', [adv(1824), sp([17857, 17858], 's434_w2', wl=CONTROLS, dx=-14, dz=14, n=2, ring=10, aggro=True), sp(17949, 's434_w2', wl=CONTROLS, dx=-14, dz=14, aggro=True)]),
         tr('w3', 'cleared:s434_w2', [adv(1824), sp(48778, 's434_twilo', wl=CONTROLS, dx=-16, dz=16, aggro=True), sp([17857, 17858], 's434_w3', wl=CONTROLS, dx=-14, dz=14, n=2, ring=10, aggro=True)]),
         tr('square', 'killed:48778', [adv(1824), {'despawn': 's434_panels'}]),
         tr('rhadman', 'done:1824', [
@@ -908,7 +923,7 @@ def main():
         },
         'exit': {'creature_id': 36869, 'entity_type': 14, 'display_info': 22237, 'wl': 24811, 'dx': 6, 'dz': 4, 'provenance': 'guess',
                  'basis': 'Creature2 36869 (the shared adventure exit); after the finale one stands at Arcwulff Farm (WL24811, guess); display of the entrance portal of the Ruins of Kel Voreth (guess)'},
-        'crowd': {'guards': [17929, 17932, 52719, 17745, 18465], 'provenance': 'guess',
+        'crowd': {'guards': [17929, 17932, 52719, 17745, 18465, 17804], 'provenance': 'guess',
                   'basis': ('The Hycrest Citizens (17733-17738, 18131-18135) are tagged "Hide in Crowds" and the spell Hide Players - Hycrest Citizen (27231) says "Standing near this crowd of citizens will hide you from guards"; the guards tagged the same way are the Watchman 17929, '
                             'the Vanguards 17932 / 52719, the Shatterforce Trooper 17745 and Enforcer 18465 (derived). "In the northern part of the map, when you approach a group of NPCs, they will transform your character into one of them ... you can pass by enemies without being noticed" (' + ML + '). '
                             'The disguise itself is not modelled: while every living player is within 10 m of a crowd, those guards ignore the group (guess)')},

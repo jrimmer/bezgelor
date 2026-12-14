@@ -7370,7 +7370,8 @@
     17932,
     52719,
     17745,
-    18465
+    18465,
+    17804
    ],
    "provenance": "guess",
    "basis": "The Hycrest Citizens (17733-17738, 18131-18135) are tagged \"Hide in Crowds\" and the spell Hide Players - Hycrest Citizen (27231) says; the guards tagged the same way are the Watchman 17929, the Vanguards 17932 / 52719, the Shatterforce Trooper 17745 and Enforcer 18465 (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). The disguise itself is not modelled: while every living player is within 10 m of a crowd, those guards ignore the group (guess)"
@@ -7468,9 +7469,11 @@
        {
         "spawn": 18509,
         "group": "s420_b_guards",
-        "wl": 13130,
-        "dx": 0,
-        "dz": 0
+        "at": [
+         -2371.0,
+         -929.0,
+         -1626.0
+        ]
        }
       ]
      },
@@ -7720,13 +7723,17 @@
          17887
         ],
         "group": "s423_thatcher",
-        "wl": 24808,
+        "at": [
+         -2380.0,
+         -924.0,
+         -1232.0
+        ],
+        "n": 1,
+        "ring": 3,
         "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true,
-        "n": 1,
-        "ring": 3
+        "invulnerable": true
        },
        {
         "spawn": [
@@ -7752,13 +7759,17 @@
          50938
         ],
         "group": "s423_miller",
-        "wl": 40202,
+        "at": [
+         -2320.0,
+         -927.0,
+         -1476.0
+        ],
+        "n": 1,
+        "ring": 3,
         "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true,
-        "n": 1,
-        "ring": 3
+        "invulnerable": true
        }
       ]
      },
@@ -7792,9 +7803,9 @@
         ],
         "group": "s423_thatcher_road",
         "at": [
-         -2462.77,
-         -925.99,
-         -1341.75
+         -2460.74,
+         -925.0,
+         -1209.41
         ],
         "n": 1,
         "ring": 3,
@@ -7936,9 +7947,9 @@
         ],
         "group": "s423_miller_road",
         "at": [
-         -2512.85,
-         -927.29,
-         -1221.31
+         -2433.74,
+         -926.35,
+         -1319.21
         ],
         "n": 1,
         "ring": 3,
@@ -8882,6 +8893,26 @@
         "n": 1,
         "ring": 8,
         "aggro": true
+       },
+       {
+        "spawn": 18516,
+        "group": "s430_attack_2161",
+        "wl": 13130,
+        "dx": 14,
+        "dz": -14,
+        "n": 1,
+        "ring": 8,
+        "aggro": true
+       },
+       {
+        "spawn": 18517,
+        "group": "s430_attack_2161",
+        "wl": 13130,
+        "dx": 14,
+        "dz": -14,
+        "n": 1,
+        "ring": 8,
+        "aggro": true
        }
       ]
      },
@@ -8928,6 +8959,26 @@
         "n": 1,
         "ring": 8,
         "aggro": true
+       },
+       {
+        "spawn": 18516,
+        "group": "s430_attack_2162",
+        "wl": 13111,
+        "dx": 14,
+        "dz": -14,
+        "n": 1,
+        "ring": 8,
+        "aggro": true
+       },
+       {
+        "spawn": 18517,
+        "group": "s430_attack_2162",
+        "wl": 13111,
+        "dx": 14,
+        "dz": -14,
+        "n": 1,
+        "ring": 8,
+        "aggro": true
        }
       ]
      },
@@ -8967,6 +9018,26 @@
          49118,
          50378
         ],
+        "group": "s430_attack_2163",
+        "wl": 38895,
+        "dx": 14,
+        "dz": -14,
+        "n": 1,
+        "ring": 8,
+        "aggro": true
+       },
+       {
+        "spawn": 18516,
+        "group": "s430_attack_2163",
+        "wl": 38895,
+        "dx": 14,
+        "dz": -14,
+        "n": 1,
+        "ring": 8,
+        "aggro": true
+       },
+       {
+        "spawn": 18517,
         "group": "s430_attack_2163",
         "wl": 38895,
         "dx": 14,
@@ -9101,9 +9172,9 @@
       "do": [
        {
         "spawn": [
-         27148,
-         27148,
-         27150
+         18516,
+         18517,
+         18517
         ],
         "group": "s431_ici",
         "at": [
@@ -9117,8 +9188,8 @@
        },
        {
         "spawn": [
-         27148,
-         27148
+         18517,
+         18517
         ],
         "group": "s431_ici",
         "at": [
@@ -9301,6 +9372,17 @@
         "n": 4,
         "ring": 9,
         "aggro": true
+       },
+       {
+        "spawn": 17742,
+        "group": "s432_w1",
+        "wl": 13143,
+        "dx": -10,
+        "dz": -6,
+        "n": 2,
+        "ring": 9,
+        "aggro": true,
+        "stationary": true
        }
       ]
      },
@@ -9323,6 +9405,14 @@
        },
        {
         "spawn": 17859,
+        "group": "s432_w2",
+        "wl": 13143,
+        "dx": -10,
+        "dz": -6,
+        "aggro": true
+       },
+       {
+        "spawn": 26360,
         "group": "s432_w2",
         "wl": 13143,
         "dx": -10,
@@ -9357,6 +9447,15 @@
         "n": 2,
         "ring": 11,
         "aggro": true
+       },
+       {
+        "spawn": 19110,
+        "group": "s432_w3",
+        "wl": 13143,
+        "dx": -10,
+        "dz": -6,
+        "aggro": true,
+        "stationary": true
        }
       ]
      },
@@ -9683,6 +9782,14 @@
         "n": 2,
         "ring": 10,
         "aggro": true
+       },
+       {
+        "spawn": 17949,
+        "group": "s434_w1",
+        "wl": 38945,
+        "dx": -14,
+        "dz": 14,
+        "aggro": true
        }
       ]
      },
@@ -9707,7 +9814,7 @@
         "aggro": true
        },
        {
-        "spawn": 18509,
+        "spawn": 17949,
         "group": "s434_w2",
         "wl": 38945,
         "dx": -14,
