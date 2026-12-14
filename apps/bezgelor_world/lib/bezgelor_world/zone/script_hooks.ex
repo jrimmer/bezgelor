@@ -1055,16 +1055,27 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           {px, py, pz} = position
           look = {px - :math.sin(yaw), py, pz - :math.cos(yaw)}
 
+          rider? = match?(%{spawn_def: %{riding: %{}}}, state.zone_creatures.creatures[target])
+
           state =
-            if op == :show,
-              do: state,
-              else:
+            cond do
+              op == :show ->
+                state
+
+              # (a unit on a platform is told its place on the platform only: a pose's world position would be read
+              # by the client as one relative to the platform, far off)
+              rider? ->
+                state
+                |> update_creatures([target], &put_in(&1.entity.position, position))
+                |> place_rider(target, position, yaw)
+
+              true ->
                 update_creatures(
                   state,
                   [target],
                   &CreatureCombat.script_pose(&1, [{0, position, look}], now())
                 )
-                |> place_rider(target, position, yaw)
+            end
 
           {{:ok, %{guid: target, creature_id: entity.creature_id, position: position, yaw: yaw}},
            state}
