@@ -21,6 +21,9 @@ defmodule BezgelorWorld.Script.Commands do
       mark of the world, facing as it was marked, in your zone; `marks hide` takes them away
     * `/c script stand <state> [creature id]` - your target (or every unit of that creature in your zone, such as a ship
       you cannot target) is shown in that StandState (3 State0, 4 State1, 5 State2: a prop's look, a door), to try one
+    * `/c script spawn <creature id> [entity type]` - a unit of that creature where you stand, facing as you face,
+      standing still and unhurt (11 for a Platform unit such as a ship or its doors), to build a scene at with
+      `/c place`; `spawn clear` takes them away
     * `/c scene <words>` - play, stop, wind and change a staged scene of your zone (`scene/3`)
     * `/c place <words>` - put your target (a console, a button, a prop) somewhere and note where (`place/3`)
 
@@ -41,7 +44,7 @@ defmodule BezgelorWorld.Script.Commands do
   }
 
   @usage "Usage: /c script list | errors | reload | signal <name> [boss] | cinematic <" <>
-           Enum.join(Map.keys(@cinematics) |> Enum.sort(), "|") <> "> | damage <percent> | where | mark [label] | marks [show [creature id] | hide] | mark clear | aura [off] <spell id> | stand <state> [creature id]"
+           Enum.join(Map.keys(@cinematics) |> Enum.sort(), "|") <> "> | damage <percent> | where | mark [label] | marks [show [creature id] | hide] | mark clear | aura [off] <spell id> | stand <state> [creature id] | spawn <creature id> [entity type] | spawn clear"
 
   @doc "Cinematic names for `/c script cinematic` (and the portal)."
   def cinematics, do: @cinematics
@@ -123,6 +126,33 @@ defmodule BezgelorWorld.Script.Commands do
   # buff before writing it into a stage.
   def run(["aura", "off", id], zone, guid), do: gm_aura(id, :off, zone, guid)
   def run(["aura", id], zone, guid), do: gm_aura(id, :on, zone, guid)
+
+  def run(["spawn", "clear"], zone, _guid) do
+    case Instance.scripts(zone, :gm_spawn_clear) do
+      {:ok, n} -> "#{n} unit(s) you spawned taken away."
+      other -> "Not done: #{inspect(other)}"
+    end
+  end
+
+  def run(["spawn" | args], zone, guid) when length(args) in [1, 2] do
+    case Enum.map(args, &Integer.parse/1) do
+      [{creature_id, ""} | rest] when creature_id > 0 ->
+        entity_type =
+          case rest do
+            [{t, ""}] -> t
+            _ -> nil
+          end
+
+        case Instance.scripts(zone, {:gm_spawn, guid, creature_id, entity_type}) do
+          {:ok, [unit | _]} -> "Creature #{creature_id} spawned where you stand (unit #{unit}; /c place pick #{unit} to move it)."
+          {:ok, []} -> "Creature #{creature_id} could not be spawned."
+          other -> "Not done: #{inspect(other)}"
+        end
+
+      _ ->
+        @usage
+    end
+  end
 
   def run(["stand", n], zone, guid), do: gm_stand(n, nil, zone, guid)
 

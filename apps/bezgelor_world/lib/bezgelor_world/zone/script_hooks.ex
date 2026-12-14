@@ -1109,6 +1109,27 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
             {{:error, :no_creature}, state}
         end
 
+      # `/c script spawn <creature id> [entity type]`: a unit of that creature where the GM stands, facing as they face,
+      # that stands still and nothing hurts (to build a scene at; `/c place` moves it); `spawn clear` takes them away.
+      {:gm_spawn, guid, creature_id, entity_type} when is_integer(creature_id) ->
+        case state.entities[guid] do
+          %Entity{position: position, rotation: rotation} ->
+            yaw = elem(rotation || {0.0, 0.0, 0.0}, 0)
+            before = MapSet.new(Map.keys(state.zone_creatures.creatures))
+            opts = if is_integer(entity_type), do: %{yaw: yaw, entity_type: entity_type, keep_height: true}, else: %{yaw: yaw}
+            state = spawn(state, :gm, creature_id, position, opts, effect)
+            new = for unit <- Map.keys(state.zone_creatures.creatures), not MapSet.member?(before, unit), do: unit
+            state = apply_action(state, nil, {:set_flags, new, %{passive: true, stationary: true, invulnerable: true}}, effect)
+            {{:ok, new}, Map.update(state, :gm_units, new, &(&1 ++ new))}
+
+          _ ->
+            {{:error, :no_player}, state}
+        end
+
+      :gm_spawn_clear ->
+        units = Map.get(state, :gm_units) || []
+        {{:ok, length(units)}, units |> Enum.reduce(state, &despawn(&2, &1, effect)) |> Map.put(:gm_units, [])}
+
       :marks_hide ->
         {{:ok, length(Map.get(state, :mark_units) || [])}, marks_hide(state, effect)}
 
