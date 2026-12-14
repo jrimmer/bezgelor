@@ -78,11 +78,16 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
     do: trigger(zone, "HycrestInsurrection", :on_activate, [%{name: "Scripted", guid: player}, %{creature_id: creature_id, guid: guid}, :activate])
 
   describe "the run" do
-    test "the intro: Dawson and Vesna stand by the barn, the briefing runs, and the end of the intro starts the adventure and its first vote" do
+    test "the intro: Dawson stands on the drop ship and Vesna by the barn, the briefing runs, and the end of the intro starts the adventure and its first vote" do
       zone = adventure_zone()
       join(zone)
       assert status_of(zone, 418, 2113) == :active
-      assert live(zone, 18_365) != [] and live(zone, 17_778) != []
+      assert [dawson] = live(zone, 18_365)
+      assert [_vesna] = live(zone, 17_778)
+      # (on the ship's deck, 100 m above the barn, and drawn there: not lowered onto the terrain)
+      {_, y, _} = dawson.entity.position
+      assert_in_delta y, -828.4, 0.5
+      assert dawson.spawn_def[:keep_height]
       refute running?(zone, 419)
 
       adv(zone, 418, 2113)

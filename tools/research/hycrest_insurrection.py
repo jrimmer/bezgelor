@@ -136,16 +136,25 @@ RALLY = {}     # stage event -> regroup objective of event 445
 BASIS = {}     # event id -> why
 
 # 418 Intro ------------------------------------------------------------------------------------------------------------------------
+# The group starts in the hold of the drop ship (Creature2 17722, a Platform unit), parked at the first node of its loop over the
+# barn (Spline2 4643, derived). Dawson stands on its deck: the 98 Jabbithole sightings of him lie on that loop, 5.3 m to its outer
+# side and 4.4 m below it (reference); along the ship he is put amidships (guess). Vesna stands where Jabbithole saw her at the barn.
+DROPSHIP = [-2522.0, -824.0, -1147.0]   # Spline2 4643, node 1 (the first travelled), facing 82.25 deg
+DROPSHIP_START = {'position': [-2532.22, -825.94, -1148.55], 'yaw': 78.33, 'world_location_id': 13390}
+DAWSON_DECK = [-2522.56, -828.38, -1141.77]
+VESNA = [-2527.5, -925.8, -1190.0]
 STAGES[418] = {
     'name': 'Intro',
     'triggers': [
-        tr('dawson', 'start', [npc(18365, 'i_dawson', 13091, dx=-3, dz=4), npc(17778, 'i_vesna', 13091, dx=3, dz=4)]),
+        tr('dawson', 'start', [sp(18365, 'i_dawson', at=DAWSON_DECK, yaw=54.9, keep_height=True, no_attack=True, **PROP),
+                               sp(17778, 'i_vesna', at=VESNA, no_attack=True, **PROP)]),
         tr('exit', 'done:189', [{'log': 'the intro is over'}]),
     ],
 }
 DEFS[418] = {'sequence': [[2113], [2155], [189]], 'counts': {}, 'credit': {}}
 BASIS[418] = ('Objectives 2113 (talk to Vice-Marshal Dawson), 2155 (a 20 s TimedWin: "Listen to the briefing"), 189 (meet Vesna Taranoft at WL13091; flag 0x10 completes the event) '
-              'are in this order by their flags (2113 initial, 189 completes) (derived). The drop ship interior has no anchor: Dawson stands at the barn (guess).')
+              'are in this order by their flags (2113 initial, 189 completes) (derived). The group starts in the drop ship (Creature2 17722, parked at the first node of Spline2 4643, 100 m above the barn) where Dawson stands, '
+              'as the Jabbithole sightings and a retail video (https://www.youtube.com/watch?v=yzNJAjNUurc&t=0) show (reference); it jumps out to the barn for 189.')
 
 # 420 The Farmer's Daughter ---------------------------------------------------------------------------------------------------------
 STAGES[420] = {
@@ -807,6 +816,14 @@ def kits():
 
 
 # -- spawns and entrances -----------------------------------------------------------------------------------------------------------------------------
+DROPSHIP_BASIS = ('Creature2 17722 "Dominion Drop Ship - Hycrest Adventure" is a Platform unit (CreationTypeEnum 11, model PRP_Ship_Imperium_Transport_001, display 23787) (derived). '
+                  'Its place is the first node of the client\'s Spline2 4643 (world 1149), a closed loop of 184 s about 100 m above the abandoned barn (derived); the run\'s start marker WL13390 is 10 m from that node and '
+                  'the Jabbithole sightings of Vice-Marshal Dawson (98, y -827 to -834) lie on the same loop, about 5 m to its outer side and 4.4 m below it: he rode the ship (reference, Jabbithole archive). '
+                  'A retail video (2015) starts in its dark hold, the player jumps out and lands at the barn unhurt: https://www.youtube.com/watch?v=yzNJAjNUurc&t=0 (reference). '
+                  'Its yaw is node 0\'s facing (derived). It is parked there instead of flying the loop: a ship that left when the instance loaded would be gone before the first player arrived on it (guess). '
+                  'A fall from it is forgiven for 20 s (the jump to the barn takes about 6 s in the video; guess).')
+START_BASIS = ('WorldLocation2 13390 (zone 4149 Abandoned Orchards, 100 m above the barn) is the start of contributed world data and lies in the drop ship\'s hold, 10 m from the first node of its loop (Spline2 4643) and 2.4 m above where Dawson stood on its deck (derived / reference: Jabbithole). '
+               'A retail video (2015) starts there: https://www.youtube.com/watch?v=yzNJAjNUurc&t=0. The group jumps out and lands at the abandoned barn (WL13091), where objectives 189, 2171 and 1956 meet (derived).')
 EXIT = {'creature_id': 36869, 'instance_portal_id': None}
 START = A(13091)
 ENTRANCES = [
@@ -829,6 +846,8 @@ def spawns():
     out = [spawn_entry('hyc-exit-start', 36869, 'Exit Simulation', [START[0] + 7.0, START[1], START[2] + 3.0], 0.0,
                        'Creature2 36869 (the exit the adventures share): an exit beside the start so that a group can leave before the first stage (guess). Entity type 14 (portal) with the display of the entrance portal of the Ruins of Kel Voreth (guess).',
                        role='portal', phase=0, entity_type=14, display_info=22237)]
+    out.append(spawn_entry('hyc-intro-dropship', 17722, 'Dominion Drop Ship', DROPSHIP, 82.25, DROPSHIP_BASIS,
+                           role='platform', phase=0, entity_type=11, display_info=23787, platform={'parked': True, 'fall_grace_ms': 20000}))
     bosses = [  # (id, creature, name, position, phase, encounter, why)
         ('hyc-arsenax-ambush', 48373, 'Arsenax Severus', A(13109), 3, 'arsenax_ambush', 'Breach of Protocol: the ambush at WL13109 (derived anchor); the stage script spawns him'),
         ('hyc-groo', 23503, '"Twitchy" Groo', A(40368), 1, 'groo', 'The Science of Revenge: WL40368 (objective 1947, derived)'),
@@ -886,6 +905,9 @@ def main():
     doc['trash'] = kits()
     doc['spawns'] = spawns()
     doc['entrances'] = [e for e in doc['entrances'] if e.get('kind') != 'exit_portal'] + ENTRANCES
+    for e in doc['entrances']:
+        if e.get('kind') == 'start':
+            e.update(DROPSHIP_START, basis=START_BASIS, provenance='reference')
     doc['level'] = {'creature_level': LEVEL, 'queue_min': 15, 'normal_creature_level': LEVEL}
     doc['faction'] = 'Exile'
     doc['routes'] = {

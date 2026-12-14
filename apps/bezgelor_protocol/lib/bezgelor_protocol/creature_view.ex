@@ -155,8 +155,8 @@ defmodule BezgelorProtocol.CreatureView do
     end
   end
 
-  # A moving platform (BezgelorWorld.Zone.Platforms): its path from where it is now.
-  defp platform_movement(%{platform: %{spline: spline, started: started}, entity: entity}) do
+  # A moving platform (BezgelorWorld.Zone.Platforms): its path from where it is now. (A parked one has none.)
+  defp platform_movement(%{platform: %{spline: %BezgelorCore.Spline{} = spline, started: started}, entity: entity}) do
     commands = CreatureMovement.platform_commands(spline, now() - started)
     {:server_entity_command, CreatureMovement.encode(entity.guid, commands)}
   end

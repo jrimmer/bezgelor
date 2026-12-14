@@ -11,7 +11,9 @@ defmodule BezgelorWorld.Zone.FallDamage do
   PvP and quest immunities) exempts.
 
   Exempt, for the fall under way and `@grace_ms` after: a mount, taxi or vehicle;
-  a platform (lifts); a ghost; an immunity as above; any aura on JumpHeight,
+  a platform (lifts; a platform whose spawn names `fall_grace_ms` forgives a fall for
+  that long after a player steps off it: the Hycrest Insurrection's drop ship, which the
+  group jumps out of, 100 m above the barn); a ghost; an immunity as above; any aura on JumpHeight,
   GravityMultiplier or SlowFallMultiplier, whatever its value (slow falls, jump
   boosts, speed pads and bounces); a cast of the player's own (leaps and dashes
   move the player); a move of the server's (Gate, knockbacks). Only a landing on
@@ -46,10 +48,15 @@ defmodule BezgelorWorld.Zone.FallDamage do
 
   @doc "No fall costs player `guid` anything for a while from `now`."
   @spec exempt(map(), non_neg_integer(), integer()) :: map()
-  def exempt(state, guid, now \\ System.monotonic_time(:millisecond)) do
+  def exempt(state, guid, now \\ System.monotonic_time(:millisecond)),
+    do: exempt_for(state, guid, @grace_ms, now)
+
+  @doc "No fall costs player `guid` anything for `ms` from `now`."
+  @spec exempt_for(map(), non_neg_integer(), non_neg_integer(), integer()) :: map()
+  def exempt_for(state, guid, ms, now) do
     case state.player_info do
       %{^guid => info} ->
-        info = info |> Map.put(:fall_exempt_until, now + @grace_ms) |> Map.delete(:fall)
+        info = info |> Map.put(:fall_exempt_until, now + ms) |> Map.delete(:fall)
         put_in(state.player_info[guid], info)
 
       _ ->
@@ -120,14 +127,18 @@ defmodule BezgelorWorld.Zone.FallDamage do
     case state.player_info do
       %{^guid => info} ->
         on? = unit_id != 0
-        state = put_in(state.player_info[guid], Map.put(info, :fall_platform, on?))
+        # (stepping off, the grace is the one of the platform the player stood on)
+        grace = if on?, do: @grace_ms, else: platform_grace(state, Map.get(info, :fall_platform_unit))
+        after_ = Map.put(info, :fall_platform, on?)
+        after_ = if on?, do: Map.put(after_, :fall_platform_unit, unit_id), else: after_
+        state = put_in(state.player_info[guid], after_)
 
         if on? != Map.get(info, :fall_platform, false) do
           Logger.info(
-            "[Fall] player #{guid} world #{state.zone_id} #{if on?, do: "on", else: "off"} platform #{unit_id}: no fall counts for #{@grace_ms} ms"
+            "[Fall] player #{guid} world #{state.zone_id} #{if on?, do: "on", else: "off"} platform #{unit_id}: no fall counts for #{grace} ms"
           )
 
-          exempt(state, guid, now)
+          exempt_for(state, guid, grace, now)
         else
           state
         end
@@ -210,6 +221,17 @@ defmodule BezgelorWorld.Zone.FallDamage do
 
     state
   end
+
+  # The grace after stepping off platform `unit` (its spawn's `fall_grace_ms`, else `@grace_ms`).
+  defp platform_grace(%{zone_creatures: %BezgelorWorld.Zone.Creatures{} = creatures}, unit)
+       when is_integer(unit) and unit > 0 do
+    case BezgelorWorld.Zone.Creatures.get(creatures, unit, System.monotonic_time(:millisecond)) do
+      %{spawn_def: %{fall_grace_ms: ms}} when is_integer(ms) and ms > 0 -> max(ms, @grace_ms)
+      _ -> @grace_ms
+    end
+  end
+
+  defp platform_grace(_state, _unit), do: @grace_ms
 
   defp exempt_now?(info) do
     Enum.any?([:mount, :taxi, :vehicle, :ghost], &(Map.get(info, &1) != nil)) or

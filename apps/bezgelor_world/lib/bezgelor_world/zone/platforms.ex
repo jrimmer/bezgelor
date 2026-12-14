@@ -19,6 +19,15 @@ defmodule BezgelorWorld.Zone.Platforms do
   their one-way spline is for. Where each platform is in its cycle starts at the point nearest its captured place
   when the zone loads (docs/design/designed-values.md, "Moving platforms").
 
+  ## Parked platforms
+
+  A Platform unit an instance's data spawns with `"platform": {"parked": true}` (`BezgelorData.Instances.spawns/2`)
+  does not move: the Hycrest Insurrection's drop ship (Creature2 17722), where the run starts (designed: its spline,
+  4643, circles the start, but a ship that flew from the moment the instance loaded would have left before the
+  first player arrived on it). It is a platform all the same, so a player standing on it, whose client then sends
+  positions relative to it, is placed in the zone's coordinates (`to_world/3`); its record has no spline and stays
+  where it was spawned (`at`).
+
   Kept in the zone's state under `:platforms` (`%{guid => platform}`); the creature's state carries the same
   record under `:platform`.
   """
@@ -34,7 +43,9 @@ defmodule BezgelorWorld.Zone.Platforms do
   @back_and_forth 6
 
   @type vec :: {float(), float(), float()}
-  @type t :: %{spline: Spline.t(), started: integer(), yaw: float()}
+  @type t ::
+          %{spline: Spline.t(), started: integer(), yaw: float()}
+          | %{spline: nil, started: nil, yaw: float(), at: vec()}
 
   @doc """
   The spawn definitions of `world_id`'s moving platforms, from the world's object spawns (`zone_data`): plain
@@ -88,7 +99,8 @@ defmodule BezgelorWorld.Zone.Platforms do
     creatures
     |> Creatures.list()
     |> Enum.reduce({creatures, %{}}, fn creature, {creatures, platforms} ->
-      with %{} = config <- get_in(creature, [:spawn_def, :platform_spline]),
+      with nil <- parked(creature),
+           %{} = config <- get_in(creature, [:spawn_def, :platform_spline]),
            {:ok, spline} <- build(config) do
         position = creature.spawn_position
 
@@ -106,10 +118,21 @@ defmodule BezgelorWorld.Zone.Platforms do
            &place(Map.put(&1, :platform, platform), position(platform, now))
          ), Map.put(platforms, guid, platform)}
       else
-        _ -> {creatures, platforms}
+        %{} = platform ->
+          guid = creature.entity.guid
+          {Creatures.update(creatures, guid, &Map.put(&1, :platform, platform)), Map.put(platforms, guid, platform)}
+
+        _ ->
+          {creatures, platforms}
       end
     end)
   end
+
+  # A parked platform (an instance spawn's `platform: %{parked: true}`): where it was spawned, for good.
+  defp parked(%{spawn_def: %{platform_parked: true}, spawn_position: at} = creature),
+    do: %{spline: nil, started: nil, yaw: yaw(creature), at: at}
+
+  defp parked(_creature), do: nil
 
   @doc "The spline a captured platform moves on: its captured mode, a one-way one run back and forth."
   @spec build(map()) :: {:ok, Spline.t()} | :error
@@ -134,6 +157,8 @@ defmodule BezgelorWorld.Zone.Platforms do
 
   @doc "Where the platform is at `now`."
   @spec position(t(), integer()) :: vec()
+  def position(%{spline: nil, at: at}, _now), do: at
+
   def position(%{spline: spline, started: started}, now),
     do: Spline.position_at(spline, max(0, now - started))
 

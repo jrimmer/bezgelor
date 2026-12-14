@@ -158,6 +158,21 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
       end
     end)
     |> then(&if(s[:open] == true, do: Map.put(&1, :door_open, true), else: &1))
+    # A unit kept at its height (the explicit state: the client does not lower it onto the terrain).
+    |> then(&if(s[:keep_height] == true, do: Map.put(&1, :keep_height, true), else: &1))
+    # A Platform unit (Zone.Platforms): a plain object at its height; a parked one stays where it is, and a
+    # fall from it is forgiven for `fall_grace_ms` (Zone.FallDamage).
+    |> then(fn d ->
+      case s[:platform] do
+        %{} = p ->
+          d
+          |> Map.merge(%{plain: true, keep_height: true, platform_parked: p["parked"] == true})
+          |> then(&if(is_integer(p["fall_grace_ms"]), do: Map.put(&1, :fall_grace_ms, p["fall_grace_ms"]), else: &1))
+
+        _ ->
+          d
+      end
+    end)
     |> then(fn d ->
       # The research spawns carry no capture: the creature's own Creature2
       # factionId (586 for the Pell of Stormtalon's Lair: hostile), unless given.

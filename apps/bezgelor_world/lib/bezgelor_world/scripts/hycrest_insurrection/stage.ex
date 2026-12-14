@@ -28,7 +28,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
 
     * `{"spawn": id | [ids], "wl": 13106, "dx": 0, "dz": 0, "ring": 6, "n": 2, "at": [x, y, z], "group": "guards",
        "aggro": true, "faction": 1452, "yaw": 90, "hp": 12000, "scale": 0.08, "passive": true, "stationary": true,
-       "invulnerable": true}` - creatures at a WorldLocation2 anchor (plus offsets, on a ring of `n`) or a position
+       "invulnerable": true, "keep_height": true}` - creatures at a WorldLocation2 anchor (plus offsets, on a ring of
+       `n`) or a position (`keep_height`: drawn at that height, not lowered onto the terrain: Dawson on the drop ship)
     * `{"despawn": "guards"}`, `{"kill": "guards"}`, `{"flags": "guards", "set": {...}}`, `{"faction": "guards", "to": 1452}`
     * `{"advance": 1768, "n": 1, "event": 419}`, `{"activate": 1768}`, `{"fail": 1768}`, `{"finish": "success"}`
     * `{"timer": "name", "ms": 5000}`, `{"cancel": "name"}`

@@ -7,8 +7,10 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   ## The run
 
-    1. **Intro** (event 418): the Vice-Marshal's briefing aboard the drop ship (20 s), then the meeting with Vesna
-       Taranoft at the abandoned barn. The group may vote to bypass it (vote 54, "Skip Ahead" / "Stay Put").
+    1. **Intro** (event 418): the group arrives in the hold of the drop ship (Creature2 17722, a Platform unit parked
+       100 m above the barn, `Zone.Platforms`), talks to Vice-Marshal Dawson on board and hears his briefing (20 s),
+       then jumps out and lands at the abandoned barn (the ship forgives the fall, `Zone.FallDamage`) to meet Vesna
+       Taranoft. The group may vote to bypass it (vote 54, "Skip Ahead" / "Stay Put").
     2. **Main event 419** (type 8) starts and holds the votes; its medal carriers decide the medal.
     3. **Stage 1** is voted (vote 45: The Farmer's Daughter, The Science of Revenge, Leveling the Field), **stage 2**
        is voted (vote 46: The Great Escape, The Keymaster, Jailbreak), **stage 3** follows from the two choices (Breach
@@ -606,7 +608,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       |> Enum.with_index()
       |> Enum.map(fn {pos, i} ->
         id = Enum.at(ids, rem(div(i, per), length(ids)))
-        opts = [level: v["level"] || @level, yaw: (v["yaw"] || 0) * :math.pi() / 180] ++ if(tag, do: [tag: tag], else: []) ++ if(v["aggro"], do: [aggro: true], else: []) ++ if(v["faction"], do: [faction: v["faction"]], else: [])
+        opts = [level: v["level"] || @level, yaw: (v["yaw"] || 0) * :math.pi() / 180] ++ if(tag, do: [tag: tag], else: []) ++ if(v["aggro"], do: [aggro: true], else: []) ++ if(v["faction"], do: [faction: v["faction"]], else: []) ++ if(v["keep_height"], do: [keep_height: true], else: [])
         {:spawn, id, pos, Map.new(opts)}
       end)
 

@@ -3,7 +3,8 @@ defmodule BezgelorWorld.E2E.HycrestInsurrectionSessionTest do
   A headless client plays the first branch of the Hycrest Insurrection over the wire, every packet it receives (apart from the
   creature flood) checked by the real client's parser:
 
-    * enters with `!instance enter 1149` (an adventure: public event 418, the intro, with Vice-Marshal Dawson and Vesna at the barn);
+    * enters with `!instance enter 1149` (an adventure: public event 418, the intro, with Vice-Marshal Dawson on the drop ship and
+      Vesna at the barn);
     * the intro ends (the briefing's 20 s is skipped with the portal's stop), the adventure starts and the first vote opens (45);
     * the vote (a ClientPublicEventVote message of the zone) chooses The Science of Revenge: three scientists, then "Twitchy" Groo;
     * Groo is selected and pulled: his Shell Storm arrives as a ServerSpellStart, his phase is reported;
@@ -160,11 +161,13 @@ defmodule BezgelorWorld.E2E.HycrestInsurrectionSessionTest do
     key = instance.key
     :ok = Instance.update_entity(key, guid, &%{&1 | health: 100_000_000, max_health: 100_000_000})
 
-    # The intro: the event runs, Dawson and Vesna stand at the barn.
+    # The intro: the event runs, Dawson stands on the drop ship above the barn, Vesna at the barn.
     assert eventually(fn -> events(key)[418] end), "event 418 did not start: #{inspect(Instance.scripts(key, :errors), limit: 3)}"
     assert eventually(fn -> status(key, 418, 2113) == :active end)
     barn = Stage.anchor(13_091)
-    assert eventually(fn -> creatures(key, 18_365, barn, 30.0) != [] and creatures(key, 17_778, barn, 30.0) != [] end), "Dawson and Vesna"
+    ship = {-2522.0, -824.0, -1147.0}
+    assert creatures(key, 17_722, ship, 5.0) != [], "the drop ship"
+    assert eventually(fn -> creatures(key, 18_365, ship, 15.0) != [] and creatures(key, 17_778, barn, 30.0) != [] end), "Dawson and Vesna"
     assert creatures(key, 36_869, barn, 30.0) != [], "the exit portal"
 
     # The briefing is skipped; the adventure and its first vote begin.

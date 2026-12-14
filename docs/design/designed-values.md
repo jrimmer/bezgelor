@@ -12296,6 +12296,12 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   Tactical), which gives the last two (guess). The vote after stage 3 and the finale after stage 4 follow PublicEventVote 47/48/49 (derived) and
   GameSkinny. Where: `routes.branches`; a pair outside the table draws one of the three, `Application` env `:hycrest_third` fixes it. Status:
   reference / derived / guess.
+- **The intro drop ship parks at node 1 of its spline (it does not fly the loop), Dawson stands on its deck, and a player who leaves it
+  takes no fall damage for 20 s.** Basis: the ship (17722), its spline (4643), the start (WorldLocation2 13390) and Dawson riding it
+  are client and Jabbithole data (reference); the retail video https://www.youtube.com/watch?v=yzNJAjNUurc shows the jump from the
+  hatch and a fall of about 6 s without damage; parking, Dawson's spot on the deck (-2522.56, -828.38, -1141.77) and the 20 s are ours.
+  Where: `hycrest-insurrection.json` spawn `hyc-intro-dropship` (`platform.parked`, `platform.fall_grace_ms`), `Zone.Platforms`,
+  `Zone.FallDamage`. Status: guess.
 - **Nobody votes: the first option wins (the first mission); the intro vote (54) defaults to "Stay Put"; the vote lasts the table's 45 s.**
   Basis: the engine's rule for votes; the default is ours. Where: `ask/3`, `on_add_to_map/2`. Status: guess.
 - **Vote 54 "Bypass Intro" belongs to the Hycrest intro (event 418), and is asked of the first player to arrive.** Basis: the tables tie it to no

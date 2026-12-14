@@ -1,0 +1,164 @@
+defmodule BezgelorWorld.Script.HycrestIntroTest do
+  @moduledoc """
+  The Hycrest Insurrection's intro (public event 418) as retail had it: the group starts in the hold of the drop ship
+  (Creature2 17722, a Platform unit) 100 m above the abandoned barn, talks to Vice-Marshal Dawson on board, hears his
+  briefing, then jumps out and lands at the barn to meet Vesna Taranoft.
+
+  Retail: the client's Spline2 4643 (the ship's loop over the barn) and WorldLocation2 13390 (the start, in the hold);
+  98 Jabbithole sightings of Dawson on that loop, 4.4 m below it; a 2015 video that starts in the hold and lands at the
+  barn (https://www.youtube.com/watch?v=yzNJAjNUurc&t=0). The ship is parked at the loop's first node (designed).
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorData.{Instances, Store}
+  alias BezgelorWorld.Scripts.HycrestInsurrection, as: Adventure
+  alias BezgelorWorld.Scripts.HycrestInsurrection.Stage
+  alias BezgelorWorld.Zone.Platforms
+
+  @world 1149
+  @ship 17_722
+  @dawson 18_365
+  @vesna 17_778
+  @spline 4643
+
+  defp doc, do: Instances.for_world(@world)
+  defp ship_spawn, do: Enum.find(doc()["spawns"], &(&1["id"] == "hyc-intro-dropship"))
+  defp start, do: Instances.start(doc())
+
+  defp intro_spawn(id) do
+    Stage.routes()["stages"]["418"]["triggers"]
+    |> Enum.flat_map(& &1["do"])
+    |> Enum.find(&(&1["spawn"] == id))
+  end
+
+  defp horizontal({ax, _, az}, {bx, _, bz}), do: :math.sqrt((ax - bx) ** 2 + (az - bz) ** 2)
+  defp vec([x, y, z]), do: {x / 1, y / 1, z / 1}
+
+  describe "the data" do
+    test "the drop ship is a parked Platform unit at the first node of its loop over the barn, and forgives the jump" do
+      s = ship_spawn()
+
+      assert s["creature_id"]["normal"] == @ship and s["entity_type"] == 11 and
+               s["display_info"] == 23_787
+
+      assert s["platform"] == %{"parked" => true, "fall_grace_ms" => 20_000}
+      assert s["phase"] == 0
+
+      {:ok, %{nodes: nodes}} = Store.get_spline(@spline)
+      first = Enum.find(nodes, &(&1.ordinal == 1))
+
+      assert horizontal(vec(s["position"]), {first.position0, first.position1, first.position2}) <
+               0.5
+
+      assert_in_delta Enum.at(s["position"], 1), first.position1, 0.5
+
+      # 100 m above the barn
+      {_, barn_y, _} = Stage.anchor(13_091)
+      assert Enum.at(s["position"], 1) - barn_y > 95.0
+    end
+
+    test "the group starts in the hold (WL13390), Dawson stands on the deck, Vesna at the barn" do
+      ship = vec(ship_spawn()["position"])
+      %{position: {_, start_y, _} = at, world_location_id: 13_390} = start()
+      assert horizontal(at, ship) < 15.0
+
+      dawson = intro_spawn(@dawson)
+      deck = vec(dawson["at"])
+      assert dawson["keep_height"] == true
+      assert horizontal(deck, ship) < 8.0
+      {_, deck_y, _} = deck
+      {_, ship_y, _} = ship
+      assert ship_y - deck_y > 3.0 and ship_y - deck_y < 6.0
+      # (the arrival is a little above the deck: the player drops onto it)
+      assert start_y - deck_y > 0.5 and start_y - deck_y < 4.0
+      assert horizontal(at, deck) < 15.0
+
+      vesna = intro_spawn(@vesna)
+      assert horizontal(vec(vesna["at"]), Stage.anchor(13_091)) < 3.0
+    end
+  end
+
+  describe "in the zone" do
+    setup do
+      zone =
+        start_zone(
+          world_id: @world,
+          instance_id: 870_000 + System.unique_integer([:positive]),
+          scripts: [{:map, :all, Adventure, nil}],
+          instance: %{kind: :adventure, owner: nil, difficulty: 0, defeated: []}
+        )
+
+      assert eventually(fn -> public_events(zone)[418] end, 3_000),
+             "event 418 did not start: #{inspect(script_errors(zone), limit: 3)}"
+
+      %{zone: zone}
+    end
+
+    defp zone_state({zone_id, instance_id}),
+      do: :sys.get_state(Instance.via_tuple(zone_id, instance_id))
+
+    defp status_of(zone, objective) do
+      case public_events(zone)[418] do
+        %{objective_states: states} ->
+          Enum.find_value(states, &if(&1.id == objective, do: &1.status))
+
+        _ ->
+          nil
+      end
+    end
+
+    test "the ship is a parked platform that places its riders", %{zone: zone} do
+      [ship] = creatures_of(zone, @ship, vec(ship_spawn()["position"]), 5.0)
+      platform = Platforms.get(zone_state(zone), ship.entity.guid)
+      assert %{spline: nil, at: at} = platform
+      assert Platforms.position(platform, 0) == at
+      assert Platforms.position(platform, 3_600_000) == at
+      assert ship.spawn_def[:keep_height] and ship.spawn_def[:plain]
+
+      # (a player on it sends positions relative to it: the zone turns them into its own)
+      assert {:ok, ^at} = Instance.platform_to_world(zone, ship.entity.guid, {0.0, 0.0, 0.0})
+    end
+
+    test "talking to Dawson on the ship starts the briefing", %{zone: zone} do
+      %{position: at} = start()
+      player = enter(zone, connection(), position: at, character: %{level: 15})
+
+      assert eventually(fn -> creatures_of(zone, @dawson, at, 20.0) != [] end, 3_000),
+             "Dawson is not on the ship"
+
+      [dawson] = creatures_of(zone, @dawson, at, 20.0)
+      assert status_of(zone, 2113) == :active
+
+      Instance.entity_interact(zone, player, dawson.entity.guid)
+
+      assert eventually(fn -> status_of(zone, 2113) == :succeeded end, 3_000),
+             "talking to Dawson did not count"
+
+      assert eventually(fn -> status_of(zone, 2155) == :active end, 3_000)
+    end
+
+    test "stepping off the ship, no fall counts for 20 s: the jump down to the barn", %{
+      zone: zone
+    } do
+      %{position: at} = start()
+      player = enter(zone, connection(), position: at, character: %{level: 15})
+      [ship] = creatures_of(zone, @ship, vec(ship_spawn()["position"]), 5.0)
+
+      Instance.player_platform(zone, player, ship.entity.guid)
+      Instance.player_platform(zone, player, 0)
+      info = eventually(fn -> zone_state(zone).player_info[player] end, 1_000)
+
+      assert eventually(
+               fn -> zone_state(zone).player_info[player][:fall_platform] == false end,
+               1_000
+             )
+
+      left =
+        zone_state(zone).player_info[player][:fall_exempt_until] -
+          System.monotonic_time(:millisecond)
+
+      assert left > 18_000 and left <= 20_000,
+             "#{left} ms (#{inspect(Map.take(info, [:fall_platform, :fall_platform_unit]))})"
+    end
+  end
+end

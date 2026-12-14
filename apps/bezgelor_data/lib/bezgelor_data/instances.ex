@@ -181,7 +181,12 @@ defmodule BezgelorData.Instances do
         active_prop_id: s["active_prop_id"],
         open: s["open"] == true,
         # (the StandState the unit is created in: an animated prop's look, 3 State0, 4 State1, 5 State2)
-        stand_state: s["stand_state"]
+        stand_state: s["stand_state"],
+        # (a unit drawn at its height rather than lowered onto the terrain: a flying ship)
+        keep_height: s["keep_height"] == true,
+        # (a Platform unit players stand on, `BezgelorWorld.Zone.Platforms`: `%{"parked" => true}` stays where it
+        # is spawned; `fall_grace_ms`, how long after a player steps off it no fall counts, `Zone.FallDamage`)
+        platform: s["platform"]
       }
     end
   end
