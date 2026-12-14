@@ -201,7 +201,8 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
 
     test "The Great Escape: a family leaves with the player near, an ambush waits at the barn, and a kept family is one escaped" do
       zone = adventure_zone()
-      player = join(zone, Stage.anchor(24_808))
+      # the Thatchers stand where the retail sightings put them (Jabbithole median), not at an anchor
+      player = join(zone, {-2380.0, -924.0, -1232.0})
       stage(zone, 423)
       assert eventually(fn -> length(live(zone, 17_884)) == 1 and length(live(zone, 50_931)) == 1 and length(live(zone, 50_935)) == 1 end, 3_000)
 
@@ -306,6 +307,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
         kill_all(zone, player, 49_118)
         kill_all(zone, player, 17_859)
         kill_all(zone, player, 17_858)
+        for id <- [17_742, 26_360, 19_110], do: kill_all(zone, player, id)
         assert eventually(fn -> count_of(zone, 432, 1868) == wave end, 3_000), "wave #{wave} counted: #{count_of(zone, 432, 1868)}"
       end
 
@@ -365,9 +367,9 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert eventually(fn -> status_of(zone, 434, 1824) == :active end, 3_000)
       assert eventually(fn -> live(zone, 17_857) != [] end, 3_000)
 
-      for id <- [17_857, 17_858, 17_859, 18_509], do: kill_all(zone, player, id)
+      for id <- [17_857, 17_858, 17_859, 17_949], do: kill_all(zone, player, id)
       assert eventually(fn -> count_of(zone, 434, 1824) == 1 end, 3_000)
-      for id <- [17_857, 17_858, 18_509], do: kill_all(zone, player, id)
+      for id <- [17_857, 17_858, 17_949], do: kill_all(zone, player, id)
       assert eventually(fn -> count_of(zone, 434, 1824) == 2 end, 3_000)
       assert eventually(fn -> live(zone, 48_778) != [] end, 3_000), "Twilo Pim is the third wave"
       kill_all(zone, player, 48_778)
