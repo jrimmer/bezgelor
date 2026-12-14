@@ -156,7 +156,7 @@ STAGES[418] = {
                                            {'aura': 'players', 'spell': 62968},
                                            {'talking_head': 534606, 'by': 56685, 'ms': 12000},
                                            {'timer': 'caretaker2', 'ms': 12000}]),
-        tr('caretaker2', 'timer:caretaker2', [{'talking_head': 534607, 'by': 56685, 'ms': 12000}, {'timer': 'caretaker_done', 'ms': 12000}]),
+        tr('caretaker2', 'timer:caretaker2', [{'talking_head': 534607, 'by': 56685, 'ms': 12000}, {'timer': 'caretaker_done', 'ms': 15000}]),
         tr('dawson', 'timer:caretaker_done', [{'despawn': 'i_caretaker'}, {'unaura': 'players', 'spell': 62968}, {'aura': 'players', 'spell': 63103},
                                               sp(18365, 'i_dawson', at=DAWSON_DECK, yaw=-95.57, keep_height=True, no_attack=True, **PROP)]),
         # Dawson's last line ends the briefing (client text 455316, "Your suits are equipped with a slow burn jetpack ...");

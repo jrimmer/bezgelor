@@ -7469,7 +7469,7 @@
        },
        {
         "timer": "caretaker_done",
-        "ms": 12000
+        "ms": 15000
        }
       ]
      },

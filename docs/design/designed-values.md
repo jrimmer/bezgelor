@@ -12310,7 +12310,8 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   Adventure Intro") stands in the hold, the group turns green (Transimulator Synchronization, 62968) and two communicator lines
   play (client texts 534606, 534607, as a retail video shows them; reference); then he goes, the group desynchronizes (63103) and
   Dawson appears (a client test against the video). He stands where Dawson later stands and each line lasts 12 s
-  (a client test against the video). Where:
+  (a client test against the video); he leaves 3 s after the second line's 12 s, because the client queues the lines and
+  the second may start late (ours). Where:
   `hycrest-insurrection.json` `routes.stages.418` (`signal:arrived`, `timer:caretaker2`, `timer:caretaker_done`). Status: guess.
 - **Nobody votes: the first option wins (the first mission); the intro vote (54) defaults to "Stay Put"; the vote lasts the table's 45 s.**
   Basis: the engine's rule for votes; the default is ours. Where: `ask/3`, `on_add_to_map/2`. Status: guess.
