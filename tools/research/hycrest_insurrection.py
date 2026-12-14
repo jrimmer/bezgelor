@@ -161,7 +161,7 @@ STAGES[418] = {
         # test) and riding it, opened (StandState 4, as the game's doors) when the group may jump.
         tr('caretaker', 'signal:arrived', [sp(56685, 'i_caretaker', at=CARETAKER, yaw=-95.57, keep_height=True, ride=17722, no_attack=True, **PROP),
                                            sp(18338, 'i_ship_doors', at=[-2537.77, -827.05, -1155.46], yaw=267.5, keep_height=True, ride=17722, entity_type=11, no_attack=True, **PROP),
-                                           sp(28509, 'i_ship_doors', at=[-2539.38, -827.05, -1143.08], yaw=86.7, keep_height=True, ride=17722, entity_type=11, no_attack=True, **PROP),
+                                           sp(28509, 'i_ship_doors', at=[-2533.88, -827.05, -1149.58], yaw=86.7, keep_height=True, ride=17722, entity_type=11, no_attack=True, **PROP),
                                            {'aura': 'players', 'spell': 57750},
                                            {'say': 745369, 'by': 56685},
                                            {'timer': 'takeoff', 'ms': 10000},
