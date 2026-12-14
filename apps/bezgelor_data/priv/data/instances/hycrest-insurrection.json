@@ -7413,11 +7413,11 @@
         "spawn": 18365,
         "group": "i_dawson",
         "at": [
-         -2528.27,
-         -826.68,
-         -1146.95
+         -2541.33,
+         -827.42,
+         -1148.27
         ],
-        "yaw": 81.4,
+        "yaw": -95.57,
         "keep_height": true,
         "no_attack": true,
         "passive": true,

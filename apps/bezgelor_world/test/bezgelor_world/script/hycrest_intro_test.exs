@@ -74,7 +74,7 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
       dawson = intro_spawn(@dawson)
       deck = vec(dawson["at"])
       assert dawson["keep_height"] == true
-      assert horizontal(deck, ship) < 8.0
+      assert horizontal(deck, ship) < 25.0
       {_, deck_y, _} = deck
       {_, ship_y, _} = ship
       assert ship_y - deck_y > 2.0 and ship_y - deck_y < 6.0

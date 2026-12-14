@@ -12301,8 +12301,8 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   are client and Jabbithole data (reference); the retail video https://www.youtube.com/watch?v=yzNJAjNUurc shows the jump from the
   hatch and a fall of about 6 s without damage; a player who steps off gets the adventure's rocket pack, Spell4 47734 (3 s of
   GravityMultiplier 0.1, derived), held 5 s instead of the client row's 3 s and fired one second into the fall (the retail video;
-  `spell_effect_overrides.json`, `platform.leave_spell_delay_ms`). Parking, Dawson's spot on the deck (-2528.27, -826.68, -1146.95: 4 m from the start toward the ship's
-  middle, on the deck as a client test measured it), the 20 s, and putting back into the hold a player who is 15 m below it in the first 20 s of the
+  `spell_effect_overrides.json`, `platform.leave_spell_delay_ms`). Parking, Dawson's spot on the deck (-2541.33, -827.42, -1148.27, yaw -95.57: measured in a client test
+  against a retail video), the 20 s, and putting back into the hold a player who is 15 m below it in the first 20 s of the
   intro (the client may place the player before it has loaded the ship) are ours. Where: `hycrest-insurrection.json` spawn
   `hyc-intro-dropship` (`platform.parked`, `platform.fall_grace_ms`, `platform.leave_spell`), `Zone.Platforms`, `Zone.FallDamage`,
   `Scripts.HycrestInsurrection` (`aboard`). Status: guess.

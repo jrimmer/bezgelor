@@ -86,7 +86,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert [_vesna] = live(zone, 17_778)
       # (on the ship's deck, 100 m above the barn, and drawn there: not lowered onto the terrain)
       {_, y, _} = dawson.entity.position
-      assert_in_delta y, -826.7, 0.5
+      assert_in_delta y, -827.4, 0.5
       assert dawson.spawn_def[:keep_height]
       refute running?(zone, 419)
 
