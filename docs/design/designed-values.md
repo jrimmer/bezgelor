@@ -12297,14 +12297,15 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   GameSkinny. Where: `routes.branches`; a pair outside the table draws one of the three, `Application` env `:hycrest_third` fixes it. Status:
   reference / derived / guess.
 - **The intro drop ship sets off 10 s after the first arrival and flies its loop round and round, with the Caretaker and then
-  Dawson on its deck.** Basis: a client test against a retail video
+  Dawson on its deck; its door opens 59 s after the arrival.** Basis: a client test against a retail video
   (https://www.youtube.com/watch?v=z-pT1XFYwZU: the Caretaker appears and says "Are you prepared? Then let us begin." (745369),
   the ship sets off 10 s later and players who come later join it in flight, his communicator lines with 745370 between them,
   he goes at 35 s, Dawson appears at 36 s and says 162291, 162292, 455316, the door opens at 59 s and the ship flies on while
   the group jumps). The loop is Spline2 4643 (184 s, 17 nodes, its own node times and facings; derived) in loop mode 2. The
-  moments of the lines between those times are ours. The ship's doors (18338 and 28509 "Dominion
-  Transport Door - Right / Left - Platform - Hycrest Adventure", Platform units; derived) are not placed: the hold stays
-  open (ours). A unit spawned with `ride` stands
+  moments of the lines between those times are ours. The doors are units of their own (18338 and 28509 "Dominion
+  Transport Door - Right / Left - Platform - Hycrest Adventure", Platform units; derived), spawned where a client test fitted
+  them to a ship on the ground (`/c script spawn`, `/c place`), carried over to the parked ship, and riding it, opened with StandState 4 as the game's doors (a guess; a client test showed StandState 5 on the
+  ship itself takes its floor away). A unit spawned with `ride` stands
   on the ship (SetPlatform and its place relative to it, as a player's client does) and the server moves its own record of it
   each creature tick; the ship's facing for riders is taken between its nodes' facings by time (ours). A player put back into
   the hold is put on the hold's place on the flying ship (`{:on_platform, ...}`), and so is a player who enters after it
