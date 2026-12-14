@@ -261,6 +261,10 @@ defmodule BezgelorWorld.Zone.Platforms do
 
   defp yaw_at(%{yaw: yaw}, _now), do: yaw
 
+  @doc "Where the platform faces at `now` (radians): a flying one by its spline's facings."
+  @spec facing_at(t(), integer()) :: float()
+  def facing_at(platform, now), do: yaw_at(platform, now)
+
   defp lerp_angle(a, b, f) do
     d = :math.atan2(:math.sin(b - a), :math.cos(b - a))
     a + d * f

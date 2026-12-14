@@ -1064,6 +1064,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
                   [target],
                   &CreatureCombat.script_pose(&1, [{0, position, look}], now())
                 )
+                |> place_rider(target, position, yaw)
 
           {{:ok, %{guid: target, creature_id: entity.creature_id, position: position, yaw: yaw}},
            state}
@@ -2700,6 +2701,29 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   end
 
   # Every unit id a reference names.
+  # A unit riding a platform (`spawn_def.riding`) that `/c place` put at `position` facing `yaw`: its place on the platform
+  # follows, and its viewers are shown it there (on the platform, at the place relative to it).
+  defp place_rider(state, guid, position, yaw) do
+    with %{spawn_def: %{riding: %{platform: on} = riding}} <- state.zone_creatures.creatures[guid],
+         %{} = platform <- BezgelorWorld.Zone.Platforms.get(state, on) do
+      now = now()
+      relative = BezgelorWorld.Zone.Platforms.to_relative(platform, now, position)
+      riding = %{riding | relative: relative, yaw: yaw - BezgelorWorld.Zone.Platforms.facing_at(platform, now)}
+
+      data =
+        BezgelorProtocol.CreatureMovement.encode(guid, [
+          %{type: :set_platform, unit_id: on},
+          %{type: :set_position, position: relative, blend: false},
+          %{type: :set_rotation, rotation: {riding.yaw, 0.0, 0.0}, blend: false}
+        ])
+
+      for {_, %{connection: c}} <- state.player_info, do: Connection.send_packet(c, :server_entity_command, data)
+      update_creatures(state, [guid], &put_in(&1, [:spawn_def, :riding], riding))
+    else
+      _ -> state
+    end
+  end
+
   # WorldLocation2 `id` on the deck of the platform `platform` names, as it was while the platform was parked: the
   # location (world, position, rotation) of that place on the platform now (`Zone.Platforms.carried/3`).
   # (`ahead_ms`: where that place will be so much later, for a unit that only gets there then)
