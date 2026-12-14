@@ -12312,7 +12312,9 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   set off (the instance start's `on_platform`, `Zone.Instance.carried_point/3`). Every arriving player is taken into the
   server's hands 0.3 s after arrival and held there for 2 s (a client test: enough), moved to where the hold will then be (a push with a
   `flight` of `hold: true`), since a client test saw the first player fall through the ship the client had not loaded yet,
-  also after a loading screen (ours). The Caretaker's lines open with `$(self.visual=N)`, a VisualEffect whose sound
+  also after a loading screen (ours). A player standing on the flying ship is shown on it (SetPlatform and its place on it) to a player who comes into
+  view, and again 0.5, 2 and 5 s later, and to all who see it 0.5 s after it got on, since a client test saw two players
+  on the ship see each other only after the jump (a client drops what stands on a unit it has not created yet, ours). The Caretaker's lines open with `$(self.visual=N)`, a VisualEffect whose sound
   event is the voice-over; it is played on him as well, since a client test heard none (ours). Where: `hycrest-insurrection.json` spawn
   `hyc-intro-dropship` (`platform.spline`, `platform.mode`), `routes.stages.418` (`takeoff`, `door`, `ride` on the Caretaker
   and Dawson), `Zone.Platforms` (`launch/3`, `rider/5`, `carried/3`). Status: guess.

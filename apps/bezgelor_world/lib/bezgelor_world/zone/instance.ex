@@ -249,6 +249,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Timeout for GenServer calls to prevent deadlocks (10 seconds)
   @call_timeout 10_000
+  # When a player standing on a flying platform is shown on it again: to a viewer after its introduction, and to all
+  # (the first) after it got on (a client test: two players on the Hycrest drop ship saw each other only after the jump).
+  @rider_again_ms [500, 2_000, 5_000]
   # The mid-air question of the periodic position save: asked by the player's connection on the
   # movement path, and the save is optional (docs/design/designed-values.md, "Movement: position save").
   @airborne_timeout_ms 100
@@ -2013,6 +2016,11 @@ defmodule BezgelorWorld.Zone.Instance do
       |> Lifts.platform_changed(guid, unit_id)
       |> BezgelorWorld.Zone.FallDamage.platform(guid, unit_id)
 
+    # (getting on a flying platform: the others are told so by the server too, a moment later when the zone knows
+    # where on it the player stands, since the client's own SetPlatform reaches only those who saw it then)
+    if unit_id != 0 and match?(%{facings: _}, BezgelorWorld.Zone.Platforms.get(state, unit_id)),
+      do: Process.send_after(self(), {:show_rider, guid}, @rider_again_ms |> hd())
+
     # (after a delay: the rocket pack fires a second into the fall)
     case leave_spell do
       {spell, delay_ms} -> Process.send_after(self(), {:platform_leave_spell, guid, spell}, delay_ms)
@@ -3185,6 +3193,25 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_info({:recheck_hidden, guid}, state), do: {:noreply, refresh_hidden(state, guid)}
 
+  # A player on a flying platform shown again to one viewer (`introduce_player_to/3`), or to all who see it (it got
+  # on: `handle_cast({:player_platform, ...})`), while it still stands on it.
+  def handle_info({:show_rider, guid, viewer}, state) do
+    with %{on_platform: {_, _}} = info <- state.player_info[guid],
+         true <- MapSet.member?(PlayerViews.seen(player_views(state), viewer), guid),
+         %{connection: connection} <- state.player_info[viewer] do
+      Connection.send_packet(connection, :server_entity_command, rider_command(guid, info))
+    end
+
+    {:noreply, state}
+  end
+
+  def handle_info({:show_rider, guid}, state) do
+    with %{on_platform: {_, _}} = info <- state.player_info[guid],
+         do: send_near_player(state, guid, :server_entity_command, rider_command(guid, info), guid)
+
+    {:noreply, state}
+  end
+
   # A platform's leave spell, due now (`handle_cast({:player_platform, ...})`): only for a player still in the zone,
   # not back on a platform and not carried off it by a script (`carry/4`'s `off_platform`).
   def handle_info({:platform_leave_spell, guid, spell4_id}, state) do
@@ -3872,6 +3899,14 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp put_player_views(state, views), do: Map.put(state, :player_views, views)
 
+  # Where a player stands on a flying platform, as a command for the others (`Zone.Platforms.note_rider/4`).
+  defp rider_command(guid, %{on_platform: {unit, relative}}) do
+    BezgelorProtocol.CreatureMovement.encode(guid, [
+      %{type: :set_platform, unit_id: unit},
+      %{type: :set_position, position: relative, blend: false}
+    ])
+  end
+
   # `subject` is created for `viewer`: its create packet, its stealth, and what it rides (as a newcomer is shown
   # those of the players already here) and its vanity pet.
   defp introduce_player_to(state, subject, viewer) do
@@ -3886,16 +3921,13 @@ defmodule BezgelorWorld.Zone.Instance do
         Connection.send_packet(connection, opcode, bin)
       end
 
-      # (standing on a flying platform: shown on it, where it stands on it, as its own client said it last)
+      # (standing on a flying platform: shown on it, where it stands on it, as its own client said it last; and
+      # again a little later, since a client that has not yet created the platform drops what stands on it, and a
+      # newcomer gets the platform with its creature view, which may come after the players)
       case info[:on_platform] do
-        {unit, relative} ->
-          command =
-            BezgelorProtocol.CreatureMovement.encode(subject, [
-              %{type: :set_platform, unit_id: unit},
-              %{type: :set_position, position: relative, blend: false}
-            ])
-
-          Connection.send_packet(connection, :server_entity_command, command)
+        {_unit, _relative} ->
+          Connection.send_packet(connection, :server_entity_command, rider_command(subject, info))
+          for ms <- @rider_again_ms, do: Process.send_after(self(), {:show_rider, subject, viewer}, ms)
 
         _ ->
           :ok
