@@ -112,6 +112,7 @@
    "world_location_id": 13390,
    "basis": "WorldLocation2 13390 (zone 4149 Abandoned Orchards, 100 m above the barn) is the start of contributed world data and lies in the drop ship's hold, 10 m from the first node of its loop (Spline2 4643) and 2.4 m above where Dawson stood on its deck (derived / reference: Jabbithole). A retail video (2015) starts there: https://www.youtube.com/watch?v=yzNJAjNUurc&t=0. The group jumps out and lands at the abandoned barn (WL13091), where objectives 189, 2171 and 1956 meet (derived).",
    "kind": "start",
+   "on_platform": 17722,
    "world_id": 1149,
    "provenance": "reference"
   },

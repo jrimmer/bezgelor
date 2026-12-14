@@ -58,6 +58,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   @aboard_checks 10
   # The drop ship (a parked platform that sets off in the intro: a player put back into its hold is put on it, wherever it is).
   @drop_ship 17_722
+  @set_down_ms 300
 
   @doc "The main event."
   def public_event, do: @main
@@ -137,7 +138,13 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     s = state(ctx)
     # (once per player: the teleport back into the hold adds the player to the map again)
     watch? = @intro in s.live and not MapSet.member?(s.watched, player.guid)
-    aboard = if watch?, do: [{:timer, {:aboard, player.guid, 1}, @aboard_check_ms}], else: []
+    # (and set down in the hold, wherever the ship is, behind a loading screen a moment after it arrives: the client places
+    # the player before it has loaded the ship, and the player fell through it; the loading screen waits for the ship)
+    aboard =
+      if watch?,
+        do: [{:timer, {:aboard, player.guid, 1}, @aboard_check_ms}, {:timer, {:set_down, player.guid}, @set_down_ms}],
+        else: []
+
     s = if watch?, do: %{s | watched: MapSet.put(s.watched, player.guid)}, else: s
     # (a player added again - the teleport back into the hold is a world change - comes without its auras: the scene's
     # auras on "players" that are still on are put back on it, while the intro runs)
@@ -263,6 +270,12 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   def on_timer({:hazard, event, id}, _data, ctx), do: hazard_fall(state(ctx), event, id, ctx)
   def on_timer({:hazard_gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
   def on_timer({:aboard, guid, n}, _data, ctx), do: aboard(state(ctx), guid, n, ctx)
+
+  def on_timer({:set_down, guid}, _data, ctx) do
+    if @intro in state(ctx).live and Context.player(ctx, guid),
+      do: [{:push, guid, {:on_platform, {:creature_id, @drop_ship}, @hold}, [loading_screen: true]}],
+      else: :ok
+  end
   def on_timer(_name, _data, _ctx), do: :ok
 
   # Stage 1 and 2 are voted; stage 3 follows; stage 4 is voted; stage 5 follows.
@@ -711,7 +724,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp verb(%{"timer" => name, "ms" => ms}, s, event, _ctx, _actor, _depth), do: {[{:timer, {:stage, event, name}, ms}], s}
   defp verb(%{"cancel" => name}, s, event, _ctx, _actor, _depth), do: {[{:cancel_timer, {:stage, event, name}}], s}
 
-  defp verb(%{"say" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:say, {:creature_id, v["by"]}, talk(text)}], s}
+  defp verb(%{"say" => text} = v, s, _event, _ctx, _actor, _depth),
+    do: {[{:say, {:creature_id, v["by"]}, talk(text)}] ++ voice(text, v["by"]), s}
   defp verb(%{"yell" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:yell, {:creature_id, v["by"]}, talk(text)}], s}
 
   # A communicator line (talking head) of the client's texts to every player: `"by"` the creature whose portrait shows,
@@ -924,4 +938,17 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   # with its voice-over), anything else is the text itself.
   defp talk(line) when is_integer(line), do: {:line, line}
   defp talk(text), do: text
+
+  # A client line that opens with `$(self.visual=N)` (the Caretaker's: a VisualEffect that is its voice-over, type 7
+  # with a sound event): the visual is played on the speaker too, since a client test heard none from the line alone.
+  defp voice(line, by) when is_integer(line) and is_integer(by) do
+    with {:ok, text} <- BezgelorData.get_text(line),
+         [_, n] <- Regex.run(~r/^\$\(self\.visual=(\d+)\)/, text) do
+      [{:visual_effect, {:creature_id, by}, String.to_integer(n)}]
+    else
+      _ -> []
+    end
+  end
+
+  defp voice(_line, _by), do: []
 end

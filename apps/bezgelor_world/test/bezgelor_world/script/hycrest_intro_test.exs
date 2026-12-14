@@ -70,7 +70,8 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
 
     test "the group starts in the hold (WL13390), Dawson stands on the deck, Vesna at the barn" do
       ship = vec(ship_spawn()["position"])
-      %{position: {_, start_y, _} = at, world_location_id: 13_390} = start()
+      # (on the ship: a player who comes after it has set off arrives in its hold wherever it then is)
+      %{position: {_, start_y, _} = at, world_location_id: 13_390, on_platform: @ship} = start()
       assert horizontal(at, ship) < 15.0
 
       dawson = intro_spawn(@dawson)

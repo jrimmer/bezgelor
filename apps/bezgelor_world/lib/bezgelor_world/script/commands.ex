@@ -19,6 +19,8 @@ defmodule BezgelorWorld.Script.Commands do
       it, `mark clear` empties it); for sending many positions at once (`mark/3`)
     * `/c script marks show [creature id]` - a creature (your target's kind, unless one is named) stands on each
       mark of the world, facing as it was marked, in your zone; `marks hide` takes them away
+    * `/c script stand <state> [creature id]` - your target (or every unit of that creature in your zone, such as a ship
+      you cannot target) is shown in that StandState (3 State0, 4 State1, 5 State2: a prop's look, a door), to try one
     * `/c scene <words>` - play, stop, wind and change a staged scene of your zone (`scene/3`)
     * `/c place <words>` - put your target (a console, a button, a prop) somewhere and note where (`place/3`)
 
@@ -39,7 +41,7 @@ defmodule BezgelorWorld.Script.Commands do
   }
 
   @usage "Usage: /c script list | errors | reload | signal <name> [boss] | cinematic <" <>
-           Enum.join(Map.keys(@cinematics) |> Enum.sort(), "|") <> "> | damage <percent> | where | mark [label] | marks [show [creature id] | hide] | mark clear | aura [off] <spell id>"
+           Enum.join(Map.keys(@cinematics) |> Enum.sort(), "|") <> "> | damage <percent> | where | mark [label] | marks [show [creature id] | hide] | mark clear | aura [off] <spell id> | stand <state> [creature id]"
 
   @doc "Cinematic names for `/c script cinematic` (and the portal)."
   def cinematics, do: @cinematics
@@ -121,6 +123,16 @@ defmodule BezgelorWorld.Script.Commands do
   # buff before writing it into a stage.
   def run(["aura", "off", id], zone, guid), do: gm_aura(id, :off, zone, guid)
   def run(["aura", id], zone, guid), do: gm_aura(id, :on, zone, guid)
+
+  def run(["stand", n], zone, guid), do: gm_stand(n, nil, zone, guid)
+
+  def run(["stand", n, cid], zone, guid) do
+    case Integer.parse(cid) do
+      {creature_id, ""} when creature_id > 0 -> gm_stand(n, creature_id, zone, guid)
+      _ -> @usage
+    end
+  end
+
 
   # Where the server has the player (for placing script positions: a launcher, a landing point).
   def run(["where"], zone, guid) do
@@ -380,6 +392,20 @@ defmodule BezgelorWorld.Script.Commands do
 
   # A world with several world bosses: `/c script signal summon metal-maw` names one; without a name the boss
   # whose anchor is nearest the GM hears it (BezgelorWorld.Scripts.WorldBoss.mine?/2).
+  defp gm_stand(n, creature_id, zone, guid) do
+    case Integer.parse(n) do
+      {state, ""} when state >= 0 ->
+        case Instance.scripts(zone, {:gm_stand_state, guid, creature_id, state}) do
+          :ok -> "Shown in StandState #{state} (to those who see it now)."
+          {:error, :no_target} -> "Target a creature first, or name its creature id."
+          other -> "Not done: #{inspect(other)}"
+        end
+
+      _ ->
+        @usage
+    end
+  end
+
   defp gm_aura(id, mode, zone, guid) do
     case Integer.parse(id) do
       {spell4_id, ""} when spell4_id > 0 ->

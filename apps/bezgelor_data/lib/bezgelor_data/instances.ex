@@ -144,7 +144,9 @@ defmodule BezgelorData.Instances do
       position: {x / 1, y / 1, z / 1},
       yaw: (e["yaw"] || 0) * :math.pi() / 180,
       world_location_id: e["world_location_id"],
-      source: e["provenance"]
+      source: e["provenance"],
+      # (a start on a platform's deck, its Creature2 id: wherever that platform has flown, the same place on it)
+      on_platform: e["on_platform"]
     }
   end
 

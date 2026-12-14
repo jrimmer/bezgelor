@@ -575,6 +575,19 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @doc """
+  Where the place `point` of the zone's parked platform of Creature2 `creature_id` (its deck, as it was parked) is
+  now: `{:ok, position, turned}` (how much more the platform has turned, radians), or `:error` when the zone does not
+  run or has no such platform (`Zone.Platforms.carried/3`; an instance start on a flying ship).
+  """
+  @spec carried_point({non_neg_integer(), instance_id()}, non_neg_integer(), Entity.position()) ::
+          {:ok, Entity.position(), float()} | :error
+  def carried_point({zone_id, instance_id}, creature_id, point) do
+    GenServer.call(via_tuple(zone_id, instance_id), {:carried_point, creature_id, point}, @call_timeout)
+  catch
+    :exit, _ -> :error
+  end
+
+  @doc """
   A player turned without moving (`BezgelorProtocol.Handler.EntityCommandHandler`): a
   ClientEntityCommand whose facing came without a SetPosition. `facing` is
   `{:rotation, rotation}` (SetRotation), `{:face_unit, unit_guid}` (SetRotationFaceUnit:
@@ -3121,6 +3134,22 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @impl true
+  def handle_call({:carried_point, creature_id, point}, _from, state) do
+    reply =
+      Enum.find_value(Map.get(state, :platforms) || %{}, :error, fn {guid, platform} ->
+        case state.zone_creatures.creatures[guid] do
+          %{entity: %{creature_id: ^creature_id}} ->
+            %{position: position, turned: turned} = BezgelorWorld.Zone.Platforms.carried(platform, now(), point)
+            {:ok, position, turned}
+
+          _ ->
+            nil
+        end
+      end)
+
+    {:reply, reply, state}
+  end
+
   def handle_call({:platform_to_world, unit_id, relative}, _from, state) do
     reply =
       cond do

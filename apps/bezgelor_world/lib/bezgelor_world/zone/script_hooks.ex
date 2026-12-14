@@ -953,6 +953,15 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       {:gm_aura, guid, spell4_id, :off} when is_integer(guid) and is_integer(spell4_id) ->
         {:ok, apply_action(state, nil, {:remove_aura, guid, spell4_id}, effect)}
 
+      # (`/c script stand <state>`: the GM's target shown in that StandState, a prop's look such as a door)
+      {:gm_stand_state, guid, creature_id, stand_state} when is_integer(guid) and is_integer(stand_state) ->
+        who = if is_integer(creature_id), do: {:creature_id, creature_id}, else: get_in(state.player_info, [guid, :target])
+
+        case who do
+          nil -> {{:error, :no_target}, state}
+          who -> {:ok, apply_action(state, nil, {:stand_state, who, stand_state}, effect)}
+        end
+
       {:signal_maps, name, data} ->
         {:ok, fire_type(state, :map, :on_signal, [name, data], effect)}
 
@@ -1726,21 +1735,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
         # A WorldLocation2 on a platform's deck, as it was while the platform was parked: the same place on the
         # platform wherever it now is (Zone.Platforms.carried/3).
-        {:on_platform, platform, id} ->
-          {:ok, loc} =
-            case BezgelorProtocol.Teleport.world_location(id) do
-              {:ok, _} = ok -> ok
-              :error -> raise ArgumentError, "unknown WorldLocation2 #{id}"
-            end
-
-          with [guid | _] <- platform_units(state, key, platform),
-               %{} = p <- BezgelorWorld.Zone.Platforms.get(state, guid) do
-            %{position: position, turned: turned} = BezgelorWorld.Zone.Platforms.carried(p, now(), loc.position)
-            {yaw, pitch, roll} = loc.rotation
-            %{loc | position: position, rotation: {yaw + turned, pitch, roll}}
-          else
-            _ -> loc
-          end
+        {:on_platform, _platform, _id} = on ->
+          on_platform(state, key, on)
 
         %{} = loc ->
           loc
@@ -2079,6 +2075,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   # `{:push, who, {x, y, z}}`, with `loading_screen: true` for a far one.
   defp apply_action(state, key, {:push, who, position}, effect),
     do: apply_action(state, key, {:push, who, position, []}, effect)
+
+  defp apply_action(state, key, {:push, who, {:on_platform, _, _} = on, opts}, effect),
+    do: apply_action(state, key, {:push, who, on_platform(state, key, on).position, opts}, effect)
 
   defp apply_action(state, key, {:push, who, position, opts}, effect) do
     Enum.reduce(units(state, key, who), state, fn guid, state ->
@@ -2701,6 +2700,25 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   end
 
   # Every unit id a reference names.
+  # WorldLocation2 `id` on the deck of the platform `platform` names, as it was while the platform was parked: the
+  # location (world, position, rotation) of that place on the platform now (`Zone.Platforms.carried/3`).
+  defp on_platform(state, key, {:on_platform, platform, id}) do
+    loc =
+      case BezgelorProtocol.Teleport.world_location(id) do
+        {:ok, loc} -> loc
+        :error -> raise ArgumentError, "unknown WorldLocation2 #{id}"
+      end
+
+    with [guid | _] <- platform_units(state, key, platform),
+         %{} = p <- BezgelorWorld.Zone.Platforms.get(state, guid) do
+      %{position: position, turned: turned} = BezgelorWorld.Zone.Platforms.carried(p, now(), loc.position)
+      {yaw, pitch, roll} = loc.rotation
+      %{loc | position: position, rotation: {yaw + turned, pitch, roll}}
+    else
+      _ -> loc
+    end
+  end
+
   # The platform units `who` names: a creature id names the zone's platforms of that creature (they have no AI).
   defp platform_units(state, _key, {:creature_id, id}) do
     for c <- Creatures.list(state.zone_creatures),
