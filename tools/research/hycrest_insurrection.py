@@ -157,11 +157,11 @@ STAGES[418] = {
         # at 35 s he goes, the group desynchronizes (63103) and Dawson appears and says 162291, 162292 and 455316; at 59 s the
         # ship's door opens (StandState 4: a guess) and the group can jump. The lines' exact moments between are ours.
         # The ship's side doors are units of their own (Creature2 18338 / 28509 "Dominion Transport Door - Right / Left - Platform -
-        # Hycrest Adventure", Platform units, derived), shut in flight; placed at the ship's own origin and facing (a guess: the
-        # parts of one model set) and riding it, opened (StandState 4, as the game's doors) when the group may jump.
+        # Hycrest Adventure", Platform units, derived), shut in flight; placed in the door openings facing out (marked in a client
+        # test) and riding it, opened (StandState 4, as the game's doors) when the group may jump.
         tr('caretaker', 'signal:arrived', [sp(56685, 'i_caretaker', at=CARETAKER, yaw=-95.57, keep_height=True, ride=17722, no_attack=True, **PROP),
-                                           sp(18338, 'i_ship_doors', at=DROPSHIP, yaw=82.25, keep_height=True, ride=17722, entity_type=11, no_attack=True, **PROP),
-                                           sp(28509, 'i_ship_doors', at=DROPSHIP, yaw=82.25, keep_height=True, ride=17722, entity_type=11, no_attack=True, **PROP),
+                                           sp(18338, 'i_ship_doors', at=[-2537.77, -827.05, -1155.46], yaw=267.5, keep_height=True, ride=17722, entity_type=11, no_attack=True, **PROP),
+                                           sp(28509, 'i_ship_doors', at=[-2539.38, -827.05, -1143.08], yaw=86.7, keep_height=True, ride=17722, entity_type=11, no_attack=True, **PROP),
                                            {'aura': 'players', 'spell': 57750},
                                            {'say': 745369, 'by': 56685},
                                            {'timer': 'takeoff', 'ms': 10000},
