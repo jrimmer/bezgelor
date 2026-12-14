@@ -48,9 +48,11 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
 
       assert s["platform"] == %{
                "parked" => true,
+               "spline" => @spline,
+               "mode" => 2,
                "fall_grace_ms" => 20_000,
                "leave_spell" => @rocket_pack,
-               "leave_spell_delay_ms" => 1_000
+               "leave_spell_delay_ms" => 800
              }
 
       assert s["phase"] == 0
@@ -291,7 +293,7 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
 
       Instance.player_platform(zone, player, ship.entity.guid)
       Instance.player_platform(zone, player, 0)
-      # (a second into the fall)
+      # (0.8 s into the fall)
       assert await_spell_start(@rocket_pack, 3_000)
     end
 
