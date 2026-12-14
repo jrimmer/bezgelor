@@ -21,7 +21,7 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
   @dawson 18_365
   @vesna 17_778
   @spline 4643
-  # "Hycrest Adventure - Fire Jetpack / Rocketpack": 3 s of GravityMultiplier 0.1, no fall damage
+  # "Hycrest Adventure - Fire Jetpack / Rocketpack": GravityMultiplier 0.1 (5 s, designed), no fall damage
   @rocket_pack 47_734
 
   defp doc, do: Instances.for_world(@world)
@@ -83,6 +83,16 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
 
       vesna = intro_spawn(@vesna)
       assert horizontal(vec(vesna["at"]), Stage.anchor(13_091)) < 3.0
+    end
+  end
+
+  describe "the lines" do
+    test "Dawson ends his briefing and Vesna greets the group at the barn, with the client's lines" do
+      triggers = Stage.routes()["stages"]["418"]["triggers"]
+      said = for t <- triggers, v <- t["do"], v["say"], do: {t["on"], v["by"], v["say"]}
+
+      assert {"done:2155", @dawson, 455_316} in said
+      assert {"done:189", @vesna, 160_643} in said
     end
   end
 

@@ -33,7 +33,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
     * `{"despawn": "guards"}`, `{"kill": "guards"}`, `{"flags": "guards", "set": {...}}`, `{"faction": "guards", "to": 1452}`
     * `{"advance": 1768, "n": 1, "event": 419}`, `{"activate": 1768}`, `{"fail": 1768}`, `{"finish": "success"}`
     * `{"timer": "name", "ms": 5000}`, `{"cancel": "name"}`
-    * `{"say": "text", "by": 17778}`, `{"yell": "text", "by": 17778}`
+    * `{"say": "text", "by": 17778}`, `{"yell": "text", "by": 17778}`; a number for the text is a line of the client's
+      texts (`{:line, id}`: shown in the client's language, with its voice-over)
     * `{"walk": "family", "path": [{"wl": 24803, "dx": 4} | [x, y, z]], "speed": 4.0, "wait": 30, "id": "escort"}`
     * `{"cast": "guards", "spell": 1234, "target": "players" | "self" | "random"}`
     * `{"hazard": "rocks", "on": true}` - a ground telegraph that falls on random players while it is on

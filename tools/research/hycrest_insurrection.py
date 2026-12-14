@@ -142,14 +142,18 @@ BASIS = {}     # event id -> why
 # (guess: at the sightings' own spot the client hid him in the hull). Vesna stands where Jabbithole saw her at the barn.
 DROPSHIP = [-2522.0, -824.0, -1147.0]   # Spline2 4643, node 1 (the first travelled), facing 82.25 deg
 DROPSHIP_START = {'position': [-2532.22, -825.94, -1148.55], 'yaw': 78.33, 'world_location_id': 13390}
-DAWSON_DECK = [-2528.27, -828.38, -1147.95]
+DAWSON_DECK = [-2528.27, -828.38, -1146.95]
 VESNA = [-2527.5, -925.8, -1190.0]
 STAGES[418] = {
     'name': 'Intro',
     'triggers': [
         tr('dawson', 'start', [sp(18365, 'i_dawson', at=DAWSON_DECK, yaw=81.4, keep_height=True, no_attack=True, **PROP),
                                sp(17778, 'i_vesna', at=VESNA, no_attack=True, **PROP)]),
-        tr('exit', 'done:189', [{'log': 'the intro is over'}]),
+        # Dawson's last line ends the briefing (client text 455316, "Your suits are equipped with a slow burn jetpack ...");
+        # Vesna greets the group at the barn (160643, "Ah, you are here at last. Let us begin the briefing.") (reference: the
+        # texts; when they are said is a guess).
+        tr('deploy', 'done:2155', [{'say': 455316, 'by': 18365}]),
+        tr('exit', 'done:189', [{'say': 160643, 'by': 17778}, {'log': 'the intro is over'}]),
     ],
 }
 DEFS[418] = {'sequence': [[2113], [2155], [189]], 'counts': {}, 'credit': {}}

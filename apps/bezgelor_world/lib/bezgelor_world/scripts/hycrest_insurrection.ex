@@ -701,8 +701,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp verb(%{"timer" => name, "ms" => ms}, s, event, _ctx, _actor, _depth), do: {[{:timer, {:stage, event, name}, ms}], s}
   defp verb(%{"cancel" => name}, s, event, _ctx, _actor, _depth), do: {[{:cancel_timer, {:stage, event, name}}], s}
 
-  defp verb(%{"say" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:say, {:creature_id, v["by"]}, text}], s}
-  defp verb(%{"yell" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:yell, {:creature_id, v["by"]}, text}], s}
+  defp verb(%{"say" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:say, {:creature_id, v["by"]}, talk(text)}], s}
+  defp verb(%{"yell" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:yell, {:creature_id, v["by"]}, talk(text)}], s}
 
   defp verb(%{"signal" => name}, s, event, ctx, actor, depth), do: fire(s, event, ["signal:#{name}"], ctx, actor, depth + 1)
 
@@ -896,4 +896,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   @doc false
   def difficulty(ctx), do: Encounter.difficulty(ctx)
+
+  # What a "say" or "yell" verb says: a number is a line of the client's texts (the client shows it in its own language,
+  # with its voice-over), anything else is the text itself.
+  defp talk(line) when is_integer(line), do: {:line, line}
+  defp talk(text), do: text
 end
