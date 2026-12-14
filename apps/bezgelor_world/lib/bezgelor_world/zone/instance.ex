@@ -1991,12 +1991,26 @@ defmodule BezgelorWorld.Zone.Instance do
     {:noreply, TeleporterHooks.landed(state, guid, &teleporter_cast(&1, guid, &2))}
   end
 
-  def handle_cast({:player_platform, guid, unit_id}, state),
-    do:
-      {:noreply,
-       state
-       |> Lifts.platform_changed(guid, unit_id)
-       |> BezgelorWorld.Zone.FallDamage.platform(guid, unit_id)}
+  def handle_cast({:player_platform, guid, unit_id}, state) do
+    # (a platform may give a spell to a player stepping off it: the Hycrest drop ship's rocket pack)
+    leave_spell = BezgelorWorld.Zone.FallDamage.leave_spell(state, guid, unit_id)
+
+    state =
+      state
+      |> Lifts.platform_changed(guid, unit_id)
+      |> BezgelorWorld.Zone.FallDamage.platform(guid, unit_id)
+
+    state =
+      if leave_spell,
+        do:
+          script_effect(
+            state,
+            {:player_cast, guid, %{spell4_id: leave_spell, target_id: guid, user_initiated: false}}
+          ),
+        else: state
+
+    {:noreply, state}
+  end
 
   def handle_cast({:player_grounded, guid}, state),
     do: {:noreply, BezgelorWorld.Zone.FallDamage.grounded(state, guid)}

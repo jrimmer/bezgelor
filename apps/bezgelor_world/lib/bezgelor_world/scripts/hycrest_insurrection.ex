@@ -49,6 +49,13 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   @retry_ms 8_000
   @hazard_caster 56_572
   @hazard_faction 691
+  # The start in the drop ship's hold (WorldLocation2 13390) and how a player who fell through it on arrival is put back
+  # (the client may not have loaded the ship when it places the player: on a first visit the player falls).
+  @hold 13_390
+  @hold_y -825.94
+  @fell_m 15.0
+  @aboard_check_ms 2_000
+  @aboard_checks 10
 
   @doc "The main event."
   def public_event, do: @main
@@ -109,6 +116,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       lost: MapSet.new(),
       retries: 0,
       bypass_asked: false,
+      watched: MapSet.new(),
       hidden: %{},
       unseen: false,
       complete: false
@@ -121,13 +129,18 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   # The first player to arrive is asked whether to skip the intro (a vote needs members).
   @impl true
-  def on_add_to_map(%{type: :player}, ctx) do
+  # During the intro each arriving player is watched for a while: one who fell through the drop ship is put back in its hold.
+  def on_add_to_map(%{type: :player} = player, ctx) do
     s = state(ctx)
+    # (once per player: the teleport back into the hold adds the player to the map again)
+    watch? = @intro in s.live and not MapSet.member?(s.watched, player.guid)
+    aboard = if watch?, do: [{:timer, {:aboard, player.guid, 1}, @aboard_check_ms}], else: []
+    s = if watch?, do: %{s | watched: MapSet.put(s.watched, player.guid)}, else: s
 
     if s.bypass_asked or @intro not in s.live do
-      :ok
+      {aboard, s}
     else
-      {[{:public_event, :vote, @intro, {@bypass_vote, 1}}], %{s | bypass_asked: true}}
+      {[{:public_event, :vote, @intro, {@bypass_vote, 1}}] ++ aboard, %{s | bypass_asked: true}}
     end
   end
 
@@ -240,6 +253,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   def on_timer({:walk, id}, _data, ctx), do: walk_step(state(ctx), id, ctx)
   def on_timer({:hazard, event, id}, _data, ctx), do: hazard_fall(state(ctx), event, id, ctx)
   def on_timer({:hazard_gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
+  def on_timer({:aboard, guid, n}, _data, ctx), do: aboard(state(ctx), guid, n, ctx)
   def on_timer(_name, _data, _ctx), do: :ok
 
   # Stage 1 and 2 are voted; stage 3 follows; stage 4 is voted; stage 5 follows.
@@ -263,6 +277,33 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   # The medal carriers of event 419 that are earned by finishing: one stage done is one of the three "stage" objectives.
   defp carrier_progress(s), do: {[], s}
+
+  # A player who arrived in the hold and is now far below it, while the intro runs, fell through the ship (it was not
+  # loaded yet): back into the hold. The checks stop after `@aboard_checks`; the earliest jump the intro asks for comes after
+  # Dawson's 20 s briefing.
+  defp aboard(s, guid, n, ctx) do
+    next = if n < @aboard_checks, do: [{:timer, {:aboard, guid, n + 1}, @aboard_check_ms}], else: []
+
+    case Context.player(ctx, guid) do
+      %{position: {_, y, _}, alive?: true} when y < @hold_y - @fell_m ->
+        if @intro in s.live do
+          Logger.info("[Adventure] Hycrest Insurrection: player #{guid} fell through the drop ship, back into the hold",
+            zone_id: @world
+          )
+
+          mechanic("intro", "back into the hold")
+          [{:teleport, guid, {:world_location, @hold}}] ++ next
+        else
+          :ok
+        end
+
+      %{} when @intro in s.live ->
+        if next == [], do: :ok, else: next
+
+      _ ->
+        :ok
+    end
+  end
 
   defp start_stage(s, event, ctx) do
     stage_no = s.stage_no + 1

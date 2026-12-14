@@ -102,4 +102,5 @@ world 1149), about 100 units above the abandoned barn (13091). It lies in the ho
 the ship flies above the barn. Archived Jabbithole sightings put Vice-Marshal Dawson (18365) on that loop 98 times, about 5 m to the
 side and 4.4 m below the spline: he rides the ship. A 2015 retail video (https://www.youtube.com/watch?v=yzNJAjNUurc) starts in the
 dark hold; the rear hatch opens after the briefing and the player jumps and lands unhurt at the barn after about 6 s of falling.
-Not built: the ship's loop and the intro camera (creatures 70555-70574 in GC217).
+The jump uses Spell4 47734 "Hycrest Adventure - Fire Jetpack / Rocketpack" (3 s GravityMultiplier 0.1, FallingDamageMultiplier 0;
+the server casts it on a player stepping off the ship). Not built: the ship's loop and the intro camera (creatures 70555-70574 in GC217).

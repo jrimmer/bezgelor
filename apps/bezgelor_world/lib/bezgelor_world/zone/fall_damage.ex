@@ -12,8 +12,9 @@ defmodule BezgelorWorld.Zone.FallDamage do
 
   Exempt, for the fall under way and `@grace_ms` after: a mount, taxi or vehicle;
   a platform (lifts; a platform whose spawn names `fall_grace_ms` forgives a fall for
-  that long after a player steps off it: the Hycrest Insurrection's drop ship, which the
-  group jumps out of, 100 m above the barn); a ghost; an immunity as above; any aura on JumpHeight,
+  that long after a player steps off it, and one naming `leave_spell` gives that spell
+  (`leave_spell/3`): the Hycrest Insurrection's drop ship, which the group jumps out of,
+  100 m above the barn, with a rocket pack); a ghost; an immunity as above; any aura on JumpHeight,
   GravityMultiplier or SlowFallMultiplier, whatever its value (slow falls, jump
   boosts, speed pads and bounces); a cast of the player's own (leaps and dashes
   move the player); a move of the server's (Gate, knockbacks). Only a landing on
@@ -223,6 +224,25 @@ defmodule BezgelorWorld.Zone.FallDamage do
   end
 
   # The grace after stepping off platform `unit` (its spawn's `fall_grace_ms`, else `@grace_ms`).
+  @doc """
+  The spell a player who steps off a platform gets, before `platform/4` notes the step: the
+  `leave_spell` of the platform's spawn (the Hycrest Insurrection's drop ship gives its rocket pack,
+  a slow fall), or nil (still on it, never on one, or a platform without one).
+  """
+  @spec leave_spell(map(), non_neg_integer(), non_neg_integer()) :: pos_integer() | nil
+  def leave_spell(state, guid, 0) do
+    with %{fall_platform: true, fall_platform_unit: unit} <- get_in(state, [:player_info, guid]),
+         %BezgelorWorld.Zone.Creatures{} = creatures <- Map.get(state, :zone_creatures),
+         %{spawn_def: %{leave_spell: spell}} when is_integer(spell) <-
+           BezgelorWorld.Zone.Creatures.get(creatures, unit, System.monotonic_time(:millisecond)) do
+      spell
+    else
+      _ -> nil
+    end
+  end
+
+  def leave_spell(_state, _guid, _unit_id), do: nil
+
   defp platform_grace(%{zone_creatures: %BezgelorWorld.Zone.Creatures{} = creatures}, unit)
        when is_integer(unit) and unit > 0 do
     case BezgelorWorld.Zone.Creatures.get(creatures, unit, System.monotonic_time(:millisecond)) do

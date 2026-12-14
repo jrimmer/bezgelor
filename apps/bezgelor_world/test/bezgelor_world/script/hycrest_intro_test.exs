@@ -6,7 +6,8 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
 
   Retail: the client's Spline2 4643 (the ship's loop over the barn) and WorldLocation2 13390 (the start, in the hold);
   98 Jabbithole sightings of Dawson on that loop, 4.4 m below it; a 2015 video that starts in the hold and lands at the
-  barn (https://www.youtube.com/watch?v=yzNJAjNUurc&t=0). The ship is parked at the loop's first node (designed).
+  barn (https://www.youtube.com/watch?v=yzNJAjNUurc&t=0); Spell4 47734, the adventure's rocket pack. The ship is parked
+  at the loop's first node, and a player who fell through it on arrival is put back in the hold (designed).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -20,6 +21,8 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
   @dawson 18_365
   @vesna 17_778
   @spline 4643
+  # "Hycrest Adventure - Fire Jetpack / Rocketpack": 3 s of GravityMultiplier 0.1, no fall damage
+  @rocket_pack 47_734
 
   defp doc, do: Instances.for_world(@world)
   defp ship_spawn, do: Enum.find(doc()["spawns"], &(&1["id"] == "hyc-intro-dropship"))
@@ -41,7 +44,12 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
       assert s["creature_id"]["normal"] == @ship and s["entity_type"] == 11 and
                s["display_info"] == 23_787
 
-      assert s["platform"] == %{"parked" => true, "fall_grace_ms" => 20_000}
+      assert s["platform"] == %{
+               "parked" => true,
+               "fall_grace_ms" => 20_000,
+               "leave_spell" => @rocket_pack
+             }
+
       assert s["phase"] == 0
 
       {:ok, %{nodes: nodes}} = Store.get_spline(@spline)
@@ -159,6 +167,33 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
 
       assert left > 18_000 and left <= 20_000,
              "#{left} ms (#{inspect(Map.take(info, [:fall_platform, :fall_platform_unit]))})"
+    end
+
+    test "stepping off the ship fires the rocket pack", %{zone: zone} do
+      %{position: at} = start()
+      player = enter(zone, connection(), position: at, character: %{level: 15})
+      [ship] = creatures_of(zone, @ship, vec(ship_spawn()["position"]), 5.0)
+
+      Instance.player_platform(zone, player, ship.entity.guid)
+      Instance.player_platform(zone, player, 0)
+      assert await_spell_start(@rocket_pack)
+    end
+
+    test "a player who fell through the ship on arrival is put back in the hold", %{zone: zone} do
+      %{position: {x, y, z} = at} = start()
+      player = enter(zone, connection(), position: at, character: %{level: 15})
+
+      # (the client had not loaded the ship: the player drops 40 m)
+      Instance.player_moved(zone, player, {x, y - 40.0, z}, {0.0, 0.0, 0.0})
+
+      assert_receive {:teleport_to, %{world_id: @world, position: {_, back_y, _}}}, 6_000
+      assert_in_delta back_y, y, 1.0
+    end
+
+    test "a player who stays in the hold is left there", %{zone: zone} do
+      %{position: at} = start()
+      enter(zone, connection(), position: at, character: %{level: 15})
+      refute_receive {:teleport_to, _}, 4_500
     end
   end
 end

@@ -161,13 +161,15 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
     # A unit kept at its height (the explicit state: the client does not lower it onto the terrain).
     |> then(&if(s[:keep_height] == true, do: Map.put(&1, :keep_height, true), else: &1))
     # A Platform unit (Zone.Platforms): a plain object at its height; a parked one stays where it is, and a
-    # fall from it is forgiven for `fall_grace_ms` (Zone.FallDamage).
+    # fall from it is forgiven for `fall_grace_ms` (Zone.FallDamage); `leave_spell` is cast on a player who
+    # steps off it (the drop ship's rocket pack).
     |> then(fn d ->
       case s[:platform] do
         %{} = p ->
           d
           |> Map.merge(%{plain: true, keep_height: true, platform_parked: p["parked"] == true})
           |> then(&if(is_integer(p["fall_grace_ms"]), do: Map.put(&1, :fall_grace_ms, p["fall_grace_ms"]), else: &1))
+          |> then(&if(is_integer(p["leave_spell"]), do: Map.put(&1, :leave_spell, p["leave_spell"]), else: &1))
 
         _ ->
           d
