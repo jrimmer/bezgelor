@@ -12314,8 +12314,9 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   the second may start late (ours).
   57750 lasts until removed, and its persistence (a hub quest and zone) would take it off at once in the
   instance; the script's scene spells are kept until the script removes them (`AuraEffects` `@scene_spells`, ours).
-  The intro's own 62968 (DisableCinematic 26) goes on beside it for the welcome, to hold the players while the client
-  loads the ship (a client test: the player fell through the ship and through the Sim Core room alike; ours). Where:
+  The intro's own 62968 (DisableCinematic 26) does not hold a player whose client has not loaded the ship yet (a client
+  test), so it is not used. A player put back into the hold (a world change) gets the scene's auras that are still on
+  again (`scene_auras`, ours). Where:
   `hycrest-insurrection.json` `routes.stages.418` (`signal:arrived`, `timer:caretaker2`, `timer:caretaker_done`). Status: guess.
 - **Nobody votes: the first option wins (the first mission); the intro vote (54) defaults to "Stay Put"; the vote lasts the table's 45 s.**
   Basis: the engine's rule for votes; the default is ours. Where: `ask/3`, `on_add_to_map/2`. Status: guess.

@@ -117,6 +117,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       retries: 0,
       bypass_asked: false,
       watched: MapSet.new(),
+      scene_auras: MapSet.new(),
       hidden: %{},
       unseen: false,
       complete: false
@@ -136,6 +137,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     watch? = @intro in s.live and not MapSet.member?(s.watched, player.guid)
     aboard = if watch?, do: [{:timer, {:aboard, player.guid, 1}, @aboard_check_ms}], else: []
     s = if watch?, do: %{s | watched: MapSet.put(s.watched, player.guid)}, else: s
+    # (a player added again - the teleport back into the hold is a world change - comes without its auras: the scene's
+    # auras on "players" that are still on are put back on it)
+    aboard = aboard ++ for spell <- Map.get(s, :scene_auras, MapSet.new()), do: {:apply_aura, player.guid, spell}
 
     if s.bypass_asked or @intro not in s.live do
       {aboard, s}
@@ -732,14 +736,14 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp verb(%{"aura" => who, "spell" => spell}, s, _event, _ctx, actor, _depth) do
     case {who, actor} do
       {"actor", guid} when is_integer(guid) -> {[{:apply_aura, guid, spell}], s}
-      _ -> {[{:apply_aura, :players, spell}], s}
+      _ -> {[{:apply_aura, :players, spell}], Map.update(s, :scene_auras, MapSet.new([spell]), &MapSet.put(&1, spell))}
     end
   end
 
   defp verb(%{"unaura" => who, "spell" => spell}, s, _event, _ctx, actor, _depth) do
     case {who, actor} do
       {"actor", guid} when is_integer(guid) -> {[{:remove_aura, guid, spell}], s}
-      _ -> {[{:remove_aura, :players, spell}], s}
+      _ -> {[{:remove_aura, :players, spell}], Map.update(s, :scene_auras, MapSet.new(), &MapSet.delete(&1, spell))}
     end
   end
 

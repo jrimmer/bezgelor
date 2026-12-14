@@ -7448,10 +7448,6 @@
         "spell": 57750
        },
        {
-        "aura": "players",
-        "spell": 62968
-       },
-       {
         "talking_head": 534606,
         "by": 56685,
         "ms": 12000
@@ -7487,10 +7483,6 @@
        {
         "unaura": "players",
         "spell": 57750
-       },
-       {
-        "unaura": "players",
-        "spell": 62968
        },
        {
         "aura": "players",

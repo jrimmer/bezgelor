@@ -184,6 +184,23 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
       assert eventually(fn -> not on?.() end, 3_000), "57750 stayed after the welcome"
     end
 
+    test "a player added during the welcome (back from a fall, or late) turns green too; after it, not", %{zone: zone} do
+      %{position: at} = start()
+      first = enter(zone, connection(), position: at, character: %{level: 15})
+      on? = fn guid -> 57_750 in Enum.map(Instance.spell_state(zone, guid)[:auras] || [], & &1.spell4_id) end
+      assert eventually(fn -> on?.(first) end, 3_000)
+
+      second = enter(zone, connection(), position: at, character: %{level: 15})
+      assert eventually(fn -> on?.(second) end, 3_000), "the player added during the welcome is not green"
+
+      trigger(zone, "HycrestInsurrection", :on_timer, [{:stage, 418, "caretaker_done"}, nil])
+      assert eventually(fn -> not on?.(first) and not on?.(second) end, 3_000)
+
+      third = enter(zone, connection(), position: at, character: %{level: 15})
+      Process.sleep(300)
+      refute on?.(third), "the player added after the welcome is green"
+    end
+
     test "/c script aura puts a scene's buff on the typing player and takes it off", %{zone: zone} do
       %{position: at} = start()
       player = enter(zone, connection(), position: at, character: %{level: 15})
