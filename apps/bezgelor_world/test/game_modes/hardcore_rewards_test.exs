@@ -19,6 +19,7 @@ defmodule BezgelorWorld.GameModes.HardcoreRewardsTest do
         {:items, items} <- rewards,
         {item_id, count} <- items do
       assert count >= 1
+
       assert {:ok, _} = BezgelorData.get_item(item_id),
              "level #{level}: item #{item_id} not found"
     end
