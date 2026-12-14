@@ -155,13 +155,8 @@ STAGES[418] = {
         # circling, the Caretaker and Dawson riding on its deck; players who come later join the flying ship. His communicator
         # lines (534606, 534607, 12 s each) with 745370 ("Do not think that you are impervious to harm ...") between them;
         # at 35 s he goes, the group desynchronizes (63103) and Dawson appears and says 162291, 162292 and 455316; at 59 s the
-        # ship's door opens (StandState 4: a guess) and the group can jump. The lines' exact moments between are ours.
-        # The ship's side doors are units of their own (Creature2 18338 / 28509 "Dominion Transport Door - Right / Left - Platform -
-        # Hycrest Adventure", Platform units, derived), shut in flight; placed in the door openings facing out (marked in a client
-        # test) and riding it, opened (StandState 4, as the game's doors) when the group may jump.
+        # ship's door opens in the video (its doors, Creature2 18338 / 28509, are not placed yet) and the group can jump. The lines' exact moments between are ours.
         tr('caretaker', 'signal:arrived', [sp(56685, 'i_caretaker', at=CARETAKER, yaw=-95.57, keep_height=True, ride=17722, no_attack=True, **PROP),
-                                           sp(18338, 'i_ship_doors', at=[-2537.77, -827.05, -1155.46], yaw=267.5, keep_height=True, ride=17722, entity_type=11, no_attack=True, **PROP),
-                                           sp(28509, 'i_ship_doors', at=[-2533.88, -827.05, -1149.58], yaw=86.7, keep_height=True, ride=17722, entity_type=11, no_attack=True, **PROP),
                                            {'aura': 'players', 'spell': 57750},
                                            {'say': 745369, 'by': 56685},
                                            {'timer': 'takeoff', 'ms': 10000},
@@ -172,10 +167,9 @@ STAGES[418] = {
         tr('caretaker2', 'timer:caretaker2', [{'talking_head': 534607, 'by': 56685, 'ms': 12000}, {'timer': 'caretaker_done', 'ms': 15000}]),
         tr('dawson', 'timer:caretaker_done', [{'despawn': 'i_caretaker'}, {'unaura': 'players', 'spell': 57750}, {'aura': 'players', 'spell': 63103},
                                               sp(18365, 'i_dawson', at=DAWSON_DECK, yaw=-95.57, keep_height=True, ride=17722, no_attack=True, **PROP),
-                                              {'say': 162291, 'by': 18365}, {'timer': 'dawson2', 'ms': 8000}, {'timer': 'door', 'ms': 24000}]),
+                                              {'say': 162291, 'by': 18365}, {'timer': 'dawson2', 'ms': 8000}]),
         tr('dawson2', 'timer:dawson2', [{'say': 162292, 'by': 18365}, {'timer': 'dawson3', 'ms': 8000}]),
         tr('dawson3', 'timer:dawson3', [{'say': 455316, 'by': 18365}]),
-        tr('door', 'timer:door', [{'stand_state': 18338, 'state': 4}, {'stand_state': 28509, 'state': 4}]),
         # Vesna greets the group at the barn (160643, "Ah, you are here at last. Let us begin the briefing.") (reference: the
         # text; when it is said is a guess).
         tr('exit', 'done:189', [{'say': 160643, 'by': 17778}, {'log': 'the intro is over'}]),
