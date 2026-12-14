@@ -369,7 +369,7 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       {html, text} = page_text(conn, "/privacy")
       assert html =~ ~s(id="draft-banner")
       assert html =~ "Draft, pending legal review"
-      assert text =~ "Draft of December 5, 2026."
+      assert text =~ "Draft of December 8, 2026."
 
       for phrase <- ["event stream", "Bug reports", "7 days", "30 days", "14 days", "trusted", "SRP6",
                      "Mail", "friends", "None has been published so far", "local storage", "under 13",
@@ -391,6 +391,13 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       refute text =~ "a formal contact address will be added"
       assert html =~ ~s(id="cookies")
       refute html =~ "December 2024"
+    end
+
+    test "the privacy policy names ideas where it lists what is kept and what the export leaves out", %{conn: conn} do
+      {_html, text} = page_text(conn, "/privacy")
+
+      assert text =~ "salted hashes, bug reports, ideas, memories, sanctions and the audit log: no fixed limit."
+      assert text =~ "staff-only events, chat, bug reports, ideas, memories and logs, so ask us for the rest"
     end
 
     test "the privacy policy says who runs it, on what basis, where, and what people can ask for", %{conn: conn} do

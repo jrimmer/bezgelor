@@ -11075,7 +11075,9 @@
    "tests": []
   },
   "87": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -11100,20 +11102,23 @@
    ],
    "hypotheses": [
     {
-     "confidence": "low",
+     "confidence": "medium",
      "counter_evidence": [],
      "evidence": [
-      "PrerequisiteType.tbl 87"
+      "case 87 of FUN_1404a2100 reads bit 2 of the unit's dword at +0x1070; comparison 1 holds when set, 2 when clear",
+      "PrerequisiteType.tbl 87: 'Moving requirement not met'"
      ],
-     "statement": "The condition tests what the failure text names ('Moving requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "statement": "That bit means the unit is moving"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Moving requirement not met'.",
+   "meaning": "The unit is moving (comparison 1) or not (2). The server answers it only for a hoverboard rider.",
    "name": "Moving",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "next_experiment": "Find what sets bit 2 of the dword at +0x1070.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/bezgelor_world/zone/hoverboard_sprint_zone_test.exs"
+   ]
   },
   "88": {
    "consumers": [],

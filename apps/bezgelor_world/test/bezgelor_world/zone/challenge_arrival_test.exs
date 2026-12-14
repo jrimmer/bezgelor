@@ -16,6 +16,7 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
   @arachnicide 252
   @egg_smasher 253
   @pilfering_pearls 328
+  @flitterfly_chaser 410
 
   # Mondo's Beachhead (report 679), far from both challenges' places.
   @beach {-7990.8, -974.5, -246.6}
@@ -54,12 +55,33 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
     assert active(zone, player) == [@egg_smasher]
   end
 
+  # Report 1311: Flitterfly Chaser (410) is unlocked in Everstar Grove and its start place
+  # (worldLocation 22406, radius 2514) covers the whole grove. A player who logs in inside it
+  # has not walked in, so the first check after login starts nothing.
+  test "a player who is already in a start place at the first check (login) does not start it" do
+    now = System.system_time(:millisecond)
+    {s, _} = Challenge.unlock(%Challenge{}, @flitterfly_chaser, 0)
+    # Report 1753's position, in Everstar Grove.
+    ctx = %{position: {-387.1, -1014.3, -3512.1}, zones: [1414]}
+
+    {s, out} = Challenge.arrived(s, now, ctx)
+    refute Challenge.active?(s, @flitterfly_chaser)
+    assert out == []
+
+    # Walking out and back in is a walk in: it starts.
+    {s, _} = Challenge.arrived(s, now, %{ctx | position: {-3213.9, -905.2, -536.8}})
+    {s, _} = Challenge.arrived(s, now, ctx)
+    assert Challenge.active?(s, @flitterfly_chaser)
+  end
+
   test "Pilfering Pearls starts at its indicator (no start location), and not again while on cooldown" do
     {s, _} = Challenge.unlock(%Challenge{}, @pilfering_pearls, 0)
     now = System.system_time(:millisecond)
     # The reporter of 706 stood here, in Seaspine Cove (WorldZone 1364, under 1305 and 1304).
     ctx = %{position: {-3508.0, -997.1, -5921.6}, zones: [1364, 1305, 1304]}
 
+    # Walking in: the first check is outside (the beach), the next one is at the place.
+    {s, _} = Challenge.arrived(s, now, %{ctx | position: @beach})
     {s, out} = Challenge.arrived(s, now, ctx)
     assert Challenge.active?(s, @pilfering_pearls)
 
@@ -73,6 +95,62 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
     s = put_in(s.records[@pilfering_pearls].cooldown_until, now + 60_000)
     assert {%{active: active}, []} = Challenge.arrived(s, now, ctx)
     assert active == %{}
+  end
+
+  # Report 2533: Skeech Slayer (336, Combat, flags 0, area WorldZone 1346 Engineering Sublevel Theta, indicator
+  # WorldLocation2 43705 of radius 76). The terrain map gives Olyssia (3030) over the whole station, and near
+  # the deck at marker 20019 (a marker of 3030, where two of the skeech stand) the server's zone switches to
+  # 3030 and back to 1346 while the player stays inside the circle. Each switch back counted as a walk in:
+  # the challenge started, failed 10 s after the next switch out, and started again.
+  @skeech_slayer 336
+  @levian_bay 1387
+  @sublevel [1346, 1306, 1304]
+  @olyssia [3030]
+  # Inside the circle: between marker 20018 and the deck, and at the deck (33 and 40 m from its centre).
+  @station {-1868.7, -964.6, -6243.5}
+  @deck {-1839.3, -956.8, -6235.2}
+  # Outside the circle (147 m from its centre).
+  @outside {-1868.2, -978.0, -6400.0}
+
+  defp skeech(position, zones), do: %{position: position, zones: zones, world_id: @levian_bay}
+
+  test "a zone switch while the player stays inside the start circle is not a walk in (Skeech Slayer)" do
+    now = System.system_time(:millisecond)
+    {s, _} = Challenge.unlock(%Challenge{}, @skeech_slayer, 0)
+
+    {s, _} = Challenge.arrived(s, now, skeech(@outside, @sublevel))
+
+    # Walked into the circle at the deck, where the server's zone is 3030: outside the area, no start.
+    {s, _} = Challenge.arrived(s, now + 1_000, skeech(@deck, @olyssia))
+    {s, _} = Challenge.arrived(s, now + 2_000, skeech(@deck, @olyssia))
+    refute Challenge.active?(s, @skeech_slayer)
+
+    # Into the station: the zone switches to 1346, the player has not walked in again.
+    {s, out} = Challenge.arrived(s, now + 3_000, skeech(@station, @sublevel))
+    refute Challenge.active?(s, @skeech_slayer)
+    assert out == []
+
+    # Back and forth over the deck: still nothing.
+    {s, _} = Challenge.arrived(s, now + 4_000, skeech(@deck, @olyssia))
+    {s, _} = Challenge.arrived(s, now + 5_000, skeech(@station, @sublevel))
+    refute Challenge.active?(s, @skeech_slayer)
+
+    # Out of the circle and back in, inside the area: a walk in, it starts.
+    {s, _} = Challenge.arrived(s, now + 6_000, skeech(@outside, @sublevel))
+    {s, _} = Challenge.arrived(s, now + 7_000, skeech(@station, @sublevel))
+    assert Challenge.active?(s, @skeech_slayer)
+  end
+
+  test "a walk in whose zone change comes one check after the move still starts it" do
+    now = System.system_time(:millisecond)
+    {s, _} = Challenge.unlock(%Challenge{}, @skeech_slayer, 0)
+
+    {s, _} = Challenge.arrived(s, now, skeech(@outside, @olyssia))
+    # The move is seen before the zone change that comes with it.
+    {s, _} = Challenge.arrived(s, now + 1_000, skeech(@station, @olyssia))
+    refute Challenge.active?(s, @skeech_slayer)
+    {s, _} = Challenge.arrived(s, now + 2_000, skeech(@station, @sublevel))
+    assert Challenge.active?(s, @skeech_slayer)
   end
 
   defp unlocked?(zone, player, id) do

@@ -224,6 +224,8 @@ defmodule BezgelorWorld.Mail.Rules do
     * `:sell_credits` - each attached item's vendor sell price in credits
     * `:credits` - the sender's credits
     * `:recipient_mail_count`, `:blocked?`
+    * `:same_account?` - the recipient is another character on the sender's
+      account (missing counts as false)
     * `:mode_refused?` - a game mode keeps the sender's and the recipient's items and credits
       apart (`BezgelorWorld.GameModes.allow/3` `:mail_valuables`): text only, no items,
       credits or COD
@@ -244,7 +246,7 @@ defmodule BezgelorWorld.Mail.Rules do
          :ok <- check_cod(req, attach?),
          :ok <- check_mode(facts[:mode_refused?], attach? or req.credits > 0),
          :ok <- check_mailbox(attach? or req.credits > 0, facts.at_mailbox?),
-         :ok <- check_items(items),
+         :ok <- check_items(items, facts[:same_account?] == true),
          :ok <- check_inbox(facts[:recipient_mail_count] || 0),
          postage = postage(speed, facts[:sell_credits] || []),
          :ok <- check_funds(facts.credits, postage + req.credits) do
@@ -304,7 +306,7 @@ defmodule BezgelorWorld.Mail.Rules do
   defp check_mailbox(true, true), do: :ok
   defp check_mailbox(true, false), do: {:error, :mail_mailbox_out_of_range}
 
-  defp check_items(items) do
+  defp check_items(items, same_account?) do
     guids = Enum.map(items, & &1.guid)
 
     cond do
@@ -317,7 +319,7 @@ defmodule BezgelorWorld.Mail.Rules do
       Enum.any?(items, &(&1.item == nil or &1.item.location != 1)) ->
         {:error, :mail_invalid_inventory_slot}
 
-      Enum.any?(items, &soulbound?(&1.item)) ->
+      Enum.any?(items, &(soulbound?(&1.item) and not account_move?(&1.item, same_account?))) ->
         {:error, :mail_cannot_transfer_item}
 
       true ->
@@ -328,6 +330,13 @@ defmodule BezgelorWorld.Mail.Rules do
   # The row's `bound` or the item's bind-on-pickup bit (Trade.Rules.soulbound?/2).
   defp soulbound?(%{item_id: item_id, stored: stored}),
     do: BezgelorWorld.Trade.Rules.soulbound?(item_id, Map.get(stored, :bound) == true)
+
+  # A soulbound item that is account tradeable (Item2 flags 0x40000) may go to another
+  # character on the sender's account, and to nobody else.
+  defp account_move?(_item, false), do: false
+
+  defp account_move?(%{item_id: item_id}, true),
+    do: BezgelorWorld.Trade.Rules.account_tradeable?(item_id)
 
   defp check_inbox(count),
     do: if(count >= max_inbox(), do: {:error, :mail_failed_to_create}, else: :ok)

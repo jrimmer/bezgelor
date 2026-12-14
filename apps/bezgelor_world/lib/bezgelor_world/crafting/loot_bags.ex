@@ -23,7 +23,15 @@ defmodule BezgelorWorld.Crafting.LootBags do
   tokens, the account currency (AccountCurrencyType 9, "Service Token"), on the
   account. The amounts are designed, the owner's call: 30 and 140, the small and
   moderate service-token bundles of the client's AccountItem table.
+
+  Listed behind `config :bezgelor_world, omnibit_bags: true` (off by default): the three Daily Reward
+  OmniBits bags, Packet 84948 ("a moderate sum"), Satchel 84947 ("a goodly amount") and Bag 84623 ("a random
+  amount"), which hold OmniBits, the account currency (AccountCurrencyType 6). The client holds no amount, so
+  the amounts are designed, the owner's call: 25, 50 and (the random one, fixed) 20. With the switch off they
+  stay refused and kept, as before (reports 1514, 1800).
   """
+
+  alias BezgelorData.{Loot, Store}
 
   @bag_types [449, 450, 451]
   @rucksacks [80_875, 80_876, 80_877, 80_878, 80_879, 80_880, 80_881, 80_882, 80_883, 80_884]
@@ -31,32 +39,98 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @credits_per_level_squared 25
   @service_token 9
   @token_sacks %{84_946 => 30, 84_949 => 140}
+  @omnibit 6
+  @omnibit_bags %{84_948 => 25, 84_947 => 50, 84_623 => 20}
 
+  # Each tier repeats eleven named bags in this Item2 slot order. The eight crates follow.
+  @gear_slots {43, 57, 58, 60, 5, 6, 4, 3, 2, 1, 20}
+  @gear_upgrade 0.10
+
+  # The world-drop pool has no accessories. In each Item2 set they precede the class weapon
+  # by these offsets. Level six has only shield and implant there, with the other two in
+  # separate blocks in the same order as the weapons, keyed by {slot, quality}.
+  @accessory_offsets %{43 => 4, 57 => 3, 58 => 2, 60 => 1}
+  @level_six_blocks %{{57, 3} => 89_050, {57, 4} => 89_074, {58, 3} => 89_116, {58, 4} => 89_164}
+
+  # A voucher's tooltip names an amount and what it is of ("Contains 500 Renown", "Right-click to claim
+  # 50,000 Renown!"). Character currencies by CurrencyType id (the client's: BezgelorDb.Inventory.currency_field/1)
+  # and the currency items the Chase events sell for (the item has the currency's name).
+  @voucher_currencies %{"renown" => 2, "elder gems" => 3, "crafting vouchers" => 4, "prestige" => 5, "glory" => 7}
+  @voucher_items ["eko chit", "cogs sim-card", "big game buck", "krogg kash"]
+  @voucher ~r/(\d[\d,]*)\s+(Renown|Elder Gems|Crafting Vouchers|Prestige|Glory|Eko Chits|CoGS Sim-Cards|Big Game Bucks|Krogg Kash)\b/i
+
+  @type gear :: {pos_integer() | :crate, pos_integer(), pos_integer()}
   @type contents :: %{
+          optional(:omnibits) => non_neg_integer(),
+          optional(:gear) => gear(),
           items: [{non_neg_integer(), pos_integer()}],
           credits: non_neg_integer(),
-          tokens: non_neg_integer()
+          tokens: non_neg_integer(),
+          currencies: [{pos_integer(), pos_integer()}],
+          dye: nil | :any | {:named, [pos_integer()]}
         }
 
   @doc "Is this Item2Type a loot bag type (a bag, a dye bag or a decor chest)?"
   @spec bag_type?(integer() | nil) :: boolean()
   def bag_type?(type_id), do: type_id in @bag_types
 
+  @doc "Is this Item2Type a box type of Item2 category 138 (PvP chest, tradeskill bag, loot bag, dye bag, decor chest)?"
+  @spec container_type?(integer() | nil) :: boolean()
+  def container_type?(type_id), do: type_id in 447..451
+
   @doc "The account currency a token sack gives (AccountCurrencyType 9, Service Token)."
   @spec service_token() :: pos_integer()
   def service_token, do: @service_token
 
-  @doc "The contents of a loot bag, or nil when it is not a designed bag."
+  @doc "The account currency the OmniBits bags give (AccountCurrencyType 6, OmniBits)."
+  @spec omnibit() :: pos_integer()
+  def omnibit, do: @omnibit
+
+  # The OmniBits a designed OmniBits bag gives, or nil (also when the switch is off).
+  defp omnibits_of(item_id) do
+    if Application.get_env(:bezgelor_world, :omnibit_bags, false),
+      do: Map.get(@omnibit_bags, item_id),
+      else: nil
+  end
+
+  @doc """
+  The contents of a loot bag, or nil when no rule names them: a designed bag (the rucksacks, the token
+  sacks, Challenger's gear, the OmniBits bags when their switch is on), a voucher (`voucher/1`)
+  or a dye bag (`dye_bag/1`).
+  """
   @spec contents(non_neg_integer()) :: contents() | nil
-  def contents(item_id) do
-    case {Enum.find_index(@rucksacks, &(&1 == item_id)), Map.get(@token_sacks, item_id)} do
-      {nil, nil} ->
+  def contents(id) when id in 85_149..85_244 do
+    case Store.get(:items, id) do
+      {:ok, %{type_id: 449, power_level: level, quality_id: quality}} ->
+        slot = if id >= 85_237, do: :crate, else: elem(@gear_slots, rem(id - 85_149, 11))
+
+        %{
+          items: [],
+          credits: 0,
+          tokens: 0,
+          currencies: [],
+          dye: nil,
+          gear: {slot, level, quality}
+        }
+
+      _ ->
         nil
+    end
+  end
 
-      {nil, tokens} ->
-        %{items: [], credits: 0, tokens: tokens}
+  def contents(item_id) do
+    case {Enum.find_index(@rucksacks, &(&1 == item_id)), Map.get(@token_sacks, item_id),
+          omnibits_of(item_id)} do
+      {nil, nil, nil} ->
+        voucher(item_id) || dye_bag(item_id)
 
-      {index, _} ->
+      {nil, nil, omnibits} ->
+        %{items: [], credits: 0, tokens: 0, currencies: [], dye: nil, omnibits: omnibits}
+
+      {nil, tokens, _} ->
+        %{items: [], credits: 0, tokens: tokens, currencies: [], dye: nil, omnibits: 0}
+
+      {index, _, _} ->
         next = Enum.at(@rucksacks, index + 1)
         extra = if index == 0, do: @licences, else: []
         items = if(next, do: [{next, 1}], else: []) ++ extra
@@ -64,8 +138,207 @@ defmodule BezgelorWorld.Crafting.LootBags do
         %{
           items: items,
           credits: @credits_per_level_squared * required_level(item_id) ** 2,
-          tokens: 0
+          tokens: 0,
+          currencies: [],
+          dye: nil,
+          omnibits: 0
         }
+    end
+  end
+
+  @doc "Roll one Challenger's reward for the opener's class, or nil if none fits."
+  @spec roll_gear(gear(), integer(), (-> float())) :: pos_integer() | nil
+  def roll_gear({slot, level, base}, class, rand) do
+    quality = if slot != :crate and rand.() < @gear_upgrade, do: base + 1, else: base
+    # Stay in the base world-drop tier. Level 50 also has much higher power drops.
+    power = level + 2 * (quality - 3)
+    pool = Loot.gear(quality, level, level) |> Enum.filter(&(&1.pl == power))
+
+    case gear_ids(pool, slot, class, level, quality) do
+      [] ->
+        nil
+
+      ids ->
+        count = length(ids)
+        id = Enum.at(ids, min(trunc(rand.() * count), count - 1))
+
+        case Store.get(:items, id) do
+          {:ok, %{required_level: ^level, quality_id: ^quality, power_level: ^power}} -> id
+          _ -> nil
+        end
+    end
+  end
+
+  defp gear_ids(pool, slot, class, level, quality) when is_map_key(@accessory_offsets, slot) do
+    weapons = pool |> Enum.filter(&(&1.family == 2)) |> Enum.sort_by(& &1.id)
+    block = if level == 6, do: @level_six_blocks[{slot, quality}]
+    offset = if level == 6 and slot == 43, do: 2, else: @accessory_offsets[slot]
+
+    # Index the full set (two weapons per class) before selecting the opener's pair.
+    for {weapon, index} <- Enum.with_index(weapons),
+        Loot.usable_by?(weapon, class),
+        is_nil(block) or length(weapons) == 12,
+        id = if(block, do: block + index, else: weapon.id - offset),
+        Store.get_item_slot(id) == slot,
+        do: id
+  end
+
+  defp gear_ids(pool, slot, class, _level, _quality) do
+    for item <- pool,
+        Loot.usable_by?(item, class),
+        slot == :crate or Store.get_item_slot(item.id) == slot,
+        do: item.id
+  end
+
+  @doc """
+  A voucher: a box (Item2 category 138) whose own tooltip names one amount of one currency, such as
+  "Contains 500 Renown", "Right-click to claim 5000 Prestige!" or "Contains 300 Krogg Kash that can be used
+  to purchase collectible items". The amount and the currency are the client's text, so the rule is
+  data-backed; a tooltip that names no amount ("a small amount of Prestige"), more than one amount or a
+  random result is not a voucher and the box stays shut. Returns the contents or nil.
+  """
+  @spec voucher(non_neg_integer()) :: contents() | nil
+  def voucher(item_id) do
+    with {:ok, %{category_id: 138, tooltip_text_id: text_id}} <- BezgelorData.Store.get(:items, item_id),
+         text when is_binary(text) <- BezgelorData.Names.text(text_id),
+         false <- text =~ ~r/random|chance|one of/i,
+         [[_, amount, what]] <- Regex.scan(@voucher, text) do
+      amount = amount |> String.replace(",", "") |> String.to_integer()
+      what = String.downcase(what)
+
+      cond do
+        amount <= 0 -> nil
+        id = @voucher_currencies[what] -> %{items: [], credits: 0, tokens: 0, currencies: [{id, amount}], dye: nil}
+        singular(what) in @voucher_items -> currency_item(singular(what), amount)
+        true -> nil
+      end
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
+  The weighted pick of a dye box: one entry of `pool` (GenericUnlockEntry ids), each weighted by
+  `Unlocks.dye_weight/1`. `rand` returns a float in [0, 1). The roll may land on a dye the account knows.
+  """
+  @spec roll_dye([pos_integer()], (-> float())) :: pos_integer()
+  def roll_dye([_ | _] = pool, rand) do
+    weighted = Enum.map(pool, &{&1, BezgelorWorld.Account.Unlocks.dye_weight(&1)})
+    point = rand.() * (weighted |> Enum.map(&elem(&1, 1)) |> Enum.sum())
+
+    {entry, _} =
+      Enum.reduce_while(weighted, {nil, point}, fn {entry, weight}, {_, left} ->
+        if left < weight, do: {:halt, {entry, 0}}, else: {:cont, {entry, left - weight}}
+      end)
+
+    entry
+  end
+
+  @doc """
+  A dye box (Item2 category 138): it rolls one dye, weighted by rarity (`roll_dye/2`).
+
+    * A crate whose tooltip names its dyes ("Contains one random dye from the Protostar Premium Dye
+      collection: Black Beetle, Lava, Chrome, or Sunset.") gives one of those dyes. The names are the
+      client's DyeColorRamp names, so the choice is data-backed; one that names a dye the ramp table does
+      not have is not read, and the box stays shut.
+    * Any other dye bag (Item2Type 450 Dye Loot Bag, or a name such as "Common Dye Bag" or "Dye Pack")
+      rolls over every learnable dye. How often a rare one comes is not in the client: designed, weighted by
+      the dye's price multiplier (the owner's call).
+
+  Returns the contents (`dye: {:named, ramp_ids}` or `dye: :any`) or nil.
+  """
+  @spec dye_bag(non_neg_integer()) :: contents() | nil
+  def dye_bag(item_id) do
+    with {:ok, %{category_id: 138, type_id: type} = item} <- BezgelorData.Store.get(:items, item_id) do
+      tooltip = BezgelorData.Names.text(item.tooltip_text_id) || ""
+      name = BezgelorData.Names.text(item.name_text_id) || ""
+
+      cond do
+        tooltip =~ ~r/random dye from/i ->
+          case named_dyes(tooltip) do
+            [] -> nil
+            ramps -> dye_contents({:named, ramps})
+          end
+
+        type == 450 or name =~ ~r/\bdye\s?(bag|crate|pack)\b/i ->
+          dye_contents(:any)
+
+        true ->
+          nil
+      end
+    else
+      _ -> nil
+    end
+  end
+
+  defp dye_contents(dye), do: %{items: [], credits: 0, tokens: 0, currencies: [], dye: dye}
+
+  # "...collection: Black Beetle, Lava, Chrome, or Sunset." -> the DyeColorRamp ids of the names; [] when a name is unknown
+  defp named_dyes(tooltip) do
+    with [_, list] <- String.split(tooltip, ":", parts: 2) do
+      names =
+        list
+        |> String.trim()
+        |> String.trim_trailing(".")
+        |> String.split(~r/,\s*(?:or\s+)?|\s+or\s+/)
+        |> Enum.map(&(&1 |> String.trim() |> String.downcase()))
+        |> Enum.reject(&(&1 == ""))
+
+      ramps = Enum.map(names, &Map.get(ramp_names(), &1, []))
+      if names != [] and Enum.all?(ramps, &(&1 != [])), do: List.flatten(ramps), else: []
+    else
+      _ -> []
+    end
+  end
+
+  defp ramp_names do
+    case :persistent_term.get({__MODULE__, :ramp_names}, nil) do
+      nil ->
+        index =
+          for ramp <- BezgelorData.Store.list(:dye_color_ramps),
+              name = BezgelorData.Names.text(Map.get(ramp, :localizedTextIdName)),
+              is_binary(name),
+              reduce: %{} do
+            acc -> Map.update(acc, String.downcase(name), [ramp.id], &[ramp.id | &1])
+          end
+
+        if index != %{}, do: :persistent_term.put({__MODULE__, :ramp_names}, index)
+        index
+
+      index ->
+        index
+    end
+  end
+
+  # "CoGS Sim-Cards" in a tooltip, "CoGS Sim-Card" as the item's name
+  defp singular(name), do: String.replace(name, ~r/s$/, "")
+
+  # The currency item of a Chase event, by its name (the Chase items are one item each)
+  defp currency_item(name, amount) do
+    case Map.get(currency_items(), name) do
+      nil -> nil
+      item_id -> %{items: [{item_id, amount}], credits: 0, tokens: 0, currencies: [], dye: nil}
+    end
+  end
+
+  defp currency_items do
+    case :persistent_term.get({__MODULE__, :currency_items}, nil) do
+      nil ->
+        index =
+          for item <- BezgelorData.Store.list(:items),
+              name = BezgelorData.Names.text(item.name_text_id),
+              is_binary(name),
+              key = name |> String.replace(~r/\{.*?\}/, "") |> String.trim() |> String.downcase() |> singular(),
+              key in @voucher_items,
+              reduce: %{} do
+            acc -> Map.put_new(acc, key, item.id)
+          end
+
+        if index != %{}, do: :persistent_term.put({__MODULE__, :currency_items}, index)
+        index
+
+      index ->
+        index
     end
   end
 

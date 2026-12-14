@@ -94,6 +94,33 @@ defmodule BezgelorWorld.Zone.FinalShowdownTest do
     assert eventually(progressed, 4_000)
   end
 
+  # Report 2398 (#1815): "the lever disappears after leaving, so I cannot get in again". The lever's use counts the
+  # step "use the lever" (objective 7953) and the zone hid the spent unit from that player for its respawn period
+  # (5 minutes); the door shuts after 60 s, so a player who came back found no lever. The levers are the way in.
+  test "a lever the player has used stays in their view, so the door can be opened again", %{
+    id: id
+  } do
+    accepted(id, [0, 0, 0, 0])
+    {zone, guid} = mine(id, {3937.5, -1044.9, -3840.0})
+    door = unit(zone, @door, @door_at)
+    lever = unit(zone, @lever_out_side, @lever_at)
+
+    Instance.activate_unit(zone, guid, lever)
+    assert eventually(fn -> open?(zone, door) end, 8_000)
+
+    assert eventually(
+             fn -> hd(get_in(MemoryStore.dump(id), [:quests, @quest, :objectives])) == 1 end,
+             4_000
+           )
+
+    refute_receive {:connection_message, {:hide_creature, ^lever}}, 1_000
+
+    trigger(zone, "ExplorerDoor", :on_timer, [:close, 1])
+    assert eventually(fn -> not open?(zone, door) end, 3_000)
+    Instance.activate_unit(zone, guid, lever)
+    assert eventually(fn -> open?(zone, door) end, 8_000)
+  end
+
   test "the lever on the chamber side opens it too", %{id: id} do
     accepted(id, [1, 1, 1, 1])
     {zone, guid} = mine(id, {3915.0, -1044.0, -3852.0})
@@ -258,30 +285,31 @@ defmodule BezgelorWorld.Zone.FinalShowdownTest do
     assert_receive {:connection_message, {:use_portal, ^portal}}, 3_000
   end
 
-  test "the two lair portals take a trigger as wide as the portal drawn, 1.5 m round its centre" do
+  # The way out is 4.0 m since report 1809 (morek_lair_out_test; switch wide_portal_triggers).
+  test "the lair portals' triggers: the way in 1.5 m round its centre, the way out 4.0 m" do
     assert PortalPads.radius_of(@lair_in) == 1.5
-    assert PortalPads.radius_of(@lair_out) == 1.5
+    assert PortalPads.radius_of(@lair_out) == 4.0
   end
 
   test "a step that passes near a walk-in portal without using it is logged with its distance", %{
     id: id
   } do
     {x, y, z} = @lair_out_at
-    {zone, guid} = mine(id, {x - 12.0, y, z + 2.5})
+    {zone, guid} = mine(id, {x - 12.0, y, z + 5.0})
     previous = Logger.level()
     Logger.configure(level: :info)
     on_exit(fn -> Logger.configure(level: previous) end)
 
     log =
       ExUnit.CaptureLog.capture_log(fn ->
-        Instance.player_moved(zone, guid, {x - 1.0, y, z + 2.5}, nil)
-        Instance.player_moved(zone, guid, {x + 1.0, y, z + 2.5}, nil)
+        Instance.player_moved(zone, guid, {x - 1.0, y, z + 5.0}, nil)
+        Instance.player_moved(zone, guid, {x + 1.0, y, z + 5.0}, nil)
         _ = Instance.info(zone)
       end)
 
     refute_receive {:connection_message, {:use_portal, _}}, 300
     assert log =~ "passes portal 17855"
-    assert log =~ "2.5 m from its centre (trigger 1.5 m)"
+    assert log =~ "5.0 m from its centre (trigger 4.0 m)"
   end
 
   test "walking past the way in, outside its trigger, does nothing", %{id: id} do

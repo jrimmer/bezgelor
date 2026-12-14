@@ -78,6 +78,15 @@ defmodule BezgelorData.AchievementTypes do
     76 => %{kind: :craft_item, style: :checklist_count, zero: :skip, alt: :equal},
     # "You crafted every piece of the set": checklist rows hold the Item2 crafted
     40 => %{kind: :craft_item, style: :checklist, zero: :skip, alt: :equal},
+    # "You completed all Application achievements in the Novice tech tree" (Elemental Logic
+    # Theory), "You collected all world schematics and completed all Weaponsmith quests":
+    # checklist rows hold Achievement ids (type 40 / 44 / 6 / 5 ... achievements). Of the 233
+    # type 7 achievements 230 have only rows that are Achievement ids; the other 3 have a row
+    # of 0 or an id that is no achievement and stay unreachable, as before.
+    7 => %{kind: :achievement, style: :checklist, zero: :skip, alt: :equal},
+    # "You consumed a Basic Medishot: Instant Healing" (NexusForever ItemConsume): checklist
+    # rows hold the Item2 ids; a row is set when the item is used (BezgelorWorld.ItemUse)
+    80 => %{kind: :item_consume, style: :checklist, zero: :skip, alt: :equal},
     # "You learned every schematic of ...": checklist rows hold TradeskillSchematic2 ids
     44 => %{kind: :schematic_learned, style: :checklist, zero: :skip, alt: :equal},
     # "You salvaged N of ...": a count over the checklist items
@@ -106,7 +115,13 @@ defmodule BezgelorData.AchievementTypes do
     16 => %{kind: :interact, style: :checklist, zero: :skip, alt: :equal},
     82 => %{kind: :interact, style: :count, zero: :skip, alt: :equal},
     # "Map Maker": the whole zone map revealed; objectId = MapZone id
-    53 => %{kind: :map_complete, style: :count, zero: :skip, alt: :equal}
+    53 => %{kind: :map_complete, style: :count, zero: :skip, alt: :equal},
+    # Items obtained: 86 of the 88 type 9 achievements have checklist rows that are all Item2
+    # ids ("Xeno Evil: You retrieved the Coldburrow Xenobreeder's head" = Xenobreeder's Head
+    # 6954; "Necessary Roughness", the Research Projects, the FABkit unlocks, the costume and
+    # mount owners). A row is set when its item enters the character's inventory, from any
+    # source.
+    9 => %{kind: :item_acquired, style: :checklist, zero: :skip, alt: :equal}
   }
 
   # Why each other type cannot advance yet. Counts are in the research doc.
@@ -121,12 +136,9 @@ defmodule BezgelorData.AchievementTypes do
     66 => {:script, "Soldier disguise gun"},
     68 => {:script, "burned corpses, fed jabbits (event counters)"},
     79 => {:script, "no description; objectId is a script id"},
-    9 => {:script, "mixed quest/creature checklists with scripted conditions"},
     38 => {:script, "pre-order and edition unlocks (entitlements)"},
-    # Tradeskills: crafted items (35, 76, 40), tiers (37), schematics (44) and
-    # salvage (33, 77) are implemented; the mixed checklist is not.
-    7 => {:tradeskill, "schematics plus quests (mixed checklist: ids are ambiguous)"},
-    80 => {:items, "ItemConsume: no consumable use yet"},
+    # Tradeskills: crafted items (35, 76, 40), tiers (37), schematics (44), salvage (33, 77)
+    # and the achievements made of achievements (7) are implemented.
     46 => {:items, "items collected and turned in to a quest giver (objectId = item)"},
     # PvP, duels, arenas, battlegrounds
     55 => {:pvp, "rated arena seasons"},

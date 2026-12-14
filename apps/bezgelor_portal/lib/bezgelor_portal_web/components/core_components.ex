@@ -43,6 +43,11 @@ defmodule BezgelorPortalWeb.CoreComponents do
   attr :flash, :map, default: %{}, doc: "the map of flash messages to display"
   attr :title, :string, default: nil
   attr :kind, :atom, values: [:info, :error], doc: "used for styling and flash lookup"
+
+  attr :auto_dismiss, :boolean,
+    default: true,
+    doc: "close the notice by itself after 6 s (info) or 10 s (error); a click always closes it"
+
   attr :rest, :global, doc: "the arbitrary HTML attributes to add to the flash container"
 
   slot :inner_block, doc: "the optional inner block that renders the flash message"
@@ -55,6 +60,8 @@ defmodule BezgelorPortalWeb.CoreComponents do
       :if={msg = render_slot(@inner_block) || Phoenix.Flash.get(@flash, @kind)}
       id={@id}
       phx-click={JS.push("lv:clear-flash", value: %{key: @kind}) |> hide("##{@id}")}
+      phx-hook={@auto_dismiss && "ToastDismiss"}
+      data-timeout={@auto_dismiss && toast_timeout(@kind)}
       role="alert"
       class="toast toast-top toast-end z-50"
       {@rest}
@@ -78,6 +85,10 @@ defmodule BezgelorPortalWeb.CoreComponents do
     </div>
     """
   end
+
+  # How long a notice stays: milliseconds. An error is read more slowly than a confirmation.
+  defp toast_timeout(:error), do: 10_000
+  defp toast_timeout(_), do: 6_000
 
   @doc """
   Renders a button with navigation support.
@@ -421,6 +432,13 @@ defmodule BezgelorPortalWeb.CoreComponents do
   @doc """
   Renders a modal dialog using daisyUI.
 
+  The dialog is open while `show` is true: the server render sets the `open`
+  attribute and daisyUI's `modal-open` class. It closes when the caller stops
+  rendering it (`:if`, or `show` false), which `on_cancel` should cause by
+  pushing an event; the close button, the backdrop and Escape all run `on_cancel`.
+  (`JS.exec/2` runs the commands stored in an attribute; it does not call a DOM
+  method, so `JS.exec("showModal()")` opens nothing.)
+
   ## Examples
 
       <.modal id="confirm-modal" show>
@@ -439,9 +457,10 @@ defmodule BezgelorPortalWeb.CoreComponents do
     ~H"""
     <dialog
       id={@id}
-      class="modal"
-      phx-mounted={@show && show_modal(@id)}
-      phx-remove={hide_modal(@id)}
+      class={["modal", @show && "modal-open"]}
+      open={@show}
+      phx-window-keydown={@on_cancel}
+      phx-key="escape"
     >
       <div class="modal-box">
         <form method="dialog">
@@ -449,7 +468,7 @@ defmodule BezgelorPortalWeb.CoreComponents do
             type="button"
             class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
             aria-label="close"
-            phx-click={@on_cancel |> hide_modal(@id)}
+            phx-click={@on_cancel}
           >
             ✕
           </button>
@@ -460,18 +479,10 @@ defmodule BezgelorPortalWeb.CoreComponents do
         {render_slot(@inner_block)}
       </div>
       <form method="dialog" class="modal-backdrop">
-        <button phx-click={@on_cancel |> hide_modal(@id)}>close</button>
+        <button phx-click={@on_cancel}>close</button>
       </form>
     </dialog>
     """
-  end
-
-  defp show_modal(id) do
-    JS.exec("showModal()", to: "##{id}")
-  end
-
-  defp hide_modal(js \\ %JS{}, id) do
-    js |> JS.exec("close()", to: "##{id}")
   end
 
   @doc """

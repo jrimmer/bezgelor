@@ -10,14 +10,20 @@ defmodule BezgelorWorld.Zone.FallDamage do
   boots' Featherfall reduce a fall. An aura on it with no value (Safefall, the
   PvP and quest immunities) exempts.
 
-  Exempt, for the fall under way and `@grace_ms` after: a mount, taxi or vehicle;
-  a platform (lifts); a ghost; an immunity as above; any aura on JumpHeight,
+  Exempt, for the fall under way and `@grace_ms` after: a taxi or vehicle; a
+  platform (lifts); a ghost; an immunity as above; any aura on JumpHeight,
   GravityMultiplier or SlowFallMultiplier, whatever its value (slow falls, jump
   boosts, speed pads and bounces); a cast of the player's own (leaps and dashes
   move the player); a move of the server's (Gate, knockbacks). Only a landing on
   terrain counts, so a world without terrain files, a building's floor, a bridge
   or water takes nothing. A fall that takes all the health kills, through the
   zone's damage pipeline (`landed/5`), with the cause `:falling`.
+
+  A mount does not exempt: retail's riders took falls. The client data gives them
+  immunities of their own, which an exempt rider would not need: the hoverboard
+  zTrack's launches (Spell4 82933, 82934) and 88-Proof Boardwax (82341) carry a
+  FallingDamageMultiplier with no value, and the mount summon, Riding License and
+  Mount Sprint carry none (#1835).
   """
 
   require Logger
@@ -57,6 +63,58 @@ defmodule BezgelorWorld.Zone.FallDamage do
     end
   end
 
+  # A vertical move of more than this between two steps is mid-air (a drop, a jump's rise); a
+  # walk up or down a slope or stairs is less, per step (BezgelorWorld.Zone.FallDamage.note_step/3).
+  @air_step_m 1.0
+
+  @doc """
+  Remember the height of the player's step and whether the step moved it vertically by more than
+  `#{@air_step_m}` m (the last step's height is kept in the player's info). Called for every step,
+  whatever the fall mode, so `airborne?/2` is right on a server with falls off too.
+  """
+  @spec note_step(map(), non_neg_integer(), tuple()) :: map()
+  def note_step(state, guid, {_x, y, _z}) do
+    case state.player_info do
+      %{^guid => info} ->
+        vertical = is_number(info[:last_y]) and abs(y - info[:last_y]) > @air_step_m
+        info = info |> Map.put(:last_y, y) |> Map.put(:vertical, vertical)
+        put_in(state.player_info[guid], info)
+
+      _ ->
+        state
+    end
+  end
+
+  @doc """
+  Is player `guid` in mid-air: a fall under way (a fast descent of `Fall.min_steps/0` or more
+  steps, not yet landed) or a vertical move of more than `#{@air_step_m}` m in its last step. A
+  player the zone does not know is taken as airborne, so no place is stored for it.
+  """
+  @spec airborne?(map(), non_neg_integer()) :: boolean()
+  def airborne?(state, guid) do
+    case state.player_info do
+      %{^guid => info} -> info[:vertical] == true or match?(%{steps: s} when s > 0, info[:fall])
+      _ -> true
+    end
+  end
+
+  @doc """
+  Player `guid` was set down on the ground by the server (a taxi's landing): the move that put
+  it there is not a step in the air, and no fall is under way. The next step the client sends
+  is judged as usual.
+  """
+  @spec grounded(map(), non_neg_integer()) :: map()
+  def grounded(state, guid) do
+    case state.player_info do
+      %{^guid => info} ->
+        info = info |> Map.put(:vertical, false) |> Map.delete(:fall)
+        put_in(state.player_info[guid], info)
+
+      _ ->
+        state
+    end
+  end
+
   @doc """
   The player says it stands on platform `unit_id` (0: on none). Getting on or off one
   starts the grace; a report that changes nothing does not. The client repeats its
@@ -71,7 +129,10 @@ defmodule BezgelorWorld.Zone.FallDamage do
         state = put_in(state.player_info[guid], Map.put(info, :fall_platform, on?))
 
         if on? != Map.get(info, :fall_platform, false) do
-          Logger.info("[Fall] player #{guid} world #{state.zone_id} #{if on?, do: "on", else: "off"} platform #{unit_id}: no fall counts for #{@grace_ms} ms")
+          Logger.info(
+            "[Fall] player #{guid} world #{state.zone_id} #{if on?, do: "on", else: "off"} platform #{unit_id}: no fall counts for #{@grace_ms} ms"
+          )
+
           exempt(state, guid, now)
         else
           state
@@ -94,7 +155,14 @@ defmodule BezgelorWorld.Zone.FallDamage do
           (number(), number() -> number() | nil) | nil,
           (map(), non_neg_integer(), pos_integer() -> map()) | nil
         ) :: map()
-  def moved(state, guid, position, now \\ System.monotonic_time(:millisecond), ground \\ nil, hit \\ nil) do
+  def moved(
+        state,
+        guid,
+        position,
+        now \\ System.monotonic_time(:millisecond),
+        ground \\ nil,
+        hit \\ nil
+      ) do
     with mode when mode != :off <- mode(),
          %{^guid => info} <- state.player_info do
       cond do
@@ -150,13 +218,14 @@ defmodule BezgelorWorld.Zone.FallDamage do
   end
 
   defp exempt_now?(info) do
-    Enum.any?([:mount, :taxi, :vehicle, :ghost], &(Map.get(info, &1) != nil)) or
+    Enum.any?([:taxi, :vehicle, :ghost], &(Map.get(info, &1) != nil)) or
       Map.get(info, :fall_platform, false) or
       info |> Map.get(:auras, %{}) |> Enum.any?(&exempting_aura?/1)
   end
 
-  defp exempting_aura?({_key, %{modifier: %{property: property}}}) when property in @exempt_properties,
-    do: true
+  defp exempting_aura?({_key, %{modifier: %{property: property}}})
+       when property in @exempt_properties,
+       do: true
 
   defp exempting_aura?({_key, %{modifier: %{property: @falling_damage_multiplier} = modifier}}),
     do: not valued?(modifier)
@@ -203,7 +272,13 @@ defmodule BezgelorWorld.Zone.FallDamage do
   Without one (tests of the rule) only the health is set. A dead player (no
   health) or one in `:off` mode takes nothing.
   """
-  @spec landed(map(), non_neg_integer(), number(), tuple(), (map(), non_neg_integer(), pos_integer() -> map()) | nil) ::
+  @spec landed(
+          map(),
+          non_neg_integer(),
+          number(),
+          tuple(),
+          (map(), non_neg_integer(), pos_integer() -> map()) | nil
+        ) ::
           map()
   def landed(state, guid, drop, position, hit \\ nil) do
     with mode when mode != :off <- mode(),
@@ -216,7 +291,17 @@ defmodule BezgelorWorld.Zone.FallDamage do
       amount = Fall.damage(drop, health, max_health, multiplier)
 
       Logger.info(
-        log_line(state.zone_id, guid, drop, position, amount, health, max_health, mode, multiplier)
+        log_line(
+          state.zone_id,
+          guid,
+          drop,
+          position,
+          amount,
+          health,
+          max_health,
+          mode,
+          multiplier
+        )
       )
 
       if mode == :on and amount > 0 do
@@ -237,7 +322,17 @@ defmodule BezgelorWorld.Zone.FallDamage do
   # "[Fall] player 7 world 51 fell 40.0 m at {..}: would take 625 of 1000 health (62.5 % of
   # 1000 max; 25.0 m past the 15 m safe drop) (log)"; a scaled fall adds "; x0.4
   # FallingDamageMultiplier" inside the brackets.
-  def log_line(world_id, guid, drop, position, amount, health, max_health, mode, multiplier \\ 1.0) do
+  def log_line(
+        world_id,
+        guid,
+        drop,
+        position,
+        amount,
+        health,
+        max_health,
+        mode,
+        multiplier \\ 1.0
+      ) do
     verb = if mode == :on, do: "took", else: "would take"
     past = max(drop - Fall.safe_drop(), 0.0)
 
@@ -273,7 +368,12 @@ defmodule BezgelorWorld.Zone.FallDamage do
 
     for {other, %{connection: connection}} <- state.player_info, is_pid(connection) do
       if other == guid,
-        do: send_packet(connection, %ServerPlayerHealthUpdate{unit_id: guid, health: health, mask: @mask}),
+        do:
+          send_packet(connection, %ServerPlayerHealthUpdate{
+            unit_id: guid,
+            health: health,
+            mask: @mask
+          }),
         else: send_packet(connection, %ServerEntityHealthUpdate{unit_id: guid, health: health})
     end
 

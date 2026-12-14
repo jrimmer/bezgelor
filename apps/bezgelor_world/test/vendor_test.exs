@@ -88,6 +88,21 @@ defmodule BezgelorWorld.VendorTest do
     assert Vendor.selected_unit() == 91
   end
 
+  test "a vendor never sells a retired item (Item2 flags 0x4000), and keeps the others (issue 1264)" do
+    # U-Craft Lite Vendbot (Creature2 35997): its archived page lists Iron Chunk 12542 (flags
+    # 16385, retired; the quest material is 81821) and item 12631 (flags 0).
+    {:ok, inventory} = BezgelorData.Store.get_vendor_inventory_for_creature(35997)
+    page = Enum.map(inventory.items, & &1.item_id)
+    assert 12542 in page, inspect({inventory.vendor_id, inventory.provenance, page})
+    assert 12631 in page
+
+    assert {:ok, %{items: items}} = Vendor.stock(35997)
+    sold = Enum.map(items, & &1.item_id)
+    refute 12542 in sold
+    assert 12631 in sold
+    assert Enum.map(items, & &1.index) == Enum.to_list(1..length(items))
+  end
+
   test "a guessed vendor opens its filtered generated stock, not an empty shop (issue 213)" do
     guessed =
       BezgelorData.Store.get_all_vendors()
@@ -112,9 +127,15 @@ defmodule BezgelorWorld.VendorTest do
     assert {:ok, %ServerVendorItemsUpdated{guid: 92} = packet} =
              Vendor.open(guessed.creature_id, 92)
 
+    # A retired item (Item2 flags 0x4000) is never offered (issue 1264).
+    offered =
+      inventory.items
+      |> Enum.map(& &1.item_id)
+      |> Enum.reject(&BezgelorWorld.Marketplace.Rules.retired_item?/1)
+
     assert packet.categories == []
-    assert Enum.map(packet.items, & &1.item_id) == Enum.map(inventory.items, & &1.item_id)
-    assert Enum.map(packet.items, & &1.index) == Enum.to_list(1..length(inventory.items))
+    assert Enum.map(packet.items, & &1.item_id) == offered
+    assert Enum.map(packet.items, & &1.index) == Enum.to_list(1..length(offered))
     assert Enum.all?(packet.items, &(&1.category_index == 0))
     assert Vendor.selected_unit() == 92
   end
@@ -210,6 +231,36 @@ defmodule BezgelorWorld.VendorTest do
 
     assert [{:item_add, _, :no_reason}] = model.packets
     assert {:ignore, :no_item} = Vendor.buyback(model(), %{1 => 100}, 1)
+  end
+
+  # Issue 914: a sale that pays nothing (here a worn-down item at 0%) left the buyback record with no
+  # currency, which the client writes as type 0 padding. Its Item then has no sell price, and buying
+  # it back raises ui\Vendor\Vendor.lua:1224 (GetSellPrice():Multiply on nil) and closes every vendor.
+  test "a sale that pays nothing is bought back as 0 credits, never as an empty currency (issue 914)" do
+    {:ok, _} = Vendor.open(@mazzu, 77)
+
+    worn =
+      Inventory.new(1, [
+        %{
+          id: 5,
+          item_id: @item,
+          container_type: :bag,
+          slot: 2,
+          quantity: 1,
+          max_stack: 1,
+          durability: 0,
+          bound: false
+        }
+      ])
+
+    assert {:ok, _, [], [%ServerBuybackItemUpdated{item: item}]} =
+             Vendor.sell(worn, %{location: 1, bag_index: 2}, 1)
+
+    assert item.currencies == [{1, 0}]
+    assert %ServerBuybackItems{items: [%{currencies: [{1, 0}]}]} = Vendor.buyback_list()
+
+    assert {:ok, _, [{1, 0}], [%ServerBuybackItemRemoved{unique_id: 1}]} =
+             Vendor.buyback(model(), %{1 => 0}, 1)
   end
 
   test "selling part of a stack keeps the rest" do
@@ -342,6 +393,17 @@ defmodule BezgelorWorld.VendorTest do
       assert BezgelorWorld.Bank.banker?(@banker_fenri)
     end
 
+    test "the Account Depositron (activation 0x10000000, the shared realm bank) is not a vendor" do
+      # Its vendor row is a guessed list (vendor_type shared_realm_bank), so its own window
+      # is the account bank, not a shop (production report 1270: "opens a vendor window").
+      depositron = 75_889
+
+      assert {:ok, %{provenance: "guess", items: [_ | _]}} =
+               BezgelorData.Store.get_vendor_inventory_for_creature(depositron)
+
+      refute Vendor.offered?(depositron), "the Account Depositron is offered as a vendor"
+    end
+
     test "vendors stay vendors, with or without stock, and a service NPC that sells stays one" do
       # Mazzu (NexusForever stock); Merchant Jakka, an AMP vendor in the table with no stock
       # (an empty shop) and activationFlags 0
@@ -349,6 +411,34 @@ defmodule BezgelorWorld.VendorTest do
       assert Vendor.offered?(53_335)
       # A M.A.C. ability trainer (activationFlags 0x10) with a stock list
       assert Vendor.offered?(29_067)
+    end
+
+    test "a stylist with only a guessed stock is not a vendor, so the client opens its appearance window" do
+      # The seven "Protostar Appearance Modificator" rows of the vendor tables (vendor type
+      # stylist, Creature2 activationFlags 0x1000) and their guessed list of bags.
+      for id <- [51_913, 51_914, 65_347, 65_351, 65_465, 71_501, 71_502] do
+        assert {:ok, _} = BezgelorData.Store.get_vendor_by_creature(id)
+
+        assert {:ok, %{provenance: "guess", items: [_ | _]}} =
+                 BezgelorData.Store.get_vendor_inventory_for_creature(id)
+
+        assert Vendor.stylist?(id)
+        refute Vendor.offered?(id), "stylist #{id} is offered as a vendor"
+      end
+
+      refute Vendor.stylist?(@mazzu)
+    end
+
+    test "a reputation vendor of the Deradune Watch is offered as a vendor (issue 1710)" do
+      # Mika, Bloodfire Reputation Vendor (Deradune; Creature2 affiliation 548, "The Deradune
+      # Watch"). Her row is in the tables with no interaction flags of her own, so only her
+      # affiliation makes her a vendor; without one the client gets no Vendor activation.
+      mika = 10_004
+
+      assert {:ok, %{vendor_type: "deradune_rep"}} =
+               BezgelorData.Store.get_vendor_by_creature(mika)
+
+      assert Vendor.offered?(mika), "Mika (10004) is not offered as a vendor"
     end
 
     test "a creature that is no vendor is not offered" do

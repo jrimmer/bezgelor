@@ -14,7 +14,8 @@ defmodule BezgelorWorld.Zone.SceneProps do
       "object"; 0x20 is "no nameplate", `Unit:ShouldShowNamePlate`); the
       Holographic Data Transmitter has 0xAF, a fighting Stormwing Striker
       (Creature2 23953) has 0;
-    * an archetype other than 29 (objects are props already);
+    * an archetype other than 29 (objects are props already), or archetype 29 on a row of
+      creation type 0, an ordinary unit that only has the object's archetype (see `object?/2`);
     * nothing to use: no activate spell or activate text, no activation flags,
       no interaction context, no quest given or received, no trainer, station,
       taxi, archive unlock, path mission link (`pathMissionIdSoldier`,
@@ -24,8 +25,11 @@ defmodule BezgelorWorld.Zone.SceneProps do
       is (2026-10-14: the first rule also caught prisoners and corpses that
       quests activate, and a scan target).
 
-  9 creatures with 24 captured spawns match: the Striker, Deceased Deadstars,
-  Cartel outlaws, Megadroids, a Dak-Buun Relic, a Mysterious Apparition.
+  9 creatures with 24 captured spawns matched the first rule: the Striker, Deceased
+  Deadstars, Cartel outlaws, Megadroids, a Dak-Buun Relic, a Mysterious Apparition. The
+  archetype 29 creation type 0 clause (#1578) adds 10 more with 42 captured spawns: the
+  Chua Datacenter Interface, three Grim Slave Pen fence walls, an Auroria forge door, an
+  Augmentor, a Celestion Science Bot and three Drusera Apparitions.
 
   What the server does with one (designed; docs/design/designed-values.md,
   Combat: creatures): it is not attackable (`BezgelorWorld.Spell.Unit.attackable?/1`
@@ -89,7 +93,20 @@ defmodule BezgelorWorld.Zone.SceneProps do
     archetype = Map.get(row, :creature2ArcheTypeId, 0) || 0
 
     visibility != 0 and Bitwise.band(ui_flags, @object_ui_flags) == @object_ui_flags and
-      archetype != @object_archetype and not interactive?(row)
+      not object?(row, archetype) and not interactive?(row)
+  end
+
+  # An object archetype (29) is a prop already when the row is an object too (CreationTypeEnum
+  # not 0). 106 rows have archetype 29 and CreationTypeEnum 0, an ordinary unit that fights:
+  # 13 of them are spawned (45 spawns) and pass the rest of the rule; 10 (42 spawns) become props,
+  # among them the Chua Datacenter Interface, a Chua figure beside each datacenter of Disturbing
+  # Data (#1578: players hit it, it dropped loot and fought back). The three Eldan floor pod
+  # spawners of 4987 are path scan units and stay as they are. Designed, setting
+  # `:scene_props_unit_objects` (SCENE_PROPS_UNIT_OBJECTS); `false` keeps the old rule.
+  defp object?(row, archetype) do
+    archetype == @object_archetype and
+      not (Application.get_env(:bezgelor_world, :scene_props_unit_objects, true) and
+             (Map.get(row, :CreationTypeEnum, 0) || 0) == 0)
   end
 
   @doc "Does the Creature2 row give the unit something to use (see the moduledoc)?"
@@ -118,9 +135,14 @@ defmodule BezgelorWorld.Zone.SceneProps do
   def unrun_event?(_creature_id), do: false
 
   # Corpses (designed, 2026-12-02): a "Fallen Soldier - Northern Wilds - Flavor NPC" lying dead
-  # aggroed and attacked a player. The client tables carry no "drawn dead" field the server can
-  # read (not the flags, the display or the visual type); the designers' own Creature2
-  # descriptions mark them: a corpse word in the name part ("[CORPSE] Rusthorn Runner", "Dead
+  # aggroed and attacked a player. The client draws a unit dead from its creation when its Creature2
+  # `uiFlags` has 0x100 (#1531): ServerEntityCreate (WildStar64 0x140456960) copies the row's flag
+  # words onto the unit (0x140458a40: flags +0x24, uiFlags +0x28) and, with 0x100 in the second,
+  # sets the corpse flag (+0x1348) and Health 0, whatever health the create carries; the animation
+  # update (0x14046cdc0) then plays the death sequence. Only ServerUnitFlags (0x0889) without the bit
+  # stands it up. 345 spawned creatures (1,995 spawns) have it, among them Lieutenant Jareus
+  # (25031), a body players examine, who aggroed Exiles and fought lying down. The designers' own
+  # Creature2 descriptions mark corpses too: a corpse word in the name part ("[CORPSE] Rusthorn Runner", "Dead
   # Falkrin", "Fallen Trooper Corpse") and a flavor, corpse, prop or quest object label ("Flavor
   # NPC", "Flavor Corpse", "spawns ... as prop", "Quest Object"). 130 spawned creatures match
   # (1,011 spawns), 72 of them not objects (736 spawns): they could aggro.
@@ -132,17 +154,20 @@ defmodule BezgelorWorld.Zone.SceneProps do
   # spawned creatures (409 spawns), every one a corpse or an object. "Fallen" still needs the
   # label: it names live units too ("Fallen Sigil of Pain - Invisible Unit").
   @corpse_word ~r/\b(corpses?|dead|bod(y|ies)|slain|deceased|remains|carcass|cadavers?)\b/i
+  # Creature2 uiFlags: the client creates the unit as a corpse (see above).
+  @drawn_dead 0x100
   @fallen ~r/\bfallen\b/i
   @corpse_label ~r/flavor|corpse|\bprop\b|quest object/i
 
-  @doc "Does the Creature2 row describe a corpse (see the comment above)?"
+  @doc "Does the Creature2 row mark or describe a corpse (see the comment above)?"
   @spec row_corpse?(map()) :: boolean()
   def row_corpse?(row) do
     description = Map.get(row, :description) || ""
     head = description |> String.split(" - ", parts: 2) |> hd()
     shown = BezgelorData.Names.text(Map.get(row, :localizedTextIdName)) || ""
 
-    Regex.match?(@corpse_word, head) or Regex.match?(@corpse_word, shown) or
+    Bitwise.band(Map.get(row, :uiFlags) || 0, @drawn_dead) != 0 or
+      Regex.match?(@corpse_word, head) or Regex.match?(@corpse_word, shown) or
       (Regex.match?(@fallen, head) and Regex.match?(@corpse_label, description))
   end
 

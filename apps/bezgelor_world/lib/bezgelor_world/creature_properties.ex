@@ -32,7 +32,7 @@ defmodule BezgelorWorld.CreatureProperties do
   checked against retail and keep the default (#240).
   """
 
-  alias BezgelorData.Store
+  alias BezgelorData.{Derived, Store}
 
   @property_count 200
   @move_speed_multiplier 100
@@ -44,12 +44,45 @@ defmodule BezgelorWorld.CreatureProperties do
   # Stamina; fitted from the retail spawn captures, see the moduledoc.
   @health_per_stamina 14
 
+  # Creatures whose retail max health had no Stamina part (creature id => basis), one at a time with
+  # retail evidence; every other creature keeps the fitted rule above. Fragment Zero's Xenobite eggs
+  # (level 1: 73 instead of 101): a single 76 hit kills one in the retail videos, even for a level 9
+  # player (https://youtu.be/wUekYjjGdyI?t=201). Note the captures give 101 for 140 other creatures
+  # of the same profile (archetype 29, difficulty 1, tier 1, level 1): this is the eggs' own exception.
+  @no_stamina_health %{
+    68_811 => "Xenobite Egg Small: dies to one 76 hit (https://youtu.be/wUekYjjGdyI?t=201)",
+    68_812 => "Xenobite Egg Large: dies to one 76 hit (https://youtu.be/wUekYjjGdyI?t=201)"
+  }
+
   # Creature2OverrideProperties columns honoured so far (see the moduledoc).
   @verified_overrides [@base_health, @stamina]
 
-  @doc "Every default property (`%{property_id => value}`) for a Creature2 id at a level."
+  @doc """
+  Every default property (`%{property_id => value}`) for a Creature2 id at a level.
+
+  Worked out once and kept until the data is loaded again or this module is (`BezgelorData.Derived`):
+  every creature unit asks for them, and working the 200 out takes 100 us or more. Creatures whose level,
+  archetype, difficulty, tier and own health and stamina are the same share one kept map.
+  """
   @spec properties(non_neg_integer(), non_neg_integer()) :: %{non_neg_integer() => float()}
   def properties(creature_id, level) do
+    version = __MODULE__.module_info(:md5)
+    profile = Derived.memo({__MODULE__, :profile, creature_id, level}, version, fn -> profile(creature_id, level) end)
+    Derived.memo({__MODULE__, :properties, profile}, version, fn -> compute(creature_id, level) end)
+  end
+
+  # What `compute/2` reads of a creature: two creatures with the same profile have the same properties.
+  defp profile(creature_id, level) do
+    creature = creature(creature_id)
+    own = Map.take(overrides(creature_id), @verified_overrides)
+
+    {level, creature[:archetype_id], creature[:difficulty_id], creature[:tier_id], own,
+     Map.has_key?(@no_stamina_health, creature_id)}
+  end
+
+  @doc false
+  # `properties/2` worked out afresh.
+  def compute(creature_id, level) do
     {row, multipliers} = sources(creature_id, level)
     last_row = level_row(last_level())
     overrides = overrides(creature_id)
@@ -59,13 +92,17 @@ defmodule BezgelorWorld.CreatureProperties do
         {property, own(property, overrides) || value(property, row, last_row, multipliers)}
       end)
 
-    Map.put(props, @base_health, with_stamina(props[@base_health], props[@stamina]))
+    Map.put(props, @base_health, with_stamina(creature_id, props[@base_health], props[@stamina]))
   end
 
   @doc "One default property of a Creature2 id at a level."
   @spec property(non_neg_integer(), non_neg_integer(), non_neg_integer()) :: float()
   def property(creature_id, level, @base_health) do
-    with_stamina(raw_property(creature_id, level, @base_health), raw_property(creature_id, level, @stamina))
+    with_stamina(
+      creature_id,
+      raw_property(creature_id, level, @base_health),
+      raw_property(creature_id, level, @stamina)
+    )
   end
 
   def property(creature_id, level, property), do: raw_property(creature_id, level, property)
@@ -82,7 +119,10 @@ defmodule BezgelorWorld.CreatureProperties do
     end
   end
 
-  defp with_stamina(base_health, stamina), do: base_health + @health_per_stamina * stamina
+  defp with_stamina(creature_id, base_health, _stamina) when is_map_key(@no_stamina_health, creature_id),
+    do: base_health
+
+  defp with_stamina(_creature_id, base_health, stamina), do: base_health + @health_per_stamina * stamina
 
   # The creature's own value for a property (Creature2OverrideProperties), nil
   # when it has none or the property's override is not honoured yet.
@@ -134,12 +174,15 @@ defmodule BezgelorWorld.CreatureProperties do
   @spec max_health(non_neg_integer(), non_neg_integer()) :: non_neg_integer()
   def max_health(creature_id, level), do: trunc(property(creature_id, level, @base_health))
 
+  defp creature(creature_id) do
+    case Store.get(:creatures, creature_id) do
+      {:ok, c} -> c
+      :error -> %{}
+    end
+  end
+
   defp sources(creature_id, level) do
-    creature =
-      case Store.get(:creatures, creature_id) do
-        {:ok, c} -> c
-        :error -> %{}
-      end
+    creature = creature(creature_id)
 
     multipliers =
       [

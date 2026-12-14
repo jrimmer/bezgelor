@@ -48,7 +48,52 @@ defmodule BezgelorApi.Application do
         []
       end
 
+    children = children ++ handoff_children() ++ admin_children()
+
     opts = [strategy: :one_for_one, name: BezgelorApi.Supervisor]
     Supervisor.start_link(children, opts)
+  end
+
+  @doc """
+  Live's private handoff listener (`BezgelorApi.Handoff.Router`, docs/design/test-world.md):
+  none unless `BezgelorProtocol.Handoff.serving?/0`, so a server without the handoff settings
+  starts exactly what it started before.
+  """
+  @spec handoff_children() :: [module() | {module(), keyword()}]
+  def handoff_children do
+    if BezgelorProtocol.Handoff.serving?() do
+      {ip, port} = Keyword.get(BezgelorProtocol.Handoff.config(), :listen, {{127, 0, 0, 1}, 4003})
+      Logger.info("Starting the realm handoff listener on #{:inet.ntoa(ip)}:#{port}")
+
+      [
+        BezgelorApi.Handoff.Replay,
+        {Plug.Cowboy,
+         scheme: :http, plug: BezgelorApi.Handoff.Router, ref: BezgelorApi.Handoff.Listener, options: [ip: ip, port: port]}
+      ]
+    else
+      []
+    end
+  end
+
+  @doc """
+  The admin API's listener (`BezgelorApi.Admin.Router`), on 127.0.0.1 only: none unless
+  `BezgelorApi.Admin.enabled?/0`, so a server without its settings starts what it started before.
+  """
+  @spec admin_children() :: [{module(), keyword()}]
+  def admin_children do
+    if BezgelorApi.Admin.enabled?() do
+      port = BezgelorApi.Admin.port()
+      Logger.info("Starting the admin API on 127.0.0.1:#{port}")
+
+      [
+        {Plug.Cowboy,
+         scheme: :http,
+         plug: BezgelorApi.Admin.Router,
+         ref: BezgelorApi.Admin.Listener,
+         options: [ip: {127, 0, 0, 1}, port: port]}
+      ]
+    else
+      []
+    end
   end
 end

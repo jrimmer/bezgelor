@@ -75,10 +75,12 @@ defmodule BezgelorAuth.Sts.LoginIntegrationTest do
 
     # bez-k91: an unknown email is refused with the 3002 code too (the client
     # shows "Invalid account name or password"); 400 carries no code and the
-    # client shows "Unhandled NC Platform Error 15".
+    # client shows "Unhandled NC Platform Error 15". The refusal comes at KeyData,
+    # as for a wrong password, so LoginStart does not tell which emails have
+    # accounts (BezgelorAuth.Sts.UnknownEmailTest).
     test "an unknown email is refused with 3002, not an unhandled error", %{port: port} do
       c = StsClient.connect(port)
-      {_c, 401, body} = StsClient.request(c, "/Auth/LoginStart", "<Request>\n<LoginName>nobody@nowhere.test</LoginName>\n</Request>\n")
+      {_c, 401, body} = StsClient.srp_login(c, "nobody@nowhere.test", @password)
       assert body =~ ~s(code="3002")
     end
 
@@ -91,11 +93,12 @@ defmodule BezgelorAuth.Sts.LoginIntegrationTest do
     end
   end
 
-  # A new account (website sign-up) cannot log in until its email is verified. The refusal
-  # comes at LoginStart, before the password proof: STS error 3320, which the client shows as
-  # text 758613 ("The email address associated with this NCSOFT account has not yet been
-  # verified..."). No SRP exchange, no session key, no game token, and the reply does not
-  # depend on the password.
+  # A new account (website sign-up) cannot log in until its email is verified. LoginStart does
+  # not tell: it answers as for any account, and only a correct password proof is refused, with
+  # STS error 3320 (the client's text 758613, "The email address associated with this NCSOFT
+  # account has not yet been verified..."). A wrong password gets the 3002 reply of any wrong
+  # password, so the refusal tells nothing to someone who does not know the password. No session
+  # key and no game token.
   describe "email verification" do
     defp unverified_account do
       email = "unverified#{System.unique_integer([:positive])}@test.local"
@@ -107,26 +110,31 @@ defmodule BezgelorAuth.Sts.LoginIntegrationTest do
     defp login_start(c, email),
       do: StsClient.request(c, "/Auth/LoginStart", "<Request>\n<LoginName>#{email}</LoginName>\n</Request>\n")
 
-    test "an unverified account is refused at LoginStart with 3320 and gets no game token", %{port: port} do
+    test "an unverified account's LoginStart is answered as any account's", %{port: port} do
+      {email, _account} = unverified_account()
+      c = StsClient.connect(port)
+      assert {_c, 200, _salt, _b} = StsClient.login_start(c, email)
+    end
+
+    test "the right password is refused with 3320 and gets no game token", %{port: port} do
       {email, account} = unverified_account()
       c = StsClient.connect(port)
-      {c, 403, body} = login_start(c, email)
+      {c, 403, body} = StsClient.srp_login(c, email, @password)
       assert body =~ ~s(code="3320")
       refute body =~ "<KeyData>"
 
-      # Nothing was started: no password proof is possible, no finish, no token.
-      {c, 400, _} = StsClient.request(c, "/Auth/KeyData", "<Request><KeyData>AAAA</KeyData></Request>")
+      # No session key was made: no finish, no token.
       {c, 401, _} = StsClient.request(c, "/Auth/LoginFinish", @empty)
       {_c, 401, _} = StsClient.request(c, "/Auth/RequestGameToken", @empty)
       assert game_token(account) == nil
     end
 
-    test "the refusal is the same whatever the password, and its letter case does not get around it", %{port: port} do
+    test "a wrong password is refused with 3002, as for any account", %{port: port} do
       {email, _account} = unverified_account()
       c = StsClient.connect(port)
-      {c, 403, first} = login_start(c, email)
-      {_c, 403, again} = login_start(c, String.upcase(email))
-      assert first == again
+      {_c, 401, body} = StsClient.srp_login(c, email, "wrong")
+      assert body =~ ~s(code="3002")
+      refute body =~ "3320"
     end
 
     test "a verified account logs in; the same account logs in once its email is verified", %{port: port, email: email} do
@@ -145,28 +153,115 @@ defmodule BezgelorAuth.Sts.LoginIntegrationTest do
       assert game_token(account)
     end
 
-    test "a banned unverified account is refused as banned (3002)", %{port: port} do
-      {email, account} = unverified_account()
-      {:ok, _} = Accounts.create_suspension(account, "test", nil)
+    test "a banned unverified account is refused as banned (3023 at LoginFinish), not as unverified", %{port: port} do
+      {email, _account} = unverified_account()
+      {:ok, _} = Accounts.create_suspension(Accounts.get_by_email(email), "test", nil)
       c = StsClient.connect(port)
-      {_c, 403, body} = login_start(c, email)
-      assert body =~ ~s(code="3002")
+      {c, 200, _} = StsClient.srp_login(c, email, @password)
+      {_c, 403, body} = StsClient.request(c, "/Auth/LoginFinish", @empty)
+      assert body =~ ~s(code="3023")
     end
   end
 
-  describe "closed account" do
-    test "is refused at LoginStart with 3002 and gets no game token", %{port: port, email: email, account: account} do
-      {:ok, _} = Accounts.soft_delete_account(account)
-      c = StsClient.connect(port)
+  # A banned, suspended or closed account is answered at LoginStart as any account is, so the
+  # login does not tell which emails have such an account; only the right password is refused,
+  # and a wrong one gets the usual 3002 reply. A closed account gets 3002 ("Invalid account name or
+  # password") at KeyData. A banned or suspended one passes KeyData and gets 3023 at LoginFinish
+  # (the client's text 588395, "This account is currently suspended...") before any code is asked.
+  defp put_in_state(:banned, account), do: Accounts.create_suspension(account, "test", nil)
+  defp put_in_state(:suspended, account), do: Accounts.create_suspension(account, "test", 7)
+  defp put_in_state(:closed, account), do: Accounts.soft_delete_account(account)
 
-      {c, 403, body} =
-        StsClient.request(c, "/Auth/LoginStart", "<Request>\n<LoginName>#{email}</LoginName>\n</Request>\n")
+  for kind <- [:banned, :suspended, :closed] do
+    describe "#{kind} account" do
+      setup %{account: account} do
+        {:ok, _} = put_in_state(unquote(kind), account)
+        :ok
+      end
 
-      assert body =~ ~s(code="3002")
-      refute body =~ "<KeyData>"
-      {_c, 401, _} = StsClient.request(c, "/Auth/RequestGameToken", @empty)
-      assert game_token(account) == nil
+      test "LoginStart is answered as any account's", %{port: port, email: email} do
+        c = StsClient.connect(port)
+        assert {_c, 200, _salt, _b} = StsClient.login_start(c, email)
+      end
+
+      if kind == :closed do
+        test "the right password is refused with 3002 and gets no game token", %{
+          port: port,
+          email: email,
+          account: account
+        } do
+          c = StsClient.connect(port)
+          {c, 403, body} = StsClient.srp_login(c, email, @password)
+          assert body =~ ~s(code="3002")
+          refute body =~ "<KeyData>"
+
+          {c, 401, _} = StsClient.request(c, "/Auth/LoginFinish", @empty)
+          {_c, 401, _} = StsClient.request(c, "/Auth/RequestGameToken", @empty)
+          assert game_token(account) == nil
+        end
+      else
+        test "the right password passes KeyData and is refused with 3023 at LoginFinish", %{
+          port: port,
+          email: email,
+          account: account
+        } do
+          c = StsClient.connect(port)
+          {c, 200, _} = StsClient.srp_login(c, email, @password)
+          {c, 403, body} = StsClient.request(c, "/Auth/LoginFinish", @empty)
+          assert body =~ ~s(code="3023")
+          refute body =~ "<AccessMask>"
+          refute body =~ "<AuthType>"
+
+          # No game token, now or on a retry of LoginFinish.
+          {c, 401, _} = StsClient.request(c, "/Auth/RequestGameToken", @empty)
+          {c, 403, again} = StsClient.request(c, "/Auth/LoginFinish", @empty)
+          assert again =~ ~s(code="3023")
+          {_c, 401, _} = StsClient.request(c, "/Auth/RequestGameToken", @empty)
+          assert game_token(account) == nil
+        end
+
+        test "the refusal comes before the 2FA code is asked", %{port: port, email: email, account: account} do
+          enable_2fa(account)
+          c = StsClient.connect(port)
+          {c, 200, _} = StsClient.srp_login(c, email, @password)
+          {_c, 403, body} = StsClient.request(c, "/Auth/LoginFinish", @empty)
+          assert body =~ ~s(code="3023")
+          refute body =~ "<AuthType>"
+        end
+
+        test "an account banned after its password proof is still refused at LoginFinish", %{
+          port: port,
+          email: email,
+          account: account
+        } do
+          # The setup put the account in this state; lift it, prove the password, then restore it.
+          for s <- Repo.preload(account, :suspensions).suspensions, do: Repo.delete!(s)
+          c = StsClient.connect(port)
+          {c, 200, _} = StsClient.srp_login(c, email, @password)
+          {:ok, _} = put_in_state(unquote(kind), Accounts.get_by_id(account.id))
+          {c, 403, body} = StsClient.request(c, "/Auth/LoginFinish", @empty)
+          assert body =~ ~s(code="3023")
+          {_c, 401, _} = StsClient.request(c, "/Auth/RequestGameToken", @empty)
+          assert game_token(account) == nil
+        end
+      end
+
+      test "a wrong password is refused with 3002 as for any account", %{port: port, email: email} do
+        c = StsClient.connect(port)
+        {_c, 401, body} = StsClient.srp_login(c, email, "wrong")
+        assert body =~ ~s(code="3002")
+      end
     end
+  end
+
+  test "a suspension that has run out no longer refuses the login", %{port: port, email: email, account: account} do
+    {:ok, suspension} = Accounts.create_suspension(account, "test", 1)
+    past = DateTime.add(DateTime.utc_now(), -3600, :second) |> DateTime.truncate(:second)
+    suspension |> Ecto.Changeset.change(%{end_time: past}) |> Repo.update!()
+    {c, 200, finish} = login_to_finish(port, email)
+    assert finish =~ "<AccessMask>1</AccessMask>"
+    {_c, 200, token} = StsClient.request(c, "/Auth/RequestGameToken", @empty)
+    assert token =~ "<Token>"
   end
 
   describe "with 2FA" do

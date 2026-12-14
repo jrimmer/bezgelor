@@ -18,6 +18,10 @@ defmodule BezgelorProtocol.Packets.World.ClientGroup do
   | 0x042E | ClientGroupLootRulesChange | group_id u64, rule 3, threshold rule 3, threshold 4, harvest 2 |
   | 0x044A | ClientGroupSendReadyCheck | group_id u64, message |
   | 0x0432 | ClientGroupMarkUnit | marker u32, unit_id u32 |
+  | 0x043E | ClientGroupMentor | group_id u64, mentee identity (`GroupLib.AcceptMentoring`) |
+  | 0x043B | ClientGroupCancelMentoring | group_id u64 (`GroupLib.CancelMentoring`) |
+  | 0x0439 | ClientGroupCloseMentoringDialog | group_id u64, identity (`GroupLib.CloseMentoringAOIDialog`) |
+  | 0x0459 | ClientZoneMapPing | identity (the sender's own), position x, y, z (float32) |
   | 0x045F | ClientQuestShare | quest_id 15 bits |
   | 0x045E | ClientQuestShareResult | quest_id 15 bits (the client sends 0), accept 1 bit |
 
@@ -75,6 +79,22 @@ defmodule BezgelorProtocol.Packets.World.ClientGroup do
     end
   end
 
+  # The mentoring messages aren't in NexusForever; their layouts are the client's pack
+  # functions (WildStar64 message table: 0x43E and 0x439 write 142 bits, a uint64 and an
+  # identity; 0x43B writes the uint64 alone).
+  defp do_read(op, r) when op in [:client_group_mentor, :client_group_close_mentoring_dialog] do
+    with {:ok, group_id, r} <- PacketReader.read_uint64(r),
+         {:ok, target, _r} <- read_identity(r) do
+      {:ok, %{group_id: group_id, target: target}}
+    end
+  end
+
+  defp do_read(:client_group_cancel_mentoring, r) do
+    with {:ok, group_id, _r} <- PacketReader.read_uint64(r) do
+      {:ok, %{group_id: group_id}}
+    end
+  end
+
   defp do_read(:client_group_flags_changed, r) do
     with {:ok, group_id, r} <- PacketReader.read_uint64(r),
          {:ok, flags, _r} <- PacketReader.read_uint32(r) do
@@ -110,6 +130,17 @@ defmodule BezgelorProtocol.Packets.World.ClientGroup do
     with {:ok, marker, r} <- PacketReader.read_uint32(r),
          {:ok, unit_id, _r} <- PacketReader.read_uint32(r) do
       {:ok, %{marker: marker, unit_id: unit_id}}
+    end
+  end
+
+  # The client's own identity (ignored: the server knows who sent it) and the pinged
+  # position, three floats (the zone map's click handler, 0x1406bfa00).
+  defp do_read(:client_zone_map_ping, r) do
+    with {:ok, _identity, r} <- read_identity(r),
+         {:ok, x, r} <- PacketReader.read_float32(r),
+         {:ok, y, r} <- PacketReader.read_float32(r),
+         {:ok, z, _r} <- PacketReader.read_float32(r) do
+      {:ok, %{position: {x, y, z}}}
     end
   end
 

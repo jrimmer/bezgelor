@@ -71,6 +71,21 @@
    "basis": "NF world DB Instance/Expedition/Fragment Zero.sql: map_entrance (mapId 3180, team 0, WorldLocation2 48725), on the surface beside the ship (the end objective 4642 is at 48683, 2.5 m away)"
   },
   {
+   "kind": "exit_portal",
+   "label": "Transport from Fragment Zero (the ship)",
+   "world_id": 3180,
+   "creature_id": 69013,
+   "instance_portal_id": 185,
+   "position": [
+    9859.7,
+    -766.0,
+    -5832.5
+   ],
+   "yaw": -90.0,
+   "provenance": "guess",
+   "basis": "derived: Creature2 69013 \"Transport from Fragment Zero\" (entity type 14, activate spell 78154 with an effect of type 17, InstancePortal 185 of type 3 = exit, levels 6 to 50) is the client's own way out of this world; no spawn of it survives (the NexusForever world database has none), so where it stands is a guess: on the surface 4 m from Captain Hugo's place at the ship (WorldLocation2 48683), at the spot where report 2162 stood, which is walkable ground"
+  },
+  {
    "kind": "open_world_portal",
    "label": "Transport to Fragment Zero, world 22",
    "world_id": 22,
@@ -1063,7 +1078,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-3",
@@ -1079,7 +1095,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-4",
@@ -1095,7 +1112,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-5",
@@ -1111,7 +1129,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-6",
@@ -1127,7 +1146,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-7",
@@ -1143,7 +1163,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-8",
@@ -1159,7 +1180,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-9",
@@ -1175,7 +1197,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-10",
@@ -1191,7 +1214,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-11",
@@ -1207,7 +1231,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-12",
@@ -1223,7 +1248,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-13",
@@ -1239,7 +1265,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-14",
@@ -1255,7 +1282,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-15",
@@ -1271,7 +1299,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-16",
@@ -1287,7 +1316,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-17",
@@ -1303,7 +1333,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-18",
@@ -1319,7 +1350,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-19",
@@ -1335,7 +1367,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-20",
@@ -1351,7 +1384,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-21",
@@ -1367,7 +1401,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-22",
@@ -1383,7 +1418,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-23",
@@ -1399,7 +1435,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-24",
@@ -1415,7 +1452,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-25",
@@ -1431,7 +1469,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-26",
@@ -1447,7 +1486,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-27",
@@ -1463,7 +1503,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-28",
@@ -1479,7 +1520,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-29",
@@ -1495,7 +1537,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-30",
@@ -1511,7 +1554,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-31",
@@ -1527,7 +1571,8 @@
    "provenance": "guess",
    "basis": "Objective 4632 (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, \"Quest Object\"); three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess",
    "faction1": 248,
-   "faction2": 248
+   "faction2": 248,
+   "level": 1
   },
   {
    "id": "p3-32",
@@ -1897,7 +1942,7 @@
     -6148.09
    ],
    "yaw": -110.3,
-   "phase": 4,
+   "phase": 8,
    "provenance": "derived",
    "basis": "Objective 4417Matron\" inside the Biomatics Chamber\" at WorldLocation2 48723 (derived); TargetGroup 12255 = Creature2 69088 / 69664 (derived)",
    "faction1": 248,
@@ -2623,9 +2668,9 @@
    "yaw": 52.0,
    "phase": 5,
    "provenance": "derived",
-   "basis": "Objective 4444 at WorldLocation2 48663 (r5) (derived); TargetGroup 12266 = Creature2 67522 / 69635 (derived)",
-   "faction1": 219,
-   "faction2": 219,
+   "basis": "Objective 4444 at WorldLocation2 48663 (r5) (derived); TargetGroup 12266 = Creature2 67522 / 69635 (derived); faction 248 like the other bosses: the client's 219 is neutral, so he showed as friendly with no telegraphs",
+   "faction1": 248,
+   "faction2": 248,
    "role": "boss",
    "encounter": "life_overseer"
   },
@@ -2995,7 +3040,7 @@
    "basis": "Creature2 67526 Prototype Alpha; archived page prototype-alpha-278",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20150418/http://www.jabbithole.com/npcs/prototype-alpha-278 (health 3012, 6 Superior, last seen in Drop 4, snapshot 20150418); http://web.archive.org/web/20220522/http://www.jabbithole.com/npcs/prototype-alpha-278-veteran (health 86744, 50 Superior, last seen in Drop 5, snapshot 20220522). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20150418/http://www.jabbithole.com/npcs/prototype-alpha-278 (health 3012, 6 Superior, last seen in Drop 4, snapshot 20150418); http://web.archive.org/web/20220522/http://www.jabbithole.com/npcs/prototype-alpha-278-veteran (health 86744, 50 Superior, last seen in Drop 5, snapshot 20220522). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -3012,7 +3057,7 @@
         "linger_ms": 4700,
         "faction": 691,
         "level": 6,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 56492 \"Event Horizon\" ([TELEGRAPH](ct) Shadow Peep (Base - DPS) - Event Horizon - GTAE - Tier): cast 1.9 s, cooldown 5 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of prototype-alpha-278 (reference); the order and the timing are ours (guess)"
@@ -3039,7 +3084,7 @@
      "tuning": {
       "normal": {
        "health": 3012,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 86744
@@ -3062,7 +3107,7 @@
    "basis": "Creature2 67527 Prototype Beta; archived page prototype-beta-278",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/prototype-beta-278 (health 3012, 6 Superior, last seen in Drop 5, snapshot 20170902); http://web.archive.org/web/20211128/http://www.jabbithole.com/npcs/prototype-beta-278-veteran (health 86744, 50 Superior, last seen in Drop 5, snapshot 20211128). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/prototype-beta-278 (health 3012, 6 Superior, last seen in Drop 5, snapshot 20170902); http://web.archive.org/web/20211128/http://www.jabbithole.com/npcs/prototype-beta-278-veteran (health 86744, 50 Superior, last seen in Drop 5, snapshot 20211128). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -3089,7 +3134,7 @@
         "linger_ms": 4700,
         "faction": 691,
         "level": 6,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 56492 \"Event Horizon\" ([TELEGRAPH](ct) Shadow Peep (Base - DPS) - Event Horizon - GTAE - Tier): cast 1.9 s, cooldown 5 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of prototype-beta-278 (reference); the order and the timing are ours (guess)"
@@ -3106,7 +3151,7 @@
      "tuning": {
       "normal": {
        "health": 3012,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 86744
@@ -3129,7 +3174,7 @@
    "basis": "Creature2 67528 Prototype Delta; archived page prototype-delta-278",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/prototype-delta-278 (health 3012, 6 Superior, last seen in Drop 5, snapshot 20170902); http://web.archive.org/web/20200108/http://www.jabbithole.com/npcs/prototype-delta-278-veteran (health 86744, 50 Superior, last seen in Drop 5, snapshot 20200108). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/prototype-delta-278 (health 3012, 6 Superior, last seen in Drop 5, snapshot 20170902); http://web.archive.org/web/20200108/http://www.jabbithole.com/npcs/prototype-delta-278-veteran (health 86744, 50 Superior, last seen in Drop 5, snapshot 20200108). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -3156,7 +3201,7 @@
         "linger_ms": 4700,
         "faction": 691,
         "level": 6,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 56492 \"Event Horizon\" ([TELEGRAPH](ct) Shadow Peep (Base - DPS) - Event Horizon - GTAE - Tier): cast 1.9 s, cooldown 5 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of prototype-delta-278 (reference); the order and the timing are ours (guess)"
@@ -3173,7 +3218,7 @@
      "tuning": {
       "normal": {
        "health": 3012,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 86744
@@ -3196,7 +3241,7 @@
    "basis": "Creature2 69088 Project \"Matron\"; archived page project-matron-280",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20210226/http://www.jabbithole.com/npcs/project-matron-280 (health 3012, 6 Superior, last seen in Drop 5, snapshot 20210226); http://web.archive.org/web/20200112/http://www.jabbithole.com/npcs/project-matron-280-veteran (health 117596, 50 Superior, last seen in Drop 5, snapshot 20200112). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20210226/http://www.jabbithole.com/npcs/project-matron-280 (health 3012, 6 Superior, last seen in Drop 5, snapshot 20210226); http://web.archive.org/web/20200112/http://www.jabbithole.com/npcs/project-matron-280-veteran (health 117596, 50 Superior, last seen in Drop 5, snapshot 20200112). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -3233,7 +3278,7 @@
         "linger_ms": 6250,
         "faction": 691,
         "level": 6,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 54622 \"Body Slam\" ([TELEGRAPH](ct) Skeech Queen 2H Staff (Base - DPS) - Body Slam - GTAE ): cast 2.9 s, cooldown 6 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of project-matron-280 (reference); the order and the timing are ours (guess)"
@@ -3260,7 +3305,7 @@
      "tuning": {
       "normal": {
        "health": 3012,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 117596
@@ -3283,7 +3328,7 @@
    "basis": "Creature2 67522 Life-Overseer; archived page life-overseer-279",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20210124/http://www.jabbithole.com/npcs/life-overseer-279 (health 2375, 6 Superior, last seen in Drop 5, snapshot 20210124); http://web.archive.org/web/20220519/http://www.jabbithole.com/npcs/life-overseer-279-veteran (health 89883, 50 Superior, last seen in Drop 5, snapshot 20220519). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20210124/http://www.jabbithole.com/npcs/life-overseer-279 (health 2375, 6 Superior, last seen in Drop 5, snapshot 20210124); http://web.archive.org/web/20220519/http://www.jabbithole.com/npcs/life-overseer-279-veteran (health 89883, 50 Superior, last seen in Drop 5, snapshot 20220519). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -3320,7 +3365,7 @@
      "tuning": {
       "normal": {
        "health": 2375,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 89883
@@ -3341,10 +3386,11 @@
    "1": 1,
    "2": 8,
    "3": 46,
-   "4": 42,
+   "4": 41,
    "5": 21,
    "6": 1,
-   "7": 1
+   "7": 1,
+   "8": 1
   }
  },
  "notes": [
@@ -3387,7 +3433,7 @@
         "linger_ms": 4400,
         "faction": 691,
         "level": 6,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 55841 \"Geyser Blast\" ([TELEGRAPH](ct)(tut) Humanoid 2H Staff (Water) - Geyser Blast - GTAE -): cast 2.1 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of s-346-shaman-277 (reference); the order and the timing are ours (guess)"
@@ -3641,6 +3687,18 @@
     76786
    ]
   },
+  "exit": {
+   "creature": 69013,
+   "at": [
+    9859.7,
+    -766.0,
+    -5832.5
+   ],
+   "yaw": -90.0,
+   "switch": "fragment_zero_exit",
+   "provenance": "guess",
+   "basis": "The client's exit object of this world, Creature2 69013 on InstancePortal 185 (type 3, an exit), stands once the mission's event has ended, in success or failure (see the exit_portal entrance for the place). That it appears at the end and not from the start is a guess (the report: no exit appears when the expedition is complete); /c leave works at any time. Switch: config :bezgelor_world, :fragment_zero_exit (FRAGMENT_ZERO_EXIT)"
+  },
   "death_spawns": [
    {
     "creatures": [
@@ -3820,6 +3878,8 @@
    "arrive": 6.0,
    "tick_ms": 2000,
    "speed": 7.0,
+   "wait_for_waves": true,
+   "wave_wait_max_ms": 90000,
    "start": {
     "event": 680,
     "objective": 4447,
@@ -3868,7 +3928,7 @@
     ]
    },
    "provenance": "guess",
-   "basis": "Objective 4447 (derived); Creature2 68860 \"captain hugo - lvl 6 runner hugo\" (faction 466, veteran 69695) and 69062-69065 \"Fragment Zero - Escape Brawler / Fighter / Berserker / Shaman\" (derived): Hugo runs from the Creche's door (49299) over the surface's anchors (48719, 49225, 49414, 50722) to the ship (48683), waits when nobody is within 45 m, and the Escape Skeech meet him at each anchor; the path and the waves are guesses"
+   "basis": "Objective 4447 (derived); Creature2 68860 \"captain hugo - lvl 6 runner hugo\" (faction 466, veteran 69695) and 69062-69065 \"Fragment Zero - Escape Brawler / Fighter / Berserker / Shaman\" (derived): Hugo runs from the Creche's door (49299) over the surface's anchors (48719, 49225, 49414, 50722) to the ship (48683), waits when nobody is within 45 m, and the Escape Skeech meet him at each anchor; the path and the waves are guesses. Waiting: at each anchor where a wave spawns, Hugo holds until every creature of that wave is dead, at most 90 s (wave_wait_max_ms), then walks on; the wait is designed (docs/design/designed-values.md, Shiphands), not from retail"
   },
   "provenance": "guess",
   "basis": "Fragment Zero's low gravity (\"Fragment Zero's gravity is significantly lower than that of Nexus\": Spell4 77905 tooltip, derived) and Space Helmet (78215) are put on every player who joins; the Skeech ambush \"You have stumbled into a trap!\" roots the group for 6 s (Spell4 76786, derived) when the ambush phase begins; the rest of the block is described on each entry"

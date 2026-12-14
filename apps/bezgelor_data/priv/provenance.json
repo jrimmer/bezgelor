@@ -30,6 +30,12 @@
   "instances"
  ],
  "records": {
+  "designed_event_calendar.json": {
+   "area": "Open world and spawns: Live events",
+   "sections": [
+    "rules"
+   ]
+  },
   "designed_live_events.json": {
    "area": "Open world and spawns: Live events",
    "sections": [
@@ -229,6 +235,16 @@
   }
  },
  "files": {
+  "hazard_areas.json": {
+   "area": "Open world and spawns: Environmental hazards",
+   "provenance": "derived",
+   "basis": "The Everstar Grove's Radioactive Pools (Hazard 190): the weights of the terrain layer 644 EverstarGroveTech_Eldan_Plasma of the client's Eastern map, sampled at 34 by 34 vertices from each cell's blend map; a point is in a pool at a weight of 0.5 or more (a choice)."
+  },
+  "settler_structures.json": {
+   "area": "Quests and paths: Path missions",
+   "provenance": "derived",
+   "basis": "The structures of Settler improvements the client names no creature for, each group with its own basis and provenance (derived where a creature's description names the improvement, guess where only a recording of the path shows it)."
+  },
   "designed_live_event_spawns.json": {
    "area": "Open world and spawns: Live events",
    "provenance": "derived",
@@ -252,7 +268,7 @@
   "creature_visual_effects.json": {
    "area": "Open world and spawns: Creature visual effects",
    "provenance": "reference",
-   "basis": "VisualEffect ids per creature reported by a contributor (quanticascience) as seen in retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Effects with a duration in VisualEffect are left out. Ids only."
+   "basis": "VisualEffect ids per creature reported by a contributor (quanticascience) as seen in retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Effects with a duration in VisualEffect are left out, and so are despawn effects (the Invisible_Despawn model, which hides the creature after a delay). Ids only."
   },
   "creature_unit_flags.json": {
    "area": "Open world and spawns: Creature unit flags",
@@ -314,10 +330,20 @@
    "provenance": "reference",
    "basis": "NexusForever world database (retail captures), converted by tools/spawn_importer/nexusforever_converter.py."
   },
+  "creature_spawns_jabbithole.json": {
+   "area": "Open world and spawns: Creature spawns",
+   "provenance": "derived",
+   "basis": "Farside (world 1421), which NexusForever has no capture of: the Jabbithole archive's retail sightings clustered into spawn places by tools/spawn_importer/jabbithole_spawns.py (median 1.1 m from a captured spawn in Whitevale and Ellevar)."
+  },
   "scan_targets_reference.json": {
    "area": "Quests and paths: Path missions",
    "provenance": "reference",
    "basis": "The creatures Jabbithole's database recorded for each Scientist scan mission (path_mission_creatures, from players' addons), matched to Creature2 by name and world; written by tools/ground_truth/jabbithole_scan_targets.py from the data reloaded users' copy of the database."
+  },
+  "public_event_units_reference.json": {
+   "area": "Open world and spawns: Public events",
+   "provenance": "reference",
+   "basis": "The creatures Jabbithole's database recorded for each public event (public_event_creatures, from players' addons), matched to Creature2 by name and world; written by tools/ground_truth/jabbithole_event_units.py from the data reloaded users' copy of the database."
   },
   "entity_splines.json": {
    "area": "Open world and spawns: Creature spawns",

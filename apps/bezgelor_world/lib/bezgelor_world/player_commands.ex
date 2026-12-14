@@ -7,8 +7,10 @@ defmodule BezgelorWorld.PlayerCommands do
   | command | module |
   |---|---|
   | `/c bug` | `BezgelorWorld.BugReport.Chat` (docs/design/bug-reports.md) |
+  | `/c idea` | `BezgelorWorld.Ideas.Chat` |
   | `/c remember` | `BezgelorWorld.Memory.Chat` |
   | `/c stuck` | `BezgelorWorld.Stuck.Chat` |
+  | `/c where` | `BezgelorWorld.Where` |
   | `/c leave` | `BezgelorWorld.Instances.Leave` |
   | `/c why` | `BezgelorWorld.Why.Chat` (`/c why quest`: `BezgelorWorld.Why.Objective`) |
   | `/c known` | `BezgelorWorld.BugReport.KnownIssues` (docs/design/bug-reports.md) |
@@ -23,7 +25,7 @@ defmodule BezgelorWorld.PlayerCommands do
   alias BezgelorWorld.BugReport.Activity
   alias BezgelorWorld.Zone.Instance, as: ZoneInstance
 
-  @verbs ~w(bug remember stuck leave why known progress guess wip news mode hardcore)
+  @verbs ~w(bug idea remember stuck where leave why known progress guess wip news mode hardcore)
 
   @doc "The verbs of the commands for everyone."
   @spec verbs() :: [String.t()]

@@ -364,6 +364,35 @@ defmodule BezgelorWorld.Spell.CasterTest do
       assert {_, []} = Caster.execute(caster, id, @player, 1_500, @act_world)
     end
 
+    # Quest 6306 "Mender Bender" (#1827, report 2417): the menders' spell 44740 is Stationary
+    # (propertyFlags 0x40228), the unit's activateSpellCastTime 2000 ms, and its Activate row
+    # lands 2000 ms after the cast bar ends (delayTime). Walking off while the wake-up animation
+    # played cancelled the cast, and the step was not counted.
+    test "a Stationary activate cast is not cancelled by moving after its cast bar, during the effect delay" do
+      assert BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: 44_740})
+      request = Map.put(activation(44_740), :activate_cast_time, 2_000)
+      {caster, actions} = Caster.cast(Caster.new(), request, @player, 0)
+      {:schedule, 4_000, id} = List.last(actions)
+
+      # Past the 1 s grace and the 1 m drift, but after the 2 s bar: the cast is done.
+      assert {caster, []} = Caster.moved(caster, nil, {2_300, {1.0, 2.0, 3.0}, {1.0, 2.0, 3.0}})
+      assert {caster, []} = Caster.moved(caster, nil, {2_400, {1.0, 2.0, 3.0}, {6.0, 2.0, 3.0}})
+      assert Map.has_key?(caster.pending, id)
+
+      {_, actions} = Caster.execute(caster, id, @player, 4_000, @act_world)
+      assert {:unit_activated, @player.guid, 77} in actions
+    end
+
+    test "the same cast is still cancelled by a real move while its cast bar runs" do
+      request = Map.put(activation(44_740), :activate_cast_time, 2_000)
+      {caster, actions} = Caster.cast(Caster.new(), request, @player, 0)
+      {:schedule, 4_000, id} = List.last(actions)
+
+      assert {caster, [_ | _] = actions} = Caster.moved(caster, nil, {1_500, {1.0, 2.0, 3.0}, {6.0, 2.0, 3.0}})
+      assert actions == ended_early(id, 0x22, 0)
+      refute Map.has_key?(caster.pending, id)
+    end
+
     test "a Mobile activate cast goes on through movement and credits" do
       # Spell4 1895: a 1500 ms cast with an Activate row and no propertyFlags.
       refute BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: 1895})
@@ -812,6 +841,49 @@ defmodule BezgelorWorld.Spell.CasterTest do
 
       assert {:summon_mount, _, %{creature_id: 34552, vehicle_id: 411, item_display_id: 6976}} =
                List.keyfind(actions, :summon_mount, 0)
+    end
+
+    # Storm the Gates (4670): the Mark IX Rocket Bike is a quest unit (Creature2 17195) whose
+    # activate spell 39310 carries a SummonVehicle effect (type 0x06) for Creature2 22404 with
+    # UnitVehicle 317, which the caster never handled, so the bike vanished and nothing rode up.
+    test "SummonVehicle (the Mark IX Rocket Bike, 39310): the zone summons its vehicle" do
+      {caster, actions} = Caster.cast(Caster.new(), %{spell4_id: 39310}, @player, 0)
+
+      actions =
+        case List.keyfind(actions, :schedule, 0) do
+          {:schedule, delay, id} -> elem(Caster.execute(caster, id, @player, delay), 1)
+          nil -> actions
+        end
+
+      assert {:summon_mount, _, %{creature_id: 22404, vehicle_id: 317}} =
+               List.keyfind(actions, :summon_mount, 0)
+    end
+
+    test "SummonVehicle is ignored while the summon_vehicle_effect switch is off" do
+      previous = Application.get_env(:bezgelor_world, :summon_vehicle_effect)
+      Application.put_env(:bezgelor_world, :summon_vehicle_effect, false)
+      on_exit(fn -> Application.put_env(:bezgelor_world, :summon_vehicle_effect, previous) end)
+
+      {caster, actions} = Caster.cast(Caster.new(), %{spell4_id: 39310}, @player, 0)
+
+      actions =
+        case List.keyfind(actions, :schedule, 0) do
+          {:schedule, delay, id} -> elem(Caster.execute(caster, id, @player, delay), 1)
+          nil -> actions
+        end
+
+      refute List.keyfind(actions, :summon_mount, 0)
+    end
+
+    test "summon_vehicle_ok?/1: the caster's own effect, with a pilot seat, and no other" do
+      # The rocket bike's row (UnitVehicle 317: one pilot) and a self-targeted turret.
+      assert Caster.summon_vehicle_ok?(%{targetFlags: 1, dataBits01: 317})
+      # targetFlags 2 is whoever the spell hits (Chua Cruiser row 27172), not the caster.
+      refute Caster.summon_vehicle_ok?(%{targetFlags: 2, dataBits01: 261})
+      # UnitVehicle 24 has no pilot seat (numberPilots 0): nobody could ride it.
+      refute Caster.summon_vehicle_ok?(%{targetFlags: 1, dataBits01: 24})
+      # No vehicle named.
+      refute Caster.summon_vehicle_ok?(%{targetFlags: 1, dataBits01: 0})
     end
 
     test "UnlockMount (48517 unlocks 2823)" do

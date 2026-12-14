@@ -25,6 +25,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   alias BezgelorCore.Entity
   alias BezgelorData.Paths, as: PathData
+  alias BezgelorWorld.Path.SettlerStructures
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorProtocol.Packets.World, as: W
   alias BezgelorWorld.Path.{Explorer, LoreScans, Missions, Scientist, Settler}
@@ -56,6 +57,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         resource_nodes: %{},
         respawns: [],
         improvements: %{},
+        structures: %{},
         next_pulse: nil,
         projects: %{},
         project_nodes: %{}
@@ -340,6 +342,18 @@ defmodule BezgelorWorld.Zone.PathHooks do
   # Resource nodes and project resources for the hubs and projects of a Settler's episode (once per zone).
   defp spawn_settler(state, episode, info, effect) do
     rows = PathData.episode_missions(episode, Map.get(info.character, :faction_id))
+    spawned = hooks(state).settler.spawned
+
+    # The depots of the hubs and projects still to place, found once for all of them: the creatures
+    # of the zone are looked through once (and not at all when everything stands already), not once
+    # for each hub.
+    depot_ids =
+      for row <- rows,
+          not MapSet.member?(spawned, {row.pathMissionTypeEnum, row.objectId}),
+          id <- depot_ids(row),
+          do: id
+
+    depots = if depot_ids == [], do: %{}, else: depot_positions(state, depot_ids)
 
     Enum.reduce(rows, state, fn row, state ->
       key = {row.pathMissionTypeEnum, row.objectId}
@@ -350,11 +364,11 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
         row.pathMissionTypeEnum == Settler.hub_type() ->
           state = mark_spawned(state, key)
-          spawn_hub_nodes(state, row.objectId, effect)
+          spawn_hub_nodes(state, row.objectId, effect, depots)
 
         row.pathMissionTypeEnum == Settler.infrastructure_type() ->
           state = mark_spawned(state, key)
-          spawn_project_nodes(state, row, effect)
+          spawn_project_nodes(state, row, effect, depots)
 
         true ->
           state
@@ -362,24 +376,61 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end)
   end
 
+  # The creature ids of the depots a hub's or a project's nodes are placed around.
+  defp depot_ids(%{pathMissionTypeEnum: type, objectId: id} = row) do
+    cond do
+      type == Settler.hub_type() ->
+        for group <- PathData.improvement_groups(id), do: group.creature2IdDepot
+
+      type == Settler.infrastructure_type() ->
+        case Settler.project(row) do
+          %{depot: depot} -> [depot]
+          _ -> []
+        end
+
+      true ->
+        []
+    end
+  end
+
   defp mark_spawned(state, key) do
     h = hooks(state)
     put(state, %{h | settler: %{h.settler | spawned: MapSet.put(h.settler.spawned, key)}})
   end
 
-  defp spawn_hub_nodes(state, hub_id, effect) do
-    with %{} = hub <- PathData.row(:settler_hub, hub_id),
-         [item | _] <- Settler.node_items(hub),
-         creature when is_integer(creature) <- PathData.resource_node(item) do
-      places = Settler.node_places(hub, depot_positions(state), &BezgelorData.Terrain.height_at(state.zone_id, &1, &2))
+  defp spawn_hub_nodes(state, hub_id, effect, depots) do
+    case PathData.row(:settler_hub, hub_id) do
+      %{} = hub ->
+        height = &BezgelorData.Terrain.height_at(state.zone_id, &1, &2)
+        supported = Settler.node_items(hub)
 
-      # Info, not debug: the test servers and production log from info up, and a client test ("F does
-      # nothing", 2026-11-30) needs to see whether the zone made the nodes at all.
-      Logger.info("[Path] Settler hub #{hub_id}: #{length(places)} resource nodes of item #{item}")
+        missing = Enum.reject(Settler.resource_items(hub), &(&1 in supported))
 
-      Enum.reduce(places, state, &spawn_resource_node(&2, creature, item, &1, effect))
-    else
-      _ -> state
+        if missing != [] do
+          Logger.warning(
+            "[Path] Settler hub #{hub_id}: no gatherable resource-node creature for items #{inspect(missing)}"
+          )
+        end
+
+        hub
+        |> Settler.resource_items()
+        |> Enum.with_index()
+        |> Enum.filter(fn {item, _index} -> item in supported end)
+        |> Enum.reduce(state, fn {item, index}, state ->
+          creature = PathData.resource_node(item)
+          places = Settler.node_places(hub, depots, height, index)
+
+          # Info, not debug: the test servers and production log from info up, and a client test ("F does
+          # nothing", 2026-11-30) needs to see whether the zone made the nodes at all.
+          Logger.info(
+            "[Path] Settler hub #{hub_id}: #{length(places)} resource nodes of item #{item} (creature #{creature})"
+          )
+
+          Enum.reduce(places, state, &spawn_resource_node(&2, creature, item, &1, effect))
+        end)
+
+      _ ->
+        state
     end
   end
 
@@ -433,10 +484,16 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  # Depot positions by creature id (its spawns in this zone).
-  defp depot_positions(state) do
+  # The positions of the creatures `ids` (depots) in this zone, by creature id, in the zone's order.
+  # Only those are grouped: grouping all of the zone's creatures by creature id (28,000 in zone 51)
+  # for each hub, project and pulse cost 11 to 74 ms each on a development host, about 100 ms in
+  # production.
+  defp depot_positions(state, ids) do
+    wanted = MapSet.new(ids)
+
     state.zone_creatures
     |> Creatures.list()
+    |> Enum.filter(&MapSet.member?(wanted, &1.entity.creature_id))
     |> Enum.group_by(& &1.entity.creature_id, & &1.entity.position)
   end
 
@@ -552,6 +609,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
     broadcast_status(state, group, standing)
     broadcast_near(state, depot_pos, depot_info(depot, group, standing))
 
+    state = put_up_structure(state, group, tier, depot_pos, Map.get(info.character, :faction_id), effect)
+
     state = pulse_improvement(state, depot_pos, improvement, effect)
 
     # The builder's hub mission, and civil service tasks at this depot.
@@ -571,6 +630,53 @@ defmodule BezgelorWorld.Zone.PathHooks do
         effect.(state, {:path_mission, guid, row.id, {:bit, bit}})
       end)
     end)
+  end
+
+  # The structure of an improvement beside its depot (`BezgelorWorld.Path.SettlerStructures`): put up
+  # when built, replaced when another tier is built, taken down when the improvement ends.
+  defp put_up_structure(state, group, tier, depot_pos, faction_id, effect) do
+    structures = Map.get(hooks(state).settler, :structures, %{})
+
+    case structures[group.id] do
+      %{tier: ^tier} ->
+        state
+
+      _ ->
+        state = take_down_structure(state, group.id)
+        units = SettlerStructures.units(group, tier, faction_id)
+        depot_groups = PathData.improvement_groups_for_depot(group.creature2IdDepot)
+
+        {state, guids} =
+          group
+          |> SettlerStructures.placed(depot_groups, depot_pos, state.zone_id, units)
+          |> Enum.reduce({state, []}, fn {creature, position, yaw}, {state, guids} ->
+            case spawn(state, creature, position, effect, yaw) do
+              {state, nil} -> {state, guids}
+              {state, guid} -> {state, [guid | guids]}
+            end
+          end)
+
+        if guids != [],
+          do: Logger.info("[Path] Settler improvement #{group.id} tier #{tier} put up #{length(guids)} unit(s)")
+
+        h = hooks(state)
+        structures = Map.put(Map.get(h.settler, :structures, %{}), group.id, %{tier: tier, guids: guids})
+        put(state, %{h | settler: Map.put(h.settler, :structures, structures)})
+    end
+  end
+
+  defp take_down_structure(state, group_id) do
+    h = hooks(state)
+    structures = Map.get(h.settler, :structures, %{})
+
+    case Map.pop(structures, group_id) do
+      {nil, _} ->
+        state
+
+      {%{guids: guids}, rest} ->
+        state = put(state, %{h | settler: Map.put(h.settler, :structures, rest)})
+        Enum.reduce(guids, state, &despawn(&2, &1))
+    end
   end
 
   # Cast an improvement's spell on the players near its depot (buff stations).
@@ -650,11 +756,9 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   # -- Settler projects (Infrastructure) -------------------------------------------------
 
-  defp spawn_project_nodes(state, row, effect) do
+  defp spawn_project_nodes(state, row, effect, depots) do
     case Settler.project(row) do
       %{resources: resources, depot: depot} ->
-        depots = depot_positions(state)
-
         case Map.get(depots, depot, []) do
           [{x, y, z} | _] ->
             places =
@@ -806,11 +910,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
                     unit: bot,
                     profile: profile,
                     scan: nil,
-                    ready_at: nil
+                    ready_at: nil,
+                    marked: MapSet.new()
                   })
             })
 
-          mark_scannables(state, guid)
+          mark_scannables(state, guid, :all)
       end
     else
       # The path action with the scanbot out dismisses it (live: the same key toggles it).
@@ -854,41 +959,70 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  # Tell the scientist which nearby units its open scan missions count (scannable markers).
-  defp mark_scannables(state, guid) do
-    with %{} = info <- state.player_info[guid], %Entity{position: pos} <- state.entities[guid] do
-      missions = PlayerPaths.open_missions(info, @scan_types)
+  # Tell the scientist which nearby units its open scan missions count (scannable markers), and
+  # the lore targets (`Path.LoreScans`: no mission names them); not a unit this visit has scanned.
+  # The client keeps a unit's scan info only for a unit it has, and loses it with the unit (#1611:
+  # handler case 0x1403edbae drops it when its unit lookup 0x3d90d0 fails). So at the summon
+  # (`:all`) every unit in view range is marked, and at each tick (`:new`) a unit the player's client
+  # has been sent (`CreatureViewers`) and was not marked since is: one that came into view, came
+  # back into it, or that a mission opened since counts.
+  defp mark_scannables(state, guid, mode) do
+    with %{connection: connection} = info <- state.player_info[guid],
+         %Entity{position: pos} <- state.entities[guid],
+         %{marked: marked} = bot <- Map.get(hooks(state).scanbots, guid) do
+      known? = fn unit -> connection in BezgelorWorld.CreatureViewers.viewers(unit) end
+      marked = if mode == :all, do: MapSet.new(), else: MapSet.filter(marked, known?)
 
-      for {row, _} <- missions,
+      to_mark =
+        for {unit, _info_id} = marker <- scannable_units(state, guid, info, pos),
+            not MapSet.member?(marked, unit),
+            mode == :all or known?.(unit),
+            do: marker
+
+      for {unit, info_id} <- to_mark do
+        send_to(info, %W.ServerPathScientistAddCreatureInfoToCreature{
+          unit_id: unit,
+          path_scientist_creature_info_id: info_id
+        })
+      end
+
+      marked = Enum.reduce(to_mark, marked, fn {unit, _}, acc -> MapSet.put(acc, unit) end)
+      h = hooks(state)
+      put(state, %{h | scanbots: Map.put(h.scanbots, guid, %{bot | marked: marked})})
+    else
+      _ -> state
+    end
+  end
+
+  # `{unit, PathScientistCreatureInfo id}` of the units in view range a scan would count.
+  defp scannable_units(state, guid, info, pos) do
+    scanned = Map.get(hooks(state).scanned, guid, MapSet.new())
+    in_view = Creatures.in_range(state.zone_creatures, pos, 200.0, false, now())
+
+    missions =
+      for {row, _} <- PlayerPaths.open_missions(info, @scan_types),
           info_id = Scientist.creature_info(row) || 0,
           targets = Scientist.targets(row),
-          c <- Creatures.in_range(state.zone_creatures, pos, 200.0, false, now()),
-          c.entity.creature_id in targets do
-        send_to(info, %W.ServerPathScientistAddCreatureInfoToCreature{
-          unit_id: c.entity.guid,
-          path_scientist_creature_info_id: info_id
-        })
-      end
+          c <- in_view,
+          c.entity.creature_id in targets,
+          not MapSet.member?(scanned, c.entity.guid),
+          do: {c.entity.guid, info_id}
 
-      # Lore targets (`Path.LoreScans`): no mission names them; not one this visit has scanned.
-      scanned = Map.get(hooks(state).scanned, guid, MapSet.new())
-
-      for c <- Creatures.in_range(state.zone_creatures, pos, 200.0, false, now()),
+    lore =
+      for c <- in_view,
           %{creature_info: info_id} <- [LoreScans.target(state.zone_id, c.entity.creature_id)],
-          not MapSet.member?(scanned, c.entity.guid) do
-        send_to(info, %W.ServerPathScientistAddCreatureInfoToCreature{
-          unit_id: c.entity.guid,
-          path_scientist_creature_info_id: info_id
-        })
-      end
-    end
+          not MapSet.member?(scanned, c.entity.guid),
+          do: {c.entity.guid, info_id}
 
-    state
+    missions ++ lore
   end
 
   # A scanbot's tick: start a scan of the target, or finish one.
   defp scanbot_tick(state, now, effect) do
     Enum.reduce(hooks(state).scanbots, state, fn {guid, bot}, state ->
+      state = mark_scannables(state, guid, :new)
+      bot = Map.get(hooks(state).scanbots, guid, bot)
+
       cond do
         bot.scan && bot.scan.done_at <= now -> finish_scan(state, guid, bot, now, effect)
         bot.scan == nil and due?(bot.ready_at, now) -> maybe_start_scan(state, guid, bot, now)
@@ -1306,9 +1440,21 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   # The scanbot key toggles it.
   defp toggle_scanbot(state, guid, profile) do
+    state = drop_lost_scanbots(state)
+
     if Map.has_key?(hooks(state).scanbots, guid),
       do: dismiss_scanbot(state, guid),
       else: request_scanbot(state, guid, profile)
+  end
+
+  # A scanbot whose unit is no longer one of its owner's pets (death dismisses them all, as does
+  # any other way `Pets` removes it) goes, and the owner's client is told it has none.
+  defp drop_lost_scanbots(state) do
+    Enum.reduce(hooks(state).scanbots, state, fn {guid, bot}, state ->
+      if Map.has_key?(get_in(state.player_info, [guid, :pets]) || %{}, bot.unit),
+        do: state,
+        else: dismiss_scanbot(state, guid)
+    end)
   end
 
   # ---------------------------------------------------------------------------
@@ -1324,6 +1470,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
       state = put(state, %{h | next_tick: now + @tick_ms})
 
       state
+      |> drop_lost_scanbots()
       |> scanbot_tick(now, effect)
       |> settler_tick(now, effect)
     end
@@ -1348,11 +1495,13 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
     for {id, _} <- expired, do: Logger.info("[Path] Settler improvement #{id} expired")
     state = put(state, %{h | settler: %{h.settler | improvements: Map.new(standing)}})
+    state = Enum.reduce(expired, state, fn {id, _}, state -> take_down_structure(state, id) end)
 
     if due?(h.settler.next_pulse, now) and standing != [] do
       h = hooks(state)
       state = put(state, %{h | settler: %{h.settler | next_pulse: now + Settler.buff_pulse_ms()}})
-      depots = depot_positions(state)
+      depots =
+        depot_positions(state, for({id, _} <- standing, group = PathData.row(:improvement_group, id), do: group.creature2IdDepot))
 
       Enum.reduce(standing, state, fn {id, imp}, state ->
         with %{} = group <- PathData.row(:improvement_group, id),
@@ -1401,11 +1550,13 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   # ---------------------------------------------------------------------------
 
-  defp spawn(state, creature_id, {x, y, z}, effect) do
+  defp spawn(state, creature_id, position, effect, yaw \\ 0.0)
+
+  defp spawn(state, creature_id, {x, y, z}, effect, yaw) do
     case Creatures.spawn_dynamic(state.zone_creatures, %{
            creature_id: creature_id,
            position: [x, y, z],
-           rotation: {0.0, 0.0, 0.0}
+           rotation: {yaw, 0.0, 0.0}
          }) do
       {{:ok, guid}, cs} ->
         state = effect.(%{state | zone_creatures: cs}, {:introduce_creature, guid})

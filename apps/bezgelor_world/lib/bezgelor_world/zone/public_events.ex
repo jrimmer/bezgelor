@@ -27,7 +27,8 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   alias BezgelorProtocol.Packets.World
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.{Definitions, Rewards}
-  alias BezgelorWorld.Quest.{QuestLog, Relations}
+  alias BezgelorWorld.Instances.Rules, as: InstanceRules
+  alias BezgelorWorld.Quest.{ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Zone.ScriptHooks
 
   @tick_ms 1_000
@@ -371,6 +372,8 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   defp presence(state, event) do
     enter = Map.get(event.definition, :enter, [])
     radii = Map.get(event.definition, :radii, %{})
+    enter_zones = enter_zones(event.definition)
+    zones = get(state).zones
 
     for {oid, %{status: :active, def: %{type: type, location: loc}}} <- event.objectives,
         type == :participants_in_trigger_volume or oid in enter,
@@ -380,15 +383,28 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       center = {wl.position0, wl.position1, wl.position2}
       # (the definition's radius where it gives one, `radii`)
       r = radii[oid] || max(wl.radius || 0.0, 5.0)
+      # An `enter` objective of `enter_zones` is also done by a member inside that WorldZone (as its client last reported it).
+      zone = if oid in enter, do: enter_zones[oid]
 
       {oid,
        Enum.count(event.members, fn {guid, _} ->
-         case state.entities[guid] do
-           %Entity{position: p} -> distance(p, center) <= r
-           _ -> false
-         end
+         inside? = zone != nil and zone in zone_and_parents(zones[guid])
+
+         inside? or
+           case state.entities[guid] do
+             %Entity{position: p} -> distance(p, center) <= r
+             _ -> false
+           end
        end)}
     end
+  end
+
+  # `enter_zones` (designed reading of the client data, docs/design/designed-values.md, Public events):
+  # `config :bezgelor_world, event_enter_zones: false` leaves every `enter` objective to its place alone.
+  defp enter_zones(definition) do
+    if Application.get_env(:bezgelor_world, :event_enter_zones, true),
+      do: Map.get(definition, :enter_zones, %{}),
+      else: %{}
   end
 
   defp idle_check(state, id, now, effect) do
@@ -489,6 +505,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
       player ->
         event = get(state).events[id]
+        player = Map.put(player, :rookie, rookie?(event, player.character_id))
         {event, out} = PublicEvent.join(event, player, now())
         vote = PublicEvent.vote_packet(event, guid, now())
         out = if vote, do: out ++ [{:send, guid, vote}], else: out
@@ -510,6 +527,25 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         state |> put_event(id, event) |> apply_out(id, out, effect)
     end
   end
+
+  # A member who has never finished the event successfully (the rookie challenge,
+  # `PublicEvent.rookie_objective?/1`); only asked of events that have one. Without the
+  # database, nobody is a rookie.
+  defp rookie?(%PublicEvent{} = event, character_id) when is_integer(character_id) do
+    if Enum.any?(Map.values(event.objectives), &PublicEvent.rookie_objective?(&1.def)) do
+      try do
+        not BezgelorDb.PublicEvents.succeeded?(character_id, event.id)
+      rescue
+        _ -> false
+      catch
+        :exit, _ -> false
+      end
+    else
+      false
+    end
+  end
+
+  defp rookie?(_event, _character_id), do: false
 
   defp leave(state, id, guid, reason, effect) do
     case get(state).events[id] do
@@ -796,7 +832,20 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
     # A success is "completing the event" for the quest objective that names
     # it (QuestObjectiveType 25 CompleteEvent, data = the PublicEvent id).
-    {effect.(state, {:quest_objective, guid, @complete_event_objective, id, 1}), ts}
+    state = effect.(state, {:quest_objective, guid, @complete_event_objective, id, 1})
+    {prime_steps(state, id, guid, effect), ts}
+  end
+
+  # On veteran difficulty the expedition's success also does its "Expedition: Prime" quest's step
+  # (`ObjectiveRules.prime_event_success_objectives/0`).
+  defp prime_steps(state, id, guid, effect) do
+    if InstanceRules.difficulty_name(get_in(state, [:zone_data, :instance, :difficulty])) == :veteran do
+      for {objective_id, ^id} <- ObjectiveRules.prime_event_success_objectives(),
+          reduce: state,
+          do: (state -> effect.(state, {:quest_advance, guid, objective_id, 1}))
+    else
+      state
+    end
   end
 
   defp log_transitions(state, id, transitions) do
@@ -941,6 +990,19 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end)
   end
 
+  # A ring of units round the anchor stands on the terrain under each of its points, not at the anchor's
+  # height: the ground falls and rises over a 35 m ring (Pikefall Expedition: 3.4 m), and a unit above it
+  # hangs in the air until it moves and the chase puts it down. Where the map has no terrain, or its
+  # height is more than `@ring_snap` m from the anchor's (a cliff, a cave), the anchor's height stays.
+  @ring_snap 10.0
+
+  defp ground_y(world_id, x, z, fallback) do
+    case BezgelorData.Terrain.height_at(world_id, x, z) do
+      h when is_number(h) and abs(h - fallback) <= @ring_snap -> h * 1.0
+      _ -> fallback
+    end
+  end
+
   defp spawn_units(state, id, objective_id, spec, effect) do
     pe = get(state)
 
@@ -953,7 +1015,8 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         Enum.reduce(0..(count - 1)//1, state, fn i, state ->
           angle = 2 * :math.pi() * i / max(count, 1)
           r = if count == 1, do: 0.0, else: spec.radius
-          position = {cx + r * :math.cos(angle), cy, cz + r * :math.sin(angle)}
+          {x, z} = {cx + r * :math.cos(angle), cz + r * :math.sin(angle)}
+          position = {x, ground_y(state.zone_id, x, z, cy), z}
 
           case ScriptHooks.spawn_unit(state, spec.creature_id, position, %{aggro: spec.aggro}, effect) do
             {state, nil} ->

@@ -204,7 +204,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     else
       base =
         attacker
-        |> base_damage(victim, effect)
+        |> base_with_fallback(victim, effect)
         # A DistributedDamage row's share for this unit (`opts[:share]`, Spell.Caster).
         |> then(&round(&1 * Keyword.get(opts, :share, 1.0)))
         |> creature_scaled(attacker, victim)
@@ -215,6 +215,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
       damage = round(damage * (1 - mitigation(victim, damage_type) * (1 - pierce)))
       damage = round(damage * taken_multiplier(victim, damage_type))
+      damage = round(damage * personal_multiplier(attacker, victim, damage_type))
       vulnerable? = vulnerable?(victim)
       damage = if vulnerable?, do: round(damage * @vulnerability_multiplier), else: damage
       # A Multi-Hit is a second, smaller hit: a share of the hit before the crit.
@@ -369,6 +370,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       if Keyword.get(opts, :crit, true), do: crit(caster, %{}, amount, random), else: {amount, @hit}
 
     amount = healing_scaled(caster, target, effect, amount)
+    amount = trunc(amount * personal_heal_multiplier(caster, target))
 
     %{
       damage_type: @heal_damage_type,
@@ -502,7 +504,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
     stat_values = for {t, v} <- parameters(effect), t in @stat_parameters, do: v
     mean = if stat_values == [], do: 0.0, else: abs(Enum.sum(stat_values) / length(stat_values))
-    cap = (field(attacker, :level) * per_level + offset) * mean
+    cap = (combat_level(attacker) * per_level + offset) * mean
     div = fn x -> if divisor == 0.0, do: 0.0, else: x / divisor end
 
     stat_part =
@@ -603,7 +605,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
           @target_shield_capacity -> field(target, :shield)
           @caster_max_shield_capacity -> field(caster, :max_shield)
           @target_max_shield_capacity -> field(target, :max_shield)
-          @item_budget -> level_budget(field(caster, :level))
+          @item_budget -> level_budget(combat_level(caster))
           @target_current_health -> field(target, :health)
           @target_missing_health -> field(target, :max_health) - field(target, :health)
           @target_missing_shields -> field(target, :max_shield) - field(target, :shield)
@@ -691,6 +693,33 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   defp taken_multiplier(_victim, _damage_type), do: 1.0
 
   @doc """
+  The PersonalDmgHealMod factor of a hit of `damage_type` (1 physical, 2 technology, 3 magic) from
+  `attacker` to `victim` (Spell.AuraEffects): the victim's mods the attacker put on it for damage it
+  takes from them (code 5 + type), times the attacker's mods the victim put on it for damage it
+  deals to them (code 2 + type). 1.0 when there are none.
+  """
+  @spec personal_multiplier(map(), map(), integer()) :: float()
+  def personal_multiplier(attacker, victim, damage_type) when damage_type in 1..3 do
+    taken = mods_factor(victim, damage_type + 5, Map.get(attacker, :guid))
+    dealt = mods_factor(attacker, damage_type + 2, Map.get(victim, :guid))
+    taken * dealt
+  end
+
+  def personal_multiplier(_attacker, _victim, _damage_type), do: 1.0
+
+  # Healing `caster` gives `target`: the target's code 12 mods that caster put on it.
+  defp personal_heal_multiplier(caster, target),
+    do: mods_factor(target, 12, Map.get(caster, :guid))
+
+  defp mods_factor(_unit, _code, nil), do: 1.0
+
+  defp mods_factor(unit, code, other) do
+    for %{code: ^code, caster: ^other, multiplier: m} <- Map.get(unit, :personal_mods) || [],
+        reduce: 1.0,
+        do: (acc -> acc * m)
+  end
+
+  @doc """
   A unit's lifesteal: the share (a fraction) of the damage it deals that heals it
   (RatingLifesteal 25 over BaseLifesteal 137, GameFormula 1233: the value the
   client's character sheet shows, `Unit:GetLifesteal`).
@@ -746,6 +775,45 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   defp next(low, high), do: low + :rand.uniform(high - low) - 1
 
+  # A creature's damage row with nothing to compute from (no parameter at all, so its value is 0
+  # whatever the creature's stats: 12,488 rows of non-player spells; a yeti's skill hit for 0)
+  # hits as hard as the creature's own auto-attack, times 1.5. Designed (2026-12-02): the values
+  # retail's server used for these rows are not in the client.
+  @parameterless_factor 1.5
+
+  defp base_with_fallback(attacker, victim, effect) do
+    case base_damage(attacker, victim, effect) do
+      0 ->
+        if npc?(attacker) and parameters(effect) == [],
+          do: auto_attack_damage(attacker, victim),
+          else: 0
+
+      base ->
+        base
+    end
+  end
+
+  @doc """
+  What a creature's auto-attack would hit `victim` for before variance and mitigation (its first
+  damage row that has parameters), times 1.5: the damage of a creature's parameterless damage
+  row (`calculate/4`). 0 for a unit that isn't a creature or has no such attack.
+  """
+  @spec auto_attack_damage(unit(), unit()) :: non_neg_integer()
+  def auto_attack_damage(attacker, victim) do
+    with id when is_integer(id) <- Map.get(attacker, :creature_id),
+         [spell4_id | _] <-
+           BezgelorWorld.Zone.CreatureCombat.auto_attacks(id, Map.get(attacker, :display_info)),
+         %{} = row <-
+           Enum.find(
+             Store.get_spell4_effects(spell4_id),
+             &(field(&1, :effectType) == @damage and parameters(&1) != [])
+           ) do
+      round(base_damage(attacker, victim, row) * @parameterless_factor)
+    else
+      _ -> 0
+    end
+  end
+
   defp parameters(effect) do
     for i <- 0..3,
         type = field(effect, :"parameterType0#{i}"),
@@ -763,7 +831,10 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   # Spell4Effects rows are sparse (absent = 0); units may omit vitals too.
   defp field(map, key), do: Map.get(map, key) || 0
 
-  defp level(unit), do: max(field(unit, :level), 1)
+  # A scaled player's effective level (`BezgelorWorld.LevelScaling`, `:combat_level`),
+  # else its level.
+  defp combat_level(unit), do: Map.get(unit, :combat_level) || field(unit, :level)
+  defp level(unit), do: max(combat_level(unit), 1)
 
   # DataBits hold a float's raw bits; NaN/Infinity patterns count as 0.
   defp bits_to_float(bits) do

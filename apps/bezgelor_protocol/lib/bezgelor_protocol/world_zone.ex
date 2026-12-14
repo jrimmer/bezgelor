@@ -20,7 +20,10 @@ defmodule BezgelorProtocol.WorldZone do
   A client can claim only a zone it really is in or a subzone of it. An interior
   the map cannot show at all (a chamber below the terrain, whose cells the map gives
   to the zone above it) is taken when a marker of that zone stands within 10 m of
-  the player. Any other report that disagrees with the map is logged and ignored.
+  the player. A direct child of the interior the session already has the player in
+  (a room of it: the Prototype Recombination Wing inside Bio-Mech Complex AH47 Level
+  Two) is taken when a marker of the child stands within 20 m. Any other report that
+  disagrees with the map is logged and ignored.
   While the player is in a reported subzone, moving within its parent zone keeps it,
   whatever interior the markers would guess there (the client reports every change of
   its zone; the guess is for when no report came: world entry, a teleport); a reported
@@ -36,7 +39,6 @@ defmodule BezgelorProtocol.WorldZone do
 
   @compile {:no_warn_undefined,
             [
-              BezgelorWorld.TriggerManager,
               BezgelorWorld.Zone.Instance,
               BezgelorWorld.Social.Presence
             ]}
@@ -195,6 +197,20 @@ defmodule BezgelorProtocol.WorldZone do
 
         if session[:zone_id] != new, do: change(state, new, :client_parent), else: state
 
+      # A room of the interior the session already has the player in (by its markers or the
+      # client's word): a direct child of it, with a marker of its own within `@room_reach`. The
+      # Prototype Recombination Wing (1695) inside Bio-Mech Complex AH47 Level Two (1701), both
+      # under the map's 405: the client reports the wing at its door, where Level Two's marker is
+      # the nearest and the wing's 25639 is 12.7 m away, and "An Eerie Eldan Glow" (6881) waited
+      # on EnterZone 1695.
+      room_here?(session, new, position) ->
+        Logger.info(
+          "[ZoneChange] #{who(session)}: client reports zone #{new}, a room of the interior " <>
+            "#{session[:zone_id]} it is in: taken"
+        )
+
+        take(state, new, :client_subzone)
+
       # An interior the map can't show (a chamber below the terrain, Augmentation Chamber 376 under
       # the map zone 4848 at its marker 26540): the player stands at one of its markers.
       position != nil and marker_here?(session[:world_id], new, position) ->
@@ -328,10 +344,11 @@ defmodule BezgelorProtocol.WorldZone do
   @doc """
   The player entered WorldZone `zone_id`: the zone instance (EnterZone objectives,
   communicator calls, public events, challenges), the path episode, the friends'
-  presence and chat channels, and the zone's trigger volumes.
+  presence and chat channels.
   """
   @spec entered(map(), pos_integer()) :: map()
   def entered(state, zone_id) do
+    state = put_in(state.session_data[:entered_at_entry], true)
     session = state.session_data
 
     with world_id when not is_nil(world_id) <- session[:world_id],
@@ -347,13 +364,27 @@ defmodule BezgelorProtocol.WorldZone do
            do: BezgelorWorld.Social.Presence.zone_changed(character_id, zone_id)
     end
 
-    update_in(state.session_data, fn session ->
-      session
-      |> Map.put(:zone_triggers, BezgelorWorld.TriggerManager.load_zone_triggers(zone_id))
-      |> Map.put(:active_triggers, MapSet.new())
-    end)
+    state
   catch
     :exit, _ -> state
+  end
+
+  @doc """
+  The end of a world entry (`BezgelorProtocol.Handler.WorldEntryHandler`, which clears `:entered_at_entry`
+  first): when neither `moved/2` nor `arrived/2` entered a zone, the player enters the zone the session
+  has. The session's zone is the spawn's, which the map agrees with, so `moved/2` sees no change, and the
+  client reports nothing for a player who stands still: after `/c tp npc 54658` (world 51 to 426,
+  WorldZone 595) the zone instance never rang "Ability Training 101" (8944), and a login where the
+  character logged out got no zone calls either.
+  """
+  @spec entry_complete(map()) :: map()
+  def entry_complete(state) do
+    session = state.session_data
+    zone_id = session[:zone_id]
+
+    if session[:entered_at_entry] != true and is_integer(zone_id) and zone_id > 0,
+      do: entered(state, zone_id),
+      else: state
   end
 
   @doc "A WorldZone's parents (parentZoneId), nearest first, not including itself."
@@ -393,27 +424,22 @@ defmodule BezgelorProtocol.WorldZone do
   @spec marker_here?(term(), term(), term()) :: boolean()
   def marker_here?(world_id, zone_id, {px, py, pz})
       when is_integer(world_id) and is_integer(zone_id) do
+    # Only the squares about the player: both rules below end at the 40 m reach.
     zoned =
-      for location <- Store.get_world_locations_for_world(world_id),
-          is_integer(location.worldZoneId) and location.worldZoneId > 0 do
-        distance =
-          :math.sqrt(
-            (location.position0 - px) ** 2 + (location.position1 - py) ** 2 +
-              (location.position2 - pz) ** 2
-          )
-
-        {distance, location.worldZoneId}
+      for {{x, y, z, world_zone_id}, order} <- around(location_grid(world_id), px, pz) do
+        distance = :math.sqrt((x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2)
+        {distance, world_zone_id, order}
       end
 
     in_zone? = fn world_zone_id ->
       world_zone_id == zone_id or zone_id in ancestors(world_zone_id)
     end
 
-    Enum.any?(zoned, fn {distance, world_zone_id} ->
+    Enum.any?(zoned, fn {distance, world_zone_id, _order} ->
       distance <= @marker_reach and in_zone?.(world_zone_id)
     end) or
-      case Enum.min_by(zoned, &elem(&1, 0), fn -> nil end) do
-        {distance, world_zone_id} ->
+      case Enum.min_by(zoned, fn {distance, _zone, order} -> {distance, order} end, fn -> nil end) do
+        {distance, world_zone_id, _order} ->
           distance <= @nearest_marker_reach and in_zone?.(world_zone_id)
 
         nil ->
@@ -422,6 +448,27 @@ defmodule BezgelorProtocol.WorldZone do
   end
 
   def marker_here?(_world_id, _zone_id, _position), do: false
+
+  # How near (m, in three dimensions) a marker of a room of the player's interior must be for the
+  # client's report of the room to be taken (`room_here?/3`): wider than `@marker_reach`, as the
+  # report comes at the room's door (the wing's marker 25639 is 12.7 m from it).
+  @room_reach 20.0
+
+  # Is `zone_id` a direct child of the interior the session has the player in, with a marker of it
+  # (or of a zone inside it) within `@room_reach` of `position`?
+  defp room_here?(session, zone_id, {px, py, pz}) do
+    current = session[:zone_id]
+    world_id = session[:world_id]
+
+    session[:zone_interior] == true and is_integer(current) and current > 0 and
+      is_integer(world_id) and match?([^current | _], ancestors(zone_id)) and
+      Enum.any?(around(location_grid(world_id), px, pz), fn {{x, y, z, marker_zone}, _order} ->
+        (marker_zone == zone_id or zone_id in ancestors(marker_zone)) and
+          (x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2 <= @room_reach * @room_reach
+      end)
+  end
+
+  defp room_here?(_session, _zone_id, _position), do: false
 
   # The interior's marker must be about level with the player: the cavern lies below the terrain, a marker of
   # a cavern 40 m under the player's feet does not put the player in it.
@@ -441,15 +488,16 @@ defmodule BezgelorProtocol.WorldZone do
   def interior_at(world_id, {px, py, pz}, map_zone)
       when is_integer(world_id) and is_integer(map_zone) do
     nearest =
-      Enum.min_by(
-        zoned_markers(world_id),
-        fn {x, y, z, _zone, _map_zone, _hidden} ->
-          (x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2
+      zoned_markers(world_id)
+      |> around(px, pz)
+      |> Enum.min_by(
+        fn {{x, y, z, _zone, _map_zone, _hidden}, order} ->
+          {(x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2, order}
         end,
         fn -> nil end
       )
 
-    with {x, y, z, zone, ^map_zone, true} <- nearest,
+    with {{x, y, z, zone, ^map_zone, true}, _order} <- nearest,
          true <- (x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2 <= @nearest_marker_reach ** 2,
          true <- abs(y - py) <= @interior_height do
       {:ok, zone}
@@ -461,7 +509,7 @@ defmodule BezgelorProtocol.WorldZone do
   def interior_at(_world_id, _position, _map_zone), do: :none
 
   # Every zoned marker of the world with the zone the map gives at it and whether it is an interior (a zone
-  # the map cannot show at the marker): worked out once per world.
+  # the map cannot show at the marker): worked out once per world, kept by square (`bucket/1`).
   defp zoned_markers(world_id) do
     key = {__MODULE__, :zoned_markers, world_id}
 
@@ -478,12 +526,57 @@ defmodule BezgelorProtocol.WorldZone do
             {x, y, z, zone, map_zone, hidden}
           end
 
-        :persistent_term.put(key, markers)
-        markers
+        grid = bucket(markers)
+        :persistent_term.put(key, grid)
+        grid
 
-      markers ->
-        markers
+      grid ->
+        grid
     end
+  end
+
+  # Every zoned marker of the world, map or no map (`marker_here?/3`): once per world, by square. A world
+  # with none is not kept (the data may not be loaded yet).
+  defp location_grid(world_id) do
+    key = {__MODULE__, :location_grid, world_id}
+
+    case :persistent_term.get(key, nil) do
+      nil ->
+        grid =
+          bucket(
+            for location <- Store.get_world_locations_for_world(world_id),
+                is_integer(location.worldZoneId) and location.worldZoneId > 0 do
+              {location.position0, location.position1, location.position2, location.worldZoneId}
+            end
+          )
+
+        if grid != %{}, do: :persistent_term.put(key, grid)
+        grid
+
+      grid ->
+        grid
+    end
+  end
+
+  # Markers ({x, y, z, ...}) by the square of `@nearest_marker_reach` they stand in on the ground plane,
+  # each with its place in the data's order (the first of two equally near wins, as in a search of the
+  # list). A marker within the reach of a position stands in its square or one of the eight about it.
+  defp bucket(markers) do
+    markers
+    |> Enum.with_index()
+    |> Enum.group_by(fn {marker, _order} -> square(elem(marker, 0), elem(marker, 2)) end)
+  end
+
+  defp square(x, z),
+    do: {floor(x / @nearest_marker_reach), floor(z / @nearest_marker_reach)}
+
+  defp around(grid, x, z) do
+    {cx, cz} = square(x, z)
+
+    for dx <- -1..1,
+        dz <- -1..1,
+        entry <- Map.get(grid, {cx + dx, cz + dz}, []),
+        do: entry
   end
 
   defp who(session) do

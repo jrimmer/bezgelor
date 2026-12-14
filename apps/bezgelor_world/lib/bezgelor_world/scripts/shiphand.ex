@@ -27,6 +27,8 @@ defmodule BezgelorWorld.Scripts.Shiphand do
     * `phase_auras` - `%{"2" => [spell]}`: every player gets these auras when a phase begins (the Skeech ambush's root);
     * `join_auras` - `[spell]`: a player who joins gets them (Fragment Zero's low gravity);
     * `death_spawns` - `[%{creatures, spawn, aggro}]`: what comes out of a creature that dies (the Xenobite eggs' hatchlings);
+    * `activate_spawns` - `[%{creatures, spawn, count, radius, aggro}]`: what comes out of a unit a player uses, once per unit:
+      `count` creatures (`spawn` is one id or a list, cycled) in a ring of `radius` round it (Infestation's vents, closed);
     * `waves` - `[%{id, creatures, sites, pack, every_ms, cap, start, stop, aggro}]`: a pack of creatures appears at a site every
       `every_ms` while fewer than `cap` stand, from `start` (`"load"`, or an objective status) until `stop` (the Skeech hordes);
     * `holdouts` - `[%{id, start, site, radius, gap_ms, aggro, advance, waves | variants}]`: waves one after the other (the next comes in
@@ -98,12 +100,17 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       @impl true
       def on_timer(name, data, ctx), do: Shiphand.timer(ctx, @shiphand_world, name, data)
 
+      @impl true
+      def on_activate(player, unit, kind, ctx),
+        do: Shiphand.activated(ctx, @shiphand_world, player, unit, kind)
+
       defoverridable on_load: 1,
                      on_add_to_map: 2,
                      on_public_event_finish: 3,
                      on_public_event_objective: 5,
                      on_unit_death: 3,
-                     on_timer: 3
+                     on_timer: 3,
+                     on_activate: 4
     end
   end
 
@@ -216,6 +223,39 @@ defmodule BezgelorWorld.Scripts.Shiphand do
   end
 
   defp death_spawns(_ctx, _world, _cfg, _unit), do: []
+
+  @doc """
+  A player used a unit (its activate spell succeeded on it): the block's `activate_spawns` for its creature come out round it, once
+  per unit (`state.activated` keeps the units already used).
+  """
+  def activated(
+        ctx,
+        world,
+        _player,
+        %{guid: guid, creature_id: id, position: {_, _, _} = at},
+        kind
+      )
+      when kind in [:activate, :plain, :interact] do
+    s = Context.state(ctx) || %{}
+    used = s[:activated] || MapSet.new()
+    entries = for a <- config(world)["activate_spawns"] || [], id in (a["creatures"] || []), do: a
+
+    if entries == [] or MapSet.member?(used, guid) do
+      :ok
+    else
+      difficulty = difficulty(ctx)
+
+      spawns =
+        for a <- entries,
+            kinds = Enum.take(Stream.cycle(List.wrap(a["spawn"])), a["count"] || 1),
+            {c, p} <- Enum.zip(kinds, ring(at, a["radius"] || 3.0, length(kinds))),
+            do: {:spawn, creature(c, difficulty), p, spawn_opts(ctx, world, a, :activate_spawn)}
+
+      {spawns, Map.put(s, :activated, MapSet.put(used, guid))}
+    end
+  end
+
+  def activated(_ctx, _world, _player, _unit, _kind), do: :ok
 
   @doc "An objective of an event changed: the block's waves start and stop, its escort starts."
   def objective(ctx, world, event, objective, status, _count) do
@@ -584,24 +624,46 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       near == [] ->
         {[{:stop, ref}, again], s}
 
+      # at an anchor whose wave is still alive: the escort stays put (see wave_holds?/3)
+      escort[:hold] && wave_holds?(ctx, e, escort[:hold]) ->
+        {[{:stop, ref}, again], s}
+
+      # the wave is dead, or its wait ran out: walk on to the next anchor
+      escort[:hold] ->
+        {[{:move_to, ref, target, e["speed"] || 6.0}, again],
+         Map.put(s, name, Map.delete(escort, :hold))}
+
       Context.distance(runner.position, target) < (e["arrive"] || 5.0) ->
         next = leg + 1
         last? = next + 1 >= length(path)
+        wave_tag = :"#{name}_wave_#{next}"
 
         waves =
           for c <- get_in(e, ["waves", to_string(next)]) || [],
               do:
                 {:spawn, creature(c, difficulty(ctx)), ring(target, 8.0, 3),
-                 spawn_opts(ctx, world, %{"aggro" => true}, :escort_wave)}
+                 spawn_opts(ctx, world, %{"aggro" => true}, wave_tag)}
 
-        if last? do
-          :telemetry.execute([:bezgelor, :shiphand, :escort], %{leg: next}, %{event: "arrived"})
-          {[if(e["stay"], do: {:stop, ref}, else: {:despawn, ref})], Map.put(s, name, :done)}
-        else
-          ahead = position(Enum.at(path, next + 1))
+        cond do
+          last? ->
+            :telemetry.execute([:bezgelor, :shiphand, :escort], %{leg: next}, %{event: "arrived"})
+            {[if(e["stay"], do: {:stop, ref}, else: {:despawn, ref})], Map.put(s, name, :done)}
 
-          {waves ++ [{:move_to, ref, ahead, e["speed"] || 6.0}, again],
-           Map.put(s, name, %{escort | leg: next})}
+          e["wait_for_waves"] == true and waves != [] ->
+            {waves ++ [{:stop, ref}, again],
+             Map.put(
+               s,
+               name,
+               escort
+               |> Map.put(:leg, next)
+               |> Map.put(:hold, %{tag: wave_tag, since: Context.now(ctx)})
+             )}
+
+          true ->
+            ahead = position(Enum.at(path, next + 1))
+
+            {waves ++ [{:move_to, ref, ahead, e["speed"] || 6.0}, again],
+             Map.put(s, name, %{escort | leg: next})}
         end
 
       runner.ai_state in [:idle, :aware] ->
@@ -610,6 +672,26 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       true ->
         {[again], s}
     end
+  end
+
+  # An escort that waits for its wave (`wait_for_waves` in its block) holds at the anchor while any creature the wave
+  # spawned is alive. The hold ends `wave_wait_max_ms` after the arrival (default 90 s), so a wave that never dies
+  # cannot stall the walk.
+  defp wave_holds?(ctx, e, %{tag: tag} = hold) do
+    escort_hold?(
+      hold,
+      e,
+      Context.now(ctx),
+      Enum.any?(Context.spawned(ctx, tag), &match?(%{alive?: true}, Context.creature(ctx, &1)))
+    )
+  end
+
+  @doc """
+  Whether an escort holds at its anchor: `hold` is `%{since: ms}`, the time it arrived; `living?` says whether a creature of its
+  wave is alive. It holds while the wave lives and `wave_wait_max_ms` (default 90 s) has not passed since the arrival.
+  """
+  def escort_hold?(%{since: since}, e, now, living?) do
+    now - since < (e["wave_wait_max_ms"] || 90_000) and living?
   end
 
   # -- the end --------------------------------------------------------------------------
@@ -647,9 +729,39 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       zone_id: world
     )
 
-    {projections_down(world) ++ [{:match, :finish, outcome}, {:cancel_timers}],
+    {projections_down(world) ++ exit_ship(world) ++ [{:match, :finish, outcome}, {:cancel_timers}],
      Map.put(s, :projections, MapSet.new())}
   end
+
+  @instance_portal 14
+
+  @doc """
+  The way out. A shiphand's `shiphand.exit` block names the client's exit object of the world (an InstancePortal of type 3,
+  Creature2 69013 "Transport from Fragment Zero" with its Teleport from Fragment Zero activate spell) and where it stands; it is
+  put up when the mission's event has ended, in success or in failure, so a group is never left on the asteroid with nothing to
+  click. Without a block, or with the block's `switch` (a `:bezgelor_world` key, `fragment_zero_exit`) false, nothing is put up.
+  Designed (docs/design/designed-values.md, "Shiphand exits"): the client has the object but no spawn of it survives.
+  """
+  def exit_ship(world) do
+    with %{"creature" => creature, "at" => at} = block <- config(world)["exit"],
+         true <- exit_switch?(block) do
+      [
+        {:spawn, creature, position(at),
+         %{
+           entity_type: @instance_portal,
+           tag: :exit,
+           yaw: (block["yaw"] || 0.0) * :math.pi() / 180
+         }}
+      ]
+    else
+      _ -> []
+    end
+  end
+
+  defp exit_switch?(%{"switch" => switch}) when is_binary(switch),
+    do: Application.get_env(:bezgelor_world, String.to_atom(switch), true) != false
+
+  defp exit_switch?(_), do: true
 
   # -- the event script -----------------------------------------------------------------
 

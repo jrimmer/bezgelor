@@ -40,6 +40,10 @@ client tables and the retail captures do hold is both ends of each door:
     reports 1342 and 1086).
   * Rule `lab_in_zone` (derived): rule 1's door for a lab that is a child zone of the zone outside it, where the
     door marker stands on a captured pad (Exo-Lab 22 under Scarhide Camp, Crimson Isle; report 130).
+  * Rule `sim_core_pads` (derived): a direction entry for a Sim Core followed by the way in for anyone elsewhere, a
+    marker on a captured "Generic Transimulation Core Entrance Teleporter" (Creature2 47375): the door. The pad inside
+    is the Sim Core's exit marker, or, where it has none, its own marker at the place the other Sim Cores' exit
+    markers stand in their rooms (Sim Core A-01, H-01, M-24; reports 1672, 712, 1811, 1640).
 
 Where a player lands (the `arrival` of a record's `to` end) is not the pad end itself: a captured
 pad unit stands at the foot of the pad, about 4.7 units under the pad's top where the map marker
@@ -54,6 +58,10 @@ Each pair gives two records, one per direction. Records with `rule` designed are
 regeneration; one may lead one way only (`reverse` null, `one_way` says why). `apps/bezgelor_data/priv/data/eldan_teleporters.json`
 is checked in so the pairs can be read and argued with; docs/design/designed-values.md ("Teleporters")
 records the runtime rules (trigger radius, arrival, re-arming).
+
+Designed arrivals (`DESIGNED_ARRIVALS`): where a captured arrival is under the floor it lands on, the record
+carries a `designed_arrival` beside the captured `arrival`. The runtime uses it while the switch
+`:teleporter_designed_arrivals` is on (docs/design/designed-values.md, "Teleporters"); the captured value is kept.
 
 Usage (from the repository root; needs the client tables):
 
@@ -70,6 +78,12 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, 'apps/bezgelor_data/priv/data/')
+
+# Designed arrivals, by record id: where the captured arrival stands under the floor a player can stand on. None at
+# present: Exo-Lab 83's way in had one (reports 2011, 2155), which did not help (report 2336 fell straight down at its
+# x and z); the way in now lands on the lab's own pad (`pad_inside`). Designed (docs/design/designed-values.md,
+# "Teleporters").
+DESIGNED_ARRIVALS = {}
 sys.path.insert(0, os.path.join(ROOT, 'tools/tbl_extractor'))
 sys.path.insert(0, os.path.join(ROOT, 'tools/provenance'))
 
@@ -96,6 +110,11 @@ NOT_A_PAD = re.compile(r'panel|console|control|terminal|switch|door', re.I)
 # A quest's invisible unit at a pad (rule 5): "Q6969 - Teleport Pad Controller - Celestion T2E2 (Quest Flavor)".
 PAD_CONTROLLER = re.compile(r'^Q\d+ - Teleport Pad Controller\b', re.I)
 ENTER_ZONE = 17
+# The Sim Cores (rule `sim_core_pads`): their parent zone, their door pad unit (Creature2 47375) and the hub unit in
+# each room ("Astrovoid Adventure Hub - Illium Sim Core", 53446).
+SIM_CORE_ROOT = re.compile(r'^The Transimulation Core$')
+SIM_CORE_PAD = re.compile(r'Transimulation Core Entrance Teleporter', re.I)
+SIM_CORE_HUB = re.compile(r'Adventure Hub - .*Sim Core$', re.I)
 
 
 def load(name):
@@ -221,6 +240,31 @@ def main():
         if best is not None and math.dist(best, pos) <= SNAP_RANGE:
             return best, True
         return pos, False
+
+    # The pad inside an interior is its exit marker (WorldZone.worldLocation2IdExit), unless that marker belongs to
+    # another zone: it then does not stand inside. Exo-Lab 83 (WorldZone 1118) exits at WorldLocation2 20386, a marker
+    # of the Excavation Site around it (1017), 33 units west of the nearest unit captured in the lab and with no floor
+    # under it (reports 2011, 2155, 2336: the player fell below the map, also with the arrival lifted to the lab's
+    # floor height). Where exactly one marker of the interior (or of a zone inside it) stands on a captured teleporter
+    # pad, that marker is the pad inside: the lab's 16000 on Creature2 36301 "Eldan Teleporter - Galeras Tract 2 -
+    # Exo-Lab 83". Otherwise the exit marker stays. Of the ways in that land on an exit marker, only Exo-Lab 83's has
+    # one outside its zone.
+    def pad_inside(interior, exit_wl):
+        """(marker of the pad inside, the reason it is not the exit marker or None)."""
+        if interior in ancestors(exit_wl['worldZoneId']):
+            return exit_wl, None
+        own = [w for w in wl.values() if w['worldId'] == exit_wl['worldId'] and interior in ancestors(w['worldZoneId'])
+               and on_pad(w['worldId'], pos3(w)) is not None]
+        if len(own) != 1:
+            return exit_wl, None
+        inner = own[0]
+        cid = on_pad(inner['worldId'], pos3(inner))
+        return inner, ('WorldZone %d\'s exit marker WorldLocation2 %d belongs to zone %d %s, not to the zone: it does not '
+                       'stand inside. The pad inside is WorldLocation2 %d (zone %d), the one marker of the zone on a '
+                       'captured teleporter pad, Creature2 %d "%s"; the exit marker is %.0f units from it.'
+                       % (interior, exit_wl['ID'], exit_wl['worldZoneId'], zone_name(exit_wl['worldZoneId']) or '?',
+                          inner['ID'], inner['worldZoneId'], cid, c2[cid]['description'],
+                          math.dist(pos3(exit_wl), pos3(inner))))
 
     open_worlds = {z['world_id'] for z in spawns if z['world_id'] < 5000}
     pairs = {}    # key -> dict(outside, inside, ...)
@@ -443,8 +487,12 @@ def main():
     def end_key(e):
         return (e['world_id'], tuple(e['position']))
 
-    for (exit_id, door_id), p in sorted(pairs.items()):
+    for (zone_exit_id, door_id), p in sorted(pairs.items()):
         door_wl, exit_wl = p['door_wl'], p['exit_wl']
+        moved = None
+        if wz.get(p['interior'], {}).get('worldLocation2IdExit') == zone_exit_id:
+            exit_wl, moved = pad_inside(p['interior'], exit_wl)
+        exit_id = exit_wl['ID']
         door_pos = [door_wl['position%d' % i] for i in range(3)]
         inner_pos = [exit_wl['position%d' % i] for i in range(3)]
         if p['rule'] == 'pad_controller':
@@ -467,14 +515,14 @@ def main():
         basis = ('QuestDirection %s lists a door (WorldLocation2 %d, zone %d %s) after the entries of %s; WorldZone %d exits at '
                  'WorldLocation2 %d (the pad inside); %s.'
                  % (', '.join(str(d) for d in sorted(p['directions'])), door_id, door_wl['worldZoneId'],
-                    zone_name(door_wl['worldZoneId']) or '?', lab, p['interior'], exit_id, snapped))
+                    zone_name(door_wl['worldZoneId']) or '?', lab, p['interior'], zone_exit_id, snapped))
         if p['rule'] == 'pad_controller':
             basis = ('QuestObjective %d "%s" (EnterZone %d %s) has its map marker WorldLocation2 %d (zone %d %s) on the captured '
                      'unit Creature2 %d "%s": the pad outside; WorldZone %d exits at WorldLocation2 %d (the pad inside); both '
                      'ends are the map markers. No table names the trip; the pad and the exit marker are the client\'s own.'
                      % (p['objective'], re.sub(r'<[^>]+>', '', text(objectives[p['objective']]['localizedTextIdFull'])).strip(),
                         p['interior'], lab, door_id, door_wl['worldZoneId'], zone_name(door_wl['worldZoneId']) or '?',
-                        p['controller'], c2[p['controller']]['description'], p['interior'], exit_id))
+                        p['controller'], c2[p['controller']]['description'], p['interior'], zone_exit_id))
         if p['rule'] == 'mutual_directions':
             basis = ('QuestDirection %s (places in WorldZone %d %s) send a player in WorldZone %d %s to WorldLocation2 %d, and '
                      'QuestDirection %s (places in WorldZone %d) send a player in WorldZone %d to WorldLocation2 %d: each pad is '
@@ -489,6 +537,9 @@ def main():
         if p.get('door_pad'):
             basis += (' The door marker stands on the captured pad unit Creature2 %d "%s", which makes it a door though no '
                       'objective of these directions names a teleporter.' % (p['door_pad'], c2[p['door_pad']]['description']))
+        if moved:
+            basis = basis.replace('exits at WorldLocation2 %d (the pad inside)' % zone_exit_id,
+                                  'exits at WorldLocation2 %d' % zone_exit_id) + ' ' + moved
         outside = {'world_id': p['world'], 'zone_id': door_wl['worldZoneId'], 'position': [round(v, 3) for v in pad],
                    'rotation': [round(yaw([door_wl['facing%d' % i] for i in range(4)]), 4), 0.0, 0.0]}
         inside = {'world_id': p['world'], 'zone_id': exit_wl['worldZoneId'], 'position': [round(v, 3) for v in inner],
@@ -868,6 +919,119 @@ def main():
                         'provenance': 'guess', 'basis': basis})
         ends += [(world, pos3(m)), (world, pos3(p))]
 
+    # ---- rule `sim_core_pads` (derived): the Sim Cores' entrance pads ----------------------------
+    # A Sim Core (a child zone of WorldZone 1997 "The Transimulation Core") is a room under a city or a hub, entered
+    # from a captured "Generic Transimulation Core Entrance Teleporter" pad (Creature2 47375). The directions to places
+    # inside one list the Sim Core's marker and then the door marker for any other zone (the entry's worldZoneId is 0),
+    # which rule 1 reads only for labs; only Sim Core N-12, whose directions 2286 and 2313 give the door's zone
+    # (Whitevale), was paired. Reports 1672, 712 and 1811 ("Marvelous Mimicry", 8833, Sim Core A-01) and 1640 ("A
+    # Remarkable Discovery", 8834, Sim Core H-01): the pad did nothing. Here a direction entry for a zone, followed by
+    # an entry for an unrelated zone (or 0) whose marker stands on a captured Creature2 47375, is the door into that
+    # zone. The pad inside is the zone's exit marker (WorldZone.worldLocation2IdExit) where it has one (G-33, W-28).
+    # A-01, H-01 and M-24 have none, and each has a WorldLocation2 of its own zone where the three exit markers (N-12,
+    # G-33, W-28) stand from their room's captured adventure hub unit ("... Adventure Hub - ... Sim Core"): 37.4 to
+    # 38.0 units along +z, 0.5 lower. That marker (38341, 38339, 41718) is the pad inside. A Sim Core with neither a
+    # captured door pad nor a marker so placed is left out (N-41, G-18 and W-06 no direction names; L-86's world 2979
+    # has no captured spawns). The ends are markers: the existing pairs and the median pad height are unchanged.
+    sim_zones = {z for z in wz if any(SIM_CORE_ROOT.search(zone_name(a)) for a in ancestors(z)[1:])}
+    sim_pad_units = {cid for cid, c in c2.items() if SIM_CORE_PAD.search(c['description'] or '')}
+    hubs = collections.defaultdict(list)     # world -> [(Creature2 id, position)] of the Sim Cores' hub units
+    hub_units = {cid for cid, c in c2.items() if SIM_CORE_HUB.search(c['description'] or '')}
+    for z in spawns:
+        for s in z['creature_spawns'] + (z.get('object_spawns') or []):
+            if s['creature_id'] in hub_units and s.get('position'):
+                hubs[z['world_id']].append((s['creature_id'], s['position']))
+    paired_from = {r.get('from_marker') for r in records}
+    sim_doors = collections.OrderedDict()    # (zone, door marker) -> {'directions', 'markers'}
+    for did in sorted(qd):
+        es = entries(did)
+        for a, b in zip(es, es[1:]):
+            z, door_wl, inner_wl = a['worldZoneId'], wl.get(b['worldLocation2Id']), wl.get(a['worldLocation2Id'])
+            if z not in sim_zones or related(z, b['worldZoneId']) or door_wl is None or inner_wl is None:
+                continue
+            if door_wl['worldId'] not in open_worlds or door_wl['worldId'] != inner_wl['worldId']:
+                continue
+            if door_wl['ID'] in paired_from or on_pad(door_wl['worldId'], pos3(door_wl)) not in sim_pad_units:
+                continue
+            d = sim_doors.setdefault((z, door_wl['ID']), {'directions': set(), 'markers': set()})
+            d['directions'].add(did)
+            d['markers'].add(inner_wl['ID'])
+
+    def sim_hub(z, markers):
+        """The captured hub unit of the Sim Core whose direction markers are `markers`: the nearest within 30 units."""
+        world = wl[next(iter(markers))]['worldId']
+        found = [(math.dist(p, pos3(wl[m])), cid, p) for cid, p in hubs[world] for m in markers]
+        best = min(found, default=None)
+        return (best[1], best[2]) if best and best[0] <= SNAP_RANGE else None
+
+    # The exit markers' place in their room, from every Sim Core that has one (N-12, paired by rule 1, included).
+    calibration = []
+    for z in sorted(sim_zones):
+        exit_id = wz.get(z, {}).get('worldLocation2IdExit')
+        markers = {e['worldLocation2Id'] for did in qd for e in entries(did)
+                   if e['worldZoneId'] == z and e['worldLocation2Id'] in wl}
+        hub = sim_hub(z, markers) if markers else None
+        if exit_id in wl and hub:
+            calibration.append((z, exit_id, [a - b for a, b in zip(pos3(wl[exit_id]), hub[1])]))
+    offset = None
+    # The same place in each room: within 1 unit sideways and 2 in height (a captured unit's height is its capture's,
+    # M-24's hub unit stands 1.0 lower against its markers than the others do).
+    def same_place(a, b):
+        return math.hypot(a[0] - b[0], a[2] - b[2]) <= 1.0 and abs(a[1] - b[1]) <= 2.0
+
+    if len(calibration) >= 2 and all(same_place(c[2], calibration[0][2]) for c in calibration):
+        offset = [sum(c[2][i] for c in calibration) / len(calibration) for i in range(3)]
+
+    for (z, door_id), d in sim_doors.items():
+        door_wl = wl[door_id]
+        world = door_wl['worldId']
+        exit_id = wz[z]['worldLocation2IdExit']
+        if exit_id in wl:
+            inner_wl = wl[exit_id]
+            how_inside = 'WorldZone %d exits at WorldLocation2 %d (the pad inside)' % (z, exit_id)
+        else:
+            hub = sim_hub(z, d['markers'])
+            if hub is None or offset is None:
+                continue
+            spot = [h + o for h, o in zip(hub[1], offset)]
+            near = [w for w in wl.values() if w['worldId'] == world and w['worldZoneId'] == z
+                    and same_place(pos3(w), spot)]
+            if len(near) != 1:
+                continue
+            inner_wl = near[0]
+            rel = [a - b for a, b in zip(pos3(inner_wl), hub[1])]
+            how_inside = ('WorldZone %d has no exit marker; WorldLocation2 %d (zone %d) stands at (%.1f, %.1f, %.1f) from '
+                          'the room\'s captured hub unit Creature2 %d "%s", where the exit markers of %s stand from '
+                          'theirs (%s): the pad inside'
+                          % (z, inner_wl['ID'], z, rel[0], rel[1], rel[2], hub[0], c2[hub[0]]['description'],
+                             ', '.join('%s (WorldLocation2 %d)' % (zone_name(cz), ce) for cz, ce, _ in calibration),
+                             ', '.join('(%.1f, %.1f, %.1f)' % tuple(co) for _, _, co in calibration)))
+        door_pos, inner_pos = pos3(door_wl), pos3(inner_wl)
+        if math.dist(door_pos, inner_pos) < MIN_SEPARATION:
+            continue
+        pad, _ = snap(world, door_pos)
+        cid = on_pad(world, door_pos)
+        name = zone_name(z) or ('zone %d' % z)
+        basis = ('QuestDirection %s list %s (WorldZone %d) and then WorldLocation2 %d, the way in for a player in any '
+                 'other zone, which stands on the captured pad unit Creature2 %d "%s" (%.0f units sideways from the '
+                 'marker): the door. %s. The trigger outside is the captured pad unit (rule sim_core_pads).'
+                 % (', '.join(str(x) for x in sorted(d['directions'])), name, z, door_id, cid, c2[cid]['description'],
+                    math.hypot(pad[0] - door_pos[0], pad[2] - door_pos[2]), how_inside))
+        outside = {'world_id': world, 'zone_id': door_wl['worldZoneId'], 'position': [round(v, 3) for v in pad],
+                   'rotation': [round(yaw([door_wl['facing%d' % i] for i in range(4)]), 4), 0.0, 0.0]}
+        inside = {'world_id': world, 'zone_id': z, 'position': [round(v, 3) for v in inner_pos],
+                  'rotation': [round(yaw([inner_wl['facing%d' % i] for i in range(4)]), 4), 0.0, 0.0]}
+        standing[end_key(outside)] = ('marker', door_pos)
+        standing[end_key(inside)] = ('marker', inner_pos)
+        quests_served = sorted(set().union(*(direction_quests.get(x, set()) for x in d['directions'])))
+        base = 'wl%d-wl%d' % (door_id, inner_wl['ID'])
+        records.append({'id': base + ':in', 'name': '%s: in' % name, 'rule': 'sim_core_pads', 'from': outside,
+                        'to': inside, 'reverse': base + ':out', 'quests': quests_served, 'from_marker': door_id,
+                        'to_marker': inner_wl['ID'], 'provenance': 'derived', 'basis': basis})
+        records.append({'id': base + ':out', 'name': '%s: out' % name, 'rule': 'sim_core_pads', 'from': inside,
+                        'to': outside, 'reverse': base + ':in', 'quests': quests_served, 'from_marker': inner_wl['ID'],
+                        'to_marker': door_id, 'provenance': 'derived', 'basis': basis})
+
     # ---- where a player lands: on top of the destination pad ------------------------------
     # A captured pad unit stands at the foot of its pad; a marker on the pad stands on its top. The
     # height of a pad is the median of marker over unit where both are on one pad (4.66 for the
@@ -890,6 +1054,8 @@ def main():
                    % (pad_height, len(rises)))
         r['to'] = to
         r['basis'] = r['basis'] + ' A player arrives %s.' % how
+        if r['id'] in DESIGNED_ARRIVALS:
+            r['designed_arrival'] = dict(DESIGNED_ARRIVALS[r['id']])
 
     # Hand-written records (`rule` designed) are kept as they are: a pad no rule above pairs, such as the Star-Comm
     # Station surface pad into The Elder Vault, a child zone of the station (wl19318-wl20473:in, one way).

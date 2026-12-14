@@ -44,6 +44,20 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   (85483) casts the highest Power Boost tier whose prerequisite the rider
   meets, as the spell data says.
 
+  **Jump pads.** The ramps of the courses (kind "jump_pad", `:jump_pads`) are units with no body
+  (captured as NonPlayer): a rider is meant to be launched, not to drive up them. The pad casts the
+  jump of its apex, and the rider's client makes the jump from the ForcedMove row in ServerSpellGo
+  (`BezgelorWorld.Spell.SupportEffects`).
+
+  **Waterspouts.** The Celestion waterspouts (records of kind "waterspout") are `on_foot`: any player who crosses one is launched by a jump spell of the existing
+  pad kind (82854 for the Big Waterspout 34306, 82554 for 33102), cast on the rider as a jump pad's is, so the
+  spell's self-target kind 11 row is the jump. The telegraph trampoline of the spout (38247, 36349) is not used:
+  its telegraph flags exclude the caster. A record with `activates: true` also has its launch counted as the
+  activation of its unit for the quest log: `moved/7`'s `launched` callback runs after the cast
+  (`Zone.Instance.launched_by_spout/3`, through `use_unit/3`, so the unit must be in the rider's view). Only the
+  Big Waterspout 34306 has it, its TargetGroup being the only one 7028's step 13659 names. The re-trigger cooldown
+  of a spout is its spell's longest effect duration (`cooldown/1`).
+
   **On foot.** A pad whose record says `on_foot: true` fires for a player who is not mounted too:
   the Loftite Crystals of Algoroc's Loftite Cliffs (Creature2 13120), which give the cliffs' jump
   buff (Spell4 29931, JumpHeight) to a player who jumps through one (a guess, see the record's
@@ -84,6 +98,10 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   @default_cooldown_ms 1_000
   # A segment within this many radii of a pad, not firing it, is a near miss.
   @near_miss_factor 3
+  # The side (m) of the squares the standing pads are kept in (`install/2`), and the margin added to a
+  # near miss's reach when picking squares.
+  @square 32.0
+  @square_margin 1.0
 
   @type pad :: %{
           guid: non_neg_integer(),
@@ -97,12 +115,19 @@ defmodule BezgelorWorld.Zone.SpeedPads do
           moving: boolean(),
           despawn: boolean(),
           path: String.t() | nil,
-          center_height: float()
+          center_height: float(),
+          activates: boolean()
         }
 
   @doc "Is the feature on? `config :bezgelor_world, :speed_pads, false` turns it off."
   @spec enabled?() :: boolean()
   def enabled?, do: Application.get_env(:bezgelor_world, :speed_pads, true)
+
+  # The jump pads (records of kind "jump_pad") have their own switch, `:jump_pads`.
+  defp switched_on?(%{kind: "jump_pad"}),
+    do: Application.get_env(:bezgelor_world, :jump_pads, true) == true
+
+  defp switched_on?(_record), do: true
 
   @doc """
   The live pads of a zone's creatures: one entry per spawned pad creature, with
@@ -117,6 +142,61 @@ defmodule BezgelorWorld.Zone.SpeedPads do
       []
     end
   end
+
+  @doc """
+  `state` with the zone's pads: the list (`:speed_pads`, `index/1`) and, for `near/3`, the standing
+  ones by the #{trunc(@square)} m square of the ground they stand in (`:speed_pad_grid`). Both are set
+  together, so that the squares never describe another list.
+  """
+  @spec install(map(), [pad()]) :: map()
+  def install(state, pads),
+    do: Map.merge(state, %{speed_pads: pads, speed_pad_grid: grid(pads)})
+
+  defp grid(pads) do
+    {moving, standing} =
+      pads
+      |> Enum.with_index()
+      |> Enum.split_with(fn {pad, _order} -> Map.get(pad, :moving, false) end)
+
+    widest = Enum.reduce(standing, 0.0, fn {pad, _}, widest -> max(widest, pad.radius) end)
+
+    %{
+      moving: moving,
+      squares:
+        Enum.group_by(standing, fn {%{position: {x, _, z}}, _} -> {square(x), square(z)} end),
+      # How far from a segment a pad can matter at all (a near miss of the widest pad).
+      reach: @near_miss_factor * widest + @square_margin
+    }
+  end
+
+  defp square(v), do: floor(v / @square)
+
+  @doc """
+  The pads a move from `from` to `to` can cross or nearly miss, in the order of the zone's list: the
+  standing ones of the squares about the segment, and every moving one (it is not where its list
+  entry says).
+  """
+  @spec near(map(), tuple(), tuple()) :: [pad()]
+  def near(%{speed_pad_grid: %{} = grid}, {x1, _, z1}, {x2, _, z2}) do
+    %{moving: moving, squares: squares, reach: reach} = grid
+    xs = square(min(x1, x2) - reach)..square(max(x1, x2) + reach)//1
+    zs = square(min(z1, z2) - reach)..square(max(z1, z2) + reach)//1
+
+    standing =
+      if Range.size(xs) * Range.size(zs) > map_size(squares) do
+        # A move across much of the map: fewer squares hold pads than the segment's box covers.
+        for {_square, entries} <- squares, entry <- entries, do: entry
+      else
+        for x <- xs, z <- zs, entry <- Map.get(squares, {x, z}, []), do: entry
+      end
+
+    case standing do
+      [] -> Enum.map(moving, &elem(&1, 0))
+      _ -> (standing ++ moving) |> List.keysort(1) |> Enum.map(&elem(&1, 0))
+    end
+  end
+
+  def near(state, _from, _to), do: Map.get(state, :speed_pads, [])
 
   @doc "The boost record of pad creature `creature_id` (the designed data), or nil."
   @spec record(non_neg_integer()) :: map() | nil
@@ -185,9 +265,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   of length 0 on a pad still fires).
   """
   @spec crossed([pad()], tuple(), tuple()) :: [pad()]
-  def crossed(pads, from, to) do
-    Enum.filter(pads, &(segment_distance(from, to, &1.position) <= &1.radius))
-  end
+  def crossed(pads, from, to), do: pads |> measure(from, to) |> within_radius()
 
   @doc """
   The pads the segment from `from` to `to` passes near without crossing:
@@ -195,9 +273,22 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   #{@near_miss_factor} times it.
   """
   @spec near_misses([pad()], tuple(), tuple()) :: [{pad(), float()}]
-  def near_misses(pads, from, to) do
-    for pad <- pads,
-        distance = segment_distance(from, to, pad.position),
+  def near_misses(pads, from, to), do: pads |> measure(from, to) |> nearly()
+
+  @doc "Did the movement cross the same trigger sphere used for a stationary speed pad?"
+  @spec crossed_sphere?(tuple(), tuple(), tuple(), float()) :: boolean()
+  def crossed_sphere?(from, to, position, radius),
+    do: segment_distance(from, to, position) <= radius
+
+  # Each pad's distance from the segment, worked out once for both rules.
+  defp measure(pads, from, to),
+    do: Enum.map(pads, &{&1, segment_distance(from, to, &1.position)})
+
+  defp within_radius(measured),
+    do: for({pad, distance} <- measured, distance <= pad.radius, do: pad)
+
+  defp nearly(measured) do
+    for {pad, distance} <- measured,
         distance > pad.radius and distance <= @near_miss_factor * pad.radius,
         do: {pad, distance}
   end
@@ -222,17 +313,26 @@ defmodule BezgelorWorld.Zone.SpeedPads do
           tuple(),
           tuple(),
           (map(), non_neg_integer() -> map()),
-          (map(), non_neg_integer() -> map())
+          (map(), non_neg_integer() -> map()),
+          (map(), pad() -> map())
         ) :: map()
-  def moved(state, guid, from, to, cast, despawn \\ fn state, _pad_guid -> state end) do
+  def moved(
+        state,
+        guid,
+        from,
+        to,
+        cast,
+        despawn \\ fn state, _pad_guid -> state end,
+        launched \\ fn state, _pad -> state end
+      ) do
     case state.player_info[guid] do
       # Carried here by a teleport (`arrived/2`): the straight line from where it was is not a path it took.
       %{speed_pad_arrived: true} = info ->
         state = put_in(state.player_info[guid], Map.delete(info, :speed_pad_arrived))
-        check_move(state, guid, to, to, cast, despawn)
+        check_move(state, guid, to, to, cast, despawn, launched)
 
       _ ->
-        check_move(state, guid, from, to, cast, despawn)
+        check_move(state, guid, from, to, cast, despawn, launched)
     end
   end
 
@@ -262,18 +362,22 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     end
   end
 
-  defp check_move(state, guid, from, to, cast, despawn) do
-    with [_ | _] = pads <- Map.get(state, :speed_pads, []),
+  defp check_move(state, guid, from, to, cast, despawn, launched) do
+    with [_ | _] = pads <- near(state, from, to),
          %{ghost: nil} = info <- Map.get(state.player_info, guid),
          now = System.monotonic_time(:millisecond),
          [_ | _] = pads <- for_player(state, pads, info, now) do
-      state = log_near_misses(state, guid, info, pads, from, to, now)
+      measured = measure(pads, from, to)
+      state = log_near_misses(state, guid, info, nearly(measured), to, now)
       info = state.player_info[guid]
 
       fired =
-        crossed(pads, from, to) |> Enum.filter(&live?(state, &1)) |> due(info, :speed_pads, now)
+        measured
+        |> within_radius()
+        |> Enum.filter(&live?(state, &1))
+        |> due(info, :speed_pads, now)
 
-      if fired == [], do: state, else: fire(state, guid, info, fired, cast, despawn)
+      if fired == [], do: state, else: fire(state, guid, info, fired, cast, despawn, launched)
     else
       _ -> state
     end
@@ -321,7 +425,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
 
   defp located(_state, pad, _now), do: pad
 
-  defp fire(state, guid, info, fired, cast, despawn) do
+  defp fire(state, guid, info, fired, cast, despawn, launched) do
     fired_pads = Enum.map(fired, & &1.pad)
 
     Logger.debug(
@@ -339,15 +443,15 @@ defmodule BezgelorWorld.Zone.SpeedPads do
 
     Enum.reduce(fired_pads, state, fn pad, state ->
       state = cast.(state, pad.spell4_id)
-      if Map.get(pad, :despawn, false), do: despawn.(state, pad.guid), else: state
+      state = if Map.get(pad, :despawn, false), do: despawn.(state, pad.guid), else: state
+      if Map.get(pad, :activates, false), do: launched.(state, pad), else: state
     end)
   end
 
   # A debug line for each live pad the rider passed near without firing, at
   # most once per the pad's cooldown per player.
-  defp log_near_misses(state, guid, info, pads, from, to, now) do
-    near =
-      for {pad, distance} <- near_misses(pads, from, to), live?(state, pad), do: {pad, distance}
+  defp log_near_misses(state, guid, info, nearly, to, now) do
+    near = for {pad, distance} <- nearly, live?(state, pad), do: {pad, distance}
 
     distances = Map.new(near, fn {pad, distance} -> {pad.guid, distance} end)
 
@@ -401,7 +505,8 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   defp pad_of(creature) do
     creature_id = creature.entity.creature_id
 
-    with record when record != nil <- record(creature_id) do
+    with record when record != nil <- record(creature_id),
+         true <- switched_on?(record) do
       height = center_height(creature_id)
       spell4_id = record[:spell4_id] || record[:spell4Id]
 
@@ -417,7 +522,8 @@ defmodule BezgelorWorld.Zone.SpeedPads do
         moving: Map.get(record, :moving) == true,
         despawn: Map.get(record, :despawn) == true,
         path: Map.get(record, :path),
-        center_height: height
+        center_height: height,
+        activates: Map.get(record, :activates) == true
       }
     else
       _ -> nil

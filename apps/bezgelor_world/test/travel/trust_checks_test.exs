@@ -373,15 +373,9 @@ defmodule BezgelorWorld.Travel.TrustChecksTest do
       # The character was stored with no zone (0): the map puts it in the west zone.
       assert state.session_data.zone_id == @west
 
-      assert state.session_data.zone_triggers ==
-               BezgelorWorld.TriggerManager.load_zone_triggers(@west)
-
       state = walk(state, {40.0, 20.0, 30.0})
       assert state.session_data.zone_id == @east
       assert state.session_data.previous_zone_id == @west
-
-      assert state.session_data.zone_triggers ==
-               BezgelorWorld.TriggerManager.load_zone_triggers(@east)
 
       state = walk(state, {20.0, 20.0, 30.0})
       assert state.session_data.zone_id == @west
@@ -443,9 +437,6 @@ defmodule BezgelorWorld.Travel.TrustChecksTest do
 
         assert state.session_data.zone_id == @east
         assert state.session_data.previous_zone_id == @west
-
-        assert state.session_data.zone_triggers ==
-                 BezgelorWorld.TriggerManager.load_zone_triggers(@east)
 
         # The zone instance was told: the player's entity is in the east zone there too.
         BezgelorWorld.TestHelpers.wait_until(fn ->

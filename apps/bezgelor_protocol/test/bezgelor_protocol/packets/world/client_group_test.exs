@@ -85,4 +85,57 @@ defmodule BezgelorProtocol.Packets.World.ClientGroupTest do
     assert {:ok, %{quest_id: 3480, accept: true}} =
              ClientGroup.read(:client_quest_share_result, result)
   end
+
+  test "ClientZoneMapPing: the sender's identity, then the position" do
+    ping =
+      bytes(fn w ->
+        w
+        |> identity(42)
+        |> PacketWriter.write_float32(-3584.5)
+        |> PacketWriter.write_float32(-850.0)
+        |> PacketWriter.write_float32(-2_100.25)
+      end)
+
+    assert {:ok, %{position: {-3584.5, -850.0, -2100.25}}} =
+             ClientGroup.read(:client_zone_map_ping, ping)
+
+    # A NaN coordinate is refused, as is a short message.
+    nan =
+      bytes(fn w ->
+        w
+        |> identity(42)
+        |> PacketWriter.write_bits(0x7FC0_0000, 32)
+        |> PacketWriter.write_float32(0.0)
+        |> PacketWriter.write_float32(0.0)
+      end)
+
+    assert {:error, _} = ClientGroup.read(:client_zone_map_ping, nan)
+    assert {:error, _} = ClientGroup.read(:client_zone_map_ping, bytes(&identity(&1, 42)))
+  end
+  test "ClientGroupMentor, CancelMentoring, CloseMentoringDialog (142 and 64 bits)" do
+    payload = bytes(&(&1 |> PacketWriter.write_uint64(7) |> identity(42)))
+    assert bit_size(payload) == 144
+
+    assert {:ok, %{group_id: 7, target: 42}} = ClientGroup.read(:client_group_mentor, payload)
+
+    assert {:ok, %{group_id: 7, target: 42}} =
+             ClientGroup.read(:client_group_close_mentoring_dialog, payload)
+
+    assert {:ok, %{group_id: 7}} =
+             ClientGroup.read(:client_group_cancel_mentoring, bytes(&PacketWriter.write_uint64(&1, 7)))
+  end
+
+  test "ServerGroupMentor: group, member index, mentor, mentee, cancel bit (239 bits)" do
+    alias BezgelorProtocol.Packets.World.ServerGroupMentor
+
+    {:ok, w} =
+      ServerGroupMentor.write(
+        %ServerGroupMentor{group_id: 7, member_index: 1, mentor: {1, 5}, mentee: {1, 6}, cancel: true},
+        PacketWriter.new()
+      )
+
+    data = PacketWriter.to_binary(w)
+    assert byte_size(data) == div(64 + 32 + 78 + 78 + 1 + 7, 8)
+    <<7::little-64, 1::little-32, _::binary>> = data
+  end
 end

@@ -73,7 +73,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   import Bitwise, only: [&&&: 2]
 
   alias BezgelorProtocol.PacketWriter
-  alias BezgelorDb.Inventory
+  alias BezgelorDb.WornCache
 
   # EntityType values (from NexusForever)
   # NexusForever EntityType values (NexusForever.Game.Static/Entity/EntityType.cs)
@@ -1068,6 +1068,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   its appearance (body) visuals followed by its equipped gear visuals. With
   `default_gear: true` (entity creation), class default gear stands in when
   nothing visible is equipped; a visual update after unequipping must not.
+  The worn items and costume come from `BezgelorDb.WornCache`: a zone entry
+  describes every player in the zone.
   """
   @spec player_visuals(map(), keyword()) :: [tuple()]
   def player_visuals(character, opts \\ [default_gear: true]) do
@@ -1092,7 +1094,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
         get_gear_visuals(character.id, character.class)
       else
         character.id
-        |> Inventory.get_items(:equipped)
+        |> WornCache.equipped()
         |> BezgelorProtocol.EquippedSlot.visuals()
         |> Enum.map(fn {slot, display_id} -> {slot, display_id, 0, 0} end)
       end
@@ -1283,6 +1285,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
         spawn_def[:stat_overrides]
       )
 
+    stats = door_stand_state(stats, creature_state)
+
     # Properties - BaseHealth for max health display
     properties =
       cond do
@@ -1426,7 +1430,12 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     ArgumentError -> nil
   end
 
-  # NexusForever NonPlayerEntity sets HasInteractionPrereq for vendors.
+  # NexusForever NonPlayerEntity sets HasInteractionPrereq for vendors. The client reads it as
+  # the unit's Vendor activation (`@create_flag_has_interaction_prereq`), so it is a vendor's
+  # alone: on a harvest node it gave every node a vendor prompt, and F or a right-click sent
+  # the vendor interaction, which opened an empty shop named after the node and gathered at
+  # once without the cast (#1737). A node's "F" comes from its invisible companion unit
+  # (`BezgelorWorld.Zone.Creatures`, harvest_companion), whose press starts the gathering cast.
   defp creature_create_flags(spawn_def) do
     if(spawn_def[:vendor], do: @create_flag_has_interaction_prereq, else: 0) +
       if spawn_def[:birth], do: @create_flag_birth_sequence, else: 0
@@ -1466,6 +1475,14 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   defp merge_spawn_stats(stats, _overrides), do: stats
 
+  # A unit a script opened or shut as a door (`{:door, _, :open | :close}`: a Door, or a Simple unit
+  # such as Kel Ulgar's Osun Door, 59905) is created in that StandState, State1 (4) open or State0 (3)
+  # shut, over a captured one, so a player who comes into view later sees it as it is.
+  defp door_stand_state(stats, %{door_open: open?}) when is_boolean(open?),
+    do: List.keystore(stats, @stat_stand_state, 0, {@stat_stand_state, @stat_type_data, if(open?, do: 4, else: 3)})
+
+  defp door_stand_state(stats, _creature_state), do: stats
+
   defp spawn_entity_type(spawn_def) do
     case spawn_def[:entity_type] do
       type when type in @unit_model_types -> type
@@ -1489,7 +1506,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   # Returns list of {slot, display_id, colour_set_id, dye_data} tuples
   defp get_gear_visuals(character_id, class_id) do
     # Get all equipped items for this character
-    equipped_items = Inventory.get_items(character_id, :equipped)
+    equipped_items = WornCache.equipped(character_id)
 
     # Try to get display_ids from inventory items using ItemDisplaySourceEntry lookup
     # Visible equipped items, keyed by the item's ItemSlot (ItemDisplaySourceEntry

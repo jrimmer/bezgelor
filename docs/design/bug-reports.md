@@ -52,7 +52,8 @@ is per player and ends with the connection. The server asks short questions; the
 
 | The player types | What happens |
 |---|---|
-| `!bug` | Asks which part of the game: 1 Quest, 2 Combat or an ability, 3 An item or a vendor, 4 A character in the world (NPC or creature), 5 Housing, 6 Crafting, 7 PvP or an instance, 8 Something else |
+| `!bug` | Asks which part of the game: 1 Quest, 2 Combat or an ability, 3 An item or a vendor, 4 A character in the world (NPC or creature), 5 Housing, 6 Crafting, 7 PvP or an instance, 8 Challenges, 9 Something else |
+| `!bug 8` (Challenges) | Lists the character's Challenges when available. Choose one or use `!bug 0` to skip. |
 | `!bug 1` | Quest: lists the player's current quests by name; `!bug 0` is "none of these" |
 | `!bug 2` (after the quest list) | What went wrong: 1 An objective didn't count, 2 The quest didn't appear or I can't get it, 3 I can't hand it in, 4 Something else |
 | `!bug 2` (combat) | Shows the current target and the last abilities used; the player picks the one that went wrong (0 = none or all) |
@@ -80,7 +81,7 @@ A quest report looks like this to the player:
 > !bug
 Let's report a problem. Which part of the game is it about?
 Reply with !bug and a number (for example !bug 1):
-1. Quest ... 8. Something else
+1. Quest ... 8. Challenges  9. Something else
 > !bug 1
 Which quest is it? Reply with !bug and a number:
 1. Reporting for Duty
@@ -114,7 +115,7 @@ pipeline.
 ### 3. The Field Kit add-on's wizard
 
 Players who install the Bezgelor Field Kit ([field-kit.md](field-kit.md)) get a step-by-step window
-that asks what `!bug` asks (area, quest and problem, ability, creature, words) and sends one
+that asks what `!bug` asks (area, quest and problem, Challenge, ability, creature, words) and sends one
 `bug.submit` request over the add-on's private channel. `BezgelorWorld.FieldKit.Requests` files it
 through the same `Reports.file/3`, as source `field_kit`, and answers with the report's number;
 a status change later reaches the window as a push. The add-on is optional: `!bug` (`/c bug`) does
@@ -191,6 +192,9 @@ Built once, in the reporting player's connection, when the report is filed
   commit when known;
 * **quest**: the chosen quest's state and every objective with its progress (also for a quest the
   player does not have: then "not in the quest log");
+* **challenge** holds the selected ID and table title. When zone state is available it includes
+  unlock, completion, failure and cooldown data. Only a running Challenge has live progress,
+  tier and time remaining. If the player skips the choice this field is empty.
 * **target**: a player from the entity lookup (GUID, kind, creature id, name, level, health);
   anything else from the zone's creature state (`Instance.get_creature/2`): GUID, creature id,
   level, health / max health, AI state, in combat, evading / leashing, the top of its threat
@@ -370,11 +374,13 @@ Only the last `Retest:` comment is shown (to testers), never the bead's own text
 `mix bezgelor.bugs.triage [--all] [--delta PATH]` lists the player-report beads nobody has looked
 at (open, not `confirmed`, not `triaged`): per bead the report, the area, the quest and its stuck
 objective, what the player wrote, how many log lines and events were captured, and the link to the
-full context in the portal. It groups likely duplicates (same quest and same stuck objective; same
-ability; same target creature), and it **flags reports that touch a known guess**: it reads
+full context in the portal. It groups Challenge reports by their selected ID and keeps reports
+without a Challenge selection separate. The tracker labels a selected Challenge with
+`area-challenge` and `challenge-<id>`. Other reports group by quest and stuck objective,
+ability or target creature. Triage **flags reports that touch a known guess** using
 `docs/community/wildstar-delta.md` and shows the bullets that admit a guess and mention the
-report's quest title, objective ids, target or ability. A flag is *evidence*, not a verdict: read
-the guess's basis before you call the behaviour a bug. It decides nothing and runs no loop.
+report's Challenge name or ID, quest title, objective IDs, target or ability. Check the basis
+for each guess before you decide whether the behaviour is a bug.
 
 Triaging one group:
 
@@ -408,7 +414,11 @@ Triaging one group:
   the whole context. **Opening a report is audited** (`bugs.view_report`). A "Sync with tracker
   now" button needs `bugs.manage` and is audited (`bugs.sync`).
 * **Players**: the dashboard (`/dashboard`) has a "My bug reports" list: date, what it was about,
-  their words and where it stands, with staff's reply note. Nothing of the captured context.
+  their words and where it stands, with staff's reply note. Nothing of the captured context. It
+  shows the ten newest and links "See all N reports" to `/dashboard/bug-reports`
+  (`MyBugReportsLive`): every report of the signed-in account, newest first, 50 a page, with the
+  whole text and the date a fix was closed. Only the session's account is read (no parameter
+  names an account or a report), whatever its role; add-on errors are left out as on the dashboard.
 
 ## Privacy
 
@@ -426,5 +436,5 @@ Triaging one group:
 | `apps/bezgelor_world/lib/bezgelor_world/bug_report/` | `Conversation`, `Chat`, `Context`, `Reports`, `Activity`, `LogBuffer`, `Br`, `Bead`, `Status`, `Sync`, `Syncer`, `Replies`, `Triage`, `Categories`, `Supervisor`, `KnownIssues`, `Retest`, `Deploy` |
 | `apps/bezgelor_world/lib/bezgelor_world/handler/bug_report_handler.ex` | the two client windows |
 | `apps/bezgelor_world/lib/mix/tasks/` | `bezgelor.bugs.sync`, `bezgelor.bugs.triage` |
-| `apps/bezgelor_portal` | `Admin.BugReportsLive`, the dashboard list |
-| tests | `bug_report/*_test.exs` (with `retest_test.exs`; the sync against a real `br` in `sync_test.exs`), `why/quest_chat_test.exs`, `notices_test.exs`, `e2e/bug_report_session_test.exs` (world); `bug_reports_test.exs` (db); `report_windows_test.exs` (protocol); `bug_reports_live_test.exs` (portal) |
+| `apps/bezgelor_portal` | `Admin.BugReportsLive`, the dashboard list, `MyBugReportsLive` (the whole list) |
+| tests | `bug_report/*_test.exs` (with `retest_test.exs`; the sync against a real `br` in `sync_test.exs`), `why/quest_chat_test.exs`, `notices_test.exs`, `e2e/bug_report_session_test.exs` (world); `bug_reports_test.exs` (db); `report_windows_test.exs` (protocol); `bug_reports_live_test.exs`, `my_bug_reports_live_test.exs` (portal) |

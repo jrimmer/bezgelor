@@ -112,6 +112,15 @@ defmodule BezgelorWorld.Zone.MountTest do
     end
   end
 
+  # Drops the packets already sent to `tag` (not checked again).
+  defp flush_sent(tag) do
+    receive do
+      {:sent, ^tag, _op, _data, _verdict} -> flush_sent(tag)
+    after
+      0 -> :ok
+    end
+  end
+
   defp encode(%module{} = packet) do
     {:ok, writer} = module.write(packet, PacketWriter.new())
     PacketWriter.to_binary(writer)
@@ -124,6 +133,17 @@ defmodule BezgelorWorld.Zone.MountTest do
     do: true
 
   defp mount_speed?(_packet), do: false
+
+  # The mount speed at its riding value: the riding skill (x1.0) and the mount sprint (x1.5). The
+  # sprint follows the movement mode (Zone.Mobility, #1560) and is cast after the riding spells, so
+  # an update at 1.0 can come first; a session that has sent no mode counts as Sprint mode.
+  defp mount_sprinting?(
+         {:server_entity_properties_update,
+          <<_unit::32, 1, 191, _base::little-float-32, value::little-float-32>>}
+       ),
+       do: value == 1.5
+
+  defp mount_sprinting?(_packet), do: false
 
   defp unit_of({_op, <<guid::little-32, _::binary>>}), do: guid
 
@@ -148,7 +168,7 @@ defmodule BezgelorWorld.Zone.MountTest do
   # (sent last, after the riding spells are cast).
   defp mount_up(zone) do
     Instance.cast_spell(zone, @rider, %{spell4_id: @equivar})
-    sent = collect_until(:rider, &mount_speed?/1)
+    sent = collect_until(:rider, &mount_sprinting?/1)
     assert_receive {:control, :rider, mount_guid} when is_integer(mount_guid), 1_000
     {mount_guid, sent}
   end
@@ -200,8 +220,8 @@ defmodule BezgelorWorld.Zone.MountTest do
     rider = connection(:rider)
     enter(zone, rider, @rider, 81)
     {mount, _} = mount_up(zone)
-    collect_until(:rider, &mount_speed?/1)
-    collect_until(:rider, &mount_speed?/1)
+    # Let the riding spells' updates settle (how many there are depends on the movement mode, #1560).
+    collect_for(:rider, 500)
 
     # The mount's button on the bar casts its spell again: a user cast dismounts first.
     Instance.cast_spell(zone, @rider, %{spell4_id: @equivar})
@@ -390,9 +410,8 @@ defmodule BezgelorWorld.Zone.MountTest do
     assert rider_entity.position == {1030.0, 11.0, 990.0}
 
     # The riding spells land as auras after the mount appears (their
-    # MountSpeedMultiplier updates); let them arrive first.
-    collect_until(:rider, &mount_speed?/1)
-    collect_until(:rider, &mount_speed?/1)
+    # MountSpeedMultiplier updates); let them arrive first (how many depends on the movement mode, #1560).
+    collect_for(:rider, 500)
 
     # ClientVehicleDisembark.
     Instance.dismount(zone, @rider)
@@ -547,6 +566,47 @@ defmodule BezgelorWorld.Zone.MountTest do
            )
 
     assert_off_mount_first(sent ++ rest, mount)
+
+    CreatureViewers.remove(guid, rider)
+  end
+
+  # The Mark IX Rocket Bike of "Storm the Gates" (4670): activate spell 39310, a SummonVehicle of
+  # Creature2 22404 on UnitVehicle 317. Its vehicle bar is the pilot's own (Zone.Mounts.vehicle_bar/1),
+  # so the pilot stays aboard when a creature hits it (report 4670: the bike vanished on the first hit).
+  @rocket_bike 39_310
+
+  test "a hit from a creature does not take the pilot off the rocket bike", %{
+    zone: zone,
+    world_id: world_id
+  } do
+    rider = connection(:rider)
+    enter(zone, rider, @rider, 81)
+    Instance.cast_spell(zone, @rider, %{spell4_id: @rocket_bike})
+    BezgelorWorld.TestHelpers.wait_until(fn -> mount_of(zone, @rider) != nil end, 6_000)
+    bike = mount_of(zone, @rider).guid
+    # Entry and summon packets are not the hit's: only what comes after the spawn counts.
+    flush_sent(:rider)
+
+    # The same hostile snowstalker as the mount's test above, next to the rider.
+    {:ok, guid} = CreatureManager.spawn_creature(1, {1003.0, 10.0, 1000.0}, world_id)
+
+    :ok =
+      Instance.update_creature(zone, guid, fn c ->
+        %{
+          c
+          | entity: %{c.entity | creature_id: 11441, level: 3},
+            ai: AI.new({1003.0, 10.0, 1000.0}, wander_enabled: false)
+        }
+        |> Map.put(:spawn_def, %{faction1: 166, faction2: 166, entity_type: 0})
+      end)
+
+    CreatureViewers.add(guid, rider)
+
+    # Every hit sends the pilot its health (ServerPlayerHealthUpdate), after whatever the hit
+    # does to the mount. No passenger removal came before it, and the bike is still the mount.
+    sent = collect_until(:rider, :server_player_health_update, 10_000)
+    refute :server_vehicle_passenger_remove in ops(sent)
+    assert %{guid: ^bike} = mount_of(zone, @rider)
 
     CreatureViewers.remove(guid, rider)
   end

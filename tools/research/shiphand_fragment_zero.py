@@ -37,6 +37,12 @@ b = Build('fragment-zero', 'They Came from Fragment Zero!', 3180, 'Map/ShiphandL
           entrance_wl=48725, entrance_basis='NF world DB Instance/Expedition/Fragment Zero.sql: map_entrance (mapId 3180, team 0, WorldLocation2 48725), on the surface beside the ship (the end objective 4642 is at 48683, 2.5 m away)',
           doc_basis='the 38 PublicEventObjective rows of event 680, WorldLocation2 of world 3180, Creature2, TargetGroup and the archived Jabbithole pages')
 b.sources = SOURCES
+b.entrances_extra.append({
+    'kind': 'exit_portal', 'label': 'Transport from Fragment Zero (the ship)', 'world_id': 3180, 'creature_id': 69013, 'instance_portal_id': 185,
+    'position': [9859.7, -766.0, -5832.5], 'yaw': -90.0, 'provenance': 'guess',
+    'basis': ('derived: Creature2 69013 "Transport from Fragment Zero" (entity type 14, activate spell 78154 with an effect of type 17, InstancePortal 185 of type 3 = exit, levels 6 to 50) is the client\'s own way out of this world; '
+              'no spawn of it survives (the NexusForever world database has none), so where it stands is a guess: on the surface 4 m from Captain Hugo\'s place at the ship (WorldLocation2 48683), '
+              'at the spot where report 2162 stood, which is walkable ground')})
 b.portals = open_world_portals({68961, 69012, 69029, 69030}, 'the doors "Transport to Fragment Zero" of the capitals\' quests')
 
 # -- places (anchors of the client; unreferenced ones are named by what is around them) -----------------------------------
@@ -114,7 +120,9 @@ for k in range(10):
     a = INCUBATION[k % len(INCUBATION)] if k < len(INCUBATION) else INCUBATION[k - len(INCUBATION)]
     pts = ring(wl(a), 2.5, 3, 40.0 * k)
     for j, p in enumerate(pts):
-        b.add(3, 68811 if (k + j) % 2 == 0 else 68812, p, 0.0, basis='Objective 4632 "Smash Xenobite Eggs inside the Incubation Complex" (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, "Quest Object"); '
+        # level 1: the eggs' Creature2 rows have minLevel = maxLevel = 1 (derived); at the shiphand's level 6 they had
+        # ~680 health, retail about 70 (https://youtu.be/wUekYjjGdyI?t=197)
+        b.add(3, 68811 if (k + j) % 2 == 0 else 68812, p, 0.0, level=1, basis='Objective 4632 "Smash Xenobite Eggs inside the Incubation Complex" (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, "Quest Object"); '
               'three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess')
 for k, a in enumerate(INCUBATION[2:7]):
     pack(3, a, [67551, 67553, 67551][:2 + k % 2], 3.5, 'Xenobyte wing trash: Creature2 67551 "W-672 Crawler" / 67553 "C-249 Creeper" ("Deep Space Crawler / Creeper", faction 248, derived) in the Incubation Complex; a pair on the unreferenced anchor %d is a guess')
@@ -128,13 +136,19 @@ b.add(4, 67931, wl(48726), 0.0, basis='Objective 4432 "Search Crewmate Syrus\' c
 pan = ring(wl(48726), 5.0, 3, 20.0)
 for k, p in enumerate(pan):
     b.add(4, 68856, p, facing(p, wl(48726)), basis='Objective 4635 "Deactivate all of the Facility Defense Control Panels inside the Biomatics Chamber" (3, TargetGroup 12461 = Creature2 68856) at WorldLocation2 48726 (derived); three panels in a ring round the anchor is a guess')
-b.add(4, 69088, wl(48723), facing(wl(48723), wl(48732)), basis='Objective 4417 "Defeat Project "Matron" inside the Biomatics Chamber" at WorldLocation2 48723 (derived); TargetGroup 12255 = Creature2 69088 / 69664 (derived)', prov='derived', role='boss', encounter='matron')
+matron = b.add(4, 69088, wl(48723), facing(wl(48723), wl(48732)), basis='Objective 4417 "Defeat Project "Matron" inside the Biomatics Chamber" at WorldLocation2 48723 (derived); TargetGroup 12255 = Creature2 69088 / 69664 (derived)', prov='derived', role='boss', encounter='matron')
 for k, a in enumerate(BIOMATICS[:11]):
     kinds = [SKEECH[(k + j) % 4] for j in range(3)] + ([68883] if k % 3 == 0 else [])
     pack(4, a, kinds, 3.5, 'Gronyx wing trash: Space Skeech (Creature2 67516 / 67518 / 67519 / 67520 and the "Exploder" K-486 Striker 68883, faction 248, derived) in the Biomatics Chamber; a pack on the unreferenced anchor %d is a guess')
 
+# Spawn Matron only once her kill can count. Move her after assigning the room's spawn IDs so they stay stable.
+MATRON_PHASE = 8
+matron['phase'] = MATRON_PHASE
+b.counts[4] -= 1
+b.counts[MATRON_PHASE] = 1
+
 # Phase 5: the Life-Overseer's Creche (the Pell wing).
-b.add(5, 67522, wl(48663), facing(wl(48663), wl(48682)), basis='Objective 4444 "Defeat the Life-Overseer inside the Life-Overseer\'s Creche" at WorldLocation2 48663 (r5) (derived); TargetGroup 12266 = Creature2 67522 / 69635 (derived)', prov='derived', role='boss', encounter='life_overseer')
+b.add(5, 67522, wl(48663), facing(wl(48663), wl(48682)), basis='Objective 4444 "Defeat the Life-Overseer inside the Life-Overseer\'s Creche" at WorldLocation2 48663 (r5) (derived); TargetGroup 12266 = Creature2 67522 / 69635 (derived)', prov='derived', role='boss', encounter='life_overseer', faction=248)
 b.add(5, 67961, wl(48674), 0.0, basis='Objective 4445 "Locate Captain Hugo inside the Life-Overseer\'s Creche" (TargetGroup 12267 = Creature2 67961) at WorldLocation2 48674 (derived)', prov='derived')
 for k, a in enumerate(CRECHE[:8]):
     kinds = [67894, 67895, 67894][:2 + k % 2] if k % 3 != 2 else [68822, 68822]
@@ -158,7 +172,8 @@ CREDIT = {
     4642: {'interact': [68854]},
 }
 PHASE_ON = [{'phase': 1, 'on': 'active:4422'}, {'phase': 2, 'on': 'active:4425'}, {'phase': 3, 'on': 'active:4426'}, {'phase': 4, 'on': 'active:4429'},
-            {'phase': 5, 'on': 'active:4430'}, {'phase': 6, 'on': 'active:4641'}, {'phase': 7, 'on': 'active:4447'}]
+            {'phase': 5, 'on': 'active:4430'}, {'phase': 6, 'on': 'active:4641'}, {'phase': 7, 'on': 'active:4447'},
+            {'phase': MATRON_PHASE, 'on': 'active:4417'}]
 b.definition = definition(
     EV, 'They Came from Fragment Zero! (shiphand, world 3180)',
     'designed. The 38 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order of the steps follows the quest direction ids, the zone ids '
@@ -169,19 +184,35 @@ b.definition = definition(
     bonus=[4416, 4431, 4448, 4632, 4635, 4690], hold=[],
     enter=[4397, 4421, 4420, 4443, 4447],
     counts={4397: 1, 4421: 1, 4420: 1, 4443: 1, 4445: 1, 4641: 1, 4642: 1, 4425: 8, 4447: 1},
-    extra={'locations': {'4447': 48683}})
+    extra={'locations': {'4447': 48683},
+           # 4421 "Search inside the Incubation Complex for $(creature=67966)" (Script): its WorldLocation2 48521 is a 1 m marker
+           # in WorldZone 4625 "Incubation Complex", outside the airlock's outer door, which the group passes before 4426 (done at
+           # 48711 inside the airlock, 28 m further in) opens it (derived). Being inside the zone does it as well (designed reading,
+           # reports 1361, 1430, 1609, 1720; switch config :bezgelor_world, event_enter_zones: false).
+           # 4420 "Search inside the Biomatics Chamber for $(creature=67931)" (Script) is the same: its WorldLocation2 48732 is a
+           # 1 m marker in WorldZone 4629, the chamber's last room, at its door 72 m from Crewmate Syrus, and the server samples
+           # the marker's 5 m once a second, so a group that walks or fights round it reaches Syrus with the search open and his
+           # corpse (4432) shut (report 2301). Being in any room of the Biomatics Chamber (4622, the parent of 4626-4631) does it
+           # as well; the step before (4429) is done in its airlock 4630, so it is done on entering (designed reading).
+           'enter_zones': {'4421': 4625, '4420': 4622},
+           # The prototypes (4423, 4449, 4450) stand from the airlock on and open after 4421; one killed before then used to count
+           # for nothing and never came back (reports 1720, 1859). Keep early credit for Project "Matron" (4417) as a fallback,
+           # although her regular spawn now waits for the kill objective (report 2273). Designed; switch config
+           # :bezgelor_world, event_early_kills: false.
+           'early_kills': [4423, 4449, 4450, 4417]})
 
 # -- the encounters ---------------------------------------------------------------------------------------------------------
+# scale=1.0: retail damage on normal, not the dungeons' 0.08 (a bot-simulator stopgap, GitHub #169); the other shiphands keep 0.08.
 b.encounters = [
-    K.boss('alpha', 'Prototype Alpha', 4423, ids(67526), 'prototype-alpha-278', 'prototype-alpha-278-veteran', level=6,
+    K.boss('alpha', 'Prototype Alpha', 4423, ids(67526), 'prototype-alpha-278', 'prototype-alpha-278-veteran', level=6, scale=1.0,
            notes='One of the three Xenobyte prototypes of the Incubation Complex; any order (objectives 4423, 4449, 4450 are active together).'),
-    K.boss('beta', 'Prototype Beta', 4449, ids(67527), 'prototype-beta-278', 'prototype-beta-278-veteran', level=6,
+    K.boss('beta', 'Prototype Beta', 4449, ids(67527), 'prototype-beta-278', 'prototype-beta-278-veteran', level=6, scale=1.0,
            notes='One of the three Xenobyte prototypes; the same ability list as Alpha and Delta (the archived pages list the same five spells).'),
-    K.boss('delta', 'Prototype Delta', 4450, ids(67528), 'prototype-delta-278', 'prototype-delta-278-veteran', level=6,
+    K.boss('delta', 'Prototype Delta', 4450, ids(67528), 'prototype-delta-278', 'prototype-delta-278-veteran', level=6, scale=1.0,
            notes='One of the three Xenobyte prototypes; the same ability list as Alpha and Beta.'),
-    K.boss('matron', 'Project "Matron"', 4417, ids(69088), 'project-matron-280', 'project-matron-280-veteran', level=6,
+    K.boss('matron', 'Project "Matron"', 4417, ids(69088), 'project-matron-280', 'project-matron-280-veteran', level=6, scale=1.0,
            notes='The Biomatics Chamber boss (Skeech Queen 2H Staff kit): Arcane Bolt is her auto-attack; the rest are her rotation.'),
-    K.boss('life_overseer', 'Life-Overseer', 4444, ids(67522), 'life-overseer-279', 'life-overseer-279-veteran', level=6,
+    K.boss('life_overseer', 'Life-Overseer', 4444, ids(67522), 'life-overseer-279', 'life-overseer-279-veteran', level=6, scale=1.0,
            notes='The Creche boss, a Pell scientist\'s remote body (Humanoid 2H Staff kit).'),
 ]
 # -- Level 2: what else the mission does ---------------------------------------------------------------------------------------------
@@ -190,6 +221,11 @@ PATH = [49299, 48719, 49225, 49414, 50722, 48683]
 b.extra['shiphand'] = {
     'join_auras': [77905, 78215],
     'phase_auras': {'2': [76786]},
+    'exit': {
+        'creature': 69013, 'at': [9859.7, -766.0, -5832.5], 'yaw': -90.0, 'switch': 'fragment_zero_exit', 'provenance': 'guess',
+        'basis': ('The client\'s exit object of this world, Creature2 69013 on InstancePortal 185 (type 3, an exit), stands once the mission\'s event has ended, in success or failure (see the exit_portal entrance for the place). '
+                  'That it appears at the end and not from the start is a guess (the report: no exit appears when the expedition is complete); /c leave works at any time. '
+                  'Switch: config :bezgelor_world, :fragment_zero_exit (FRAGMENT_ZERO_EXIT)')},
     'death_spawns': [{
         'creatures': [68811, 68812, 69132, 69133], 'spawn': {'normal': 69134, 'veteran': 69671}, 'aggro': True,
         'provenance': 'guess',
@@ -203,11 +239,13 @@ b.extra['shiphand'] = {
                   'a pack of three on one of the six surface sites every 25 s while fewer than twelve stand, until the objective is done, is a guess')}],
     'escort': {
         'creature': ids(68860), 'faction': 466, 'path': PATH, 'near': 45.0, 'arrive': 6.0, 'tick_ms': 2000, 'speed': 7.0,
+        'wait_for_waves': True, 'wave_wait_max_ms': 90000,
         'start': {'event': EV, 'objective': 4447, 'status': 'active'},
         'waves': {'1': [ids(69062), ids(69064)], '2': [ids(69063), ids(69065)], '3': [ids(69062), ids(69065)], '4': [ids(69064), ids(69063)]},
         'provenance': 'guess',
         'basis': ('Objective 4447 "Stay close to Captain Hugo in order to get back to the ship safely" (derived); Creature2 68860 "captain hugo - lvl 6 runner hugo" (faction 466, veteran 69695) and 69062-69065 "Fragment Zero - Escape Brawler / Fighter / Berserker / Shaman" '
-                  '(derived): Hugo runs from the Creche\'s door (49299) over the surface\'s anchors (48719, 49225, 49414, 50722) to the ship (48683), waits when nobody is within 45 m, and the Escape Skeech meet him at each anchor; the path and the waves are guesses'),
+                  '(derived): Hugo runs from the Creche\'s door (49299) over the surface\'s anchors (48719, 49225, 49414, 50722) to the ship (48683), waits when nobody is within 45 m, and the Escape Skeech meet him at each anchor; the path and the waves are guesses. Waiting: at each anchor where a wave spawns, Hugo holds until every creature of that wave is dead, at most 90 s (wave_wait_max_ms), then walks on; '
+                  'the wait is designed (docs/design/designed-values.md, Shiphands), not from retail'),
     },
     'provenance': 'guess',
     'basis': ('Fragment Zero\'s low gravity ("Fragment Zero\'s gravity is significantly lower than that of Nexus": Spell4 77905 tooltip, derived) and Space Helmet (78215) are put on every player who joins; the Skeech ambush "You have stumbled into a trap!" '

@@ -64,12 +64,26 @@ defmodule BezgelorWorld.Portal do
     |> Enum.frequencies_by(& &1.zone_id)
   end
 
-  @doc "Disconnect a player by account id (the connection's logout path runs)."
+  @doc """
+  Disconnect an account's game connections: the player in the world and any signed-in connection
+  at character select (the connection's logout path runs).
+  """
   @spec kick_player(non_neg_integer(), String.t()) :: :ok | {:error, :not_online}
   def kick_player(account_id, reason \\ "Kicked by administrator") do
-    case WorldManager.get_session(account_id) do
-      nil -> {:error, :not_online}
-      session -> kick(session, reason, account_id: account_id)
+    in_world =
+      case WorldManager.get_session(account_id) do
+        nil -> []
+        session -> [session.connection_pid]
+      end
+
+    connected =
+      if Process.whereis(BezgelorWorld.AccountConnections),
+        do: for({pid, _} <- Registry.lookup(BezgelorWorld.AccountConnections, account_id), do: pid),
+        else: []
+
+    case Enum.uniq(in_world ++ connected) do
+      [] -> {:error, :not_online}
+      pids -> Enum.each(pids, &kick(%{connection_pid: &1}, reason, account_id: account_id))
     end
   end
 
@@ -83,6 +97,12 @@ defmodule BezgelorWorld.Portal do
   end
 
   defp kick(session, reason, who) do
+    # A kicked account signs in again at the login server: the session key and game token issued
+    # before would let the client straight back into the world (BezgelorDb.Accounts.clear_login_values/1).
+    # A kick by character (a GM changing the character's tutorial) is not a sanction and keeps them.
+    with account_id when is_integer(account_id) <- who[:account_id],
+         do: BezgelorDb.Accounts.clear_login_values(account_id)
+
     send(session.connection_pid, {:disconnect, reason})
     Logger.info("[Portal] Kicked #{inspect(who)}: #{reason}")
     :telemetry.execute([:bezgelor, :portal, :kick], %{count: 1}, Map.new(who))
@@ -227,12 +247,15 @@ defmodule BezgelorWorld.Portal do
     |> Enum.sort_by(&{&1.zone_id, &1.instance_id})
   end
 
-  @doc "Players per zone, with the zone's name, busiest first."
-  @spec zone_player_counts() :: [
+  @doc """
+  Players per zone, with the zone's name, busiest first. A caller that already has
+  `list_zone_instances/0`'s answer passes it, so the zones are not asked again.
+  """
+  @spec zone_player_counts([map()]) :: [
           %{zone_id: integer(), zone_name: String.t(), player_count: integer()}
         ]
-  def zone_player_counts do
-    names = Map.new(list_zone_instances(), &{&1.zone_id, &1.zone_name})
+  def zone_player_counts(instances \\ list_zone_instances()) do
+    names = Map.new(instances, &{&1.zone_id, &1.zone_name})
 
     players_by_zone()
     |> Enum.map(fn {zone_id, count} ->
@@ -655,7 +678,8 @@ defmodule BezgelorWorld.Portal do
 
   @doc """
   Silence a character. Options: `:minutes` (none: until lifted), `:reason`,
-  `:account_wide`, `:admin_account_id`. The player is told when online.
+  `:account_wide`, `:admin_account_id`, `:mode` (`"normal"`, the default: lines are refused and the
+  player is told; `"shadow"`: lines look sent, reach nobody, and the player is told nothing).
   """
   @spec mute_character(non_neg_integer(), keyword()) :: {:ok, struct()} | {:error, term()}
   def mute_character(character_id, opts \\ []) do
@@ -665,6 +689,7 @@ defmodule BezgelorWorld.Portal do
         account_id: character.account_id,
         account_wide: Keyword.get(opts, :account_wide, false),
         reason: Keyword.get(opts, :reason),
+        mode: Keyword.get(opts, :mode, "normal"),
         muted_by_account_id: Keyword.get(opts, :admin_account_id),
         minutes: Keyword.get(opts, :minutes)
       }
@@ -676,6 +701,15 @@ defmodule BezgelorWorld.Portal do
       nil -> {:error, :not_found}
     end
   end
+
+  @doc "Mail held back by shadow mutes (see `BezgelorWorld.Mail.Admin.held/1`)."
+  defdelegate held_mail(opts \\ []), to: BezgelorWorld.Mail.Admin, as: :held
+
+  @doc "Let a held mail through to its recipient."
+  defdelegate release_held_mail(mail_id, admin_account_id), to: BezgelorWorld.Mail.Admin, as: :release_held
+
+  @doc "Give a held mail back to its sender."
+  defdelegate return_held_mail(mail_id, admin_account_id), to: BezgelorWorld.Mail.Admin, as: :return_held
 
   @doc "Lift a mute."
   @spec lift_mute(non_neg_integer(), non_neg_integer() | nil) ::

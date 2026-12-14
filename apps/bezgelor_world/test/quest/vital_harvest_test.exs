@@ -89,6 +89,43 @@ defmodule BezgelorWorld.Quest.VitalHarvestTest do
     end
   end
 
+  describe "a refused toss says where the player stood" do
+    import ExUnit.CaptureLog
+
+    setup do
+      Logger.put_module_level(Instance, :info)
+      on_exit(fn -> Logger.delete_module_level(Instance) end)
+      id = 74_500 + System.unique_integer([:positive])
+      MemoryStore.reset(id)
+      on_exit(fn -> MemoryStore.reset(id) end)
+      MemoryStore.save_quest(id, %{id: @quest, state: 1, flags: 2, objectives: [1, 0], reset: nil})
+      zone = start_zone(world_id: 22, instance_id: 841_000 + System.unique_integer([:positive]))
+      {:ok, id: id, zone: zone}
+    end
+
+    test "the log line holds the player's position and the distance to the nearest farmer", %{id: id, zone: zone} do
+      {x, y, z} = @farmer_at
+      guid = enter(zone, connection(), id: id, position: {x + 10.0, y, z}, character: [level: 19])
+      assert [farmer] = creatures_of(zone, @farmer, @farmer_at, 1.0)
+      collect_packets(200)
+
+      log = capture_log(fn -> press(zone, guid) end)
+
+      assert log =~ "none of its units within 5.0 m"
+      assert log =~ "player at {#{Float.round(x + 10.0, 1)}, #{Float.round(y, 1)}, #{Float.round(z, 1)}}"
+      assert log =~ "nearest candidate unit #{farmer.entity.guid} (creature #{@farmer}) 10.0 m away"
+    end
+
+    test "with no candidate unit anywhere near it says so", %{id: id, zone: zone} do
+      {x, y, z} = @farmer_at
+      guid = enter(zone, connection(), id: id, position: {x + 400.0, y, z}, character: [level: 19])
+      collect_packets(200)
+
+      log = capture_log(fn -> press(zone, guid) end)
+      assert log =~ "no candidate unit within 200.0 m"
+    end
+  end
+
   defp press(zone, guid, client_cast_id \\ 7) do
     Instance.cast_objective_ability(zone, guid, %{
       spell4_id: @toss,

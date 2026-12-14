@@ -16,6 +16,7 @@ defmodule BezgelorWorld.Group.CoreTest do
     ServerGroupMemberAdd,
     ServerGroupMemberFlagsChanged,
     ServerGroupMemberStatUpdate,
+    ServerGroupMentor,
     ServerGroupPositionUpdate,
     ServerGroupPromote,
     ServerGroupReferral,
@@ -200,6 +201,7 @@ defmodule BezgelorWorld.Group.CoreTest do
       {s, out} = Core.request_join(s, @a, "Dom", 0)
 
       assert [%ServerGroupRequestJoinResult{result: 22}] = sent(out, @a, ServerGroupRequestJoinResult)
+
       assert sent(out, @d, ServerGroupInviteReceived) == []
       assert Core.group_of(s, @a) == nil
       assert Core.group_of(s, @d) == nil
@@ -428,6 +430,28 @@ defmodule BezgelorWorld.Group.CoreTest do
     assert sent(out, @b, ServerGroupJoin) == []
   end
 
+  test "a reported race and sex (a stylist's change) update the record and send nothing" do
+    s = group_of_two()
+    {s, _} = Core.flush(s)
+    {s, []} = Core.flush(s)
+    p = s.players[@b]
+
+    {s, []} =
+      Core.report(s, @b, %{
+        race: 3,
+        sex: 1,
+        level: p[:level],
+        health: p[:health],
+        health_max: p[:health_max],
+        position: p[:position],
+        world_id: p[:world_id],
+        world_zone_id: p[:world_zone_id]
+      })
+
+    assert {s.players[@b].race, s.players[@b].sex} == {3, 1}
+    assert {_s, []} = Core.flush(s)
+  end
+
   test "reported changes go out at the next flush" do
     s = group_of_two()
     # Joining sends everyone's position once.
@@ -497,6 +521,36 @@ defmodule BezgelorWorld.Group.CoreTest do
     assert {_, []} = Core.party_chat(world(), @a, "Alice", 1005, "alone")
   end
 
+  describe "zone map pings" do
+    alias BezgelorProtocol.Packets.World.ServerZoneMapPing
+
+    test "go to the other members in the pinger's world, with the pinger's identity" do
+      {s, _} = Core.invite(group_of_two(), @a, "Cara", 0)
+      {s, _} = Core.invite_response(s, @c, Core.group_of(s, @a), true)
+      # Cara is elsewhere.
+      s = online(s, @c, "Cara", world_id: 870)
+
+      {_s, out} = Core.map_ping(s, @a, {10.5, -2.0, 300.25})
+
+      assert [%ServerZoneMapPing{pinger: {_, @a}, position: {10.5, -2.0, 300.25}}] =
+               sent(out, @b, ServerZoneMapPing)
+
+      # The pinger's client shows its own ping; Cara's could not place it.
+      assert sent(out, @a, ServerZoneMapPing) == []
+      assert sent(out, @c, ServerZoneMapPing) == []
+    end
+
+    test "outside a group nothing is sent" do
+      assert {_, []} = Core.map_ping(world(), @a, {1.0, 2.0, 3.0})
+    end
+
+    test "nor to a member who is offline" do
+      s = group_of_two()
+      {s, _} = Core.player_offline(s, @b)
+      assert {_, []} = Core.map_ping(s, @a, {1.0, 2.0, 3.0})
+    end
+  end
+
   describe "groups formed by the group finder" do
     test "solo players are put in one new group led by the first; it is not an open-world group" do
       s = world([{@a, "Alice"}, {@b, "Bob"}, {@c, "Cara"}, {@d, "Dave"}])
@@ -548,6 +602,76 @@ defmodule BezgelorWorld.Group.CoreTest do
       assert Enum.map(info.members, & &1.cid) == [@a, @b]
       assert Enum.all?(info.members, & &1.online)
       assert Core.group_info_of(s, @c) == nil
+    end
+  end
+
+  # Alice (30) and Bob (10) in a group.
+  defp mentoring_group do
+    s =
+      Core.new()
+      |> online(@a, "Alice", level: 30)
+      |> online(@b, "Bob", level: 10)
+      |> online(@c, "Cara", level: 40)
+
+    {s, _} = Core.invite(s, @a, "bob", 0)
+    {s, _} = Core.invite_response(s, @b, Core.group_of(s, @a), true)
+    s
+  end
+
+  describe "mentoring" do
+    test "a member mentors a lower-level one: the group hears it and the mentor is scaled" do
+      s = mentoring_group()
+      group_id = Core.group_of(s, @a)
+      {s, out} = Core.mentor(s, @a, group_id, @b)
+
+      for cid <- [@a, @b] do
+        assert [%ServerGroupMentor{mentor: {_, @a}, mentee: {_, @b}, cancel: false}] =
+                 sent(out, cid, ServerGroupMentor)
+      end
+
+      assert {:mentor_level, @a, 10} in out
+
+      # A member who joins later sees it in the mentor's GroupCharacter.
+      {_s, out} = Core.player_online(s, @a, info("Alice", level: 30, guid: 77, world_id: 51))
+      assert {:mentor_level, @a, 10} in out
+    end
+
+    test "only a lower-level, other member of the group can be mentored" do
+      s = mentoring_group()
+      group_id = Core.group_of(s, @a)
+
+      {_s, out} = Core.mentor(s, @b, group_id, @a)
+      assert [%ServerGroupActionResult{result: 17}] = sent(out, @b, ServerGroupActionResult)
+
+      {_s, out} = Core.mentor(s, @a, group_id, @a)
+      assert [%ServerGroupActionResult{result: 19}] = sent(out, @a, ServerGroupActionResult)
+
+      {_s, out} = Core.mentor(s, @a, group_id, @c)
+      assert [%ServerGroupActionResult{result: 17}] = sent(out, @a, ServerGroupActionResult)
+      refute Enum.any?(out, &match?({:mentor_level, _, _}, &1))
+    end
+
+    test "either side cancels it, and leaving the group ends it" do
+      s = mentoring_group()
+      group_id = Core.group_of(s, @a)
+      {s, _} = Core.mentor(s, @a, group_id, @b)
+
+      {s2, out} = Core.cancel_mentoring(s, @b, group_id)
+      assert [%ServerGroupMentor{cancel: true}] = sent(out, @a, ServerGroupMentor)
+      assert {:mentor_level, @a, nil} in out
+      {_s, out} = Core.cancel_mentoring(s2, @a, group_id)
+      assert out == []
+
+      {_s, out} = Core.leave(s, @b, group_id, false)
+      assert {:mentor_level, @a, nil} in out
+    end
+
+    test "the mentee logging out ends it" do
+      s = mentoring_group()
+      group_id = Core.group_of(s, @a)
+      {s, _} = Core.mentor(s, @a, group_id, @b)
+      {_s, out} = Core.player_offline(s, @b)
+      assert {:mentor_level, @a, nil} in out
     end
   end
 end

@@ -55,6 +55,16 @@ defmodule BezgelorWorld.Spell.Auras do
   @ungrouped_types [4, 5]
   @default_group 2
 
+  @doc """
+  Does a player's death end `aura`? A timed aura does, except a reward bonus (a RewardPropertyModifier,
+  `reward_bonus`: the experience or reputation boost of a Flask of Experience, 4 hours, a Settler's
+  Experience Station or a store boost). GitHub #1828: a used Flask of Experience was gone after the
+  player died. Designed (docs/design/designed-values.md, "Auras at death"); a lasting-until-removed aura
+  stays, as before.
+  """
+  @spec ends_on_death?(aura()) :: boolean()
+  def ends_on_death?(aura), do: is_integer(aura[:expires_at]) and not Map.has_key?(aura, :reward_bonus)
+
   @doc "An empty container."
   @spec new() :: t()
   def new, do: %{}
@@ -95,7 +105,7 @@ defmodule BezgelorWorld.Spell.Auras do
             else: 1
 
         {auras, removed} = drop(auras, same, :replaced)
-        aura = %{aura | stacks: stacks}
+        aura = keep_waiting_tick(%{aura | stacks: stacks}, same)
         stack_events = if stacks > 1, do: [{:stacks, aura, stacks}], else: []
         {Map.put(auras, aura.effect_unique_id, aura), removed ++ [{:added, aura}] ++ stack_events}
 
@@ -116,6 +126,23 @@ defmodule BezgelorWorld.Spell.Auras do
         {Map.put(auras, aura.effect_unique_id, aura), [{:added, aura}]}
     end
   end
+
+  # A renewal keeps the tick that is already waiting, so a periodic aura renewed as often as
+  # it ticks still ticks (Nullifier's Affliction: applied every second, damaging every second,
+  # tooltip text 574032). Only the same effect row at the same rate; never a later tick than a
+  # fresh one. `config :bezgelor_world, :refresh_keeps_tick, false` starts the tick over.
+  defp keep_waiting_tick(%{periodic: %{tick_ms: tick}, next_tick_at: fresh} = aura, replaced) do
+    waiting =
+      for %{effect_id: effect, periodic: %{tick_ms: ^tick}, next_tick_at: at} <- replaced,
+          effect == aura.effect_id,
+          do: at
+
+    if waiting != [] and Application.get_env(:bezgelor_world, :refresh_keeps_tick, true),
+      do: %{aura | next_tick_at: min(fresh, Enum.min(waiting))},
+      else: aura
+  end
+
+  defp keep_waiting_tick(aura, _replaced), do: aura
 
   # The applications the new one competes with: grouped spells by stack group
   # (per caster for types 0 and 2), ungrouped ones by spell and caster.
@@ -197,7 +224,18 @@ defmodule BezgelorWorld.Spell.Auras do
           selected
       end
 
-    drop(auras, selected, reason)
+    # `one_stack: true` takes one stack and keeps an aura that has more (`Spell.Illusion`).
+    {fewer, selected} =
+      if Keyword.get(opts, :one_stack, false),
+        do: Enum.split_with(selected, &(&1.stacks > 1)),
+        else: {[], selected}
+
+    {auras, removed} = drop(auras, selected, reason)
+    fewer = Enum.map(fewer, &%{&1 | stacks: &1.stacks - 1})
+    auras = Enum.reduce(fewer, auras, &Map.put(&2, &1.effect_unique_id, &1))
+    counts = for app <- applications(fewer), do: {:stacks, hd(app), hd(app).stacks}
+
+    {auras, removed ++ counts}
   end
 
   @doc """
@@ -221,6 +259,17 @@ defmodule BezgelorWorld.Spell.Auras do
   """
   @spec casters(t()) :: [{non_neg_integer(), non_neg_integer() | nil}]
   def casters(auras), do: for(aura <- Map.values(auras), do: {aura.spell4_id, Map.get(aura, :caster_guid)})
+
+  @doc """
+  The PersonalDmgHealMod auras (Spell.AuraEffects) on a unit: `[%{code, caster, multiplier}]`, each
+  scaling the damage or healing between the unit and the aura's caster (`Spell.DamageCalculator`).
+  """
+  @spec personal_mods(t()) :: [map()]
+  def personal_mods(auras) do
+    for aura <- Map.values(auras),
+        %{code: code, multiplier: m} <- [Map.get(aura, :personal_mod)],
+        do: %{code: code, caster: Map.get(aura, :caster_guid), multiplier: m}
+  end
 
   @doc """
   The stacks of each aura Spell4 by caster: `%{{spell4_id, caster_guid} => stacks}` (the
@@ -338,6 +387,31 @@ defmodule BezgelorWorld.Spell.Auras do
   @spec stealthed?(t()) :: boolean()
   def stealthed?(auras), do: Enum.any?(Map.values(auras), &Map.get(&1, :stealth, false))
 
+  # Every unit is in plane 1 and sees plane 1 until a ChangePlane aura moves it.
+  @default_planes {1, 1}
+
+  @doc """
+  The plane masks the auras put their holder in, `{seen_in, sees}`: a ChangePlane (133) aura's
+  (`Spell.AuraEffects`; the newest when there are several), else plane 1 for both.
+  """
+  @spec planes(t()) :: {non_neg_integer(), non_neg_integer()}
+  def planes(auras) do
+    auras
+    |> Map.values()
+    |> Enum.filter(&Map.has_key?(&1, :planes))
+    |> Enum.max_by(&Map.get(&1, :applied_at, 0), fn -> %{planes: @default_planes} end)
+    |> Map.fetch!(:planes)
+  end
+
+  @doc """
+  Is a unit whose planes are `subject` seen by one whose planes are `viewer` (`planes/1`)? When
+  a plane the viewer sees is one the subject is seen in: a creature in plane 1 does not see a player in the
+  Void (Void Slip, plane 4), a boss added to the Void (5) sees both.
+  """
+  @spec seen_by?({non_neg_integer(), non_neg_integer()}, {non_neg_integer(), non_neg_integer()}) ::
+          boolean()
+  def seen_by?({seen_in, _}, {_, sees}), do: Bitwise.band(seen_in, sees) != 0
+
   @doc "Do the auras keep creatures from starting a fight with their holder (AggroImmune)?"
   @spec aggro_immune?(t()) :: boolean()
   def aggro_immune?(auras), do: Enum.any?(Map.values(auras), &Map.get(&1, :aggro_immune, false))
@@ -367,6 +441,20 @@ defmodule BezgelorWorld.Spell.Auras do
   @spec effect_immunities(t()) :: MapSet.t(non_neg_integer())
   def effect_immunities(auras),
     do: for(%{effect_immunity: type} <- Map.values(auras), is_integer(type), into: MapSet.new(), do: type)
+
+  @doc "Spells the unit is immune to, as `{selector, id}` (SpellImmunity auras, `Spell.AuraEffects`)."
+  @spec spell_immunities(t()) :: [{non_neg_integer(), non_neg_integer()}]
+  def spell_immunities(auras),
+    do: for(%{spell_immunity: {_, id} = s} <- Map.values(auras), id != 0, uniq: true, do: s)
+
+  @doc "The lasting cooldown modifiers a unit holds (ModifySpellCooldown auras, `Spell.AuraEffects`)."
+  @spec cooldown_mods(t()) :: [tuple()]
+  def cooldown_mods(auras) do
+    case for(%{cooldown_mod: _} = aura <- Map.values(auras), do: aura) do
+      [] -> []
+      mods -> mods |> Enum.sort_by(& &1.effect_unique_id) |> Enum.map(& &1.cooldown_mod)
+    end
+  end
 
   @doc "Crowd-control states the unit is under (CCStateSet auras)."
   @spec cc_states(t()) :: [non_neg_integer()]

@@ -28,6 +28,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       objective activates, or on a phase: `%{creature_id, count, radius,
       offset, aggro, if_missing}` (offset from the anchor; `if_missing`: only when no unit of the objective stands, so
       an objective spawn is the replacement of a static unit that was killed early).
+    * `omit` - objective ids of the client table that this server cannot run and never builds: the event has no such
+      objective, so the client is never told of it (Pikefall's "VirtualItemDeposit" supply depots, objective type 28,
+      which the client's own objective enum lacks and nothing here could advance).
     * `sequence` - `[[objective ids], ...]`: each step activates when the
       previous one has succeeded (the first with the initial objectives).
     * `script_activates` - objectives of the sequence that do not activate by themselves when the step before
@@ -57,6 +60,15 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       (its dynamic maximum: "kill the marauders" with the number we spawn);
     * `enter` - script objectives completed by a member being in their
       WorldLocation2 area (\"Enter the Crew Quarters\");
+    * `enter_zones` - `%{objective_id => world_zone_id}`: an `enter` objective that a member inside that WorldZone (or a
+      sub-zone; the zone its client last reported) also completes, where the area is a marker the group has already passed
+      when the objective opens (Fragment Zero's \"Search inside the Incubation Complex\": the marker 48521 lies outside the
+      airlock, and the step opens inside it);
+    * `early_kills` - `[objective_id]`: kill objectives (TargetGroup kills) of units that stand before the objective opens and
+      do not come back (Fragment Zero's three prototypes, which wait from the airlock on while their steps open later, and
+      Project "Matron", who spawns with phase 4 before her step): a
+      kill made while the objective is still closed is kept and counts when it opens, so the step cannot be lost
+      (`config :bezgelor_world, event_early_kills: false` drops them as before);
     * `phase_on` - `[%{"phase" => n, "on" => "start" | "active:<objective>" |
       "succeeded:<objective>"}]`: phases that begin at those moments (the
       script of the event spawns that phase's creatures);
@@ -161,6 +173,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       spawns: Enum.map(e["spawns"] || [], &spec/1),
       objective_spawns: int_map(e["objective_spawns"], fn specs -> Enum.map(specs, &spec/1) end),
       phase_spawns: int_map(e["phase_spawns"], fn specs -> Enum.map(specs, &spec/1) end),
+      omit: e["omit"] || [],
       sequence: e["sequence"] || [],
       credit:
         int_map(e["credit"], fn c ->
@@ -181,6 +194,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       bonus: e["bonus"] || [],
       hold_unless_failed: e["hold_unless_failed"] || [],
       enter: e["enter"] || [],
+      enter_zones: int_map(e["enter_zones"], & &1),
+      early_kills: e["early_kills"] || [],
       counts: int_map(e["counts"], & &1),
       phase_on: Enum.map(e["phase_on"] || [], &phase_on/1),
       thresholds: e["thresholds"] || [25, 50, 100],

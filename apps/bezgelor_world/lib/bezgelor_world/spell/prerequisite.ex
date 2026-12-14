@@ -29,9 +29,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       Kinetic Energy > 250). NexusForever has the check but disabled until it
       has vitals; this enables it (`BezgelorWorld.Spell.Vital`).
     * 15 UnderSpell - the unit is under (has an active) Spell4 `value`.
-      NexusForever doesn't handle it. Units have no auras yet, so it's never
-      Equal and always NotEqual: Relentless Strikes' Kinetic Energy grant is
-      gated on "not under 42908".
+      NexusForever doesn't handle it. The unit's `:auras` list the Spell4 ids it is
+      under (Relentless Strikes' Kinetic Energy grant is gated on "not under 42908").
     * 44 InTargetGroup - the unit is (Equal) or is not (NotEqual) in TargetGroup `value`: a
       creature whose Creature2 the group lists (TargetGroup types 1, and 10 and 11 through the
       groups they list; `BezgelorData.Paths.target_group_creatures/1`). The client's check
@@ -155,6 +154,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       bit in the quest's progress record; no quest, or an index past the objectives, is false.
       2,132 conditions, `value` 0 to 5, 1,431 Equal and 701 NotEqual. Needs the quest log
       (`:quests`).
+    * 94 QuestChecklistBit - the unit's own bit is set (Equal) or clear (NotEqual) in the
+      progress of objective `value` (an index) of the quest `objectId`. The client's function
+      (0x14049f5b0) reads the unit's QuestChecklistIdx (+0x35f8, as ServerEntityCreate sent it),
+      finds the quest in the player's log (0x140552f50) and tests the bit (0x140551730 ->
+      0x140611680: a checklist objective, `progress & (1 << idx)` for `idx` < 32); a quest the
+      player does not have, or no unit, reads as clear. Read only with the unit's index on the
+      unit (`:checklist_idx`, which `Zone.VisibilityGates` passes); without it the condition is
+      unhandled as before, so the type is not in `@handled_types`.
     * 102 SpellEffect102 ("Spell effect requirements not met") - the unit has the spell
       effect `objectId` active (Equal) or has not (NotEqual); any other comparison is false.
       The client's function (case 0x66, FUN_1404a4fe0) walks the unit's list at +0x15d0 and
@@ -227,6 +234,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_class 3
   @type_quest_state 6
   @type_objective_active 43
+  @type_checklist_bit 94
   @type_other_prerequisite 11
   @type_achievement_state 7
   @type_path 52
@@ -251,6 +259,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_public_event_team 120
   @type_faction 243
   @type_vital 73
+  @type_moving 87
   @type_spell_base_id 214
   @type_action_set_spell_base 221
   @type_creature_difficulty 179
@@ -443,6 +452,67 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   @doc """
+  Three-valued `met?/2`: `true`, `false`, or `:unknown` when a condition the evaluator cannot
+  decide (`:unhandled`, see `trace/2`) leaves the result open. A nested prerequisite (type 11,
+  also NotEqual) carries its own `:unknown` outward, with Kleene logic for AND and OR: one false
+  settles an AND, one true an OR. `met?/2` itself is unchanged (it reads `:unknown` as false).
+  Used to keep a Creature2 activate slot whose prerequisite is undecided
+  (`Zone.ClientSideInteractions.slot_passes?/2`).
+  """
+  @spec decide(non_neg_integer() | nil, map()) :: boolean() | :unknown
+  def decide(id, _unit) when id in [0, nil], do: true
+
+  def decide(id, unit) do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        results =
+          for i <- 0..2,
+              type = Map.get(entry, :"prerequisiteTypeId#{i}", 0),
+              type != 0,
+              do:
+                decide_condition(
+                  {checked_type(id, type), Map.get(entry, :"prerequisiteComparisonId#{i}", 0),
+                   Map.get(entry, :"objectId#{i}", 0), Map.get(entry, :"value#{i}", 0)},
+                  unit
+                )
+
+        case Bitwise.band(Map.get(entry, :flags, 0), 1) do
+          @eval_and -> kleene(results, false, true)
+          @eval_or -> kleene(results, true, false)
+        end
+
+      :error ->
+        false
+    end
+  end
+
+  # `settles` is the value that decides the whole at once (false for AND, true for OR).
+  defp kleene(results, settles, otherwise) do
+    cond do
+      settles in results -> settles
+      :unknown in results -> :unknown
+      true -> otherwise
+    end
+  end
+
+  defp decide_condition({@type_other_prerequisite, comparison, id, _value}, unit) do
+    nested = if id in [0, nil], do: false, else: decide(id, unit)
+
+    cond do
+      nested == :unknown -> :unknown
+      comparison == @not_equal -> not nested
+      true -> nested
+    end
+  end
+
+  defp decide_condition(condition, unit) do
+    case condition_met?(condition, unit) do
+      result when is_boolean(result) -> result
+      _ -> :unknown
+    end
+  end
+
+  @doc """
   The conditions of entry `id` with what each evaluates to for `unit`: `true`,
   `false`, or `:unhandled` (a type or comparison this module has no rule for,
   or a handled type whose data the unit doesn't carry). `met?/2` reads
@@ -529,7 +599,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :dueling?,
         :zone_residence,
         :hunt_units,
-        :script_counters
+        :script_counters,
+        :checklist_idx
       ]
     }
   end
@@ -994,6 +1065,24 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     if comparison == @equal, do: active?, else: not active?
   end
 
+  # QuestChecklistBit (94, see the moduledoc): the unit's bit in objective `index` of the quest.
+  defp condition_met?(
+         {@type_checklist_bit, comparison, quest_id, index},
+         %{quests: %BezgelorWorld.Quest.QuestLog{quests: quests}, checklist_idx: bit}
+       )
+       when comparison in [@equal, @not_equal] do
+    set? =
+      with %{} = quest <- Map.get(quests, quest_id),
+           {:ok, info} <- BezgelorWorld.Quest.Info.get(quest_id),
+           %{} = objective <- Enum.at(info.objectives, index) do
+        BezgelorWorld.Quest.QuestLog.checklist_bit?(quest, objective, index, bit)
+      else
+        _ -> false
+      end
+
+    if comparison == @equal, do: set?, else: not set?
+  end
+
   # The checks achievements read (the unit is `BezgelorWorld.Progress.Engine`'s):
 
   # (BaseFaction 250 is handled with Faction 243 above.)
@@ -1052,6 +1141,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({:is_creature, comparison, _object_id, creature_id}, unit)
        when comparison in [@equal, @not_equal],
        do: compare_value(comparison, Map.get(unit, :creature_id), creature_id)
+
+  # Type 87, "is moving" (Equal) or not (NotEqual): Hoverboard Sprint Visual lasts on it (9185).
+  # Answered only for a unit whose zone says (`moving?`, a hoverboard rider, `Zone.BoardTrail`); not in
+  # `@handled_types`, and unhandled for everyone else as before.
+  defp condition_met?({@type_moving, comparison, _object_id, _value}, %{moving?: moving?})
+       when comparison in [@equal, @not_equal] and is_boolean(moving?),
+       do: moving? == (comparison == @equal)
 
   defp condition_met?({type, _comparison, _object_id, _value}, _unit) do
     Logger.debug("Unhandled prerequisite type #{type}")
