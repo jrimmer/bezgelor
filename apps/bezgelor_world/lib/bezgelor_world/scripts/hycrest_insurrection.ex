@@ -138,8 +138,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     aboard = if watch?, do: [{:timer, {:aboard, player.guid, 1}, @aboard_check_ms}], else: []
     s = if watch?, do: %{s | watched: MapSet.put(s.watched, player.guid)}, else: s
     # (a player added again - the teleport back into the hold is a world change - comes without its auras: the scene's
-    # auras on "players" that are still on are put back on it)
-    aboard = aboard ++ for spell <- Map.get(s, :scene_auras, MapSet.new()), do: {:apply_aura, player.guid, spell}
+    # auras on "players" that are still on are put back on it, while the intro runs)
+    scene = if @intro in s.live, do: Map.get(s, :scene_auras, MapSet.new()), else: []
+    aboard = aboard ++ for spell <- scene, do: {:apply_aura, player.guid, spell}
 
     if s.bypass_asked or @intro not in s.live do
       {aboard, s}
