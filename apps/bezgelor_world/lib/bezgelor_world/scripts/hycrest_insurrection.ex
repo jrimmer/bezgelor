@@ -59,6 +59,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   # The drop ship (a parked platform that sets off in the intro: a player put back into its hold is put on it, wherever it is).
   @drop_ship 17_722
   @set_down_ms 300
+  @set_down_hold_ms 4_000
 
   @doc "The main event."
   def public_event, do: @main
@@ -138,8 +139,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     s = state(ctx)
     # (once per player: the teleport back into the hold adds the player to the map again)
     watch? = @intro in s.live and not MapSet.member?(s.watched, player.guid)
-    # (and set down in the hold, wherever the ship is, behind a loading screen a moment after it arrives: the client places
-    # the player before it has loaded the ship, and the player fell through it; the loading screen waits for the ship)
+    # (and held in the server's hands in the hold, wherever the ship is, for a few seconds from a moment after it arrives:
+    # the client places the player before it has loaded the ship, and the player fell through it, also after a loading
+    # screen; a unit the server moves does not fall)
     aboard =
       if watch?,
         do: [{:timer, {:aboard, player.guid, 1}, @aboard_check_ms}, {:timer, {:set_down, player.guid}, @set_down_ms}],
@@ -273,7 +275,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   def on_timer({:set_down, guid}, _data, ctx) do
     if @intro in state(ctx).live and Context.player(ctx, guid),
-      do: [{:push, guid, {:on_platform, {:creature_id, @drop_ship}, @hold}, [loading_screen: true]}],
+      do: [{:push, guid, {:on_platform, {:creature_id, @drop_ship}, @hold, @set_down_hold_ms}, [flight: %{ms: @set_down_hold_ms, height: 0.0, hold: true}]}],
       else: :ok
   end
   def on_timer(_name, _data, _ctx), do: :ok

@@ -2076,7 +2076,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:push, who, position}, effect),
     do: apply_action(state, key, {:push, who, position, []}, effect)
 
-  defp apply_action(state, key, {:push, who, {:on_platform, _, _} = on, opts}, effect),
+  defp apply_action(state, key, {:push, who, on, opts}, effect) when elem(on, 0) == :on_platform,
     do: apply_action(state, key, {:push, who, on_platform(state, key, on).position, opts}, effect)
 
   defp apply_action(state, key, {:push, who, position, opts}, effect) do
@@ -2702,7 +2702,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   # Every unit id a reference names.
   # WorldLocation2 `id` on the deck of the platform `platform` names, as it was while the platform was parked: the
   # location (world, position, rotation) of that place on the platform now (`Zone.Platforms.carried/3`).
-  defp on_platform(state, key, {:on_platform, platform, id}) do
+  # (`ahead_ms`: where that place will be so much later, for a unit that only gets there then)
+  defp on_platform(state, key, {:on_platform, platform, id}), do: on_platform(state, key, {:on_platform, platform, id, 0})
+
+  defp on_platform(state, key, {:on_platform, platform, id, ahead_ms}) do
     loc =
       case BezgelorProtocol.Teleport.world_location(id) do
         {:ok, loc} -> loc
@@ -2711,7 +2714,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
     with [guid | _] <- platform_units(state, key, platform),
          %{} = p <- BezgelorWorld.Zone.Platforms.get(state, guid) do
-      %{position: position, turned: turned} = BezgelorWorld.Zone.Platforms.carried(p, now(), loc.position)
+      %{position: position, turned: turned} = BezgelorWorld.Zone.Platforms.carried(p, now() + ahead_ms, loc.position)
       {yaw, pitch, roll} = loc.rotation
       %{loc | position: position, rotation: {yaw + turned, pitch, roll}}
     else
