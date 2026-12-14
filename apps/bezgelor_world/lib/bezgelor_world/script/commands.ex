@@ -50,13 +50,13 @@ defmodule BezgelorWorld.Script.Commands do
   def run(args, zone, guid)
 
   def run(["reload"], _zone, _guid) do
-    # The instance files too (`priv/data/instances/*.json`: the stages of a data-driven script such as
-    # Hycrest's), so an edit there plays without a server restart; spawns change with the next instance.
-    :ok = BezgelorData.Instances.reload()
+    # The stages of the Hycrest Insurrection too (`routes.stages` of its file), so an edit there plays in the
+    # next run without a server restart.
+    stages = BezgelorWorld.Scripts.HycrestInsurrection.Stage.reload()
     result = Registry.reload()
     Logger.info("[Script] GM reload: #{inspect(result)}")
 
-    "Instance data and scripts reloaded: #{length(result.reloaded)} modules, #{result.bindings} bindings, #{result.zones} zones told" <>
+    "Scripts reloaded (Hycrest stages: #{stages}): #{length(result.reloaded)} modules, #{result.bindings} bindings, #{result.zones} zones told" <>
       if(result.skipped == [], do: ".", else: "; skipped #{inspect(result.skipped)}.")
   end
 

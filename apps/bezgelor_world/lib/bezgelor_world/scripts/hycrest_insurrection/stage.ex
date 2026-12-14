@@ -52,8 +52,33 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
 
   @world 1149
 
-  @doc "The routes of the instance data."
-  def routes, do: (Instances.for_world(@world) || %{})["routes"] || %{}
+  # The stages as `/c script reload` last read them from the file (`reload/0`); until then the instance data's.
+  @routes_key {__MODULE__, :routes}
+
+  @doc "The routes of the instance data (or of the file, after `reload/0`)."
+  def routes,
+    do: :persistent_term.get(@routes_key, nil) || (Instances.for_world(@world) || %{})["routes"] || %{}
+
+  @doc """
+  Re-read the routes (the stages) from the adventure's file, so an edit to a stage plays in the next run
+  without a server restart (`/c script reload`). Only this small part is replaced: putting all the instance
+  data back into `:persistent_term` makes every process copy what it held of the old data (the likely cause of
+  a 30 s wait to enter an instance after such a reload, seen in a client test). Spawns and the rest of the file
+  still change with a restart.
+  """
+  @spec reload() :: :ok | :error
+  def reload do
+    with %{"slug" => slug} <- Instances.for_world(@world),
+         file when is_binary(file) <- Instances.source_file(slug),
+         path = Path.join(Application.app_dir(:bezgelor_data, "priv/data/instances"), file),
+         {:ok, body} <- File.read(path),
+         {:ok, %{"routes" => %{} = routes}} <- Jason.decode(body) do
+      :persistent_term.put(@routes_key, routes)
+      :ok
+    else
+      _ -> :error
+    end
+  end
 
   @doc "A stage's data (the event id as an integer), or nil."
   def stage(event), do: get_in(routes(), ["stages", to_string(event)])
