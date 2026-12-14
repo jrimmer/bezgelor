@@ -153,11 +153,11 @@ STAGES[418] = {
         # Transimulator Synchronization (57750, a client test); then he goes, the group desynchronizes (63103) and Dawson appears (a client test
         # against a retail video: he appears at the end of the flight). He stands where Dawson later stands; 12 s per line (a client test against the video).
         tr('caretaker', 'signal:arrived', [sp(56685, 'i_caretaker', at=CARETAKER, yaw=-95.57, keep_height=True, no_attack=True, **PROP),
-                                           {'aura': 'players', 'spell': 57750},
+                                           {'aura': 'players', 'spell': 57750}, {'aura': 'players', 'spell': 62968},
                                            {'talking_head': 534606, 'by': 56685, 'ms': 12000},
                                            {'timer': 'caretaker2', 'ms': 12000}]),
         tr('caretaker2', 'timer:caretaker2', [{'talking_head': 534607, 'by': 56685, 'ms': 12000}, {'timer': 'caretaker_done', 'ms': 15000}]),
-        tr('dawson', 'timer:caretaker_done', [{'despawn': 'i_caretaker'}, {'unaura': 'players', 'spell': 57750}, {'aura': 'players', 'spell': 63103},
+        tr('dawson', 'timer:caretaker_done', [{'despawn': 'i_caretaker'}, {'unaura': 'players', 'spell': 57750}, {'unaura': 'players', 'spell': 62968}, {'aura': 'players', 'spell': 63103},
                                               sp(18365, 'i_dawson', at=DAWSON_DECK, yaw=-95.57, keep_height=True, no_attack=True, **PROP)]),
         # Dawson's last line ends the briefing (client text 455316, "Your suits are equipped with a slow burn jetpack ...");
         # Vesna greets the group at the barn (160643, "Ah, you are here at last. Let us begin the briefing.") (reference: the
