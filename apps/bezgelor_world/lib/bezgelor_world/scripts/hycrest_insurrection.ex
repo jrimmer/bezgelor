@@ -64,6 +64,13 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   @skip_to {-2521.49, -929.28, -1225.30}
   @skip_yaw 166.92 * :math.pi() / 180
   @synchronized 57_750
+  # The drop ship's rocket pack (its leave spell): a group put down by skipping has no fall to slow.
+  @rocket_pack 47_734
+  # The adventure (and its first vote) begins once a player stands by Vesna at the barn, not on landing (a client test
+  # against retail; the reach is ours). Checked every second until then.
+  @vesna {-2527.5, -925.8, -1190.0}
+  @vesna_reach 15.0
+  @vesna_check_ms 1_000
   @set_down_hold_ms 2_000
 
   @doc "The main event."
@@ -200,8 +207,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     if winner == 0 and @intro in s.live,
       do: [
         {:public_event, :complete, @intro, :success},
-        {:push, :players, @skip_to, [loading_screen: true, yaw: @skip_yaw]},
+        {:push, :players, @skip_to, [loading_screen: true, yaw: @skip_yaw, off_platform: true]},
         {:remove_aura, :players, @synchronized},
+        {:remove_aura, :players, @rocket_pack},
         {:despawn, {:spawned, Stage.tag("i_caretaker")}}
       ],
       else: :ok
@@ -227,7 +235,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     s = %{s | live: MapSet.delete(s.live, @intro)}
 
     if result == :success and not s.complete and s.main_at == nil do
-      begin_main(s, ctx)
+      by_vesna(s, ctx)
     else
       {[], s}
     end
@@ -258,6 +266,15 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   # -- the run ------------------------------------------------------------------------------------------------------------
 
+  # The adventure begins when a player stands by Vesna; until then, a look every second.
+  defp by_vesna(s, ctx) do
+    cond do
+      s.complete or s.main_at != nil -> {[], s}
+      Context.players_in_range(ctx, @vesna, @vesna_reach) != [] -> begin_main(s, ctx)
+      true -> {[{:timer, :by_vesna, @vesna_check_ms}], s}
+    end
+  end
+
   defp begin_main(s, ctx) do
     Logger.info("[Adventure] Hycrest Insurrection: the intro is over, the adventure begins", zone_id: @world)
     s = %{s | main_at: now(ctx), live: MapSet.put(s.live, @main)}
@@ -276,6 +293,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   @impl true
   def on_timer({:first_vote}, _data, ctx), do: ask(state(ctx), 1, ctx)
+  def on_timer(:by_vesna, _data, ctx), do: by_vesna(state(ctx), ctx)
   def on_timer({:ask, n}, _data, ctx), do: ask(state(ctx), n, ctx)
   def on_timer({:retry, event}, _data, ctx), do: retry(state(ctx), event, ctx)
   def on_timer(:silver_clock, _data, ctx), do: lose(state(ctx), :silver_obj, "the 30 minutes are over")

@@ -3185,10 +3185,13 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_info({:recheck_hidden, guid}, state), do: {:noreply, refresh_hidden(state, guid)}
 
-  # A platform's leave spell, due now (`handle_cast({:player_platform, ...})`): only for a player still in the zone
-  # and not back on a platform.
+  # A platform's leave spell, due now (`handle_cast({:player_platform, ...})`): only for a player still in the zone,
+  # not back on a platform and not carried off it by a script (`carry/4`'s `off_platform`).
   def handle_info({:platform_leave_spell, guid, spell4_id}, state) do
     case state.player_info do
+      %{^guid => %{no_leave_spell: true}} ->
+        {:noreply, update_in(state.player_info[guid], &Map.delete(&1, :no_leave_spell))}
+
       %{^guid => info} ->
         if Map.get(info, :fall_platform, false),
           do: {:noreply, state},
@@ -7253,6 +7256,13 @@ defmodule BezgelorWorld.Zone.Instance do
   # the position as a command for a unit they do not control. A dead player's body is put there
   # too (it is nobody's to control), and its ghost with it.
   defp carry(state, guid, position, opts) do
+    # (`off_platform: true`: a player carried off a platform that gives a leave spell does not get it, the Hycrest
+    # group that skips the drop ship's flight)
+    state =
+      if Keyword.get(opts, :off_platform) && Map.has_key?(state.player_info, guid),
+        do: put_in(state.player_info[guid][:no_leave_spell], true),
+        else: state
+
     case {Map.get(state.entities, guid), state.player_info[guid]} do
       {%Entity{type: :player} = entity, %{} = info} ->
         # (`yaw:` the way the player faces on arrival; without it, as before)
