@@ -12309,7 +12309,7 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   on the ship (SetPlatform and its place relative to it, as a player's client does) and the server moves its own record of it
   each creature tick; the ship's facing for riders is taken between its nodes' facings by time (ours). A player put back into
   the hold is put on the hold's place on the flying ship (`{:on_platform, ...}`), and so is a player who enters after it
-  set off (the instance start's `on_platform`, `Zone.Instance.carried_point/3`). Every arriving player is taken into the
+  set off (the instance start's `on_platform`, `Zone.Instance.carried_point/3`). Every player arriving in the hold (within 10 m of its height; not one a GM puts elsewhere) is taken into the
   server's hands 0.3 s after arrival and held there for 2 s (a client test: enough), moved to where the hold will then be (a push with a
   `flight` of `hold: true`), since a client test saw the first player fall through the ship the client had not loaded yet,
   also after a loading screen (ours). A player standing on the flying ship is shown on it (SetPlatform and its place on it) to a player who comes into

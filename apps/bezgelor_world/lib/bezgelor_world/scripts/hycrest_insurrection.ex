@@ -54,6 +54,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   @hold 13_390
   @hold_y -825.94
   @fell_m 15.0
+  # How far above or below the hold an arriving player still counts as arriving in it.
+  @hold_reach_y 10.0
   @aboard_check_ms 2_000
   @aboard_checks 10
   # The drop ship (a parked platform that sets off in the intro: a player put back into its hold is put on it, wherever it is).
@@ -149,7 +151,15 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   def on_add_to_map(%{type: :player} = player, ctx) do
     s = state(ctx)
     # (once per player: the teleport back into the hold adds the player to the map again)
-    watch? = @intro in s.live and not s.skipped and not MapSet.member?(s.watched, player.guid)
+    # (only a player who arrives in the hold, the instance's start: not one put elsewhere in the instance, a GM's
+    # teleport to a stage)
+    in_hold? =
+      case Map.get(player, :position) do
+        {_, y, _} -> abs(y - @hold_y) < @hold_reach_y
+        _ -> true
+      end
+
+    watch? = @intro in s.live and in_hold? and not s.skipped and not MapSet.member?(s.watched, player.guid)
     # (and held in the server's hands in the hold, wherever the ship is, for a few seconds from a moment after it arrives:
     # the client places the player before it has loaded the ship, and the player fell through it, also after a loading
     # screen; a unit the server moves does not fall)
@@ -165,7 +175,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     aboard = aboard ++ for spell <- scene, do: {:apply_aura, player.guid, spell}
     # (a player who comes after the group skipped the intro enters in the drop ship, whose scene is over: a moment after
     # it arrived, it is put down by the barn too, where the intro waits for it at Vesna; once per player)
-    late? = @intro in s.live and s.skipped and not MapSet.member?(s.watched, player.guid)
+    late? = @intro in s.live and in_hold? and s.skipped and not MapSet.member?(s.watched, player.guid)
 
     {aboard, s} =
       if late?,

@@ -138,7 +138,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
     test "skipping the intro puts the group by the barn, stops the ship's scene, and the intro waits for everyone at Vesna" do
       zone = adventure_zone()
       player = join(zone, {-2400.0, -925.8, -1100.0})
-      trigger(zone, "HycrestInsurrection", :on_public_event_vote, [418, 54, 0, nil])
+      trigger(zone, "HycrestInsurrection", :on_public_event_vote, [418, 54, 0])
 
       # (the briefing is done: "Meet with Vesna Taranoft" waits; no adventure, no vote yet)
       assert eventually(fn -> status_of(zone, 418, 189) == :active end, 3_000), "the intro did not go on to Vesna"

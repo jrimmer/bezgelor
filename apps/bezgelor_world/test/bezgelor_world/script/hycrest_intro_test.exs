@@ -328,7 +328,8 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
       %{position: {x, y, z} = at} = start()
       player = enter(zone, connection(), position: at, character: %{level: 15})
 
-      # (the client had not loaded the ship: the player drops 40 m)
+      # (the client had not loaded the ship: after the 2 s the server holds it in the hold, the player drops 40 m)
+      Process.sleep(2_500)
       Instance.player_moved(zone, player, {x, y - 40.0, z}, {0.0, 0.0, 0.0})
 
       assert_receive {:teleport_to, %{world_id: @world, position: {_, back_y, _}}}, 6_000
