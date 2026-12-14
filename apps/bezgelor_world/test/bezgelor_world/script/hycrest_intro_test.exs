@@ -174,6 +174,16 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
       assert eventually(fn -> status_of(zone, 2155) == :active end, 3_000)
     end
 
+    test "the Caretaker's welcome holds the players in the green hologram, then lets go", %{zone: zone} do
+      %{position: at} = start()
+      player = enter(zone, connection(), position: at, character: %{level: 15})
+      on? = fn -> 62_968 in Enum.map(Instance.spell_state(zone, player)[:auras] || [], & &1.spell4_id) end
+
+      assert eventually(on?, 3_000), "no Transimulator Synchronization (62968) on the player"
+      trigger(zone, "HycrestInsurrection", :on_timer, [{:stage, 418, "caretaker_done"}, nil])
+      assert eventually(fn -> not on?.() end, 3_000), "62968 stayed after the welcome"
+    end
+
     test "stepping off the ship, no fall counts for 20 s: the jump down to the barn", %{
       zone: zone
     } do

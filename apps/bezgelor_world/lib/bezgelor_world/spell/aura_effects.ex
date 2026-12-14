@@ -299,7 +299,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       # (`own_cc?/4`: the player who enters the XAS Retrofitted Cannon is Disabled for the
       # countdown); otherwise CC needs a hostile target.
       not hostile?(t.unit, caster) and not self_cc?(t.unit, caster) and
-          not own_cc?(t, effect, spell4, caster) ->
+          not own_cc?(t, effect, spell4, caster) and not scene_cc?(t, caster, spell4) ->
         acc
 
       InterruptArmor.interrupt?(cc) and InterruptArmor.blocks?(t.unit) ->
@@ -320,7 +320,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         # (A state a player puts on itself is not shortened by its own resilience.)
         aura = aura(effect, effect_id, spell4, caster, extra)
         aura =
-          if own_cc?(t, effect, spell4, caster), do: aura, else: CCResilience.scale(aura, t.unit)
+          if own_cc?(t, effect, spell4, caster) or scene_cc?(t, caster, spell4),
+            do: aura,
+            else: CCResilience.scale(aura, t.unit)
 
         case aura do
           nil -> acc
@@ -770,6 +772,18 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         (Map.get(effect, :durationTime) || 0) > 0 and
         Application.get_env(:bezgelor_world, :player_self_cc, true) == true and
         activate_spell?(Map.get(spell4, :id))
+
+  # Scene states a script puts on its players (the player casts the spell on itself): the
+  # client's own flavor spells for a scripted scene, whose CCState row holds the player while the
+  # scene plays and carries its look. Hycrest's intro: "Transimulator Synchronization - Adventure
+  # Intro Flavor" (62968, DisableCinematic 26 until removed, the green hologram) while the Caretaker
+  # speaks; the script takes it off. Designed (docs/design/designed-values.md).
+  @scene_cc_spells [62_968]
+
+  defp scene_cc?(t, caster, spell4),
+    do:
+      t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
+        Map.get(spell4, :id) in @scene_cc_spells
 
   @doc """
   Does the activate spell `spell4_id` hold its player caster (`own_cc?/4`: a timed CCState row aimed

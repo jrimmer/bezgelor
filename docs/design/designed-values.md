@@ -12311,7 +12311,10 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   play (client texts 534606, 534607, as a retail video shows them; reference); then he goes, the group desynchronizes (63103) and
   Dawson appears (a client test against the video). He stands where Dawson later stands and each line lasts 12 s
   (a client test against the video); he leaves 3 s after the second line's 12 s, because the client queues the lines and
-  the second may start late (ours). Where:
+  the second may start late (ours).
+  62968's CCState row (DisableCinematic 26, until removed) is aimed at the player itself, which the
+  hostile-target rule for crowd control dropped, so neither the hold nor the green hologram showed; it
+  lands as a scene state (`AuraEffects` `@scene_cc_spells`, ours). Where:
   `hycrest-insurrection.json` `routes.stages.418` (`signal:arrived`, `timer:caretaker2`, `timer:caretaker_done`). Status: guess.
 - **Nobody votes: the first option wins (the first mission); the intro vote (54) defaults to "Stay Put"; the vote lasts the table's 45 s.**
   Basis: the engine's rule for votes; the default is ours. Where: `ask/3`, `on_add_to_map/2`. Status: guess.
