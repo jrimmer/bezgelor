@@ -149,7 +149,18 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert live(zone, 18_365) == [], "Dawson came after the skip"
       refute running?(zone, 419)
 
+      # (a player who comes later, in the drop ship, is put down by the barn as well)
+      late = join(zone, {-2522.0, -824.0, -1147.0})
+
+      assert eventually(fn ->
+               case Instance.player_position(zone, late) do
+                 {x, y, z} -> abs(x + 2521.49) < 1 and abs(y + 929.28) < 1 and abs(z + 1225.30) < 1
+                 _ -> false
+               end
+             end, 3_000), "the late player was not put down by the barn"
+
       go_to(zone, player, @barn)
+      go_to(zone, late, @barn)
       assert eventually(fn -> not running?(zone, 418) end, 4_000), "the intro did not end at Vesna"
       assert eventually(fn -> running?(zone, 419) end, 4_000), "the adventure did not begin"
       assert eventually(fn -> event(zone, 419).vote == %{id: 45, votes: 0} end, 8_000), "the first vote did not open"

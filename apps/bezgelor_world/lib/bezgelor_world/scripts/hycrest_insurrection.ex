@@ -163,6 +163,16 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     # auras on "players" that are still on are put back on it, while the intro runs)
     scene = if @intro in s.live, do: Map.get(s, :scene_auras, MapSet.new()), else: []
     aboard = aboard ++ for spell <- scene, do: {:apply_aura, player.guid, spell}
+    # (a player who comes after the group skipped the intro enters in the drop ship, whose scene is over: a moment after
+    # it arrived, it is put down by the barn too, where the intro waits for it at Vesna; once per player)
+    late? = @intro in s.live and s.skipped and not MapSet.member?(s.watched, player.guid)
+
+    {aboard, s} =
+      if late?,
+        do:
+          {aboard ++ [{:timer, {:skip_down, player.guid}, @set_down_ms}],
+           %{s | watched: MapSet.put(s.watched, player.guid)}},
+        else: {aboard, s}
 
     if s.bypass_asked or @intro not in s.live do
       {aboard, s}
@@ -302,6 +312,12 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       do: [{:push, guid, {:on_platform, {:creature_id, @drop_ship}, @hold, @set_down_hold_ms}, [flight: %{ms: @set_down_hold_ms, height: 0.0, hold: true}]}],
       else: :ok
   end
+  def on_timer({:skip_down, guid}, _data, ctx) do
+    if @intro in state(ctx).live and Context.player(ctx, guid),
+      do: [{:push, guid, @skip_to, [loading_screen: true, yaw: @skip_yaw, off_platform: true]}],
+      else: :ok
+  end
+
   def on_timer(_name, _data, _ctx), do: :ok
 
   # Stage 1 and 2 are voted; stage 3 follows; stage 4 is voted; stage 5 follows.

@@ -12323,7 +12323,8 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   -1225.30, facing 166.92°) was measured in a client test. The intro's briefing objectives (2113, 2155) are done for it,
   so the intro goes on to "Meet with Vesna Taranoft" (189), which waits for every member at the barn ("Waiting for N
   more", a client test) and then starts the adventure and its first vote; the ship's scene (lines, Dawson, door) stops,
-  the hold's checks stop, and Transimulator Synchronization (57750), the Caretaker and the rocket pack (47734: a client
+  the hold's checks stop (a player who comes later, a client test: the first one alone in the instance decides the vote,
+  is put down by the barn 0.3 s after arriving), and Transimulator Synchronization (57750), the Caretaker and the rocket pack (47734: a client
   test saw the group float; a push with `off_platform: true` takes the drop ship's leave spell away) go (ours). Where:
   `Scripts.HycrestInsurrection.on_public_event_vote/4` (`@skip_to`, `@skip_yaw`, `@skipped_objectives`, `skipped`),
   `Zone.Instance` `carry/4`. Status: guess.
