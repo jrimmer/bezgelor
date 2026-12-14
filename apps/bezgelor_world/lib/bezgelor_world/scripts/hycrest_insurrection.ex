@@ -284,21 +284,22 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp aboard(s, guid, n, ctx) do
     next = if n < @aboard_checks, do: [{:timer, {:aboard, guid, n + 1}, @aboard_check_ms}], else: []
 
+    intro? = MapSet.member?(s.live, @intro)
+
     case Context.player(ctx, guid) do
+      _ when not intro? ->
+        :ok
+
       %{position: {_, y, _}, alive?: true} when y < @hold_y - @fell_m ->
-        if @intro in s.live do
-          Logger.info("[Adventure] Hycrest Insurrection: player #{guid} fell through the drop ship, back into the hold",
-            zone_id: @world
-          )
+        Logger.info("[Adventure] Hycrest Insurrection: player #{guid} fell through the drop ship, back into the hold",
+          zone_id: @world
+        )
 
-          mechanic("intro", "back into the hold")
-          [{:teleport, guid, {:world_location, @hold}}] ++ next
-        else
-          :ok
-        end
+        mechanic("intro", "back into the hold")
+        [{:teleport, guid, {:world_location, @hold}}] ++ next
 
-      %{} when @intro in s.live ->
-        if next == [], do: :ok, else: next
+      %{} when next != [] ->
+        next
 
       _ ->
         :ok
