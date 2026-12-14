@@ -673,7 +673,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       |> Enum.with_index()
       |> Enum.map(fn {pos, i} ->
         id = Enum.at(ids, rem(div(i, per), length(ids)))
-        opts = [level: v["level"] || @level, yaw: (v["yaw"] || 0) * :math.pi() / 180] ++ if(tag, do: [tag: tag], else: []) ++ if(v["aggro"], do: [aggro: true], else: []) ++ if(v["faction"], do: [faction: v["faction"]], else: []) ++ if(v["keep_height"], do: [keep_height: true], else: []) ++ if(is_integer(v["ride"]), do: [ride: v["ride"]], else: [])
+        opts = [level: v["level"] || @level, yaw: (v["yaw"] || 0) * :math.pi() / 180] ++ if(tag, do: [tag: tag], else: []) ++ if(v["aggro"], do: [aggro: true], else: []) ++ if(v["faction"], do: [faction: v["faction"]], else: []) ++ if(v["keep_height"], do: [keep_height: true], else: []) ++ if(is_integer(v["ride"]), do: [ride: v["ride"]], else: []) ++ if(is_integer(v["entity_type"]), do: [entity_type: v["entity_type"]], else: [])
         {:spawn, id, pos, Map.new(opts)}
       end)
 

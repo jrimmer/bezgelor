@@ -156,7 +156,12 @@ STAGES[418] = {
         # lines (534606, 534607, 12 s each) with 745370 ("Do not think that you are impervious to harm ...") between them;
         # at 35 s he goes, the group desynchronizes (63103) and Dawson appears and says 162291, 162292 and 455316; at 59 s the
         # ship's door opens (StandState 4: a guess) and the group can jump. The lines' exact moments between are ours.
+        # The ship's side doors are units of their own (Creature2 18338 / 28509 "Dominion Transport Door - Right / Left - Platform -
+        # Hycrest Adventure", Platform units, derived), shut in flight; placed at the ship's own origin and facing (a guess: the
+        # parts of one model set) and riding it, opened (StandState 4, as the game's doors) when the group may jump.
         tr('caretaker', 'signal:arrived', [sp(56685, 'i_caretaker', at=CARETAKER, yaw=-95.57, keep_height=True, ride=17722, no_attack=True, **PROP),
+                                           sp(18338, 'i_ship_doors', at=DROPSHIP, yaw=82.25, keep_height=True, ride=17722, entity_type=11, no_attack=True, **PROP),
+                                           sp(28509, 'i_ship_doors', at=DROPSHIP, yaw=82.25, keep_height=True, ride=17722, entity_type=11, no_attack=True, **PROP),
                                            {'aura': 'players', 'spell': 57750},
                                            {'say': 745369, 'by': 56685},
                                            {'timer': 'takeoff', 'ms': 10000},
@@ -170,7 +175,7 @@ STAGES[418] = {
                                               {'say': 162291, 'by': 18365}, {'timer': 'dawson2', 'ms': 8000}, {'timer': 'door', 'ms': 24000}]),
         tr('dawson2', 'timer:dawson2', [{'say': 162292, 'by': 18365}, {'timer': 'dawson3', 'ms': 8000}]),
         tr('dawson3', 'timer:dawson3', [{'say': 455316, 'by': 18365}]),
-        tr('door', 'timer:door', [{'stand_state': 17722, 'state': 4}]),
+        tr('door', 'timer:door', [{'stand_state': 18338, 'state': 4}, {'stand_state': 28509, 'state': 4}]),
         # Vesna greets the group at the barn (160643, "Ah, you are here at last. Let us begin the briefing.") (reference: the
         # text; when it is said is a guess).
         tr('exit', 'done:189', [{'say': 160643, 'by': 17778}, {'log': 'the intro is over'}]),

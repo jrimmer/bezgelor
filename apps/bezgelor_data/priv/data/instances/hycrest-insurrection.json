@@ -7448,6 +7448,40 @@
         "invulnerable": true
        },
        {
+        "spawn": 18338,
+        "group": "i_ship_doors",
+        "at": [
+         -2522.0,
+         -824.0,
+         -1147.0
+        ],
+        "yaw": 82.25,
+        "keep_height": true,
+        "ride": 17722,
+        "entity_type": 11,
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true
+       },
+       {
+        "spawn": 28509,
+        "group": "i_ship_doors",
+        "at": [
+         -2522.0,
+         -824.0,
+         -1147.0
+        ],
+        "yaw": 82.25,
+        "keep_height": true,
+        "ride": 17722,
+        "entity_type": 11,
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true
+       },
+       {
         "aura": "players",
         "spell": 57750
        },
@@ -7592,7 +7626,11 @@
       "on": "timer:door",
       "do": [
        {
-        "stand_state": 17722,
+        "stand_state": 18338,
+        "state": 4
+       },
+       {
+        "stand_state": 28509,
         "state": 4
        }
       ]

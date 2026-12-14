@@ -99,7 +99,9 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
       triggers = Stage.routes()["stages"]["418"]["triggers"]
       # (10 s after the first arrival, as the retail video has it; then its door opens, 59 s after the arrival)
       assert %{"on" => "timer:takeoff", "do" => [%{"launch" => @ship}]} = Enum.find(triggers, &(&1["id"] == "takeoff"))
-      assert %{"do" => [%{"stand_state" => @ship}]} = Enum.find(triggers, &(&1["id"] == "door"))
+      # (its doors are units of their own, riding it: Creature2 18338 and 28509)
+      assert %{"do" => [%{"stand_state" => 18_338}, %{"stand_state" => 28_509}]} = Enum.find(triggers, &(&1["id"] == "door"))
+      assert intro_spawn(18_338)["ride"] == @ship and intro_spawn(28_509)["ride"] == @ship
       assert intro_spawn(@caretaker)["ride"] == @ship
       assert intro_spawn(@dawson)["ride"] == @ship
     end
