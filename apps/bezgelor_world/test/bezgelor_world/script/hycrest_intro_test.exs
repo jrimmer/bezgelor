@@ -174,28 +174,28 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
       assert eventually(fn -> status_of(zone, 2155) == :active end, 3_000)
     end
 
-    test "the Caretaker's welcome holds the players in the green hologram, then lets go", %{zone: zone} do
+    test "the Caretaker's welcome turns the players green (57750), then lets go", %{zone: zone} do
       %{position: at} = start()
       player = enter(zone, connection(), position: at, character: %{level: 15})
-      on? = fn -> 62_968 in Enum.map(Instance.spell_state(zone, player)[:auras] || [], & &1.spell4_id) end
+      on? = fn -> 57_750 in Enum.map(Instance.spell_state(zone, player)[:auras] || [], & &1.spell4_id) end
 
-      assert eventually(on?, 3_000), "no Transimulator Synchronization (62968) on the player"
+      assert eventually(on?, 3_000), "no Transimulator Synchronization (57750) on the player"
       trigger(zone, "HycrestInsurrection", :on_timer, [{:stage, 418, "caretaker_done"}, nil])
-      assert eventually(fn -> not on?.() end, 3_000), "62968 stayed after the welcome"
+      assert eventually(fn -> not on?.() end, 3_000), "57750 stayed after the welcome"
     end
 
     test "/c script aura puts a scene's buff on the typing player and takes it off", %{zone: zone} do
       %{position: at} = start()
       player = enter(zone, connection(), position: at, character: %{level: 15})
-      on? = fn -> 62_968 in Enum.map(Instance.spell_state(zone, player)[:auras] || [], & &1.spell4_id) end
+      on? = fn -> 57_750 in Enum.map(Instance.spell_state(zone, player)[:auras] || [], & &1.spell4_id) end
       # (the welcome is over: its aura is off)
       assert eventually(on?, 3_000)
       trigger(zone, "HycrestInsurrection", :on_timer, [{:stage, 418, "caretaker_done"}, nil])
       assert eventually(fn -> not on?.() end, 3_000)
 
-      assert BezgelorWorld.Script.Commands.run(["aura", "62968"], zone, player) =~ "on you"
-      assert eventually(on?, 3_000), "no 62968 on the player"
-      assert BezgelorWorld.Script.Commands.run(["aura", "off", "62968"], zone, player) =~ "taken off"
+      assert BezgelorWorld.Script.Commands.run(["aura", "57750"], zone, player) =~ "on you"
+      assert eventually(on?, 3_000), "no 57750 on the player"
+      assert BezgelorWorld.Script.Commands.run(["aura", "off", "57750"], zone, player) =~ "taken off"
       assert eventually(fn -> not on?.() end, 3_000)
     end
 

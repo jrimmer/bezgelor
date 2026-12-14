@@ -12307,14 +12307,13 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   `hyc-intro-dropship` (`platform.parked`, `platform.fall_grace_ms`, `platform.leave_spell`), `Zone.Platforms`, `Zone.FallDamage`,
   `Scripts.HycrestInsurrection` (`aboard`). Status: guess.
 - **The Caretaker's welcome in the drop ship.** When the first player arrives, the Caretaker (56685 "The Caretaker Disguise -
-  Adventure Intro") stands in the hold, the group turns green (Transimulator Synchronization, 62968) and two communicator lines
+  Adventure Intro") stands in the hold, the group turns green (Transimulator Synchronization, 57750: the adventure hub's spell, which a client test against the video showed to be the look; the intro's own 62968 did not show it) and two communicator lines
   play (client texts 534606, 534607, as a retail video shows them; reference); then he goes, the group desynchronizes (63103) and
   Dawson appears (a client test against the video). He stands where Dawson later stands and each line lasts 12 s
   (a client test against the video); he leaves 3 s after the second line's 12 s, because the client queues the lines and
   the second may start late (ours).
-  62968's CCState row (DisableCinematic 26, until removed) is aimed at the player itself, which the
-  hostile-target rule for crowd control dropped, so neither the hold nor the green hologram showed; it
-  lands as a scene state (`AuraEffects` `@scene_cc_spells`, ours). Where:
+  57750 lasts until removed, and its persistence (a hub quest and zone) would take it off at once in the
+  instance; the script's scene spells are kept until the script removes them (`AuraEffects` `@scene_spells`, ours). Where:
   `hycrest-insurrection.json` `routes.stages.418` (`signal:arrived`, `timer:caretaker2`, `timer:caretaker_done`). Status: guess.
 - **Nobody votes: the first option wins (the first mission); the intro vote (54) defaults to "Stay Put"; the vote lasts the table's 45 s.**
   Basis: the engine's rule for votes; the default is ours. Where: `ask/3`, `on_add_to_map/2`. Status: guess.
