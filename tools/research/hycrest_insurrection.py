@@ -148,24 +148,31 @@ STAGES[418] = {
     'name': 'Intro',
     'triggers': [
         tr('vesna', 'start', [sp(17778, 'i_vesna', at=VESNA, no_attack=True, **PROP)]),
-        # The drop ship stays parked until the whole group is aboard (or a minute after the first arrival), then flies its
-        # loop (Spline2 4643, 184 s) and keeps circling; the Caretaker and Dawson ride on its deck (a retail video, a client test).
-        tr('flight', 'signal:all_aboard', [{'launch': 17722}]),
-        # When the first player arrives, the Caretaker (56685 "The Caretaker Disguise - Adventure Intro") welcomes the group in the
-        # hold with two communicator lines (client texts 534606, 534607, as a retail video shows them), the group green with the
-        # Transimulator Synchronization (57750, a client test); then he goes, the group desynchronizes (63103) and Dawson appears (a client test
-        # against a retail video: he appears at the end of the flight). He stands where Dawson later stands; 12 s per line (a client test against the video).
+        # The intro as a retail video shows it (https://www.youtube.com/watch?v=z-pT1XFYwZU, timed in a client test against it;
+        # times from the first arrival): the Caretaker (56685 "The Caretaker Disguise - Adventure Intro") appears on the deck of
+        # the drop ship and says 745369 ("Are you prepared? Then let us begin."), the group green with the Transimulator
+        # Synchronization (57750, a client test); 10 s later the ship sets off on its loop (Spline2 4643, 184 s) and keeps
+        # circling, the Caretaker and Dawson riding on its deck; players who come later join the flying ship. His communicator
+        # lines (534606, 534607, 12 s each) with 745370 ("Do not think that you are impervious to harm ...") between them;
+        # at 35 s he goes, the group desynchronizes (63103) and Dawson appears and says 162291, 162292 and 455316; at 59 s the
+        # ship's door opens (StandState 4: a guess) and the group can jump. The lines' exact moments between are ours.
         tr('caretaker', 'signal:arrived', [sp(56685, 'i_caretaker', at=CARETAKER, yaw=-95.57, keep_height=True, ride=17722, no_attack=True, **PROP),
                                            {'aura': 'players', 'spell': 57750},
-                                           {'talking_head': 534606, 'by': 56685, 'ms': 12000},
-                                           {'timer': 'caretaker2', 'ms': 12000}]),
+                                           {'say': 745369, 'by': 56685},
+                                           {'timer': 'takeoff', 'ms': 10000},
+                                           {'timer': 'caretaker1', 'ms': 3000}]),
+        tr('takeoff', 'timer:takeoff', [{'launch': 17722}]),
+        tr('caretaker1', 'timer:caretaker1', [{'talking_head': 534606, 'by': 56685, 'ms': 12000}, {'timer': 'caretaker_harm', 'ms': 13000}]),
+        tr('caretaker_harm', 'timer:caretaker_harm', [{'say': 745370, 'by': 56685}, {'timer': 'caretaker2', 'ms': 4000}]),
         tr('caretaker2', 'timer:caretaker2', [{'talking_head': 534607, 'by': 56685, 'ms': 12000}, {'timer': 'caretaker_done', 'ms': 15000}]),
         tr('dawson', 'timer:caretaker_done', [{'despawn': 'i_caretaker'}, {'unaura': 'players', 'spell': 57750}, {'aura': 'players', 'spell': 63103},
-                                              sp(18365, 'i_dawson', at=DAWSON_DECK, yaw=-95.57, keep_height=True, ride=17722, no_attack=True, **PROP)]),
-        # Dawson's last line ends the briefing (client text 455316, "Your suits are equipped with a slow burn jetpack ...");
+                                              sp(18365, 'i_dawson', at=DAWSON_DECK, yaw=-95.57, keep_height=True, ride=17722, no_attack=True, **PROP),
+                                              {'say': 162291, 'by': 18365}, {'timer': 'dawson2', 'ms': 8000}, {'timer': 'door', 'ms': 24000}]),
+        tr('dawson2', 'timer:dawson2', [{'say': 162292, 'by': 18365}, {'timer': 'dawson3', 'ms': 8000}]),
+        tr('dawson3', 'timer:dawson3', [{'say': 455316, 'by': 18365}]),
+        tr('door', 'timer:door', [{'stand_state': 17722, 'state': 4}]),
         # Vesna greets the group at the barn (160643, "Ah, you are here at last. Let us begin the briefing.") (reference: the
-        # texts; when they are said is a guess).
-        tr('deploy', 'done:2155', [{'say': 455316, 'by': 18365}]),
+        # text; when it is said is a guess).
         tr('exit', 'done:189', [{'say': 160643, 'by': 17778}, {'log': 'the intro is over'}]),
     ],
 }

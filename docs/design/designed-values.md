@@ -12296,17 +12296,18 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   Tactical), which gives the last two (guess). The vote after stage 3 and the finale after stage 4 follow PublicEventVote 47/48/49 (derived) and
   GameSkinny. Where: `routes.branches`; a pair outside the table draws one of the three, `Application` env `:hycrest_third` fixes it. Status:
   reference / derived / guess.
-- **The intro drop ship waits at node 1 of its spline until the group is aboard, then flies its loop round and round, with the
-  Caretaker and Dawson on its deck.** Basis: a client test against the retail video (the ship flies with the Caretaker aboard, he
-  goes during the flight, Dawson rides along and the ship flies another round with him; the doors stay shut in flight). The loop
-  is Spline2 4643 (184 s, 17 nodes, its own node times and facings; derived) in loop mode 2. Waiting for the whole group (the
-  first arrival's group members) and at most 60 s after the first arrival, so that a member who is offline does not hold the
-  rest, is ours. A unit spawned with `ride` stands on the ship (SetPlatform and its place relative to it, as a player's client
-  does) and the server moves its own record of it each creature tick; the ship's facing for riders is taken between its nodes'
-  facings by time (ours). A player put back into the hold is put on the hold's place on the flying ship (`{:on_platform, ...}`).
-  Where: `hycrest-insurrection.json` spawn `hyc-intro-dropship` (`platform.spline`, `platform.mode`), `routes.stages.418`
-  (`flight` on `signal:all_aboard`, `ride` on the Caretaker and Dawson), `Zone.Platforms` (`launch/3`, `rider/5`,
-  `carried/3`), `Scripts.HycrestInsurrection` (`arrive`, `all_aboard`). Status: guess.
+- **The intro drop ship sets off 10 s after the first arrival and flies its loop round and round, with the Caretaker and then
+  Dawson on its deck; its door opens 59 s after the arrival.** Basis: a client test against a retail video
+  (https://www.youtube.com/watch?v=z-pT1XFYwZU: the Caretaker appears and says "Are you prepared? Then let us begin." (745369),
+  the ship sets off 10 s later and players who come later join it in flight, his communicator lines with 745370 between them,
+  he goes at 35 s, Dawson appears at 36 s and says 162291, 162292, 455316, the door opens at 59 s and the ship flies on while
+  the group jumps). The loop is Spline2 4643 (184 s, 17 nodes, its own node times and facings; derived) in loop mode 2. The
+  moments of the lines between those times, and StandState 4 for the open door, are ours. A unit spawned with `ride` stands
+  on the ship (SetPlatform and its place relative to it, as a player's client does) and the server moves its own record of it
+  each creature tick; the ship's facing for riders is taken between its nodes' facings by time (ours). A player put back into
+  the hold is put on the hold's place on the flying ship (`{:on_platform, ...}`). Where: `hycrest-insurrection.json` spawn
+  `hyc-intro-dropship` (`platform.spline`, `platform.mode`), `routes.stages.418` (`takeoff`, `door`, `ride` on the Caretaker
+  and Dawson), `Zone.Platforms` (`launch/3`, `rider/5`, `carried/3`). Status: guess.
 - **Dawson stands on the drop ship's deck, and a player who leaves it takes no fall damage for 20 s.** Basis: the ship (17722), its spline (4643), the start (WorldLocation2 13390) and Dawson riding it
   are client and Jabbithole data (reference); the retail video https://www.youtube.com/watch?v=yzNJAjNUurc shows the jump from the
   hatch and a fall of about 6 s without damage; a player who steps off gets the adventure's rocket pack, Spell4 47734 (3 s of
@@ -12324,7 +12325,7 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   the second may start late (ours).
   57750 lasts until removed, and its persistence (a hub quest and zone) would take it off at once in the
   instance; the script's scene spells are kept until the script removes them (`AuraEffects` `@scene_spells`, ours).
-  The intro's own 62968 (DisableCinematic 26) does not hold a player whose client has not loaded the ship yet (a client
+  The lines and their times are in the flight's entry above. The intro's own 62968 (DisableCinematic 26) does not hold a player whose client has not loaded the ship yet (a client
   test), so it is not used. A player put back into the hold (a world change) gets the scene's auras that are still on
   again (`scene_auras`, ours). Where:
   `hycrest-insurrection.json` `routes.stages.418` (`signal:arrived`, `timer:caretaker2`, `timer:caretaker_done`). Status: guess.

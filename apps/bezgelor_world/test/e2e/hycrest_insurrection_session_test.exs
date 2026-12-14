@@ -175,7 +175,7 @@ defmodule BezgelorWorld.E2E.HycrestInsurrectionSessionTest do
       end
     end
 
-    assert eventually(fn -> on_deck?.() and creatures(key, 17_778, barn, 30.0) != [] end, 300, 100), "Dawson and Vesna (after the Caretaker's 27 s welcome)"
+    assert eventually(fn -> on_deck?.() and creatures(key, 17_778, barn, 30.0) != [] end, 450, 100), "Dawson and Vesna (after the Caretaker's 35 s welcome)"
     assert creatures(key, 36_869, barn, 30.0) != [], "the exit portal"
 
     # The briefing is skipped; the adventure and its first vote begin.

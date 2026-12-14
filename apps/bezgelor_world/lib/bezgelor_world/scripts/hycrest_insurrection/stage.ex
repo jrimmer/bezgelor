@@ -44,6 +44,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
     * `{"hurt": "players", "amount": 100}`, `{"push": "players", "wl": 38945}`, `{"push": "actor", "wl": 49634}`
       (the player that triggered it), `{"signal": "name"}` (to this stage's triggers)
     * `{"aura": "players" | "actor", "spell": 1234}`, `{"unaura": "players", "spell": 1234}`
+    * `{"stand_state": 17722, "state": 4}` - a StandState for the units of that creature (the drop ship's door)
     * `{"launch": 17722}` - a parked platform of that creature sets off along its spline (the drop ship)
     * `{"log": "text"}`
 

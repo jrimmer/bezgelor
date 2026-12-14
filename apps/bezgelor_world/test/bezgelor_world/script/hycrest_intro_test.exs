@@ -90,11 +90,13 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
   end
 
   describe "the flight" do
-    test "the ship flies its loop (Spline2 4643) round and round once the group is aboard, the Caretaker and Dawson on its deck" do
+    test "the ship flies its loop (Spline2 4643) round and round, the Caretaker and Dawson on its deck" do
       assert %{"parked" => true, "spline" => @spline, "mode" => 2} = ship_spawn()["platform"]
 
       triggers = Stage.routes()["stages"]["418"]["triggers"]
-      assert %{"on" => "signal:all_aboard", "do" => [%{"launch" => @ship}]} = Enum.find(triggers, &(&1["id"] == "flight"))
+      # (10 s after the first arrival, as the retail video has it; then its door opens, 59 s after the arrival)
+      assert %{"on" => "timer:takeoff", "do" => [%{"launch" => @ship}]} = Enum.find(triggers, &(&1["id"] == "takeoff"))
+      assert %{"do" => [%{"stand_state" => @ship}]} = Enum.find(triggers, &(&1["id"] == "door"))
       assert intro_spawn(@caretaker)["ride"] == @ship
       assert intro_spawn(@dawson)["ride"] == @ship
     end
@@ -125,13 +127,18 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
   end
 
   describe "the lines" do
-    test "Dawson ends his briefing and Vesna greets the group at the barn, with the client's lines" do
+    test "the Caretaker welcomes the group, Dawson briefs it and Vesna greets it at the barn, with the client's lines" do
       triggers = Stage.routes()["stages"]["418"]["triggers"]
       said = for t <- triggers, v <- t["do"], v["say"], do: {t["on"], v["by"], v["say"]}
 
-      assert {"done:2155", @dawson, 455_316} in said
+      # (as the retail video has them: the Caretaker on arrival and between his communicator lines, Dawson three lines)
+      assert {"signal:arrived", @caretaker, 745_369} in said
+      assert {"timer:caretaker_harm", @caretaker, 745_370} in said
+      assert {"timer:caretaker_done", @dawson, 162_291} in said
+      assert {"timer:dawson2", @dawson, 162_292} in said
+      assert {"timer:dawson3", @dawson, 455_316} in said
 
-      # the Caretaker's welcome when the first player arrives, two communicator lines, then Dawson
+      # the Caretaker's two communicator lines, then Dawson
       heads =
         for t <- triggers,
             v <- t["do"],
@@ -139,7 +146,7 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
             do: {t["on"], v["by"], v["talking_head"]}
 
       assert heads == [
-               {"signal:arrived", @caretaker, 534_606},
+               {"timer:caretaker1", @caretaker, 534_606},
                {"timer:caretaker2", @caretaker, 534_607}
              ]
 
@@ -287,11 +294,13 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
       assert await_spell_start(@rocket_pack, 3_000)
     end
 
-    test "the ship sets off when the group is aboard and carries the Caretaker on its deck", %{zone: zone} do
+    test "the ship sets off and carries the Caretaker on its deck", %{zone: zone} do
       [ship] = creatures_of(zone, @ship, vec(ship_spawn()["position"]), 5.0)
       %{position: at} = start()
-      # (alone: the whole group is aboard at once)
       enter(zone, connection(), position: at, character: %{level: 15})
+      assert eventually(fn -> creatures_of(zone, @caretaker, at, 30.0) != [] end, 3_000)
+      # (the takeoff, 10 s after the arrival)
+      trigger(zone, "HycrestInsurrection", :on_timer, [{:stage, 418, "takeoff"}, nil])
 
       assert eventually(fn -> match?(%{spline: %BezgelorCore.Spline{}}, Platforms.get(zone_state(zone), ship.entity.guid)) end, 3_000),
              "the ship did not set off"

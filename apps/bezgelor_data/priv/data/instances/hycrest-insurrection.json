@@ -7427,15 +7427,6 @@
       ]
      },
      {
-      "id": "flight",
-      "on": "signal:all_aboard",
-      "do": [
-       {
-        "launch": 17722
-       }
-      ]
-     },
-     {
       "id": "caretaker",
       "on": "signal:arrived",
       "do": [
@@ -7460,13 +7451,54 @@
         "spell": 57750
        },
        {
+        "say": 745369,
+        "by": 56685
+       },
+       {
+        "timer": "takeoff",
+        "ms": 10000
+       },
+       {
+        "timer": "caretaker1",
+        "ms": 3000
+       }
+      ]
+     },
+     {
+      "id": "takeoff",
+      "on": "timer:takeoff",
+      "do": [
+       {
+        "launch": 17722
+       }
+      ]
+     },
+     {
+      "id": "caretaker1",
+      "on": "timer:caretaker1",
+      "do": [
+       {
         "talking_head": 534606,
         "by": 56685,
         "ms": 12000
        },
        {
+        "timer": "caretaker_harm",
+        "ms": 13000
+       }
+      ]
+     },
+     {
+      "id": "caretaker_harm",
+      "on": "timer:caretaker_harm",
+      "do": [
+       {
+        "say": 745370,
+        "by": 56685
+       },
+       {
         "timer": "caretaker2",
-        "ms": 12000
+        "ms": 4000
        }
       ]
      },
@@ -7515,16 +7547,52 @@
         "passive": true,
         "stationary": true,
         "invulnerable": true
+       },
+       {
+        "say": 162291,
+        "by": 18365
+       },
+       {
+        "timer": "dawson2",
+        "ms": 8000
+       },
+       {
+        "timer": "door",
+        "ms": 24000
        }
       ]
      },
      {
-      "id": "deploy",
-      "on": "done:2155",
+      "id": "dawson2",
+      "on": "timer:dawson2",
+      "do": [
+       {
+        "say": 162292,
+        "by": 18365
+       },
+       {
+        "timer": "dawson3",
+        "ms": 8000
+       }
+      ]
+     },
+     {
+      "id": "dawson3",
+      "on": "timer:dawson3",
       "do": [
        {
         "say": 455316,
         "by": 18365
+       }
+      ]
+     },
+     {
+      "id": "door",
+      "on": "timer:door",
+      "do": [
+       {
+        "stand_state": 17722,
+        "state": 4
        }
       ]
      },
