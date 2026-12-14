@@ -5079,6 +5079,8 @@
    "display_info": 23787,
    "platform": {
     "parked": true,
+    "spline": 4643,
+    "mode": 2,
     "fall_grace_ms": 20000,
     "leave_spell": 47734,
     "leave_spell_delay_ms": 1000
@@ -7425,6 +7427,15 @@
       ]
      },
      {
+      "id": "flight",
+      "on": "signal:all_aboard",
+      "do": [
+       {
+        "launch": 17722
+       }
+      ]
+     },
+     {
       "id": "caretaker",
       "on": "signal:arrived",
       "do": [
@@ -7438,6 +7449,7 @@
         ],
         "yaw": -95.57,
         "keep_height": true,
+        "ride": 17722,
         "no_attack": true,
         "passive": true,
         "stationary": true,
@@ -7498,6 +7510,7 @@
         ],
         "yaw": -95.57,
         "keep_height": true,
+        "ride": 17722,
         "no_attack": true,
         "passive": true,
         "stationary": true,

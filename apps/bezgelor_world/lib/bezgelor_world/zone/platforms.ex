@@ -28,6 +28,13 @@ defmodule BezgelorWorld.Zone.Platforms do
   positions relative to it, is placed in the zone's coordinates (`to_world/3`); its record has no spline and stays
   where it was spawned (`at`).
 
+  A parked platform whose spawn also names a spline (`"spline": 4643`, with `"mode"` and `"speed"`, 0 and -1 when left
+  out: once along it, at its nodes' own times) can be sent off later (`launch/3`, a script's `{:launch_platform, who}`):
+  the drop ship stays in place until the group is aboard, then flies. From then on it is a moving platform like the
+  others; its record keeps where it was parked (`at`) and the facings of its spline's nodes by time (`facings`), so a
+  rider's relative position is turned by where the ship faces now (it turns a full circle on its loop) and a point
+  of the parked ship can be found on the flying one (`carried/3`).
+
   Kept in the zone's state under `:platforms` (`%{guid => platform}`); the creature's state carries the same
   record under `:platform`.
   """
@@ -134,10 +141,71 @@ defmodule BezgelorWorld.Zone.Platforms do
 
   defp parked(_creature), do: nil
 
-  @doc "The spline a captured platform moves on: its captured mode, a one-way one run back and forth."
+  @doc """
+  Send the parked platform `guid` off along the spline its spawn names (`platform_spline`) at `now`: `{state,
+  commands}`, the commands (`BezgelorProtocol.CreatureMovement.platform_commands/2`) to send to the players who see it,
+  or `{state, nil}` when it is not a parked platform with a spline (or already flying).
+  """
+  @spec launch(map(), non_neg_integer(), integer()) :: {map(), [map()] | nil}
+  def launch(state, guid, now) do
+    with %{spline: nil, at: at, yaw: yaw} <- get(state, guid),
+         %{spawn_def: %{platform_spline: %{} = config}} <- state.zone_creatures.creatures[guid],
+         {:ok, spline} <- build(config) do
+      platform = %{spline: spline, started: now, yaw: yaw, at: at, facings: facings(config.spline_id)}
+
+      state = %{
+        state
+        | platforms: Map.put(state.platforms, guid, platform),
+          zone_creatures: Creatures.update(state.zone_creatures, guid, &Map.put(&1, :platform, platform))
+      }
+
+      {state, BezgelorProtocol.CreatureMovement.platform_commands(spline, 0)}
+    else
+      _ -> {state, nil}
+    end
+  end
+
+  # The yaw of each node of a spline at its time from the start (s): the facings the client turns the unit by.
+  defp facings(spline_id) do
+    case Store.get_spline(spline_id) do
+      {:ok, %{nodes: [_ | _] = nodes}} ->
+        for %{facing1: qy, facing3: qw} = n <- nodes, is_number(qy) and is_number(qw) do
+          yaw = 2 * :math.atan2(qy, qw)
+          {(n.frame_time || 0.0) / 1, :math.atan2(:math.sin(yaw), :math.cos(yaw))}
+        end
+
+      _ ->
+        []
+    end
+  end
+
+  @doc """
+  Where the point `point` of the parked platform (a place on its deck, in the zone's coordinates while it was
+  parked) is now that it flies: the same place on the ship (`:position`) and how much more the ship has turned
+  (`:turned`, radians). A parked or captured platform: the point itself, turned 0.
+  """
+  @spec carried(t(), integer(), vec()) :: %{position: vec(), turned: float()}
+  def carried(%{at: _, yaw: yaw0, spline: %Spline{}} = platform, now, point) do
+    %{position: to_world(platform, now, relative(platform, point)), turned: yaw_at(platform, now) - yaw0}
+  end
+
+  def carried(_platform, _now, point), do: %{position: point, turned: 0.0}
+
+  @doc """
+  A point of the parked platform (a place on its deck, in the zone's coordinates while it was parked) relative to the
+  platform: what a unit standing there tells the client after SetPlatform, and what `to_world/3` turns back.
+  """
+  @spec relative(t(), vec()) :: vec()
+  def relative(%{at: {ax, ay, az}, yaw: yaw0}, {x, y, z}) do
+    {dx, dy, dz} = {x - ax, y - ay, z - az}
+    {sin, cos} = {:math.sin(yaw0), :math.cos(yaw0)}
+    {dx * cos - dz * sin, dy, dx * sin + dz * cos}
+  end
+
+  @doc "The spline a captured platform moves on: its captured mode, a one-way one run back and forth (a launched one: as given)."
   @spec build(map()) :: {:ok, Spline.t()} | :error
-  def build(%{spline_id: spline_id, mode: mode, speed: speed}) do
-    mode = if mode in @one_way, do: @back_and_forth, else: mode
+  def build(%{spline_id: spline_id, mode: mode, speed: speed} = config) do
+    mode = if mode in @one_way and config[:launched] != true, do: @back_and_forth, else: mode
 
     with {:ok, row} <- Store.get_spline(spline_id),
          nodes =
@@ -164,10 +232,55 @@ defmodule BezgelorWorld.Zone.Platforms do
 
   @doc "A rider's position relative to the platform as the zone's (as `Zone.Lifts.to_world/3`)."
   @spec to_world(t(), integer(), vec()) :: vec()
-  def to_world(%{yaw: yaw} = platform, now, {rx, ry, rz}) do
+  def to_world(platform, now, {rx, ry, rz}) do
     {px, py, pz} = position(platform, now)
+    yaw = yaw_at(platform, now)
     {sin, cos} = {:math.sin(yaw), :math.cos(yaw)}
     {px + rx * cos + rz * sin, py + ry, pz - rx * sin + rz * cos}
+  end
+
+  # Where the platform faces at `now`: a launched one by its spline's node facings, between the two nodes it is
+  # between (by the nodes' times; a terminating spline stays at its last); any other its fixed yaw.
+  defp yaw_at(%{facings: [{_, first} | _] = facings, spline: %Spline{} = spline, started: started}, now) do
+    {last_s, _} = List.last(facings)
+    s = max(0, now - started) / 1000
+
+    s =
+      cond do
+        last_s <= 0 -> 0.0
+        Spline.terminates?(spline) -> min(s, last_s)
+        true -> s - Float.floor(s / last_s) * last_s
+      end
+
+    facings
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.find_value(first, fn [{s0, y0}, {s1, y1}] ->
+      if s >= s0 and s <= s1, do: lerp_angle(y0, y1, if(s1 > s0, do: (s - s0) / (s1 - s0), else: 1.0))
+    end)
+  end
+
+  defp yaw_at(%{yaw: yaw}, _now), do: yaw
+
+  defp lerp_angle(a, b, f) do
+    d = :math.atan2(:math.sin(b - a), :math.cos(b - a))
+    a + d * f
+  end
+
+  @doc """
+  A unit to spawn on the platform `guid` at `point` (in the zone's coordinates of the parked platform) facing `yaw`:
+  `{position, riding}`, where it stands now and the `riding` its spawn carries (`%{platform, relative, yaw}`, its place
+  and facing relative to the platform), or nil when `guid` is no platform with a parked place.
+  """
+  @spec rider(map(), non_neg_integer(), vec(), float(), integer()) :: {vec(), map()} | nil
+  def rider(state, guid, point, yaw, now) do
+    case get(state, guid) do
+      %{at: _, yaw: yaw0} = platform ->
+        relative = relative(platform, point)
+        {to_world(platform, now, relative), %{platform: guid, relative: relative, yaw: yaw - yaw0}}
+
+      _ ->
+        nil
+    end
   end
 
   @doc "The platform of unit `unit_id`, or nil."
@@ -184,6 +297,18 @@ defmodule BezgelorWorld.Zone.Platforms do
         Enum.reduce(platforms, state.zone_creatures, fn {guid, platform}, creatures ->
           Creatures.update(creatures, guid, &place(&1, position(platform, now)))
         end)
+
+      # (the units riding a flying platform go with it: a script's spawn with `ride`, `spawn_def.riding`)
+      zone_creatures =
+        if Enum.any?(platforms, fn {_, p} -> Map.has_key?(p, :facings) end) do
+          for %{spawn_def: %{riding: %{platform: on, relative: relative}}, entity: %{guid: guid}} <- Creatures.list(zone_creatures),
+              %{} = platform <- [platforms[on]],
+              reduce: zone_creatures do
+            creatures -> Creatures.update(creatures, guid, &place(&1, to_world(platform, now, relative)))
+          end
+        else
+          zone_creatures
+        end
 
       %{state | zone_creatures: zone_creatures}
     end

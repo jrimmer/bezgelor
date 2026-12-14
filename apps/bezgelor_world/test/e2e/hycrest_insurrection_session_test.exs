@@ -166,8 +166,16 @@ defmodule BezgelorWorld.E2E.HycrestInsurrectionSessionTest do
     assert eventually(fn -> status(key, 418, 2113) == :active end)
     barn = Stage.anchor(13_091)
     ship = {-2522.0, -824.0, -1147.0}
-    assert creatures(key, 17_722, ship, 5.0) != [], "the drop ship"
-    assert eventually(fn -> creatures(key, 18_365, ship, 25.0) != [] and creatures(key, 17_778, barn, 30.0) != [] end, 300, 100), "Dawson and Vesna (after the Caretaker's 27 s welcome)"
+    assert [%{entity: %{guid: ship_guid}}] = creatures(key, 17_722, ship, 5.0), "the drop ship"
+    # (the ship sets off with the group aboard and carries Dawson on its deck: he is looked for where it now is)
+    on_deck? = fn ->
+      case Enum.find(Instance.creatures_in_range(key, ship, 200.0, true), &(&1.entity.guid == ship_guid)) do
+        %{entity: %{position: now_at}} -> creatures(key, 18_365, now_at, 25.0) != []
+        nil -> false
+      end
+    end
+
+    assert eventually(fn -> on_deck?.() and creatures(key, 17_778, barn, 30.0) != [] end, 300, 100), "Dawson and Vesna (after the Caretaker's 27 s welcome)"
     assert creatures(key, 36_869, barn, 30.0) != [], "the exit portal"
 
     # The briefing is skipped; the adventure and its first vote begin.

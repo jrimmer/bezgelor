@@ -56,6 +56,10 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   @fell_m 15.0
   @aboard_check_ms 2_000
   @aboard_checks 10
+  # The drop ship (a parked platform) and how long it waits for the rest of the group after the first arrival before it
+  # sets off anyway (a member who is offline or elsewhere does not hold the group; ours).
+  @drop_ship 17_722
+  @all_aboard_wait_ms 60_000
 
   @doc "The main event."
   def public_event, do: @main
@@ -118,6 +122,10 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       bypass_asked: false,
       watched: MapSet.new(),
       scene_auras: MapSet.new(),
+      # (the group's characters the drop ship waits for, and those who arrived; nil: not yet known)
+      awaited: nil,
+      arrived: MapSet.new(),
+      all_aboard: false,
       hidden: %{},
       unseen: false,
       complete: false
@@ -143,11 +151,36 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     aboard = aboard ++ for spell <- scene, do: {:apply_aura, player.guid, spell}
 
     if s.bypass_asked or @intro not in s.live do
-      {aboard, s}
+      {boarded, s} = arrive(s, player, ctx)
+      {aboard ++ boarded, s}
     else
       # (the first arrival also starts the intro's talk: the Caretaker's welcome, then Dawson; "signal:arrived")
       {talk, s} = fire(%{s | bypass_asked: true}, @intro, ["signal:arrived"], ctx, nil) |> normalize(s)
-      {[{:public_event, :vote, @intro, {@bypass_vote, 1}}] ++ aboard ++ talk, s}
+      # (the group the drop ship waits for: the first arrival's group, itself included; alone, itself)
+      awaited = MapSet.new([player.character_id | BezgelorWorld.Group.Manager.members(player.character_id)])
+      {boarded, s} = arrive(%{s | awaited: awaited}, player, ctx)
+      wait = [{:timer, :all_aboard, @all_aboard_wait_ms}]
+      {[{:public_event, :vote, @intro, {@bypass_vote, 1}}] ++ aboard ++ talk ++ wait ++ boarded, s}
+    end
+  end
+
+  # A player arrived: once the whole group is here, the intro's "signal:all_aboard" (the drop ship sets off).
+  defp arrive(s, player, ctx) do
+    s = %{s | arrived: MapSet.put(s.arrived, player.character_id)}
+
+    if is_struct(s.awaited, MapSet) and MapSet.subset?(s.awaited, s.arrived),
+      do: all_aboard(s, ctx),
+      else: {[], s}
+  end
+
+  defp all_aboard(%{all_aboard: true} = s, _ctx), do: {[], s}
+
+  defp all_aboard(s, ctx) do
+    if @intro in s.live do
+      Logger.info("[Adventure] Hycrest Insurrection: the group is aboard, the drop ship sets off", zone_id: @world)
+      fire(%{s | all_aboard: true}, @intro, ["signal:all_aboard"], ctx, nil) |> normalize(s)
+    else
+      {[], %{s | all_aboard: true}}
     end
   end
 
@@ -261,6 +294,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   def on_timer({:hazard, event, id}, _data, ctx), do: hazard_fall(state(ctx), event, id, ctx)
   def on_timer({:hazard_gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
   def on_timer({:aboard, guid, n}, _data, ctx), do: aboard(state(ctx), guid, n, ctx)
+  def on_timer(:all_aboard, _data, ctx), do: all_aboard(state(ctx), ctx)
   def on_timer(_name, _data, _ctx), do: :ok
 
   # Stage 1 and 2 are voted; stage 3 follows; stage 4 is voted; stage 5 follows.
@@ -303,7 +337,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
         )
 
         mechanic("intro", "back into the hold")
-        [{:teleport, guid, {:world_location, @hold}}] ++ next
+        # (onto the ship wherever it has flown: the hold's place on its deck)
+        [{:teleport, guid, {:on_platform, {:creature_id, @drop_ship}, @hold}}] ++ next
 
       %{} when next != [] ->
         next
@@ -657,7 +692,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       |> Enum.with_index()
       |> Enum.map(fn {pos, i} ->
         id = Enum.at(ids, rem(div(i, per), length(ids)))
-        opts = [level: v["level"] || @level, yaw: (v["yaw"] || 0) * :math.pi() / 180] ++ if(tag, do: [tag: tag], else: []) ++ if(v["aggro"], do: [aggro: true], else: []) ++ if(v["faction"], do: [faction: v["faction"]], else: []) ++ if(v["keep_height"], do: [keep_height: true], else: [])
+        opts = [level: v["level"] || @level, yaw: (v["yaw"] || 0) * :math.pi() / 180] ++ if(tag, do: [tag: tag], else: []) ++ if(v["aggro"], do: [aggro: true], else: []) ++ if(v["faction"], do: [faction: v["faction"]], else: []) ++ if(v["keep_height"], do: [keep_height: true], else: []) ++ if(is_integer(v["ride"]), do: [ride: v["ride"]], else: [])
         {:spawn, id, pos, Map.new(opts)}
       end)
 
@@ -774,6 +809,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
     {hits, s}
   end
+
+  defp verb(%{"launch" => cid}, s, _event, _ctx, _actor, _depth) when is_integer(cid),
+    do: {[{:launch_platform, {:creature_id, cid}}], s}
 
   defp verb(%{"log" => text}, s, event, _ctx, _actor, _depth), do: {[{:log, :info, "[Adventure] #{event}: #{text}"}], s}
 

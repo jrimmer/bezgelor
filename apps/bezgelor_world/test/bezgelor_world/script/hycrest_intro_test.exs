@@ -14,6 +14,7 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
   alias BezgelorData.{Instances, Store}
   alias BezgelorWorld.Scripts.HycrestInsurrection, as: Adventure
   alias BezgelorWorld.Scripts.HycrestInsurrection.Stage
+  alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Zone.Platforms
 
   @world 1149
@@ -85,6 +86,41 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
 
       vesna = intro_spawn(@vesna)
       assert horizontal(vec(vesna["at"]), Stage.anchor(13_091)) < 3.0
+    end
+  end
+
+  describe "the flight" do
+    test "the ship flies its loop (Spline2 4643) round and round once the group is aboard, the Caretaker and Dawson on its deck" do
+      assert %{"parked" => true, "spline" => @spline, "mode" => 2} = ship_spawn()["platform"]
+
+      triggers = Stage.routes()["stages"]["418"]["triggers"]
+      assert %{"on" => "signal:all_aboard", "do" => [%{"launch" => @ship}]} = Enum.find(triggers, &(&1["id"] == "flight"))
+      assert intro_spawn(@caretaker)["ride"] == @ship
+      assert intro_spawn(@dawson)["ride"] == @ship
+    end
+
+    test "a place on the parked deck is the same place on the flying ship" do
+      at = {-2522.0, -824.0, -1147.0}
+      yaw = 82.0 * :math.pi() / 180
+      parked = %{spline: nil, started: nil, yaw: yaw, at: at}
+      deck = {-2541.33, -827.42, -1148.27}
+
+      # (parked: the relative place turns back into the point)
+      {x, y, z} = Platforms.to_world(parked, 0, Platforms.relative(parked, deck))
+      {dx, dy, dz} = deck
+      assert_in_delta x, dx, 0.01
+      assert_in_delta y, dy, 0.01
+      assert_in_delta z, dz, 0.01
+
+      # (flying: the place keeps its distance to the ship, whichever way the ship now faces)
+      {:ok, spline} = Platforms.build(%{spline_id: @spline, mode: 2, speed: -1.0, launched: true})
+      facings = [{0.0, yaw}, {92.0, yaw + :math.pi()}, {184.0, yaw + 2 * :math.pi()}]
+      flying = %{spline: spline, started: 0, yaw: yaw, at: at, facings: facings}
+      %{position: carried, turned: turned} = Platforms.carried(flying, 92_000, deck)
+      ship_now = Platforms.position(flying, 92_000)
+      assert_in_delta turned, :math.pi(), 0.01
+
+      assert_in_delta Context.distance(carried, ship_now), Context.distance(deck, at), 0.01
     end
   end
 
@@ -249,6 +285,29 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
       Instance.player_platform(zone, player, 0)
       # (a second into the fall)
       assert await_spell_start(@rocket_pack, 3_000)
+    end
+
+    test "the ship sets off when the group is aboard and carries the Caretaker on its deck", %{zone: zone} do
+      [ship] = creatures_of(zone, @ship, vec(ship_spawn()["position"]), 5.0)
+      %{position: at} = start()
+      # (alone: the whole group is aboard at once)
+      enter(zone, connection(), position: at, character: %{level: 15})
+
+      assert eventually(fn -> match?(%{spline: %BezgelorCore.Spline{}}, Platforms.get(zone_state(zone), ship.entity.guid)) end, 3_000),
+             "the ship did not set off"
+
+      [caretaker] = creatures_of(zone, @caretaker, at, 30.0)
+      assert %{platform: platform_guid, relative: relative} = caretaker.spawn_def.riding
+      assert platform_guid == ship.entity.guid
+
+      # (a moment later the ship has moved, and the Caretaker with it)
+      Process.sleep(1_500)
+      state = zone_state(zone)
+      platform = Platforms.get(state, ship.entity.guid)
+      ship_at = state.zone_creatures.creatures[ship.entity.guid].entity.position
+      assert Context.distance(ship_at, vec(ship_spawn()["position"])) > 1.0
+      carried = state.zone_creatures.creatures[caretaker.entity.guid].entity.position
+      assert Context.distance(carried, Platforms.to_world(platform, System.monotonic_time(:millisecond), relative)) < 1.0
     end
 
     test "a player who fell through the ship on arrival is put back in the hold", %{zone: zone} do

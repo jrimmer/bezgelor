@@ -197,7 +197,8 @@ defmodule BezgelorData.Instances do
         # (a unit drawn at its height rather than lowered onto the terrain: a flying ship)
         keep_height: s["keep_height"] == true,
         # (a Platform unit players stand on, `BezgelorWorld.Zone.Platforms`: `%{"parked" => true}` stays where it
-        # is spawned; `fall_grace_ms`, how long after a player steps off it no fall counts, `Zone.FallDamage`)
+        # is spawned, until a script sends it off along its `spline` (`mode`, `speed`; `Zone.Platforms.launch/3`);
+        # `fall_grace_ms`, how long after a player steps off it no fall counts, `Zone.FallDamage`)
         platform: s["platform"]
       }
     end

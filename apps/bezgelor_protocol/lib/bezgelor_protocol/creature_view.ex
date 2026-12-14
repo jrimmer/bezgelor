@@ -123,6 +123,7 @@ defmodule BezgelorProtocol.CreatureView do
 
     movement =
       cond do
+        riding = riding_movement(creature_state) -> [riding]
         platform = platform_movement(creature_state) -> [platform]
         spline = spline_movement(creature_state) -> [spline]
         ai.state in [:patrol, :wandering] and length(ai.movement_path || []) > 1 ->
@@ -162,6 +163,21 @@ defmodule BezgelorProtocol.CreatureView do
   end
 
   defp platform_movement(_creature_state), do: nil
+
+  # A unit that rides a platform (a script's spawn with `ride`, BezgelorWorld.Zone.Platforms): it stands on the
+  # platform (SetPlatform) at its place relative to it, as a player's client does, so the client carries it along.
+  defp riding_movement(%{spawn_def: %{riding: %{platform: platform, relative: relative, yaw: yaw}}, entity: entity}) do
+    {:server_entity_command,
+     CreatureMovement.encode(entity.guid, [
+       %{type: :set_state, state: 0},
+       %{type: :set_move_defaults, blend: false},
+       %{type: :set_platform, unit_id: platform},
+       %{type: :set_position, position: relative, blend: false},
+       %{type: :set_rotation, rotation: {yaw, 0.0, 0.0}, blend: false}
+     ])}
+  end
+
+  defp riding_movement(_creature_state), do: nil
 
   defp held(entity) do
     {:server_entity_command,

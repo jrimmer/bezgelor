@@ -12296,8 +12296,18 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   Tactical), which gives the last two (guess). The vote after stage 3 and the finale after stage 4 follow PublicEventVote 47/48/49 (derived) and
   GameSkinny. Where: `routes.branches`; a pair outside the table draws one of the three, `Application` env `:hycrest_third` fixes it. Status:
   reference / derived / guess.
-- **The intro drop ship parks at node 1 of its spline (it does not fly the loop), Dawson stands on its deck, and a player who leaves it
-  takes no fall damage for 20 s.** Basis: the ship (17722), its spline (4643), the start (WorldLocation2 13390) and Dawson riding it
+- **The intro drop ship waits at node 1 of its spline until the group is aboard, then flies its loop round and round, with the
+  Caretaker and Dawson on its deck.** Basis: a client test against the retail video (the ship flies with the Caretaker aboard, he
+  goes during the flight, Dawson rides along and the ship flies another round with him; the doors stay shut in flight). The loop
+  is Spline2 4643 (184 s, 17 nodes, its own node times and facings; derived) in loop mode 2. Waiting for the whole group (the
+  first arrival's group members) and at most 60 s after the first arrival, so that a member who is offline does not hold the
+  rest, is ours. A unit spawned with `ride` stands on the ship (SetPlatform and its place relative to it, as a player's client
+  does) and the server moves its own record of it each creature tick; the ship's facing for riders is taken between its nodes'
+  facings by time (ours). A player put back into the hold is put on the hold's place on the flying ship (`{:on_platform, ...}`).
+  Where: `hycrest-insurrection.json` spawn `hyc-intro-dropship` (`platform.spline`, `platform.mode`), `routes.stages.418`
+  (`flight` on `signal:all_aboard`, `ride` on the Caretaker and Dawson), `Zone.Platforms` (`launch/3`, `rider/5`,
+  `carried/3`), `Scripts.HycrestInsurrection` (`arrive`, `all_aboard`). Status: guess.
+- **Dawson stands on the drop ship's deck, and a player who leaves it takes no fall damage for 20 s.** Basis: the ship (17722), its spline (4643), the start (WorldLocation2 13390) and Dawson riding it
   are client and Jabbithole data (reference); the retail video https://www.youtube.com/watch?v=yzNJAjNUurc shows the jump from the
   hatch and a fall of about 6 s without damage; a player who steps off gets the adventure's rocket pack, Spell4 47734 (3 s of
   GravityMultiplier 0.1, derived), held 5 s instead of the client row's 3 s and fired one second into the fall (the retail video;
