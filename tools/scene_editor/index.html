@@ -61,6 +61,10 @@
   a { color: var(--accent); }
   .help { font-size: 13px; color: var(--muted); }
   .help code { color: var(--text); }
+  .qout { max-height: 320px; overflow: auto; }
+  .qrow { padding: 4px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+  .qrow .desc { color: var(--muted); font-size: 12px; }
+  .qrow button { margin: 2px 4px 0 0; }
   dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; width: min(800px, 92vw); }
   dialog::backdrop { background: #0009; }
 </style>
@@ -87,6 +91,18 @@
   </section>
 
   <section>
+    <div class="panel">
+      <h2>Suchen: Kreaturen und Zauber</h2>
+      <div class="row">
+        <input id="q" placeholder="Name, ID oder Datacube-Link" style="flex:1;min-width:200px">
+        <select id="qType"><option value="creatures">Kreaturen</option><option value="spells">Zauber</option></select>
+        <button id="qDc" title="Bei Datacube suchen und die passenden Creature2-IDs dazu zeigen">Datacube</button>
+      </div>
+      <div class="hint" id="qInfo"></div>
+      <div id="qOut" class="qout"></div>
+      <p class="hint">Ein Klick auf eine ID setzt sie in das Feld, in dem du zuletzt warst (sonst wird sie kopiert).
+        Datacube zählt Kreaturen anders als der Server: die Brücke ist der Name.</p>
+    </div>
     <div class="panel">
       <h2>Ablauf (geschätzt)</h2>
       <div class="tl" id="timeline"></div>
@@ -127,6 +143,7 @@
   </div>
 </dialog>
 
+<script src="names.js" onerror="window.SCENE_NAMES = null"></script>
 <script>
 "use strict";
 // ---------------------------------------------------------------------------------------------
@@ -243,10 +260,15 @@ const condLabel = on => {
 };
 const objName = id => NAMES.objectives && NAMES.objectives[id] ? " (" + NAMES.objectives[id].replace(/\$\w*\(creature=(\d+)\)/g, (_, c) => creatureName(c, true)) + ")" : "";
 const creatureName = (id, bare) => {
-  const n = NAMES.creatures && NAMES.creatures[String(id)];
+  const big = BIG && BIG.creatures.byId.get(Number(String(id)));
+  const n = (NAMES.creatures && NAMES.creatures[String(id)]) || (big && big[1]);
   return bare ? (n || "#" + id) : (n ? n + " (" + id + ")" : String(id));
 };
-const spellName = id => (NAMES.spells && NAMES.spells[String(id)]) ? NAMES.spells[String(id)] + " (" + id + ")" : String(id);
+const spellName = id => {
+  const big = BIG && BIG.spells.byId.get(Number(String(id)));
+  const n = (NAMES.spells && NAMES.spells[String(id)]) || (big && (big[1] || big[2]));
+  return n ? n + " (" + id + ")" : String(id);
+};
 
 // ---------------------------------------------------------------------------------------------
 // Verbs: the key that names them and their fields. Field types: int, num, str, text (number = client text id),
@@ -280,6 +302,120 @@ const VERBS = {
   flags: { label: "Einstellungen ändern", fields: [["flags", "str", "Gruppe"], ["set", "json", "setzen"]] },
   log: { label: "Log-Zeile", fields: [["log", "str", "Text"]] },
 };
+// ---------------------------------------------------------------------------------------------
+// The full name lists (names.js, built by build.py from your client data): search and fallback names.
+const BIG = (() => {
+  const src = window.SCENE_NAMES;
+  if (!src) return null;
+  const mk = list => { const byId = new Map(); const byName = new Map();
+    for (const r of list) { byId.set(r[0], r); const k = (r[1] || "").toLowerCase(); if (k) { if (!byName.has(k)) byName.set(k, []); byName.get(k).push(r); } }
+    return { list, byId, byName }; };
+  return { creatures: mk(src.creatures || []), spells: mk(src.spells || []) };
+})();
+const DC_API = ["https://api.datacube.nexus/v1", "https://datacube.nexus/v1"];
+let lastField = null;
+document.addEventListener("focusin", e => { if (e.target.matches("#scenes input:not([type=checkbox])")) lastField = e.target; });
+
+function localSearch(type, q) {
+  if (!BIG) return [];
+  const t = BIG[type]; q = q.trim().toLowerCase();
+  if (!q) return [];
+  if (/^\d+$/.test(q)) { const r = t.byId.get(Number(q)); return r ? [r] : []; }
+  const words = q.split(/\s+/);
+  const hits = [];
+  for (const r of t.list) {
+    const hay = ((r[1] || "") + " " + (r[2] || "")).toLowerCase();
+    if (words.every(w => hay.includes(w))) { hits.push(r); if (hits.length >= 200) break; }
+  }
+  hits.sort((a, b) => (a[1] || "").length - (b[1] || "").length || a[0] - b[0]);
+  return hits;
+}
+
+function idButton(id) {
+  const b = document.createElement("button"); b.className = "small"; b.textContent = id; b.title = "In das zuletzt benutzte Feld setzen";
+  b.onclick = async () => {
+    if (lastField && document.body.contains(lastField)) {
+      const f = lastField;
+      f.value = String(id);
+      f.dispatchEvent(new Event("input")); f.focus();
+      $("qInfo").textContent = id + " eingesetzt.";
+    } else {
+      try { await navigator.clipboard.writeText(String(id)); $("qInfo").textContent = id + " kopiert."; } catch { $("qInfo").textContent = String(id); }
+    }
+  };
+  return b;
+}
+
+function showRows(rows, type, head) {
+  const out = $("qOut"); out.innerHTML = "";
+  if (head) out.append(head);
+  for (const r of rows.slice(0, 60)) {
+    const d = document.createElement("div"); d.className = "qrow";
+    d.append(idButton(r[0]));
+    const n = document.createElement("span"); n.textContent = (r[1] || "(ohne Namen)"); d.append(n);
+    if (r[2]) { const s = document.createElement("div"); s.className = "desc"; s.textContent = r[2]; d.append(s); }
+    out.append(d);
+  }
+  if (rows.length > 60) { const m = document.createElement("div"); m.className = "hint"; m.textContent = rows.length + " Treffer, die ersten 60. Mehr Wörter eingeben."; out.append(m); }
+}
+
+function runLocal() {
+  const q = $("q").value, type = $("qType").value;
+  if (!BIG) { $("qInfo").textContent = "Keine Namensliste (names.js). Einmal tools/scene_editor/build.py laufen lassen, siehe README."; return; }
+  if (/datacube\.nexus/.test(q)) return;
+  const rows = localSearch(type, q);
+  $("qInfo").textContent = q.trim() ? rows.length + " Treffer in den Client-Tabellen" : "";
+  showRows(rows, type);
+}
+
+async function dcFetch(path) {
+  let last;
+  for (const base of DC_API) {
+    try { const r = await fetch(base + path); if (r.ok) return (await r.json()).data ?? null; last = new Error("HTTP " + r.status); }
+    catch (e) { last = e; }
+  }
+  throw last || new Error("keine Antwort");
+}
+
+async function runDatacube() {
+  const q = $("q").value.trim(); const type = $("qType").value;
+  if (!q) return;
+  $("qInfo").textContent = "Frage Datacube …"; $("qOut").innerHTML = "";
+  try {
+    let found;
+    const link = /#\/(\w+)\/(\d+)/.exec(q);
+    if (link) {
+      const rec = await dcFetch("/" + link[1] + "/" + link[2]);
+      found = rec ? [{ type: link[1], id: rec.id, name: rec.n, name_de: rec.nd, url: rec.url || ("https://datacube.nexus/#/" + link[1] + "/" + link[2]), worldid: rec.worldid }] : [];
+    } else {
+      const res = await dcFetch("/search?q=" + encodeURIComponent(q) + "&type=" + type + "&limit=20");
+      found = (res && res.results) || [];
+    }
+    const out = $("qOut"); out.innerHTML = "";
+    $("qInfo").textContent = found.length + " Treffer bei Datacube";
+    for (const f of found) {
+      const d = document.createElement("div"); d.className = "qrow";
+      const a = document.createElement("a"); a.href = f.url; a.target = "_blank"; a.textContent = f.name + (f.name_de && f.name_de !== f.name ? " / " + f.name_de : "");
+      d.append(a);
+      const bucket = BIG && BIG[f.type === "spells" ? "spells" : "creatures"];
+      const same = bucket ? (bucket.byName.get((f.name || "").toLowerCase()) || []) : [];
+      const s = document.createElement("div"); s.className = "desc";
+      if (!BIG) s.textContent = "Ohne names.js keine Server-IDs (siehe README).";
+      else if (!same.length) s.textContent = "Kein Eintrag mit genau diesem Namen in den Client-Tabellen.";
+      else s.textContent = same.length === 1 ? "Server-ID:" : same.length + " Server-IDs mit diesem Namen (Beschreibung hilft beim Wählen):";
+      d.append(s);
+      for (const r of same.slice(0, 30)) {
+        const line = document.createElement("div"); line.append(idButton(r[0]));
+        const t = document.createElement("span"); t.className = "desc"; t.textContent = r[2] || ""; line.append(t); d.append(line);
+      }
+      out.append(d);
+    }
+  } catch (e) {
+    $("qInfo").textContent = "Datacube nicht erreichbar (" + e.message + "). Die Suche in den Client-Tabellen geht trotzdem.";
+    runLocal();
+  }
+}
+
 const verbOf = a => Object.keys(a).find(k => VERBS[k]) || Object.keys(a)[0] || "?";
 
 // ---------------------------------------------------------------------------------------------
@@ -655,6 +791,12 @@ $("btnCopy").onclick = async () => {
   try { await navigator.clipboard.writeText($("out").value); status("JSON kopiert"); }
   catch { $("out").select(); document.execCommand("copy"); status("JSON kopiert"); }
 };
+
+$("q").oninput = () => runLocal();
+$("q").onkeydown = e => { if (e.key === "Enter") runDatacube(); };
+$("qType").onchange = () => runLocal();
+$("qDc").onclick = () => runDatacube();
+if (!BIG) $("qInfo").textContent = "Keine Namensliste (names.js): nur Datacube-Namen ohne Server-IDs. Siehe README.";
 
 // Show the intro before a file is opened.
 loadText(EXAMPLE);
