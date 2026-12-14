@@ -138,11 +138,11 @@ BASIS = {}     # event id -> why
 # 418 Intro ------------------------------------------------------------------------------------------------------------------------
 # The group starts in the hold of the drop ship (Creature2 17722, a Platform unit), parked at the first node of its loop over the
 # barn (Spline2 4643, derived). Dawson stands on its deck: the 98 Jabbithole sightings of him lie on that loop, 5.3 m to its outer
-# side and 4.4 m below it (reference: the deck's height); he stands 4 m from the start toward the ship's middle, facing the start
+# side and 4.4 m below it (reference); the deck's height was measured in a client test (-826.68); he stands 4 m from the start toward the ship's middle, facing the start
 # (guess: at the sightings' own spot the client hid him in the hull). Vesna stands where Jabbithole saw her at the barn.
 DROPSHIP = [-2522.0, -824.0, -1147.0]   # Spline2 4643, node 1 (the first travelled), facing 82.25 deg
 DROPSHIP_START = {'position': [-2532.22, -825.94, -1148.55], 'yaw': 78.33, 'world_location_id': 13390}
-DAWSON_DECK = [-2528.27, -828.38, -1146.95]
+DAWSON_DECK = [-2528.27, -826.68, -1146.95]   # the deck height measured in a client test
 VESNA = [-2527.5, -925.8, -1190.0]
 STAGES[418] = {
     'name': 'Intro',

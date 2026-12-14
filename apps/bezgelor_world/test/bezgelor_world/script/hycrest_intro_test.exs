@@ -77,9 +77,9 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
       assert horizontal(deck, ship) < 8.0
       {_, deck_y, _} = deck
       {_, ship_y, _} = ship
-      assert ship_y - deck_y > 3.0 and ship_y - deck_y < 6.0
+      assert ship_y - deck_y > 2.0 and ship_y - deck_y < 6.0
       # (the arrival is a little above the deck: the player drops onto it)
-      assert start_y - deck_y > 0.5 and start_y - deck_y < 4.0
+      assert start_y - deck_y > 0.5 and start_y - deck_y < 2.0
       assert horizontal(at, deck) < 15.0
 
       vesna = intro_spawn(@vesna)
