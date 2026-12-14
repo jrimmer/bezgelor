@@ -2055,6 +2055,8 @@ defmodule BezgelorWorld.Zone.Instance do
         # Its vanity pet follows.
         state = AppearanceHooks.moved(state, guid, position)
         state = BezgelorWorld.Zone.FallDamage.note_step(state, guid, position)
+        # (where it stands on a flying platform, for players who come later: `introduce_player_to/3`)
+        state = BezgelorWorld.Zone.Platforms.note_rider(state, guid, position, now())
 
         state =
           BezgelorWorld.Zone.FallDamage.moved(
@@ -3879,6 +3881,21 @@ defmodule BezgelorWorld.Zone.Instance do
       if PlayerAuras.stealthed?(info) do
         {:to_all, opcode, bin} = PlayerAuras.stealth_packet(subject, true)
         Connection.send_packet(connection, opcode, bin)
+      end
+
+      # (standing on a flying platform: shown on it, where it stands on it, as its own client said it last)
+      case info[:on_platform] do
+        {unit, relative} ->
+          command =
+            BezgelorProtocol.CreatureMovement.encode(subject, [
+              %{type: :set_platform, unit_id: unit},
+              %{type: :set_position, position: relative, blend: false}
+            ])
+
+          Connection.send_packet(connection, :server_entity_command, command)
+
+        _ ->
+          :ok
       end
 
       riding =

@@ -59,7 +59,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   # The drop ship (a parked platform that sets off in the intro: a player put back into its hold is put on it, wherever it is).
   @drop_ship 17_722
   @set_down_ms 300
-  @set_down_hold_ms 4_000
+  @set_down_hold_ms 2_000
 
   @doc "The main event."
   def public_event, do: @main

@@ -283,6 +283,33 @@ defmodule BezgelorWorld.Zone.Platforms do
     end
   end
 
+  @doc "A position in the zone's coordinates relative to the platform at `now` (the inverse of `to_world/3`)."
+  @spec to_relative(t(), integer(), vec()) :: vec()
+  def to_relative(platform, now, {x, y, z}) do
+    {px, py, pz} = position(platform, now)
+    yaw = yaw_at(platform, now)
+    {dx, dy, dz} = {x - px, y - py, z - pz}
+    {sin, cos} = {:math.sin(yaw), :math.cos(yaw)}
+    {dx * cos - dz * sin, dy, dx * sin + dz * cos}
+  end
+
+  @doc """
+  A player who moved to `position` while standing on the flying platform its client last named (`Zone.FallDamage`'s
+  `fall_platform_unit`): where it stands on it, kept in its info (`:on_platform`, `{unit, relative}`), so a player who
+  comes later is shown it on the platform (the zone's own record of a rider who stands still stays where it last moved,
+  while the platform flies on). Nothing for a player on no flying platform.
+  """
+  @spec note_rider(map(), non_neg_integer(), vec(), integer()) :: map()
+  def note_rider(state, guid, position, now) do
+    with %{fall_platform: true, fall_platform_unit: unit} = info <- state.player_info[guid],
+         %{facings: _} = platform <- get(state, unit) do
+      put_in(state.player_info[guid], Map.put(info, :on_platform, {unit, to_relative(platform, now, position)}))
+    else
+      %{} = info when is_map_key(info, :on_platform) -> put_in(state.player_info[guid], Map.delete(info, :on_platform))
+      _ -> state
+    end
+  end
+
   @doc "The platform of unit `unit_id`, or nil."
   @spec get(map(), non_neg_integer()) :: t() | nil
   def get(state, unit_id), do: Map.get(Map.get(state, :platforms) || %{}, unit_id)
