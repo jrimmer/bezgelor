@@ -226,16 +226,18 @@ defmodule BezgelorWorld.Zone.FallDamage do
   # The grace after stepping off platform `unit` (its spawn's `fall_grace_ms`, else `@grace_ms`).
   @doc """
   The spell a player who steps off a platform gets, before `platform/4` notes the step: the
-  `leave_spell` of the platform's spawn (the Hycrest Insurrection's drop ship gives its rocket pack,
-  a slow fall), or nil (still on it, never on one, or a platform without one).
+  `leave_spell` of the platform's spawn and the delay to cast it after (`leave_spell_delay_ms`, 0 by
+  default) (the Hycrest Insurrection's drop ship gives its rocket pack, a slow fall, a second into
+  the fall), or nil (still on it, never on one, or a platform without one).
   """
-  @spec leave_spell(map(), non_neg_integer(), non_neg_integer()) :: pos_integer() | nil
+  @spec leave_spell(map(), non_neg_integer(), non_neg_integer()) ::
+          {pos_integer(), non_neg_integer()} | nil
   def leave_spell(state, guid, 0) do
     with %{fall_platform: true, fall_platform_unit: unit} <- get_in(state, [:player_info, guid]),
          %BezgelorWorld.Zone.Creatures{} = creatures <- Map.get(state, :zone_creatures),
-         %{spawn_def: %{leave_spell: spell}} when is_integer(spell) <-
+         %{spawn_def: %{leave_spell: spell} = spawn_def} when is_integer(spell) <-
            BezgelorWorld.Zone.Creatures.get(creatures, unit, System.monotonic_time(:millisecond)) do
-      spell
+      {spell, Map.get(spawn_def, :leave_spell_delay_ms, 0)}
     else
       _ -> nil
     end

@@ -5072,7 +5072,7 @@
    ],
    "yaw": 82.25,
    "provenance": "guess",
-   "basis": "Creature2 17722 \"Dominion Drop Ship - Hycrest Adventure\" is a Platform unit (CreationTypeEnum 11, model PRP_Ship_Imperium_Transport_001, display 23787) (derived). Its place is the first node of the client's Spline2 4643 (world 1149), a closed loop of 184 s about 100 m above the abandoned barn (derived); the run's start marker WL13390 is 10 m from that node and the Jabbithole sightings of Vice-Marshal Dawson (98, y -827 to -834) lie on the same loop, about 5 m to its outer side and 4.4 m below it: he rode the ship (reference, Jabbithole archive). A retail video (2015) starts in its dark hold, the player jumps out and lands at the barn unhurt: https://www.youtube.com/watch?v=yzNJAjNUurc&t=0 (reference). Its yaw is node 0's facing (derived). It is parked there instead of flying the loop: a ship that left when the instance loaded would be gone before the first player arrived on it (guess). A fall from it is forgiven for 20 s (the jump to the barn takes about 6 s in the video; guess). A player who steps off it gets Spell4 47734 \"Hycrest Adventure - Fire Jetpack / Rocketpack\" (3 s GravityMultiplier 0.1 and FallingDamageMultiplier 0, the rocket pack's visual group 10216; derived from the client tables).",
+   "basis": "Creature2 17722 \"Dominion Drop Ship - Hycrest Adventure\" is a Platform unit (CreationTypeEnum 11, model PRP_Ship_Imperium_Transport_001, display 23787) (derived). Its place is the first node of the client's Spline2 4643 (world 1149), a closed loop of 184 s about 100 m above the abandoned barn (derived); the run's start marker WL13390 is 10 m from that node and the Jabbithole sightings of Vice-Marshal Dawson (98, y -827 to -834) lie on the same loop, about 5 m to its outer side and 4.4 m below it: he rode the ship (reference, Jabbithole archive). A retail video (2015) starts in its dark hold, the player jumps out and lands at the barn unhurt: https://www.youtube.com/watch?v=yzNJAjNUurc&t=0 (reference). Its yaw is node 0's facing (derived). It is parked there instead of flying the loop: a ship that left when the instance loaded would be gone before the first player arrived on it (guess). A fall from it is forgiven for 20 s (the jump to the barn takes about 6 s in the video; guess). A player who steps off it gets Spell4 47734 \"Hycrest Adventure - Fire Jetpack / Rocketpack\" (3 s GravityMultiplier 0.1 and FallingDamageMultiplier 0, the rocket pack's visual group 10216; derived from the client tables). It fires one second into the fall and lasts 5 s (the retail video; the client row has 3 s, spell_effect_overrides.json).",
    "role": "platform",
    "phase": 0,
    "entity_type": 11,
@@ -5080,7 +5080,8 @@
    "platform": {
     "parked": true,
     "fall_grace_ms": 20000,
-    "leave_spell": 47734
+    "leave_spell": 47734,
+    "leave_spell_delay_ms": 1000
    }
   },
   {

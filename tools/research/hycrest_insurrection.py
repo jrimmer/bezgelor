@@ -827,7 +827,8 @@ DROPSHIP_BASIS = ('Creature2 17722 "Dominion Drop Ship - Hycrest Adventure" is a
                   'A retail video (2015) starts in its dark hold, the player jumps out and lands at the barn unhurt: https://www.youtube.com/watch?v=yzNJAjNUurc&t=0 (reference). '
                   'Its yaw is node 0\'s facing (derived). It is parked there instead of flying the loop: a ship that left when the instance loaded would be gone before the first player arrived on it (guess). '
                   'A fall from it is forgiven for 20 s (the jump to the barn takes about 6 s in the video; guess).'
-                  ' A player who steps off it gets Spell4 47734 "Hycrest Adventure - Fire Jetpack / Rocketpack" (3 s GravityMultiplier 0.1 and FallingDamageMultiplier 0, the rocket pack\'s visual group 10216; derived from the client tables).')
+                  ' A player who steps off it gets Spell4 47734 "Hycrest Adventure - Fire Jetpack / Rocketpack" (3 s GravityMultiplier 0.1 and FallingDamageMultiplier 0, the rocket pack\'s visual group 10216; derived from the client tables).'
+                  ' It fires one second into the fall and lasts 5 s (the retail video; the client row has 3 s, spell_effect_overrides.json).')
 START_BASIS = ('WorldLocation2 13390 (zone 4149 Abandoned Orchards, 100 m above the barn) is the start of contributed world data and lies in the drop ship\'s hold, 10 m from the first node of its loop (Spline2 4643) and 2.4 m above where Dawson stood on its deck (derived / reference: Jabbithole). '
                'A retail video (2015) starts there: https://www.youtube.com/watch?v=yzNJAjNUurc&t=0. The group jumps out and lands at the abandoned barn (WL13091), where objectives 189, 2171 and 1956 meet (derived).')
 EXIT = {'creature_id': 36869, 'instance_portal_id': None}
@@ -853,7 +854,7 @@ def spawns():
                        'Creature2 36869 (the exit the adventures share): an exit beside the start so that a group can leave before the first stage (guess). Entity type 14 (portal) with the display of the entrance portal of the Ruins of Kel Voreth (guess).',
                        role='portal', phase=0, entity_type=14, display_info=22237)]
     out.append(spawn_entry('hyc-intro-dropship', 17722, 'Dominion Drop Ship', DROPSHIP, 82.25, DROPSHIP_BASIS,
-                           role='platform', phase=0, entity_type=11, display_info=23787, platform={'parked': True, 'fall_grace_ms': 20000, 'leave_spell': 47734}))
+                           role='platform', phase=0, entity_type=11, display_info=23787, platform={'parked': True, 'fall_grace_ms': 20000, 'leave_spell': 47734, 'leave_spell_delay_ms': 1000}))
     bosses = [  # (id, creature, name, position, phase, encounter, why)
         ('hyc-arsenax-ambush', 48373, 'Arsenax Severus', A(13109), 3, 'arsenax_ambush', 'Breach of Protocol: the ambush at WL13109 (derived anchor); the stage script spawns him'),
         ('hyc-groo', 23503, '"Twitchy" Groo', A(40368), 1, 'groo', 'The Science of Revenge: WL40368 (objective 1947, derived)'),

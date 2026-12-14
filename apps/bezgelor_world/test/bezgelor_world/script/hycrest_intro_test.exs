@@ -47,7 +47,8 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
       assert s["platform"] == %{
                "parked" => true,
                "fall_grace_ms" => 20_000,
-               "leave_spell" => @rocket_pack
+               "leave_spell" => @rocket_pack,
+               "leave_spell_delay_ms" => 1_000
              }
 
       assert s["phase"] == 0
@@ -179,14 +180,15 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
              "#{left} ms (#{inspect(Map.take(info, [:fall_platform, :fall_platform_unit]))})"
     end
 
-    test "stepping off the ship fires the rocket pack", %{zone: zone} do
+    test "stepping off the ship fires the rocket pack a second later", %{zone: zone} do
       %{position: at} = start()
       player = enter(zone, connection(), position: at, character: %{level: 15})
       [ship] = creatures_of(zone, @ship, vec(ship_spawn()["position"]), 5.0)
 
       Instance.player_platform(zone, player, ship.entity.guid)
       Instance.player_platform(zone, player, 0)
-      assert await_spell_start(@rocket_pack)
+      # (a second into the fall)
+      assert await_spell_start(@rocket_pack, 3_000)
     end
 
     test "a player who fell through the ship on arrival is put back in the hold", %{zone: zone} do

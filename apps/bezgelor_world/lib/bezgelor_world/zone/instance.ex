@@ -2000,14 +2000,11 @@ defmodule BezgelorWorld.Zone.Instance do
       |> Lifts.platform_changed(guid, unit_id)
       |> BezgelorWorld.Zone.FallDamage.platform(guid, unit_id)
 
-    state =
-      if leave_spell,
-        do:
-          script_effect(
-            state,
-            {:player_cast, guid, %{spell4_id: leave_spell, target_id: guid, user_initiated: false}}
-          ),
-        else: state
+    # (after a delay: the rocket pack fires a second into the fall)
+    case leave_spell do
+      {spell, delay_ms} -> Process.send_after(self(), {:platform_leave_spell, guid, spell}, delay_ms)
+      nil -> :ok
+    end
 
     {:noreply, state}
   end
@@ -3156,6 +3153,25 @@ defmodule BezgelorWorld.Zone.Instance do
   # The global cooldown a queued cast was waiting for ended.
   @impl true
   def handle_info({:recheck_hidden, guid}, state), do: {:noreply, refresh_hidden(state, guid)}
+
+  # A platform's leave spell, due now (`handle_cast({:player_platform, ...})`): only for a player still in the zone
+  # and not back on a platform.
+  def handle_info({:platform_leave_spell, guid, spell4_id}, state) do
+    case state.player_info do
+      %{^guid => info} ->
+        if Map.get(info, :fall_platform, false),
+          do: {:noreply, state},
+          else:
+            {:noreply,
+             script_effect(
+               state,
+               {:player_cast, guid, %{spell4_id: spell4_id, target_id: guid, user_initiated: false}}
+             )}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
 
   # No change of the player's position since `stamp`: it stands still again (Spell.EsperProcs).
   def handle_info({:player_still, guid, stamp}, state) do
