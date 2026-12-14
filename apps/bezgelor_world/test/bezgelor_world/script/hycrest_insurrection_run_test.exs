@@ -82,6 +82,12 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       zone = adventure_zone()
       join(zone)
       assert status_of(zone, 418, 2113) == :active
+      # (the first arrival starts the Caretaker's welcome; Dawson appears when it is over)
+      assert eventually(fn -> live(zone, 56_685) != [] end, 3_000)
+      assert live(zone, 18_365) == []
+      timer(zone, {:stage, 418, "caretaker_done"})
+      assert eventually(fn -> live(zone, 18_365) != [] end, 3_000)
+      assert live(zone, 56_685) == []
       assert [dawson] = live(zone, 18_365)
       assert [_vesna] = live(zone, 17_778)
       # (on the ship's deck, 100 m above the barn, and drawn there: not lowered onto the terrain)

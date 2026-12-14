@@ -12306,6 +12306,11 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   intro (the client may place the player before it has loaded the ship) are ours. Where: `hycrest-insurrection.json` spawn
   `hyc-intro-dropship` (`platform.parked`, `platform.fall_grace_ms`, `platform.leave_spell`), `Zone.Platforms`, `Zone.FallDamage`,
   `Scripts.HycrestInsurrection` (`aboard`). Status: guess.
+- **The Caretaker's welcome in the drop ship.** When the first player arrives, the Caretaker (56685 "The Caretaker Disguise -
+  Adventure Intro") stands in the hold, the group turns green (Transimulator Synchronization, 62968) and two communicator lines
+  play (client texts 534606, 534607, as a retail video shows them; reference); then he goes, the group desynchronizes (63103) and
+  Dawson appears (a client test against the video). His spot (3 m in front of Dawson) and 8 s per line are guesses. Where:
+  `hycrest-insurrection.json` `routes.stages.418` (`signal:arrived`, `timer:caretaker2`, `timer:caretaker_done`). Status: guess.
 - **Nobody votes: the first option wins (the first mission); the intro vote (54) defaults to "Stay Put"; the vote lasts the table's 45 s.**
   Basis: the engine's rule for votes; the default is ours. Where: `ask/3`, `on_add_to_map/2`. Status: guess.
 - **Vote 54 "Bypass Intro" belongs to the Hycrest intro (event 418), and is asked of the first player to arrive.** Basis: the tables tie it to no

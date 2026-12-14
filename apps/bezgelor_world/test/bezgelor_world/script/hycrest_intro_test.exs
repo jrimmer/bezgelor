@@ -20,6 +20,7 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
   @ship 17_722
   @dawson 18_365
   @vesna 17_778
+  @caretaker 56_685
   @spline 4643
   # "Hycrest Adventure - Fire Jetpack / Rocketpack": GravityMultiplier 0.1 (5 s, designed), no fall damage
   @rocket_pack 47_734
@@ -93,6 +94,20 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
       said = for t <- triggers, v <- t["do"], v["say"], do: {t["on"], v["by"], v["say"]}
 
       assert {"done:2155", @dawson, 455_316} in said
+
+      # the Caretaker's welcome when the first player arrives, two communicator lines, then Dawson
+      heads =
+        for t <- triggers,
+            v <- t["do"],
+            v["talking_head"],
+            do: {t["on"], v["by"], v["talking_head"]}
+
+      assert heads == [
+               {"signal:arrived", @caretaker, 534_606},
+               {"timer:caretaker2", @caretaker, 534_607}
+             ]
+
+      assert Enum.find(triggers, &(&1["id"] == "dawson"))["on"] == "timer:caretaker_done"
       assert {"done:189", @vesna, 160_643} in said
     end
   end
@@ -141,6 +156,9 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
     test "talking to Dawson on the ship starts the briefing", %{zone: zone} do
       %{position: at} = start()
       player = enter(zone, connection(), position: at, character: %{level: 15})
+      # (the Caretaker's welcome is over: Dawson appears)
+      assert eventually(fn -> creatures_of(zone, @caretaker, at, 20.0) != [] end, 3_000)
+      trigger(zone, "HycrestInsurrection", :on_timer, [{:stage, 418, "caretaker_done"}, nil])
 
       assert eventually(fn -> creatures_of(zone, @dawson, at, 20.0) != [] end, 3_000),
              "Dawson is not on the ship"

@@ -7406,9 +7406,88 @@
     "name": "Intro",
     "triggers": [
      {
-      "id": "dawson",
+      "id": "vesna",
       "on": "start",
       "do": [
+       {
+        "spawn": 17778,
+        "group": "i_vesna",
+        "at": [
+         -2527.5,
+         -925.8,
+         -1190.0
+        ],
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true
+       }
+      ]
+     },
+     {
+      "id": "caretaker",
+      "on": "signal:arrived",
+      "do": [
+       {
+        "spawn": 56685,
+        "group": "i_caretaker",
+        "at": [
+         -2538.35,
+         -827.42,
+         -1147.98
+        ],
+        "yaw": -95.57,
+        "keep_height": true,
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true
+       },
+       {
+        "aura": "players",
+        "spell": 62968
+       },
+       {
+        "talking_head": 534606,
+        "by": 56685,
+        "ms": 8000
+       },
+       {
+        "timer": "caretaker2",
+        "ms": 8000
+       }
+      ]
+     },
+     {
+      "id": "caretaker2",
+      "on": "timer:caretaker2",
+      "do": [
+       {
+        "talking_head": 534607,
+        "by": 56685,
+        "ms": 8000
+       },
+       {
+        "timer": "caretaker_done",
+        "ms": 8000
+       }
+      ]
+     },
+     {
+      "id": "dawson",
+      "on": "timer:caretaker_done",
+      "do": [
+       {
+        "despawn": "i_caretaker"
+       },
+       {
+        "unaura": "players",
+        "spell": 62968
+       },
+       {
+        "aura": "players",
+        "spell": 63103
+       },
        {
         "spawn": 18365,
         "group": "i_dawson",
@@ -7419,19 +7498,6 @@
         ],
         "yaw": -95.57,
         "keep_height": true,
-        "no_attack": true,
-        "passive": true,
-        "stationary": true,
-        "invulnerable": true
-       },
-       {
-        "spawn": 17778,
-        "group": "i_vesna",
-        "at": [
-         -2527.5,
-         -925.8,
-         -1190.0
-        ],
         "no_attack": true,
         "passive": true,
         "stationary": true,

@@ -140,7 +140,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     if s.bypass_asked or @intro not in s.live do
       {aboard, s}
     else
-      {[{:public_event, :vote, @intro, {@bypass_vote, 1}}] ++ aboard, %{s | bypass_asked: true}}
+      # (the first arrival also starts the intro's talk: the Caretaker's welcome, then Dawson; "signal:arrived")
+      {talk, s} = fire(%{s | bypass_asked: true}, @intro, ["signal:arrived"], ctx, nil) |> normalize(s)
+      {[{:public_event, :vote, @intro, {@bypass_vote, 1}}] ++ aboard ++ talk, s}
     end
   end
 
@@ -703,6 +705,13 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   defp verb(%{"say" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:say, {:creature_id, v["by"]}, talk(text)}], s}
   defp verb(%{"yell" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:yell, {:creature_id, v["by"]}, talk(text)}], s}
+
+  # A communicator line (talking head) of the client's texts to every player: `"by"` the creature whose portrait shows,
+  # `"ms"` how long it stays.
+  defp verb(%{"talking_head" => text_id, "by" => creature_id} = v, s, _event, _ctx, _actor, _depth) do
+    opts = if is_integer(v["ms"]), do: %{duration_ms: v["ms"]}, else: %{}
+    {[{:talking_head, :players, {:text, text_id, creature_id, opts}}], s}
+  end
 
   defp verb(%{"signal" => name}, s, event, ctx, actor, depth), do: fire(s, event, ["signal:#{name}"], ctx, actor, depth + 1)
 

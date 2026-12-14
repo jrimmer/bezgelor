@@ -167,7 +167,7 @@ defmodule BezgelorWorld.E2E.HycrestInsurrectionSessionTest do
     barn = Stage.anchor(13_091)
     ship = {-2522.0, -824.0, -1147.0}
     assert creatures(key, 17_722, ship, 5.0) != [], "the drop ship"
-    assert eventually(fn -> creatures(key, 18_365, ship, 25.0) != [] and creatures(key, 17_778, barn, 30.0) != [] end), "Dawson and Vesna"
+    assert eventually(fn -> creatures(key, 18_365, ship, 25.0) != [] and creatures(key, 17_778, barn, 30.0) != [] end, 300, 100), "Dawson and Vesna (after the Caretaker's 16 s welcome)"
     assert creatures(key, 36_869, barn, 30.0) != [], "the exit portal"
 
     # The briefing is skipped; the adventure and its first vote begin.

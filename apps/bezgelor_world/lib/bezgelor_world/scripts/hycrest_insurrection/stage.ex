@@ -35,6 +35,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
     * `{"timer": "name", "ms": 5000}`, `{"cancel": "name"}`
     * `{"say": "text", "by": 17778}`, `{"yell": "text", "by": 17778}`; a number for the text is a line of the client's
       texts (`{:line, id}`: shown in the client's language, with its voice-over)
+    * `{"talking_head": 534606, "by": 56685, "ms": 8000}` - a communicator line of the client's texts to every player,
+      with that creature's portrait
     * `{"walk": "family", "path": [{"wl": 24803, "dx": 4} | [x, y, z]], "speed": 4.0, "wait": 30, "id": "escort"}`
     * `{"cast": "guards", "spell": 1234, "target": "players" | "self" | "random"}`
     * `{"hazard": "rocks", "on": true}` - a ground telegraph that falls on random players while it is on

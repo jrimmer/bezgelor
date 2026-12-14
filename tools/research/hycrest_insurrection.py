@@ -143,11 +143,22 @@ DROPSHIP = [-2522.0, -824.0, -1147.0]   # Spline2 4643, node 1 (the first travel
 DROPSHIP_START = {'position': [-2532.22, -825.94, -1148.55], 'yaw': 78.33, 'world_location_id': 13390}
 DAWSON_DECK = [-2541.33, -827.42, -1148.27]   # his retail spot, measured in a client test against a retail video
 VESNA = [-2527.5, -925.8, -1190.0]
+CARETAKER = [-2538.35, -827.42, -1147.98]   # 3 m in front of Dawson (guess)
 STAGES[418] = {
     'name': 'Intro',
     'triggers': [
-        tr('dawson', 'start', [sp(18365, 'i_dawson', at=DAWSON_DECK, yaw=-95.57, keep_height=True, no_attack=True, **PROP),
-                               sp(17778, 'i_vesna', at=VESNA, no_attack=True, **PROP)]),
+        tr('vesna', 'start', [sp(17778, 'i_vesna', at=VESNA, no_attack=True, **PROP)]),
+        # When the first player arrives, the Caretaker (56685 "The Caretaker Disguise - Adventure Intro") welcomes the group in the
+        # hold with two communicator lines (client texts 534606, 534607, as a retail video shows them), the group green with the
+        # Transimulator Synchronization (62968); then he goes, the group desynchronizes (63103) and Dawson appears (a client test
+        # against a retail video: he appears at the end of the flight). His spot (in front of Dawson) and the 8 s per line are guesses.
+        tr('caretaker', 'signal:arrived', [sp(56685, 'i_caretaker', at=CARETAKER, yaw=-95.57, keep_height=True, no_attack=True, **PROP),
+                                           {'aura': 'players', 'spell': 62968},
+                                           {'talking_head': 534606, 'by': 56685, 'ms': 8000},
+                                           {'timer': 'caretaker2', 'ms': 8000}]),
+        tr('caretaker2', 'timer:caretaker2', [{'talking_head': 534607, 'by': 56685, 'ms': 8000}, {'timer': 'caretaker_done', 'ms': 8000}]),
+        tr('dawson', 'timer:caretaker_done', [{'despawn': 'i_caretaker'}, {'unaura': 'players', 'spell': 62968}, {'aura': 'players', 'spell': 63103},
+                                              sp(18365, 'i_dawson', at=DAWSON_DECK, yaw=-95.57, keep_height=True, no_attack=True, **PROP)]),
         # Dawson's last line ends the briefing (client text 455316, "Your suits are equipped with a slow burn jetpack ...");
         # Vesna greets the group at the barn (160643, "Ah, you are here at last. Let us begin the briefing.") (reference: the
         # texts; when they are said is a guess).
