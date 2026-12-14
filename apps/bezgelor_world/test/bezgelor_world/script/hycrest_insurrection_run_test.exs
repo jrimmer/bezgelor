@@ -135,18 +135,23 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert eventually(fn -> event(zone, 419).vote == %{id: 46, votes: 0} end, 10_000), "the second vote did not open"
     end
 
-    test "skipping the intro puts the group down without the green, and the adventure waits for a player by Vesna" do
+    test "skipping the intro puts the group by the barn, stops the ship's scene, and the intro waits for everyone at Vesna" do
       zone = adventure_zone()
       player = join(zone, {-2400.0, -925.8, -1100.0})
       trigger(zone, "HycrestInsurrection", :on_public_event_vote, [418, 54, 0, nil])
-      assert eventually(fn -> not running?(zone, 418) end, 3_000), "the intro was not completed"
 
-      # (far from Vesna: no adventure, no vote)
-      Process.sleep(1_500)
+      # (the briefing is done: "Meet with Vesna Taranoft" waits; no adventure, no vote yet)
+      assert eventually(fn -> status_of(zone, 418, 189) == :active end, 3_000), "the intro did not go on to Vesna"
+      assert status_of(zone, 418, 2113) == :succeeded and status_of(zone, 418, 2155) == :succeeded
+      assert state_of(zone).skipped
+      timer(zone, {:stage, 418, "caretaker_done"})
+      Process.sleep(500)
+      assert live(zone, 18_365) == [], "Dawson came after the skip"
       refute running?(zone, 419)
 
       go_to(zone, player, @barn)
-      assert eventually(fn -> running?(zone, 419) end, 4_000), "the adventure did not begin by Vesna"
+      assert eventually(fn -> not running?(zone, 418) end, 4_000), "the intro did not end at Vesna"
+      assert eventually(fn -> running?(zone, 419) end, 4_000), "the adventure did not begin"
       assert eventually(fn -> event(zone, 419).vote == %{id: 45, votes: 0} end, 8_000), "the first vote did not open"
     end
   end
@@ -429,10 +434,9 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
     test "the finale completes event 419 and the medal carries the points: bronze with the clocks lost, gold with them held" do
       for {lose_clock, tier} <- [{false, 3}, {true, 1}] do
         zone = adventure_zone([50_758])
-        player = join(zone)
+        join(zone, Stage.anchor(13_143))
         activity(zone, {:stop, 418, :success})
         assert eventually(fn -> running?(zone, 419) end, 4_000)
-        go_to(zone, player, Stage.anchor(13_143))
         if lose_clock, do: (timer(zone, :silver_clock); timer(zone, :gold_clock))
         Instance.scripts(zone, {:signal_maps, "stage", %{event: 433, stage_no: 5}})
         assert eventually(fn -> running?(zone, 433) end, 3_000)

@@ -66,11 +66,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   @synchronized 57_750
   # The drop ship's rocket pack (its leave spell): a group put down by skipping has no fall to slow.
   @rocket_pack 47_734
-  # The adventure (and its first vote) begins once a player stands by Vesna at the barn, not on landing (a client test
-  # against retail; the reach is ours). Checked every second until then.
-  @vesna {-2527.5, -925.8, -1190.0}
-  @vesna_reach 15.0
-  @vesna_check_ms 1_000
+  # The intro's briefing objectives, done for a group that skips: it goes on to "Meet with Vesna Taranoft" (189), which
+  # waits for every member at the barn as it does for a group that jumped.
+  @skipped_objectives [2113, 2155]
   @set_down_hold_ms 2_000
 
   @doc "The main event."
@@ -132,6 +130,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       lost: MapSet.new(),
       retries: 0,
       bypass_asked: false,
+      skipped: false,
       watched: MapSet.new(),
       scene_auras: MapSet.new(),
       hidden: %{},
@@ -150,7 +149,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   def on_add_to_map(%{type: :player} = player, ctx) do
     s = state(ctx)
     # (once per player: the teleport back into the hold adds the player to the map again)
-    watch? = @intro in s.live and not MapSet.member?(s.watched, player.guid)
+    watch? = @intro in s.live and not s.skipped and not MapSet.member?(s.watched, player.guid)
     # (and held in the server's hands in the hold, wherever the ship is, for a few seconds from a moment after it arrives:
     # the client places the player before it has loaded the ship, and the player fell through it, also after a loading
     # screen; a unit the server moves does not fall)
@@ -203,15 +202,17 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     s = state(ctx)
     Logger.info("[Adventure] Hycrest Insurrection: the group #{if winner == 0, do: "skips", else: "plays"} the intro", zone_id: @world)
     mechanic("vote 54", if(winner == 0, do: "skip", else: "play"))
-    # (skipping: the group is taken off the drop ship down to where the adventure begins, and is no longer green)
+    # (skipping: the group is taken off the drop ship down by the barn, is no longer green, and the intro goes on to
+    # meeting Vesna there, which completes it once everyone has come; the ship's scene stops)
     if winner == 0 and @intro in s.live,
-      do: [
-        {:public_event, :complete, @intro, :success},
-        {:push, :players, @skip_to, [loading_screen: true, yaw: @skip_yaw, off_platform: true]},
-        {:remove_aura, :players, @synchronized},
-        {:remove_aura, :players, @rocket_pack},
-        {:despawn, {:spawned, Stage.tag("i_caretaker")}}
-      ],
+      do:
+        {for(o <- @skipped_objectives, do: {:public_event, :advance, @intro, o, 1}) ++
+           [
+             {:push, :players, @skip_to, [loading_screen: true, yaw: @skip_yaw, off_platform: true]},
+             {:remove_aura, :players, @synchronized},
+             {:remove_aura, :players, @rocket_pack},
+             {:despawn, {:spawned, Stage.tag("i_caretaker")}}
+           ], %{s | skipped: true, scene_auras: MapSet.new()}},
       else: :ok
   end
 
@@ -235,7 +236,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     s = %{s | live: MapSet.delete(s.live, @intro)}
 
     if result == :success and not s.complete and s.main_at == nil do
-      by_vesna(s, ctx)
+      begin_main(s, ctx)
     else
       {[], s}
     end
@@ -266,15 +267,6 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   # -- the run ------------------------------------------------------------------------------------------------------------
 
-  # The adventure begins when a player stands by Vesna; until then, a look every second.
-  defp by_vesna(s, ctx) do
-    cond do
-      s.complete or s.main_at != nil -> {[], s}
-      Context.players_in_range(ctx, @vesna, @vesna_reach) != [] -> begin_main(s, ctx)
-      true -> {[{:timer, :by_vesna, @vesna_check_ms}], s}
-    end
-  end
-
   defp begin_main(s, ctx) do
     Logger.info("[Adventure] Hycrest Insurrection: the intro is over, the adventure begins", zone_id: @world)
     s = %{s | main_at: now(ctx), live: MapSet.put(s.live, @main)}
@@ -293,7 +285,6 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   @impl true
   def on_timer({:first_vote}, _data, ctx), do: ask(state(ctx), 1, ctx)
-  def on_timer(:by_vesna, _data, ctx), do: by_vesna(state(ctx), ctx)
   def on_timer({:ask, n}, _data, ctx), do: ask(state(ctx), n, ctx)
   def on_timer({:retry, event}, _data, ctx), do: retry(state(ctx), event, ctx)
   def on_timer(:silver_clock, _data, ctx), do: lose(state(ctx), :silver_obj, "the 30 minutes are over")
@@ -305,7 +296,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   def on_timer({:aboard, guid, n}, _data, ctx), do: aboard(state(ctx), guid, n, ctx)
 
   def on_timer({:set_down, guid}, _data, ctx) do
-    if @intro in state(ctx).live and Context.player(ctx, guid),
+    s = state(ctx)
+
+    if @intro in s.live and not s.skipped and Context.player(ctx, guid),
       do: [{:push, guid, {:on_platform, {:creature_id, @drop_ship}, @hold, @set_down_hold_ms}, [flight: %{ms: @set_down_hold_ms, height: 0.0, hold: true}]}],
       else: :ok
   end
@@ -339,7 +332,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp aboard(s, guid, n, ctx) do
     next = if n < @aboard_checks, do: [{:timer, {:aboard, guid, n + 1}, @aboard_check_ms}], else: []
 
-    intro? = MapSet.member?(s.live, @intro)
+    intro? = MapSet.member?(s.live, @intro) and not s.skipped
 
     case Context.player(ctx, guid) do
       _ when not intro? ->
@@ -845,7 +838,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   # A timer a stage set.
   defp from_timer(s, event, name, ctx) do
-    if MapSet.member?(s.live, event), do: fire(s, event, ["timer:#{name}"], ctx, nil), else: :ok
+    # (a skipped intro's scene on the ship stops: no more lines, no Dawson, no door)
+    skipped? = event == @intro and s.skipped
+    if MapSet.member?(s.live, event) and not skipped?, do: fire(s, event, ["timer:#{name}"], ctx, nil), else: :ok
   end
 
   # A signal from a boss or a creature script: fires `signal:` triggers of the live stages.
