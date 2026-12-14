@@ -50,14 +50,15 @@ defmodule BezgelorWorld.Script.Commands do
   def run(args, zone, guid)
 
   def run(["reload"], _zone, _guid) do
-    # The stages of the Hycrest Insurrection too (`routes.stages` of its file), so an edit there plays in the
-    # next run without a server restart.
-    stages = BezgelorWorld.Scripts.HycrestInsurrection.Stage.reload()
+    # The instance files changed since they were read too (`priv/data/instances/*.json`), so an edit there
+    # plays in the next instance without a server restart.
+    changed = BezgelorData.Instances.reload_changed()
     result = Registry.reload()
     Logger.info("[Script] GM reload: #{inspect(result)}")
 
-    "Scripts reloaded (Hycrest stages: #{stages}): #{length(result.reloaded)} modules, #{result.bindings} bindings, #{result.zones} zones told" <>
-      if(result.skipped == [], do: ".", else: "; skipped #{inspect(result.skipped)}.")
+    "Scripts reloaded: #{length(result.reloaded)} modules, #{result.bindings} bindings, #{result.zones} zones told" <>
+      if(result.skipped == [], do: ".", else: "; skipped #{inspect(result.skipped)}.") <>
+      if(changed == [], do: "", else: " Instance data re-read: #{Enum.join(changed, ", ")}.")
   end
 
   def run(_args, nil, _guid), do: "You are not in a zone."

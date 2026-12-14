@@ -22,6 +22,8 @@ defmodule BezgelorData.Instances do
   require Logger
 
   @key {__MODULE__, :data}
+  # Instance files re-read after a change (`reload_changed/0`), over the ones in `@key`.
+  @overrides {__MODULE__, :overrides}
   @schema "bezgelor.instance.v2"
   @labels ~w(derived reference guess)
 
@@ -35,11 +37,21 @@ defmodule BezgelorData.Instances do
 
   @doc "An instance by slug, or nil."
   @spec get(String.t()) :: instance() | nil
-  def get(slug), do: Map.get(data().by_slug, slug)
+  def get(slug) do
+    case :persistent_term.get(@overrides, nil) do
+      %{by_slug: %{^slug => instance}} -> instance
+      _ -> Map.get(data().by_slug, slug)
+    end
+  end
 
   @doc "The instance (not a world boss) on `world_id`, or nil."
   @spec for_world(non_neg_integer() | nil) :: instance() | nil
-  def for_world(world_id), do: Map.get(data().by_world, world_id)
+  def for_world(world_id) do
+    case :persistent_term.get(@overrides, nil) do
+      %{by_world: %{^world_id => instance}} -> instance
+      _ -> Map.get(data().by_world, world_id)
+    end
+  end
 
   @doc "World boss entries."
   @spec world_bosses() :: [instance()]
@@ -310,7 +322,48 @@ defmodule BezgelorData.Instances do
   @spec reload() :: :ok
   def reload do
     :persistent_term.put(@key, load())
+    :persistent_term.erase(@overrides)
     :ok
+  end
+
+  @doc """
+  Re-read only the files changed on disk since they were read (`/c script reload`), and return the slugs
+  they hold. `get/1` and `for_world/1` give the new entries; `all/0` and the portal index keep the old
+  ones until `reload/0` or a restart. The changed entries live under a key of their own: putting all the
+  instance data back into `:persistent_term` makes every process copy what it held of the old data (the
+  likely cause of a 30 s wait to enter an instance after such a reload, seen in a client test).
+  """
+  @spec reload_changed() :: [String.t()]
+  def reload_changed do
+    base = data()
+    ov = :persistent_term.get(@overrides, %{files: %{}, by_slug: %{}, by_world: %{}})
+
+    changed =
+      for path <- Path.wildcard(Path.join(dir(), "*.json")) |> Enum.sort(),
+          file = Path.basename(path),
+          {:ok, %{mtime: mtime}} <- [File.stat(path, time: :posix)],
+          mtime != Map.get(ov.files, file, Map.get(Map.get(base, :mtimes, %{}), file)),
+          do: {file, mtime, path}
+
+    {ov, slugs} =
+      Enum.reduce(changed, {ov, []}, fn {file, mtime, path}, {ov, slugs} ->
+        instances = path |> read() |> Enum.map(&BezgelorData.Holotable.apply_files/1)
+        ov = %{ov | files: Map.put(ov.files, file, mtime)}
+
+        Enum.reduce(instances, {ov, slugs}, fn i, {ov, slugs} ->
+          ov = %{ov | by_slug: Map.put(ov.by_slug, i["slug"], i)}
+
+          ov =
+            if i["kind"] == "world_boss",
+              do: ov,
+              else: %{ov | by_world: Map.put(ov.by_world, i["world_id"], i)}
+
+          {ov, [i["slug"] | slugs]}
+        end)
+      end)
+
+    if changed != [], do: :persistent_term.put(@overrides, ov)
+    Enum.reverse(slugs)
   end
 
   @doc """
@@ -339,10 +392,16 @@ defmodule BezgelorData.Instances do
   defp dir, do: Application.app_dir(:bezgelor_data, "priv/data/instances")
 
   defp load do
+    paths = Path.wildcard(Path.join(dir(), "*.json")) |> Enum.sort()
+
     entries =
-      for path <- Path.wildcard(Path.join(dir(), "*.json")) |> Enum.sort(),
+      for path <- paths,
           instance <- read(path),
           do: {Path.basename(path), instance}
+
+    mtimes =
+      for path <- paths, {:ok, %{mtime: mtime}} <- [File.stat(path, time: :posix)], into: %{},
+        do: {Path.basename(path), mtime}
 
     # Merged Holotable change files (priv/data/instances/holotable) apply on top.
     entries = Enum.map(entries, fn {file, i} -> {file, BezgelorData.Holotable.apply_files(i)} end)
@@ -357,6 +416,7 @@ defmodule BezgelorData.Instances do
         |> Enum.reverse()
         |> Map.new(&{&1["world_id"], &1}),
       files: Map.new(entries, fn {file, i} -> {i["slug"], file} end),
+      mtimes: mtimes,
       portals: portal_index(all)
     }
   end
