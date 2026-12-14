@@ -12316,6 +12316,10 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   event is the voice-over; it is played on him as well, since a client test heard none (ours). Where: `hycrest-insurrection.json` spawn
   `hyc-intro-dropship` (`platform.spline`, `platform.mode`), `routes.stages.418` (`takeoff`, `door`, `ride` on the Caretaker
   and Dawson), `Zone.Platforms` (`launch/3`, `rider/5`, `carried/3`). Status: guess.
+- **A group that votes to skip the intro is put down by the barn and is no longer green.** Basis: the Bypass Intro vote
+  (PublicEventVote 54, reference) completes the intro; where the group lands (-2521.49, -929.28, -1225.30, facing 166.92°) was
+  measured in a client test, and taking away Transimulator Synchronization (57750) and the Caretaker with it is ours. Where:
+  `Scripts.HycrestInsurrection.on_public_event_vote/4` (`@skip_to`, `@skip_yaw`). Status: guess.
 - **Dawson stands on the drop ship's deck, and a player who leaves it takes no fall damage for 20 s.** Basis: the ship (17722), its spline (4643), the start (WorldLocation2 13390) and Dawson riding it
   are client and Jabbithole data (reference); the retail video https://www.youtube.com/watch?v=yzNJAjNUurc shows the jump from the
   hatch and a fall of about 6 s without damage; a player who steps off gets the adventure's rocket pack, Spell4 47734 (3 s of

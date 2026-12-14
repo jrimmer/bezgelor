@@ -59,6 +59,11 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   # The drop ship (a parked platform that sets off in the intro: a player put back into its hold is put on it, wherever it is).
   @drop_ship 17_722
   @set_down_ms 300
+  # Where a group that skips the intro (vote 54) is put, facing (a client test against retail), and the green of the
+  # Caretaker's welcome (Transimulator Synchronization) it no longer has.
+  @skip_to {-2521.49, -929.28, -1225.30}
+  @skip_yaw 166.92 * :math.pi() / 180
+  @synchronized 57_750
   @set_down_hold_ms 2_000
 
   @doc "The main event."
@@ -191,7 +196,15 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     s = state(ctx)
     Logger.info("[Adventure] Hycrest Insurrection: the group #{if winner == 0, do: "skips", else: "plays"} the intro", zone_id: @world)
     mechanic("vote 54", if(winner == 0, do: "skip", else: "play"))
-    if winner == 0 and @intro in s.live, do: [{:public_event, :complete, @intro, :success}], else: :ok
+    # (skipping: the group is taken off the drop ship down to where the adventure begins, and is no longer green)
+    if winner == 0 and @intro in s.live,
+      do: [
+        {:public_event, :complete, @intro, :success},
+        {:push, :players, @skip_to, [loading_screen: true, yaw: @skip_yaw]},
+        {:remove_aura, :players, @synchronized},
+        {:despawn, {:spawned, Stage.tag("i_caretaker")}}
+      ],
+      else: :ok
   end
 
   def on_public_event_vote(@main, vote_id, winner, ctx) do
