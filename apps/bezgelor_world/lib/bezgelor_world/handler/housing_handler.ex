@@ -36,7 +36,7 @@ defmodule BezgelorWorld.Handler.HousingHandler do
 
   alias BezgelorProtocol.Packets.World.ClientHousing
   alias BezgelorWorld.Housing
-  alias BezgelorWorld.Housing.Neighbours
+  alias BezgelorWorld.Housing.{Community, Neighbours}
 
   require Logger
 
@@ -60,6 +60,13 @@ defmodule BezgelorWorld.Handler.HousingHandler do
   message(EditMode, :client_housing_edit_mode)
   message(DoorInteraction, :client_housing_door_interaction)
   message(PlaceDecor, :client_housing_place_decor)
+  message(CommunityPlacedList, :client_housing_request_community_placed_residences_list)
+  message(CommunityRandomList, :client_housing_request_random_community_list)
+  message(CommunityRemoval, :client_housing_community_removal)
+  message(CommunityPlacement, :client_housing_request_community_placement)
+  message(CommunityPrivacy, :client_housing_community_privacy_level)
+  message(CommunityRename, :client_housing_community_rename)
+  message(CommunityDonate, :client_housing_community_donate)
 
   @doc false
   def handle(opcode, payload, state) do
@@ -137,6 +144,26 @@ defmodule BezgelorWorld.Handler.HousingHandler do
 
   defp run(:client_housing_request_random_residence_list, _request, state),
     do: reply(Housing.random_list(state.session_data), state)
+
+  # Communities (BezgelorWorld.Housing.Community).
+  defp run(:client_housing_request_community_placed_residences_list, _request, state),
+    do: reply(Community.placed_list(state.session_data), state)
+
+  defp run(:client_housing_request_random_community_list, _request, state), do: reply(Community.random_list(), state)
+
+  defp run(:client_housing_community_removal, _request, state), do: reply(Community.remove(state.session_data), state)
+
+  defp run(:client_housing_request_community_placement, %{index: index}, state),
+    do: reply(Community.place(state.session_data, index), state)
+
+  defp run(:client_housing_community_privacy_level, %{private: private}, state),
+    do: reply(Community.set_privacy(state.session_data, private), state)
+
+  defp run(:client_housing_community_rename, %{name: name}, state),
+    do: reply(Community.rename(state.session_data, name), state)
+
+  defp run(:client_housing_community_donate, %{decor: decor}, state),
+    do: reply(Community.donate(state.session_data, decor), state)
 
   defp run(:client_housing_take_me_home, _request, state) do
     {packets, state} = Housing.take_me_home(state)

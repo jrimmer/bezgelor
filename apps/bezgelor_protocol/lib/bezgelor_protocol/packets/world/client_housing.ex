@@ -195,7 +195,69 @@ defmodule BezgelorProtocol.Packets.World.ClientHousing do
     end
   end
 
+  # -- communities -----------------------------------------------------------------------
+
+  # ClientHousingRequestCommunityPlacedResidencesList (0x052A) and
+  # ClientHousingRequestRandomCommunityList (0x052C): no payload.
+  defp do_read(op, _r)
+       when op in [:client_housing_request_community_placed_residences_list, :client_housing_request_random_community_list],
+       do: {:ok, %{}}
+
+  # ClientHousingCommunityRemoval (0x04EA): the community's identity.
+  defp do_read(:client_housing_community_removal, r) do
+    with {:ok, community, _r} <- identity(r), do: {:ok, %{community: community}}
+  end
+
+  # ClientHousingRequestCommunityPlacement (0x052B): the community's identity, the property index.
+  defp do_read(:client_housing_request_community_placement, r) do
+    with {:ok, community, r} <- identity(r),
+         {:ok, index, _r} <- PacketReader.read_bits(r, 32),
+         do: {:ok, %{community: community, index: index}}
+  end
+
+  # ClientHousingCommunityPrivacyLevel (0x0538): the community's identity, private 1 bit.
+  defp do_read(:client_housing_community_privacy_level, r) do
+    with {:ok, community, r} <- identity(r),
+         {:ok, private, _r} <- PacketReader.read_bits(r, 1),
+         do: {:ok, %{community: community, private: private == 1}}
+  end
+
+  # ClientHousingCommunityRename (0x0788): the community's identity, its new name, and
+  # whether it is paid with the alternative currency (1 bit).
+  defp do_read(:client_housing_community_rename, r) do
+    with {:ok, community, r} <- identity(r),
+         {:ok, name, r} <- PacketReader.read_wide_string(r),
+         {:ok, alternative, _r} <- PacketReader.read_bits(r, 1),
+         do: {:ok, %{community: community, name: name, alternative_currency: alternative == 1}}
+  end
+
+  # ClientHousingCommunityDonate (0x04F5): count u32, then decor entries.
+  defp do_read(:client_housing_community_donate, r) do
+    with {:ok, count, r} <- PacketReader.read_bits(r, 32),
+         {:ok, decor, _r} <- donated(r, min(count, 200), []),
+         do: {:ok, %{decor: decor}}
+  end
+
   defp do_read(op, _r), do: {:error, {:unknown_housing_message, op}}
+
+  # A donated decor entry: residence identity, decor id u64, five u32, eight floats
+  # (position, rotation, scale), two u32, a u64 and 14 bits; only the first two matter here.
+  defp donated(_r, 0, acc), do: {:ok, Enum.reverse(acc)}
+
+  defp donated(r, n, acc) do
+    with {:ok, residence, r} <- identity(r),
+         {:ok, decor_id, r} <- PacketReader.read_bits(r, 64),
+         {:ok, r} <- skip(r, 5 * 32 + 8 * 32 + 2 * 32 + 64 + 14) do
+      donated(r, n - 1, [%{residence: residence, decor_id: decor_id} | acc])
+    end
+  end
+
+  defp skip(r, 0), do: {:ok, r}
+
+  defp skip(r, bits) do
+    n = min(bits, 32)
+    with {:ok, _, r} <- PacketReader.read_bits(r, n), do: skip(r, bits - n)
+  end
 
   # -- shapes -------------------------------------------------------------------------
 
