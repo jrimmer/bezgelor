@@ -82,6 +82,8 @@ defmodule BezgelorProtocol.Opcode do
     # movement state passes a threshold. The Genesis Prime server calls it impact_severity;
     # the client shows no more than that, so it keeps its placeholder name.
     {:client_unknown_0x00FB, 0x00FB, "ClientUnknown0x00FB"},
+    # A creature evaded: its unit and the reason (ServerUnitEvaded).
+    {:server_unit_evaded, 0x0897, "ServerUnitEvaded"},
     # Flight-path taxis, from the client (docs/research/2026-10-10-taxis.md):
     # Unit:PurchaseFlightPath's message and the unlocked-node add/clear
     # messages next to ServerFlightPathUpdate (0x0188).
