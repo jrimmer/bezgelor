@@ -17321,3 +17321,9 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
   designed.
 - **A module may set an instance's capacity from 1 to 40 and a health or damage scale from 0.05 to 10.** Where:
   `Bezgelor.Hooks.InstanceCreated`, `Bezgelor.Hooks.SpawnStats`. Status: designed.
+- **The rune broker offers no vendor by default; defaults are levels 1 to 50, quality Good or better, at most 100
+  runes, lowest level first.** Which creatures are the capitals' runecrafting vendors is not in a client table, so
+  the realm lists them. A rune is priced by the client, so the design's price multiplier is not offered. Where:
+  `BezgelorMod.RuneBroker`. Status: designed.
+- **A shop keeps at most 200 entries after a `vendor_stock` filter.** Where: `Bezgelor.Hooks.VendorStock`. Status:
+  designed.
