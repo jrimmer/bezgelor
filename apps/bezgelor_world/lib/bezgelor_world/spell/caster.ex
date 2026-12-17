@@ -201,7 +201,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # and Protogames Academy's "IA Cycle - Reset Cooldowns" 76329 (each Shield and Destroy of the first
   # room's bosses proxies it on the boss: AoE constraints 517, 360 degrees, 200 m, 5 targets, so the
   # group's cooldowns reset as the cast begins).
-  @round_caster_spells [40_599, 76_742, 82_381, 77_139, 76_329]
+  # ... and the Bruiser Bot's Blitz ("Blitz damage", tiers 1-9: 5 targets within 5 m of it).
+  @round_caster_spells [40_599, 76_742, 82_381, 77_139, 76_329, 51_322] ++ Enum.to_list(56_367..56_374)
 
   # CastResult (NexusForever Game.Static/Spell/CastResult.cs)
   @cast_result_spell_unknown 0x04
@@ -1926,6 +1927,19 @@ defmodule BezgelorWorld.Spell.Caster do
         # (Spell.DesignedLinks: Pulse Blast's Volatility), at the last execution.
         designed =
           if last?, do: Enum.map(DesignedLinks.on_finish(spell4), &%{spell4_id: &1}), else: []
+
+        # ... and the one cast at the unit it took (a bot's button): its target, which comes first, else the
+        # foe it found. A foe nearer than the target is in the button's shape too, and made the bot act twice.
+        designed =
+          if last?,
+            do:
+              designed ++
+                for(
+                  guid <- targets |> Enum.map(& &1.unit.guid) |> Enum.reject(&(&1 == unit.guid)) |> Enum.take(1),
+                  id <- DesignedLinks.at_targets(spell4),
+                  do: %{spell4_id: id, target_id: guid}
+                ),
+            else: designed
 
         # Barrier's proc row 228564 calls this self-removal spell on the next Crisis Wave.
         # Dispatch it for the successful modified cast only, not for a refused press.
@@ -4789,13 +4803,16 @@ defmodule BezgelorWorld.Spell.Caster do
       # dataBits00 cast dataBits01 (the Engineer's "Artillery Bot - Player Cast - Barrage": the
       # Artillerybot of 42814 casts its target finder 49502). The zone finds the pets.
       type == @effect_pet_cast_spell ->
+        # The foe the player's cast took, for a press with no unit targeted.
+        taken = Enum.find_value(targets, 0, &if(&1.unit.guid != caster_unit.guid, do: &1.unit.guid))
+
         pet_casts =
           for t <- targets,
               Bitwise.band(t.flags, flags) != 0 and Map.get(t.unit, :type) == :player,
               Map.get(effect, :dataBits00, 0) > 0 and Map.get(effect, :dataBits01, 0) > 0,
               do:
                 {:pet_cast, t.unit.guid, Map.get(effect, :dataBits00),
-                 Map.get(effect, :dataBits01)}
+                 Map.get(effect, :dataBits01), taken}
 
         {targets, actions ++ pet_casts, proxies}
 
@@ -7235,6 +7252,13 @@ defmodule BezgelorWorld.Spell.Caster do
   @telegraph_at_field 0x8
   @target_type_ground_spell 4
 
+  # targetTypeFlags 0x4 alone (the client's group 2): the client draws the shape on every unit the Go
+  # lists as a telegraph target (flags 0x4; 0x140541a83 tests the bit, the call at 0x140541ab5 draws it), so
+  # it shows what the spell took and takes nothing itself. Read so for an Engineer's bot only: the
+  # Artillerybot's target finder (49502, one target within 1000 m) took a foe within 7 m of the bot, or none.
+  # About 40 creature spells have such a row and still hit round their caster.
+  @telegraph_on_targets 0x4
+
   @doc """
   The spell's telegraphs placed for `unit` (position and yaw), as
   `BezgelorCore.Telegraph`s; those whose TelegraphDamage targets the spell's
@@ -7255,6 +7279,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
     spell4.id
     |> Store.get_spell4_telegraphs()
+    |> Enum.reject(&(Map.get(unit, :bot?, false) and Map.get(&1, :targetTypeFlags) == @telegraph_on_targets))
     |> Enum.map(fn td ->
       flags = Map.get(td, :targetTypeFlags) || 0
 
