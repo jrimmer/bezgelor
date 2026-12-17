@@ -17302,3 +17302,16 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
   `BezgelorDb.BotTokens`. Status: designed.
 - **A bot's name is a given name in the manner of its race and a surname, from our own lists.** Where:
   `BezgelorBots.Names`. Status: designed.
+
+## Server modules (#2252)
+
+- **A module's event process drops events once 10,000 messages wait for it, and counts each drop.** Where:
+  `Bezgelor.Hooks.mailbox_limit/0`. Status: designed.
+- **Account-wide achievements shares completions only, never in-progress counts, and by default never realm
+  firsts, class-specific, path or PvP achievements.** Where: `BezgelorMod.AccountAchievements` (`exclude`).
+  Status: designed.
+- **Shared achievements grant their title too, and the completions already on a realm are read once when the module
+  is first enabled, 1,000 rows at a time.** Where: `BezgelorMod.AccountAchievements` (`share_titles`,
+  `backfill_on_enable`), `Backfill`. Status: designed.
+- **An achievement an account granted does not count towards a realm first, and does not appear in the
+  first-completions list.** Where: `BezgelorDb.Achievements` (`source`). Status: designed.
