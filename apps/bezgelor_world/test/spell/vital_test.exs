@@ -112,6 +112,24 @@ defmodule BezgelorWorld.Spell.VitalTest do
     assert [] = Vital.costs(32078)
   end
 
+  test "warrior spenders pay kinetic energy except during Overdrive" do
+    warrior = %{class: 1, vitals: %{6 => 1_000}, auras: []}
+
+    for base <- [18_572, 19_778, 37_245, 37_968], tier <- [1, 5, 9] do
+      assert {:ok, spell} = BezgelorData.Store.get_spell4_for_tier(base, tier)
+      assert [%{vital: 6, amount: 250, emm: 0}] = Vital.costs(spell, warrior)
+      assert [] = Vital.costs(spell, %{warrior | auras: [42_908]})
+      assert [] = Vital.costs(spell, %{warrior | auras: [76_495]})
+    end
+
+    # Plasma Wall pays through its own drain (Spell4 87477), not an up-front cost.
+    assert {:ok, plasma_wall} = BezgelorData.Store.get_spell4_for_tier(23_169, 1)
+    assert [] = Vital.costs(plasma_wall, warrior)
+
+    assert {:ok, impale} = BezgelorData.Store.get_spell4_for_tier(23_161, 1)
+    assert [%{vital: 8, amount: 35, emm: 0}] = Vital.costs(impale, %{class: 5, auras: [42_908]})
+  end
+
   test "an EMM cost spends up to its extra and picks effects by it" do
     costs = Vital.costs(32809)
     esper = fn psi -> %{class: 3, vitals: %{6 => psi}} end

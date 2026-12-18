@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Spell.ThresholdTest do
   # Enough Kinetic Energy (Vital 6) for Rampage, which needs 250.
   @unit %{
     guid: 0x2000_0001,
+    class: 1,
     position: {1.0, 2.0, 3.0},
     rotation: {1.5, 0.0, 0.0},
     vitals: %{6 => 1000.0}
@@ -194,7 +195,7 @@ defmodule BezgelorWorld.Spell.ThresholdTest do
     eligible = [{250, []}, {251, []}, {249, [42_908]}, {250, [42_908]}, {251, [42_908]}]
 
     for {energy, auras} <- eligible do
-      unit = Map.merge(@unit, %{auras: auras, vitals: %{6 => energy}})
+      unit = Map.merge(@unit, %{class: 1, auras: auras, vitals: %{6 => energy}})
       {c, _a, spell} = cast_spell_as(Caster.new(), @rampage_base, 0, unit)
       assert spell == 58524
 

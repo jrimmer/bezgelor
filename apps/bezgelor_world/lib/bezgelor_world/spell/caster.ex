@@ -2551,12 +2551,19 @@ defmodule BezgelorWorld.Spell.Caster do
   # and the EMM extra spent (nil without an EMM cost).
   defp pay(cast, step, unit) do
     costs =
-      if BezgelorWorld.Spell.RunicHealing.tier_eight?(cast.spell4),
+      if BezgelorWorld.Spell.RunicHealing.tier_eight?(cast.spell4) or
+           Vital.warrior_energy_spender?(cast.spell4),
         do: cast_costs(cast.spell4, unit),
         else: Map.get(cast, :costs, [])
 
     cond do
       costs == [] ->
+        {:ok, [], nil}
+
+      # A Warrior spender's 250 Kinetic Energy is paid once, on the first pulse of
+      # Whirlwind's channel (`Vital.costs/2`). Its cost is read again at execution
+      # (above), so Overdrive gained after the cast started still waives it.
+      Vital.warrior_energy_spender?(cast.spell4) and Map.get(cast, :went, false) ->
         {:ok, [], nil}
 
       Map.get(cast, :kind, :single) == :multiphase and not pays_in_phase?(cast, step.phase) ->
@@ -2997,7 +3004,8 @@ defmodule BezgelorWorld.Spell.Caster do
     with :ok <- check_caster_state(spell4, request, unit),
          false <- on_spell_cooldown?(caster, spell4, request, now),
          true <- Charges.available?(caster.charges, spell4) || :no_charges,
-         :ok <- check_cast_vitals(requirements, casting, vital_override?, request, unit, world),
+         :ok <-
+           check_cast_vitals(requirements, casting, vital_override?, spell4, request, unit, world),
          :ok <- Vital.check_costs(unit, cast_costs(spell4, unit)),
          :ok <- check_bot_limit(spell4, request, unit),
          :ok <- check_cast_prerequisites(spell4, casting, vital_override?, request, unit, world) do
@@ -3104,12 +3112,25 @@ defmodule BezgelorWorld.Spell.Caster do
   defp vital_prerequisite_override?(casting),
     do: Bitwise.band(Map.get(casting, :propertyFlags) || 0, 0x4) != 0
 
-  defp check_cast_vitals(requirements, casting, vital_override?, request, unit, world) do
+  defp check_cast_vitals(requirements, casting, vital_override?, spell4, request, unit, world) do
+    warrior_spender? = user_initiated?(request) and Vital.warrior_energy_spender?(spell4)
+
+    # Overdrive waives a Warrior spender's Kinetic Energy requirement. Fresh exports
+    # carry the waiver as prerequisite 19750 (Overdrive 42908 only); this also covers
+    # older exports and the Levian Bay adventure's Overdrive (76495).
+    requirements =
+      if warrior_spender? and Vital.overdrive?(unit),
+        do: Enum.reject(requirements || [], &match?([6, _, _], &1)),
+        else: requirements
+
     # Fresh casting rows for spells with vital requirements include the caster
     # prerequisite key even when zero. Old exports cannot supply the waiver.
-    # Keep legacy vital checks for scripted and proc casts.
+    # Warrior spenders use the decoded comparison even with an older export
+    # (their Overdrive waiver is applied above). Scripted and proc casts keep
+    # the legacy check.
     mode =
-      if user_initiated?(request) and Map.has_key?(casting, :prerequisiteIdCasterCast),
+      if user_initiated?(request) and
+           (Map.has_key?(casting, :prerequisiteIdCasterCast) or warrior_spender?),
         do: :all,
         else: :legacy
 
