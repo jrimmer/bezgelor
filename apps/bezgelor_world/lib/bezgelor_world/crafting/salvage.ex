@@ -344,6 +344,14 @@ defmodule BezgelorWorld.Crafting.Salvage do
     end
   end
 
+  # A crafter's, runecrafting or rune cache bag (LootBags.craft_bag/1): one item of its tier's pool
+  defp bag_yield(%{roll: {pool, _kind}} = bag, _cid, rand) do
+    case LootBags.roll_pool(pool, rand) do
+      id when is_integer(id) -> {:ok, [{id, 1}], bag}
+      nil -> {:error, :not_openable}
+    end
+  end
+
   defp bag_yield(bag, _cid, _rand), do: {:ok, bag.items, bag}
 
   defp none, do: %{credits: 0, tokens: 0, currencies: [], dye: nil, omnibits: 0}

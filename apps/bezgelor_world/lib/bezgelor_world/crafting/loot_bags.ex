@@ -34,6 +34,14 @@ defmodule BezgelorWorld.Crafting.LootBags do
   alias BezgelorData.{Loot, Store}
 
   @bag_types [449, 450, 451]
+  # The challenge reward bags (`craft_bag/1`): the first craft tier (the elemental Signs at power level 1
+  # are no tier), a rare material's least Item2 quality, the fusion rune Item2Type, and the rune family
+  # (Item2Family 33) with its deprecated types (531, 535; a rune cache gives a live rune).
+  @first_tier 10
+  @rare_quality 4
+  @fusion_rune_type 358
+  @rune_family 33
+  @deprecated_rune_types [531, 535]
   @rucksacks [80_875, 80_876, 80_877, 80_878, 80_879, 80_880, 80_881, 80_882, 80_883, 80_884]
   @licences [{49_854, 1}, {49_979, 1}]
   @credits_per_level_squared 25
@@ -60,9 +68,12 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @voucher ~r/(\d[\d,]*)\s+(Renown|Elder Gems|Crafting Vouchers|Prestige|Glory|Eko Chits|CoGS Sim-Cards|Big Game Bucks|Krogg Kash)\b/i
 
   @type gear :: {pos_integer() | :crate, pos_integer(), pos_integer()}
+  @typedoc "What a challenge reward bag's pool is of (`craft_bag/1`)."
+  @type pool_kind :: :crafting | :runecrafting | :rune | :rare
   @type contents :: %{
           optional(:omnibits) => non_neg_integer(),
           optional(:gear) => gear(),
+          optional(:roll) => {[{non_neg_integer(), pos_integer()}], pool_kind()},
           items: [{non_neg_integer(), pos_integer()}],
           credits: non_neg_integer(),
           tokens: non_neg_integer(),
@@ -117,7 +128,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
     case {Enum.find_index(@rucksacks, &(&1 == item_id)), Map.get(@token_sacks, item_id),
           omnibits_of(item_id)} do
       {nil, nil, nil} ->
-        voucher(item_id) || dye_bag(item_id) || dye_collection(item_id)
+        voucher(item_id) || dye_bag(item_id) || dye_collection(item_id) || craft_bag(item_id)
 
       {nil, nil, omnibits} ->
         %{items: [], credits: 0, tokens: 0, currencies: [], dye: nil, omnibits: omnibits}
@@ -292,6 +303,217 @@ defmodule BezgelorWorld.Crafting.LootBags do
   end
 
   defp dye_contents(dye), do: %{items: [], credits: 0, tokens: 0, currencies: [], dye: dye}
+
+  # -- the challenge reward bags ------------------------------------------------------------------
+
+  # A bag whose tooltip names its tier and kind of crafting resources ("Right-click to receive random
+  # Expert crafting resources.", "... random Lesser Runecrafting resources.") and a rune cache whose
+  # tooltip names its rune ("Contains a Lesser Rune.", "Contains a Greater Fusion Rune.").
+  @craft_resources ~r/receive (?:a random assortment of |random )?(?<what>[^.!]+?) resources\b/i
+  @rune_cache ~r/contains an? (?<what>[A-Za-z' -]*?)rune\b/i
+  # "Contains a small amount of rare crafting materials."
+  @rare_materials ~r/contains a small amount of rare crafting materials/i
+
+  @doc """
+  A Challenge reward track's bag whose own tooltip names what it holds, or nil for a bag whose tooltip
+  does not. The client names no item, but it names the kind:
+
+    * a **crafter's bag** ("Right-click to receive random Expert crafting resources.") gives one of the
+      tier's satchel materials of any family (`:crafting`);
+    * a **runecrafting bag** ("... random Lesser Runecrafting resources.") gives one of the tier's
+      Runecrafting materials (`:runecrafting`);
+    * a **rune cache** ("Contains a Greater Fusion Rune.") gives one of the tier's live runes, a fusion
+      rune when the tooltip names one (`:rune`);
+    * a **hoard** ("Contains a small amount of rare crafting materials.") gives one of the tier's rare
+      materials, of Item2 quality 4 or better (`:rare`).
+
+  The tier is the bag's own Item2 power level when the client's materials have it, else the nearest craft
+  tier (`craft_tiers/0`: the power levels of its Runecrafting materials). The five hoards sit between
+  tiers (6, 22, 29, 42, 46) and give the tier they are nearest, as their names say (Novice's Hoard the
+  first, Expert's the fifth).
+
+  The pick is weighted by the item's Item2 quality (6 good, 3 excellent, 1 superb), which is designed
+  (`docs/design/designed-values.md`, "Loot bags"): the client holds no drop weight.
+
+  Returns the contents (`roll: {weighted_pool, kind}`) or nil.
+  """
+  @spec craft_bag(non_neg_integer()) :: contents() | nil
+  def craft_bag(item_id) do
+    with {:ok, %{type_id: 212, power_level: power_level} = item} <-
+           BezgelorData.Store.get(:items, item_id),
+         tooltip when is_binary(tooltip) and tooltip != "" <-
+           BezgelorData.Names.text(item.tooltip_text_id),
+         kind when is_atom(kind) and not is_nil(kind) <- bag_kind(tooltip),
+         level when is_integer(level) <- tier_of(power_level),
+         [_ | _] = pool <- weighted(bag_pool(kind, level, tooltip)) do
+      %{items: [], credits: 0, tokens: 0, currencies: [], dye: nil, roll: {pool, kind}}
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
+  The kind a bag's tooltip names, `:crafting`, `:runecrafting`, `:rune` or `:rare`, or nil.
+  """
+  @spec bag_kind(String.t()) :: pool_kind() | nil
+  def bag_kind(tooltip) do
+    case Regex.run(@craft_resources, tooltip) do
+      [_, what] ->
+        if what =~ ~r/runecrafting/i, do: :runecrafting, else: :crafting
+
+      _ ->
+        cond do
+          tooltip =~ @rare_materials -> :rare
+          Regex.match?(@rune_cache, tooltip) -> :rune
+          true -> nil
+        end
+    end
+  end
+
+  @doc """
+  The craft tiers of the client's data: the power levels of its Runecrafting materials from the first tier
+  on (10, 20, 30, 40, 50, 80, 100, 120; the elemental Signs at power level 1 are no tier).
+  """
+  @spec craft_tiers() :: [non_neg_integer()]
+  def craft_tiers do
+    for material <- BezgelorData.Store.list(:tradeskill_materials),
+        MapSet.member?(
+          runecrafting_categories(),
+          Map.get(material, :tradeskillMaterialCategoryId)
+        ),
+        item_id = Map.get(material, :item2IdStatRevolution, 0),
+        item_id > 0,
+        {:ok, item} <- [BezgelorData.Store.get(:items, item_id)],
+        item.power_level >= @first_tier,
+        uniq: true,
+        do: item.power_level
+  end
+
+  # The tier a bag's power level stands for: its own when the client has that tier, else the nearest one
+  # (ties go to the lower, so a hoard between two tiers takes the earlier).
+  defp tier_of(power_level) do
+    tiers = craft_tiers()
+
+    cond do
+      tiers == [] -> nil
+      power_level in tiers -> power_level
+      true -> Enum.min_by(tiers, &{abs(&1 - power_level), &1})
+    end
+  end
+
+  # The items of the client's tables a bag of `kind` at `level` holds, each with its weight.
+  defp bag_pool(:rune, level, tooltip) do
+    fusion? = tooltip =~ ~r/fusion rune/i
+
+    for item <- BezgelorData.Store.list(:items),
+        item.family_id == @rune_family,
+        item.type_id not in @deprecated_rune_types,
+        item.power_level == level,
+        not fusion? or item.type_id == @fusion_rune_type,
+        do: {item.id, weight(item.id)}
+  end
+
+  defp bag_pool(:rare, level, _tooltip) do
+    for item <- materials(),
+        item.power_level == level,
+        item.quality_id >= @rare_quality,
+        do: {item.id, weight(item.id)}
+  end
+
+  defp bag_pool(kind, level, _tooltip) do
+    for item <- materials(),
+        item.power_level == level,
+        family?(kind, item.material),
+        do: {item.id, weight(item.id)}
+  end
+
+  # The Runecrafting TradeskillMaterialCategory is the one named like the Runecrafting tradeskill.
+  defp family?(:crafting, _material), do: true
+
+  defp family?(:runecrafting, material),
+    do:
+      MapSet.member?(runecrafting_categories(), Map.get(material, :tradeskillMaterialCategoryId))
+
+  defp runecrafting_categories do
+    case :persistent_term.get({__MODULE__, :runecrafting_categories}, nil) do
+      nil ->
+        name = tradeskill_name(22)
+
+        categories =
+          for category <- BezgelorData.Store.list(:tradeskill_material_categories),
+              BezgelorData.Names.text(Map.get(category, :localizedTextIdName)) == name,
+              into: MapSet.new(),
+              do: category.id
+
+        if MapSet.size(categories) > 0,
+          do: :persistent_term.put({__MODULE__, :runecrafting_categories}, categories)
+
+        categories
+
+      categories ->
+        categories
+    end
+  end
+
+  defp tradeskill_name(id) do
+    case BezgelorData.Tradeskills.tradeskill(id) do
+      %{localizedTextIdName: text_id} -> BezgelorData.Names.text(text_id) || ""
+      _ -> ""
+    end
+  end
+
+  defp materials do
+    for material <- BezgelorData.Store.list(:tradeskill_materials),
+        item_id = Map.get(material, :item2IdStatRevolution, 0),
+        item_id > 0,
+        {:ok, item} <- [BezgelorData.Store.get(:items, item_id)],
+        do: %{
+          id: item_id,
+          power_level: item.power_level,
+          quality_id: item.quality_id,
+          material: material
+        }
+  end
+
+  # -- the pick -----------------------------------------------------------------------------------
+
+  @doc """
+  Roll one item of a weighted pool (`[{item_id, weight}]`): each item's share is its weight over the
+  pool's, `rand` returns a float in [0, 1). Returns the item id, or nil for an empty pool.
+  """
+  @spec roll_pool([{non_neg_integer(), pos_integer()}], (-> float())) :: non_neg_integer() | nil
+  def roll_pool([_ | _] = pool, rand) do
+    total = pool |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+    point = rand.() * total
+
+    {id, _} =
+      Enum.reduce_while(pool, {nil, point}, fn {id, weight}, {_, left} ->
+        if left < weight, do: {:halt, {id, 0}}, else: {:cont, {nil, left - weight}}
+      end)
+
+    id
+  end
+
+  def roll_pool([], _rand), do: nil
+
+  # Each item of the pool with its weight: its Item2 quality's share (good 6, excellent 3, superb 1; a
+  # poor or typical one 1). Designed: the client holds no drop weight
+  # (`docs/design/designed-values.md`, "Loot bags").
+  defp weighted(pairs) do
+    pairs
+    |> Enum.reject(fn {_, weight} -> weight <= 0 end)
+    |> Enum.uniq_by(&elem(&1, 0))
+    |> Enum.sort()
+  end
+
+  @quality_weight %{1 => 1, 2 => 1, 3 => 6, 4 => 3, 5 => 1, 6 => 1}
+
+  defp weight(item_id) do
+    case BezgelorData.Store.get(:items, item_id) do
+      {:ok, %{quality_id: quality}} -> Map.get(@quality_weight, quality, 1)
+      _ -> 1
+    end
+  end
 
   # "...collection: Black Beetle, Lava, Chrome, or Sunset." -> the DyeColorRamp ids of the names; [] when a name is unknown
   defp named_dyes(tooltip) do

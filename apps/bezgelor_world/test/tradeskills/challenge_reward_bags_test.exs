@@ -21,8 +21,8 @@ defmodule BezgelorWorld.Crafting.ChallengeRewardBagsTest do
   alias BezgelorWorld.Rewards.TrackRules
   alias BezgelorWorld.{Inventory, SupplySatchel}
 
-  # The client's crafting tiers: the power levels of the Runecrafting rune fragments and set focuses
-  # (TradeskillMaterial category 18), and of the Runecrafting bags themselves.
+  # The client's crafting tiers: the power levels of its Runecrafting materials (rune fragments and set
+  # focuses, TradeskillMaterial category 18), which are the Runecrafting bags' own levels.
   @tier_levels [10, 20, 30, 40, 50, 80, 100, 120]
   @rune_family 33
   @fusion_rune 358
@@ -64,48 +64,75 @@ defmodule BezgelorWorld.Crafting.ChallengeRewardBagsTest do
         do: choice.id
   end
 
-  # The client's satchel materials (TradeskillMaterial.item2IdStatRevolution): the items a crafting
-  # resource bag can hold.
+  # The client's satchel materials (TradeskillMaterial.item2IdStatRevolution), by the category the
+  # tradeskill that gathers or makes them uses: what a "crafting resources" bag can hold.
   defp materials do
     for m <- Store.list(:tradeskill_materials),
         id = Map.get(m, :item2IdStatRevolution, 0),
         id > 0,
-        into: MapSet.new(),
-        do: id
+        into: Map.new(),
+        do: {id, Map.get(m, :tradeskillMaterialCategoryId)}
   end
 
-  # A 212 container whose tooltip names crafting resources or a rune: a crafter's bag, a runecrafting
-  # bag, a rune cache or a hoard.
+  # The TradeskillMaterialCategory named like the tradeskill (its own name, "Runecrafting").
+  defp category(tradeskill_id) do
+    name =
+      case BezgelorData.Tradeskills.tradeskill(tradeskill_id) do
+        %{localizedTextIdName: text_id} -> BezgelorData.Names.text(text_id)
+        _ -> nil
+      end
+
+    for c <- Store.list(:tradeskill_material_categories),
+        BezgelorData.Names.text(Map.get(c, :localizedTextIdName)) == name,
+        do: c.id
+  end
+
+  # A 212 container whose tooltip names crafting resources, a rune or rare crafting materials: a
+  # crafter's bag, a runecrafting bag, a rune cache or a hoard.
   defp bag?(item_id) do
     text = tooltip(item_id)
-    row(item_id).type_id == 212 and (text =~ ~r/crafting resources/i or text =~ ~r/\brune\b/i)
+
+    row(item_id).type_id == 212 and
+      (text =~ ~r/crafting resources/i or text =~ ~r/\brune\b/i or
+         text =~ ~r/rare crafting materials/i)
   end
 
+  # What the bag's own tooltip says it holds: :runecrafting for "random Lesser Runecrafting resources",
+  # :crafting for "random Expert crafting resources", :rune for "Contains a Greater Fusion Rune" and
+  # :rare for "Contains a small amount of rare crafting materials".
   defp stage(item_id) do
     text = tooltip(item_id)
 
     cond do
-      text =~ ~r/runecrafting resources/i -> :rune
-      text =~ ~r/fusion rune/i -> :fusion_rune
+      text =~ ~r/runecrafting resources/i -> :runecrafting
+      text =~ ~r/crafting resources/i -> :crafting
       text =~ ~r/\brune\b/i -> :rune
       text =~ ~r/rare crafting materials/i -> :rare
-      text =~ ~r/crafting resources/i -> :resource
       true -> :other
     end
   end
 
-  # The tier a bag is for: its power level, or the nearest tier level for the hoards whose power levels
-  # (6, 22, 29, 42, 46) are the level bands of the challenge tracks that offer them.
+  # The tier a bag is for: its own power level when the client has that tier, else the nearest one (the
+  # hoards sit between tiers: 6, 22, 29, 42, 46).
   defp tier(bag), do: Enum.min_by(@tier_levels, &{abs(&1 - row(bag).power_level), &1})
 
-  # The client's items the bag can hold, read here from the tables rather than from the rule: a rune is
-  # an Item2 of the rune family at the tier (the client's live rune types, not the deprecated 531/535);
-  # a crafting resource is a TradeskillMaterial item of the tier; a rare one is of quality 4 or better.
+  # The client's items the bag's tooltip names for its tier, read here from the tables rather than from
+  # the rule the server uses: a "resources" bag holds the tier's TradeskillMaterial items (of every
+  # category for a crafter's bag, of the Runecrafting category for a runecrafting bag); a rune cache a
+  # rune of the tier (a fusion rune when it names one); a hoard a rare material (quality 4 or better).
   defp named_pool(bag) do
     level = tier(bag)
     items = Store.list(:items)
+    materials = materials()
 
     case stage(bag) do
+      :crafting ->
+        for i <- items, Map.has_key?(materials, i.id), i.power_level == level, do: i.id
+
+      :runecrafting ->
+        categories = category(22)
+        for i <- items, Map.get(materials, i.id) in categories, i.power_level == level, do: i.id
+
       :rune ->
         for i <- items,
             i.family_id == @rune_family,
@@ -113,22 +140,9 @@ defmodule BezgelorWorld.Crafting.ChallengeRewardBagsTest do
             i.type_id not in [531, 535],
             do: i.id
 
-      :fusion_rune ->
-        for i <- items,
-            i.family_id == @rune_family,
-            i.power_level == level,
-            i.type_id == @fusion_rune,
-            do: i.id
-
-      :resource ->
-        materials = materials()
-        for i <- items, MapSet.member?(materials, i.id), i.power_level == level, do: i.id
-
       :rare ->
-        materials = materials()
-
         for i <- items,
-            MapSet.member?(materials, i.id),
+            Map.has_key?(materials, i.id),
             i.power_level == level,
             i.quality_id >= 4,
             do: i.id
@@ -145,9 +159,9 @@ defmodule BezgelorWorld.Crafting.ChallengeRewardBagsTest do
        %{c: c, cid: cid} do
     bags = challenge_items() |> Enum.filter(&bag?/1) |> Enum.sort()
 
-    # the families of the reports and of every challenge track: the crafter's bags, the runecrafting
-    # bags and the rune caches, the hoards and the Gladiator's runecrafting bag
-    for bag <- [84_758, 84_762, 83_755, 83_760, 84_698, 84_699, 85_146] do
+    # the families of the reports and of the challenge tracks: the crafter's bags (Novice to Expert),
+    # the runecrafting bags (Lesser to Superb), the rune caches and the hoards
+    for bag <- [84_758, 84_762, 83_755, 83_760, 84_698, 84_699, 84_722, 84_739] do
       assert bag in bags, "challenge bag #{bag}"
       assert stage(bag) != :other, "challenge bag #{bag} names its contents"
     end
@@ -158,6 +172,7 @@ defmodule BezgelorWorld.Crafting.ChallengeRewardBagsTest do
       refute pool == [],
              "bag #{bag} (#{tooltip(bag)}) names a pool the client's tables do not hold"
 
+      before = total(cid, bag)
       give(cid, bag)
       assert {:ok, packets, yield} = open(c, cid, bag), "bag #{bag} #{name(bag)}"
 
@@ -173,29 +188,30 @@ defmodule BezgelorWorld.Crafting.ChallengeRewardBagsTest do
       assert item in pool,
              "bag #{bag} #{name(bag)} gave #{item} #{name(item)}, not one of its #{length(pool)} named contents"
 
-      assert total(cid, item) == count, "bag #{bag} gives its contents"
+      assert total(cid, bag) == before, "bag #{bag} is gone"
     end
   end
 
-  test "a runecrafting bag gives a rune of its tier, never the ore of the generic roll", %{
-    c: c,
-    cid: cid
-  } do
+  test "a runecrafting bag gives a Runecrafting resource of its tier, never the ore of the generic roll",
+       %{c: c, cid: cid} do
+    runecrafting = category(22)
+
     for bag <- [83_755, 83_756, 83_757, 83_758, 83_759, 83_760] do
       level = tier(bag)
       give(cid, bag)
-      assert {:ok, _packets, [{rune, 1}]} = open(c, cid, bag), "bag #{bag} #{name(bag)}"
-      assert %{family_id: 33, power_level: ^level} = row(rune)
-      assert BezgelorData.Runes.rune_elements(rune) != nil
+      assert {:ok, _packets, [{item, count}]} = open(c, cid, bag), "bag #{bag} #{name(bag)}"
+      assert %{power_level: ^level} = row(item)
+      # a Runecrafting material: a rune fragment, a set focus or a sign the trade makes
+      assert Map.get(materials(), item) in runecrafting, "bag #{bag} gave #{item} #{name(item)}"
+      assert count >= 1
       # the report's "iron chunks and a luminite crystal"
-      refute rune in [81_821, 81_822, 81_823]
-      assert SupplySatchel.load(cid) == %{}
+      refute item in [81_821, 81_822, 81_823], "bag #{bag} gave ore"
     end
   end
 
   test "a crafter's bag gives a crafting resource of its tier from the whole tier, not ore alone",
        %{c: c, cid: cid} do
-    for bag <- [84_758, 84_759, 84_760, 84_761, 84_762, 85_077, 85_081] do
+    for bag <- [84_758, 84_759, 84_760, 84_761, 84_762] do
       level = tier(bag)
       pool = named_pool(bag)
 

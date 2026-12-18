@@ -12014,6 +12014,30 @@ Nexus Survival Kit, had been salvaged into materials).
   owner's call (the random bag is fixed). They were refused and kept
   before (reports 1514, 1800). Where: `Crafting.LootBags`,
   `Crafting.Salvage`. Status: currency and size derived, amounts designed.
+- **The challenge reward tracks' crafter's bags, runecrafting bags, rune
+  caches and hoards give one item of their own tier's crafting materials.**
+  Issue #958 (reports 3142, 2916): these Item2Type 212 containers opened into
+  the generic materials roll, so every one gave the tier's ore chunk and
+  crystal ("iron chunks and a luminite crystal"). Their own tooltips name what
+  they hold: "Right-click to receive random Expert crafting resources" (a
+  crafter's bag: 84758-84762, 85077-85081), "... random Lesser Runecrafting
+  resources" (a runecrafting bag: 83755-83762, 85146), "Contains a Greater
+  Fusion Rune" (a rune cache: 84699, 84723, 84727, 84735, 84739) and "Contains
+  a small amount of rare crafting materials" (a hoard: 84698, 84722, 84726,
+  84734, 84738). The rule (`Crafting.LootBags.craft_bag/1`) reads the kind and
+  the tier from that text, even the tier word stands for the Item2 power level
+  the client's TradeskillMaterial items of that name share (Novice and Lesser
+  10, Expert and High 50, Superb 80), and fills the bag from the client's
+  tables: every satchel material of the tier for a crafter's bag, the
+  Runecrafting category's for a runecrafting bag, the tier's rune (a fusion
+  rune when the tooltip names one) for a cache, and the tier's quality 4 or
+  better materials for a hoard. A hoard sits between tiers (6, 22, 29, 42, 46)
+  and takes the nearest. The client holds no drop weight, so the pick's weights
+  are designed: an item's Item2 quality, good 6, excellent 3, superb 1 (a poor
+  or typical one 1). Where: `Crafting.LootBags.craft_bag/1`,
+  `Crafting.Salvage`. Status: derived for the kind and tier (the tooltip and
+  the tables), designed for the weights.
+
 - **Not designed, so refused:** the other loot bags of the login days
   (Plump Purse, Crafting Vouchers, Elder Gem
   Voucher, Renown Certificate, Medal of Glory, Common Dye Bag, Assorted
