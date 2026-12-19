@@ -17585,7 +17585,8 @@ optional "Don't die from the Salesbots and Helperbots" (4525). The script is
   their AI: a stop alone halts the leg under way and the next idle tick starts the tour again, so the stand-down
   also re-issues their patrol with a single point, which is the form `BezgelorCore.AI` reads as no patrol at all
   (`patrol_enabled` is set only from two points up). A bot then stands where it halted until the next run of the
-  station puts it back on the circuit.
+  station puts it back on the circuit. A run that ends while they are out (its last player leaves and the map script
+  resets event 679) stands them down the same way, so no circuit outlives the script that gave it.
 - **The station's reward follows its gating objective only** (`derived`, 2026-12-19). A station of the run pays
   its reward for its gating objective alone: AutoMania's is 4527 ("Checkout and examine all the mount displays
   before the time runs out"), Bargain Basement's is 4608 ("Get all the Golden Plushies in the time limit!") and
