@@ -17631,10 +17631,10 @@ mount displays (4568, TargetGroup 12429, the client's eighteen) with the Chua di
   whether retail respawned them is not settled.
 - **The bots are level 50 while the mall admits level 10** (`derived`, 2026-12-19). The Creature2 rows of the four
   Salesbots, the Helperbot and the gather marker give `minLevel`/`maxLevel` 50, and the spawns place them at level 50
-  (`instances/protostar-supermall.json`); the mall itself is a level 10 expedition (InstancePortal 181,
-  [live events](live-events.md)). A level 10 group therefore meets level 50 attackers in the station. The levels are
-  the client's own for these units and are kept as they are; whether the station should scale them is a question for
-  the whole mall's level band, not for this station, and is not settled here.
+  (`instances/protostar-supermall.json`); the mall itself takes level 10 and up (InstancePortal 181, `minLevel`
+  10 and `maxLevel` 50, [live events](live-events.md)). A level 10 group therefore meets level 50 attackers in the
+  station. The levels are the client's own for these units and are kept as they are; whether the station should
+  scale them is a question for the whole mall's level band, not for this station, and is not settled here.
 - **Where the station stands in the run** (`guess`, 2026-12-19). The AutoMania step is placed between the Deals
   station (4476) and the first Doorbuster store (4537), its gather (4526) as the step and the display count with
   the Chua display ([4568, 5102]) as the one after it. Basis: nothing in the client orders the stations; the
