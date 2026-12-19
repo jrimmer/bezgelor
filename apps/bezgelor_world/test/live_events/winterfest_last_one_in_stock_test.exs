@@ -320,6 +320,30 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
     assert script_errors(zone) == []
   end
 
+  test "a shopper driven off while the station is still closed is sent in again" do
+    zone = zone(4_308)
+    conn = connection()
+
+    # Away from the showroom: the station's gather is open and the station itself stays closed.
+    enter(zone, conn, position: {200.0, -880.0, 200.0}, character: [level: 20])
+
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @gather)) end, 5_000)
+    assert %{status: :inactive} = objective(zone, @protect)
+    assert alive_shoppers(zone, hd(@shoppers)) == 1
+
+    # A group that clears the showroom before the station opens still finds a shopper there: the station
+    # keeps the place stocked, so the optional five of 5122 can be driven off once it opens.
+    kill_all(zone, hd(@shoppers))
+    assert eventually(fn -> alive_shoppers(zone, hd(@shoppers)) == 0 end, 5_000)
+
+    assert eventually(fn -> alive_shoppers(zone, hd(@shoppers)) == 1 end, 10_000) ||
+             flunk("the shopper was not sent in again while the station was closed")
+
+    # The other one still stands: the place is stocked as the mall places it.
+    assert alive_shoppers(zone, List.last(@shoppers)) == 1
+    assert script_errors(zone) == []
+  end
+
   test "held at the end: the station wins with the plushie in hand and the run moves on" do
     zone = zone(4_305)
     conn = connection()
@@ -341,6 +365,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
     # The step after the station is the mall's last one.
     assert eventually(fn -> match?(%{status: :active}, objective(zone, @last)) end, 5_000)
     assert script_errors(zone) == []
+  end
+
+  # How many live shoppers of a Creature2 id stand in the zone (a corpse is not one).
+  defp alive_shoppers(zone, creature_id) do
+    zone
+    |> creatures_of(creature_id, {0.0, 0.0, 0.0}, 100_000.0)
+    |> Enum.count(&(&1.ai.state != :dead))
   end
 
   # The station's script as the zone names it.

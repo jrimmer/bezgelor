@@ -31,6 +31,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.LastOneInStock do
   """
   use BezgelorWorld.Script, public_event: 679
 
+  alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.Script.Context
 
   @event 679
@@ -93,7 +94,10 @@ defmodule BezgelorWorld.Scripts.Winterfest.LastOneInStock do
         :ok
 
       not open?(ctx) ->
-        [{:timer, :tick, @tick_ms}]
+        # Closed: the station's own goal 4481 has not opened yet (the run is at an earlier station). The
+        # shoppers stand where the mall placed them; one a group drives off before the station opens is
+        # sent in again, so the optional five of 5122 can still be driven off once it does.
+        {relief(ctx) ++ [{:timer, :tick, @tick_ms}], s}
 
       over?(ctx) ->
         {end_actions(s) ++ [{:despawn, {:spawned, :relief}}], %{s | over: true, carrier: nil}}
@@ -197,18 +201,35 @@ defmodule BezgelorWorld.Scripts.Winterfest.LastOneInStock do
 
   # A shopper driven off is replaced while the drive-off goal 5122 still asks for more, so five can be
   # driven off from the two the mall places. The replacement is the one of the two the goal has counted
-  # fewest of, and it runs in from the station's area.
+  # fewest of, and it runs in from the station's area. While the station is still closed nothing has been
+  # counted yet, so an even split of the two keeps the place stocked.
   defp relief(ctx) do
     case station(ctx, @drive_off) do
-      %{status: :active, count: count, required: required} when count < required ->
-        if length(shoppers(ctx)) < length(@shoppers) do
-          [{:spawn, Enum.at(@shoppers, rem(count, length(@shoppers))), @arrival, [tag: :relief]}]
-        else
-          []
-        end
+      %{status: :active, count: count} = o ->
+        if count < PublicEvent.required(o), do: replenish(ctx, count), else: []
+
+      %{status: :inactive} ->
+        replenish(ctx, length(shoppers(ctx)))
 
       _ ->
         []
+    end
+  end
+
+  defp replenish(ctx, count) do
+    standing = shoppers(ctx)
+
+    if length(standing) < length(@shoppers) do
+      # A shopper of a kind none of is left is the one sent back, so the two the mall places stay two; a
+      # replacement that is itself driven off is replaced by the kind the goal has counted fewest of.
+      missing = Enum.reject(@shoppers, fn id -> Enum.any?(standing, &(&1.creature_id == id)) end)
+
+      pick =
+        if missing == [], do: Enum.at(@shoppers, rem(count, length(@shoppers))), else: hd(missing)
+
+      [{:spawn, pick, @arrival, [tag: :relief]}]
+    else
+      []
     end
   end
 
