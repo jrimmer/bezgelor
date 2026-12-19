@@ -38,7 +38,8 @@ defmodule BezgelorWorld.Script.Actions do
   ## Creatures
 
     * `{:spawn, creature_id, where, opts}` - `where` is `{x, y, z}`, `:self`
-      (the owner's position) or `{:around, who, radius}` (spread on a circle);
+      (the owner's position) or `{:around, who, radius}` (spread on a circle;
+      `{:around, who, radius, angle}` turns the circle by `angle` radians);
       opts: `tag:` (for `{:spawned, tag}`), `count:`, `yaw:`, `faction:`,
       `level:`, `aggro: true` (attacks the owner's target or the nearest
       player), `door: true` (spawned as a Door entity, closed), `entity_type:`,
@@ -132,6 +133,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:door, who, :open | :close}` - a door's StandState (State1 open, State0
       closed; NF `DoorEntity`)
     * `{:stand_state, who, state, emote_id}` - a StandState with the Emotes row whose animation it holds
+    * `{:stand_state, who, state, emote_id, :held}` - the same, and the unit keeps it: a player who
+      comes into view later is sent it too (a trap that lies in the ground until it springs)
     * `{:stand_state, who, state}` - any StandState to those who see the unit now
       (ServerEntityStandState; an animated prop plays its state's look, WildStar64
       0x14046e720): the Landing Site drop pods go 3 (State0) then 0 (Stand, open). Not

@@ -18,10 +18,12 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       map's door prop it stands for (`active_prop_id`), opens when Grond is
       down, the Drokk door closes behind the group while Drokk is engaged, the
       forcefield after Drokk opens when he is down;
-    * Grond's **Bone Cages**: eight cages stand in the arena while he is
-      engaged; a player or a flea within 2.5 m of a cage is clamped (Bone Clamp
-      40784: stun 3.5 s) and the cage is spent for 25 s. After the veteran
-      enrage the cages stay spent. A player caught fails challenge 975;
+    * Grond's **Bone Cages**: the cages stand in the Blood Pit from the start (a community tester's report
+      of retail) and stay, at the retail places of the instance data (`bone_cages` of the
+      `grond` encounter: the Jabbithole archive's sightings of Creature2 54294); a player or a flea within 2.5 m of a cage is clamped (Bone Clamp
+      40784: stun 3.5 s) and the cage is spent for 25 s. A ready cage lies in the ground; it springs up
+      when it clamps and stands until it is ready again. After the veteran
+      enrage the cages stay spent until a reset. A player caught while Grond is engaged fails challenge 975;
     * the exo-lab **Phase Blast** (Eldan ruins): every 25 s, while the Eldan
       Phase Monitors are not all disabled (objective 459), a blast is aimed at a
       player near a blaster; being hit fails challenge 847;
@@ -38,6 +40,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
   alias BezgelorWorld.Script.{Context, Encounter}
   alias BezgelorData.Instances
+  alias BezgelorWorld.Scripts.Expedition
 
   require Logger
 
@@ -51,16 +54,47 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   @sky_falling 976
   @trogun_man 977
 
-  # Grond's arena (WorldLocation2 25145) and the ring of cages (guess).
+  # Grond's arena (WorldLocation2 25145); the cages come from the instance data, the ring
+  # is only the fallback for data without `bone_cages` (guess).
   @arena {195.41, -899.36, 225.65}
   @cage_radius 38.0
   @cage_count 8
+  @world 1336
   @cage 54294
   @cage_reach 2.5
   @cage_respawn_ms 25_000
   @cage_poll_ms 500
+  # The cage's model (PRP_Bones_EnvironmentHazard_Trap_000): Default_Ready (151) is the trap lying in
+  # the ground, Default_Birth (1334, 1.2 s) springs it up, Default_Stand (150) stands. Emote 157 holds
+  # 151 (StandState 7), emote 276 plays 1334 (Emotes.tbl); a community tester: the cages lie in the ground.
+  @cage_buried 157
+  @cage_spring 276
+  @cage_spring_ms 1_200
   @bone_clamp 40_784
   @fleas [33_837, 56_485]
+  # The Blood Pit's ring (gladiators, necromancers, their slaves; normal and veteran ids). When objective 445 is
+  # done (three of them down) the rest leave the arena and go (a community tester's report of retail); they walk to
+  # the top of the stairs out of the pit (a tester's /loc), and are gone when they get there.
+  @pit_ring [51_068, 51_069, 50_991, 50_992] ++ Enum.to_list(37_119..37_128)
+  @pit_exit {264.21, -887.47, 292.66}
+  @pit_walk 7.0
+  # Grond waits behind his gate (32778) from the start, passive and invulnerable (his spawn in the instance data: a
+  # tester's /loc); when 445 is done the gate opens and he walks into the middle of the arena (WL25145), where he is
+  # an ordinary boss again (a community tester's report of retail: in about 10 s).
+  # The show fight of the ring (a community tester, retail): about every 30 s a gladiator swings Mighty Swing at his
+  # slaves; they fly back, lose some health, have it back at once and come in again. The swing is the spell's
+  # animation and telegraph only (the slaves are spared); the flight is the script's.
+  @pit_gladiators [51_068, 51_069]
+  @pit_slaves Enum.to_list(37_119..37_128)
+  @pit_swing 49_913
+  @pit_swing_ms 2_000
+  @pit_swing_every 30_000
+  @pit_knock 5.0
+  @pit_knock_speed 15.0
+  @pit_back_speed 3.0
+  @grond [32_534, 32_535]
+  @grond_gate 32_778
+  @grond_walk_ms 10_000
 
   @blasters [33_090, 33_091]
   @blast_spell 36_864
@@ -96,7 +130,8 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       lost: MapSet.new(),
       deaths: 0,
       complete: false,
-      cages_up: false,
+      cages_up: true,
+      grond: false,
       enraged: false,
       spent: MapSet.new(),
       drokk: false,
@@ -105,14 +140,21 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
     # (the Blood Pit gate 32777 is not spawned: see the instance data)
     doors = for d <- doors(), d["creature_id"] != 32_777, do: door_spawn(d)
+    # (Grond, the event's phase 1 spawn, waits behind his gate until the pit is cleared)
+    grond =
+      Expedition.phase_actions(1336, 1, if(difficulty == 1, do: :veteran, else: :normal)) ++
+        [{:set_flags, {:spawned, :phase_1}, %{passive: true, invulnerable: true}}]
 
     {[
        {:public_event, :start, @event},
        # (designed) the briefing objective (1695) stays Active: the receiver's activation needs it Active
        {:timer, :blast, @blast_every_ms},
+       # (the Bone Cages stand in the Blood Pit from the start: a community tester's report of retail)
+       {:timer, :cage_poll, @cage_poll_ms},
+       {:timer, :pit_show, 3_000},
        {:spawn, @flames_receiver, @flames_receiver_at, %{tag: :flames_receiver, faction: 170}},
        {:log, :info, "Ruins of Kel Voreth started (difficulty #{difficulty}, #{inspect(instance && instance.owner)})"}
-     ] ++ doors ++ [door(34_155, :open)], state}
+     ] ++ doors ++ [door(34_155, :open)] ++ grond ++ cage_actions(), state}
   end
 
   # -- signals from the encounters and the sub-scripts -----------------------------------------
@@ -126,18 +168,16 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
   defp signal("boss_engaged", "grond", state, ctx) do
     mechanic(ctx, "bone_cages", "grond")
-
-    {cage_actions(), %{state | cages_up: true, spent: MapSet.new()}}
-    |> then(fn {actions, s} -> {actions ++ [{:timer, :cage_poll, @cage_poll_ms}], s} end)
+    {[], %{state | grond: true}}
   end
 
-  defp signal(name, "grond", state, _ctx) when name in ["boss_reset", "boss_down"] do
-    actions =
-      [{:despawn, {:spawned, :cages}}, {:cancel_timer, :cage_poll}] ++
-        if(name == "boss_down", do: [door(32_779, :open)], else: [])
-
-    {actions, %{state | cages_up: false}}
+  # The cages stay in the pit; after a reset they are all ready again (also after the veteran enrage).
+  defp signal("boss_reset", "grond", state, _ctx) do
+    {Enum.map(state.spent, &bury/1),
+     %{state | grond: false, enraged: false, spent: MapSet.new()}}
   end
+
+  defp signal("boss_down", "grond", state, _ctx), do: {[door(32_779, :open)], %{state | grond: false}}
 
   defp signal("grond_enrage", _boss, state, _ctx), do: {[], %{state | enraged: true}}
 
@@ -151,6 +191,25 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
   defp signal("boss_down", "drokk", state, _ctx),
     do: {[door(34_155, :open), door(54_221, :open)], %{state | drokk: false}}
+
+  defp signal("pit_cleared", _boss, state, ctx) do
+    leaving =
+      for id <- @pit_ring, c <- Context.creatures(ctx, id), not c.in_combat?, do: c
+
+    actions =
+      Enum.flat_map(leaving, fn c ->
+        ms = round(Context.distance(c.position, @pit_exit) / @pit_walk * 1000) + 1_000
+
+        [
+          {:set_flags, c.guid, %{passive: true}},
+          {:move_to, c.guid, @pit_exit, @pit_walk},
+          {:timer, {:pit_gone, c.guid}, ms}
+        ]
+      end)
+
+    {[door(@grond_gate, :open)] ++ grond_enters(ctx) ++ actions,
+     Map.put(state, :pit_cleared, true)}
+  end
 
   defp signal("trogun_stack", _boss, state, ctx), do: fail(state, @trogun_man, "primal fire reached Trogun", ctx)
 
@@ -172,7 +231,14 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
   def on_timer({:cage_ready, guid}, _data, ctx) do
     state = state(ctx)
-    if state.enraged, do: :ok, else: {[], %{state | spent: MapSet.delete(state.spent, guid)}}
+    if state.enraged,
+      do: :ok,
+      else: {[bury(guid)], %{state | spent: MapSet.delete(state.spent, guid)}}
+  end
+
+  # Sprung: it stands until it is ready again.
+  def on_timer({:cage_up, guid}, _data, ctx) do
+    if MapSet.member?(state(ctx).spent, guid), do: [{:stand_state, guid, 3, 0, :held}], else: :ok
   end
 
   def on_timer(:blast, _data, ctx) do
@@ -186,6 +252,91 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   end
 
   def on_timer(:blast_gone, _data, _ctx), do: [{:despawn, {:spawned, :blast}}]
+
+  # The show fight starts: each gladiator's first swing at its own time within the first 30 s.
+  def on_timer(:pit_show, _data, ctx) do
+    for id <- @pit_gladiators,
+        g <- Context.creatures(ctx, id),
+        do: {:timer, {:pit_swing, g.guid}, Enum.random(0..(@pit_swing_every - 5_000))}
+  end
+
+  # A gladiator swings at his slaves (while the pit is not cleared and nobody fights him).
+  def on_timer({:pit_swing, guid}, _data, ctx) do
+    with false <- Map.get(state(ctx), :pit_cleared, false),
+         %{alive?: true, in_combat?: false} <- Context.creature(ctx, guid) do
+      again = {:timer, {:pit_swing, guid}, @pit_swing_every + Enum.random(-3_000..3_000)}
+
+      case slaves_of(ctx, guid) do
+        [] ->
+          [again]
+
+        slaves ->
+          spared = Enum.map(slaves, & &1.guid)
+
+          [
+            {:cast, guid, @pit_swing, :self, hold_facing: true, spared: spared},
+            {:timer, {:pit_knock, guid}, @pit_swing_ms},
+            again
+          ]
+      end
+    else
+      _ -> :ok
+    end
+  end
+
+  # The swing lands: the slaves fly back from him and lose some health.
+  def on_timer({:pit_knock, guid}, _data, ctx) do
+    with %{position: {gx, _, gz}} <- Context.creature(ctx, guid) do
+      Enum.flat_map(slaves_of(ctx, guid), fn s ->
+        {hx, hy, hz} = home = s.spawn_position || s.position
+        {dx, dz} = {hx - gx, hz - gz}
+        len = max(:math.sqrt(dx * dx + dz * dz), 0.1)
+        to = {hx + dx / len * @pit_knock, hy, hz + dz / len * @pit_knock}
+        back_ms = round(@pit_knock / @pit_knock_speed * 1000) + 700
+
+        [
+          {:move_to, s.guid, to, @pit_knock_speed},
+          {:set_health, s.guid, {:pct, 80}},
+          {:timer, {:pit_back, s.guid, guid, home}, back_ms}
+        ]
+      end)
+    end
+  end
+
+  # Health back at once; the slave comes in again and faces his gladiator.
+  def on_timer({:pit_back, slave, guid, home}, _data, ctx) do
+    with %{alive?: true, in_combat?: false, position: at} <- Context.creature(ctx, slave),
+         %{position: gladiator} <- Context.creature(ctx, guid) do
+      ms = round(Context.distance(at, home) / @pit_back_speed * 1000) + 300
+
+      [
+        {:set_health, slave, {:pct, 100}},
+        {:move_to, slave, home, @pit_back_speed},
+        {:timer, {:pit_face, slave, gladiator}, ms}
+      ]
+    else
+      _ -> :ok
+    end
+  end
+
+  def on_timer({:pit_face, slave, gladiator}, _data, ctx) do
+    case Context.creature(ctx, slave) do
+      %{alive?: true, in_combat?: false} -> [{:face, slave, gladiator}]
+      _ -> :ok
+    end
+  end
+
+  # Grond is in the arena: an ordinary boss there (it is his home now; he goes for the nearest player).
+  def on_timer({:grond_in, guid}, _data, _ctx),
+    do: [{:set_flags, guid, %{passive: false, invulnerable: false}}, {:settle, guid}]
+
+  # A creature of the Blood Pit's ring that left the arena: gone (unless a player caught it on its way).
+  def on_timer({:pit_gone, guid}, _data, ctx) do
+    case Context.creature(ctx, guid) do
+      %{in_combat?: false} -> [{:despawn, guid}]
+      _ -> :ok
+    end
+  end
   def on_timer(_name, _data, _ctx), do: :ok
 
   # -- challenges ----------------------------------------------------------------------------
@@ -311,13 +462,38 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   defp cage_actions do
     [
       {:spawn, @cage, cage_points(), tag: :cages, faction: @hostile},
-      {:set_flags, {:spawned, :cages}, %{passive: true, stationary: true, invulnerable: true}},
-      {:auto_attack, {:spawned, :cages}, false}
+      # (untargetable: a player's attacks pass it by; a community tester saw player damage spring the traps)
+      {:set_flags, {:spawned, :cages},
+       %{passive: true, stationary: true, invulnerable: true, untargetable: true}},
+      {:auto_attack, {:spawned, :cages}, false},
+      {:stand_state, {:spawned, :cages}, 7, @cage_buried, :held}
     ]
   end
 
-  @doc "The eight cage positions, a ring in the arena (guess)."
+  defp bury(cage), do: {:stand_state, cage, 7, @cage_buried, :held}
+
+  @doc """
+  The cage positions: `bone_cages.positions` of the `grond` encounter in the instance data
+  (retail sightings), else a ring of eight in the arena (guess).
+  """
   def cage_points do
+    case data_cage_points() do
+      [_ | _] = points -> points
+      _ -> ring_points()
+    end
+  end
+
+  defp data_cage_points do
+    encounters = (Instances.for_world(@world) || %{})["encounters"] || []
+
+    with %{"bone_cages" => %{"positions" => positions}} <- Enum.find(encounters, &(&1["id"] == "grond")) do
+      for [x, y, z] <- positions, do: {x * 1.0, y * 1.0, z * 1.0}
+    else
+      _ -> []
+    end
+  end
+
+  defp ring_points do
     {cx, cy, cz} = @arena
 
     for i <- 0..(@cage_count - 1) do
@@ -340,12 +516,22 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       mechanic(ctx, "bone_cage_" <> Atom.to_string(kind), "grond")
       state = %{state | spent: MapSet.put(state.spent, cage)}
       respawn = if state.enraged, do: [], else: [{:timer, {:cage_ready, cage}, @cage_respawn_ms}]
-      clamp = [{:apply_aura, guid, @bone_clamp, cage}]
+      clamp = [
+        {:apply_aura, guid, @bone_clamp, cage},
+        {:stand_state, cage, 7, @cage_spring, :held},
+        {:timer, {:cage_up, cage}, @cage_spring_ms}
+      ]
+
+      # (the challenge belongs to Grond's fight: a cage stepped into before or after it clamps, nothing more)
+      engaged? = state.grond
 
       case kind do
-        :player ->
+        :player when engaged? ->
           {lost, state} = fail(state, @bone_dancing, "a player was trapped in a bone cage", ctx)
           {actions ++ clamp ++ lost ++ respawn, state}
+
+        :player ->
+          {actions ++ clamp ++ respawn, state}
 
         :flea ->
           {actions ++ clamp ++ respawn, state}
@@ -389,6 +575,30 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
     end
   end
 
+  # A gladiator's slaves: the ring's slaves within 4 m of where he stands, alive and not fighting.
+  defp slaves_of(ctx, guid) do
+    case Context.creature(ctx, guid) do
+      %{position: at} = g ->
+        home = g.spawn_position || at
+
+        for id <- @pit_slaves,
+            s <- Context.creatures(ctx, id),
+            not s.in_combat?,
+            Context.distance(s.spawn_position || s.position, home) <= 4.0,
+            do: s
+
+      _ ->
+        []
+    end
+  end
+
+  defp grond_enters(ctx) do
+    Enum.flat_map(for(id <- @grond, c <- Context.creatures(ctx, id), do: c), fn c ->
+      speed = max(Context.distance(c.position, @arena) / (@grond_walk_ms / 1000), 1.0)
+      [{:move_to, c.guid, @arena, speed}, {:timer, {:grond_in, c.guid}, @grond_walk_ms + 500}]
+    end)
+  end
+
   # -- the doors ---------------------------------------------------------------------------------
 
   defp doors do
@@ -410,20 +620,18 @@ end
 
 defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth.Event do
   @moduledoc """
-  Public event 161 of the Ruins of Kel Voreth: Grond arrives when the three
-  packs of the Blood Pit are down (phase 1, `Scripts.Expedition.phase_actions/3`
-  with the instance's difficulty); the exo-lab defenses stop when the five
-  Eldan Phase Monitors are disabled.
+  Public event 161 of the Ruins of Kel Voreth: when three of the Blood Pit's
+  gladiators and necromancers are down (phase 1) Grond's gate opens and he walks
+  in from behind it, and the rest leave the arena (the map script's
+  `pit_cleared`); the exo-lab defenses stop when the five Eldan Phase Monitors
+  are disabled.
   """
   use BezgelorWorld.Script, public_event: 161
 
-  alias BezgelorWorld.Script.{Context, Encounter}
-  alias BezgelorWorld.Scripts.Expedition
-
   @impl true
-  def on_public_event_phase(1, ctx) do
-    difficulty = if ((Context.instance(ctx) || %{})[:difficulty] || 0) == 1, do: :veteran, else: :normal
-    Expedition.phase_actions(1336, 1, difficulty)
+  def on_public_event_phase(1, _ctx) do
+    # (Grond, spawned behind his gate at load, comes in; the rest of the Blood Pit's ring leaves the arena)
+    [{:signal, :map, :pit_cleared, nil}]
   end
 
   def on_public_event_phase(_phase, _ctx), do: :ok

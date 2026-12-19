@@ -86,9 +86,12 @@ defmodule BezgelorWorld.Script.KelVorethTest do
         assert row.description =~ pattern, "#{e["id"]} #{a["name"]}: #{row.description}"
       end
 
+      # (Dual Saw 44468 is the generic Eldan Augmentor row, not a Kel Voreth one: the Jabbithole archive saw the
+      # Enslaved Augmentor cast it)
       for e <- doc()["trash"], a <- script_of(e)["abilities"], spell <- spells_of(a["spell4_id"]) do
         assert {:ok, row} = BezgelorData.Store.get(:spells, spell)
-        assert row.description =~ "Trash", "#{e["id"]} #{a["name"]}: #{row.description}"
+        pattern = if spell == 44_468, do: ~r/Eldan Augmentor .* Dual Saw/, else: ~r/Trash/
+        assert row.description =~ pattern, "#{e["id"]} #{a["name"]}: #{row.description}"
       end
     end
 
@@ -113,7 +116,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert normal.interrupt_armor == nil and veteran.interrupt_armor == 4
       assert normal.enrage == nil and veteran.enrage.after_ms == 420_000
       assert Enum.map(normal.phases, & &1.id) == [1, 2] and Enum.map(veteran.phases, & &1.id) == [1]
-      assert "Bellow" in names(veteran) and "Bellow" not in names(normal)
+      assert "Bellow" in names(veteran)
+      # (normal: he bellows from 40% on, his frenzy: a community tester, retail)
+      assert [[2]] == for(a <- normal.abilities, a.name == "Bellow", do: a.phases)
       assert Enum.find(normal.abilities, &(&1.name == "Mutilate")).phases == [2]
       assert Enum.find(veteran.abilities, &(&1.name == "Mutilate")).phases == [1]
 
@@ -133,11 +138,11 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert Enum.find(spec_for(@trogun_vet).abilities, &(&1.name == "Volcanic Strike")).spell4_id == 63_106
     end
 
-    test "tuning: health from the creature formula (final build), a 0.08 damage scale on normal (the same finding as Stormtalon's Lair, #169)" do
+    test "tuning: health from the creature formula (final build), no damage scale (retail: the bosses deal what the client's tables give)" do
       # Final-build health; Dulfy (2014) and Jabbithole (Drop 5) give 1.0M / 1.2M / 1.2M / 626k on veteran, an older era.
       for {normal, veteran, n_health, vet_health} <- [{@grond, @grond_vet, 341_284, 1_149_409}, {@drokk, @drokk_vet, 213_178, 1_396_409},
                                                       {@trogun, @trogun_vet, 248_048, 1_346_409}, {@gurka, 33_050, 170_642, 925_904}] do
-        assert %{"normal" => %{health: nil, damage_scale: 0.08}} = spec_for(normal).tuning
+        assert spec_for(normal).tuning == %{}
         assert spec_for(veteran).tuning == spec_for(normal).tuning
         assert BezgelorWorld.CreatureProperties.max_health(normal, 25) == n_health
         assert BezgelorWorld.CreatureProperties.max_health(veteran, 50) == vet_health
@@ -317,7 +322,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     |> Enum.find_value(&if(&1.stat_id == 21, do: &1.value))
   end
 
-  defp casts(zone), do: for({_, {:cast, :self, spell, _}} <- actions(zone), do: spell)
+  # (a cast with options, `hold_facing:` and the like, is a 5-tuple)
+  defp casts(zone),
+    do: for({_, cast} <- actions(zone), elem(cast, 0) == :cast, elem(cast, 1) == :self, do: elem(cast, 2))
 
   defp capture_events(types \\ ~w(phase defeated reset enrage mechanic)a) do
     id = "kel-voreth-#{System.unique_integer([:positive])}"
@@ -348,6 +355,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     test "normal: pulled, his rotation goes through the spell pipeline with telegraphs; below 40% Mutilate and the frenzy cry" do
       capture_events()
       spec = spec(@grond, abilities: ["Buck", "Thrash", "Mutilate"])
+      # (Thrash every 1.5 s here: its 8 s stand would hold every other ability; the stand has its own test)
+      spec = %{spec | abilities: Enum.map(spec.abilities, &%{&1 | stand_ms: nil})}
       {zone, player, guid} = fight(@grond, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
       assert state_of(zone, guid).phase == 1
       assert armor_of(zone, guid) == nil, "no interrupt armor on normal"
@@ -378,19 +387,65 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert eventually(fn -> 37_585 in casts(zone) end, 6_000), "Bellow"
       assert_action(zone, {:yell, :self, {:text_id, 302_425}}, 8_000)
 
-      # four fleas of the veteran run (56485), each fixating a player
-      assert eventually(fn -> length(creatures_of(zone, 56_485, {0.0, 0.0, 0.0}, 60.0)) >= 4 end, 8_000),
-             "fleas: #{length(creatures_of(zone, 56_485, {0.0, 0.0, 0.0}, 60.0))}"
+      # three fleas of the veteran run (56485, as on normal: a community tester, retail after F2P), when the 10.1 s
+      # cast is done
+      fleas = fn -> length(creatures_of(zone, 56_485, {0.0, 0.0, 0.0}, 60.0)) end
+      assert eventually(fn -> fleas.() >= 3 end, 14_000), "fleas: #{fleas.()}"
+      Process.sleep(300)
+      assert fleas.() == 3
 
       assert_receive {:encounter_event, :enrage, %{name: "Grond the Corpsemaker", creature_id: @grond_vet}}, 4_000
       assert_action(zone, {:cast, :self, 38_051, _})
       assert_action(zone, {:signal, :map, "grond_enrage", _})
     end
 
-    test "normal Scratch Itch brings three fleas" do
+    # Report 3000 (GitHub #2518): he followed his target through Thrash and turned to the tank in Scratch Itch.
+    # 37315 holds a ForcedMove on its caster of 1.0 turn in 5500 ms from phase 1 (2000 ms); the kicks are the 11
+    # phases of 500 ms of its proxy 40109. The test measures where he stands and which way he faces.
+    test "Thrash: he stands for it and turns once round anticlockwise, a step per kick; Scratch Itch holds his facing" do
+      spec = spec(@grond, abilities: ["Thrash"], first: 150, every: 60_000, stationary: false)
+      boss_at = {0.0, 0.0, 0.0}
+      {zone, player, guid} = fight(@grond, spec, boss_at, {4.0, 0.0, 0.0}) |> pull()
+
+      assert_action(zone, {:cast, :self, 37_315, _, [hold_facing: true, stand_ms: 8_000]}, 3_000)
+      {yaw0, _, _} = Instance.get_creature(zone, guid).entity.rotation
+      # the player walks away: a boss that chased would follow
+      Instance.player_moved(zone, player, {20.0, 0.0, 0.0}, {0.0, 0.0, 0.0})
+
+      step = 2 * :math.pi() / 11
+      # after the first kicks (2000 ms + three steps of 500 ms) he has turned left three steps
+      Process.sleep(3_400)
+      {yaw, _, _} = Instance.get_creature(zone, guid).entity.rotation
+      turned = :math.atan2(:math.sin(yaw - yaw0), :math.cos(yaw - yaw0))
+      # (positive: left; the steps fall at 2000, 2500, 3000, 3500 ms of the cast: two to four by now)
+      assert turned > 1.5 * step and turned < 4.5 * step, "turned #{turned} rad, expected about #{3 * step}"
+
+      {x, _, z} = Instance.get_creature(zone, guid).entity.position
+      assert :math.sqrt(x * x + z * z) < 1.0, "he stood: at #{inspect({x, z})}"
+
+      turns = Enum.count(actions(zone), &match?({_, {:turn, :self, _, _}}, &1))
+      assert turns in 2..5, "#{turns} turn steps so far"
+      assert eventually(fn -> Enum.count(actions(zone), &match?({_, {:turn, :self, _, _}}, &1)) == 11 end, 5_000)
+
+      spec = spec(@grond, abilities: ["Scratch Itch"], first: 150, every: 60_000)
+      {zone, _player, _guid} = fight(@grond, spec, boss_at, {4.0, 0.0, 0.0}) |> pull()
+      assert_action(zone, {:cast, :self, 58_769, _, [hold_facing: true]}, 3_000)
+    end
+
+    # A community tester: the fleas come only after Scratch Itch (its 10.1 s cast), not with it.
+    test "normal Scratch Itch brings three fleas when its cast is done" do
       spec = spec(@grond, abilities: ["Scratch Itch"], first: 150, every: 60_000)
       {zone, player, _guid} = fight(@grond, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
-      assert eventually(fn -> length(creatures_of(zone, 33_837, {0.0, 0.0, 0.0}, 60.0)) == 3 end, 8_000)
+      assert_action(zone, {:cast, :self, 58_769, _, [hold_facing: true]}, 3_000)
+      Process.sleep(8_000)
+      assert creatures_of(zone, 33_837, {0.0, 0.0, 0.0}, 60.0) == [], "no flea while he scratches"
+      assert eventually(fn -> length(creatures_of(zone, 33_837, {0.0, 0.0, 0.0}, 60.0)) == 3 end, 5_000)
+      # each at its own point round him (a community tester saw one: the three stood on one point, one on another)
+      wheres = for {_, {:spawn, 33_837, where, _}} <- actions(zone), do: where
+      assert length(Enum.uniq(wheres)) == 3, "each flea at its own point: #{inspect(wheres)}"
+      # they attack (each with its own threat list, no fixate: a community tester, retail)
+      assert eventually(fn -> Enum.all?(creatures_of(zone, 33_837, {0.0, 0.0, 0.0}, 60.0), &(&1.ai.state == :combat)) end, 3_000),
+             "the fleas fight"
       assert player_health(zone, player) > 0
     end
   end
@@ -690,27 +745,167 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       refute BezgelorWorld.Spell.Prerequisite.met?(19_203, %{public_event_objectives: %{1695 => 2}})
     end
 
-    test "Grond engaged: eight cages; a player who steps into one is clamped (Bone Clamp 40784), the cage is spent and challenge 975 is lost" do
+    test "the cages stand in the pit from the start; one stepped into clamps (Bone Clamp 40784) and is spent; challenge 975 is lost only while Grond is engaged" do
       capture_events(~w(mechanic)a)
       zone = dungeon_zone()
-      [first | _] = Dungeon.cage_points()
-      {x, y, z} = first
-      player = join(zone, position: {x + 20.0, y, z})
+      cages = Dungeon.cage_points()
+      assert length(cages) == 79, "the 79 retail places of the instance data, not the fallback ring"
+      [first, second | _] = cages
+      # the arena's centre: 30 m and more from every cage
+      player = join(zone, position: {195.4, -899.4, 225.7})
       assert eventually(fn -> public_events(zone)[161] end, 3_000)
 
-      Instance.scripts(zone, {:signal_maps, "boss_engaged", %{"boss" => "grond"}})
-      assert eventually(fn -> length(creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 80.0)) == 8 end, 3_000), "eight cages"
-      refute lost?(zone, 975)
+      # before Grond: the cages are there, and one clamps without costing the challenge
+      assert eventually(fn -> length(creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 120.0)) == 79 end, 3_000),
+             "79 cages from the start"
 
-      Instance.player_moved(zone, player, {x, y, z}, {0.0, 0.0, 0.0})
+      Instance.player_moved(zone, player, first, {0.0, 0.0, 0.0})
       assert_action(zone, {:apply_aura, ^player, 40_784, _}, 4_000)
-      assert eventually(fn -> lost?(zone, 975) end, 3_000), "975 Bone-Dancing lost"
-      assert_receive {:encounter_event, :mechanic, %{mechanic: "bone_cage_player", name: "grond"}}, 2_000
-      assert Enum.count(actions(zone), &match?({_, {:apply_aura, ^player, 40_784, _}}, &1)) == 1, "a spent cage does not clamp twice"
+      Process.sleep(1_000)
+      refute lost?(zone, 975), "a cage before the fight does not lose 975"
 
-      # the fight ends: the cages go
+      # (the first player is held by the clamp for 3.5 s: a second one walks into the next cage)
+      other = join(zone, id: 7_702, position: {195.4, -899.4, 225.7})
+      Instance.scripts(zone, {:signal_maps, "boss_engaged", %{"boss" => "grond"}})
+      Instance.player_moved(zone, other, second, {0.0, 0.0, 0.0})
+      assert eventually(fn -> lost?(zone, 975) end, 4_000), "975 Bone-Dancing lost"
+      assert_receive {:encounter_event, :mechanic, %{mechanic: "bone_cage_player", name: "grond"}}, 2_000
+      Process.sleep(1_000)
+      assert Enum.count(actions(zone), &match?({_, {:apply_aura, ^player, 40_784, _}}, &1)) == 1, "a spent cage does not clamp twice"
+      assert Enum.count(actions(zone), &match?({_, {:apply_aura, ^other, 40_784, _}}, &1)) == 1
+
+      # the fight ends: the cages stay
       Instance.scripts(zone, {:signal_maps, "boss_reset", %{"boss" => "grond"}})
-      assert eventually(fn -> creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 80.0) == [] end, 3_000)
+      Process.sleep(500)
+      assert length(creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 120.0)) == 79
+    end
+
+    # A community tester: a Bone Cage killed them. Bone Clamp 40784's 1000% row is for fleas only (target
+    # prerequisite 26328: IsCreature 33837/37200/56485 or 56485/56575 through OtherPrerequisite); a player takes the
+    # 20% / 35% rows (33535, the NotEqual of the same).
+    test "Bone Clamp's flea row holds for a flea, not for a player; the player rows hold for a player" do
+      alias BezgelorWorld.Spell.Prerequisite
+      assert Prerequisite.handled?(26_328) and Prerequisite.handled?(33_535)
+      flea = %{creature_id: 33_837, type: :creature}
+      player = %{type: :player}
+      assert Prerequisite.met?(26_328, flea)
+      refute Prerequisite.met?(26_328, player)
+      # 33535 is NotEqual 16168 OR NotEqual 26327 (flags 1): a flea is in only one of the two lists, so it holds
+      # for a flea as well; what matters is the player
+      assert Prerequisite.met?(33_535, player)
+    end
+
+    # A community tester (retail): Grond comes after three of the ring's groups; the rest leave the arena over the
+    # stairs and go. Their way out is the top of those stairs (a tester's /loc); one a player is fighting stays.
+    test "the Blood Pit's ring stands 6 gladiators and 4 necromancers; when 445 is done the rest walk out and go" do
+      # the data: the ring's spawns
+      pit = for s <- Instances.for_world(1336)["spawns"], String.starts_with?(s["id"], "kv-pit-"), do: s
+      count = fn name -> Enum.count(pit, &(&1["name"] == name)) end
+      assert {count.("Blood Pit Gladiator"), count.("Blood Pit Necromancer"), count.("Blood Pit Slave")} == {6, 4, 18}
+
+      # (the test zone has no instance spawns: the ring is put by the test's spawner)
+      zone = dungeon_zone()
+      player = join(zone, position: {195.4, -899.4, 225.7})
+
+      for s <- pit,
+          do: Instance.scripts(zone, {:signal_maps, :spawn, {s["creature_id"]["normal"], List.to_tuple(s["position"]), 25}})
+
+      all = [51_068, 50_991 | Enum.to_list(37_119..37_127//2)]
+      ring = fn ids -> Enum.flat_map(ids, &creatures_of(zone, &1, {215.0, -899.0, 230.0}, 120.0)) end
+      assert eventually(fn -> length(ring.(all)) == 28 end, 3_000), "the ring: #{length(ring.(all))}"
+
+      [fighter | _] = ring.([51_068])
+      {:ok, :damaged, _} = damage(zone, fighter.entity.guid, player, 1)
+      Process.sleep(300)
+      calm = for c <- ring.(all), c.ai.state != :combat, do: c.entity.guid
+      Instance.scripts(zone, {:signal_maps, "pit_cleared", %{}})
+      Process.sleep(300)
+
+      walking = for {_, {:move_to, guid, {264.21, -887.47, 292.66}, 7.0}} <- actions(zone), do: guid
+      refute fighter.entity.guid in walking, "the one in a fight stays"
+      assert Enum.sort(walking) == Enum.sort(calm), "all the others walk out"
+      assert length(walking) >= 6 + 4 + 18 - 3
+    end
+
+    # A community tester (retail): about every 30 s a gladiator swings at his slaves; they fly back, lose health, have
+    # it back at once and come in again.
+    test "the show fight: a gladiator swings Mighty Swing at his slaves, they fly back and come in again" do
+      # (spawned before the show starts, 3 s after the load)
+      zone = dungeon_zone_start(0)
+      at = {195.91, -898.33, 154.59}
+      {gx, gy, gz} = at
+      Instance.scripts(zone, {:signal_maps, :spawn, {51_068, at, 25}})
+      for {dx, dz} <- [{0.0, 3.0}, {3.0, 0.0}, {-3.0, 0.0}],
+          do: Instance.scripts(zone, {:signal_maps, :spawn, {37_119, {gx + dx, gy, gz + dz}, 25}})
+
+      glad = eventually(fn -> with [c | _] <- creatures_of(zone, 51_068, at, 1.0), do: c.entity.guid end, 3_000)
+      assert glad
+      slaves = eventually(fn -> with [_, _, _] = l <- creatures_of(zone, 37_119, at, 4.0), do: Enum.map(l, & &1.entity.guid) end, 3_000)
+      assert slaves
+
+      # (the first swing comes at its own time within the first 30 s)
+      assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:cast, ^glad, 49_913, :self, _}}, &1)) end, 32_000)
+      {_, {:cast, _, _, _, opts}} = Enum.find(actions(zone), &match?({_, {:cast, ^glad, 49_913, :self, _}}, &1))
+      assert Enum.sort(opts[:spared]) == Enum.sort(slaves), "the slaves are spared: only the animation"
+
+      Process.sleep(2_300)
+      flown = for {_, {:move_to, g, _, 15.0}} <- actions(zone), g in slaves, do: g
+      assert Enum.sort(Enum.uniq(flown)) == Enum.sort(slaves), "they fly back"
+      assert Enum.any?(actions(zone), &match?({_, {:set_health, _, {:pct, 80}}}, &1))
+
+      Process.sleep(1_500)
+      assert Enum.any?(actions(zone), &match?({_, {:set_health, _, {:pct, 100}}}, &1)), "health back at once"
+      back = for {_, {:move_to, g, _, 3.0}} <- actions(zone), g in slaves, do: g
+      assert Enum.sort(Enum.uniq(back)) == Enum.sort(slaves), "they come in again"
+    end
+
+    # A community tester (retail): Grond waits behind his gate from the start; when the three groups are down the gate
+    # opens and he walks into the middle of the arena.
+    test "Grond waits behind his gate, passive and invulnerable; when the pit is cleared the gate opens and he walks in" do
+      zone = dungeon_zone()
+      grond = eventually(fn -> List.first(creatures_of(zone, @grond, {271.56, -899.14, 144.38}, 5.0)) end, 3_000)
+      assert grond, "Grond behind his gate: #{inspect(script_errors(zone), limit: 3)}"
+      guid = grond.entity.guid
+      assert %{passive: true, invulnerable: true} = Instance.get_creature(zone, guid).script_flags
+
+      [gate] = creatures_of(zone, 32_778, {255.63, -925.33, 164.52}, 2.0)
+      assert BezgelorProtocol.Packets.World.ServerEntityCreate.from_creature(gate).active_prop_id == 1_376_282
+      open? = fn -> Instance.get_creature(zone, gate.entity.guid)[:door_open] == true end
+      refute open?.(), "shut until the pit is cleared"
+
+      Instance.scripts(zone, {:signal_maps, "pit_cleared", %{}})
+      assert eventually(open?, 2_000), "the gate opens"
+      assert Enum.any?(actions(zone), &match?({_, {:move_to, ^guid, {195.41, -899.36, 225.65}, _speed}}, &1))
+      # in the middle he is an ordinary boss, 10 s later (a community tester)
+      assert eventually(fn -> Instance.get_creature(zone, guid).script_flags[:passive] == false end, 13_000)
+    end
+
+    # A community tester: the cages glowed standing up; retail's lie in the ground until they spring. The model's
+    # Default_Ready (151, emote 157) is the trap in the ground, Default_Birth (1334, emote 276) springs it up.
+    test "a ready cage lies in the ground (held for later viewers); it springs up when it clamps, stands, and lies down again" do
+      zone = dungeon_zone()
+      [first | _] = Dungeon.cage_points()
+      player = join(zone, position: {195.4, -899.4, 225.7})
+      assert eventually(fn -> creatures_of(zone, 54_294, first, 1.0) != [] end, 3_000)
+      [%{entity: %{guid: cage}}] = creatures_of(zone, 54_294, first, 1.0)
+      held = fn -> Map.get(Instance.get_creature(zone, cage), :held_stand) end
+
+      assert eventually(fn -> held.() == {7, 157} end, 2_000), "in the ground: #{inspect(held.())}"
+      # a player's attacks pass it by (a community tester: player damage sprang the traps)
+      refute BezgelorWorld.Spell.Unit.attackable?(BezgelorWorld.Spell.Unit.from_creature(Instance.get_creature(zone, cage)))
+      # a player who comes into view later is sent the pose with the unit
+      packets = BezgelorProtocol.CreatureView.packets_for(Instance.get_creature(zone, cage))
+      assert Enum.any?(packets, &match?({:server_entity_stand_state, _}, &1)), "late viewers: #{inspect(Enum.map(packets, &elem(&1, 0)))}"
+
+      Instance.player_moved(zone, player, first, {0.0, 0.0, 0.0})
+      assert_action(zone, {:apply_aura, ^player, 40_784, _}, 4_000)
+      assert held.() == {7, 276}, "springs up: #{inspect(held.())}"
+      assert eventually(fn -> held.() == {3, 0} end, 3_000), "stands: #{inspect(held.())}"
+
+      # a reset makes it ready: back in the ground
+      Instance.player_moved(zone, player, {195.4, -899.4, 225.7}, {0.0, 0.0, 0.0})
+      Instance.scripts(zone, {:signal_maps, "boss_reset", %{"boss" => "grond"}})
+      assert eventually(fn -> held.() == {7, 157} end, 2_000), "back in the ground: #{inspect(held.())}"
     end
 
     # The Act 2 gate (Creature2 32779, CreationType 4, display group 24113: no model) stands in for a door the

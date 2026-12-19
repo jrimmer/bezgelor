@@ -1303,7 +1303,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :skip_proxies,
           :stand,
           :hold_finish_ms,
-          :every_area
+          :every_area,
+          :field,
+          :stand_ms
         ])
       )
 
@@ -1648,6 +1650,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           })
 
     state
+  end
+
+  # Held: the unit keeps the pose, and a player who comes into view later is sent it too
+  # (`:held_stand`, `BezgelorProtocol.CreatureView`).
+  defp apply_action(state, key, {:stand_state, who, stand_state, emote_id, :held}, e) do
+    state = apply_action(state, key, {:stand_state, who, stand_state, emote_id}, e)
+    update_creatures(
+      state,
+      units(state, key, who),
+      &Map.put(&1, :held_stand, {stand_state, emote_id})
+    )
   end
 
   defp apply_action(state, key, {:stand_state, who, stand_state}, _e) do
@@ -2479,11 +2492,16 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # A unit that cannot be found (no guid, or a guid with no position: an owner that left the map while its script
   # still runs) spawns nothing.
-  defp spawn_positions(state, key, {:around, who, radius}, count) do
+  defp spawn_positions(state, key, {:around, who, radius}, count),
+    do: spawn_positions(state, key, {:around, who, radius, 0.0}, count)
+
+  # (`{:around, who, radius, angle}`: the ring turned by `angle` radians, so that spawns of one creature each
+  # stand apart instead of all at the ring's first point)
+  defp spawn_positions(state, key, {:around, who, radius, offset}, count) do
     with guid when guid != nil <- one(state, key, who),
          {cx, cy, cz} <- unit_position(state, guid) do
       for i <- 0..(count - 1) do
-        angle = 2 * :math.pi() * i / max(count, 1)
+        angle = offset + 2 * :math.pi() * i / max(count, 1)
         {cx + radius * :math.cos(angle), cy, cz + radius * :math.sin(angle)}
       end
     else
@@ -2618,8 +2636,13 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
             do: c.entity.rotation,
             else: {yaw, pitch, roll}
 
+        # (`stand_ms:` a script that holds the caster longer than its cast bar: Grond's Thrash, a
+        # Multiphase spell without a cast time, which the caster would otherwise walk through)
+        {stand_ms, extra} = Map.pop(extra, :stand_ms, 0)
+
         # (`stand: :phases`: it stands until the spell's last phase, when they outlast its bar: Wrathbone's Flame Breath)
         busy = if Map.get(extra, :stand) == :phases, do: max(spell_busy_ms(spell4_id), phases_ms(spell4_id)), else: spell_busy_ms(spell4_id)
+        busy = max(busy, stand_ms)
 
         # A proxy of a cast the creature has under way (`parent:`, Wrathbone's Instability on his Flamelings) is part of
         # that cast: the caster keeps its facing and stays busy as long as the parent does.
@@ -2631,6 +2654,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
                 c
                 |> put_in([:entity, Access.key(:rotation)], {yaw / 1, pitch, roll})
                 |> Map.put(:casting_until, now + busy)
+                |> then(&if(stand_ms > 0, do: Map.put(&1, :stand_until, now + stand_ms), else: &1))
               end)
 
         # The target's position: telegraphs that land on the target are placed there.

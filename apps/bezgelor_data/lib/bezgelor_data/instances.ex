@@ -200,7 +200,10 @@ defmodule BezgelorData.Instances do
         # the unit by whether the objective's bitmask holds that bit, Infestation's vents open or closed)
         quest_checklist_idx: s["quest_checklist_idx"],
         # (sent at its own height: a console on a wall, which the client would otherwise set on the floor)
-        keep_height: s["keep_height"] == true
+        keep_height: s["keep_height"] == true,
+        # (a staged fight the instance places: such spawns square off and trade blows while idle,
+        # `Zone.Sparring`, whatever their factions)
+        spar: s["spar"] == true
       }
     end
   end

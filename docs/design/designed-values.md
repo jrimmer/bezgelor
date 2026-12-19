@@ -14285,14 +14285,16 @@ its own label and basis.
   2500, challenges 4 x 400 that can be built); the thresholds are the 2014 launch
   rule in points (guess; [DU], [KVW]): bronze = every boss and optional, silver =
   bronze + the 40-minute timer bonus, gold = silver + the four challenges. The
-  late clear with every challenge is only bronze. Where:
+  late clear with every challenge is only bronze. Medals by points are the
+  free-to-play rule (from 29 September 2015, a community tester); the thresholds
+  themselves stay guessed. Where:
   `public_event_dungeons.json` (event 161), `PublicEvent.medal_tier/2`. Status:
   designed (to tune with the client's medal window).
 - **Challenges hold unless a script fails them; failing one is final and an
   `encounter.mechanic` event (`challenge N`, failed).** Basis: designed (the
   retail scripts are server side). 845: any player death (no points in the
   table, kept for the "deathless" achievement); 847: a Phase Blast (36864) hit a
-  player; 975: a player clamped by a Bone Cage; 976: a Homing Barrage (39342) hit
+  player; 975: a player clamped by a Bone Cage while Grond is engaged; 976: a Homing Barrage (39342) hit
   a player while Drokk is engaged; 977: a Sphere of Primal Fire reaches Trogun.
   Where: `Scripts.RuinsOfKelVoreth` (`on_creature_spell`). Status: designed.
 - **Objectives 846 (Osun elimination), 457, 869 (no points) and 5344 are not
@@ -14318,44 +14320,117 @@ its own label and basis.
 - **Tuning (`tuning` of each boss): no health override, so the creature formula
   gives the final build's health (normal at level 25: Grond 341,284, Gurka 170,642,
   Drokk 213,178, Trogun 248,048; veteran: 1,149,409, 925,904, 1,396,409,
-  1,346,409); damage scale 0.08 on normal, veteran untuned.** Basis: health
-  derived from the final build's tables (the corrected formula, #229/#230); the
-  guide's veteran numbers ([DU], July 2014: 1M, 626k, 1.2M, 1.2M) and Jabbithole's
-  Drop 5 pages are an older era (Drokk's and Trogun's level-20 override rows are
-  50,000 above those pages). Until 2026-10-12 the tuning held the guide's numbers
-  and 15% of them on normal (guess). The 0.08 is the same finding as Stormtalon's
-  Lair (GitHub #169: creature damage at group bosses is far too high). Where: JSON
-  `tuning`; `tools/research/kel_voreth.py`. Status: derived (health), designed
-  (damage scale; Level 3 would tune it with the simulator).
-- **Optional kill objectives can reach their counts: the research's packs were
-  fewer than the objective counts (447: 5, 448: 11, 450: 18), so the instance
-  has more of them (ring points in each objective's area).** Basis: derived
-  counts (PublicEventObjective), guess places. Where: `kv-extra-*` spawns.
-- **Objects of the optional objectives (6 forges, 10 supplies, 6 data
-  storages, 5 phase monitors, 4 monitoring stations) stand on rings in their
-  objectives' areas.** Basis: derived creatures and areas (TargetGroup,
-  WorldLocation2 r160), guess places. Where: `kv-obj-*` spawns.
-- **Grond is spawned by the event's phase 1, when objective 445 (the three
-  Blood Pit packs: two Gladiators and a Necromancer) succeeds.** Basis:
+  1,346,409); no damage scale: the bosses deal what the client's tables give,
+  on both difficulties.** Basis: health derived from the final build's tables (the
+  corrected formula, #229/#230); the guide's veteran numbers ([DU], July 2014: 1M,
+  626k, 1.2M, 1.2M) and Jabbithole's Drop 5 pages are an older era (Drokk's and
+  Trogun's level-20 override rows are 50,000 above those pages). Until 2026-10-12
+  the tuning held the guide's numbers and 15% of them on normal (guess); until
+  2026-12-17 a damage scale of 0.08 on normal, taken over from Stormtalon's Lair
+  (GitHub #169), where it was found with simulator bots that have no shields,
+  amps or healers. It is not a retail value; the damage formula itself matches
+  retail recordings (Protogames Academy, Fragment Zero). Where: JSON (no
+  `tuning`); `tools/research/kel_voreth.py`. Status: derived.
+- **Trash packs and objects stand where retail players saw them.** Each pack
+  stands at a dense spot of its creatures' sightings in the Jabbithole archive
+  (x, y, z in whole metres, the height cut toward zero; no rotation), its members
+  on the most-seen places of their kind within 15 m; the objects of the optional
+  objectives (6 forges, 23 war supplies, 13 data storages, 5 phase monitors,
+  4 monitoring stations) and the 5 phase blasters on every place one was seen.
+  Basis: reference places; members per pack from [KVW] (guess where the guide is
+  silent: one Augmentor per Mechano Slaver, two Probes per Protector, two
+  Warhounds per Beastmaster); yaw 0 (guess). Monitors seen on the jump puzzle
+  above a station stand on the station's floor (the platforms are not built).
+  Beastmaster packs were seen along whole corridors and probably patrolled; here
+  they stand. The optional kill objectives reach their counts (450: 20 slaves for
+  18, 447: 7 for 5, 448: 12 for 11). Where: `tools/research/kel_voreth_jabbithole.py`
+  (PACKS), `kv-ruins-*`, `kv-forge-*`, `kv-obj-*` spawns.
+- **The Blood Pit before Grond: 6 Gladiators and 4 Necromancers round the
+  pit, each Gladiator with 3 slaves 3 m off, one in front of it and one at
+  each side, facing it.** Basis: a community tester's retail /loc of every Gladiator
+  and Necromancer (place and facing; the gladiators fight their 3 slaves,
+  which stand in front and at the sides);
+  guess (the slaves' spacing). The gladiators and slaves fight a show fight:
+  blows with no damage, everyone at full health (the tester, retail), as
+  `Zone.Sparring`'s staged fights; their spawns' `spar` pairs them by place and
+  facing alone, whatever the sparring setting. About every 30 s (each gladiator
+  at its own time) a gladiator swings Mighty Swing (49913: its animation and
+  telegraph, the slaves spared) and his slaves fly 5 m back, drop to 80 %
+  health, have it back at once and walk in again (the tester, retail; the
+  distance, the health and the speeds are guesses). They swing every 1.5 to
+  2.5 s (other staged fights 3 to 5 s: the tester saw pauses). Their blows are sent to the
+  players within 100 m (the tester: in retail the fight ran when the group
+  came in; other staged fights 40 m), and the fight stops when the ring walks
+  out. The archive's sightings are of pulled creatures all over the pit.
+  Where: `tools/research/kel_voreth_jabbithole.py` (PIT_GLADIATORS,
+  PIT_NECROMANCERS), `kv-pit-*` spawns.
+- **Grond waits behind Grond's Gate (32778, on the map's south-east door prop
+  1376282) from the start, passive and invulnerable; when objective 445
+  (three kills of Blood Pit Gladiators or Necromancers) succeeds the gate
+  opens and he walks to the middle of the arena (WL25145) in 10 s, where he
+  is an ordinary boss (his home) and goes for the nearest player. The rest of
+  the ring that is not fighting runs to the top of the stairs (264.21,
+  -887.47, 292.66) at 7 m/s and is gone when it gets there.** Basis: a
+  community tester's report of retail (Grond comes through his gate; after
+  three groups the rest leave the arena over the stairs and despawn or go
+  elsewhere) and /loc of Grond's place and of the stairs; derived (the door
+  prop next to that place); his walk in takes 10 s (the tester); guess (the
+  ring's pace, that he goes for the nearest player; the ring does not take new places). Basis:
   reference ("kill 3 packs, then Grond enters", [KVW]); derived (445 counts 3).
-- **Bone Cages: eight, on a 38 m ring in the arena, while Grond is engaged; a
-  player or Bloodsucker Flea within 2.5 m is clamped (Bone Clamp 40784, Stun
-  3.5 s) and the cage is spent for 25 s; after the veteran enrage they stay
-  spent.** Basis: reference (cages root players and fleas, respawn over time,
+- **Bone Clamp (40784) hurts a player for 20 % (35 % veteran) of their
+  health; its 1000 % row is for a Bloodsucker Flea only.** Derived: the 1000 %
+  row's prerequisite 26328 holds through IsCreature 16168/26327 (the fleas);
+  the server now checks those two, before it let the row land on players.
+- **Bone Cages: 79, at every place one was seen in the Jabbithole archive, in
+  the Blood Pit from the start of the run to its end; a player or Bloodsucker
+  Flea within 2.5 m is clamped (Bone Clamp 40784, Stun 3.5 s) and the cage is
+  spent for 25 s; after the veteran enrage they stay spent until Grond resets;
+  challenge 975 is lost only by a clamp while Grond is engaged; no spell takes
+  a cage as a target.** Basis: a
+  community tester's report of retail (the traps are there from the start;
+  player damage did not spring them); guess (975 only in his fight). Reference places (encounter `grond`,
+  `bone_cages`) and behaviour (cages root players and fleas, respawn over time,
   stop respawning at the soft enrage: [KVW]); derived spells (60618 -> 40784);
-  guess ring, reach, respawn and the 7 minute enrage. The 2 s telegraphed cast of
-  60618 is not used (the clamp is applied at contact). Where: map script.
+  guess reach, respawn and the 7 minute enrage. The 2 s telegraphed cast of
+  60618 is not used (the clamp is applied at contact). A ready cage lies in
+  the ground (emote 157: StandState 7 holding the model's Default_Ready 151),
+  springs up when it clamps (emote 276: Default_Birth 1334, 1.2 s long in the
+  model), then stands (StandState 3) until it is ready again or Grond resets;
+  derived (PRP_Bones_EnvironmentHazard_Trap_000.m3 sequences, Emotes.tbl), the
+  standing pose after the spring is a guess. Basis: a community tester (the
+  cages glowed standing; retail's lie in the ground). Where: map script.
 - **Grond (derived spells, reference rotation, guess cadence):** Buck every
   22 s, Thrash every 26 s, Headbutt 34 s; Scratch Itch every 56 s with three
-  fleas (four on veteran) that each fixate a random player for 30 s; veteran
-  Bellow every 52 s; normal Mutilate (random player, 14 s) below 40% with his
+  fleas (on veteran too: a community tester, retail after F2P; the launch
+  guide had four) that come out when its 10.1 s cast is done (Spell4
+  castTime; a community tester: the fleas come only after Scratch Itch;
+  ability `after_cast`), each at its own point of a 6 m ring round him (spawn
+  option `angle`: one-by-one spawns had all stood on the ring's first point,
+  so a tester saw one), each attacking with its own threat list (no fixate:
+  a community tester, retail); veteran Bellow every 52 s, and on normal
+  from 40% (his frenzy) every 20 s (the tester, retail; the first 5 s in
+  a guess); normal Mutilate (random player, 14 s) below 40% with his
   "murderous frenzy" cry; veteran Mutilate every 60 s with no phase; veteran
-  4 interrupt armor; the enrage casts Blood Frenzy (38051). Bloodburst (the
-  veteran fleas that are not caged split) is not built (issue).
+  4 interrupt armor; the enrage casts Blood Frenzy (38051). Bloodburst 63099
+  summons the veteran Bloodspawn 56575 (about 170,000 health at level 25) for
+  normal fleas too; the instance's `skip_summons` keeps it to veteran (the
+  Jabbithole archive saw Bloodspawn only there; a community tester: far too
+  much health on normal). He stands
+  through Thrash and Scratch Itch and keeps his facing (no turn to the tank);
+  in Thrash he turns once round anticlockwise in 11 steps, one per kick, 500 ms
+  apart from 2 s into the cast (a player report of retail, GitHub #2518; the
+  turn and its length are the ForcedMove row of 37315, 1.0 turn in 5500 ms, the
+  steps the phases of its proxy 40109; that the client draws it in steps is
+  the report's). Where: abilities `hold_facing` and `turn` in the JSON.
 - **Gurka (optional): Deadly Defilement is a hazard creature (56572, an
   invisible unit) put under each player, five times 2 s apart, every 32 s; the
   guides' "Afflicted Ground" is Afflicted Soil (44303 / 63506: 17 circles) -
-  the spell is not named "Afflicted Ground" in the tables; Blinding Dark every
+  the spell is not named "Afflicted Ground" in the tables; Afflicted Soil is
+  a field: its circles stay for the spell's 9 s (spellDuration) and tick every
+  250 ms (the Transference row's tickTime) on whoever stands in them, the snare
+  lasting two ticks, so leaving a circle ends both (GitHub #2456: the ticks went
+  on after leaving; designed that a tick strikes once and the snare's length);
+  Blinding Dark every
   40 s (veteran only below 30%); interrupt armor 2 / 4.** Basis: derived spells,
   reference rotation, guess the mapping and cadence. Where: JSON gurka.
 - **Drokk: interrupt armor 2 (derived: spell 39292); his Moment of
