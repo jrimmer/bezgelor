@@ -167,22 +167,18 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
   def parse(%{"events" => events}), do: Map.new(events, &{&1["id"], parse_event(&1)})
 
   defp load do
-    Enum.reduce(
-      [@file_name, @open_world_file, @expeditions_file, @pvp_file, @dungeons_file],
-      %{},
-      fn file, acc ->
-        path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
+    Enum.reduce([@file_name, @open_world_file, @expeditions_file, @pvp_file, @dungeons_file], %{}, fn file, acc ->
+      path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
 
-        with {:ok, body} <- File.read(path),
-             {:ok, json} <- Jason.decode(body) do
-          Map.merge(acc, parse(json))
-        else
-          error ->
-            Logger.warning("[PublicEvent] No event definitions (#{path}): #{inspect(error)}")
-            acc
-        end
+      with {:ok, body} <- File.read(path),
+           {:ok, json} <- Jason.decode(body) do
+        Map.merge(acc, parse(json))
+      else
+        error ->
+          Logger.warning("[PublicEvent] No event definitions (#{path}): #{inspect(error)}")
+          acc
       end
-    )
+    end)
   end
 
   defp parse_event(e) do
@@ -193,11 +189,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       start: parse_start(e["start"] || %{"kind" => "script"}),
       anchor: vec(e["anchor"]),
       radius: num(e["radius"]),
-      units:
-        Enum.map(
-          e["units"] || [],
-          &%{objective: &1["objective"], creature_ids: &1["creature_ids"] || []}
-        ),
+      units: Enum.map(e["units"] || [], &%{objective: &1["objective"], creature_ids: &1["creature_ids"] || []}),
       spawns: Enum.map(e["spawns"] || [], &spec/1),
       objective_spawns: int_map(e["objective_spawns"], fn specs -> Enum.map(specs, &spec/1) end),
       phase_spawns: int_map(e["phase_spawns"], fn specs -> Enum.map(specs, &spec/1) end),
@@ -259,12 +251,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
 
   defp parse_start(s) do
     %{
-      kind:
-        Map.get(
-          %{"proximity" => :proximity, "timer" => :timer, "zone" => :zone},
-          s["kind"],
-          :script
-        ),
+      kind: Map.get(%{"proximity" => :proximity, "timer" => :timer, "zone" => :zone}, s["kind"], :script),
       interval_ms: s["interval_ms"] || 1_800_000,
       jitter_ms: s["jitter_ms"] || 0,
       initial_delay_ms: s["initial_delay_ms"] || 300_000,
