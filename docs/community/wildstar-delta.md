@@ -1093,7 +1093,7 @@ The guesses and the values still to tune:
 | Public events | Taking the plushie credits the definition's carry rule for the unit (68308) on 4645, the possession goal; the member who took it gets the contribution | guess |
 | Public events | The station's shoppers chase the carrier at 5.0 m/s and, within 3.0 m, take the plushie back | guess |
 | Public events | The station is lost (4481 fails) when a shopper takes the plushie back, when the carrier leaves the zone or dies, or when nobody has taken the plushie within... | guess |
-| Public events | A shopper driven off is replaced while 5122 still asks for more: the replacement is the id of the two the goal has counted fewest of, spawned at (455.9, -885... | guess |
+| Public events | A shopper driven off is replaced while 5122 still asks for more, and also while the station is still closed: the shopper sent in is of a kind none of the two... | guess |
 | Public events | The station is over when 4481 has succeeded (its 260 s timer ran out with the plushie in a member's hands) or failed; then the script takes the carry aura ba... | derived (the win), guess (the carry) |
 | Travel and taxis | Taxi vehicle: Creature2 37280 for every flight (Halon Ring flights: 46580), a guess. | designed (guess) |
 | Travel and taxis | The taxi passenger gets Spell4 72257 for the ride, removed at the landing | designed (guess) |
