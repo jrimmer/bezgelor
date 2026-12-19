@@ -191,6 +191,26 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
     assert @script.shopper_speed() > 0
   end
 
+  test "the station keeps ticking while it is closed, so it wakes when its goal opens" do
+    zone = zone(4_307)
+    conn = connection()
+
+    # Away from the showroom: the station's gather is open and nowhere near done, so the station's goal
+    # 4481 is closed and stays closed.
+    enter(zone, conn, position: {200.0, -880.0, 200.0}, character: [level: 20])
+
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @gather)) end, 5_000)
+    assert %{status: :inactive} = objective(zone, @protect)
+
+    # The script's 1 s timer is re-armed every time it fires, closed station or not.
+    refute List.wrap(script(zone, script_name()).timers) == []
+
+    Process.sleep(2_500)
+
+    assert :tick in List.wrap(script(zone, script_name()).timers)
+    assert script_errors(zone) == []
+  end
+
   test "the gather at the showroom hands the last plushie to a member, who carries it" do
     zone = zone(4_302)
     conn = connection()
