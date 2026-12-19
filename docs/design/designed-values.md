@@ -17603,7 +17603,10 @@ optional "Don't die from the Salesbots and Helperbots" (4525). The script is
   the optional 4525 open with the count (`alongside`), succeed with it (`succeed_with`), may fail without failing
   the run (`may_fail`) and do not hold it up (`not_required`). Basis: the client's rows (4527 is type 5, one
   count, 210000 ms of failure time and category Optional; 4568 is type 3 on TargetGroup 12429 with 18 counts and
-  category Main), and the shape the Deals station already uses (4476 with 4543). The eighteen counts are the
+  category Main), and the shape the Deals station already uses (4476 with 4543). The `may_fail` lines for 4527 and 4525
+  are inert as things stand: the engine fails a run only for a failed Main objective, and both are Optional, so the
+  run stands on their failure either way. They are written to keep the shape the run's other stations have (4543,
+  also Optional, is listed the same way) and to hold if a category changes. The eighteen counts are the
   group's examinations of its six units, each unit counting once per member. That reading has a consequence the
   client's rows do not settle: the zone spends a unit for a public event objective once per player and life (its
   respawn period, 300 s when the spawn has none), so a group of three reaches the eighteen in one pass and a group
