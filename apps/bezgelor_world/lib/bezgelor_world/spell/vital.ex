@@ -195,7 +195,12 @@ defmodule BezgelorWorld.Spell.Vital do
   """
   @spec costs(map() | non_neg_integer(), map()) :: [map()]
   def costs(spell4, unit) do
-    costs = spell4 |> costs() |> RunicHealing.focus_costs(spell4, unit) |> scale_costs(unit, true)
+    costs =
+      spell4
+      |> costs()
+      |> warrior_energy_cost(spell4, unit)
+      |> RunicHealing.focus_costs(spell4, unit)
+      |> scale_costs(unit, true)
 
     # Build 16042 tooltip 515178: the second Nano Field press uses no Suit
     # Power while the Tier 4 free-cost aura is active. Row 188986 targets the
@@ -206,6 +211,44 @@ defmodule BezgelorWorld.Spell.Vital do
       costs
     end
   end
+
+  # Warrior Kinetic Energy spenders (Spell4Base ids): Bolstering Strike, Whirlwind,
+  # Shield Burst and Rampage. Build 16042 gives them only a caster requirement
+  # (Kinetic Energy >= 250, waived in Overdrive by prerequisite 19750) and no
+  # innate cost, yet retail spent 250 on each use: a retail recording of
+  # Whirlwind shows one 250 spend for the whole channel, not one per pulse.
+  # Rampage pays on its first press only: the Spell4Thresholds rows of its later
+  # presses carry no vital cost. Plasma Wall is not listed: since 2016-08-15 it
+  # pays through its own drain (Spell4 87477 "KE Drain Tick", -50 every 0.5 s).
+  @warrior_energy_spenders [18_572, 19_778, 37_245, 37_968]
+  @warrior_energy_cost 250
+
+  # Overdrive (42908; 76495 in the Levian Bay adventure) waives the spenders' cost.
+  @overdrive_auras [42_908, 76_495]
+
+  @doc "Whether a Spell4 is a Warrior Kinetic Energy spender (see `costs/2`)."
+  @spec warrior_energy_spender?(map()) :: boolean()
+  def warrior_energy_spender?(%{base_spell_id: base}), do: base in @warrior_energy_spenders
+  def warrior_energy_spender?(_spell4), do: false
+
+  @doc "The Overdrive auras (Spell4 ids)."
+  @spec overdrive_auras() :: [pos_integer()]
+  def overdrive_auras, do: @overdrive_auras
+
+  @doc "Whether a unit is in Overdrive."
+  @spec overdrive?(map()) :: boolean()
+  def overdrive?(unit), do: Enum.any?(Map.get(unit, :auras) || [], &(&1 in @overdrive_auras))
+
+  defp warrior_energy_cost(costs, spell4, %{class: 1} = unit) do
+    cond do
+      not warrior_energy_spender?(spell4) -> costs
+      overdrive?(unit) -> Enum.reject(costs, &(&1.vital == 6))
+      Enum.any?(costs, &(&1.vital == 6)) -> costs
+      true -> costs ++ [%{vital: 6, amount: @warrior_energy_cost, emm: 0}]
+    end
+  end
+
+  defp warrior_energy_cost(costs, _spell4, _unit), do: costs
 
   defp nano_field_contract?(%{base_spell_id: base}), do: base == 23_531
 

@@ -13,7 +13,7 @@ Of the **26,835** pieces of generated data on this page, **4,281** (16.0%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,625 | 50.8% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 8,929 | 33.3% |
 
-Besides the data, 2,532 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 635 of them are guesses or still to be tuned.
+Besides the data, 2,531 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 635 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -116,7 +116,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,289 | 0 | 2 | 0.1% | 49 / 335 |
+| [Combat and classes](#combat-and-classes) | 2,289 | 0 | 2 | 0.1% | 49 / 336 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 285 | 306 | 237 | 28.6% | 42 / 300 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 576 | 2,314 | 251 | 8.0% | 43 / 234 |
@@ -126,8 +126,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 15 / 92 |
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 4 / 41 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 107 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 380 / 907 |
-| **All** | 4,281 | 13,625 | 8,929 | 33.3% | 635 / 2,532 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 380 / 905 |
+| **All** | 4,281 | 13,625 | 8,929 | 33.3% | 635 / 2,531 |
 
 ## Combat and classes
 
@@ -150,12 +150,12 @@ The guesses, from `creature_pre_fight_look.json`:
 
 ### Combat and classes: chosen in code
 
-335 entries in the [designed-values register](../design/designed-values.md): 49 guess or to tune, 213 designed with a stated basis, 17 deviations from NexusForever, 56 taken from the client.
+336 entries in the [designed-values register](../design/designed-values.md): 49 guess or to tune, 212 designed with a stated basis, 17 deviations from NexusForever, 58 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Abilities: action sets, tiers, AMPs, stance | 18 | 3 | 10 | 2 | 3 |
-| Classes and resources | 16 | 4 | 11 | 0 | 1 |
+| Classes and resources | 16 | 4 | 10 | 0 | 2 |
 | Combat: creatures | 58 | 8 | 43 | 0 | 7 |
 | Combat: player | 58 | 2 | 34 | 8 | 14 |
 | Death, corpses, respawn | 22 | 5 | 9 | 3 | 5 |
@@ -163,7 +163,7 @@ The guesses, from `creature_pre_fight_look.json`:
 | Movement: position save | 3 | 2 | 1 | 0 | 0 |
 | Movement: search squares | 3 | 1 | 2 | 0 | 0 |
 | Movement: sprint and dash | 15 | 2 | 11 | 0 | 2 |
-| Spells: auras and effects | 125 | 14 | 87 | 2 | 22 |
+| Spells: auras and effects | 126 | 14 | 87 | 2 | 23 |
 
 The guesses and the values still to tune:
 
@@ -7474,7 +7474,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-907 entries in the [designed-values register](../design/designed-values.md): 380 guess or to tune, 459 designed with a stated basis, 5 deviations from NexusForever, 63 taken from the client.
+905 entries in the [designed-values register](../design/designed-values.md): 380 guess or to tune, 457 designed with a stated basis, 5 deviations from NexusForever, 63 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7524,7 +7524,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Research Station Tideborn (quest 6734, "Knock Knock", #996) | 5 | 2 | 2 | 0 | 1 |
 | Roles and permissions | 9 | 0 | 9 | 0 | 0 |
 | Sanctuary of the Swordmaiden (dungeon, Level 1 and 2) | 17 | 2 | 14 | 0 | 1 |
-| Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | 32 | 21 | 10 | 0 | 1 |
+| Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | 31 | 21 | 9 | 0 | 1 |
 | Skullcano (dungeon, Level 1 and 2) | 17 | 1 | 16 | 0 | 0 |
 | Speed pads | 16 | 2 | 8 | 0 | 6 |
 | The Bay of Betrayal (adventure, Level 1 and 2) | 28 | 27 | 0 | 0 | 1 |
@@ -7543,7 +7543,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | World bosses: Level 2 (Gargantua, Grendelus, King Honeygrave, Mechathorn; Doomthorn retired) | 24 | 15 | 1 | 0 | 8 |
 | World bosses: Level 2 (King Plush, Zoetic, Tower-Engineer Renhakul, Sulak the Xenophage) | 23 | 17 | 2 | 0 | 4 |
 | World bosses: Level 2 (Metal Maw, Metal Maw Prime, Scorchwing, Dreamspore) | 27 | 18 | 5 | 0 | 4 |
-| Wounded quest units | 2 | 0 | 2 | 0 | 0 |
+| Wounded quest units | 1 | 0 | 1 | 0 | 0 |
 | Zone lag (2026-12-10) | 4 | 1 | 3 | 0 | 0 |
 
 The guesses and the values still to tune:

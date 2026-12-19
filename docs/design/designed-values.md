@@ -903,6 +903,20 @@ Within each area the most gameplay-relevant entries come first.
   apply the healing rows. Exhausted keeps 85% of damage on Normal or
   70% on Veteran before rounding. Separate modifiers such as Kinetic Rage
   still apply.
+- **Warrior energy spenders:** Rampage, Bolstering Strike, Shield Burst and
+  Whirlwind spend 250 Kinetic Energy per use, none during Overdrive (42908, or
+  76495 in Levian Bay). Build 16042 gives them only the requirement (at least
+  250, waived in Overdrive by prerequisite 19750) and no innate cost; period
+  guides describe Kinetic Energy as spent on these skills. Whirlwind pays once
+  for its whole channel: a retail recording from 2016-06-30
+  (https://youtu.be/AQM3EXn1H2o?t=333) shows 1000 falling to about 640 over
+  one channel, which fits 250 plus decay; 250 per pulse would empty 1000 after
+  four of its six pulses. Rampage pays on its first press only: the
+  Spell4Thresholds rows of presses 2 to 4 carry no vital cost. Plasma Wall is
+  not a spender: since the 2016-08-15 patch it needs 250, drains 50 every 0.5s
+  through Spell4 87477 ("KE Drain Tick", not in Overdrive by prerequisite
+  43748) and ends below 250. Where: `spell/vital.ex`, `spell/caster.ex`.
+  Status: reference.
 - **Augmented Blade and Power Link stop below 250 Kinetic Energy outside
   Overdrive.** Their On-state procs (210339, 210455 and 210642) use the same
   strict energy and Overdrive prerequisite (37374) before casting their

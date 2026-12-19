@@ -127,9 +127,8 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   # Kinetic Energy drains, in combat or out of it: 1,500 ms after the last gain, every
   # 250 ms, 40 while it is at 800 or more and 30 below, never more than is left, times
   # UnitProperty2 117 (SpellMechanicEnergyRegenOrDecayMultiplier, the Energy Decay AMPs).
-  # Not under Overdrive (42908; 76495 in the Levian Bay adventure): "Kinetic Energy does
-  # not decay during Overdrive" (its tooltip).
-  @no_decay_auras [42_908, 76_495]
+  # Not under Overdrive (`Vital.overdrive_auras/0`: 42908; 76495 in the Levian Bay
+  # adventure): "Kinetic Energy does not decay during Overdrive" (its tooltip).
   @decay_multiplier_property 117
   @kinetic_drain_delay_ms 1_500
   @kinetic_drain_tick_ms 250
@@ -175,7 +174,7 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   end
 
   defp decay_prevented?(info),
-    do: info |> Map.get(:auras, %{}) |> Map.values() |> Enum.any?(&(Map.get(&1, :spell4_id) in @no_decay_auras))
+    do: info |> Map.get(:auras, %{}) |> Map.values() |> Enum.any?(&(Map.get(&1, :spell4_id) in Vital.overdrive_auras()))
 
   defp now, do: System.monotonic_time(:millisecond)
 

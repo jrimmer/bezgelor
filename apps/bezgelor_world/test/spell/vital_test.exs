@@ -112,6 +112,56 @@ defmodule BezgelorWorld.Spell.VitalTest do
     assert [] = Vital.costs(32078)
   end
 
+  test "warrior spenders pay kinetic energy except during Overdrive" do
+    warrior = %{class: 1, vitals: %{6 => 1_000}, auras: []}
+
+    for base <- [18_572, 19_778, 37_245, 37_968], tier <- [1, 5, 9] do
+      assert {:ok, spell} = BezgelorData.Store.get_spell4_for_tier(base, tier)
+      assert [%{vital: 6, amount: 250, emm: 0}] = Vital.costs(spell, warrior)
+      assert [] = Vital.costs(spell, %{warrior | auras: [42_908]})
+      assert [] = Vital.costs(spell, %{warrior | auras: [76_495]})
+    end
+
+    # Plasma Wall pays through its own drain (Spell4 87477), not an up-front cost.
+    assert {:ok, plasma_wall} = BezgelorData.Store.get_spell4_for_tier(23_169, 1)
+    assert [] = Vital.costs(plasma_wall, warrior)
+
+    assert {:ok, impale} = BezgelorData.Store.get_spell4_for_tier(23_161, 1)
+    assert [%{vital: 8, amount: 35, emm: 0}] = Vital.costs(impale, %{class: 5, auras: [42_908]})
+  end
+
+  test "the Warrior spender ids still match the client tables" do
+    alias BezgelorData.Store
+
+    # Each spender needs 250 Kinetic Energy and has no innate cost of its own.
+    # An innate cost added to the data would be charged on top of the server's 250.
+    for base <- [18_572, 19_778, 37_245, 37_968], tier <- [1, 9] do
+      assert {:ok, spell} = Store.get_spell4_for_tier(base, tier)
+      assert Vital.warrior_energy_spender?(spell)
+      assert [6, 250, 2] in spell.caster_innate_requirements
+      assert [] = Vital.costs(spell.id)
+    end
+
+    # Plasma Wall pays through Spell4 87477 ("KE Drain Tick"): -50 Kinetic Energy.
+    assert {:ok, plasma_wall} = Store.get_spell4_for_tier(23_169, 1)
+    refute Vital.warrior_energy_spender?(plasma_wall)
+
+    assert Enum.any?(Store.get_spell4_effects(87_477), fn effect ->
+             effect.effectType == 1 and effect.dataBits00 == 6 and
+               Vital.signed(effect.dataBits01) == -50
+           end)
+
+    # Overdrive (42908, 76495 in Levian Bay) is the aura Vital.overdrive?/1 reads.
+    for aura <- [42_908, 76_495], do: assert({:ok, _} = Store.get(:spells, aura))
+    assert Vital.overdrive?(%{auras: [42_908]})
+    assert Vital.overdrive?(%{auras: [76_495]})
+    refute Vital.overdrive?(%{auras: []})
+
+    # A Warrior builder is untouched: Relentless Strikes costs nothing.
+    refute Vital.warrior_energy_spender?(%{base_spell_id: 18_309})
+    assert [] = Vital.costs(32_078, %{class: 1, vitals: %{6 => 1_000}, auras: []})
+  end
+
   test "an EMM cost spends up to its extra and picks effects by it" do
     costs = Vital.costs(32809)
     esper = fn psi -> %{class: 3, vitals: %{6 => psi}} end
