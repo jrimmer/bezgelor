@@ -17555,8 +17555,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
 ### The AutoMania station
 
 The upstairs AutoMania store's station of the run (public event 679): the gather inside the store (4526), the
-eighteen mount displays (4568, TargetGroup 12429) with the Chua display (5102), the 210 s gate (4527) and the
-optional "Don't die from the Salesbots and Helperbots" (4525). The script is
+mount displays (4568, TargetGroup 12429, the client's eighteen) with the Chua display (5102), the 210 s gate
+(4527) and the optional "Don't die from the Salesbots and Helperbots" (4525). The script is
 `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/auto_mania.ex`, the units are in
 `instances/protostar-supermall.json`, the lines in `public_event_definitions.json`.
 
@@ -17606,15 +17606,35 @@ optional "Don't die from the Salesbots and Helperbots" (4525). The script is
   category Main), and the shape the Deals station already uses (4476 with 4543). The `may_fail` lines for 4527 and 4525
   are inert as things stand: the engine fails a run only for a failed Main objective, and both are Optional, so the
   run stands on their failure either way. They are written to keep the shape the run's other stations have (4543,
-  also Optional, is listed the same way) and to hold if a category changes. The eighteen counts are the
-  group's examinations of its six units, each unit counting once per member. That reading has a consequence the
-  client's rows do not settle: the zone spends a unit for a public event objective once per player and life (its
-  respawn period, 300 s when the spawn has none), so a group of three reaches the eighteen in one pass and a group
-  of one or two cannot reach it before the 210 s gate has failed. A solo player needs three rounds of the six
-  displays, about fifteen minutes of waiting for the records to run out, all of it after the gate is lost. The
-  reading is kept because the client's 18 is fixed while its group is six units and the station's text addresses a
-  group; a retail recording of a solo run would settle whether the units were re-creditable or whether retail
-  counted something else.
+  also Optional, is listed the same way) and to hold if a category changes. The client's eighteen are the
+  group's examinations of its six units, each unit counting once per member; the step as the definition counts it
+  is six (next entry).
+- **The display step counts six, not the client's eighteen** (`guess`, 2026-12-19). The definition's 679 entry
+  counts 4568 at six (`"counts": {"4568": 6}`, the engine's dynamic maximum for the objective). Basis: the mall
+  admits one to five players (`instances/protostar-supermall.json`, `group_size`, derived from MatchingGameMap 97),
+  and the zone spends a display for a public event objective once per player per unit life: `Zone.Instance` records
+  the use and holds it for the unit's own respawn period, 300 s when the spawn has none, which is the case for the
+  instance's displays. A player therefore has each of the six displays once in a pass, and a solo player's one pass
+  is the six. The client's 18 fits a group of three, and with 18 a group of one or two cannot reach the step before
+  the 210 s gate 4527 has failed, with nothing on screen telling the player to wait out the displays' 300 s life. The
+  six is our reading of a group-size-dependent number the client fixes; a retail recording of a solo and of a
+  group of three would settle whether the units were re-creditable there. The value is in
+  `public_event_definitions.json`; the client's row keeps its 18.
+- **The station's five bots can be killed and stay dead for the instance** (`derived`, 2026-12-19). The four
+  Salesbots (68266, 72461, 72464, 72468) and the Helperbot (68286) are ordinary creatures of the mall instance: a
+  kill takes them out of the fight and they come back only on their own spawn's respawn timer, which an instance
+  spawn has none of (`Zone.InstanceHooks.spawn_def/2`: `respawn_time_ms` 0, "instanced content doesn't come back once
+  cleared"). A group that kills them all therefore faces no danger for the rest of that instance, and the display
+  count is then a walk between six units; the optional "Don't die from the Salesbots and Helperbots" (4525) is
+  credited for display only either way (the reward entry above). Basis: the client's rows make them creatures like
+  the displays, and nothing in the data replaces them; no retail recording of a group killing them is available, so
+  whether retail respawned them is not settled.
+- **The bots are level 50 while the mall admits level 10** (`derived`, 2026-12-19). The Creature2 rows of the four
+  Salesbots, the Helperbot and the gather marker give `minLevel`/`maxLevel` 50, and the spawns place them at level 50
+  (`instances/protostar-supermall.json`); the mall itself is a level 10 expedition (InstancePortal 181,
+  [live events](live-events.md)). A level 10 group therefore meets level 50 attackers in the station. The levels are
+  the client's own for these units and are kept as they are; whether the station should scale them is a question for
+  the whole mall's level band, not for this station, and is not settled here.
 - **Where the station stands in the run** (`guess`, 2026-12-19). The AutoMania step is placed between the Deals
   station (4476) and the first Doorbuster store (4537), its gather (4526) as the step and the display count with
   the Chua display ([4568, 5102]) as the one after it. Basis: nothing in the client orders the stations; the
