@@ -13,7 +13,7 @@ Of the **27,716** pieces of generated data on this page, **4,301** (15.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,799 | 49.8% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,616 | 34.7% |
 
-Besides the data, 2,577 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 646 of them are guesses or still to be tuned.
+Besides the data, 2,578 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 646 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -130,8 +130,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 15 / 95 |
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 4 / 42 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 109 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 384 / 919 |
-| **All** | 4,301 | 13,799 | 9,616 | 34.7% | 646 / 2,577 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 384 / 920 |
+| **All** | 4,301 | 13,799 | 9,616 | 34.7% | 646 / 2,578 |
 
 ## Combat and classes
 
@@ -7633,7 +7633,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-919 entries in the [designed-values register](../design/designed-values.md): 384 guess or to tune, 463 designed with a stated basis, 5 deviations from NexusForever, 67 taken from the client.
+920 entries in the [designed-values register](../design/designed-values.md): 384 guess or to tune, 464 designed with a stated basis, 5 deviations from NexusForever, 67 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7677,7 +7677,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Player ideas (`/c idea`) | 3 | 1 | 2 | 0 | 0 |
 | Postgres settings and statement timing | 5 | 3 | 2 | 0 | 0 |
 | Protogames Academy (dungeon, Level 1 and 2) | 79 | 39 | 34 | 0 | 6 |
-| Protostar's SuperMall-in-the-Sky (Winterfest) | 9 | 1 | 6 | 0 | 2 |
+| Protostar's SuperMall-in-the-Sky (Winterfest) | 10 | 1 | 7 | 0 | 2 |
 | Provenance and the WildStar delta | 4 | 0 | 4 | 0 | 0 |
 | Proximity hazards (Wigwalli Treasure, #1111) | 4 | 2 | 1 | 0 | 1 |
 | Redmoon Terror (raid, Levels 1-3) | 31 | 18 | 13 | 0 | 0 |
