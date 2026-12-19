@@ -55,7 +55,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       (`carry`: the units of a station's own mechanic, such as the SuperMall's last plushie);
       `amount` is what each of the extra kills adds, `amounts` what a kill of each creature adds (an objective
       whose creatures weigh differently).
-    * `may_fail` - Main objectives whose failure doesn't fail the event.
+    * `may_fail` - Main objectives whose failure doesn't fail the event. A step of the `sequence` listed here is
+      done when its objective fails as well as when it succeeds, so the run goes on to the step after it (the
+      SuperMall's Last One in Stock, 4481, with the mall's last step 4577 after it).
     * `not_required` - Main objectives that do not hold up an event with no completes-flag objective (the engine ends
       it when every Main objective without the table's NotRequired flag succeeded): a countdown that runs beside the
       steps, the failure branch of a scripted chain.
