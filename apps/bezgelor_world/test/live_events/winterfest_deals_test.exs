@@ -43,6 +43,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
   @freeze 80_259
   @deal_activation 77_813
 
+
   @player %{guid: 0x2000_0001, character_id: 1, name: "Shopper", class: 1, path: 0, level: 20}
 
   # The Deals store's own area (WorldLocation2 49066) and a shopper's place in it.
@@ -95,6 +96,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
     zone |> activity(:public_events) |> Map.get(:running) |> Enum.find(&(&1.id == @event))
   end
 
+  # The run's result once it has ended (`Zone.PublicEvents.list/1` keeps the last one).
+  defp finished(zone) do
+    zone |> activity(:public_events) |> Map.get(:finished) |> Enum.find(&(&1.id == @event))
+  end
+
   defp objective(zone, id) do
     case running(zone) do
       nil -> nil
@@ -110,6 +116,38 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
   # The zone's state (a GenServer call: it also waits for the casts and activations before it).
   defp zone_state({world_id, instance}),
     do: GenServer.call(Instance.via_tuple(world_id, instance), :get_state, 30_000)
+
+  # A press is ready when the bar's own channel has run out (it is a 3 s channel: the engine refuses a
+  # press mid-cast, as the client does) and its cooldown is over. The five-second cooldown is the
+  # client's own (Spell4 80254's `cooldown`), not a test's: a shopper presses the bar once per deal and
+  # fifteen deals would spend over a minute on it, so the caster's cooldowns are ended here as the
+  # spell's own reset does. The channel is waited out rather than cut short.
+  defp bar_ready({world_id, instance} = zone, player) do
+    ready = fn ->
+      :sys.replace_state(Instance.via_tuple(world_id, instance), fn state ->
+        case get_in(state, [:player_info, player, :caster]) do
+          # (a cast is over when nothing is pending AND nothing is waiting to finish: the last pulse's
+          # credit runs on the tick that clears `finishing`, after `pending` is empty)
+          %{pending: pending, finishing: finishing} = caster
+          when map_size(pending) == 0 and map_size(finishing) == 0 ->
+            state
+            |> put_in(
+              [:player_info, player, :caster],
+              %{caster | cooldowns: %{}, shared_cooldowns: %{}, global_cooldowns: %{}}
+            )
+            |> Map.put(:bar_ready, true)
+
+          _ ->
+            Map.put(state, :bar_ready, false)
+        end
+      end)
+    end
+
+    _ = ready.()
+    assert eventually(ready, 10_000), "the bar never finished its channel"
+    _ = zone_state(zone)
+    :ok
+  end
 
   defp frozen?(zone, guid) do
     zone
@@ -136,11 +174,16 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
     {conn, player}
   end
 
-  # One deal: the shopper walks up to the nearest mobile that is not frozen yet and the PrICE Bar is
-  # cast at it. Its own Proxy row casts the freeze (80259) on what it reached, so the mobile carries
-  # the freeze, and the definition credits the cast on the mobile.
+  # One deal: the shopper walks up to a mobile and presses the PrICE Bar on it. The script puts the
+  # client's freeze (80259) on the mobile the press named, and the definition credits the cast on the
+  # mobile. A press is one deal: the bar is a 3 s channel of 250 ms pulses, and every pulse would
+  # otherwise count again.
   defp freeze_and_grab(zone, player) do
-    # (creatures_of/4 answers the creatures' full state: a unit with health stands)
+    # The bar is pressed once the last press's channel is over: a mobile runs while the shopper waits,
+    # so the walk up to it comes after the wait, not before.
+    bar_ready(zone, player)
+
+    # (an unfrozen mobile beside the shopper, as the bar reaches only 10 m: Spell4 80254's maxRange)
     mobile =
       mobiles(zone)
       |> Enum.filter(&(&1.entity.health > 0 and not frozen?(zone, &1.entity.guid)))
@@ -150,20 +193,45 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
     guid = mobile.entity.guid
     {x, y, z} = mobile.entity.position
 
-    # The bar reaches 10 m (Spell4 80254's maxRange); the shopper stands beside the mobile.
+    # The shopper walks up to it: the bar reaches 10 m (Spell4 80254's maxRange).
     Instance.player_moved(zone, player, {x + 1.0, y, z}, {0.0, 0.0, 0.0})
     _ = zone_state(zone)
 
+    refute frozen?(zone, guid)
+    before = count(zone, @deal_objective)
+
+    # (A press the engine refuses (the previous channel still runs, or the mobile stepped out of the
+    # bar's 10 m while the shopper walked) casts nothing and credits nothing: the shopper presses again.)
+    press(zone, player, guid, 3)
+
+    assert eventually(fn -> frozen?(zone, guid) end, 5_000),
+           "the bar's freeze never landed on mobile #{guid}"
+
+    # One press, one deal: the channel's pulses do not count again.
+    assert eventually(fn -> count(zone, @deal_objective) > before end, 5_000),
+           "the frozen mobile counted nothing: #{inspect(objective(zone, @deal_objective))}"
+
+    _ = zone_state(zone)
+    assert count(zone, @deal_objective) == before + 1,
+           "one press counted #{count(zone, @deal_objective) - before} deals"
+
+    guid
+  end
+
+  # The PrICE Bar pressed on `guid`, until the mobile carries the freeze: a refused press (mid-channel,
+  # or the mobile out of the bar's reach) casts nothing.
+  defp press(zone, player, guid, attempts_left) do
     Instance.cast_objective_ability(zone, player, %{
       spell4_id: @price_bar,
       target_id: guid,
       client_cast_id: System.unique_integer([:positive])
     })
 
-    assert eventually(fn -> frozen?(zone, guid) end, 5_000),
-           "the bar's freeze never landed on mobile #{guid}"
-
-    guid
+    cond do
+      eventually(fn -> frozen?(zone, guid) end, 3_000) -> :ok
+      attempts_left > 1 -> press(zone, player, guid, attempts_left - 1)
+      true -> :ok
+    end
   end
 
   # Every ServerQuestSpellShortcut the connection has had so far, as {spell4_id, reason, source, add}.
@@ -207,7 +275,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
     d = Definitions.get(@event)
 
     assert %{activate: [@deal_mobile]} = d.credit[@deal_objective]
-    assert %{spell4_id: @price_bar, creatures: [@deal_mobile]} = d.abilities[@deal_objective]
+    # (the bar is a channel: one press counts one deal, however many pulses reach the mobile)
+    assert %{spell4_id: @price_bar, creatures: [@deal_mobile], once: true} = d.abilities[@deal_objective]
     assert @timer_objective in d.alongside[@deal_objective]
     assert @timer_objective in d.succeed_with[@deal_objective]
     assert @timer_objective in d.may_fail
@@ -353,7 +422,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
 
   test "a mobile that a member comes near runs, and stands when it is far enough away" do
     zone = zone()
-    {_conn, player} = shopper(zone)
+    {_conn, _player} = shopper(zone)
     open_the_station(zone)
 
     # A mobile near the shopper runs from it while the station goes.
@@ -392,21 +461,28 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
     # The two minutes run out on the event's own clock: the zone ticks the event once a second and
     # PublicEvent.tick fails a goal at its failure time (the definition's test checks the rule itself;
     # this one checks that the station settles when it happens). The goal's clock is moved back rather
-    # than waited out.
+    # than waited out: the zone's own tick then finds it overdue.
     assert :ok = expire_the_goal(zone)
-    assert eventually(fn -> status(zone, @timer_objective) == :failed end, 5_000), "the goal did not run out"
 
-    # Out of time the station is lost: its count fails with the goal, and its bar comes off the
-    # tracker. Nothing is left open and the script settles.
-    assert eventually(fn -> status(zone, @deal_objective) == :failed end, 5_000),
-           "the station stayed open: #{inspect(objective(zone, @deal_objective))}"
+    assert eventually(fn -> finished(zone) end, 15_000), "the run kept going after the station was lost"
+    lost = finished(zone)
 
+    # Out of time the station is lost: the run ends as a failure, its two-minute goal failed and its
+    # count never reached fifteen.
+    assert lost.status == :failure
+
+    assert %{status: :failed} = Enum.find(lost.objective_states, &(&1.id == @timer_objective))
+    assert %{status: :failed} = Enum.find(lost.objective_states, &(&1.id == @deal_objective))
+    assert %{count: 0} = Enum.find(lost.objective_states, &(&1.id == @deal_objective))
+
+    # The bar comes off the tracker and the script settles: nothing is left open.
     assert await_shortcut(@price_bar, false)
     assert eventually(fn -> script_state(zone, "Deals")[:done] end, 5_000)
     assert script_errors(zone) == []
   end
 
-  # Move the two-minute goal's start back past its own failure time: the next zone tick fails it.
+  # Move the two-minute goal's start back past its own failure time: the zone's next activity tick
+  # finds it overdue and fails it.
   defp expire_the_goal({world_id, instance} = zone) do
     :sys.replace_state(Instance.via_tuple(world_id, instance), fn state ->
       events = BezgelorWorld.Zone.PublicEvents.get(state)
@@ -423,6 +499,99 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
 
     _ = zone_state(zone)
     :ok
+  end
+
+  test "the freeze is the client's own: CCState 2 for the spell's two seconds, then the unit is free" do
+    zone = zone()
+    {conn, player} = shopper(zone)
+    open_the_station(zone)
+    assert await_shortcut(@price_bar, true)
+
+    mobile =
+      mobiles(zone)
+      |> Enum.filter(&(&1.entity.health > 0))
+      |> Enum.min_by(&distance(&1.entity.position, @shopper_place), fn -> nil end)
+
+    assert mobile, "no mobile to freeze"
+    guid = mobile.entity.guid
+
+    # (A creature's crowd control goes to the connections that have the unit; the zone puts a unit in
+    # view on its spawn, before this connection came.)
+    :ok = BezgelorWorld.CreatureViewers.add(guid, conn)
+    _ = collect_packets(300)
+
+    {x, y, z} = mobile.entity.position
+    Instance.player_moved(zone, player, {x + 1.0, y, z}, {0.0, 0.0, 0.0})
+    _ = zone_state(zone)
+    bar_ready(zone, player)
+    press(zone, player, guid, 3)
+
+    assert eventually(fn -> frozen?(zone, guid) end, 5_000), "the mobile was never frozen"
+
+    # A frozen mobile stands: the freeze is a crowd control, and the client draws it held.
+    held_aura =
+      Enum.find(
+        zone_state(zone).zone_creatures |> Creatures.auras(guid) |> Map.values(),
+        &(&1.spell4_id == @freeze)
+      )
+
+    assert held_aura, "the freeze never stood on the mobile"
+    assert held_aura.cc_state == 2
+
+    # What the client was sent on the way: collected as it comes, not after a quiet gap, because the
+    # freeze's own end arrives two seconds after its start.
+    sent = collect_until(3_000, fn {op, data} -> op == :server_entity_cc_state_remove and cc_state(data).unit_id == guid end)
+
+    held =
+      for {:server_entity_cc_state_set, data} <- sent,
+          %{unit_id: ^guid} = cc <- [cc_state(data)],
+          do: cc
+
+    assert held != [], "the client was never told the mobile was held"
+    # The client's own crowd control: CCState 2 (Root) of the freeze spell.
+    assert hd(held).cc_type == 2
+
+    # The freeze lasts the client spell's own two seconds (Spell4 80259's duration; the effect row's
+    # five-second durationTime is the outer bound, not what the client shows).
+    assert Deals.freeze_ms() == 2_000
+
+    assert eventually(fn -> not frozen?(zone, guid) end, 5_000),
+           "the freeze did not come off with the spell's own time"
+
+    # (the collection above waited for it; it is in `sent` when this reads)
+    sent = sent ++ collect_packets(100)
+
+    assert Enum.any?(sent, fn
+             {:server_entity_cc_state_remove, data} -> cc_state(data).unit_id == guid
+             _ -> false
+           end),
+           "the client was never told the mobile was free again"
+
+    assert script_errors(zone) == []
+  end
+
+  # Every packet until `done` matches one or `ms` runs out, each accepted by the client.
+  defp collect_until(ms, done) do
+    collect_until(ms, done, [])
+  end
+
+  defp collect_until(ms, done, acc) do
+    if Enum.any?(acc, done) do
+      Enum.reverse(acc)
+    else
+      case collect_packets(ms) do
+        [] -> Enum.reverse(acc)
+        more -> collect_until(ms, done, Enum.reverse(more) ++ acc)
+      end
+    end
+  end
+
+  # ServerEntityCCStateSet: unit_id uint32, cc_type 5 bits, spell_effect_unique_id uint32.
+  defp cc_state(data) do
+    {:ok, unit_id, r} = PacketReader.read_uint32(PacketReader.new(data))
+    {:ok, cc_type, r} = PacketReader.read_bits(r, 5)
+    {:ok, effect, _} = PacketReader.read_uint32(r)
+    %{unit_id: unit_id, cc_type: cc_type, effect: effect}
   end
 
   defp distance({x1, y1, z1}, {x2, y2, z2}),

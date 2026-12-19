@@ -91,7 +91,9 @@ defmodule BezgelorWorld.PublicEvent do
             thresholds: @default_thresholds,
             reward_type: @reward_type_individual,
             dirty: MapSet.new(),
-            log: []
+            log: [],
+            # For an ability with `once`: `{{objective, member} => until}` (the press already counted).
+            ability_casts: %{}
 
   @type t :: %__MODULE__{}
   @type out :: [tuple()]
@@ -337,6 +339,10 @@ defmodule BezgelorWorld.PublicEvent do
   it reached, `Zone.Creatures.creature_ids/2`): an objective's ability (`abilities`) credits the objective when the
   cast was the ability's own spell and reached one of the creatures it lists, once per such creature. Only an
   active objective counts, and only for a member.
+
+  An ability with `once` credits one per member for the length of its own spell: a channeled ability runs its
+  effects every pulse (the PrICE Bar, Spell4 80254, twelve times in three seconds), so the press is what
+  counts one deal, and a second member's press counts its own.
   """
   @spec ability_cast(
           t(),
@@ -353,12 +359,20 @@ defmodule BezgelorWorld.PublicEvent do
             do: {id, ability}
 
       Enum.reduce(abilities, {e, []}, fn {id, ability}, acc ->
-        case Enum.count(creature_ids, &(&1 in ability.creatures)) do
-          n when n > 0 ->
-            Enum.reduce(1..n, acc, fn _, acc -> then_progress(acc, id, 1, guid, now) end)
+        n = Enum.count(creature_ids, &(&1 in ability.creatures))
+        once? = Map.get(ability, :once, false)
+        n = if once?, do: once_amount(e, ability, id, guid, n, now), else: n
 
-          _ ->
-            acc
+        # (not `1..n`: an empty range counts down, and 0 would credit twice)
+        acc =
+          Enum.reduce(List.duplicate(1, n), acc, fn _, acc ->
+            then_progress(acc, id, 1, guid, now)
+          end)
+
+        if once? and n > 0 do
+          {note_ability_cast(elem(acc, 0), id, guid, now, once_ms(ability)), elem(acc, 1)}
+        else
+          acc
         end
       end)
     else
@@ -367,6 +381,40 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   def ability_cast(e, _guid, _spell4_id, _creature_ids, _now), do: {e, []}
+
+  # An ability that credits its objective once per press: the press's first pulse credits the creatures
+  # it reached (one), and the press's later pulses credit nothing. The press is told from the next one
+  # by the spell's own time (its `duration`: a channel's whole length), which is the shortest span in
+  # which its pulses can run.
+  defp once_amount(e, ability, id, guid, n, now) when n > 0 do
+    case Map.get(e, :ability_casts, %{}) do
+      %{{^id, ^guid} => until} when until > now -> 0
+      _ -> n
+    end
+  end
+
+  defp once_amount(_e, _ability, _id, _guid, _n, _now), do: 0
+
+  # The press's own spell time: the longest of Spell4's `duration` and its channel
+  # (`channel_max_time`: a channel's length, its 250 ms pulses), at least a second (a spell with
+  # neither has one pulse).
+  defp once_ms(ability) do
+    case BezgelorData.Store.get(:spells, ability.spell4_id) do
+      {:ok, spell} ->
+        spell_ms =
+          Enum.max([Map.get(spell, :duration) || 0, Map.get(spell, :channel_max_time) || 0, 1_000])
+
+        # (a pulse's own quarter second of slack: the channel's last pulse runs on its end, and the
+        # zone ticks around it)
+        spell_ms + 250
+
+      _ ->
+        1_250
+    end
+  end
+
+  defp note_ability_cast(e, id, guid, now, ms),
+    do: Map.put(e, :ability_casts, Map.put(Map.get(e, :ability_casts, %{}), {id, guid}, now + ms))
 
   @doc """
   Is an objective of this event whose ability (`abilities`) is Spell4 `spell4_id` active, so that the cast of that
