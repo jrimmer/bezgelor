@@ -57,6 +57,38 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
 
   defp first_step(result), do: hd(result.objectives)
 
+  test "the round-up of Rowsdower at Stake counts the wild Rowsdower, not the ones its ability refuses" do
+    {:ok, result} = Objective.explain(7000, 0, snap(%{log: in_progress(7000)}))
+    assert first_step(result).counts == "It counts when you use: Rowsdower."
+  end
+
+  test "a step that is a holdout says that its waves count" do
+    for holdout <- BezgelorData.QuestHoldouts.all() do
+      {:ok, info} = Info.get(holdout.quest_id)
+      step = Enum.find_index(info.objectives, &(&1.id == holdout.objective_id))
+
+      {:ok, result} =
+        Objective.explain(holdout.quest_id, step, snap(%{log: in_progress(holdout.quest_id)}))
+
+      assert result.answer == :nothing_wrong, holdout.name
+      assert inspect(first_step(result)) =~ "defeat the waves of attackers", holdout.name
+
+      # (standing at the memorial starts nothing: the text names who does)
+      counts = inspect(first_step(result), printable_limit: :infinity)
+      assert counts =~ "Using Chronicler Holt starts them" == (holdout.quest_id == 4023), holdout.name
+
+      # (the map marks the entrance of the Exo-Lab, 160 m above the consoles)
+      place =
+        case holdout.objective_id do
+          6751 -> "at Exo-Lab Door Control Console 1."
+          6852 -> "at Exo-Lab Door Control Console 2."
+          _ -> "at the place marked on your map."
+        end
+
+      assert counts =~ place, holdout.name
+    end
+  end
+
   describe "a step in progress" do
     test "says what it counts, how many are left and that the creatures are near you" do
       {id, _title, info} = kill_quest()

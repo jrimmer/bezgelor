@@ -1,0 +1,479 @@
+defmodule BezgelorWorld.Scripts.QuestHoldouts do
+  @moduledoc """
+  Starts the quest steps that are a holdout (`BezgelorData.QuestHoldouts`): "Defend the Gate" when the quest is
+  accepted, "Ravenous Dusk" when the charge is used, "Gallow's Departed" when Chronicler Holt is talked to, the two of
+  "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to,
+  "Rowsdower at Stake" when the Hitching Post is used. The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at
+  a time, loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the
+  step for them when the last wave has come and every attacker is dead; the victory takes the auras its record names
+  (`auras_off`) off them ("Rowsdower Rounded Up"), and a player of this map loses them when the quest is turned in or
+  dropped.
+
+  A unit with a step of its own starts it when that step is the one to do, or once it is done and the holdout's is open
+  (a run that was lost); one with none ("Gallow's Departed") when the holdout's step is open. A unit whose step is not
+  open yet starts nothing, though the holdout's own step is open from the accept
+  ("Rowsdower at Stake": the post before any Rowsdower is rounded up).
+
+  A player on the step who is alive at its place (`return_range/0`) starts it too, `retry_ms/0` after the last one ended
+  at the earliest: one that was lost or left, or one that has not run for that player yet (say the quest was taken far
+  from the place). Where it starts with a unit, the step of the quest that counts using it or talking to it must be done
+  for that player ("Ravenous Dusk": armed the charge; "The Lifeblood Pool": spoke with Alchemist Polovic). No recording
+  shows such a start: that is designed, as is the range. Where no step of the quest says that the unit was used
+  ("Gallow's Departed"), only using it again starts one.
+
+  A unit used out of its turn (the second console before the first one's attackers are dead) starts nothing.
+
+  A unit of the record's `followers` that a player on the step uses (the cast of the step's quest ability: "Rowsdower
+  Roundup") gets them a follower in its place, seen by them alone, up to as many as the run defends. A follower walks
+  after its player, each next one after the one before it (to `follow_m/0` from them once `follow_again_m/0` away), and
+  is put behind them when left far behind. When a run starts, its players' followers go, and units of the run, which
+  everybody sees, come from where they stood; a player's followers also go at a victory, the turn-in or a drop, and when
+  the player leaves the zone.
+
+  It also has what is said outside a run (`BezgelorData.QuestHoldouts`): the lines to a player on the step who comes
+  within that range (`retry_ms/0` after they were last said at the earliest), those after the victory, what somebody of
+  the scene mutters while a player whose step is not done is within that range, and the people of the scene leaving their
+  poses.
+
+  A player whose client can still be on the loading screen (`BezgelorWorld.Zone.Arrival`) does not start one by standing
+  at its place.
+  """
+  use BezgelorWorld.Script, map: [51]
+
+  alias BezgelorData.QuestHoldouts
+  alias BezgelorWorld.CreatureProperties
+  alias BezgelorWorld.Path.Holdout
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog}
+  alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.PathHoldout
+
+  @accepted 1
+  @achieved 2
+  @check_ms 2_000
+  @return_range 20.0
+  @retry_ms 10_000
+  # (nearer than this to its place, a unit that walked during a run has not left it)
+  @home_m 0.5
+  # Who follows a player (`followers`): looked at every half second, brought to 3 m from the player, or from the one
+  # before it, once 5 m away, at the distances and speed of the captive of "Show and Tell" (designed).
+  @follow_ms 500
+  @follow_m 3.0
+  @follow_again_m 5.0
+  @follower_speed 9.0
+  # (one left farther behind, by a teleport or a mount, is put 3 m from there at the next look)
+  @follow_far_m 40.0
+
+  def return_range, do: @return_range
+  def retry_ms, do: @retry_ms
+  def follow_m, do: @follow_m
+  def follow_again_m, do: @follow_again_m
+
+  @doc "The players near the holdout whose quest is on its step, alive."
+  @spec players(Context.t(), QuestHoldouts.t(), float()) :: [non_neg_integer()]
+  def players(ctx, holdout, range) do
+    for %{guid: guid} <- Context.players_in_range(ctx, holdout.position, range),
+        on_step?(ctx, guid, holdout),
+        do: guid
+  end
+
+  @doc "Is the holdout's step the player's to do: its quest accepted, the steps it waits for done, itself not?"
+  @spec on_step?(Context.t(), non_neg_integer(), QuestHoldouts.t()) :: boolean()
+  def on_step?(ctx, guid, holdout), do: active?(ctx, guid, holdout, step(holdout))
+
+  @doc """
+  The actions that say a line of a holdout's run to its players: a communicator pop-up with the speaker's portrait
+  (`talking_head`), else the speaker's say.
+  """
+  def say(%{talking_head: true} = line, players),
+    do: for(p <- players, do: {:talking_head, p, {:text, line.text_id, line.creature_id}})
+
+  def say(line, _players), do: [say(line)]
+
+  @doc "The action that says a line of a holdout: in the chat and over the head, or the bubble alone."
+  def say(%{bubble: true} = line),
+    do: {:say, {:creature_id, line.creature_id}, {:line, line.text_id}}
+
+  def say(line), do: {:say, {:creature_id, line.creature_id}, {:text_id, line.text_id}}
+
+  @impl true
+  def on_load(ctx) do
+    holdouts = QuestHoldouts.in_world(ctx.world_id)
+    # (a world without one has nothing to check)
+    timers = if holdouts == [], do: [], else: [{:timer, :check, @check_ms}]
+
+    looks =
+      for %{look: %{idle: idle}} = h <- holdouts,
+          do: {:keep_stand_state, {:creature_id, QuestHoldouts.starter(h)}, idle}
+
+    {timers ++ looks, %{ended: %{}, near: %{}, greeted: %{}, mutters: %{}}}
+  end
+
+  @impl true
+  def on_quest_state_change(%{guid: guid}, quest_id, @accepted, _old, ctx) do
+    for %{quest_id: ^quest_id, start: :accept} = h <- QuestHoldouts.in_world(ctx.world_id),
+        action <- start(ctx, h, guid),
+        do: action
+  end
+
+  # The auras a victory takes off ("Rowsdower Rounded Up") also go when the quest is turned in or dropped: a player
+  # taken into another player's run before the round-up has no victory after it.
+  def on_quest_state_change(%{guid: guid}, quest_id, new, _old, ctx) when new != @achieved do
+    for %{quest_id: ^quest_id} = h <- QuestHoldouts.in_world(ctx.world_id),
+        action <-
+          for(spell <- h.auras_off, do: {:remove_aura, guid, spell}) ++ dismiss(ctx, h, guid),
+        do: action
+  end
+
+  def on_quest_state_change(_player, _quest_id, _new, _old, _ctx), do: :ok
+
+  # (the use may not be counted yet when this runs)
+  @impl true
+  def on_activate(%{guid: guid}, %{creature_id: creature_id} = unit, kind, ctx) do
+    starts =
+      for %{start: {how, ^creature_id}} = h <- QuestHoldouts.in_world(ctx.world_id),
+          kind in kinds(how),
+          in_turn?(ctx, guid, h),
+          action <- start(ctx, h, guid),
+          do: action
+
+    starts ++ round_up(ctx, guid, unit, kind)
+  end
+
+  # A unit the player rounds up ("Rowsdower at Stake": the quest's ability, an Activate) becomes one that follows them,
+  # for them alone: the zone takes the used unit out of their view. Up to as many as the holdout defends, while its
+  # step is theirs to do.
+  defp round_up(ctx, guid, %{creature_id: creature_id, position: at}, kind)
+       when kind in [:activate, :plain] do
+    for %{followers: %{of: of}} = h <- QuestHoldouts.in_world(ctx.world_id),
+        creature_id in of,
+        on_step?(ctx, guid, h),
+        n = length(followers(ctx, h, guid)),
+        n < max(length(h.defend), 1),
+        tag = {:follower, h.objective_id, guid, n},
+        action <-
+          follower(h, at, tag, guid) ++
+            if(n == 0, do: [{:timer, {:follow, h.objective_id, guid}, @follow_ms}], else: []),
+        do: action
+  end
+
+  defp round_up(_ctx, _guid, _unit, _kind), do: []
+
+  # A follower: seen by its player alone, at its Creature2 level (without one a spawn looks through the zone's creatures
+  # for a captured level), under the round-up's mark (46151 on the Rowsdower, as the retail target frame shows: the Proxy
+  # of Rowsdower Roundup casts it at the Rowsdower, targetFlags 3).
+  defp follower(%{followers: %{as: as} = f}, at, tag, guid) do
+    [{:spawn, as, at, %{tag: tag, only_for: guid, level: CreatureProperties.level(as)}}] ++
+      if(aura = f[:aura], do: [{:apply_aura, {:spawned, tag}, aura}], else: [])
+  end
+
+  # The units following a player for a holdout, in the order they were rounded up.
+  defp followers(ctx, h, guid), do: for({_n, unit} <- numbered_followers(ctx, h, guid), do: unit)
+
+  defp numbered_followers(ctx, %{objective_id: objective_id} = h, guid) do
+    for n <- 0..(max(length(h.defend), 1) - 1)//1,
+        unit <- Context.spawned(ctx, {:follower, objective_id, guid, n}),
+        do: {n, unit}
+  end
+
+  defp dismiss(ctx, h, guid), do: for(unit <- followers(ctx, h, guid), do: {:despawn, unit})
+
+  # How the client says that a unit was used, or talked to.
+  defp kinds(:use), do: [:activate, :plain]
+  defp kinds(:talk), do: [:interact, :activate, :plain]
+
+  @impl true
+  def on_timer(:check, _data, ctx) do
+    s = state(ctx)
+
+    here =
+      for h <- QuestHoldouts.in_world(ctx.world_id),
+          do: {h, Enum.filter(players(ctx, h, @return_range), &past_loading?(ctx, &1))}
+
+    starts =
+      for {h, guids} <- here,
+          rested?(s.ended[h.objective_id], now(ctx)),
+          guid = Enum.find(guids, &begun?(ctx, &1, h)),
+          action <- start(ctx, h, guid),
+          do: action
+
+    # (nobody is greeted while the holdout runs, nor within `@retry_ms` of the last greeting, whoever it was for)
+    greeted =
+      for {h, guids} <- here,
+          guids -- Map.get(s.near, h.objective_id, []) != [],
+          not Context.running?(ctx, {:quest_holdout, h.objective_id}),
+          rested?(s.greeted[h.objective_id], now(ctx)),
+          do: h
+
+    greetings = for h <- greeted, action <- lines(h, :approach), do: action
+    near = for {h, [_ | _] = guids} <- here, into: %{}, do: {h.objective_id, guids}
+    said = for h <- greeted, into: s.greeted, do: {h.objective_id, now(ctx)}
+    {muttered, mutters} = mutter(ctx, s.mutters)
+
+    {[{:timer, :check, @check_ms} | starts ++ greetings ++ muttered],
+     %{s | near: near, greeted: said, mutters: mutters}}
+  end
+
+  # (a greeting stops when the holdout starts)
+  def on_timer({:line, objective_id, _text_id}, line, ctx) do
+    if line.on == :approach and Context.running?(ctx, {:quest_holdout, objective_id}),
+      do: :ok,
+      else: [say(line)]
+  end
+
+  # (they keep them when the next one has begun)
+  def on_timer({:stand_up, objective_id, creature_id}, spell, ctx) do
+    if Context.running?(ctx, {:quest_holdout, objective_id}),
+      do: :ok,
+      else: [{:remove_aura, {:creature_id, creature_id}, spell, :any}]
+  end
+
+  # Back to the place it was spawned at, and turned as it stood there; nothing when it has not left it (a run lost
+  # before the walk).
+  def on_timer({:go_back, objective_id, creature_id}, speed, ctx) do
+    with false <- Context.running?(ctx, {:quest_holdout, objective_id}),
+         [%{spawn_position: {_, _, _} = home} = unit | _] <- Context.creatures(ctx, creature_id),
+         away when away > @home_m <- Context.distance(unit.position, home) do
+      ms = max(round(1000 * away / speed), 1)
+      front = front(home, unit.spawn_rotation)
+      [{:move_to, {:creature_id, creature_id}, home, speed}, {:timer, {:home, objective_id, creature_id}, ms, front}]
+    else
+      _ -> :ok
+    end
+  end
+
+  def on_timer({:home, objective_id, creature_id}, front, ctx) do
+    if Context.running?(ctx, {:quest_holdout, objective_id}),
+      do: :ok,
+      else: [{:face, {:creature_id, creature_id}, front}]
+  end
+
+  # The next leg of who goes off after a victory, from the point the last one ended at, or the end of the way.
+  def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {leaver, from, [to | path]}, _ctx) do
+    ms = max(round(1000 * Context.distance(from, to) / leaver.speed), 1)
+    [{:move_to, {:spawned, tag}, to, leaver.speed}, {:timer, tag, ms, {leaver, to, path}}]
+  end
+
+  def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {_leaver, _from, []}, _ctx),
+    do: [{:despawn, {:spawned, tag}}]
+
+  # The first follower is brought to 3 m from the player once 5 m away, each next one to 3 m from the one before it: all
+  # behind the player, they would walk one line and stand in one spot. When the player is gone, so are they.
+  def on_timer({:follow, objective_id, guid}, _data, ctx) do
+    h = QuestHoldouts.get(objective_id)
+    units = followers(ctx, h, guid)
+
+    cond do
+      units == [] ->
+        :ok
+
+      Context.player(ctx, guid) == nil ->
+        for unit <- units, do: {:despawn, unit}
+
+      true ->
+        %{position: player_at} = Context.player(ctx, guid)
+
+        {moves, _last} =
+          Enum.flat_map_reduce(numbered_followers(ctx, h, guid), player_at, fn {n, unit}, ahead ->
+            case Context.creature(ctx, unit) do
+              %{position: at} -> follow(h, guid, n, unit, at, ahead)
+              nil -> {[], ahead}
+            end
+          end)
+
+        moves ++ [{:timer, {:follow, objective_id, guid}, @follow_ms}]
+    end
+  end
+
+  def on_timer(_name, _data, _ctx), do: :ok
+
+  # What brings a follower behind who is `ahead` of it, and where it stands then.
+  defp follow(h, guid, n, unit, {cx, cy, cz} = at, {px, py, pz} = ahead) do
+    distance = Context.distance(at, ahead)
+    k = @follow_m / max(distance, 0.1)
+
+    cond do
+      distance > @follow_far_m ->
+        behind = {px, py, pz + @follow_m}
+        {[{:despawn, unit} | follower(h, behind, {:follower, h.objective_id, guid, n}, guid)], behind}
+
+      distance >= @follow_again_m ->
+        behind = {px + (cx - px) * k, py + (cy - py) * k, pz + (cz - pz) * k}
+        {[{:move_to, unit, behind, @follower_speed}], behind}
+
+      true ->
+        {[], at}
+    end
+  end
+
+  # The run's last word (`PathHoldout`).
+  @impl true
+  def on_signal({:quest_holdout_ended, objective_id}, {result, players}, ctx) do
+    state = state(ctx)
+    h = QuestHoldouts.get(objective_id)
+    lines = if result == :success, do: lines(h, :won), else: []
+
+    rise =
+      for pose <- h.poses,
+          do: {:timer, {:stand_up, objective_id, pose.creature_id}, Holdout.scale(pose.rise_ms), pose.spell}
+
+    back =
+      for walk <- h.walks,
+          do: {:timer, {:go_back, objective_id, walk.creature_id}, Holdout.scale(walk.back_ms), walk.speed}
+
+    leave = if result == :success, do: Enum.flat_map(players, &leave(h, &1)), else: []
+    off = if result == :success, do: for(p <- players, spell <- h.auras_off, do: {:remove_aura, p, spell}), else: []
+    # (who followed a player who came in later)
+    gone = if result == :success, do: Enum.flat_map(players, &dismiss(ctx, h, &1)), else: []
+
+    {leave ++ off ++ gone ++ lines ++ rise ++ back,
+     %{state | ended: Map.put(state.ended, objective_id, now(ctx))}}
+  end
+
+  def on_signal(_name, _data, _ctx), do: :ok
+
+  # Who appears at a victory for a player, turned to their `look`, and goes off ("Personal" in Creature2, which has no
+  # prerequisite for them: somebody else there would see them beside the one they stand for).
+  defp leave(%{leavers: leavers, objective_id: objective_id}, player) do
+    for leaver <- leavers,
+        tag = {:leaver, objective_id, leaver.creature_id, player},
+        action <- [
+          {:despawn, {:spawned, tag}},
+          {:spawn, leaver.creature_id, leaver.at, Map.merge(%{tag: tag, only_for: player}, facing(leaver))},
+          {:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}
+        ],
+        do: action
+  end
+
+  # The yaw that faces a point, as `CreatureCombat.script_face/4` turns a unit to it.
+  defp facing(%{at: {x, _, z}, look: {lx, _, lz}}), do: %{yaw: :math.atan2(-(lx - x), -(lz - z))}
+  defp facing(_leaver), do: %{}
+
+  @doc "How long the nearest unit of a creature needs to a point at a speed, in ms."
+  @spec walk_ms(Context.t(), pos_integer(), {number(), number(), number()}, number()) :: pos_integer()
+  def walk_ms(ctx, creature_id, to, speed) do
+    distances = for unit <- Context.creatures(ctx, creature_id), do: Context.distance(unit.position, to)
+    max(round(1000 * Enum.min(distances, fn -> 0 end) / speed), 1)
+  end
+
+  # A point 10 m in front of a place, as a yaw faces (`CreatureCombat.script_face/4` takes it back to the yaw).
+  defp front({x, y, z}, {yaw, _pitch, _roll}), do: {x - 10 * :math.sin(yaw), y, z - 10 * :math.cos(yaw)}
+
+  defp lines(h, on) do
+    for %{on: ^on} = line <- h.lines,
+        do: {:timer, {:line, h.objective_id, line.text_id}, Holdout.scale(line.at_ms), line}
+  end
+
+  # One line at a time, at random, from each who mutters (`chatter`): `due` is when each speaks next, forgotten when
+  # nobody is near. Looked at every `@check_ms`, so a line comes up to that much late.
+  defp mutter(ctx, due) do
+    speakers = for %{chatter: [_ | _]} = h <- QuestHoldouts.in_world(ctx.world_id), heard?(ctx, h), c <- h.chatter, do: c
+
+    Enum.reduce(speakers, {[], %{}}, fn c, {said, next} ->
+      {least, most} = c.every_ms
+
+      case due[c.creature_id] do
+        nil ->
+          {said, Map.put(next, c.creature_id, now(ctx) + Holdout.scale(Enum.random(0..most)))}
+
+        at ->
+          if now(ctx) >= at do
+            line = %{bubble: true, creature_id: c.creature_id, text_id: Enum.random(c.text_ids)}
+            {[say(line) | said], Map.put(next, c.creature_id, now(ctx) + Holdout.scale(Enum.random(least..most)))}
+          else
+            {said, Map.put(next, c.creature_id, at)}
+          end
+      end
+    end)
+  end
+
+  # Is somebody near whose step is not done, on the quest or not?
+  defp heard?(ctx, h) do
+    step = step(h)
+
+    Enum.any?(Context.players_in_range(ctx, h.position, @return_range), &(not done?(ctx, &1.guid, h, step)))
+  end
+
+  defp rested?(nil, _now), do: true
+  defp rested?(ended_at, now), do: now - ended_at >= Holdout.scale(@retry_ms)
+
+  # Nothing when a run is going: that one takes the player in itself. Who starts it takes part, though their use of the
+  # unit may not be counted yet, with the others on the step.
+  defp start(ctx, h, guid) do
+    if Context.running?(ctx, {:quest_holdout, h.objective_id}), do: [], else: run(ctx, h, guid)
+  end
+
+  defp run(ctx, h, guid) do
+    near = for p <- Context.players_in_range(ctx, h.position, Holdout.join_range()), do: p.guid
+
+    if guid in near do
+      others = for other <- near, other != guid, on_step?(ctx, other, h), do: other
+      # (who follows its players goes, and the run has its own come from there, for everybody to see)
+      players = [guid | others]
+      followers = for p <- players, unit <- followers(ctx, h, p), do: unit
+
+      args = %{
+        plan: h,
+        participants: players,
+        position: h.position,
+        beacon: nil,
+        defenders: for(unit <- followers, %{alive?: true, position: at} <- [Context.creature(ctx, unit)], do: at)
+      }
+
+      for(unit <- followers, do: {:despawn, unit}) ++
+        [{:start_script, {:quest_holdout, h.objective_id}, PathHoldout, args}]
+    else
+      []
+    end
+  end
+
+  # Did the player do what starts the holdout? Taking the quest, or using the unit, which a step of its own counts
+  # ("(Optional) Arm Chernobog's Last Charge" in "Ravenous Dusk"). With no such step the log cannot tell: the unit is used
+  # again.
+  defp begun?(_ctx, _guid, %{start: :accept}), do: true
+
+  defp begun?(ctx, guid, h) do
+    step = unit_step(h)
+    step != nil and done?(ctx, guid, h, step)
+  end
+
+  # Is it the unit's turn: its own step ("Use the Exo-Lab Door Control Console 2") the one to do now, or the holdout's
+  # once that step is done (a run that was lost)? A unit whose step is not open yet starts nothing, though the holdout's
+  # own step is open from the accept ("Rowsdower at Stake": no Rowsdowers to secure at the post yet).
+  defp in_turn?(ctx, guid, h) do
+    case unit_step(h) do
+      nil -> active?(ctx, guid, h, step(h))
+      own -> active?(ctx, guid, h, own) or (done?(ctx, guid, h, own) and active?(ctx, guid, h, step(h)))
+    end
+  end
+
+  # (a player who has only just come in may have no log yet)
+  defp active?(ctx, guid, h, step) do
+    log = Context.quest_log(ctx, guid)
+    step != nil and log != nil and QuestLog.objective_active?(log, h.quest_id, step)
+  end
+
+  defp done?(ctx, guid, h, step) do
+    log = Context.quest_log(ctx, guid)
+    log != nil and QuestLog.objective_complete?(log, h.quest_id, step)
+  end
+
+  # (one whose client can still be on the loading screen does not start it yet: `BezgelorWorld.Zone.Arrival`)
+  defp past_loading?(ctx, guid), do: match?(%{arriving?: false}, Context.player(ctx, guid))
+
+  # The index of the step that counts the unit it starts with, if one does.
+  defp unit_step(%{start: {how, creature_id}, quest_id: quest_id}) do
+    event = if how == :talk, do: :interact, else: :activate
+
+    with {:ok, info} <- Info.get(quest_id) do
+      Enum.find_index(info.objectives, &ObjectiveRules.matches?(&1, {event, creature_id}, MapSet.new()))
+    else
+      _ -> nil
+    end
+  end
+
+  # The step's index in its quest.
+  defp step(h) do
+    with {:ok, info} <- Info.get(h.quest_id),
+         do: Enum.find_index(info.objectives, &(&1.id == h.objective_id))
+  end
+end

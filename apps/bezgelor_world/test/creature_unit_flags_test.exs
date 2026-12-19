@@ -24,6 +24,19 @@ defmodule BezgelorWorld.CreatureUnitFlagsTest do
     end
   end
 
+  test "the Rowsdowers of Rowsdower at Stake (32882, 33385) are sent without uiFlags 0x1, which hides a unit's health" do
+    # With it the client has no health for the unit: no target frame, and the placeholder "44" in the holdout window
+    # for each Rowsdower a run defends. The file's other bit for them, 0x20, stays.
+    for id <- [32_882, 33_385] do
+      {:ok, row} = Store.get_creature_full(id)
+      {flags, ui_flags} = UnitFlags.get(id)
+
+      assert (row.uiFlags &&& 0x1) == 0, "the row of #{id} does not hide its health"
+      assert flags == row.flags
+      assert ui_flags == (row.uiFlags ||| 0x20)
+    end
+  end
+
   test "an unlisted creature has none" do
     assert UnitFlags.get(1) == nil
     assert UnitFlags.get(nil) == nil

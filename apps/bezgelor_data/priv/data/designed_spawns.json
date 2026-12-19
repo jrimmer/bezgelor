@@ -29900,12 +29900,12 @@
    "creature_id": 33231,
    "entity_type": 0,
    "position": [
-    2080.386,
+    2082.759,
     -900.84,
-    -2975.912
+    -2967.707
    ],
    "rotation": [
-    0.0,
+    0.234878,
     0.0,
     0.0
    ],
@@ -29917,7 +29917,7 @@
    "respawn_time_ms": 0,
    "quest_id": 6956,
    "role": "talk",
-   "basis": "objective 12902 marker WorldLocation2 25238 (talk of 1)",
+   "basis": "objective 12902 marker WorldLocation2 25238 (talk of 1); corrected by hand: WorldLocation2 28535, where a recording of the retail quest shows her (2 m), in front of the Godwood Root, facing as that row does",
    "provenance": "derived"
   },
   {
@@ -30318,81 +30318,6 @@
    "quest_id": 6997,
    "role": "activate",
    "basis": "objective 12983 marker WorldLocation2 26434 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 33385,
-   "entity_type": 0,
-   "position": [
-    2157.49,
-    -910.669,
-    -1722.14
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 307,
-   "display_info": 21619,
-   "faction1": 368,
-   "faction2": 368,
-   "level": 9,
-   "respawn_time_ms": 60000,
-   "quest_id": 7000,
-   "role": "activate",
-   "basis": "objective 12751 marker WorldLocation2 25415 (activate of 3)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 33385,
-   "entity_type": 0,
-   "position": [
-    2166.969,
-    -900.581,
-    -1666.531
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 307,
-   "display_info": 21619,
-   "faction1": 368,
-   "faction2": 368,
-   "level": 9,
-   "respawn_time_ms": 60000,
-   "quest_id": 7000,
-   "role": "activate",
-   "basis": "objective 12751 marker WorldLocation2 25416 (activate of 3)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 33385,
-   "entity_type": 0,
-   "position": [
-    2267.19,
-    -899.613,
-    -1651.44
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 307,
-   "display_info": 21619,
-   "faction1": 368,
-   "faction2": 368,
-   "level": 9,
-   "respawn_time_ms": 60000,
-   "quest_id": 7000,
-   "role": "activate",
-   "basis": "objective 12751 marker WorldLocation2 50240 (activate of 3)",
    "provenance": "derived"
   },
   {

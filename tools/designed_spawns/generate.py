@@ -247,6 +247,13 @@ CORRECTED_PLACES = {
     (51, 53464, 8834, (4409.6, -2127.2)): ((4404.6, -954.22, -2115.08), SIM_CORE_FLOOR),
     (51, 53465, 8834): ((4397.6, -954.25, -2113.2), SIM_CORE_FLOOR),
     (51, 53464, 8834, (4391.6, -2137.6)): ((4390.6, -954.22, -2115.08), SIM_CORE_FLOOR),
+    # "The Lifeblood Pool" (6956), objective 12902 "Speak with Alchemist Polovic": the rule stood her (33231, no capture)
+    # at the centre of the area marker WorldLocation2 25238, among the rocks at the foot of the Godwood Root (32915). The
+    # recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4, 2014) has her in front of it, 2 m
+    # from WorldLocation2 28535, a row no other table names.
+    (51, 33231, 6956): ((2082.759, -900.84, -2967.707),
+                        "WorldLocation2 28535, where a recording of the retail quest shows her (2 m)"
+                        ", in front of the Godwood Root, facing as that row does", 0.234878),
     (1061, 38720, 7668): ((3162.0, -973.5, 821.0), BARREL_SEEN, 'reference'),
     # "Redmoon's Ruin" (5577), objective 8222 "Release splorg to ignite gunpowder kegs in the Redmoon Dockyard"
     # (ActivateTargetGroupChecklist, 6 of the 10 Fuses 24284, 24389-24397): the rule stood the ten Fuses (Red X, no
@@ -602,6 +609,14 @@ ACTIVATE_GROUP = (14, 23)
 NOT_UNIT_DATA = {16585, 16586, 16587}
 
 
+# Units a step's quest ability is refused on, so no unit is placed for the step on them. Rowsdower at Stake 7000:
+# TargetGroup 4015 names the wild Rowsdower 32882 (captured, no spell4IdActivate), the scan Rowsdowers 33411 and 45892
+# and the quest's own 33385 (activate spell 35900, captured nowhere). Rowsdower Roundup (36312) is refused on a
+# Rowsdower already friendly to the player (`BezgelorWorld.Quest.ZoneAbilities.friendly_spent?/1`), and 33385 is
+# (Faction2 368 "Rowsdower Friendly"): the step is done on the captured wild ones.
+REFUSED_BY_ABILITY = {33385}
+
+
 def display_entries(client_db):
     """Creature2DisplayGroupEntry rows by display group.
 
@@ -907,11 +922,11 @@ def main():
 
     def usable(role, ids):
         """The members an activation can be done on: those with an activation spell, when any member has one.
-        A TargetGroup can mix the unit the player uses with look-alikes that cannot be used (Rowsdower at Stake
-        7000: TargetGroup 4015's captured Rowsdowers 32882, 33411 and 45892 have no spell4IdActivate; 33385,
-        the quest's own, has 35900 and stood nowhere)."""
-        if role == 'activate' and any(has_activate(i) for i in ids):
-            return [i for i in ids if has_activate(i)]
+        A TargetGroup can mix the unit the player uses with look-alikes that cannot be used. A member the step's
+        quest ability is refused on is not one (`REFUSED_BY_ABILITY`): then the captured members are the ones."""
+        activated = [i for i in ids if has_activate(i) and i not in REFUSED_BY_ABILITY]
+        if role == 'activate' and activated:
+            return activated
         return ids
 
     def ids_of(c, prefix):

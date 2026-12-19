@@ -42,10 +42,18 @@ defmodule BezgelorData.UnitFlags do
   # the client still sets no activation (no gear, no F) for a unit whose quest step is closed (0x140479560 returns
   # when 0x14046c4d0 marked it so): the bike is used only while objective 0 is open. Flags bit 0 stays: the cast on
   # it is its own activation spell.
+  #
+  # Designed likewise (docs/design/designed-values.md, "Rowsdower at Stake (7000): the Rowsdowers show their
+  # health"): the wild Rowsdower (32882) and the quest's own (33385) keep the file's uiFlags 0x20 and not its 0x1.
+  # With 0x1 the client gives no health for the unit (`Unit:GetHealth` is nil): no target frame, no health bar on the
+  # nameplate, and empty rings with the form's placeholder "44" in the holdout window for the Rowsdowers a run
+  # defends. A recording of the released game shows both with a target frame and a health bar.
   @designed %{
     25_165 => [0, 1, 0, 0x80],
     24_352 => [0, 1, 0, 0x80],
-    17_195 => [0, 0, 0, 0x80]
+    17_195 => [0, 0, 0, 0x80],
+    32_882 => [0, 0, 0x20, 0],
+    33_385 => [0, 0, 0x20, 0]
   }
 
   @doc "`{flags, ui_flags}` for a Creature2 id, or nil."

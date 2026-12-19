@@ -2587,7 +2587,7 @@ Within each area the most gameplay-relevant entries come first.
   advances a quest objective (`ObjectiveRules.matches?/3` with a kill), counts
   for a challenge (`Challenge.creature_groups/1`) or a public event's kill
   objective (KillTargetGroup, KillClusterTargetGroup), or that a Soldier holdout
-  sends (its waves and bosses). Friendly To All (219) is such a faction too (its
+  or a quest's sends (its waves and bosses). Friendly To All (219) is such a faction too (its
   own rows are Beloved towards 165, the players' parent), so of its 4,119
   spawned creature ids only those kill targets can be fought (2026-10-22,
   report 26: a Medic's Discharge at a yeti hit the Crash Survivor 11172 beside
@@ -2771,9 +2771,19 @@ Within each area the most gameplay-relevant entries come first.
   (on the contributor's account).
 - **Creature unit flags** (ServerUnitFlags 0x0889): a living creature listed in `creature_unit_flags.json` is sent
   its two flag words right after its create: the client's `Creature2` columns with the listed bits added or removed.
-  Corpses get none. Basis: bits reported by a contributor from retail captures, not published or checked; their
-  visible effect is not established. Where: `BezgelorData.UnitFlags`, `CreatureView.packets_for/1`. Status:
-  reference (on the contributor's account), not tried in a client.
+  Corpses get none. Basis: bits reported by a contributor from retail captures, not published or checked. One
+  bit's effect is established (2026-12-18, in the client, each bit sent alone for creature 32882): uiFlags 0x1
+  hides the unit's health (`Unit:GetHealth` gives nil), so it has no target frame and no health bar on its nameplate;
+  0x20 changes neither. The others' effect is not. Where: `BezgelorData.UnitFlags`, `CreatureView.packets_for/1`.
+  Status: reference (on the contributor's account).
+- **Rowsdower at Stake (7000): the Rowsdowers show their health** (2026-12-18, #1346): the file adds uiFlags 0x21 to
+  the wild Rowsdower (32882) and to the quest's own (33385); they are sent 0x20 only. With 0x1 the holdout window showed
+  an empty ring and "44" for each Rowsdower the run defends: "44" is the placeholder text of the window's form
+  (`PathSoldierMissions.xml`, `TargetLevel`), which the add-on replaces with the unit's level and name only when it has
+  its health. A recording of the released game ([Kirsti, 2014](https://www.youtube.com/watch?v=DN29rhKwvSU&t=326),
+  5:26 to 5:33) shows a Rowsdower with a target frame and a health bar before and after it is rounded up. When retail
+  sent 0x1 for them is not known. Where: `BezgelorData.UnitFlags` (`@designed`), `test/creature_unit_flags_test.exs`.
+  Status: designed, after the recording; seen in the client (2026-12-18).
 - **Creature visual effects** (ServerSpellVisualListAdd): a living creature listed in
   `creature_visual_effects.json` is sent its effects right after its create. Corpses get none, and only effects
   with no duration in `VisualEffect` are listed (a timed one would play again each time the creature came into
@@ -4105,7 +4115,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   activation (not a conversation) the unit is destroyed in the player's view
   and the connection keeps it in a hidden set the creature view sync honours,
   only while nothing can use it: no unfinished objective in their log, no open
-  path mission target, no quest it gives that they have not taken, and no active
+  path mission target, no quest it gives that they have not taken, no unfinished
+  quest holdout that starts with it (the consoles of 4853, the charge of 6900), and no active
   kill objective that counts it (`Quest.Foes.targets/1`, bez-wcfo: the confrontation
   of 6591 spends Pyrius Octavian 51440 by an activation, and his kill is the next
   step, so he stays in view). It is shown again when that changes (accept, abandon,
@@ -5121,11 +5132,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   is the unit of a SucceedCSI objective of the tagged quest. It links the Cosmoling Cryoflash (33426,
   Cosmoling Chaser 6410 and its repeatable copies 6532, 9652, 9653), the Cosmotail Cryoflash (32661,
   Cosmotail on the Rocks 6250, 6533, 9650, 9651), Inspire with the Code (42715, Call Out the Code 8170)
-  and the Confusion Ray (36403, Q6948's three officers); the reach is each spell's targetMaxRange. Those
-  spells' Activate rows aim at the units of a telegraph (targetFlags 4), which a cast at the unit does
-  not fill, so the zone counts the cast for the nearest unit in reach unless the effect did use the
-  unit it hit (`Zone.Instance.activated_own_unit?/4` now checks the unit was used, not only that the
-  spell has the effect).
+  and the Confusion Ray (36403, Q6948's three officers); the reach is each spell's targetMaxRange. The
+  Activate rows of 33426 and 32661 aim at the units of a telegraph (targetFlags 4), which a cast at the
+  unit does not fill, so the zone counts the cast for the nearest unit in reach unless the effect did
+  use the unit it hit (`Zone.Instance.activated_own_unit?/4` checks that the unit was used, not only
+  that the spell has the effect). Those of 42715 and 36403 use the unit the spell is cast at
+  (targetFlags 2), as those of 36312 and 41170 do: pressed with none of the step's units targeted, these
+  four are cast at the nearest in reach (`at_step_unit/3`): designed.
 - **Quest abilities cast at an ActivateEntity objective's units (2026-12-13, #1236).**
   `tools/quest_zone_abilities.py`'s seventh rule (derived): a tooltip-bearing Spell4 granted by no
   table, tagged with a quest anywhere in its description, with only RavelSignal effects and no cast
@@ -5259,10 +5272,19 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   holds whether or not a member of the group can be pressed: the spell names
   the objective's own group). The cast's Activate effect uses the Rowsdower the
   player targeted (one count per Rowsdower; another cast at it counts nothing);
-  only a cast that hit none of the objective's units uses the nearest within
-  15 m, so one cast never counts twice (`spell_cast_hooks/4`). The follower
-  (46151's script) is not modelled. Characters already holding the quest get the
-  ability at their next world entry. Status: designed, client check pending.
+  pressed with none of them targeted, it is cast at the nearest within 15 m
+  (`at_step_unit/3`); a cast whose effect used one of them uses no other
+  (`spell_cast_hooks/4`), so one cast never counts twice. A Rowsdower
+  friendly to the player is refused as one already rounded up: 12467 asks that
+  the target is not under 46151, and a rounded-up Rowsdower is friendly in the
+  recording, so the ability is refused on the quest's 33385 and on the Amorous
+  and Lost ones, 33411 and 45892 (Faction2 368 "Rowsdower Friendly"), and works
+  on the wild 32882 (367 "Rowsdower Neutral") (`ZoneAbilities.friendly_spent?/1`;
+  designed). The one rounded up follows the player (see the quest holdout
+  "Rowsdower at Stake").
+  Characters already holding the quest get the ability at their next world
+  entry. Status: designed; the count, the stacks and the follower seen in the
+  client (2026-12-18), the press of the button and the refusal not.
 - **A spell whose sibling Proxy flies at an objective's units is its quest
   ability (Hearts To Grow 6594, "Kick Ball at ...").** QuestObjectives 10326,
   10259, 10547 and 10549 are ActivateEntity (data 0) on the TargetGroups of the
@@ -5509,18 +5531,22 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   stood in for by their map marker: being inside the marker completes the
   objective, as for an area objective. Applies when the PublicEvent has no
   definition in `public_event_definitions.json` and the objective has a
-  WorldLocation2 marker (6 of the 7 quests of #95; "Primal Extraction" 6995
-  has none and stays blocked). Basis: the events they name are missing from
+  WorldLocation2 marker (2 of the 7 quests of #95: "Gallow's Departed"
+  4023, "Ravenous Dusk" 6900, "The Lifeblood Pool" 6956 and "Rowsdower at Stake" 7000 are quest holdouts, and the defences of "Primal Extraction" 6995
+  have no marker and complete with the step before them, below). Basis: the
+  events they name are missing from
   PublicEvent.tbl (92, 316), have no objectives (99) or belong to
-  housing-dungeon maps (314, 319, 334, 336), while their markers are in
-  Algoroc; no data says what happens there. Where:
+  housing-dungeon maps (314, 319, 334, 336), while the quests' markers are in
+  Algoroc and Celestion; that table does not say what happens there. Since 2026-12-16 we read the number
+  as a PathSoldierEvent, a holdout ("Quest holdouts" below): a step with a
+  record there has no stand-in. Where:
   `quest/objective_rules.ex` `event_stand_in?/1`. Status: designed stand-in
   until the events exist. When the event cannot run in the marker's world
   (it is missing from PublicEvent.tbl, or its row is another world's) and
   the objective's QuestDirection begins with an entry in a sub-zone of the
   marker's world, that entry is a place of the objective too (the marker is
   often the door of the building the event is in): the two "Defeat Exo-Lab
-  security measures" steps of Last One In, Shut the Door (4853) are done
+  security measures" steps of Last One In, Shut the Door (4853) have a place
   beside the console used before each, WorldLocation2 13337 (QuestObjective
   6751, event 97, not in the table; QuestDirection 86, entry 123) and 13338
   (6852, event 98, "Defend the Generator!" of world 1260; QuestDirection 87,
@@ -5531,18 +5557,11 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   of another world); an event of the marker's own world keeps the marker
   only (13973, event 397). Basis: client data (QuestDirection, zone 19);
   that the event would run there is our reading. Where: `quest/info.ex`
-  `absent_event_place?/2`. Status: designed stand-in; client check: in
-  Exo-Lab 14, after each console, the step completes beside it. Since 2026-12-12 the two Exo-Lab defences
-  (6751, 6852) are no stand-ins: `Scripts.ExoLab14Defence` sends two waves at the console used (an Augmented XAS
-  Scientist and two Eldan Probes, then an Eldan Augmentor: the quest's "Q4853 - Holdout" rows 23993/22291, 22290,
-  22293), about 10 m west of it where Jabbithole saw them fight, 10 s apart; the step is done for the players on it
-  within 30 m when the second wave is dead. Basis: a client test and a retail recording (the waves and their units);
-  the pause, the room and the spots are designed.
+  `absent_event_place?/2`. Status: designed stand-in. The two Exo-Lab defences (6751, 6852) are not done by standing at
+  these places: they are quest holdouts ("Quest holdout "Last One In, Shut the Door"" below).
   Over each console a small green Caretaker hologram (23584, 23585; visibility prerequisites 7838, 7839: objective 2
   or 4 done) stands at the place and facing of the captured red one (23582, 23583; 7836, 7837), so each turns green
   once its console's defence is won (retail, as a community tester describes it; `designed_scenery.json`).
-  `absent_event_place?/2`. Status: designed stand-in; client check: in
-  Exo-Lab 14, after each console, the step completes beside it.
 - **Hostile Negotiations (5511)** requires clearing two waves after sounding the horn at Bloodtalon Perch.
   Basis: QuestObjective 8175's full text (202014) calls for defeating waves of Falkrin, and TargetGroup 7900 lists
   the combatants. Event 153 has no client event or objective rows. Where: `Scripts.HostileNegotiations` starts the
@@ -5577,6 +5596,181 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   step's own text says what to kill. The number of waves and of units, the offsets, the pause and the 30 m are ours
   (guess). Where: `scripts/hold_the_line.ex`, `ObjectiveRules.event_stand_in?/1`. Test:
   `test/bezgelor_world/zone/hold_the_line_test.exs`. Status: guess, not checked in a client.
+- **Quest holdouts (2026-12-16, #1294, #1332):** "Defend the Gate" (4954, step 7260) and "Ravenous Dusk" (6900, step
+  12928) are wave defences run by the Soldier holdouts' engine, and not done by their marker. The `data` of a type 25
+  step is read as a PathSoldierEvent: of the 141 events these steps name, 138 are rows of that table (467, 471 and 474
+  are not) and 97 are PublicEvent rows; the attackers' Creature2 rows are described "Q4954 Holdout" and "Q6900
+  Holdout"; and recordings of both quests show the holdout window with that event's times and three waves.
+  PublicEvent.tbl has no row 85 and the server does not run its row 334 (world 1898). Every other step of the type
+  keeps its rule until it has a record.
+  - From the client: the kind, the first wave's delay (8.5 s; 3 s), the time between waves (30 s; 35 s), the limit
+    (180 s) and the place (the step's marker, WorldLocation2 14672 and 29192): reference.
+  - From the recordings ([Defend the Gate, 2018](https://www.youtube.com/watch?v=zu0BlT9GGKI&t=1797), at a quarter
+    second; [Ravenous Dusk, beta](https://www.youtube.com/watch?v=8k_RcMLynqQ), at half a second; no recording of the
+    released game was found for the second): what starts it (taking the quest; arming Chernobog's Last Charge, 32826),
+    the attackers (2 Crimson Soldiers and 2 Crimson Cadets three times; 4 Ravenous Ghouls, then 2 and a Wight, then a
+    Malignant), the next wave 10 s (9.5 and 9.75 s seen) and 5 s after a wave is dead, or when the clock runs out, the
+    lines (171106, 341458), and the window's clock at 3:00 from the start: reference, the 10 s rounded.
+  - The attackers come in within 3 m of the marker: on the recording's minimap they come out from under its icon. They
+    stand at the marker's height, not on the terrain as a Soldier holdout's do: the place of "Ravenous Dusk" is a
+    building whose floor is 6.7 m above the terrain. Both derived.
+  - The ring on the ground while a holdout runs, as both recordings show it, is Creature2 16585 "Soldier Holdout Ring -
+    Global Soldier Holdout Unit" (display 23527, the model HoldoutRing_01_ORA): derived.
+  - Designed: which of the three captured Exile Defenders speaks (19819); that players on the step within 60 m take part
+    and share the step, and that one who goes more than 80 m away, or drops the quest, is out (the Soldier holdouts'
+    ranges); that its attackers turn back once they are 80 m from where their fight began, not at the ordinary 40 m; and
+    that a lost holdout, or one that has not run for them yet, starts for a player on the step who is alive within 20 m
+    of the place (6900: and has armed the charge; 6956: and has spoken with Alchemist Polovic), 10 s after the last one
+    ended at the earliest. Its attackers are sent at the nearest of its players who can be attacked, not at somebody
+    nearer to where they come in; one with nobody left to fight goes back there, and the check every 2 s can send it out
+    again. A player who is still arriving ("Arrival grace") does not start one that way. The Exile Defender's run ahead
+    of the player is not done.
+  Where: `designed_quest_holdouts.json`, `BezgelorData.QuestHoldouts`, `Scripts.QuestHoldouts` (the start),
+  `Scripts.PathHoldout` (the run). Status: designed (the last list), the rest from the client and the recordings.
+- **Quest holdout "Gallow's Departed" (2026-12-16, #1513):** the memorial of 4023 (step 5281, event 92, marker
+  WorldLocation2 13150) runs as the quest holdouts above, with attackers who run in from far off, a wave that comes
+  after its announcement, and the speeches of the memorial.
+  - From the client: the kind, the first wave's delay (3 s), the time between waves (40 s), the limit (180 s), the
+    attackers' rows ("Q4023 Holdout"): reference.
+  - From the recording ([Menelamdir, 2018](https://www.youtube.com/watch?v=NtYtp_dlICg&t=1865), 31:05 to 32:25, read
+    at 4 to 12 frames a second): talking to Chronicler Holt (17748) starts it; a Throg Pounder and two Carvers, then a
+    Gunner and two Carvers, then a Breaker and two Carvers; the next wave 5 s after a wave is dead, twice; the third
+    wave's attackers 5 s after "Incoming!"; Holt's two lines before, 4 to 4.5 s apart, and two after, 8 s apart, and
+    four bubbles of the mourners; in the fight the mourners cower, weep or kneel (4 s after the first wave they are on
+    screen again) and stand up 5 to 12 s after the victory; no marker over Holt while it runs: reference.
+  - The mourners' poses are the client's own pose spells that look like the recording's: Cower Pose 38184 (17750,
+    17751), Cry Pose 38181 (17752, 17754), Cry Kneeling Pose 38182 (17753): derived. The server has to send them:
+    Creature2 has a cower as their animation (5555) under prerequisite 6522, type 126, which the client always reads as
+    false (WildStar64.exe 0x1404a3dae, 0x140001ba0), and it plays the other animation of four of them over an emote.
+    When 17752 stands up is ours: another mourner hides it.
+  - The four points the attackers come from, 28 to 39 m from the coffin, are read off the recording's minimap (0.97
+    pixels a metre, from four captured units shown on it), to 2 m, the southwest one to 5 m: derived. They stand on the
+    terrain there.
+  - Designed: that Holt greets when a player on the step comes within 20 m of the coffin (looked for every 2 s, at most
+    once in 10 s whoever comes, not while the holdout runs); that the mourners take their poses with the first wave and
+    stand up after a defeat as after a victory; that the mourners' lines go by the clock of the wave they were heard in;
+    that a lost holdout waits for Holt to be talked to again.
+  - Designed, for every quest holdout: that the unit it is started with is shown as in use to its players while it runs
+    (ServerUnitInUse; the charge of "Ravenous Dusk" too).
+  Where: as above. Status: designed (the last two points and when 17752 stands
+  up), the rest from the client and the recording.
+- **Quest holdout "Last One In, Shut the Door" (2026-12-17, #929):** the two defences of 4853 (steps 6751 and 6852, events
+  97 and 98) run as the quest holdouts above. They were two waves of a script of their own since 2026-12-12; the waves and
+  most of their units stay as they were found for it.
+  - From the client: the kind, the first wave's delay (3 s), the time between waves (50 s), the limit (220 s), the two
+    waves, the attackers' rows ("Q4853 - Holdout"), and that each console can be used while its own step or its defence is
+    the one to do (prerequisites 6782, 6783): reference.
+  - From the recording ([TheRealLink, 2018](https://www.youtube.com/watch?v=yRHgZK6BuXQ&t=1441), 24:01 to 25:40, read at 4
+    to 12 frames a second): using a console starts its defence; an Augmented XAS Scientist (23993, by the portrait) and
+    two Eldan Probes (22290), then an Eldan Augmentor (22293); the second wave 5.0 and 5.2 s after the first is
+    dead, its Augmentor 5.4 and 5.1 s after "Incoming!" (5 s each here); the console's line (201666, 201667); its screen,
+    red before and after, green while the defence runs; the green Caretaker's line (199124) 2 s after the second victory;
+    the lines are bubbles, not in the chat: reference. The screen's StandStates, 4 for red and 3 for green, were seen in
+    the client: derived.
+  - The place is the console's, not the steps' marker (the lab's entrance, 160 m above): the ring's plates lie round it
+    in the recording, to 2 m. The attackers come in 8 to 18 m before the door's force field, on the floor there, which is 2
+    to 3 m above the console's: read from the recording's minimap against the client's own at known positions (1.26 pixels
+    a metre), to 2 m, the second Augmentor's from Jabbithole's sightings, to 3 m, and the first scientist's, which the
+    player's arrow hides, after the second's: derived.
+  - The red Caretakers (23582, 23583) mutter before and during it, a bubble every 6 to 14 s in the recording, mostly 7 to
+    9. The client's texts 199098 to 199106 and 199108 to 199117 are four lists of such lines, one after another. The lines
+    heard place the second list at the first console and the last two at the second; the first list goes to the first
+    console by its order: derived.
+  - Designed: a pause of 6 to 9 s after each of those lines and of up to 9 s before the first, looked at every 2 s (so
+    two lines are about 8 or 10 s apart); that they are said while a living player whose step is not done is within 20 m
+    of the console; that the first console's green Caretaker says the line of the second, 4 s after the victory (nothing
+    is heard in the first 3 s, and then it is off the screen).
+  - Who has not done the console's own step yet is not let in: the defence's step waits for it. The steps of "Ravenous
+    Dusk" and "Gallow's Departed" wait for none, so who is on them is let in without having used anything.
+  - Designed, for every quest holdout: that a unit used out of its turn starts nothing, and that the unit it starts with
+    stays in view of who used it until the step is done, as the consoles and the charge of "Ravenous Dusk" do in the
+    recordings (a used unit with nothing left for the player goes from their view otherwise).
+  Where: as above. Status: designed (the two designed points), the rest from the client and the recording.
+- **Quest holdout "The Lifeblood Pool" (2026-12-17, #1565):** the defence of 6956 (step 12725, event 319) runs as the quest
+  holdouts above. Coming to the pool did the step until then.
+  - From the client: the kind, the first wave's delay (2 s), the time between waves (35 s), the limit (240 s), the four
+    waves, the Liferoot Guardians' row ("Q6956"), Swordmaiden Demetra named in the quest's completed summary (text
+    309835), and Polovic's call 13 s after the victory (CommunicatorMessages 3345): reference.
+  - From the recording ([Checkpoint, 2014](https://www.youtube.com/watch?v=mVREA8U1Deo&t=130), 2:11 to 3:32, read at 4 to
+    12 frames a second): talking to Alchemist Polovic (33231) starts it; two Liferoot Guardians (33230), then three, then
+    four, then Swordmaiden Demetra (33061); Polovic's lines, and that she says one as each wave falls; that she runs to
+    the root 5.7 s after the start and is there 0.7 s later, kneels 1.1 s after she set off and stands up at the victory;
+    that her copy runs off 7 s after it, about 45 m to the west at 7.5 m/s, and is gone: reference.
+  - The first wave's attackers come 9.5 s after it is announced and a next wave 2.7 s after the last one is dead. The
+    recording shows them on the minimap 10.4 s and 3.1, 3.4 and 3.8 s after; the rest is the time they flew from their
+    points to where the minimap first shows them: derived.
+  - The place is the Godwood Root (32915) in the Lifeblood Pool, not the step's marker 5.7 m from it: the ring's plates
+    lie round the root in the recording, to 2 m. Where the attackers come in (WorldLocation2 25641, 25640, 25532), where
+    Polovic stands (28535) and kneels (25651) are rows no other table names; each fits what the recording shows, to 2 m
+    for her and 3 to 9 m for the attackers, seen on their way: derived.
+  - Designed: that the attackers of a wave stand 3 m apart (3.4 m in the first); that Polovic stands up at the end and,
+    unless another run has begun, goes back to her place 2 s after it, lost or won, and turns as she stood there; that
+    she runs the 6 m to where she kneels at 8 m/s; that Demetra speaks 0.75 s after her wave comes; that a lost one
+    starts again when a player whose "Speak with Alchemist Polovic" (12902) is done stands at the root, as for the charge
+    of "Ravenous Dusk"; that her copy appears turned to the root, as she knelt.
+  - Polovic's copy at the end (36253) is "Personal" in Creature2 and has no prerequisite for who sees it: each player of
+    the victory gets their own, shown to them alone (`only_for`): derived. Designed, for every script: a unit's say and
+    yell do not reach a player it is kept from (`Zone.ScriptHooks`). Her scan bot, which flies with her in the recording,
+    is left out: its row (53030, "Personal") is an object, and the client did not move it.
+  - Swordmaiden Demetra's dying words (306327) are not said: a record's lines are said by creature id, which finds
+    living units only.
+  Where: as above, and Polovic's place in `designed_spawns.json` (`tools/designed_spawns/generate.py`, `CORRECTED_PLACES`).
+  Status: designed (the designed points), the rest from the client and the recording.
+- **Quest holdout "Rowsdower at Stake" (2026-12-17, #1346):** the monster's step of 7000 (12763, event 316) runs as the
+  quest holdouts above. Coming to the post did the step until then, with no attacker.
+  - From the client: the kind (Defend), the first wave's delay (0), 40 s between waves, the limit (120 s), the two
+    waves, the attackers ("Q7000 - Tanglemore Munchkin", 33069; "Q7000 - Tanglemore Chomper", 33070), and that the post
+    (33075, a 1 s cast, "Securing Rowsdowers") is used for the step before it (12764): reference.
+  - From the recording ([Kirsti, 2014](https://www.youtube.com/watch?v=DN29rhKwvSU&t=400), 6:40 to 7:14, read at 1 to 2
+    frames a second, the end of the first wave and the start of the second at 10): "Secure" at the post starts it; the
+    first wave a second or two later, so a quest's holdout takes the row's 0 as it is (a Soldier's waits the designed
+    10 s of "Holdout rules"); the ring round the post; three bars in its window, the Rowsdowers it defends, which stand
+    5 to 10 m from the post; four Munchkins, then, 7.8 s after the last is dead (6:55.1 to "Incoming!" at 7:02.9), the
+    Chomper and two Munchkins; the victory when they are dead; the player's "Rowsdower Rounded Up" (46151, a stack for
+    each Rowsdower the quest's ability rounded up) goes at the victory: reference.
+  - The Rowsdowers it defends are the quest's own 33385, friendly to players (Faction2 368 "Rowsdower Friendly"): the
+    recording shows a wild Rowsdower's nameplate neutral before the round-up (32882, 367 "Rowsdower Neutral", the same
+    name and display) and friendly once it is rounded up, and those at the post friendly. They stand at rows of
+    WorldLocation2 near the step's marker 25408 that no other table names (25701, 25702 and 25703, 10.4 to 12.5 m from
+    the post on its west side, farther than the 5 to 10 m of the recording), and the attackers come in at four more such
+    rows (25356 to 25359, 33 to 38 m west of it): derived.
+  - Designed: which point each attacker takes; that the Rowsdowers go when the run ends, as a Soldier holdout's defended
+    units do; that "Rowsdower Rounded Up" also goes when a player in world 51 turns the quest in or drops it (a player
+    taken into another player's run before the round-up has no victory after it); and, for every quest holdout, that a
+    unit whose own step is not open yet starts nothing, though the holdout's own step is open from the accept (12763 is;
+    the post's step waits for the three Rowsdowers).
+  - A rounded-up Rowsdower follows the player to the post (the recording, 5:18 to 6:46: reference). It carries "Rowsdower
+    Rounded Up" (46151), as the player does: the round-up's Proxy casts 46151 at its target (Spell4Effects, targetFlags
+    3, caster and target), and the recording's target frame shows the buff on the rounded-up Rowsdower (5:31):
+    reference. Designed: it is the
+    quest's own 33385, put where the wild one stood and seen by that player alone (the wild one leaves that player's
+    view, as a used quest unit does, and stays for the others). They walk one after another: the first goes by the
+    player, each next one by the one before it. Each is looked at every 0.5 s and walks, at 9 m/s, to 3 m from whom it
+    goes by once 5 m away; more than 40 m away, it is put 3 m from there. When a run starts, the followers of the
+    players who take part go, and the run's own come from where up to three of them stood, for everybody to see, and
+    walk at 7 m/s to their points; the others it defends stand on their points from the start. A player's followers also
+    go at a victory, the turn-in, a drop and when the player leaves the zone. None is brought back, not even after a
+    defeat: the next run spawns the missing ones on their points. (`followers` in the record: derived from the factions
+    above.)
+  - The Amorous and Lost Rowsdowers (33411, 45892, a Scientist's scan targets) and the quest's own 33385 are
+    friendly from the start, so the round-up is refused on them as on one already rounded up (see "A spell whose cast
+    group is an ActivateTargetGroup objective's own group is its quest ability"): designed.
+  - Chief Chugach's call on the Datachron, "That's not big monster. That's small monster. With teeth... lots and lots of
+    teeth. Kill monster!" (300876, which no table names), comes with his portrait as the first wave falls (6:55.1 in
+    the recording, with the first wave's last kill): reference for the text and the moment, derived for
+    the speaker (Creature2 32973 "Chief Chugach", the quest's giver). It is a line of the record (`talking_head`).
+  - The box "Rowsdower Rounded Up / You've rounded up a Rowsdower." in the recording (5:26 to 5:34) is the tooltip of the
+    aura's icon under the cursor, drawn by the client from 46151's name (text 436993) and its icon text (487218, Spell4
+    `localizedTextIdCasterIconSpellText`): the server sends nothing for it.
+  Where: `designed_quest_holdouts.json` (`defend`, `auras_off`, `followers`, `lines`), `BezgelorData.QuestHoldouts`,
+  `Path.Holdout`, `Scripts.QuestHoldouts`, `Scripts.PathHoldout`, `Quest.ZoneAbilities`. Status: designed (what the
+  bullets marked Designed name), the rest from the client and the recording; seen in the client (2026-12-18), one player:
+  the followers behind a walking character and in its target frame, the defence of two waves and its end, and neither F
+  nor a right click on an Amorous Rowsdower sending a use. The press of the ability's button was the server's.
+- **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
+  row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
+  client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
+  concerns the Soldier missions 1336, 1536, 1604 and 2279. Where: `Path.Holdout.wave_number/2`. Status: reference.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the
   quest, while the step before has only the generic activate spell 1817:
@@ -6893,11 +7087,13 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   objective counted as covered and nobody ever completed it. When every member that stands lacks an activation spell
   and a member with one stands nowhere, the members with one are placed on the objective's markers by the usual
   rules (`usable`); nothing else changes (a version that filtered every objective's targets moved 17 existing
-  spawns, among them the Skeech units of 5959 and 5960, and was not used). Six spawns: 33385 on markers 25415, 25416
-  and 50240 (7000); Injured Radiant Guards 30616 and 30617 for "A Healing Hand" (6575), whose objective's `data` is
-  the guards' activation spell 34519, a number that is also a captured creature's (a Vigilant Treasure Digger), so
-  four guards had stood for a count of six; Shatterforce Data Cassette 44723 at 23230 for "Intel Never Dies" (5378, a
-  collect whose kill targets drop the item too, so this one is a convenience). Where:
+  spawns, among them the Skeech units of 5959 and 5960, and was not used). A member the step's quest ability is
+  refused on is not one (`REFUSED_BY_ABILITY`): since 2026-12-18 (#1346) Rowsdower Roundup does 12751 on the wild
+  32882 and is refused on a Rowsdower already friendly, which 33385 is, so the three 33385 that stood on markers 25415,
+  25416 and 50240 are placed no more. Three spawns: Injured Radiant Guards 30616 and 30617 for "A Healing Hand"
+  (6575), whose objective's `data` is the guards' activation spell 34519, a number that is also a captured creature's
+  (a Vigilant Treasure Digger), so four guards had stood for a count of six; Shatterforce Data Cassette 44723 at 23230
+  for "Intel Never Dies" (5378, a collect whose kill targets drop the item too, so this one is a convenience). Where:
   `tools/designed_spawns/generate.py` (`usable`), `test/quest/designed_spawns_test.exs`. Status: derived (the
   client's activation spells and markers), not yet seen in a client.
 - **A kill target with no marker stands at the holder the quest has the player open** (2026-11-30, production report
@@ -7684,7 +7880,8 @@ messages; everything below is ours.
   (`LOWER_TAG_DEFEND`, `DESIGNED_ATTACKERS`).
 - **Holdout rules:** timed kinds (Timed, TimedDefend, WhackAMoleTimed,
   StopTheThievesTimed) are won by lasting maxEventTime; the others by killing
-  every wave (next wave at maxTimeBetweenWaves or 3 s after a clear), failed
+  every wave (next wave at maxTimeBetweenWaves or 3 s after a clear, whichever
+  is sooner), failed
   at maxEventTime; Defend kinds fail when every defend unit died; all fail
   when every participant died or left 80 units; Soldiers within 60 units with
   the mission open join at the start, others by activating the beacon.
