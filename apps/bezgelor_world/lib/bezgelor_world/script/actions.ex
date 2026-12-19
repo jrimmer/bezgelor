@@ -177,7 +177,9 @@ defmodule BezgelorWorld.Script.Actions do
       a battleground's victory points), `{:public_event, :owner, event_id,
       {objective_id, team}}` (the owning team, 6 Red, 7 Blue: a round's winner),
       `{:public_event, :vote, event_id, {vote_id, default_choice}}`,
-      `{:public_event, :complete, event_id, :success | :failure}` - the zone's
+      `{:public_event, :carry, event_id, {who, unit_id}}` (a member took up a unit of a
+      station's carry mechanic: the definition's `credit.carry` for that unit counts, and
+      `who` gets the contribution), `{:public_event, :complete, event_id, :success | :failure}` - the zone's
       public events (`BezgelorWorld.Zone.PublicEvents`): members in the
       event's area get the tracker packets, objectives progress, rewards at
       the end; the event's scripts hear the hooks and map scripts
