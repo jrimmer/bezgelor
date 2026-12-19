@@ -28,7 +28,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopTillYouDropTest do
   @count 4601
   @timer 4602
 
-  @instance Path.expand("../../../bezgelor_data/priv/data/instances/protostar-supermall.json", __DIR__)
+  @instance Path.expand(
+              "../../../bezgelor_data/priv/data/instances/protostar-supermall.json",
+              __DIR__
+            )
 
   @light 68_832
   @normal 68_833
@@ -38,7 +41,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopTillYouDropTest do
   @player %{guid: 0x2000_0001, character_id: 1, name: "Shopper", class: 1, path: 0, level: 20}
 
   defp placed do
-    @instance |> File.read!() |> Jason.decode!() |> Map.fetch!("spawns") |> MapSet.new(& &1["creature_id"])
+    @instance
+    |> File.read!()
+    |> Jason.decode!()
+    |> Map.fetch!("spawns")
+    |> MapSet.new(& &1["creature_id"])
   end
 
   for {label, id} <- [gather_marker: 68_604, speed_boost: 68_923, drop_off_chest: 68_855] do
@@ -158,17 +165,19 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopTillYouDropTest do
   end
 
   test "the weight rule: a load over the limit cannot be picked up, and a heavy load slows" do
-    carried = Enum.map(1..Station.base_capacity(), fn _ -> @light end)
-
-    # One more light gift would not fit in the shopper's hands.
-    assert Station.carry(carried, @light) == {:full, carried}
+    # A heavy Hardware fills a shopper's first hands, and the second one has no room: the chest is
+    # the way to make room.
+    assert {:carried, [@heavy]} = Station.carry([], @heavy)
+    assert Station.carry([@heavy], @heavy) == {:full, [@heavy]}
+    # A light gift still fits beside it.
+    assert {:carried, [@heavy, @light]} = Station.carry([@heavy], @light)
     # Room for a light gift: it is taken.
-    assert {:carried, [_ | _] = now} = Station.carry([], @light)
-    assert now == [@light]
+    assert {:carried, [@light]} = Station.carry([], @light)
     # Empty hands are not slowed; a load is.
     assert Station.slow_spell([]) == nil
-    assert Station.slow_spell(@light) != nil
-    assert Station.slow_spell(@heavy) != nil
+    assert Station.slow_spell([@light]) == Station.slow_light()
+    assert Station.slow_spell([@light, @normal]) == Station.slow_normal()
+    assert Station.slow_spell([@light, @heavy]) == Station.slow_heavy()
   end
 
   test "the drop-off chest banks what is carried and leaves nothing behind" do
