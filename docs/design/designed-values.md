@@ -916,7 +916,7 @@ Within each area the most gameplay-relevant entries come first.
   not a spender: since the 2016-08-15 patch it needs 250, drains 50 every 0.5s
   through Spell4 87477 ("KE Drain Tick", not in Overdrive by prerequisite
   43748) and ends below 250. Where: `spell/vital.ex`, `spell/caster.ex`.
-  Status: partly designed (the 250 is not in the client tables).
+  Status: reference.
 - **Augmented Blade and Power Link stop below 250 Kinetic Energy outside
   Overdrive.** Their On-state procs (210339, 210455 and 210642) use the same
   strict energy and Overdrive prerequisite (37374) before casting their

@@ -231,6 +231,10 @@ defmodule BezgelorWorld.Spell.Vital do
   def warrior_energy_spender?(%{base_spell_id: base}), do: base in @warrior_energy_spenders
   def warrior_energy_spender?(_spell4), do: false
 
+  @doc "The Overdrive auras (Spell4 ids)."
+  @spec overdrive_auras() :: [pos_integer()]
+  def overdrive_auras, do: @overdrive_auras
+
   @doc "Whether a unit is in Overdrive."
   @spec overdrive?(map()) :: boolean()
   def overdrive?(unit), do: Enum.any?(Map.get(unit, :auras) || [], &(&1 in @overdrive_auras))
