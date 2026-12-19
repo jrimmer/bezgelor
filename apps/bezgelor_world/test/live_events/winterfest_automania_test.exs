@@ -384,3 +384,114 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     end
   end
 end
+
+defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
+  @moduledoc """
+  The AutoMania station of Protostar Winterfest's SuperMall (public event 679) through the zone's
+  own script runner: the store's bots in a real mall instance, the station opening on the display
+  count, and what is left of the bots once the count is done.
+
+  The hook tests in `WinterfestAutoManiaTest` read the actions `on_timer/3` returns; this one asks
+  the zone what the actions did to the creatures. A stand-down that returns `{:stop, ...}` alone
+  halts the leg under way but leaves the AI's circuit in place (`BezgelorCore.AI`: an idle creature
+  with `patrol_enabled` starts its next segment), so the bots walk the store floor again a tick
+  after the station ends. Only the creatures' own state shows that.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorWorld.Scripts.Winterfest.AutoMania
+
+  @mall 3094
+  @event 679
+  @displays 4568
+  @gate 4527
+  @friendly 219
+  @hostile 218
+
+  # The store's floor: the gather marker the mount displays stand around.
+  @store {581.6, -884.2, 446.1}
+
+  defp zone do
+    start_zone(
+      world_id: @mall,
+      instance_id: 4_311,
+      scripts: [
+        {:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil},
+        {:public_event, [@event], AutoMania, nil}
+      ],
+      instance: %{kind: :expedition, difficulty: 0, defeated: []}
+    )
+  end
+
+  defp running(zone) do
+    zone
+    |> activity(:public_events)
+    |> Map.get(:running)
+    |> Enum.find(&(&1.id == @event))
+  end
+
+  # The mall's bots as the zone holds them (the AI, which a player's view does not carry).
+  defp bots(zone) do
+    {:ok, pid} = {:ok, GenServer.whereis({:via, Registry, {BezgelorWorld.ZoneRegistry, zone}})}
+
+    for {_guid, c} <- :sys.get_state(pid).zone_creatures.creatures,
+        c.entity.creature_id in AutoMania.bots(),
+        do: c
+  end
+
+  # The station opens: the player stands in the store and the display count is activated.
+  defp at_the_station(zone) do
+    enter(zone, connection(), position: @store, character: [level: 20], health: 5_000_000)
+
+    assert eventually(fn -> running(zone) != nil end, 10_000) ||
+             flunk("the arrival did not start the run")
+
+    assert :ok = activity(zone, {:activate, @event, @displays})
+
+    assert eventually(
+             fn -> Enum.any?(bots(zone), & &1.ai.patrol_enabled) end,
+             10_000
+           ) || flunk("the bots did not come out for the display count")
+  end
+
+  test "the bots walk the store while the station runs and are stood down when it is over" do
+    zone = zone()
+    at_the_station(zone)
+
+    # Out for the count: the client's hostile faction and the circuit (four points, so the AI
+    # patrols rather than wanders).
+    assert eventually(
+             fn ->
+               found = bots(zone)
+
+               length(found) == 5 and
+                 Enum.all?(found, &(&1.entity.faction == @hostile)) and
+                 Enum.all?(found, &(&1.ai.patrol_enabled and length(&1.ai.patrol_waypoints) == 4))
+             end,
+             10_000
+           ) || flunk("the bots are #{inspect(bots(zone))}")
+
+    # The count is done: the bots come off the floor and stay off it.
+    assert :ok = activity(zone, {:advance, @event, @displays, 18})
+
+    assert eventually(
+             fn ->
+               found = bots(zone)
+               length(found) == 5 and Enum.all?(found, &(&1.entity.faction == @friendly))
+             end,
+             10_000
+           ) || flunk("the bots stand on #{inspect(Enum.map(bots(zone), & &1.entity.faction))}")
+
+    # A stand-down that only halts the leg under way leaves the circuit in the AI, and the next
+    # idle tick puts the bot back on it: after a few ticks none may be walking it.
+    Process.sleep(3_000)
+    found = bots(zone)
+
+    assert length(found) == 5
+    assert Enum.all?(found, &(&1.ai.patrol_enabled == false)), "a bot is still on the circuit"
+    refute Enum.any?(found, &(&1.ai.state in [:patrol, :wandering])), "a bot walks on"
+
+    # Where it stood: the halt is its home from then on.
+    for c <- found, do: assert(c.ai.spawn_position == c.entity.position)
+  end
+end
