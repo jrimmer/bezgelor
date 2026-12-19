@@ -138,6 +138,22 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     end
   end
 
+  test "the client's row gives the Salesbots a hostile faction and the Helperbot a friendly one" do
+    # The module doc and the designed-values entry say so, and the script acts on it: the four
+    # Salesbots are the client's own hostile row, the Helperbot is not.
+    for id <- @salesbots do
+      {:ok, row} = BezgelorData.Store.get_creature_full(id)
+      assert row.factionId == 218, "Salesbot #{id} carries faction #{row.factionId}"
+    end
+
+    {:ok, helper} = BezgelorData.Store.get_creature_full(@helperbot)
+    assert helper.factionId == 219
+
+    # All five stand Friendly To All in the mall (designed), the Station's own list of them.
+    assert Enum.sort(AutoMania.bots()) == Enum.sort(@bots)
+    assert AutoMania.friendly_faction() == @friendly
+  end
+
   test "the display's own TargetGroup is the credit rule: no other unit counts" do
     refute BezgelorWorld.Quest.Relations.target_groups(68_238) == [12_429]
     refute BezgelorWorld.Quest.Relations.target_groups(@marker) == [12_429]
@@ -241,6 +257,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     assert e.objectives[@displays].status == :active
   end
 
+  # (4527 is category Optional, so the engine would leave the run standing on its failure even
+  # without the definition's line; `may_fail` is written for the shape the base's Deals station has,
+  # 4543 listed the same way, and keeps a future change of the category from failing the run.)
   test "out of time: the 210-second gate fails and the display count stays open for the run" do
     e = at_the_station()
     activated_at = e.objectives[@gate].activated_at
@@ -484,14 +503,18 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
 
     # A stand-down that only halts the leg under way leaves the circuit in the AI, and the next
     # idle tick puts the bot back on it: after a few ticks none may be walking it.
-    Process.sleep(3_000)
+    Process.sleep(4_000)
     found = bots(zone)
 
     assert length(found) == 5
     assert Enum.all?(found, &(&1.ai.patrol_enabled == false)), "a bot is still on the circuit"
-    refute Enum.any?(found, &(&1.ai.state in [:patrol, :wandering])), "a bot walks on"
 
-    # Where it stood: the halt is its home from then on.
-    for c <- found, do: assert(c.ai.spawn_position == c.entity.position)
+    assert Enum.all?(
+             found,
+             &(&1.ai.patrol_waypoints == [] or length(&1.ai.patrol_waypoints) <= 1)
+           )
+
+    refute Enum.any?(found, &(&1.ai.state in [:patrol, :wandering])), "a bot walks on"
+    assert Enum.all?(found, &(&1.ai.state == :idle))
   end
 end

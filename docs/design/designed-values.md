@@ -17567,17 +17567,25 @@ optional "Don't die from the Salesbots and Helperbots" (4525). The script is
   Salesbots at (573.0, 440.0), (590.0, 452.0), (568.0, 453.0) and (595.0, 440.0), the Helperbot at (581.0, 436.0).
   Basis: the display positions the contributed data has, and the store floor's height. A retail recording of the
   station would settle the spots.
-- **The bots' faction** (`guess`, 2026-12-19). Their Creature2 rows are Faction2 219 "Friendly To All" and the
-  instance places them so; the station's script puts them on Faction2 218 "Hates Player" (the same hostile faction
-  the quest-foe rule uses, its rows naming no player faction) while the display count runs and its gate has not
-  run out, and back on 219 when the station is over. Basis: the objective's text ("avoiding the Salesbots and
-  Helperbots"), and 219 units never start a fight, so the station's attack has to come from the script. That the
-  station only attacks while it runs is our choice, so no other station of the run is attacked.
+- **The bots' faction** (`derived`, 2026-12-19). The client's Creature2 rows give the four Salesbots (68266, 72461,
+  72464, 72468) Faction2 218 "Hates Player" and the Helperbot (68286) Faction2 219 "Friendly To All". The instance
+  places all five on 219 anyway, so that no station of the run is attacked while it does not run (designed, recorded
+  in each entry's `basis`); the station's script puts them on Faction2 218 (the same hostile faction the quest-foe
+  rule uses, its rows naming no player faction) while the display count runs and its gate has not run out, and back
+  on 219 when the station is over. Basis: the objective's text ("avoiding the Salesbots and Helperbots"), and the
+  client's own row for the Salesbots, which is hostile; the Helperbot's row is not, so its attack in the station is
+  the script's design as well. Standing them on 219 in the mall is our choice, so whether retail's Salesbots were
+  hostile outside the station is not settled by the client's rows alone. That the station only attacks while it
+  runs is our choice, so no other station of the run is attacked.
 - **The bots' roam** (`guess`, 2026-12-19). While the station runs they walk a four-point circuit of the store
   floor, (570, 440) to (592, 440) to (592, 456) to (570, 456) and back, at 3.0 m/s with a 1.5 s pause at each
   point, and fight what they meet. Basis: the displays' area (the circuit's points are all within 20 m of their
   centre), the pace of an ordinary mall creature, and the objective's "roam and attack". When the station ends
-  they stop where they stand and their fight is dropped (`{:stop, ...}`, `{:evade, ...}`).
+  they stop where they stand and their fight is dropped (`{:stop, ...}`, `{:evade, ...}`), and the circuit goes off
+  their AI: a stop alone halts the leg under way and the next idle tick starts the tour again, so the stand-down
+  also re-issues their patrol with a single point, which is the form `BezgelorCore.AI` reads as no patrol at all
+  (`patrol_enabled` is set only from two points up). A bot then stands where it halted until the next run of the
+  station puts it back on the circuit.
 - **The station's reward follows its gating objective only** (`derived`, 2026-12-19). A station of the run pays
   its reward for its gating objective alone: AutoMania's is 4527 ("Checkout and examine all the mount displays
   before the time runs out"), Bargain Basement's is 4608 ("Get all the Golden Plushies in the time limit!") and
@@ -17595,7 +17603,14 @@ optional "Don't die from the Salesbots and Helperbots" (4525). The script is
   the run (`may_fail`) and do not hold it up (`not_required`). Basis: the client's rows (4527 is type 5, one
   count, 210000 ms of failure time and category Optional; 4568 is type 3 on TargetGroup 12429 with 18 counts and
   category Main), and the shape the Deals station already uses (4476 with 4543). The eighteen counts are the
-  group's examinations of its six units, each unit counting once per member.
+  group's examinations of its six units, each unit counting once per member. That reading has a consequence the
+  client's rows do not settle: the zone spends a unit for a public event objective once per player and life (its
+  respawn period, 300 s when the spawn has none), so a group of three reaches the eighteen in one pass and a group
+  of one or two cannot reach it before the 210 s gate has failed. A solo player needs three rounds of the six
+  displays, about fifteen minutes of waiting for the records to run out, all of it after the gate is lost. The
+  reading is kept because the client's 18 is fixed while its group is six units and the station's text addresses a
+  group; a retail recording of a solo run would settle whether the units were re-creditable or whether retail
+  counted something else.
 - **Where the station stands in the run** (`guess`, 2026-12-19). The AutoMania step is placed between the Deals
   station (4476) and the first Doorbuster store (4537), its gather (4526) as the step and the display count with
   the Chua display ([4568, 5102]) as the one after it. Basis: nothing in the client orders the stations; the

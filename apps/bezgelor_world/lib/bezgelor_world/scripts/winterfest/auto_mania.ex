@@ -13,12 +13,14 @@ defmodule BezgelorWorld.Scripts.Winterfest.AutoMania do
   What the client does not say, and what is designed here (`docs/design/designed-values.md`, "The
   AutoMania station"):
 
-    * the bots stand in the mall on Faction2 219 ("Friendly To All", their Creature2 row) and the
-      station puts them on Faction2 218 ("Hates Player") while its display count runs, so no other
-      station of the run is attacked;
+    * the bots stand in the mall on Faction2 219 ("Friendly To All") and the station puts them on
+      Faction2 218 ("Hates Player") while its display count runs, so no other station of the run is
+      attacked (the client's rows give the four Salesbots 218 and the Helperbot 219; 219 in the mall
+      is our placement, see the designed-values entry);
     * while hostile they walk a circuit of the store floor at #{3.0} m/s and fight what they meet;
     * when the station is over (its count done, its 210 s gate failed, or the run ended) they stop,
-      drop their fight and stand on the mall's faction again where they halted;
+      drop their fight and stand on the mall's faction again where they halted, with the circuit off
+      their AI so no idle tick walks them on;
     * the optional "Don't die from the Salesbots and Helperbots" (4525) is credited for display and
       gates nothing: the bots go on attacking until the count is done or the gate fails.
   """
