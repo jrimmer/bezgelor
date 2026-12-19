@@ -67,6 +67,9 @@ defmodule BezgelorWorld.Scripts.Winterfest.LastOneInStock do
       s.over ->
         :ok
 
+      not open?(ctx) ->
+        :ok
+
       over?(ctx) ->
         {end_actions(s, ctx), %{s | over: true, carrier: nil}}
 
@@ -153,6 +156,15 @@ defmodule BezgelorWorld.Scripts.Winterfest.LastOneInStock do
   end
 
   defp shoppers(ctx), do: Enum.flat_map(@shoppers, &Context.creatures(ctx, &1))
+
+  # The station's own goal is the one that runs it: nothing happens until 4481 opens.
+  defp open?(ctx) do
+    with %{} = event <- BezgelorWorld.Zone.PublicEvents.get(ctx.z).events[@event] do
+      event.objectives[@protect] && event.objectives[@protect].status == :active
+    else
+      _ -> false
+    end
+  end
 
   # The station is over: its goal succeeded (the 260 s ran out) or failed.
   defp over?(ctx) do
