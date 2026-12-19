@@ -95,17 +95,15 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
   end
 
   test "every unit the station relies on stands in the mall, in the station's own area" do
-    placed = Instances.spawns(Instances.for_world(@mall), :normal) |> MapSet.new(& &1.creature_id)
+    spawns = Instances.spawns(Instances.for_world(@mall), :normal)
+    placed = MapSet.new(spawns, & &1.creature_id)
 
     for id <- [@plushie | @shoppers], do: assert(id in placed, "creature #{id}")
 
     {:ok, area} = BezgelorData.get_world_location(51_216)
     centre = {area.position0 / 1, area.position1 / 1, area.position2 / 1}
 
-    shoppers =
-      for spawn <- Instances.spawns(Instances.for_world(@mall), :normal),
-          spawn.creature_id in @shoppers,
-          do: spawn
+    shoppers = for spawn <- spawns, spawn.creature_id in @shoppers, do: spawn
 
     assert length(shoppers) == length(@shoppers)
 
@@ -122,6 +120,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
              ) <= area.radius,
              "creature #{spawn.creature_id} stands outside the station's area"
     end
+
+    # Every unit the station places is drawn as itself: the ids the client is sent are rows of the
+    # creature's own groups, never the group id (another creature's model and outfit).
+    for spawn <- spawns, spawn.creature_id in [@plushie | @shoppers], do: assert_spawn_look(spawn)
   end
 
   test "the station's steps, its failure and its reward rule are written in the definition" do
@@ -145,12 +147,19 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
     # succeeds with it, and the optional goals (5121, 5122) change no reward.
     assert @possession in Map.get(definition.succeed_with, @protect, [])
     assert Map.get(definition.credit, @drive_off, %{})[:kill] == @shoppers
+    assert Map.get(definition.credit, @possession, %{})[:carry] == [@plushie]
+
+    for optional <- [@prepare, @drive_off],
+        do: refute(optional in Map.get(definition.succeed_with, @protect, []))
   end
 
   test "the win is the client's 260 s TimedWin, with the possession goal succeeding with it" do
-    {e, _out} = PublicEvent.new(Data.template(@event), definition(), 0)
+    {e, _out} = PublicEvent.new(Data.template(@event), run_definition(), 0)
     {e, _out} = PublicEvent.join(e, @player, 0)
-    {e, _out} = PublicEvent.activate(e, @protect, 0)
+
+    # The gather at the showroom opens the station's own step.
+    {e, _out} = PublicEvent.tick(e, 1_000, %{@gather => 1})
+    activated_at = e.objectives[@protect].activated_at
 
     assert e.objectives[@protect].status == :active
     assert e.objectives[@protect].def.failure_ms == 260_000
@@ -159,7 +168,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
     assert e.objectives[@prepare].status == :active
     assert e.objectives[@drive_off].status == :active
 
-    {e, out} = PublicEvent.tick(e, 260_001, %{})
+    {e, out} = PublicEvent.tick(e, activated_at + 260_001, %{@gather => 1})
 
     assert e.objectives[@protect].status == :succeeded
     assert e.objectives[@possession].status == :succeeded
@@ -167,17 +176,24 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
     assert e.status == :active
   end
 
-  test "a station's goal lost does not fail the mall run" do
-    {e, _out} = PublicEvent.new(Data.template(@event), definition(), 0)
+  test "a station's goal lost does not fail the mall run, which goes on to its last step" do
+    {e, _out} = PublicEvent.new(Data.template(@event), run_definition(), 0)
     {e, _out} = PublicEvent.join(e, @player, 0)
-    {e, _out} = PublicEvent.activate(e, @protect, 0)
+    {e, _out} = PublicEvent.tick(e, 1_000, %{@gather => 1})
+    assert e.objectives[@protect].status == :active
+    assert e.objectives[@last].status == :inactive
 
-    {e, out} = PublicEvent.fail(e, @protect, 1_000)
+    {e, out} = PublicEvent.fail(e, @protect, 2_000)
 
     assert e.objectives[@protect].status == :failed
     assert Enum.any?(transitions(out), &match?({:objective, @protect, :failed, _}, &1))
-    # Listed in `may_fail`: the other stations' steps are still to come, so the run goes on.
+
+    # Listed in `may_fail`: the other stations' steps are still to come, so the run goes on. A step whose
+    # objective the definition marks `may_fail` is done when that objective fails, so the mall's last step
+    # opens rather than the run standing still until it is reset.
     assert e.status == :active
+    assert e.objectives[@last].status == :active
+    assert Enum.any?(transitions(out), &match?({:objective, @last, :active, _}, &1))
   end
 
   test "the values the station's script uses are chosen ones" do
@@ -252,6 +268,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
     assert %{carrier: nil} = script_state(zone, script_name())
     # It may fail: the mall run goes on to its last step.
     assert %{status: :active} = running(zone)
+
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @last)) end, 5_000) ||
+             flunk("the run did not move on to its last step: #{inspect(running(zone))}")
+
     assert script_errors(zone) == []
   end
 
@@ -270,6 +290,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
     assert %{carrier: nil} = script_state(zone, script_name())
     # It may fail: the mall run goes on.
     assert %{status: :active} = running(zone)
+
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @last)) end, 5_000) ||
+             flunk("the run did not move on to its last step: #{inspect(running(zone))}")
+
     assert script_errors(zone) == []
   end
 
@@ -324,8 +348,27 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
     @script.__script__().name
   end
 
-  # The definition as the server reads it, started by a script (the world's binding does that).
-  defp definition, do: Definitions.get(@event) |> Map.put(:start, %{kind: :script})
+  # What the client is sent for a spawn's look: ServerEntityCreate carries the spawn's `display_info` and
+  # `outfit_info` as they stand (`zone/creatures.ex`), so each must be a row of the creature's own group.
+  defp assert_spawn_look(spawn) do
+    {:ok, creature} = BezgelorData.get_creature(spawn.creature_id)
+
+    {:ok, %{entries: displays}} =
+      BezgelorData.Store.get(:creature_display_groups, creature.display_group_id)
+
+    assert spawn.display_info in Enum.map(displays, &hd/1),
+           "spawn #{spawn.id} (creature #{spawn.creature_id}) sends display_info #{inspect(spawn.display_info)}, " <>
+             "which is not an entry of its display group #{creature.display_group_id}"
+
+    if is_integer(spawn.outfit_info) and spawn.outfit_info > 0 do
+      {:ok, %{entries: outfits}} =
+        BezgelorData.Store.get(:creature_outfit_groups, creature.outfit_group_id)
+
+      assert spawn.outfit_info in Enum.map(outfits, &hd/1),
+             "spawn #{spawn.id} (creature #{spawn.creature_id}) sends outfit_info #{inspect(spawn.outfit_info)}, " <>
+               "which is not an entry of its outfit group #{creature.outfit_group_id}"
+    end
+  end
 
   # Move the station's "nobody has taken the plushie" clock back, so its grace has run out (a test does
   # not wait 30 s).
