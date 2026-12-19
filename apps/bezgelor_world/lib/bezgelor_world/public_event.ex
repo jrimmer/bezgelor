@@ -672,6 +672,11 @@ defmodule BezgelorWorld.PublicEvent do
     end
   end
 
+  # A station's own carry mechanic (`carry` in the definition's credit rule): the unit a member took up, such
+  # as the SuperMall's last plushie, counts once for the objectives that name it.
+  defp credit_amount(e, d, {:carry, unit_id}),
+    do: if(unit_id in definition_credit(e, d.id, :carry), do: 1, else: 0)
+
   defp credit_amount(e, d, {:interact, creature_id, groups}) do
     cond do
       creature_id in definition_credit(e, d.id, :interact) -> 1

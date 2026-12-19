@@ -190,6 +190,12 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   def script_op(state, :phase, id, phase, effect),
     do: with_event(state, id, effect, fn e, _now -> PublicEvent.set_phase(e, phase) end)
 
+  # A member took up a unit of a station's carry mechanic: `{who, unit id}` credits the definition's `carry`
+  # rule for that unit (the SuperMall's last plushie, the possession goal 4645), the member getting the
+  # contribution.
+  def script_op(state, :carry, id, {who, unit_id}, effect),
+    do: with_event(state, id, effect, &PublicEvent.credit(&1, who, {:carry, unit_id}, &2))
+
   def script_op(state, :fail, id, objective_id, effect),
     do: with_event(state, id, effect, &PublicEvent.fail(&1, objective_id, &2))
 

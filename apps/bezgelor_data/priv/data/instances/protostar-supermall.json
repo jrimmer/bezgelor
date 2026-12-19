@@ -4029,7 +4029,7 @@
    "faction1": 218,
    "faction2": 218,
    "provenance": "guess",
-   "basis": "Designed placement for the Last One in Stock station (public event 679, objective 5122): the Crazed Collector (Creature2 68868) stands inside the station's area, WorldLocation2 51216 (centre 435.9, -885.2, 406.5, radius 30 m), 7.5 m west of the showroom display (434.3, -882.1, 390.9) and 5 m off the area's centre"
+   "basis": "Designed placement for the Last One in Stock station (public event 679, objective 5122): the Crazed Collector (Creature2 68868) stands inside the station's area, WorldLocation2 51216 (centre 435.9, -885.2, 406.5, radius 30 m), 5.3 m west of the showroom display (434.3, -882.1, 390.9) in x (12.3 m from it in 3D) and 6.9 m horizontally from the area's centre (8.5 m in 3D)"
   },
   {
    "id": "lois-shopper-huntress",
@@ -4047,7 +4047,7 @@
    "faction1": 218,
    "faction2": 218,
    "provenance": "guess",
-   "basis": "Designed placement for the Last One in Stock station (public event 679, objective 5122): the Bargain Huntress (Creature2 68869) stands inside the station's area, WorldLocation2 51216 (centre 435.9, -885.2, 406.5, radius 30 m), 6.1 m east of the area's centre and on the other side of the display from the Crazed Collector"
+   "basis": "Designed placement for the Last One in Stock station (public event 679, objective 5122): the Bargain Huntress (Creature2 68869) stands inside the station's area, WorldLocation2 51216 (centre 435.9, -885.2, 406.5, radius 30 m), 6.1 m horizontally from the area's centre (7.9 m in 3D) and on the other side of the display from the Crazed Collector"
   },
   {
    "id": "u199",

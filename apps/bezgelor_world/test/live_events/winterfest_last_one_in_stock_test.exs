@@ -66,7 +66,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
     )
   end
 
-  defp run_definition, do: Definitions.get(@event) |> Map.put(:sequence, [[@gather], [@protect], [@last]])
+  defp run_definition,
+    do: Definitions.get(@event) |> Map.put(:sequence, [[@gather], [@protect], [@last]])
 
   defp running(zone) do
     zone |> activity(:public_events) |> Map.get(:running) |> Enum.find(&(&1.id == @event))
@@ -197,11 +198,18 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
 
     assert eventually(fn -> match?(%{status: :active}, objective(zone, @protect)) end, 5_000)
     # The station's own second: the member at the display takes the plushie.
-    assert eventually(fn -> match?(%{carrier: ^player}, script_state(zone, script_name())) end, 5_000) ||
+    assert eventually(
+             fn -> match?(%{carrier: ^player}, script_state(zone, script_name())) end,
+             5_000
+           ) ||
              flunk("nobody carries the plushie: #{inspect(script_state(zone, script_name()))}")
 
     # Taking it counts the possession goal, which is credited for display only.
-    assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @possession)) end, 5_000)
+    assert eventually(
+             fn -> match?(%{status: :succeeded}, objective(zone, @possession)) end,
+             5_000
+           )
+
     assert script_errors(zone) == []
   end
 
@@ -210,11 +218,16 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
     conn = connection()
     player = at_station(zone, conn, @showroom)
 
-    assert eventually(fn -> match?(%{carrier: ^player}, script_state(zone, script_name())) end, 5_000)
+    assert eventually(
+             fn -> match?(%{carrier: ^player}, script_state(zone, script_name())) end,
+             5_000
+           )
 
     # The station's shoppers chase the carrier at their own pace and take the plushie back.
     assert eventually(fn -> match?(%{status: :failed}, objective(zone, @protect)) end, 15_000) ||
-             flunk("the shoppers never reached the carrier: #{inspect(objective(zone, @protect))}")
+             flunk(
+               "the shoppers never reached the carrier: #{inspect(objective(zone, @protect))}"
+             )
 
     assert %{carrier: nil} = script_state(zone, script_name())
     # It may fail: the mall run goes on to its last step.
@@ -225,6 +238,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
   test "the last one in stock is lost when nobody holds it" do
     zone = zone(4_304)
     conn = connection()
+
     # Inside the gather area (12 m round the display), but out of reach of the plushie: nobody takes
     # it, so the station cannot be held to its 260 s and is lost.
     _player = at_station(zone, conn, {444.299, -882.125, 390.853})
@@ -239,12 +253,38 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
     assert script_errors(zone) == []
   end
 
+  test "a shopper driven off is replaced, so the optional five can be driven off" do
+    zone = zone(4_306)
+    conn = connection()
+    _player = at_station(zone, conn, {444.299, -882.125, 390.853})
+
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @drive_off)) end, 5_000)
+    assert length(creatures_of(zone, hd(@shoppers), {0.0, 0.0, 0.0}, 100_000.0)) == 1
+
+    # Driving one off counts on 5122; the station sends another in, so the goal of 5 can be reached.
+    kill_all(zone, hd(@shoppers))
+
+    assert eventually(fn -> match?(%{count: 1}, objective(zone, @drive_off)) end, 5_000) ||
+             flunk("the kill did not count: #{inspect(objective(zone, @drive_off))}")
+
+    assert eventually(
+             fn -> length(creatures_of(zone, hd(@shoppers), {0.0, 0.0, 0.0}, 100_000.0)) == 1 end,
+             5_000
+           ) ||
+             flunk("the shopper was not replaced")
+
+    assert script_errors(zone) == []
+  end
+
   test "held at the end: the station wins with the plushie in hand and the run moves on" do
     zone = zone(4_305)
     conn = connection()
     player = at_station(zone, conn, @showroom)
 
-    assert eventually(fn -> match?(%{carrier: ^player}, script_state(zone, script_name())) end, 5_000)
+    assert eventually(
+             fn -> match?(%{carrier: ^player}, script_state(zone, script_name())) end,
+             5_000
+           )
 
     # The station's 260 s run out with the carrier still holding the plushie.
     kill_all(zone, @shoppers)
