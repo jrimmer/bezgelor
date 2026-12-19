@@ -17552,6 +17552,43 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   ([the announcement](https://web.archive.org/web/20151219011600/http://www.wildstar-online.com:80/en/news/2015-12-16-winterfest-is-here-december-16january-1)).
   Status: designed.
 
+### The Shop Till You Drop station
+
+The station of the mall's run (public event 679): "Gather as many heavy to light gifts as you can carry and put
+them in the drop-off chest when you can't carry anymore" (4601, 80 banked) with "Shop till you drop as fast as you
+can" (4602, 250 s). Where: `Scripts.Winterfest.ShopTillYouDrop`, `instances/protostar-supermall.json`, the 679 entry
+of `public_event_definitions.json`.
+
+- **From the client** (transcribed, not chosen): the three gifts (Creature2 68832 Tiny Trinket, 68833 Natural
+  Novelty, 68834 Heavy Hardware), the drop-off chest 68855 with its own spell 80171 (it takes the load's spells off
+  and heals), the speed-boost unit 68923 with aura 80273, the gather marker 68604, and the load's own slow spells
+  77924/77926/77927 with the hazard levels 77907-77911 (a 0.95, 0.9, 0.85, 0.8 multiplier of movement speed). The
+  objective lines: 4602 opens beside 4601, succeeds with it, may fail, and is not required.
+- **A gift's weight** (2026-12-19): Tiny Trinket 1, Natural Novelty 2, Heavy Hardware 4; any other unit 1. Basis: the
+  objectives call the gifts "heavy to light" and name three kinds, so the weights follow the kinds in that order.
+  Provenance: guess.
+- **The carry limit grows with each gift** (2026-12-19): room for 4 weight with empty hands, 1 more for every gift
+  already in hand. Basis: the objective says the limit grows as the shopper gathers ("as many ... as you can
+  carry"), and 80 gifts must be reachable while a load of heavy gifts must still fill the hands and send the shopper
+  to the chest. With this rule a load of light gifts always fits and a fourth heavy gift does not. Provenance: guess.
+- **The slow is by the heaviest gift carried** (2026-12-19): the client's own 77924 for a light load, 77926 for a
+  normal one, 77927 for a heavy one; the chest's 80171 takes it off. Basis: the client files one slow per gift kind
+  and the objective calls the heavier gifts slower; one slow at a time is the client's own shape (a load's slow
+  replaces the one before). Provenance: derived (the spells are the client's; which load takes which is ours).
+- **A shopper at the limit cannot pick a gift up** (2026-12-19): the gift is left standing and nothing is said.
+  Basis: the objective's "when you can't carry anymore". Provenance: guess.
+- **Banking credits one gift per gift put in the chest** (2026-12-19): the chest's activation advances 4601 by the
+  number carried. Basis: the count is 80 and the chest is the only way to bank; a load's spells come off with the
+  chest's own spell rather than by the script. Provenance: guess.
+- **The gifts' places** (2026-12-19): 12 Tiny Trinkets, 8 Natural Novelties and 6 Heavy Hardwares, spread on rings
+  18-36 m from the chest on the shop floor inside WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m),
+  at the floor's height. Basis: the objectives' area is that location and no table records where the retail gifts
+  stood; the ring keeps them off each other and off the chest, the shopper and the boost units. Provenance: guess.
+- **Not done**: the speed-boost unit's own behaviour (its aura 80273 is placed and its spell recorded, but nothing
+  applies it: no table says what touching the unit does), the gift pickup's sound and animation (the client's gift
+  rows carry no visual-effect or sound row we could find), and the chest's banked-gift count on the tracker beyond
+  objective 4601's own count.
+
 ## Default way back of the one-way ships (2026-12-05)
 
 - **Derived way back of a one-way ship** (owner rule: "if we don't have a record of the way back, default to where
