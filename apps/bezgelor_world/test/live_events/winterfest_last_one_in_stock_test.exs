@@ -41,10 +41,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
   @protect 4481
   @possession 4645
   @drive_off 5122
-  # The showroom display the plushie stands on, and the units that carry it and take it back.
+  # The showroom display the plushie stands on, the units that carry it and take it back, and the mall's
+  # last step, which a lost station now makes reachable.
   @showroom {434.299, -882.125, 390.853}
   @plushie 68_308
   @shoppers [68_868, 68_869]
+  @finale_units [68_922]
 
   @script BezgelorWorld.Scripts.Winterfest.LastOneInStock
 
@@ -98,7 +100,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
     spawns = Instances.spawns(Instances.for_world(@mall), :normal)
     placed = MapSet.new(spawns, & &1.creature_id)
 
-    for id <- [@plushie | @shoppers], do: assert(id in placed, "creature #{id}")
+    for id <- [@plushie | @shoppers] ++ @finale_units, do: assert(id in placed, "creature #{id}")
 
     {:ok, area} = BezgelorData.get_world_location(51_216)
     centre = {area.position0 / 1, area.position1 / 1, area.position2 / 1}
@@ -124,6 +126,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
     # Every unit the station places is drawn as itself: the ids the client is sent are rows of the
     # creature's own groups, never the group id (another creature's model and outfit).
     for spawn <- spawns, spawn.creature_id in [@plushie | @shoppers], do: assert_spawn_look(spawn)
+
+    # The run's last step, which a lost station now lets the group reach, needs its own units: the kill of
+    # 68922 is what 4577 counts.
+    assert Map.get(Definitions.get(@event).credit, @last, %{})[:kill] == @finale_units
   end
 
   test "the station's steps, its failure and its reward rule are written in the definition" do
