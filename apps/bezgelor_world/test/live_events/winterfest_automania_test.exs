@@ -742,6 +742,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
   # the zone credits nothing more for it. The Go entries the press's cast sends name it, so the second
   # cast has run when this returns.
   defp press_again(zone, guid, unit) do
+    # The first press's own packets are all in by now; anything left is drained so that only the
+    # second press's cast can answer below.
+    collect_packets_for(1_000)
     Instance.activate_unit(zone, guid, unit, :cast, 2)
 
     cast_on_unit =
