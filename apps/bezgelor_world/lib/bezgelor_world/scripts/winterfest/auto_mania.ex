@@ -41,6 +41,9 @@ defmodule BezgelorWorld.Scripts.Winterfest.AutoMania do
   @tick_ms 1_000
   @roam_speed 3.0
 
+  # A point of the store floor: the tour a halted bot is left with has one point and is never walked.
+  @floor_point {570.0, -884.2, 440.0}
+
   # The circuit the bots walk in the store: the floor the displays of TargetGroup 12429 stand on.
   @circuit [
     {570.0, -884.2, 440.0},
@@ -136,7 +139,4 @@ defmodule BezgelorWorld.Scripts.Winterfest.AutoMania do
   defp standing_still do
     for id <- @bots, do: {:patrol, {:creature_id, id}, [@floor_point], speed: @roam_speed}
   end
-
-  # A point of the store floor: the tour a halted bot is left with has one point and is never walked.
-  @floor_point {570.0, -884.2, 440.0}
 end
