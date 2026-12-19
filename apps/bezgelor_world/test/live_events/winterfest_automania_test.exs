@@ -314,4 +314,70 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
 
   # The instance's placement of these units (the display group stands in one spawn each).
   defp placed_any(ids), do: for(s <- spawns(), s.creature_id in ids, do: s)
+
+  # -- the script's own hook ------------------------------------------------------------------
+
+  describe "the script's tick" do
+    test "the bots come off the mall's cast while the display count runs and stand down when it is done" do
+      {actions, state} =
+        AutoMania.on_timer(:tick, nil, ctx_with(%{@displays => :active, @gate => :active}, false))
+
+      assert state == %{out?: true}
+      for id <- AutoMania.bots(), do: assert({:set_faction, {:creature_id, id}, 218} in actions)
+      # They walk the circuit while out, and the script looks again.
+      assert Enum.count(actions, &match?({:patrol, {:creature_id, _}, _, _}, &1)) == 5
+      assert {:timer, :tick, 1_000} in actions
+
+      # The count is done: they stop, drop the fight and are the mall's again.
+      {actions, state} =
+        AutoMania.on_timer(
+          :tick,
+          nil,
+          ctx_with(%{@displays => :succeeded, @gate => :succeeded}, true)
+        )
+
+      assert state == %{out?: false}
+      for id <- AutoMania.bots(), do: assert({:set_faction, {:creature_id, id}, 219} in actions)
+      assert Enum.count(actions, &match?({:stop, {:creature_id, _}}, &1)) == 5
+      assert Enum.count(actions, &match?({:evade, {:creature_id, _}}, &1)) == 5
+    end
+
+    test "a gate that ran out stands the bots down, a station that has not opened leaves them alone" do
+      {actions, _state} =
+        AutoMania.on_timer(:tick, nil, ctx_with(%{@displays => :active, @gate => :failed}, true))
+
+      for id <- AutoMania.bots(), do: assert({:set_faction, {:creature_id, id}, 219} in actions)
+
+      # The station is not open yet (the gather only): nothing to do, and the tick goes on.
+      {actions, _state} = AutoMania.on_timer(:tick, nil, ctx_with(%{@gather => :active}, false))
+      refute Enum.any?(actions, &match?({:set_faction, _, _}, &1))
+      assert Enum.any?(actions, &match?({:timer, :tick, _}, &1))
+    end
+
+    # A zone state with the station at `statuses`, and the script's own state.
+    defp ctx_with(statuses, out?) do
+      objectives = Map.new(statuses, fn {id, status} -> {id, %{status: status}} end)
+      event = %{objectives: objectives}
+
+      zone = %{
+        zone_id: @mall,
+        instance_id: 1,
+        public_events: %{events: %{@event => event}},
+        player_info: %{},
+        entities: %{},
+        zone_creatures: %{},
+        scripts: %{}
+      }
+
+      BezgelorWorld.Script.Context.new(
+        zone,
+        {:public_event, @event, AutoMania},
+        @event,
+        %{out?: out?},
+        nil,
+        %{},
+        0
+      )
+    end
+  end
 end

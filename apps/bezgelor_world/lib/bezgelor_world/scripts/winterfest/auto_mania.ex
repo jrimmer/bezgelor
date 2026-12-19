@@ -24,6 +24,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.AutoMania do
   """
   use BezgelorWorld.Script, public_event: 679
 
+  alias BezgelorWorld.Script.Context
+
   @event 679
   @displays 4568
   @gate 4527
@@ -83,11 +85,12 @@ defmodule BezgelorWorld.Scripts.Winterfest.AutoMania do
   @impl true
   def on_timer(:tick, _data, ctx) do
     s = station(ctx)
+    state = Context.state(ctx)
 
     cond do
-      raiding?(s) and not s.out? -> {hostile(), %{out?: true}}
-      not raiding?(s) and s.out? -> {stand_down(), %{out?: false}}
-      true -> {[{:timer, :tick, @tick_ms}], s}
+      raiding?(s) and not state.out? -> {hostile() ++ again(), %{out?: true}}
+      not raiding?(s) and state.out? -> {stand_down() ++ again(), %{out?: false}}
+      true -> {again(), state}
     end
   end
 
@@ -112,11 +115,13 @@ defmodule BezgelorWorld.Scripts.Winterfest.AutoMania do
     factions ++ circuits
   end
 
+  # The next look at the station.
+  defp again, do: [{:timer, :tick, @tick_ms}]
+
   defp stand_down do
-    for id <- @bots, do: {:stop, {:creature_id, id}}
-
-    for id <- @bots, do: {:evade, {:creature_id, id}}
-
-    for id <- @bots, do: {:set_faction, {:creature_id, id}, @friendly}
+    stops = for id <- @bots, do: {:stop, {:creature_id, id}}
+    evades = for id <- @bots, do: {:evade, {:creature_id, id}}
+    factions = for id <- @bots, do: {:set_faction, {:creature_id, id}, @friendly}
+    stops ++ evades ++ factions
   end
 end
