@@ -662,13 +662,18 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
     # server's own credit, and the SetBusy row the server's own state - the display is taken for this
     # player, `Spell.UnitEffects` - and the client data gives neither a sound, an animation or an effect
     # to play, so neither is listed.
-    go =
+    gos =
       packets
       |> Enum.filter(&match?({:server_spell_go, _}, &1))
       |> Enum.map(fn {:server_spell_go, data} -> SpellPacketDecode.go(data) end)
-      |> Enum.find(fn g -> Enum.any?(g.targets, &(&1.unit_id == unit)) end)
 
-    assert go, "no ServerSpellGo to the display"
+    # Every unit the cast's Go entries named, with the rows it listed, for the failure message.
+    showed =
+      for g <- gos, t <- g.targets, do: {t.unit_id, Enum.map(t.effects, & &1.spell4_effect_id)}
+
+    go = Enum.find(gos, fn g -> Enum.any?(g.targets, &(&1.unit_id == unit)) end)
+
+    assert go, "no ServerSpellGo to the display; the Go named #{inspect(showed)}"
 
     sent_to = fn id ->
       for(t <- go.targets, t.unit_id == id, e <- t.effects, do: e.spell4_effect_id)
