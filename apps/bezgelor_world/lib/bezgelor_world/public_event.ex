@@ -386,7 +386,7 @@ defmodule BezgelorWorld.PublicEvent do
   # it reached (one), and the press's later pulses credit nothing. The press is told from the next one
   # by the spell's own time (its `duration`: a channel's whole length), which is the shortest span in
   # which its pulses can run.
-  defp once_amount(e, ability, id, guid, n, now) when n > 0 do
+  defp once_amount(e, _ability, id, guid, n, now) when n > 0 do
     case Map.get(e, :ability_casts, %{}) do
       %{{^id, ^guid} => until} when until > now -> 0
       _ -> n

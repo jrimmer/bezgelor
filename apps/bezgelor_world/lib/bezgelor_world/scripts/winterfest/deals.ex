@@ -106,8 +106,11 @@ defmodule BezgelorWorld.Scripts.Winterfest.Deals do
     s = Context.state(ctx)
 
     case s do
-      %{frozen: frozen} -> {[{:remove_aura, guid, @freeze}], %{s | frozen: Map.delete(frozen, guid)}}
-      _ -> :ok
+      %{frozen: frozen} ->
+        {[{:remove_aura, guid, @freeze}], %{s | frozen: Map.delete(frozen, guid)}}
+
+      _ ->
+        :ok
     end
   end
 
@@ -154,7 +157,9 @@ defmodule BezgelorWorld.Scripts.Winterfest.Deals do
   defp away([], _position), do: nil
 
   defp away(members, position) do
-    %{position: player} = Enum.min_by(members, &Context.distance(&1.position, position), fn -> nil end)
+    %{position: player} =
+      Enum.min_by(members, &Context.distance(&1.position, position), fn -> nil end)
+
     {px, _, pz} = player
     {mx, my, mz} = position
     d = Context.distance(player, position)
@@ -190,8 +195,12 @@ defmodule BezgelorWorld.Scripts.Winterfest.Deals do
   # events list (the definition's own count succeeded and the run moved on, or the event ended).
   defp over?(ctx) do
     case events(ctx)[@event] do
-      nil -> Map.has_key?(PublicEvents.get(ctx.z).last, @event)
-      _ -> station_field(ctx, @deals) in [:succeeded, :failed] or station_field(ctx, @timer) == :failed
+      nil ->
+        Map.has_key?(PublicEvents.get(ctx.z).last, @event)
+
+      _ ->
+        station_field(ctx, @deals) in [:succeeded, :failed] or
+          station_field(ctx, @timer) == :failed
     end
   end
 

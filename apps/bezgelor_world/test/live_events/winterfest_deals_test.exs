@@ -43,7 +43,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
   @freeze 80_259
   @deal_activation 77_813
 
-
   @player %{guid: 0x2000_0001, character_id: 1, name: "Shopper", class: 1, path: 0, level: 20}
 
   # The Deals store's own area (WorldLocation2 49066) and a shopper's place in it.
@@ -164,8 +163,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
     assert :ok = activity(zone, {:start, @event, :zone})
     assert eventually(fn -> running(zone) end, 5_000), "the run did not start"
     assert :ok = activity(zone, {:activate, @event, @deal_objective})
-    assert eventually(fn -> status(zone, @deal_objective) == :active end, 5_000), "the station did not open"
-    assert eventually(fn -> status(zone, @timer_objective) == :active end, 5_000), "the goal did not open"
+
+    assert eventually(fn -> status(zone, @deal_objective) == :active end, 5_000),
+           "the station did not open"
+
+    assert eventually(fn -> status(zone, @timer_objective) == :active end, 5_000),
+           "the goal did not open"
   end
 
   defp shopper(zone) do
@@ -212,6 +215,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
            "the frozen mobile counted nothing: #{inspect(objective(zone, @deal_objective))}"
 
     _ = zone_state(zone)
+
     assert count(zone, @deal_objective) == before + 1,
            "one press counted #{count(zone, @deal_objective) - before} deals"
 
@@ -276,7 +280,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
 
     assert %{activate: [@deal_mobile]} = d.credit[@deal_objective]
     # (the bar is a channel: one press counts one deal, however many pulses reach the mobile)
-    assert %{spell4_id: @price_bar, creatures: [@deal_mobile], once: true} = d.abilities[@deal_objective]
+    assert %{spell4_id: @price_bar, creatures: [@deal_mobile], once: true} =
+             d.abilities[@deal_objective]
+
     assert @timer_objective in d.alongside[@deal_objective]
     assert @timer_objective in d.succeed_with[@deal_objective]
     assert @timer_objective in d.may_fail
@@ -346,7 +352,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
     placed = MapSet.new(Instances.spawns(Instances.for_world(@mall), :normal), & &1.creature_id)
     definition = Definitions.get(@event)
 
-    relied = Enum.uniq(definition.credit[@deal_objective].activate ++ definition.abilities[@deal_objective].creatures)
+    relied =
+      Enum.uniq(
+        definition.credit[@deal_objective].activate ++
+          definition.abilities[@deal_objective].creatures
+      )
+
     assert relied == [@deal_mobile]
 
     for id <- relied do
@@ -356,7 +367,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
 
     # And the zone really spawns them: a station with no mobile cannot be finished.
     zone = zone()
-    assert eventually(fn -> length(mobiles(zone)) >= 15 end, 20_000), "fewer than 15 Deal Mobiles stand"
+
+    assert eventually(fn -> length(mobiles(zone)) >= 15 end, 20_000),
+           "fewer than 15 Deal Mobiles stand"
+
     assert script_errors(zone) == []
   end
 
@@ -371,7 +385,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
              BezgelorData.Store.get(:spells, @deal_activation)
 
     # The bar casts the freeze: a Proxy row of 80254 names 80259.
-    assert Enum.any?(BezgelorData.Store.get_spell4_effects(@price_bar), &(Map.get(&1, :dataBits00) == @freeze))
+    assert Enum.any?(
+             BezgelorData.Store.get_spell4_effects(@price_bar),
+             &(Map.get(&1, :dataBits00) == @freeze)
+           )
+
     assert Deals.freeze_spell() == @freeze
   end
 
@@ -464,7 +482,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
     # than waited out: the zone's own tick then finds it overdue.
     assert :ok = expire_the_goal(zone)
 
-    assert eventually(fn -> finished(zone) end, 15_000), "the run kept going after the station was lost"
+    assert eventually(fn -> finished(zone) end, 15_000),
+           "the run kept going after the station was lost"
+
     lost = finished(zone)
 
     # Out of time the station is lost: the run ends as a failure, its two-minute goal failed and its
@@ -491,7 +511,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
 
       event = %{
         event
-        | objectives: Map.put(event.objectives, @timer_objective, %{o | activated_at: o.activated_at - 120_001})
+        | objectives:
+            Map.put(event.objectives, @timer_objective, %{
+              o
+              | activated_at: o.activated_at - 120_001
+            })
       }
 
       %{state | public_events: %{events | events: Map.put(events.events, @event, event)}}
@@ -540,7 +564,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
 
     # What the client was sent on the way: collected as it comes, not after a quiet gap, because the
     # freeze's own end arrives two seconds after its start.
-    sent = collect_until(3_000, fn {op, data} -> op == :server_entity_cc_state_remove and cc_state(data).unit_id == guid end)
+    sent =
+      collect_until(3_000, fn {op, data} ->
+        op == :server_entity_cc_state_remove and cc_state(data).unit_id == guid
+      end)
 
     held =
       for {:server_entity_cc_state_set, data} <- sent,
