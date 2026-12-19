@@ -1224,13 +1224,24 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   defp after_status({e, out}, o, :failed, now) do
-    if e.status == :active and o.def.category == :main and o.id not in Map.get(e.definition, :may_fail, []),
-      do: finish_out({e, out}, :failure, now),
-      else: {e, out}
+    cond do
+      e.status != :active or o.def.category != :main ->
+        {e, out}
+
+      o.id in Map.get(e.definition, :may_fail, []) ->
+        # A step the definition lets fail is over when it fails: the run goes on to the step after it
+        # instead of standing still until its idle reset. The SuperMall's Last One in Stock (4481) is such
+        # a step, and the mall's last step (4577) follows it.
+        {e, out} = next_step({e, out}, now)
+        if all_required_done?(e), do: finish_out({e, out}, :success, now), else: {e, out}
+
+      true ->
+        finish_out({e, out}, :failure, now)
+    end
   end
 
-  # The definition's sequence: when every objective of a step has succeeded,
-  # the next step's objectives activate.
+  # The definition's sequence: when every objective of a step is done, the
+  # next step's objectives activate.
   defp next_step({e, out}, now) do
     sequence = Map.get(e.definition, :sequence, [])
 
@@ -1245,9 +1256,19 @@ defmodule BezgelorWorld.PublicEvent do
         # (an objective a script activates, `script_activates`, waits for it)
         held = Map.get(e.definition, :script_activates, [])
 
-        if Enum.all?(previous, &(e.objectives[&1] && e.objectives[&1].status == :succeeded)),
+        if Enum.all?(previous, &step_done?(e, &1)),
           do: Enum.reduce(step -- held, {e, out}, &then_activate(&2, &1, now)),
           else: {e, out}
+    end
+  end
+
+  # A step's objective is done when it succeeded, or when it failed and the definition lets it fail
+  # (`may_fail`): a station the group lost is over, and the run goes on to the step after it.
+  defp step_done?(e, id) do
+    case e.objectives[id] do
+      %{status: :succeeded} -> true
+      %{status: :failed} -> id in Map.get(e.definition, :may_fail, [])
+      _ -> false
     end
   end
 
