@@ -700,10 +700,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
   end
 
   # A player pressing a display through ClientActivateUnitCast. The display's activate spell is a
-  # plain cast (castMethod 0) with the unit's own 500 ms activateSpellCastTime; the player's answer
-  # is ServerSpellConfirmCast, which binds the cast object the client made for the press to the
-  # server's cast id (the first 32 bits of ServerSpellStart, which only the others get), and no
-  # client-side interaction is answered.
+  # plain cast (castMethod 0) with the unit's own 500 ms activateSpellCastTime, so the press needs no
+  # client-side interaction answered. The player is answered with ServerSpellConfirmCast, which binds
+  # the cast object its client made for the press to the server's own cast id (the 32 bits
+  # ServerSpellStart carries first, to everyone but the caster); its absence is the failure.
   defp press(zone, guid, unit) do
     Instance.activate_unit(zone, guid, unit, :cast, 1)
 
