@@ -1201,9 +1201,9 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/walatiki_temple.ex:42` | event objective id in a content script `@prepare 1392` | 1392 | #809 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/walatiki_temple.ex:43` | event objective id in a content script `@fight 1383` | 1383 | #809 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/walatiki_temple.ex:45` | event objective id in a content script `@objective %{0 => 775, 1 => 776}` | 775, 776 | #243 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/last_one_in_stock.ex:37` | event objective id in a content script `@protect 4481` | 4481 | #2650 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/last_one_in_stock.ex:38` | event objective id in a content script `@possession 4645` | 4645 | #2650 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/last_one_in_stock.ex:39` | event objective id in a content script `@drive_off 5122` | 5122 | #2650 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/last_one_in_stock.ex:38` | event objective id in a content script `@protect 4481` | 4481 | #2650 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/last_one_in_stock.ex:39` | event objective id in a content script `@possession 4645` | 4645 | #2650 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/last_one_in_stock.ex:40` | event objective id in a content script `@drive_off 5122` | 5122 | #2650 |
 
 ### Client differential
 
