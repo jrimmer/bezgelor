@@ -3376,6 +3376,24 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: the rescue (1006) succeeds when all six breaches are sealed with nobody lost; the count is the script's."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex",
+     "match": "@count 4601",
+     "ids": [
+      4601
+     ],
+     "issue": "#242",
+     "reason": "The SuperMall's Shop Till You Drop station script names objective 4601 (type 5, Main) of event 679 by id and advances, reads or waits for it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex",
+     "match": "@timer 4602",
+     "ids": [
+      4602
+     ],
+     "issue": "#242",
+     "reason": "The SuperMall's Shop Till You Drop station script names objective 4602 (type 5, Main) of event 679 by id and advances, reads or waits for it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
     }
    ],
    "next_experiment": "",
@@ -3637,6 +3655,15 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: Find the Medical Bay (1438) is taken off and put back on the tracker by the script around the lockdown (1007)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex",
+     "match": "@gather 4603",
+     "ids": [
+      4603
+     ],
+     "issue": "#242",
+     "reason": "The SuperMall's Shop Till You Drop station script names objective 4603 (type 6, Main) of event 679 by id and advances, reads or waits for it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
     }
    ],
    "next_experiment": "Find what places the trigger volume in the client (objectId resolves as a TargetGroup in 204 of 243 rows; the TargetGroup may name volume creatures).",
