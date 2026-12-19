@@ -6,18 +6,36 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopTillYouDropTest do
   with it). The station opens with its gather objective (4603, "in front of the Shop 'Til You Drop
   store", marker creature 68604).
 
-  First tests of the task: the station's units stand in the mall's instance, and its objective lines are
-  in the 679 definition's maps, as the Deals station's are (`4476` with `4543`).
+  The station's objects: the gather marker 68604, the speed-boost units 68923, the drop-off chest 68855
+  and the three gifts the client's rows name (68832 Tiny Trinket, 68833 Natural Novelty, 68834 Heavy
+  Hardware). They stand in the mall's instance; its objective lines are in the 679 definition's maps, as
+  the Deals station's are (4476 with 4543).
+
+  The weight rule and the chest are `BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop`'s, designed
+  (docs/design/designed-values.md, "The Shop Till You Drop station"): each gift has a weight, the carry
+  limit grows with each gift picked up, a heavy load slows the shopper (the client's own slow spells), and
+  the drop-off chest banks what is carried and takes the load off.
   """
   use ExUnit.Case, async: true
 
+  alias BezgelorData.PublicEvents, as: Data
+  alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
+  alias BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop, as: Station
 
   @event 679
+  @gather 4603
   @count 4601
   @timer 4602
 
   @instance Path.expand("../../../bezgelor_data/priv/data/instances/protostar-supermall.json", __DIR__)
+
+  @light 68_832
+  @normal 68_833
+  @heavy 68_834
+  @chest 68_855
+
+  @player %{guid: 0x2000_0001, character_id: 1, name: "Shopper", class: 1, path: 0, level: 20}
 
   defp placed do
     @instance |> File.read!() |> Jason.decode!() |> Map.fetch!("spawns") |> MapSet.new(& &1["creature_id"])
@@ -31,6 +49,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopTillYouDropTest do
     end
   end
 
+  for {label, id} <- [light_gift: @light, normal_gift: @normal, heavy_gift: @heavy] do
+    test "Shop Till You Drop: a #{label} (creature #{id}) is placed in the SuperMall's instance" do
+      assert MapSet.member?(placed(), unquote(id)),
+             "creature #{unquote(id)} (a #{unquote(label)} of the Shop Till You Drop station) is placed " <>
+               "nowhere in protostar-supermall.json; the station cannot be played without it"
+    end
+  end
+
   test "the data gives the station its timer beside its count" do
     d = Definitions.get(@event)
 
@@ -39,4 +65,120 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopTillYouDropTest do
     assert @timer in d.may_fail
     assert @timer in d.not_required
   end
+
+  # The definition as the server reads it, with the step order the run plays (the order is the 679
+  # definition's, driven by the run's own file).
+  defp definition do
+    Definitions.get(@event)
+    |> Map.put(:sequence, [[@gather], [@count]])
+    |> Map.put(:start, %{kind: :script})
+  end
+
+  defp started do
+    {e, _out} = PublicEvent.new(Data.template(@event), definition(), 0)
+    {e, _} = PublicEvent.join(e, @player, 0)
+    e
+  end
+
+  # The group stands in front of the Shop 'Til You Drop store: the gather objective succeeds and the
+  # station opens.
+  defp at_the_station do
+    {e, _out} = PublicEvent.tick(started(), 1_000, %{@gather => 1})
+    e
+  end
+
+  defp bank(e, n) do
+    Enum.reduce(1..n, {e, []}, fn _, {e, out} ->
+      {e, more} = PublicEvent.advance(e, @count, 1, 2_000, @player.guid)
+      {e, out ++ more}
+    end)
+  end
+
+  test "the gather opens the station: the count beside the four-minute goal" do
+    e = at_the_station()
+
+    assert e.objectives[@gather].status == :succeeded
+    assert e.objectives[@count].status == :active
+    assert PublicEvent.required(e.objectives[@count]) == 80
+    # The timer opens with it and is not one of the steps the run waits for.
+    assert e.objectives[@timer].status == :active
+    assert e.objectives[@timer].def.failure_ms == 250_000
+    assert e.status == :active
+  end
+
+  test "eighty gifts banked are the station, in time" do
+    e = at_the_station()
+
+    {e, _} = bank(e, 79)
+    assert e.objectives[@count].count == 79
+    assert e.objectives[@count].status == :active
+
+    {e, out} = bank(e, 1)
+    assert e.objectives[@count].status == :succeeded
+    assert e.objectives[@count].count == 80
+    # In time: the four-minute goal succeeds with it rather than running out.
+    assert e.objectives[@timer].status == :succeeded
+    assert Enum.any?(transitions(out), &match?({:objective, @timer, :succeeded, _}, &1))
+    assert PublicEvent.contribution(e, @player.character_id) > 0
+  end
+
+  test "out of time: the four-minute goal fails and the count stays open for the run to end" do
+    e = at_the_station()
+    activated_at = e.objectives[@timer].activated_at
+    assert is_integer(activated_at)
+
+    {e, out} = PublicEvent.tick(e, activated_at + 250_001, %{@gather => 1})
+    assert e.objectives[@timer].status == :failed
+    assert Enum.any?(transitions(out), &match?({:objective, @timer, :failed, _}, &1))
+    # A goal that may fail does not fail the event by itself: the station's script ends it.
+    assert e.status == :active
+    assert e.objectives[@count].status == :active
+  end
+
+  test "the station's gift activations do not count: the chest banks them" do
+    e = at_the_station()
+    # An activation of a gift or of the chest is not what the count takes.
+    assert PublicEvent.crediting(e, {:activate, @light, []}) == []
+    assert PublicEvent.crediting(e, {:activate, @chest, []}) == []
+    assert e.objectives[@count].count == 0
+  end
+
+  test "the weight rule: heavy gifts weigh more, and the carry limit grows with the gifts" do
+    # The client's three gifts: Tiny Trinket (light), Natural Novelty (normal), Heavy Hardware (heavy).
+    assert Station.weight(@light) == 1
+    assert Station.weight(@normal) == 2
+    assert Station.weight(@heavy) == 4
+    assert Station.weight(1_234) == 1
+
+    # A shopper starts with room for light gifts only, and each gift picked up makes room for more.
+    assert Station.capacity([]) == Station.base_capacity()
+    assert Station.capacity([@light]) == Station.base_capacity() + Station.capacity_growth()
+    assert Station.capacity([@light, @light, @light]) > Station.capacity([@light])
+    assert Station.capacity(Enum.map(1..80, fn _ -> @light end)) >= 80 * Station.weight(@light)
+  end
+
+  test "the weight rule: a load over the limit cannot be picked up, and a heavy load slows" do
+    carried = Enum.map(1..Station.base_capacity(), fn _ -> @light end)
+
+    # One more light gift would not fit in the shopper's hands.
+    assert Station.carry(carried, @light) == {:full, carried}
+    # Room for a light gift: it is taken.
+    assert {:carried, [_ | _] = now} = Station.carry([], @light)
+    assert now == [@light]
+    # Empty hands are not slowed; a load is.
+    assert Station.slow_spell([]) == nil
+    assert Station.slow_spell(@light) != nil
+    assert Station.slow_spell(@heavy) != nil
+  end
+
+  test "the drop-off chest banks what is carried and leaves nothing behind" do
+    carried = Enum.map(1..5, fn _ -> @light end) ++ [@heavy]
+
+    assert Station.banked(carried) == length(carried)
+    assert Station.after_banking(carried) == []
+    # An empty pair of hands banks nothing.
+    assert Station.banked([]) == 0
+  end
+
+  defp transitions(out), do: for({:transition, t} <- out, do: t)
 end
