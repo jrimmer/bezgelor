@@ -117,6 +117,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:set_interrupt_armor, who, value}` - Stat InterruptArmour (21) to
       viewers; kept on the creature for the interrupt effects (F2)
     * `{:fixate, who, target, ms}` - attack `target` regardless of threat
+    * `{:engage, who, players}` - those of `who` that are idle attack the nearest of `players` (unit ids): one who is
+      alive, past the loading screen and not stealthed; nothing for a unit that fights or runs home
     * `{:threat_reset, who}` - every threat value back to 0 (it stays in combat)
     * `{:evade, who}` - drop all threat: it resets
     * `{:set_health, who, value | {:pct, p}}`, `{:kill, who}` (the kill path:
@@ -194,6 +196,10 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:signal, to, name, data}` - `on_signal(name, data, ctx)` of `:map` (the
       zone's map scripts), `:self`, `{:creature, guid}`, `{:creature_id, id}`
       or `{:public_event, id}`
+    * `{:start_script, key, module, args}` - load a script on demand under `key` until it does
+      `{:finish}` or the scripts are reloaded; nothing when one runs under that key (a quest step's
+      holdout: `BezgelorWorld.Scripts.QuestHoldouts`). It hears deaths, players leaving and signals
+      as a map script does, not uses of units and quest changes
 
   ## The group finder
 
@@ -258,10 +264,10 @@ defmodule BezgelorWorld.Script.Actions do
   """
 
   @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol stop stop_casting hold
-            set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate threat_reset
+            set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage threat_reset
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
-            path_mission finish quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
+            path_mission finish start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
             set_max_health set_damage_scale talking_head use_unit give_item stand_state award touch settle pose face turn)a
 
   @doc "Every action verb."
