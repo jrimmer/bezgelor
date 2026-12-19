@@ -279,6 +279,7 @@
         "4577": {"kill": [68922]}
       },
       "abilities": {
+        "4476": {"spell4_id": 80254, "creatures": [68238]},
         "4480": {"spell4_id": 78051, "creatures": [68863]},
         "4647": {"spell4_id": 78051, "creatures": [68831]},
         "4581": {"spell4_id": 80344, "creatures": [68226]}

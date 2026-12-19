@@ -101,6 +101,14 @@ unit the player already used (a taken flag) checks this before acting on the pla
     |> Enum.any?(fn {_, aura} -> Map.get(aura, :spell4_id) == spell4_id end)
   end
 
+  @doc "Is an aura of Spell4 `spell4_id` on creature `guid` (a mobile a bar froze, a boss under a shield)?"
+  def creature_has_aura?(%__MODULE__{z: z}, guid, spell4_id) do
+    z.zone_creatures
+    |> Creatures.auras(guid)
+    |> Map.values()
+    |> Enum.any?(&(Map.get(&1, :spell4_id) == spell4_id))
+  end
+
   @doc "The Creature2 id of the vehicle that flies player `guid` along its route (`BezgelorWorld.VehicleRoutes`), or nil."
   def riding(%__MODULE__{z: z}, guid) do
     case z.player_info[guid] do
