@@ -189,7 +189,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     assert Definitions.get(@event).counts[@displays] == 6
 
     # The client's own row keeps its eighteen: that is a group of three, and the number the client shows.
-    assert PublicEvent.required(%{dynamic_max: 0, def: Enum.find(Data.template(@event).objectives, &(&1.id == @displays))}) == 18
+    assert PublicEvent.required(%{
+             dynamic_max: 0,
+             def: Enum.find(Data.template(@event).objectives, &(&1.id == @displays))
+           }) == 18
   end
 
   test "the data opens the station's gate and its optional with the display count" do
@@ -557,16 +560,21 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
   test "the single player's pass over the six displays is the station, and the run goes on to the next step" do
     zone = zone()
     player = at_the_station(zone)
+
     # The store's five hostile bots fight the player here: the station is examined while they swing,
     # so the player is given health the fight cannot take (the zone recomputes a level 20 maximum).
     :ok = Instance.update_entity(zone, player, &%{&1 | health: 5_000_000, max_health: 5_000_000})
 
     # The steps before the station (the greeter, the Deals station and the store's gather) are walked
     # through here, so that the run stands at the display step as it does when a group reaches it.
-    for step <- [4388, 4574, 4476, 4526], do: assert(:ok = activity(zone, {:advance, @event, step, 1}))
+    for step <- [4388, 4574, 4476, @gather],
+        do: assert(:ok = activity(zone, {:advance, @event, step, 1}))
 
     # The step the run waits for is the definition's six, not the client's eighteen.
-    assert eventually(fn -> match?(%{required: 6, count: 0}, objective(zone, @displays)) end, 10_000) ||
+    assert eventually(
+             fn -> match?(%{required: 6, count: 0}, objective(zone, @displays)) end,
+             10_000
+           ) ||
              flunk("the display step is #{inspect(objective(zone, @displays))}")
 
     # The displays as the instance places them, around the store's floor.
@@ -605,33 +613,46 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
 
   test "examining a display sends the client effects the display's own rows carry" do
     zone = zone()
-    _player = at_the_station(zone)
+    player = at_the_station(zone)
 
-    # The client's rows for the displays' activate spell 77662, in the order it executes them.
+    # The client's rows for the displays' activate spell 77662, in the order it executes them: the
+    # Activate (on the display), the SetBusy (on the display), two RavelSignals on the display and one
+    # on the caster.
     rows = BezgelorData.Store.get_spell4_effects(77_662)
     assert Enum.map(rows, & &1.effectType) == [7, 107, 81, 81, 81]
-    signals = for %{effectType: 81, id: id} <- rows, do: id
+    assert Enum.map(rows, & &1.targetFlags) == [2, 2, 2, 2, 1]
+    on_display = for %{effectType: 81, targetFlags: 2, id: id} <- rows, do: id
+    on_caster = for %{effectType: 81, targetFlags: 1, id: id} <- rows, do: id
 
     display = hd(creatures_of(zone, 68_513, @store, 40.0))
     unit = display.entity.guid
-    Instance.activate_unit(zone, _player, unit, :cast, 1)
+    Instance.activate_unit(zone, player, unit, :cast, 1)
     packets = collect_packets_for(3_000)
 
-    # The cast is the client's own object for the display's activate spell, started on the display:
-    # the client plays the display's examine animation and sound (Creature2
-    # spell4VisualGroupIdActivateSpell 23517) and its 500 ms activateSpellCastTime, from its own
-    # tables. (A player's own cast is answered with ServerSpellConfirmCast, which carries its id.)
+    # The unit's own presentation is the client's, from its Creature2 row: the examine animation and
+    # sound (spell4VisualGroupIdActivateSpell 23517) played for the unit's own 500 ms
+    # activateSpellCastTime. The player's press is answered with ServerSpellConfirmCast naming the
+    # display, which binds the cast object the client made for the press and starts it with the
+    # unit's overrides, so the client plays those from its own tables.
+    {:ok, row} = BezgelorData.Store.get_creature_full(68_513)
+    assert row.spell4VisualGroupIdActivateSpell == 23_517
+    assert row.activateSpellCastTime == 500
+
     confirms =
       for {:server_spell_confirm_cast, data} <- packets,
           c = SpellPacketDecode.confirm(data),
           c.primary_target_id == unit,
           do: c
 
-    assert confirms != [], "no ServerSpellConfirmCast of the display's activate spell on the display"
+    assert confirms != [],
+           "no ServerSpellConfirmCast of the display's activate spell on the display"
 
-    # ServerSpellGo to the display lists the effect rows the client acts on: the SetBusy (the unit is
-    # taken for this player's examination) and every RavelSignal row the client data gives. The
-    # Activate row itself is the server's own credit and carries no client effect.
+    # ServerSpellGo lists the rows the client acts on, on the unit each row's targetFlags names: every
+    # RavelSignal the client data gives goes out (the client's own "Ravel" runtime,
+    # `Spell.SupportEffects`), the two on the display and the one on the caster. The Activate row is the
+    # server's own credit, and the SetBusy row the server's own state - the display is taken for this
+    # player, `Spell.UnitEffects` - and the client data gives neither a sound, an animation or an effect
+    # to play, so neither is listed.
     go =
       packets
       |> Enum.filter(&match?({:server_spell_go, _}, &1))
@@ -639,24 +660,34 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
       |> Enum.find(fn g -> Enum.any?(g.targets, &(&1.unit_id == unit)) end)
 
     assert go, "no ServerSpellGo to the display"
-    sent = for t <- go.targets, t.unit_id == unit, e <- t.effects, do: e.spell4_effect_id
 
-    assert 203_139 in sent, "the display's SetBusy row is not sent"
-    for id <- signals, do: assert(id in sent, "the display's signal row #{id} is not sent")
+    sent_to = fn id ->
+      for(t <- go.targets, t.unit_id == id, e <- t.effects, do: e.spell4_effect_id)
+    end
+
+    sent = sent_to.(unit)
+    assert Enum.sort(sent) == Enum.sort(on_display), "the display's Go carries #{inspect(sent)}"
+
+    assert Enum.sort(sent_to.(player)) == Enum.sort(on_caster),
+           "the caster's Go carries #{inspect(sent_to.(player))}"
+
+    # The mark is the server's own, and it is set: another player cannot examine the display now.
+    assert Instance.get_creature(zone, unit).busy
   end
 
-  # A player pressing a display: ClientActivateUnitCast, answered where the display's activate spell
-  # is a client-side interaction (the Chua display's second slot is).
+  # A player pressing a display through ClientActivateUnitCast. The display's activate spell is a
+  # plain cast (castMethod 0) with the unit's own 500 ms activateSpellCastTime; the player's answer
+  # is ServerSpellConfirmCast, which binds the cast object the client made for the press to the
+  # server's cast id (the first 32 bits of ServerSpellStart, which only the others get), and no
+  # client-side interaction is answered.
   defp press(zone, guid, unit) do
     Instance.activate_unit(zone, guid, unit, :cast, 1)
 
-    receive do
-      {:sent, :server_spell_start, <<cast_id::little-32, _::binary>>, _} ->
-        Instance.client_side_interaction(zone, guid, cast_id, 3)
-        Instance.client_side_interaction(zone, guid, cast_id, 1)
-    after
-      500 -> :ok
-    end
+    assert_receive {:sent, :server_spell_confirm_cast, data, _verdict},
+                   2_000,
+                   "no ServerSpellConfirmCast for display #{unit}"
+
+    assert SpellPacketDecode.confirm(data).primary_target_id == unit
   end
 
   test "a bot in a fight at stand-down ends idle, with no target, on the mall's faction" do
@@ -672,7 +703,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
              10_000
            ) || flunk("the bots did not come out: #{inspect(bots(zone))}")
 
-    salesbot = Enum.find(bots(zone), &(&1.entity.creature_id in AutoMania.bots() -- [68_286]))
+    salesbot = Enum.find(bots(zone), &(&1.entity.creature_id in (AutoMania.bots() -- [68_286])))
     bot = salesbot.entity.guid
 
     # The player hits it: the bot turns on them and holds them in its threat list.
@@ -686,10 +717,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
                end
              end,
              10_000
-           ) || flunk("the Salesbot is not in the fight: #{inspect(Instance.get_creature(zone, bot))}")
+           ) ||
+             flunk(
+               "the Salesbot is not in the fight: #{inspect(Instance.get_creature(zone, bot))}"
+             )
 
     # The station ends: the bot drops the fight and stands on the mall's faction, idle, with no target.
-    assert :ok = activity(zone, {:advance, @event, @displays, objective(zone, @displays).required})
+    assert :ok =
+             activity(zone, {:advance, @event, @displays, objective(zone, @displays).required})
 
     assert eventually(
              fn ->
