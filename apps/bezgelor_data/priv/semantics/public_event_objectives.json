@@ -2006,6 +2006,15 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: after the medical supplies (230) the script runs the quake, the parasites and the dark, and on veteran activates the medbay attack (4698); on normal it opens the door at once (guess)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/auto_mania.ex",
+     "match": "@displays 4568",
+     "ids": [
+      4568
+     ],
+     "issue": "bez-wnxy",
+     "reason": "The Winterfest AutoMania script (public event 679) names the display count (type 3 on TargetGroup 12429) by id to know when the station opens and when its bots come out, and to count the step at six for a group of one to five players."
     }
    ],
    "next_experiment": "",
@@ -3376,6 +3385,15 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: the rescue (1006) succeeds when all six breaches are sealed with nobody lost; the count is the script's."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/auto_mania.ex",
+     "match": "@gate 4527",
+     "ids": [
+      4527
+     ],
+     "issue": "bez-wnxy",
+     "reason": "The Winterfest AutoMania script names the station's 210 s gate (an Optional Script objective of event 679) by id to stand the bots down when the gate has run out while the display count is unfinished."
     }
    ],
    "next_experiment": "",
