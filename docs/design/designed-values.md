@@ -17584,10 +17584,13 @@ of `public_event_definitions.json`.
   18-36 m from the chest on the shop floor inside WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m),
   at the floor's height. Basis: the objectives' area is that location and no table records where the retail gifts
   stood; the ring keeps them off each other and off the chest, the shopper and the boost units. Provenance: guess.
+- **Presentation is the client's own** (2026-12-19): a pickup plays the gift's own activate spell (Spell4 77915
+  Activate Light, 77917 Activate Normal, 77918 Activate Heavy, the first of each gift row's spells) on the shopper,
+  for its look and sound; the slow is the load's own slow spell; the chest's own spell 80171 takes the load off and
+  heals. Provenance: reference for the spells, guess for playing them on the picker.
 - **Not done**: the speed-boost unit's own behaviour (its aura 80273 is placed and its spell recorded, but nothing
-  applies it: no table says what touching the unit does), the gift pickup's sound and animation (the client's gift
-  rows carry no visual-effect or sound row we could find), and the chest's banked-gift count on the tracker beyond
-  objective 4601's own count.
+  applies it: no table says what touching the unit does), and a look for the chest banking other than its spell
+  (80171's own visual rows are what the client plays).
 
 ## Default way back of the one-way ships (2026-12-05)
 

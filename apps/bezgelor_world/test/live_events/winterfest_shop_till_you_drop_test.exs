@@ -180,6 +180,23 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopTillYouDropTest do
     assert Station.slow_spell([@light, @heavy]) == Station.slow_heavy()
   end
 
+  test "the client's own spells are the station's presentation" do
+    # What a gift plays when it is picked up: its own activate spell (the gift rows' spell 1).
+    assert Station.pickup_spell(@light) == 77_915
+    assert Station.pickup_spell(@normal) == 77_917
+    assert Station.pickup_spell(@heavy) == 77_918
+    assert Station.pickup_spell(@chest) == nil
+
+    # The chest, the speed boost and the load's slow are the client's own spells.
+    assert Station.bank_spell() == 80_171
+    assert Station.speed_boost_spell() == 80_273
+    assert Station.speed_boost_unit() == 68_923
+    assert Station.chest() == 68_855
+    assert Station.slow_light() == 77_924
+    assert Station.slow_normal() == 77_926
+    assert Station.slow_heavy() == 77_927
+  end
+
   test "the drop-off chest banks what is carried and leaves nothing behind" do
     carried = Enum.map(1..5, fn _ -> @light end) ++ [@heavy]
 

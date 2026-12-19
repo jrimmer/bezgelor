@@ -51,6 +51,11 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   @base_capacity 4
   @capacity_growth 1
 
+  # The activate spells the client's three gifts carry (Spell4 77915 Activate Light, 77917 Activate
+  # Normal, 77918 Activate Heavy). The client plays one when its gift is used: the spell's own rows are
+  # a proc, a cast and a visual effect row, so it is played for its look and sound
+  @pickup %{@light => 77_915, @normal => 77_917, @heavy => 77_918}
+
   # The client's own load spells and the chest's.
   @slow_light 77_924
   @slow_normal 77_926
@@ -106,6 +111,12 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   @doc "The load left after banking: nothing."
   def after_banking(_carried), do: []
 
+  @doc """
+  The spell the client plays when a gift of this Creature2 id is picked up (Spell4 77915/77917/77918,
+  the gifts' own activate spells), or nil.
+  """
+  def pickup_spell(creature_id), do: Map.get(@pickup, creature_id)
+
   @doc "The drop-off chest's own spell (Spell4 80171: off with the load's spells, and a heal)."
   def bank_spell, do: @bank_spell
 
@@ -143,7 +154,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
 
       case carry(carried, cid) do
         {:carried, now} ->
-          {slow_actions(guid, carried, now, ctx), %{s | carried: Map.put(s.carried, guid, now)}}
+          actions = pickup_actions(guid, cid) ++ slow_actions(guid, carried, now, ctx)
+          {actions, %{s | carried: Map.put(s.carried, guid, now)}}
 
         {:full, _} ->
           :ok
@@ -178,6 +190,14 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   end
 
   def on_remove_from_map(_entity, _ctx), do: :ok
+
+  # The gift's own activate spell, played on the shopper who picked the gift up: its look and its sound.
+  defp pickup_actions(guid, cid) do
+    case pickup_spell(cid) do
+      nil -> []
+      spell -> [{:visual, guid, spell}]
+    end
+  end
 
   # -- the load ----------------------------------------------------------------------------
 
