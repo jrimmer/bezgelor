@@ -80,7 +80,9 @@ The run: entering the mall starts public event 679, whose first step gathers the
 marker (WorldLocation2 49197). The steps after it are the mall's stations, each with the units it counts and
 the optional bonus it opens (`public_event_definitions.json`); the instance document
 (`instances/protostar-supermall.json`) places every unit the run relies on. The stations' own abilities and
-scripts beyond what the events already hold are not built, and neither is the end-of-run reward.
+scripts beyond what the events already hold are not built, except the AutoMania station's
+(`BezgelorWorld.Scripts.Winterfest.AutoMania`: its Salesbots and Helperbot turn hostile while it runs), and
+neither is the end-of-run reward.
 
 Not built: the stations' own events beyond the run's steps, the mall's vendor, holiday dailies in the
 cities, city decoration.
