@@ -41,9 +41,9 @@ defmodule Bezgelor.Hooks.Fixtures do
   @spec payloads(atom()) :: [struct()]
   def payloads(:xp_award),
     do: [
-      XpAward.new(100, 2, character_id: 1, level: 10, realm_id: 1),
-      XpAward.new(2_500, 3, character_id: 1, level: 30, realm_id: 1),
-      XpAward.new(100, 1, character_id: 1, level: 10, realm_id: 1)
+      XpAward.new(100, 2, character_id: 1, level: 10, realm_id: BezgelorCore.Realm.id()),
+      XpAward.new(2_500, 3, character_id: 1, level: 30, realm_id: BezgelorCore.Realm.id()),
+      XpAward.new(100, 1, character_id: 1, level: 10, realm_id: BezgelorCore.Realm.id())
     ]
 
   def payloads(:progress_loaded),
@@ -76,8 +76,12 @@ defmodule Bezgelor.Hooks.Fixtures do
 
   def payloads(:vendor_stock),
     do: [
-      %VendorStock{creature_id: 1, realm_id: 1, items: []},
-      %VendorStock{creature_id: 2, realm_id: 1, items: [%{item_id: 15_891, index: 0}]}
+      %VendorStock{creature_id: 1, realm_id: BezgelorCore.Realm.id(), items: []},
+      %VendorStock{
+        creature_id: 2,
+        realm_id: BezgelorCore.Realm.id(),
+        items: [%{item_id: 15_891, index: 0}]
+      }
     ]
 
   def payloads(:achievement_completed),
