@@ -17337,3 +17337,7 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
   is at most 200.** Where: `BezgelorMod.AuctionBot`, `Pricing`. Status: designed.
 - **The buyer's limit is the fair price (the value times the multiplier) for `fair` and 60% of it for `stingy`.** The
   character is named "Exchange Agent". Where: `BezgelorMod.AuctionBot.Pricing`. Status: designed.
+- **`mix bezgelor.module.check` times each filter 2,000 times per fixture payload and compares the 99th percentile
+  with the hook's budget: 50 µs for warm hooks, 5 ms for the cold ones `instance_created` and `progress_loaded`.**
+  The budgets are the design's (3.5); the run count and the percentile are ours. Where:
+  `Mix.Tasks.Bezgelor.Module.Check`. Status: designed.
