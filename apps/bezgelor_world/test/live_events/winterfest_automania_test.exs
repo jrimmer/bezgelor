@@ -78,10 +78,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
   end
 
   # Every member examines every display once: six displays times three members is the eighteen the
-  # station counts.
+  # station counts (each member's examinations are their own, as the zone counts a unit once per
+  # player).
   defp examine_all(e) do
-    Enum.reduce(@members, e, fn p, e ->
-      Enum.reduce(@display_ids, e, fn id, e -> examine(e, p.guid, id) end)
+    Enum.reduce(@members, {e, []}, fn p, {e, out} ->
+      Enum.reduce(@display_ids, {e, out}, fn id, {e, out} ->
+        {e, more} = PublicEvent.credit(e, p.guid, {:activate, id, [12_429]}, 2_000)
+        {e, out ++ more}
+      end)
     end)
   end
 
@@ -247,7 +251,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     assert e.status == :active
     assert e.objectives[@displays].status == :active
 
-    e = examine_all(e)
+    {e, _} = examine_all(e)
     assert e.objectives[@displays].status == :succeeded
     # The lost gate is left failed: it is not credited a second time.
     assert e.objectives[@gate].status == :failed
