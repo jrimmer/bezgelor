@@ -122,6 +122,19 @@ defmodule BezgelorWorld.Scripts.Winterfest.AutoMania do
     stops = for id <- @bots, do: {:stop, {:creature_id, id}}
     evades = for id <- @bots, do: {:evade, {:creature_id, id}}
     factions = for id <- @bots, do: {:set_faction, {:creature_id, id}, @friendly}
-    stops ++ evades ++ factions
+    stops ++ evades ++ standing_still() ++ factions
   end
+
+  # The circuit off their AI. `{:stop, ...}` halts the leg under way only: the AI keeps
+  # `patrol_enabled` and its four points, and the next idle tick starts the tour again
+  # (`BezgelorCore.AI`, an idle creature with a patrol). Re-issuing the patrol with a single point
+  # leaves `patrol_waypoints` of length 1, and `AI.new/2` enables a patrol only from two points up:
+  # a halted bot is an ordinary idle creature where it halted, and its next look at the station
+  # finds it there. A bot the zone does not hold takes no AI (there is nothing to rebuild).
+  defp standing_still do
+    for id <- @bots, do: {:patrol, {:creature_id, id}, [@floor_point], speed: @roam_speed}
+  end
+
+  # A point of the store floor: the tour a halted bot is left with has one point and is never walked.
+  @floor_point {570.0, -884.2, 440.0}
 end
