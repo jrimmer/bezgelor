@@ -1,27 +1,55 @@
 defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
   @moduledoc """
-  The Deals station of Protostar Winterfest's SuperMall (public event 679) at the engine level: the
-  station's objective lines from the mall stations' data file, then what the engine does with them.
+  The Deals station of Protostar Winterfest's SuperMall (world 3094, public event 679): the station's
+  objective lines in the 679 definition, what the engine does with them, and the station in a real
+  zone instance.
 
   Retail: "Use your PrICE Bar to freeze Deal Mobiles, then grab them before they're gone" (4476, 15 of
   them; the bar's cast on a Deal Mobile credits it), with "Freeze and grab all the deals before the time
   runs out" (4543, two minutes, beside 4476 and done with it). The station opens with its gather
-  objective (4574, "outside at the Gift Tower Center"). The step order belongs to the 679 definition
-  (`public_event_definitions.json`); these tests drive the station's own two steps.
-  """
-  use ExUnit.Case, async: true
+  objective (4574, "outside at the Gift Tower Center"). The step order around the station belongs to
+  the 679 definition (`public_event_definitions.json`); these tests drive the station's own steps.
 
+  In the zone the station opens with the PrICE Bar (Spell4 80254) on the member's tracker, the Deal
+  Mobiles (Creature2 68238) flee from whoever comes near, the bar's freeze (80259) is put on the mobile
+  it reaches, each frozen mobile activated counts one deal, fifteen of them are the station within its
+  two minutes, and the bar comes back off the tracker when the station ends. Out of time the
+  two-minute goal (4543) fails, the station ends as a failure, and nothing is left ticking.
+
+  The mall's instance document places the station's mobiles; the behaviour is
+  `BezgelorWorld.Scripts.Winterfest.Deals`, designed from the client's rows
+  (`docs/design/designed-values.md`): the client names the mobile, the bar, its freeze and the count,
+  not how a mobile moves nor how far it runs.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  @moduletag timeout: 300_000
+
+  alias BezgelorData.Instances
   alias BezgelorData.PublicEvents, as: Data
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
+  alias BezgelorWorld.Scripts.Winterfest.Deals
+  alias BezgelorWorld.Zone.{Creatures, Instance}
 
   @event 679
+  @mall 3094
   @gather 4574
   @deal_objective 4476
   @timer_objective 4543
   @deal_mobile 68_238
+  @price_bar 80_254
+  @freeze 80_259
+  @deal_activation 77_813
 
   @player %{guid: 0x2000_0001, character_id: 1, name: "Shopper", class: 1, path: 0, level: 20}
+
+  # The Deals store's own area (WorldLocation2 49066) and a shopper's place in it.
+  @shopper_place {470.0, -908.1, 280.0}
+  @everywhere {0.0, 0.0, 0.0}
+
+  # -- the definition and the engine ------------------------------------------------------
 
   # The definition as the server reads it: the stations' lines from the data file, with the step order
   # the run plays (the order is the 679 definition's, driven by the run's own file).
@@ -50,11 +78,136 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
     end)
   end
 
+  defp transitions(out), do: for({:transition, t} <- out, do: t)
+
+  # -- a real zone instance ----------------------------------------------------------------
+
+  defp zone do
+    start_zone(
+      world_id: @mall,
+      instance_id: System.unique_integer([:positive]),
+      instance: %{kind: :expedition, difficulty: 0, defeated: []},
+      scripts: [{:spell, [@price_bar], Deals, nil}]
+    )
+  end
+
+  defp running(zone) do
+    zone |> activity(:public_events) |> Map.get(:running) |> Enum.find(&(&1.id == @event))
+  end
+
+  defp objective(zone, id) do
+    case running(zone) do
+      nil -> nil
+      e -> Enum.find(e.objective_states, &(&1.id == id))
+    end
+  end
+
+  defp status(zone, id), do: objective(zone, id) && objective(zone, id).status
+  defp count(zone, id), do: objective(zone, id) && objective(zone, id).count
+
+  defp mobiles(zone), do: creatures_of(zone, @deal_mobile, @everywhere, 100_000.0)
+
+  # The zone's state (a GenServer call: it also waits for the casts and activations before it).
+  defp zone_state({world_id, instance}),
+    do: GenServer.call(Instance.via_tuple(world_id, instance), :get_state, 30_000)
+
+  defp frozen?(zone, guid) do
+    zone
+    |> zone_state()
+    |> Map.fetch!(:zone_creatures)
+    |> Creatures.auras(guid)
+    |> Map.values()
+    |> Enum.any?(&(&1.spell4_id == @freeze))
+  end
+
+  # The station's own step, opened by hand: the run's order (the greeter and the stations before this
+  # one) is the 679 definition's, played by `mall_run_flow_test`.
+  defp open_the_station(zone) do
+    assert :ok = activity(zone, {:start, @event, :zone})
+    assert eventually(fn -> running(zone) end, 5_000), "the run did not start"
+    assert :ok = activity(zone, {:activate, @event, @deal_objective})
+    assert eventually(fn -> status(zone, @deal_objective) == :active end, 5_000), "the station did not open"
+    assert eventually(fn -> status(zone, @timer_objective) == :active end, 5_000), "the goal did not open"
+  end
+
+  defp shopper(zone) do
+    conn = connection()
+    player = enter(zone, conn, position: @shopper_place, id: 7_701, health: 100_000_000)
+    {conn, player}
+  end
+
+  # One deal: the shopper walks up to the nearest mobile that is not frozen yet and the PrICE Bar is
+  # cast at it. Its own Proxy row casts the freeze (80259) on what it reached, so the mobile carries
+  # the freeze, and the definition credits the cast on the mobile.
+  defp freeze_and_grab(zone, player) do
+    # (creatures_of/4 answers the creatures' full state: a unit with health stands)
+    mobile =
+      mobiles(zone)
+      |> Enum.filter(&(&1.entity.health > 0 and not frozen?(zone, &1.entity.guid)))
+      |> Enum.min_by(&distance(&1.entity.position, @shopper_place), fn -> nil end)
+
+    assert mobile, "no mobile left to freeze"
+    guid = mobile.entity.guid
+    {x, y, z} = mobile.entity.position
+
+    # The bar reaches 10 m (Spell4 80254's maxRange); the shopper stands beside the mobile.
+    Instance.player_moved(zone, player, {x + 1.0, y, z}, {0.0, 0.0, 0.0})
+    _ = zone_state(zone)
+
+    Instance.cast_objective_ability(zone, player, %{
+      spell4_id: @price_bar,
+      target_id: guid,
+      client_cast_id: System.unique_integer([:positive])
+    })
+
+    assert eventually(fn -> frozen?(zone, guid) end, 5_000),
+           "the bar's freeze never landed on mobile #{guid}"
+
+    guid
+  end
+
+  # Every ServerQuestSpellShortcut the connection has had so far, as {spell4_id, reason, source, add}.
+  defp shortcuts(packets) do
+    for {:server_quest_spell_shortcut, data} <- packets, do: shortcut(data)
+  end
+
+  defp shortcut(data) do
+    {:ok, spell, r} = PacketReader.read_bits(PacketReader.new(data), 18)
+    {:ok, reason, r} = PacketReader.read_bits(r, 3)
+    {:ok, source, r} = PacketReader.read_uint32(r)
+    {:ok, add, _} = PacketReader.read_bits(r, 1)
+    {spell, reason, source, add == 1}
+  end
+
+  # Waits for the shortcut of `spell` with `add`, and asserts the client's parser took every packet on
+  # the way (collect_packets asserts each packet's verdict).
+  defp await_shortcut(spell, add) do
+    deadline = System.monotonic_time(:millisecond) + 8_000
+    await_shortcut(spell, add, deadline)
+  end
+
+  defp await_shortcut(spell, add, deadline) do
+    packets = collect_packets(120)
+
+    cond do
+      Enum.any?(shortcuts(packets), &match?({^spell, 3, @deal_objective, ^add}, &1)) ->
+        true
+
+      System.monotonic_time(:millisecond) > deadline ->
+        flunk("no shortcut of #{spell} (add: #{add}) on the tracker")
+
+      true ->
+        await_shortcut(spell, add, deadline)
+    end
+  end
+
+  # -- the data and the engine ------------------------------------------------------------
+
   test "the data gives the station its credit, its timer and its frozen-deal rule" do
     d = Definitions.get(@event)
 
     assert %{activate: [@deal_mobile]} = d.credit[@deal_objective]
-    assert %{spell4_id: 80_254, creatures: [@deal_mobile]} = d.abilities[@deal_objective]
+    assert %{spell4_id: @price_bar, creatures: [@deal_mobile]} = d.abilities[@deal_objective]
     assert @timer_objective in d.alongside[@deal_objective]
     assert @timer_objective in d.succeed_with[@deal_objective]
     assert @timer_objective in d.may_fail
@@ -106,17 +259,172 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDealsTest do
 
   test "the ability's cast on a Deal Mobile counts, on anything else it does not" do
     e = at_the_station()
-    {e, _} = PublicEvent.ability_cast(e, @player.guid, 80_254, [@deal_mobile], 2_000)
+    {e, _} = PublicEvent.ability_cast(e, @player.guid, @price_bar, [@deal_mobile], 2_000)
     assert e.objectives[@deal_objective].count == 1
 
-    {e, _} = PublicEvent.ability_cast(e, @player.guid, 80_254, [68_900], 2_100)
+    {e, _} = PublicEvent.ability_cast(e, @player.guid, @price_bar, [68_900], 2_100)
     assert e.objectives[@deal_objective].count == 1
     # A cast of another spell on a Deal Mobile counts nothing.
     {e, _} = PublicEvent.ability_cast(e, @player.guid, 1_817, [@deal_mobile], 2_200)
     assert e.objectives[@deal_objective].count == 1
     # And the shortcut the client files the bar under.
-    assert PublicEvent.ability_cast?(e, 80_254)
+    assert PublicEvent.ability_cast?(e, @price_bar)
   end
 
-  defp transitions(out), do: for({:transition, t} <- out, do: t)
+  # -- the station in the zone -------------------------------------------------------------
+
+  test "every unit the station counts or credits stands in the mall" do
+    placed = MapSet.new(Instances.spawns(Instances.for_world(@mall), :normal), & &1.creature_id)
+    definition = Definitions.get(@event)
+
+    relied = Enum.uniq(definition.credit[@deal_objective].activate ++ definition.abilities[@deal_objective].creatures)
+    assert relied == [@deal_mobile]
+
+    for id <- relied do
+      assert id in placed,
+             "creature #{id} is counted by the Deals station but the mall places it nowhere"
+    end
+
+    # And the zone really spawns them: a station with no mobile cannot be finished.
+    zone = zone()
+    assert eventually(fn -> length(mobiles(zone)) >= 15 end, 20_000), "fewer than 15 Deal Mobiles stand"
+    assert script_errors(zone) == []
+  end
+
+  test "the client's own spells: the bar, its freeze and the deal a mobile hands over" do
+    assert {:ok, %{description: "WF14 - Deals - Price Gun - CM1 - Tier 1"}} =
+             BezgelorData.Store.get(:spells, @price_bar)
+
+    assert {:ok, %{description: "WF14 - Deals - PrICE Freeze - CM1 - Tier 1"}} =
+             BezgelorData.Store.get(:spells, @freeze)
+
+    assert {:ok, %{description: "WF14 - Deals - Deal Activation - CM1 - Tier 1"}} =
+             BezgelorData.Store.get(:spells, @deal_activation)
+
+    # The bar casts the freeze: a Proxy row of 80254 names 80259.
+    assert Enum.any?(BezgelorData.Store.get_spell4_effects(@price_bar), &(Map.get(&1, :dataBits00) == @freeze))
+    assert Deals.freeze_spell() == @freeze
+  end
+
+  test "the station opens with the PrICE Bar on the member's tracker" do
+    zone = zone()
+    {_conn, _player} = shopper(zone)
+    open_the_station(zone)
+
+    # ServerQuestSpellShortcut: the bar, reason 3 (a public event objective), source 4476, added.
+    assert await_shortcut(@price_bar, true)
+    assert count(zone, @deal_objective) == 0
+    assert status(zone, @deal_objective) == :active
+    assert status(zone, @timer_objective) == :active
+    assert script_errors(zone) == []
+  end
+
+  test "the mobiles flee from a member until the bar freezes them, and fifteen deals are the station" do
+    zone = zone()
+    {_conn, player} = shopper(zone)
+    open_the_station(zone)
+    assert await_shortcut(@price_bar, true)
+
+    # A mobile the bar froze: the freeze is on it, and the cast that froze it counts the deal.
+    mobile = freeze_and_grab(zone, player)
+
+    assert eventually(fn -> count(zone, @deal_objective) == 1 end, 5_000),
+           "the frozen mobile counted nothing: #{inspect(objective(zone, @deal_objective))}"
+
+    assert frozen?(zone, mobile)
+
+    for _ <- 2..15 do
+      freeze_and_grab(zone, player)
+      _ = zone_state(zone)
+    end
+
+    assert eventually(fn -> count(zone, @deal_objective) == 15 end, 10_000),
+           "the count stands at #{count(zone, @deal_objective)}"
+
+    assert eventually(fn -> status(zone, @deal_objective) == :succeeded end, 5_000)
+    # In time: the goal is done with the count rather than run out.
+    assert eventually(fn -> status(zone, @timer_objective) == :succeeded end, 5_000)
+
+    # The bar comes off the tracker as the station ends; the script settles.
+    assert await_shortcut(@price_bar, false)
+    assert eventually(fn -> script_state(zone, "Deals")[:done] end, 5_000)
+    assert script_errors(zone) == []
+  end
+
+  test "a mobile that a member comes near runs, and stands when it is far enough away" do
+    zone = zone()
+    {_conn, player} = shopper(zone)
+    open_the_station(zone)
+
+    # A mobile near the shopper runs from it while the station goes.
+    mobile =
+      Enum.find(mobiles(zone), fn m ->
+        d = distance(m.entity.position, @shopper_place)
+        d < Deals.safe_distance() and d > 5.0
+      end)
+
+    assert mobile, "no mobile near the shopper to chase"
+
+    before_position = mobile.entity.position
+    guid = mobile.entity.guid
+
+    assert eventually(
+             fn ->
+               case Enum.find(mobiles(zone), &(&1.entity.guid == guid)) do
+                 nil -> false
+                 now -> distance(now.entity.position, before_position) > 1.0
+               end
+             end,
+             10_000
+           ),
+           "the mobile did not run from the member"
+
+    assert eventually(fn -> status(zone, @timer_objective) == :active end, 1_000)
+    assert script_errors(zone) == []
+  end
+
+  test "out of time: the goal fails, nothing counts and the bar comes off the tracker" do
+    zone = zone()
+    {_conn, _player} = shopper(zone)
+    open_the_station(zone)
+    assert await_shortcut(@price_bar, true)
+
+    # The two minutes run out on the event's own clock: the zone ticks the event once a second and
+    # PublicEvent.tick fails a goal at its failure time (the definition's test checks the rule itself;
+    # this one checks that the station settles when it happens). The goal's clock is moved back rather
+    # than waited out.
+    assert :ok = expire_the_goal(zone)
+    assert eventually(fn -> status(zone, @timer_objective) == :failed end, 5_000), "the goal did not run out"
+
+    # Out of time the station is lost: its count fails with the goal, and its bar comes off the
+    # tracker. Nothing is left open and the script settles.
+    assert eventually(fn -> status(zone, @deal_objective) == :failed end, 5_000),
+           "the station stayed open: #{inspect(objective(zone, @deal_objective))}"
+
+    assert await_shortcut(@price_bar, false)
+    assert eventually(fn -> script_state(zone, "Deals")[:done] end, 5_000)
+    assert script_errors(zone) == []
+  end
+
+  # Move the two-minute goal's start back past its own failure time: the next zone tick fails it.
+  defp expire_the_goal({world_id, instance} = zone) do
+    :sys.replace_state(Instance.via_tuple(world_id, instance), fn state ->
+      events = BezgelorWorld.Zone.PublicEvents.get(state)
+      event = events.events[@event]
+      o = event.objectives[@timer_objective]
+
+      event = %{
+        event
+        | objectives: Map.put(event.objectives, @timer_objective, %{o | activated_at: o.activated_at - 120_001})
+      }
+
+      %{state | public_events: %{events | events: Map.put(events.events, @event, event)}}
+    end)
+
+    _ = zone_state(zone)
+    :ok
+  end
+
+  defp distance({x1, y1, z1}, {x2, y2, z2}),
+    do: :math.sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2) + (z1 - z2) * (z1 - z2))
 end
