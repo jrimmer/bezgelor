@@ -258,7 +258,7 @@
     {
       "id": 679,
       "name": "Protostar Winterfest SuperMall",
-      "provenance": "derived", "basis": "the run of stations: each step and what opens with it are the client's PublicEventObjective rows, and the objectives' areas are their WorldLocation2 rows; a step's main objective is a script count whose credit (the stations' units) is a guess",
+      "provenance": "derived", "basis": "the run of stations: each step and what opens with it are the client's PublicEventObjective rows, and the objectives' areas are their WorldLocation2 rows; a step's main objective is a script count whose credit (the stations' units) is a guess; the AutoMania display count is six rather than the client's eighteen (guess: the six displays one player has, docs/design/designed-values.md, \"The display step counts six, not the client's eighteen\")",
       "start": {"kind": "zone", "zone_id": 4616},
       "scope": "instance",
       "cooldown_ms": 0,
