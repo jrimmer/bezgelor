@@ -9,8 +9,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
   TargetGroup 12429) and the Chua mount display (5102), and must "checkout and examine all the mount
   displays before the time runs out" (4527, 210 s), while the Salesbots and Helperbots roam and attack
   ("Don't die from the Salesbots and Helperbots", 4525, optional). The displays' group is six units
-  (68507, 68508, 68509, 68510, 68511, 68513): the eighteen activations are the group's members
-  examining them, each unit once per member (`Zone.Instance` counts a unit once per player).
+  (68507, 68508, 68509, 68510, 68511, 68513): the eighteen activations are a group of three's
+  examinations, each unit once per member (`Zone.Instance` counts a unit once per player). The mall
+  admits one to five players, and the zone spends a display for a player until its next life (300 s,
+  the spawn's own respawn time or the default), so the definition counts the step at six, the six
+  displays one player has (`counts`, designed; docs/design/designed-values.md, "The AutoMania
+  station").
 
   The step order belongs to the 679 definition (`public_event_definitions.json`); these tests drive
   the station's own steps. The units the station counts and the ones that attack the group stand in
@@ -78,9 +82,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     e
   end
 
-  # Every member examines every display once: six displays times three members is the eighteen the
-  # station counts (each member's examinations are their own, as the zone counts a unit once per
-  # player).
+  # Every member examines every display once. Under the definition's `counts` (six) the first member's
+  # pass is already the step; the rest is for the group of three the client's eighteen is written for.
   defp examine_all(e) do
     Enum.reduce(@members, {e, []}, fn p, {e, out} ->
       Enum.reduce(@display_ids, {e, out}, fn id, {e, out} ->
@@ -176,6 +179,18 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     assert gather + 1 == display
   end
 
+  # The mall admits one to five players (`instances/protostar-supermall.json`, `group_size`), and the
+  # zone counts a display once per player per unit life: a group of one or two reaches at most twelve of
+  # the client's eighteen examinations before the 210 s gate has failed, and a second pass only after the
+  # units' 300 s life. The definition therefore counts the six displays the group has, so that the step
+  # is met by one pass (docs/design/designed-values.md, "The AutoMania station").
+  test "the data counts the display step at six, the group's one pass over the six displays" do
+    assert Definitions.get(@event).counts[@displays] == 6
+
+    # The client's own row keeps its eighteen: that is a group of three, and the number the client shows.
+    assert PublicEvent.required(%{dynamic_max: 0, def: Enum.find(Data.template(@event).objectives, &(&1.id == @displays))}) == 18
+  end
+
   test "the data opens the station's gate and its optional with the display count" do
     d = Definitions.get(@event)
 
@@ -216,7 +231,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
 
     assert e.objectives[@gather].status == :succeeded
     assert e.objectives[@displays].status == :active
-    assert PublicEvent.required(e.objectives[@displays]) == 18
+    assert PublicEvent.required(e.objectives[@displays]) == 6
     assert e.objectives[@chua].status == :active
     assert PublicEvent.required(e.objectives[@chua]) == 1
 
@@ -227,7 +242,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     assert e.status == :active
   end
 
-  test "examining a display counts one; eighteen of them are the station, in time" do
+  test "examining a display counts one; the group's six are the station, in time" do
     e = at_the_station()
     assert PublicEvent.crediting(e, {:activate, @chua_display, [12_429]}) == [@displays, @chua]
 
@@ -235,14 +250,32 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     assert e.objectives[@displays].count == 1
     assert e.objectives[@displays].status == :active
 
-    {e, out} = examine_all(e)
+    # One player's pass over the six displays is the step (`counts`: 6, the mall's one-player group).
+    e =
+      Enum.reduce(@display_ids -- [68_507], e, fn id, e -> examine(e, @player.guid, id) end)
+
     assert e.objectives[@displays].status == :succeeded
-    assert e.objectives[@displays].count == 18
+    assert e.objectives[@displays].count == 6
+    assert e.objectives[@chua].status == :succeeded
     # In time: the gate and the optional close with it rather than running out.
     assert e.objectives[@gate].status == :succeeded
     assert e.objectives[@no_deaths].status == :succeeded
-    assert Enum.any?(transitions(out), &match?({:objective, @gate, :succeeded, _}, &1))
     assert PublicEvent.contribution(e, @player.character_id) > 0
+  end
+
+  test "a group of three reaches the six in one pass too, and no display counts a second time for a player" do
+    e = at_the_station()
+
+    # The first member examines all six: the step is met before the others touch a display.
+    {e, out} =
+      Enum.reduce(@display_ids, {e, []}, fn id, {e, out} ->
+        {e, more} = PublicEvent.credit(e, @player.guid, {:activate, id, [12_429]}, 2_000)
+        {e, out ++ more}
+      end)
+
+    assert e.objectives[@displays].status == :succeeded
+    assert e.objectives[@displays].count == 6
+    assert Enum.any?(transitions(out), &match?({:objective, @gate, :succeeded, _}, &1))
   end
 
   test "the Chua display is one of the eighteen and a step of its own: examining it once is enough" do
@@ -252,7 +285,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     assert e.objectives[@displays].count == 1
     assert e.objectives[@chua].status == :succeeded
     assert Enum.any?(transitions(out), &match?({:objective, @chua, :succeeded, _}, &1))
-    # Its own step done is not the station: the eighteen displays still stand.
+    # Its own step done is not the station: the six displays still stand.
     assert e.objectives[@gate].status == :active
     assert e.objectives[@displays].status == :active
   end
@@ -449,12 +482,16 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
 
   @mall 3094
   @event 679
+  @gather 4526
   @displays 4568
   @gate 4527
+  @next_step 4537
   @friendly 219
   @hostile 218
 
-  # The store's floor: the gather marker the mount displays stand around.
+  # The store's six mount displays (TargetGroup 12429) and the store's floor: the gather marker the
+  # displays stand around.
+  @display_ids [68_507, 68_508, 68_509, 68_510, 68_511, 68_513]
   @store {581.6, -884.2, 446.1}
 
   defp zone do
@@ -474,6 +511,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
     |> activity(:public_events)
     |> Map.get(:running)
     |> Enum.find(&(&1.id == @event))
+  end
+
+  # One objective of the running run, as the zone's summary gives it.
+  defp objective(zone, id) do
+    case running(zone) do
+      nil -> nil
+      e -> Enum.find(e.objective_states, &(&1.id == id))
+    end
   end
 
   # The mall's bots as the zone holds them (the AI, which a player's view does not carry).
@@ -498,6 +543,99 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
              fn -> Enum.any?(bots(zone), & &1.ai.patrol_enabled) end,
              10_000
            ) || flunk("the bots did not come out for the display count")
+  end
+
+  test "the single player's pass over the six displays is the station, and the run goes on to the next step" do
+    zone = zone()
+    player = at_the_station(zone)
+
+    # The step the run waits for is the definition's six, not the client's eighteen.
+    assert eventually(fn -> match?(%{required: 6, count: 0}, objective(zone, @displays)) end, 10_000) ||
+             flunk("the display step is #{inspect(objective(zone, @displays))}")
+
+    # The displays as the instance places them, around the store's floor.
+    displays =
+      for id <- @display_ids,
+          c <- creatures_of(zone, id, @store, 40.0),
+          do: c.entity.guid
+
+    assert length(displays) == 6, "the store holds #{length(displays)} of the six displays"
+
+    # One player examines each of them once, through the zone's own activation path: each use counts
+    # against the unit once for this player, and the six are the step.
+    for unit <- displays, do: press(zone, player, unit)
+
+    assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @displays)) end, 20_000) ||
+             flunk("the display step is #{inspect(objective(zone, @displays))}")
+
+    # The gate went in time, and the run walks on to the first Doorbuster store (4537).
+    assert match?(%{status: :succeeded}, objective(zone, @gate))
+
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @next_step)) end, 10_000) ||
+             flunk("the run did not go on: #{inspect(running(zone))}")
+
+    assert script_errors(zone) == []
+  end
+
+  # A player pressing a display: ClientActivateUnitCast, answered where the display's activate spell
+  # is a client-side interaction (the Chua display's second slot is).
+  defp press(zone, guid, unit) do
+    Instance.activate_unit(zone, guid, unit, :cast, 1)
+
+    receive do
+      {:sent, :server_spell_start, <<cast_id::little-32, _::binary>>, _} ->
+        Instance.client_side_interaction(zone, guid, cast_id, 3)
+        Instance.client_side_interaction(zone, guid, cast_id, 1)
+    after
+      500 -> :ok
+    end
+  end
+
+  test "a bot in a fight at stand-down ends idle, with no target, on the mall's faction" do
+    zone = zone()
+    player = at_the_station(zone)
+
+    # A Salesbot is out and fighting the player when the station is over.
+    assert eventually(
+             fn ->
+               found = bots(zone)
+               length(found) == 5 and Enum.all?(found, &(&1.entity.faction == @hostile))
+             end,
+             10_000
+           ) || flunk("the bots did not come out: #{inspect(bots(zone))}")
+
+    salesbot = Enum.find(bots(zone), &(&1.entity.creature_id in AutoMania.bots() -- [68_286]))
+    bot = salesbot.entity.guid
+
+    # The player hits it: the bot turns on them and holds them in its threat list.
+    damage(zone, bot, player, 500)
+
+    assert eventually(
+             fn ->
+               case Instance.get_creature(zone, bot) do
+                 %{ai: %{state: :combat, target_guid: target}} -> target == player
+                 _ -> false
+               end
+             end,
+             10_000
+           ) || flunk("the Salesbot is not in the fight: #{inspect(Instance.get_creature(zone, bot))}")
+
+    # The station ends: the bot drops the fight and stands on the mall's faction, idle, with no target.
+    assert :ok = activity(zone, {:advance, @event, @displays, objective(zone, @displays).required})
+
+    assert eventually(
+             fn ->
+               case Instance.get_creature(zone, bot) do
+                 %{ai: ai} = c ->
+                   ai.state == :idle and ai.target_guid == nil and c.entity.faction == @friendly and
+                     ai.threat_table == %{}
+
+                 _ ->
+                   false
+               end
+             end,
+             10_000
+           ) || flunk("the Salesbot is #{inspect(Instance.get_creature(zone, bot))}")
   end
 
   test "the bots walk the store while the station runs and are stood down when it is over" do
