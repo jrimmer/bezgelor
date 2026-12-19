@@ -482,6 +482,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorData.Instances
   alias BezgelorWorld.Scripts.Winterfest.AutoMania
   alias BezgelorWorld.Test.SpellPacketDecode
 
@@ -577,7 +578,15 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
            ) ||
              flunk("the display step is #{inspect(objective(zone, @displays))}")
 
-    # The displays as the instance places them, around the store's floor.
+    # Every display the step counts is one the mall's own data places: a unit placed nowhere could
+    # not be examined, and the step would be impossible however the engine counted it.
+    placed = for s <- Instances.spawns(Instances.for_world(@mall), :normal), do: s.creature_id
+
+    for id <- @display_ids do
+      assert id in placed, "the display #{id} the step counts stands nowhere in the mall"
+    end
+
+    # The displays as the instance places them around the store's floor, in the zone.
     displays =
       for id <- @display_ids,
           c <- creatures_of(zone, id, @store, 40.0),
