@@ -22,6 +22,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
   alias BezgelorData.PublicEvents, as: Data
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
+  alias BezgelorWorld.Scripts.Winterfest.AutoMania
 
   @event 679
   @mall 3094
@@ -258,4 +259,59 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
   end
 
   defp transitions(out), do: for({:transition, t} <- out, do: t)
+
+  # -- the station's script ---------------------------------------------------------------
+
+  describe "the station's script on the client rows" do
+    test "the bots are the client's five units of the AutoMania store" do
+      assert Enum.sort(AutoMania.bots()) == Enum.sort([68_266, 72_461, 72_464, 72_468, 68_286])
+      assert AutoMania.friendly_faction() == @friendly
+      assert AutoMania.hostile_faction() == 218
+      assert length(AutoMania.circuit()) >= 3
+      assert AutoMania.roam_speed() > 0
+
+      # The circuit is the floor the displays stand on: every point of it is within 20 m of the
+      # displays' centre.
+      displays = placed_any(@display_ids)
+      n = length(displays)
+      cx = Enum.sum(for(%{position: {x, _, _}} <- displays, do: x)) / n
+      cz = Enum.sum(for(%{position: {_, _, z}} <- displays, do: z)) / n
+
+      for {x, _y, z} <- AutoMania.circuit() do
+        assert BezgelorWorld.Script.Context.distance({x, 0.0, z}, {cx, 0.0, cz}) < 20.0
+      end
+
+      assert n == length(@display_ids)
+    end
+
+    test "the script is bound to the mall's event" do
+      assert %{type: :public_event, ids: [@event]} = AutoMania.__script__()
+    end
+
+    test "the bots are out for the display count and stand down after it" do
+      {e, _} = PublicEvent.new(Data.template(@event), definition(), 0)
+      {e, _} = PublicEvent.join(e, @player, 0)
+      {e, _} = PublicEvent.tick(e, 1_000, %{@gather => 1})
+
+      statuses = Map.new(e.objectives, fn {id, o} -> {id, o.status} end)
+      assert AutoMania.raiding?(statuses), "the bots are not out for the count"
+
+      {e, _} = examine_all(e)
+      done = Map.new(e.objectives, fn {id, o} -> {id, o.status} end)
+      refute AutoMania.raiding?(done), "the bots are still out after the count"
+    end
+
+    test "a gate that ran out takes the bots off the floor too" do
+      e = at_the_station()
+      activated_at = e.objectives[@gate].activated_at
+      {e, _} = PublicEvent.tick(e, activated_at + 210_001, %{@gather => 1})
+
+      statuses = Map.new(e.objectives, fn {id, o} -> {id, o.status} end)
+      assert statuses[@gate] == :failed
+      refute AutoMania.raiding?(statuses)
+    end
+  end
+
+  # The instance's placement of these units (the display group stands in one spawn each).
+  defp placed_any(ids), do: for(s <- spawns(), s.creature_id in ids, do: s)
 end
