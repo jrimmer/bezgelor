@@ -13,8 +13,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
   examinations, each unit once per member (`Zone.Instance` counts a unit once per player). The mall
   admits one to five players, and the zone spends a display for a player until its next life (300 s,
   the spawn's own respawn time or the default), so the definition counts the step at six, the six
-  displays one player has (`counts`, designed; docs/design/designed-values.md, "The AutoMania
-  station").
+  displays one player has (`counts`, designed: docs/design/designed-values.md, "The AutoMania
+  station", "The display step counts six, not the client's eighteen").
 
   The step order belongs to the 679 definition (`public_event_definitions.json`); these tests drive
   the station's own steps. The units the station counts and the ones that attack the group stand in
@@ -683,10 +683,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
   defp press(zone, guid, unit) do
     Instance.activate_unit(zone, guid, unit, :cast, 1)
 
-    assert_receive {:sent, :server_spell_confirm_cast, data, _verdict},
+    assert_receive {:sent, :server_spell_confirm_cast, data, verdict},
                    2_000,
                    "no ServerSpellConfirmCast for display #{unit}"
 
+    assert verdict == :ok, "the client rejects the display's cast: #{inspect(verdict)}"
     assert SpellPacketDecode.confirm(data).primary_target_id == unit
   end
 
