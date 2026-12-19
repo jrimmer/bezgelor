@@ -17596,6 +17596,11 @@ optional "Don't die from the Salesbots and Helperbots" (4525). The script is
   count, 210000 ms of failure time and category Optional; 4568 is type 3 on TargetGroup 12429 with 18 counts and
   category Main), and the shape the Deals station already uses (4476 with 4543). The eighteen counts are the
   group's examinations of its six units, each unit counting once per member.
+- **Where the station stands in the run** (`guess`, 2026-12-19). The AutoMania step is placed between the Deals
+  station (4476) and the first Doorbuster store (4537), its gather (4526) as the step and the display count with
+  the Chua display ([4568, 5102]) as the one after it. Basis: nothing in the client orders the stations; the
+  AutoMania store is upstairs, and the run walks the ground floor's stores first and the upstairs ones next. A
+  recording of a full retail run would settle the order.
 
 ## Default way back of the one-way ships (2026-12-05)
 
