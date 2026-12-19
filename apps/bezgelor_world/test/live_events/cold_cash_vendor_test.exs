@@ -318,7 +318,8 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
         assert Enum.any?(Inventory.get_items(ctx.character.id), &(&1.item_id == item))
       end
 
-      test "item #{item} is refused for one ColdCash less than #{price}, and takes nothing", ctx do
+      test "item #{item} is refused for one ColdCash less than #{price}, and takes nothing",
+           ctx do
         item = unquote(item)
         price = unquote(price)
         assert {:ok, _} = Characters.add_currency(ctx.character.id, :cold_cash, price - 1)
@@ -375,7 +376,10 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
         # 3 metres to the side of his spot, at the same height, facing the same way.
         assert vendor_def.position |> Enum.at(1) == elem(phineas_position, 1) * 1.0
 
-        assert distance(vendor_def.position, Enum.map(Tuple.to_list(phineas_position), &(&1 * 1.0)))
+        assert distance(
+                 vendor_def.position,
+                 Enum.map(Tuple.to_list(phineas_position), &(&1 * 1.0))
+               )
                |> Float.round(2) == 3.0,
                "world #{world}: #{inspect(vendor_def.position)}"
 
