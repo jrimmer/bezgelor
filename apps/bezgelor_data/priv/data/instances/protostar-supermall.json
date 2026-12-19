@@ -18934,6 +18934,62 @@
    "faction2": 219,
    "provenance": "reference",
    "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us"
+  },
+  {
+   "id": "shop-gather-marker",
+   "creature_id": 68604,
+   "position": [
+    530.16,
+    -908.09,
+    273.74
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "derived",
+   "basis": "The gather marker of PublicEventObjective 4603 (creature 68604, 'Gather Marker PO4603') stands at WorldLocation2 49187, the objective's own gather point."
+  },
+  {
+   "id": "shop-speed-boost-1",
+   "creature_id": 68923,
+   "position": [
+    585.0,
+    -907.62,
+    250.0
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A speed-boost unit of the Shop 'Til You Drop station (creature 68923). Designed placement in the Shop 'Til You Drop objectives' area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m); no table records where the retail unit stood."
+  },
+  {
+   "id": "shop-speed-boost-2",
+   "creature_id": 68923,
+   "position": [
+    628.0,
+    -907.62,
+    292.0
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A speed-boost unit of the Shop 'Til You Drop station (creature 68923). Designed placement in the Shop 'Til You Drop objectives' area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m); no table records where the retail unit stood."
+  },
+  {
+   "id": "shop-speed-boost-3",
+   "creature_id": 68923,
+   "position": [
+    570.0,
+    -907.62,
+    296.0
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A speed-boost unit of the Shop 'Til You Drop station (creature 68923). Designed placement in the Shop 'Til You Drop objectives' area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m); no table records where the retail unit stood."
   }
  ],
  "encounters": []
