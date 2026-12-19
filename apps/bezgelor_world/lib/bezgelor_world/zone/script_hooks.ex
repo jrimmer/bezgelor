@@ -48,6 +48,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   @npc_whisper 22
   # Stat InterruptArmour; StandState State0 (closed) / State1 (open)
   @stat_interrupt_armor 21
+  @stat_stand_state 12
   # Property BaseHealth; the damage-dealt multipliers DamageCalculator reads (140 + damageType: Physical 1, Tech 2, Magic 3)
   @property_base_health 7
   @property_interrupt_armor_threshold 44
@@ -1571,6 +1572,19 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
   end
 
+  defp apply_action(state, key, {:engage, who, players}, _e) do
+    players =
+      Enum.reject(players, fn guid ->
+        info = state.player_info[guid]
+        info == nil or BezgelorWorld.Zone.PlayerAuras.stealthed?(info)
+      end)
+
+    for guid <- units(state, key, who),
+        match?(%{ai: %{state: :idle}}, state.zone_creatures.creatures[guid]),
+        reduce: state,
+        do: (state -> attack(state, guid, nearest_player(state, guid, players)))
+  end
+
   defp apply_action(state, key, {:threat_reset, who}, _e),
     do:
       update_creatures(state, units(state, key, who), fn c ->
@@ -1656,6 +1670,21 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           to_viewers(guid, %World.ServerEntityStandState{unit_id: guid, stand_state: stand_state})
 
     state
+  end
+
+  # (a creature's StandState stat, 12, is its spawn's: what `ServerEntityCreate` sends)
+  defp apply_action(state, key, {:keep_stand_state, who, stand_state}, _e) do
+    guids = units(state, key, who)
+
+    for guid <- guids,
+        do: to_viewers(guid, %World.ServerEntityStandState{unit_id: guid, stand_state: stand_state})
+
+    update_creatures(state, guids, fn c ->
+      spawn_def = Map.get(c, :spawn_def) || %{}
+      others = Enum.reject(spawn_def[:stat_overrides] || [], &match?(%{stat_id: @stat_stand_state}, &1))
+      overrides = others ++ [%{stat_id: @stat_stand_state, value: stand_state}]
+      Map.put(c, :spawn_def, Map.put(spawn_def, :stat_overrides, overrides))
+    end)
   end
 
   defp apply_action(state, key, {:door, who, open_or_close}, _e) do
@@ -1850,6 +1879,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
     Enum.reduce(targets, state, &fire(&2, &1, :on_signal, [name, data], effect))
   end
+
+  # Load an on-demand script (a quest step's holdout); nothing when one runs under the key.
+  defp apply_action(state, _key, {:start_script, key, module, args}, effect),
+    do: if(running?(state, key), do: state, else: start(state, key, module, args, nil, effect))
 
   # A communicator talking head (BezgelorWorld.TalkingHeads): a CommunicatorMessages row or a
   # text line with a portrait, to players; a bank's line is picked once for everybody.
@@ -2276,7 +2309,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       # As in InstanceHooks.spawn_def/2, include both stats on each EntityCreate.
       overrides =
         if(level, do: [%{stat_id: 10, value: level}], else: []) ++
-          if(stand = opts[:stand_state], do: [%{stat_id: 12, value: stand}], else: [])
+          if(stand = opts[:stand_state], do: [%{stat_id: @stat_stand_state, value: stand}], else: [])
 
       spawn_def =
         %{
@@ -2510,25 +2543,26 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
            %{ai: %{target_guid: t}} when is_integer(t) <- state.zone_creatures.creatures[owner] do
         t
       else
-        _ ->
-          position = unit_position(state, guid)
-
-          state.player_info
-          |> Map.keys()
-          |> Enum.filter(
-            &match?(%Entity{health: h} when is_integer(h) and h > 0, state.entities[&1])
-          )
-          |> Enum.reject(&BezgelorWorld.Zone.Arrival.arriving?(state.player_info[&1]))
-          |> Enum.min_by(&Context.distance(state.entities[&1].position, position), fn -> nil end)
+        _ -> nearest_player(state, guid, Map.keys(state.player_info))
       end
 
-    if target,
-      do: %{
-        state
-        | zone_creatures: Creatures.enter_combat(state.zone_creatures, guid, target, now())
-      },
-      else: state
+    attack(state, guid, target)
   end
+
+  # The nearest to `guid` of `players` who is alive and past the loading screen, or nil.
+  defp nearest_player(state, guid, players) do
+    position = unit_position(state, guid)
+
+    players
+    |> Enum.filter(&match?(%Entity{health: h} when is_integer(h) and h > 0, state.entities[&1]))
+    |> Enum.reject(&BezgelorWorld.Zone.Arrival.arriving?(state.player_info[&1]))
+    |> Enum.min_by(&Context.distance(state.entities[&1].position, position), fn -> nil end)
+  end
+
+  defp attack(state, _guid, nil), do: state
+
+  defp attack(state, guid, target),
+    do: %{state | zone_creatures: Creatures.enter_combat(state.zone_creatures, guid, target, now())}
 
   defp despawn(state, guid, effect) do
     if Map.has_key?(state.zone_creatures.creatures, guid) do
