@@ -362,6 +362,33 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
       for id <- AutoMania.bots(), do: assert({:set_faction, {:creature_id, id}, 219} in actions)
       assert Enum.count(actions, &match?({:stop, {:creature_id, _}}, &1)) == 5
       assert Enum.count(actions, &match?({:evade, {:creature_id, _}}, &1)) == 5
+
+      # Each bot is left with a patrol of one point, which is the plain `BezgelorCore.AI` reads as no
+      # patrol at all: the stop halts the leg under way, and without this the next idle tick starts
+      # the circuit again. The zone test checks the result on the creatures themselves.
+      for id <- AutoMania.bots() do
+        assert Enum.any?(actions, &match?({:patrol, {:creature_id, ^id}, [_], _}, &1)),
+               "bot #{id} is left with its four-point circuit"
+      end
+
+      # After the stop, so a halted leg is not restarted by the patrol.
+      stop_at = Enum.find_index(actions, &match?({:stop, {:creature_id, _}}, &1))
+      still_at = Enum.find_index(actions, &match?({:patrol, {:creature_id, _}, [_], _}, &1))
+      assert stop_at < still_at
+    end
+
+    test "the run ending stands the bots down from the hook that unloads the script" do
+      # The map script resets event 679 when the last player leaves, which unloads this one: the
+      # unload does the same work as the station's own end, so no circuit outlives the script.
+      actions = List.wrap(AutoMania.on_unload(ctx_with(%{@displays => :active}, true)))
+
+      for id <- AutoMania.bots(), do: assert({:set_faction, {:creature_id, id}, 219} in actions)
+
+      assert Enum.count(actions, &match?({:stop, {:creature_id, _}}, &1)) == 5
+      assert Enum.count(actions, &match?({:evade, {:creature_id, _}}, &1)) == 5
+
+      for id <- AutoMania.bots(),
+          do: assert(Enum.any?(actions, &match?({:patrol, {:creature_id, ^id}, [_], _}, &1)))
     end
 
     test "a gate that ran out stands the bots down, a station that has not opened leaves them alone" do
