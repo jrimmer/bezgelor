@@ -17552,6 +17552,51 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   ([the announcement](https://web.archive.org/web/20151219011600/http://www.wildstar-online.com:80/en/news/2015-12-16-winterfest-is-here-december-16january-1)).
   Status: designed.
 
+### The AutoMania station
+
+The upstairs AutoMania store's station of the run (public event 679): the gather inside the store (4526), the
+eighteen mount displays (4568, TargetGroup 12429) with the Chua display (5102), the 210 s gate (4527) and the
+optional "Don't die from the Salesbots and Helperbots" (4525). The script is
+`apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/auto_mania.ex`, the units are in
+`instances/protostar-supermall.json`, the lines in `public_event_definitions.json`.
+
+- **The bots' placement** (`guess`, 2026-12-19). The client names the store's five bots (Creature2 68266, 72461,
+  72464 and 72468 "Overly Friendly Salesbot" and 68286 "Hyper-Helpful Helperbot", their descriptions naming PO4483
+  AutoMania) and the six mount displays stand in the instance, but the client places no bot. Each bot therefore
+  stands once, on the store floor at y -884.2, between the displays' x 567 to 595 and z 432 to 462: the four
+  Salesbots at (573.0, 440.0), (590.0, 452.0), (568.0, 453.0) and (595.0, 440.0), the Helperbot at (581.0, 436.0).
+  Basis: the display positions the contributed data has, and the store floor's height. A retail recording of the
+  station would settle the spots.
+- **The bots' faction** (`guess`, 2026-12-19). Their Creature2 rows are Faction2 219 "Friendly To All" and the
+  instance places them so; the station's script puts them on Faction2 218 "Hates Player" (the same hostile faction
+  the quest-foe rule uses, its rows naming no player faction) while the display count runs and its gate has not
+  run out, and back on 219 when the station is over. Basis: the objective's text ("avoiding the Salesbots and
+  Helperbots"), and 219 units never start a fight, so the station's attack has to come from the script. That the
+  station only attacks while it runs is our choice, so no other station of the run is attacked.
+- **The bots' roam** (`guess`, 2026-12-19). While the station runs they walk a four-point circuit of the store
+  floor, (570, 440) to (592, 440) to (592, 456) to (570, 456) and back, at 3.0 m/s with a 1.5 s pause at each
+  point, and fight what they meet. Basis: the displays' area (the circuit's points are all within 20 m of their
+  centre), the pace of an ordinary mall creature, and the objective's "roam and attack". When the station ends
+  they stop where they stand and their fight is dropped (`{:stop, ...}`, `{:evade, ...}`).
+- **The station's reward follows its gating objective only** (`derived`, 2026-12-19). A station of the run pays
+  its reward for its gating objective alone: AutoMania's is 4527 ("Checkout and examine all the mount displays
+  before the time runs out"), Bargain Basement's is 4608 ("Get all the Golden Plushies in the time limit!") and
+  Last One in Stock's is 4481 with 4645 ("Protect the last one in stock from frenzied shoppers" and "Keep the
+  other shoppers away from the Giggle me Gaffo"). The optional objectives of a station (4525 "Don't die from the
+  Salesbots and Helperbots", 4572 "Find and retrieve the rare gold Protostar Bobbleheads", 5122 "Drive off other
+  the shoppers from the last one in stock") are credited for display and close with their station: they change no
+  reward and are not a condition of it. Basis: the client's own category column marks exactly these rows
+  `Optional` (PublicEventObjectiveCategoryEnum 1) while the steps are `Main`; retail's reward amounts are not in
+  the client tables. Status: designed; the end-of-run reward of the mall is not built yet
+  ([live events](live-events.md)).
+- **The gate and the count are the run's own lines** (`derived`, 2026-12-19). The gather 4526 is a step of the
+  679 run and the display count with the Chua display ([4568, 5102]) the step after it; the 210 s gate 4527 and
+  the optional 4525 open with the count (`alongside`), succeed with it (`succeed_with`), may fail without failing
+  the run (`may_fail`) and do not hold it up (`not_required`). Basis: the client's rows (4527 is type 5, one
+  count, 210000 ms of failure time and category Optional; 4568 is type 3 on TargetGroup 12429 with 18 counts and
+  category Main), and the shape the Deals station already uses (4476 with 4543). The eighteen counts are the
+  group's examinations of its six units, each unit counting once per member.
+
 ## Default way back of the one-way ships (2026-12-05)
 
 - **Derived way back of a one-way ship** (owner rule: "if we don't have a record of the way back, default to where
