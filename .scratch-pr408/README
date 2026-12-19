@@ -1,0 +1,1 @@
+Read-only copies from commit b8ea7c9b2 (PR #408, Quantica): whole files as in that commit, and code.diff (its changes to world_entry_handler, zone/instance, zone/creatures, public_event, zone/public_events, public_event/definitions). Never edit, move or commit changes to this directory.

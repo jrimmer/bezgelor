@@ -1,0 +1,445 @@
+{
+  "_comment": "How open-world public events run on this server (BezgelorWorld.PublicEvent.Definitions). Designed: the client tables give each event's objectives but not what starts it, its area or its units. Every entry is labelled: 'derived' = from client tables and spawn data, 'guess' = designed. Positions are world coordinates (x, y, z). See docs/research/2026-10-11-events-challenges.md.",
+  "events": [
+    {
+      "id": 154,
+      "name": "Dominion Ultrabot (Northern Wilds, Camp Icefury)",
+      "provenance": "guess", "basis": "derived anchor and unit (Creature2 12526 'Dominion Ultrabot', the only static spawn, 55 units from the event's WorldLocation2 9200); proximity start and radius are guesses",
+      "start": {"kind": "proximity"},
+      "anchor": [4388.0, -699.0, -5131.0],
+      "radius": 80,
+      "units": [{"objective": 371, "creature_ids": [12526]}]
+    },
+    {
+      "id": 252,
+      "name": "Firestorm's Fury (Everstar Grove, Fort Firestorm)",
+      "provenance": "guess", "basis": "derived anchor and unit (Creature2 27575 'Firestorm Tank' at WorldLocation2 22247); proximity start and radius are guesses",
+      "start": {"kind": "proximity"},
+      "anchor": [620.0, -948.0, -3428.0],
+      "radius": 80,
+      "units": [{"objective": 999, "creature_ids": [27575]}]
+    },
+    {
+      "id": 163,
+      "name": "The Iron Sentry (Levian Bay, Greyshore)",
+      "provenance": "guess", "basis": "derived unit (objective text '$creature=25992' = Exile Warbot, one static spawn); the event has no WorldLocation2, so the anchor is the spawn; proximity start and radius are guesses",
+      "start": {"kind": "proximity"},
+      "anchor": [-2434.0, -972.0, -4911.0],
+      "radius": 80,
+      "units": [{"objective": 417, "creature_ids": [25992]}]
+    },
+    {
+      "id": 142,
+      "name": "The Last Resistance (Crimson Isle, Megatech Station)",
+      "provenance": "guess", "basis": "derived units from the objective texts (Megatech Contractor 31895, Megatech Merc 31864, Megatech Warbot 31792 at WorldLocation2 24546); the contractors and mercs have no spawn data, so the event spawns them around the station (guess); order from the flags (773 initial, 308 completes) and display order",
+      "start": {"kind": "proximity"},
+      "anchor": [-7962.4, -941.2, -1344.8],
+      "radius": 100,
+      "units": [{"objective": 308, "creature_ids": [31792]}],
+      "objective_spawns": {
+        "773": [{"creature_id": 31895, "count": 5, "radius": 18, "aggro": true}],
+        "774": [{"creature_id": 31864, "count": 8, "radius": 24, "aggro": true}]
+      },
+      "sequence": [[773], [774], [308]]
+    },
+    {
+      "id": 147,
+      "name": "Marauders have Landed! (Deradune, Bloodtalon Lowlands)",
+      "provenance": "guess", "basis": "derived area (WorldLocation2 17764, radius 50) and order (320 'Prepare to repel waves' initial TimedWin 30 s, then 319); the invaders are guesses (Redmoon Marauder 10788, no spawn data); a timer start every 20-30 min is a guess",
+      "start": {"kind": "timer", "interval_ms": 1200000, "jitter_ms": 600000, "initial_delay_ms": 600000},
+      "anchor": [-4303.9, -931.7, -1431.5],
+      "radius": 90,
+      "objective_spawns": {"319": [{"creature_id": 10788, "count": 8, "radius": 25, "aggro": true}]},
+      "sequence": [[320], [319]]
+    },
+    {
+      "id": 96,
+      "name": "Bloodfire Blood Ritual (Deradune, Bloodfire Village)",
+      "provenance": "guess", "basis": "derived (objective 232 ActivateTargetGroup 2328 = Draken Pike 9993/10041, 10 static spawns at WorldLocation2 7250); proximity start and radius are guesses",
+      "start": {"kind": "proximity"},
+      "anchor": [-5596.9, -957.9, -706.0],
+      "radius": 70,
+      "cooldown_ms": 300000
+    },
+    {
+      "id": 100,
+      "name": "Bloodfire Arena (Deradune, Bloodfire Beach)",
+      "provenance": "guess", "basis": "derived (255 TimedWin 10 min completes the event; Exterminate waves 341-360 of TargetGroup 2450 = Stonetusk Goliath 11790, Enraged Stonetusk 11791; no spawn data); wave sizes and the proximity start are guesses",
+      "start": {"kind": "proximity"},
+      "anchor": [-5762.5, -997.0, -481.2],
+      "radius": 45,
+      "cooldown_ms": 300000,
+      "sequence": [[341], [342], [343], [344], [345], [346], [347], [348], [349], [350], [351], [352], [353], [354], [355], [356], [357], [358], [359], [360]],
+      "objective_spawns": {
+        "341": [{"creature_id": 11791, "count": 2, "radius": 12, "aggro": true}],
+        "342": [{"creature_id": 11791, "count": 2, "radius": 12, "aggro": true}],
+        "343": [{"creature_id": 11791, "count": 3, "radius": 12, "aggro": true}],
+        "344": [{"creature_id": 11791, "count": 3, "radius": 12, "aggro": true}],
+        "345": [{"creature_id": 11790, "count": 1, "radius": 0, "aggro": true}],
+        "346": [{"creature_id": 11791, "count": 3, "radius": 12, "aggro": true}],
+        "347": [{"creature_id": 11791, "count": 4, "radius": 12, "aggro": true}],
+        "348": [{"creature_id": 11791, "count": 4, "radius": 12, "aggro": true}],
+        "349": [{"creature_id": 11791, "count": 4, "radius": 12, "aggro": true}],
+        "350": [{"creature_id": 11790, "count": 1, "radius": 0, "aggro": true}, {"creature_id": 11791, "count": 2, "radius": 12, "aggro": true}],
+        "351": [{"creature_id": 11791, "count": 4, "radius": 12, "aggro": true}],
+        "352": [{"creature_id": 11791, "count": 5, "radius": 12, "aggro": true}],
+        "353": [{"creature_id": 11791, "count": 5, "radius": 12, "aggro": true}],
+        "354": [{"creature_id": 11791, "count": 5, "radius": 12, "aggro": true}],
+        "355": [{"creature_id": 11790, "count": 2, "radius": 8, "aggro": true}],
+        "356": [{"creature_id": 11791, "count": 5, "radius": 12, "aggro": true}],
+        "357": [{"creature_id": 11791, "count": 6, "radius": 12, "aggro": true}],
+        "358": [{"creature_id": 11791, "count": 6, "radius": 12, "aggro": true}],
+        "359": [{"creature_id": 11791, "count": 6, "radius": 12, "aggro": true}],
+        "360": [{"creature_id": 11790, "count": 2, "radius": 8, "aggro": true}, {"creature_id": 11791, "count": 4, "radius": 12, "aggro": true}]
+      }
+    },
+    {
+      "id": 437,
+      "name": "Crushing Waves! (Ellevar, Lake Sterling)",
+      "provenance": "guess", "basis": "derived (objective 1709 Exterminate 'Kill the Tidal Lord' = Creature2 37108 at WorldLocation2 29380, a health bar); the Tidal Lord has no spawn data, so the event spawns it (guess); a timer start every 30-40 min is a guess",
+      "start": {"kind": "timer", "interval_ms": 1800000, "jitter_ms": 600000, "initial_delay_ms": 900000},
+      "anchor": [-1357.6, -748.3, -3425.5],
+      "radius": 100,
+      "objective_spawns": {"1709": [{"creature_id": 37108, "count": 1, "radius": 0}]}
+    },
+    {
+      "id": 49,
+      "name": "Pikefall Expedition (Algoroc, Demonclaw Pass)",
+      "provenance": "guess", "basis": "partly: derived kill objectives (61 Stalagmight 18628, a static spawn; 218 Demonroot Stumpkin 22287 and 60's Rockgnasher Canimid 21809, spawned here as they have no spawn data); 59's supply depots and 60's mining drills are not built (guess: a Canimid kill counts 5 towards 60); the area (guess) is the kill objectives' WorldLocation2 16309 (radius 72.5) rounded to 75 m, not the event's WorldLocation2 15672, where \"Loftite\" Pike stands: quest 5284 is refused to members, so his spot is kept out of the area (126 m from its centre)",
+      "start": {"kind": "proximity"},
+      "anchor": [2864.3, -969.1, -3863.2],
+      "radius": 75,
+      "cooldown_ms": 600000,
+      "units": [{"objective": 61, "creature_ids": [18628]}],
+      "spawns": [
+        {"creature_id": 22287, "count": 15, "radius": 35, "offset": [2.5, 1.3, 9.3]},
+        {"creature_id": 21809, "count": 10, "radius": 30, "offset": [2.5, 1.3, -0.7]}
+      ],
+      "credit": {
+        "218": {"kill": [22287]},
+        "60": {"kill": [21809], "amount": 5}
+      },
+      "sequence": [[60, 218, 214], [61]],
+      "may_fail": [214]
+    },
+    {
+      "id": 169,
+      "name": "Kraggar the Earth-Render (Algoroc, Rockridge Hollow)",
+      "provenance": "guess", "basis": "started by the WorldBoss script (docs/world-bosses/kraggar.md); area = WorldLocation2 20146 (radius 44) widened for the fight (guess)",
+      "start": {"kind": "script"},
+      "anchor": [3536.9, -928.1, -3314.5],
+      "radius": 150,
+      "units": [{"objective": 506, "creature_ids": [26732]}],
+      "may_fail": [507]
+    },
+    {
+      "id": 150,
+      "name": "Metal Maw (Deradune, Bloodfire Savannah)",
+      "provenance": "guess", "basis": "started by the WorldBoss script (docs/world-bosses/metal-maw.md); the area is a 150 m circle round the boss's WorldLocation2 18104 (radius 1), widened for the fight and to take in its Progenitor Data Cache (guess); the kill objective 327 is the boss's, the arrival countdown 326 may fail without failing the event (derived from the objective types)",
+      "start": {"kind": "script"},
+      "anchor": [-5148.4, -974.6, -839.9],
+      "radius": 150,
+      "units": [{"objective": 327, "creature_ids": [24740]}],
+      "may_fail": [326]
+    },
+    {
+      "id": 177,
+      "name": "Metal Maw Prime (Whitevale, Deepfreeze Containment)",
+      "provenance": "guess", "basis": "started by the WorldBoss script (docs/world-bosses/metal-maw-prime.md); the area is a 150 m circle round the boss's WorldLocation2 19382 (radius 50), widened for the fight and to take in its Progenitor Data Cache (guess); the kill objective 578 is the boss's, the arrival countdown 2685 may fail without failing the event (derived from the objective types)",
+      "start": {"kind": "script"},
+      "anchor": [1967.8, -971.2, 363.1],
+      "radius": 150,
+      "units": [{"objective": 578, "creature_ids": [26190]}],
+      "may_fail": [2685]
+    },
+    {
+      "id": 855,
+      "name": "Scorchwing (Blighthaven, Scorchwing's Landing)",
+      "provenance": "guess", "basis": "started by the WorldBoss script (docs/world-bosses/scorchwing.md); the area is a 150 m circle round the boss's WorldLocation2 43606 (radius 1), widened for the fight and to take in its Progenitor Data Cache (guess); the kill objective 5053 is the boss's, the arrival countdown 5052 may fail without failing the event (derived from the objective types)",
+      "start": {"kind": "script"},
+      "anchor": [2311.9, -840.5, -6722.5],
+      "radius": 150,
+      "units": [{"objective": 5053, "creature_ids": [53918]}],
+      "may_fail": [5052]
+    },
+    {
+      "id": 590,
+      "name": "Dreamspore (Ellevar, Glintrock Dale)",
+      "provenance": "guess", "basis": "started by the WorldBoss script (docs/world-bosses/dreamspore.md); the area is a 150 m circle round the boss's WorldLocation2 23850 (radius 1), widened for the fight and to take in its Progenitor Data Cache (guess); the kill objective 2658 is the boss's, the arrival countdown 5022 may fail without failing the event (derived from the objective types)",
+      "start": {"kind": "script"},
+      "anchor": [-2650.9, -819.3, -4537.4],
+      "radius": 150,
+      "units": [{"objective": 2658, "creature_ids": [30921]}],
+      "may_fail": [5022]
+    },
+    {
+      "id": 372,
+      "name": "King Honeygrave (Auroria, Protostar Honeyworks)",
+      "provenance": "guess", "basis": "started by the WorldBoss script (docs/world-bosses/king-honeygrave.md); the area is a 150 m circle round the boss's WorldLocation2 32687 (radius 1), widened for the fight and to take in its Progenitor Data Cache (guess); the kill objective 1427 is the boss's, the arrival countdown 5006 may fail without failing the event (derived from the objective types)",
+      "start": {"kind": "script"},
+      "anchor": [-746.6, -828.7, -2238.2],
+      "radius": 150,
+      "units": [{"objective": 1427, "creature_ids": [29688]}],
+      "may_fail": [5006]
+    },
+    {
+      "id": 593,
+      "name": "Grendelus the Guardian (Celestion, Grove of the Guardian)",
+      "provenance": "guess", "basis": "started by the WorldBoss script (docs/world-bosses/grendelus.md); the area is a 150 m circle round the boss's WorldLocation2 45780 (radius 1), widened for the fight and to take in its Progenitor Data Cache (guess); the kill objective 2662 is the boss's, the arrival countdown 5028 may fail without failing the event (derived from the objective types)",
+      "start": {"kind": "script"},
+      "anchor": [2772.4, -966.1, -1454.9],
+      "radius": 150,
+      "units": [{"objective": 2662, "creature_ids": [33734]}],
+      "may_fail": [5028]
+    },
+    {
+      "id": 586,
+      "name": "Mechathorn (Farside, Fatalis Fields)",
+      "provenance": "guess", "basis": "started by the WorldBoss script (docs/world-bosses/mechathorn.md); the area is a 150 m circle round the boss's WorldLocation2 45734 (radius 64), widened for the fight and to take in its Progenitor Data Cache (guess); the kill objective 2655 is the boss's, the arrival wait (the pressure plates, objective 2654) may fail without failing the event (derived from the objective types)",
+      "start": {"kind": "script"},
+      "anchor": [3755.6, -717.8, -5817.5],
+      "radius": 150,
+      "units": [{"objective": 2655, "creature_ids": [44195]}],
+      "may_fail": [2654]
+    },
+    {
+      "id": 852,
+      "name": "Gargantua (The Defile, Promenade of Ruin)",
+      "provenance": "guess", "basis": "started by the WorldBoss script (docs/world-bosses/gargantua.md); the area is a 150 m circle round the boss's WorldLocation2 43960 (radius 125), widened for the fight and to take in its Progenitor Data Cache (guess); the kill objective 5040 is the boss's, the arrival countdown 5039 may fail without failing the event (derived from the objective types)",
+      "start": {"kind": "script"},
+      "anchor": [4617.6, -955.3, -4526.8],
+      "radius": 150,
+      "units": [{"objective": 5040, "creature_ids": [56829]}],
+      "may_fail": [5039]
+    },
+    {
+      "id": 491,
+      "name": "Zoetic (Wilderrun, The Silent Clearing)",
+      "provenance": "guess", "basis": "started by the WorldBoss script (docs/world-bosses/zoetic.md); the area is a 150 m circle round the boss's WorldLocation2 40639 (radius 130), widened for the fight and to take in its Progenitor Data Cache (guess); the kill objective 2176 is the boss's, the arrival countdown 5036 may fail without failing the event (derived from the objective types)",
+      "start": {"kind": "script"},
+      "anchor": [1092.6, -699.0, -3605.4],
+      "radius": 150,
+      "units": [{"objective": 2176, "creature_ids": [43506]}],
+      "may_fail": [5036]
+    },
+    {
+      "id": 847,
+      "name": "King Plush (Galeras, King Plush's Kingdom)",
+      "provenance": "guess", "basis": "started by the WorldBoss script (docs/world-bosses/king-plush.md); the area is a 150 m circle round the boss's WorldLocation2 50698 (radius 1), widened for the fight and to take in its Progenitor Data Cache (guess); the kill objective 4991 is the boss's, the arrival countdown 5029 may fail without failing the event (derived from the objective types)",
+      "start": {"kind": "script"},
+      "anchor": [6886.0, -552.2, -2415.7],
+      "radius": 150,
+      "units": [{"objective": 4991, "creature_ids": [71731]}],
+      "may_fail": [5029]
+    },
+    {
+      "id": 870,
+      "name": "Tower-Engineer Renhakul (Arcterra, Winterbone Woods)",
+      "provenance": "guess", "basis": "started by the WorldBoss script (docs/world-bosses/tower-engineer-renhakul.md); the area is a 150 m circle round the boss's WorldLocation2 51106 (radius 30), widened for the fight and to take in its Progenitor Data Cache (guess); the kill objective 5120 is the boss's, the arrival countdown 5144 may fail without failing the event (derived from the objective types)",
+      "start": {"kind": "script"},
+      "anchor": [-914.6, -844.6, 169.2],
+      "radius": 150,
+      "units": [{"objective": 5120, "creature_ids": [70445]}],
+      "may_fail": [5144]
+    },
+    {
+      "id": 641,
+      "name": "Sulak the Xenophage (Halon Ring, Empyreal's Last Voyage)",
+      "provenance": "guess", "basis": "started by the WorldBoss script (docs/world-bosses/sulak.md); the area is a 150 m circle round the boss's WorldLocation2 47442 (radius 58), widened for the fight and to take in its Progenitor Data Cache (guess); the kill objective 3191 is the boss's, the arrival countdown 5257 may fail without failing the event (derived from the objective types)",
+      "start": {"kind": "script"},
+      "anchor": [-13027.4, -40.7, -5096.2],
+      "radius": 150,
+      "units": [{"objective": 3191, "creature_ids": [44661]}],
+      "may_fail": [5257]
+    },
+    {
+      "id": 679,
+      "name": "Protostar Winterfest SuperMall",
+      "start": {
+        "kind": "zone",
+        "zone_id": 4616
+      },
+      "scope": "instance",
+      "cooldown_ms": 0,
+      "idle_reset_ms": 600000,
+      "provenance": "derived",
+      "basis": "The run of stations, the objectives each step activates with it and what credits each one; the main event's credit is a guess.",
+      "sequence": [
+        [
+          4388
+        ],
+        [
+          4574
+        ],
+        [
+          4476
+        ],
+        [
+          4537
+        ],
+        [
+          4502
+        ],
+        [
+          4503
+        ],
+        [
+          4504
+        ],
+        [
+          4505
+        ],
+        [
+          4616
+        ],
+        [
+          4480
+        ],
+        [
+          4575
+        ],
+        [
+          4484
+        ],
+        [
+          4562
+        ],
+        [
+          4581
+        ],
+        [
+          4578
+        ],
+        [
+          4577
+        ]
+      ],
+      "alongside": {
+        "4476": [
+          4543
+        ],
+        "4537": [
+          4477
+        ],
+        "4502": [
+          4559
+        ],
+        "4480": [
+          4647
+        ],
+        "4484": [
+          4576,
+          4570
+        ],
+        "4562": [
+          4482
+        ],
+        "4581": [
+          4509
+        ],
+        "4577": [
+          5060
+        ]
+      },
+      "succeed_with": {
+        "4476": [
+          4543
+        ],
+        "4505": [
+          4477,
+          4559
+        ],
+        "4484": [
+          4576
+        ],
+        "4581": [
+          4482,
+          4509
+        ]
+      },
+      "may_fail": [
+        4543,
+        4559,
+        4647,
+        4570,
+        4509
+      ],
+      "not_required": [
+        4543,
+        4559,
+        4647,
+        4570,
+        4509,
+        4477,
+        4482,
+        4576,
+        5060
+      ],
+      "credit": {
+        "4476": {
+          "activate": [
+            68238
+          ]
+        },
+        "4477": {
+          "kill": [
+            68250,
+            68329,
+            68331,
+            68333
+          ]
+        },
+        "4502": {
+          "kill": [
+            68190
+          ]
+        },
+        "4503": {
+          "kill": [
+            68373
+          ]
+        },
+        "4504": {
+          "kill": [
+            68374
+          ]
+        },
+        "4505": {
+          "kill": [
+            68375
+          ]
+        },
+        "4576": {
+          "activate": [
+            68408
+          ]
+        },
+        "4577": {
+          "kill": [
+            68922
+          ]
+        }
+      },
+      "abilities": {
+        "4480": {
+          "spell": 78051,
+          "creatures": [
+            68863
+          ]
+        },
+        "4647": {
+          "spell": 78051,
+          "creatures": [
+            68831
+          ]
+        },
+        "4581": {
+          "spell": 80344,
+          "creatures": [
+            68226
+          ]
+        }
+      }
+    }
+]
+}
