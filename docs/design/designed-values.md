@@ -17547,6 +17547,55 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   9829 and 9830). The client gives the step no unit, place or event: retail's server counted it. Ours counts at Papa
   Phineas' hologram (WorldLocation2 49321, 15 m), after the Grand Entrance step. Where: `designed_quest_areas.json`.
   Status: designed. It may move to the mall's events once they are built.
+
+### The Winterfest mall stations (the run's own stores)
+
+- **Where the stations' data lives** (2026-12-19). The run's five random stations per run and the Main Event are
+  `public_event_definitions.json`'s; the three stores this server builds (Batteries Not Included, BOGO, Chain
+  Store) add only their own objective ids to it, from `designed_public_event_stations.json`, which
+  `PublicEvent.Definitions` merges into event 679: each line has one source. The stations' units, spells and
+  centres are that file's `stations`, read by `BezgelorWorld.WinterfestStations`.
+- **Batteries Not Included (4581, 22 toybots)**. From the client: the 22 toybots (Creature2 68226), the
+  Recharging Beam (Spell4 80344) and its caster's prerequisite "Battery Boost" (Spell4 80343), the toybots'
+  recharged look (77311) and "Toybots Start Knockdown" (77731), and the stopwatch (4509, 250 s).
+  - The toybots' 23 places are the run's instance document's (PR #408, Quantica); 4581 counts 22, the client's
+    count.
+  - Designed: the store's Battery Boost units (Creature2 70760) cast a Medic spell, not 80343, so the station
+    gives the boost to its members while 4581 is active and takes it off when the station ends **or** when its
+    stopwatch (4509) fails: the beam is castable exactly as long as the station runs.
+  - Designed: 4581 counts beams, not toybots, so the station marks the toybot nearest the beam that no beam has
+    reached yet and plays 77311 on it (`Scripts.Winterfest.Batteries`).
+- **BOGO (4475, 10 pairs)**. From the client: the board (Creature2 68959, proxy Spell4 80372), three kinds of
+  gift (Knickknack 68113, Bric-a-brac 68133, Gimcrack 68184), their match spells (80217, 78049, 80218) and the
+  mismatch spell (78050), and the two-minute goal (4542). The run's instance document has only the store's
+  gather marker, so the board and its ten pairs are placed by our own data: board at WorldLocation2 49062, gifts
+  in two rows 3 m apart, x from the board's centre (`designed_public_event_stations.json`, provenance `guess`).
+  - Designed: the memory game's rule. Using a gift turns it over; the second gift compared with the first is a
+    pair when their kinds match (the client's match spell of that kind plays, 4475 counts one), a mismatch plays
+    78050 and turns it back, and using the same gift twice in a row is nothing. The board's ten pairs (4 green,
+    3 blue, 3 red) are the station's own; the client's rows do not say which gift is where.
+  - Retail's hoverboard ride in this station is not captured; nothing here gives one.
+- **Chain Store (4479, 14 trinkets)**. From the client: the trinkets (Creature2 68214, collecting spell 83653),
+  the Chain Anchor (68245) and the Protostar Chainbot (68150) with their Chained spells (77322 orange, 77324 bot),
+  the three-minute goal (4539) and the lose rule (4540). The run's instance document places no Chain Store unit,
+  so our data places a 10 m ring of 14 trinkets round WorldLocation2 48845, 3 anchors inside it and 2 bots beyond
+  it (provenance `guess`).
+  - Designed: a trinket is used and the client's collecting spell plays (`Scripts.Winterfest.ChainStore`); the
+    engine's own credit of 4479 for Creature2 68214 is what counts it.
+  - Designed: the chains sweep every 2 s; a live member within 3.5 m of an anchor or a bot is caught, the Chained
+    spell of the unit that caught them plays, and 4540 fails. A chain bot patrols an 8 m square about its post at
+    2.5 m/s while the store runs.
+  - Designed: a catch fails the store's attempt: 4540 and 4479 (the trinkets) fail together, so the station ends
+    and the run moves on, both being `may_fail`, and the chains stop. Failing was chosen over resetting 4479's
+    count because the engine counts a trinket once per member: after a reset the caught member's own trinkets
+    could not be counted again and the store would be unwinnable. Retail's own punishment for a catch is not
+    captured. 4540 fails once: a member still standing by a chain cannot fail it again.
+  - The BOGO board (Creature2 68959) is used with `ClientActivateUnit` and nothing more: the client's row gives
+    it a proxy spell (80372) but no rule this server can play, so a click on the board itself does nothing. The
+    three gift units have no activate spell of their own, so the store's rule hears the plain use only.
+    Retail's own board behaviour is not captured; listed as not found.
+- **Status**: designed throughout. A retail recording of a run would settle the sweep's reach and period, the
+  board's layout, and whether a catch really only resets the attempt.
 - **Winterfest's dates** (2026-12-05): 16 December to 1 January inclusive, every year, bounded at midnight UTC-8, in
   `designed_event_calendar.json`; the calendar checks every 60 s. A chosen date: the 2015 retail run
   ([the announcement](https://web.archive.org/web/20151219011600/http://www.wildstar-online.com:80/en/news/2015-12-16-winterfest-is-here-december-16january-1)).

@@ -262,6 +262,12 @@
    "sections": [
     "drops"
    ]
+  },
+  "designed_public_event_stations.json": {
+   "area": "Open world and spawns: Public events",
+   "sections": [
+    "events"
+   ]
   }
  },
  "files": {
@@ -281,9 +287,9 @@
    "basis": "The units a live event puts in the open world, at WorldLocation2 rows the client's quest data names for them (each entry says which). Ids and positions only."
   },
   "store_catalog.json": {
-    "area": "Economy: Store catalog",
-    "provenance": "reference",
-    "basis": "The store catalog a contributor (quanticascience) reports retail sold at the end, from retail packet captures: categories, offers, prices, and the store's own names and descriptions, which are the game publisher's text and are included by the maintainer's decision. Not checked by us."
+   "area": "Economy: Store catalog",
+   "provenance": "reference",
+   "basis": "The store catalog a contributor (quanticascience) reports retail sold at the end, from retail packet captures: categories, offers, prices, and the store's own names and descriptions, which are the game publisher's text and are included by the maintainer's decision. Not checked by us."
   },
   "reward_rotations.json": {
    "area": "Economy: Reward rotations",

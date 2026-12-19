@@ -86,8 +86,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunDefinitionTest do
   end
 
   test "the units the credit rules name stand in the mall" do
+    # (the instance document's units and the stations' own, `designed_public_event_stations.json`)
+    stations =
+      for key <- Map.keys(BezgelorWorld.WinterfestStations.stations()),
+          do: BezgelorWorld.WinterfestStations.spawns(key)
+
     placed =
-      Instances.spawns(Instances.for_world(@mall), :normal)
+      (Instances.spawns(Instances.for_world(@mall), :normal) ++ List.flatten(stations))
       |> Enum.map(& &1.creature_id)
       |> MapSet.new()
 
@@ -105,13 +110,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunDefinitionTest do
       |> File.read!()
       |> Jason.decode!()
 
-    # main's 22, plus the mall's and the Snowtron Smash's two (733 and 776, which another Winterfest
-    # change adds to this file). Anything else in the file is a change to main's own set.
-    added = [@event, 733, 776]
-    kept = Enum.reject(file["events"], &(&1["id"] in added))
-    assert length(kept) == 22
+    # (22 before the mall's; the mall adds one)
+    assert length(file["events"]) == 23
     assert [%{"id" => 154} | _] = file["events"]
-    assert @event in Enum.map(file["events"], & &1["id"])
+
+    kept = Enum.reject(file["events"], &(&1["id"] == @event))
     assert Enum.map(kept, & &1["id"]) == Enum.uniq(Enum.map(kept, & &1["id"]))
 
     for event <- kept do

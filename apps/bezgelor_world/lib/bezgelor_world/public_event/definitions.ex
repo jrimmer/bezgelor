@@ -120,6 +120,37 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
   @pvp_file "public_event_pvp.json"
   # The dungeons' events (instanced, one per run; medals by the group's medal points).
   @dungeons_file "public_event_dungeons.json"
+  # The Winterfest SuperMall's own stations' lines (event 679): merged into the event's entry of
+  # `public_event_definitions.json`, so the stations can be written and rebased apart from the run.
+  @stations_file "designed_public_event_stations.json"
+  # The keys two entries of one event are combined on (a rebase's keep-both merge): lists are joined,
+  # maps are merged by key, and every other field stays the run's own entry's.
+  @merged_lists [
+    :sequence,
+    :may_fail,
+    :not_required,
+    :bonus,
+    :omit,
+    :enter,
+    :early_kills,
+    :hold_unless_failed,
+    :no_complete,
+    :script_activates
+  ]
+  @merged_maps [
+    :alongside,
+    :succeed_with,
+    :abilities,
+    :credit,
+    :counts,
+    :radii,
+    :centers,
+    :locations,
+    :objective_spawns,
+    :phase_spawns,
+    :enter_zones,
+    :points
+  ]
   @default_radius 100.0
 
   @doc "Every definition, by event id."
@@ -166,7 +197,13 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
   def parse(%{"events" => events}), do: Map.new(events, &{&1["id"], parse_event(&1)})
 
   defp load do
-    Enum.reduce([@file_name, @open_world_file, @expeditions_file, @pvp_file, @dungeons_file], %{}, fn file, acc ->
+    run = read_files([@file_name, @open_world_file, @expeditions_file, @pvp_file, @dungeons_file])
+    stations = read_files([@stations_file])
+    Map.merge(run, stations, fn _id, own, extra -> merge_event(own, extra) end)
+  end
+
+  defp read_files(files) do
+    Enum.reduce(files, %{}, fn file, acc ->
       path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
 
       with {:ok, body} <- File.read(path),
@@ -180,6 +217,33 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     end)
   end
 
+  # An event written in two files (the run and its stations): the run's own fields stay, and the
+  # stations' objectives are added to the keys that name them (`alongside`, `abilities`, ...).
+  defp merge_event(own, extra) do
+    Map.merge(extra, own, fn key, extra_value, own_value ->
+      combine(key, extra_value, own_value)
+    end)
+  end
+
+  defp combine(key, extra, own) when key in @merged_lists do
+    case {List.wrap(own), List.wrap(extra)} do
+      # (the run's own order is the order; the stations' lines only fill an entry that has none)
+      {[_ | _] = own, _extra} when key == :sequence -> own
+      {[_ | _], _extra} -> Enum.uniq(List.wrap(own) ++ List.wrap(extra))
+      {[], extra} -> extra
+    end
+  end
+
+  defp combine(key, extra, own) when key in @merged_maps and is_map(extra) and is_map(own) do
+    Map.merge(extra, own, fn _k, extra_value, own_value ->
+      if is_list(extra_value) and is_list(own_value),
+        do: Enum.uniq(own_value ++ extra_value),
+        else: own_value
+    end)
+  end
+
+  defp combine(_key, _extra, own), do: own
+
   defp parse_event(e) do
     %{
       id: e["id"],
@@ -188,7 +252,11 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       start: parse_start(e["start"] || %{"kind" => "script"}),
       anchor: vec(e["anchor"]),
       radius: num(e["radius"]),
-      units: Enum.map(e["units"] || [], &%{objective: &1["objective"], creature_ids: &1["creature_ids"] || []}),
+      units:
+        Enum.map(
+          e["units"] || [],
+          &%{objective: &1["objective"], creature_ids: &1["creature_ids"] || []}
+        ),
       spawns: Enum.map(e["spawns"] || [], &spec/1),
       objective_spawns: int_map(e["objective_spawns"], fn specs -> Enum.map(specs, &spec/1) end),
       phase_spawns: int_map(e["phase_spawns"], fn specs -> Enum.map(specs, &spec/1) end),
@@ -249,7 +317,12 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
 
   defp parse_start(s) do
     %{
-      kind: Map.get(%{"proximity" => :proximity, "timer" => :timer, "zone" => :zone}, s["kind"], :script),
+      kind:
+        Map.get(
+          %{"proximity" => :proximity, "timer" => :timer, "zone" => :zone},
+          s["kind"],
+          :script
+        ),
       interval_ms: s["interval_ms"] || 1_800_000,
       jitter_ms: s["jitter_ms"] || 0,
       initial_delay_ms: s["initial_delay_ms"] || 300_000,

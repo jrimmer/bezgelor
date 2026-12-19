@@ -14,6 +14,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunDataTest do
 
   alias BezgelorData.Instances
   alias BezgelorWorld.PublicEvent.Definitions
+  alias BezgelorWorld.WinterfestStations
 
   @mall 3094
   @event 679
@@ -25,7 +26,14 @@ defmodule BezgelorWorld.LiveEvents.MallRunDataTest do
 
   defp spawns, do: Instances.spawns(doc(), :normal)
 
-  defp placed, do: MapSet.new(spawns(), & &1.creature_id)
+  # Every unit the mall places: the instance document's and the stations' own
+  # (`designed_public_event_stations.json`, which the run's document has none of).
+  defp placed do
+    stations =
+      for key <- Map.keys(WinterfestStations.stations()), do: WinterfestStations.spawns(key)
+
+    MapSet.new(spawns() ++ List.flatten(stations), & &1.creature_id)
+  end
 
   # The Creature2 ids the definition counts, activates or credits.
   defp relied_on(definition) do

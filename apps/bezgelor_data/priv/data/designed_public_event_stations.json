@@ -1,0 +1,508 @@
+{
+  "_comment": "The Winterfest SuperMall's stations (public event 679, world 3094): the part of the run this server builds itself, beside the run's own definition in public_event_definitions.json. The event entry here holds only the lines the run's own entry lacks (the BOGO and Chain Store steps' timed goals and lose rule, and the Chain Store's trinket credit); Definitions.load/1 merges it into the event's entry there, so each line has one source, and the run's own entry keeps the run's order, start and area (the stations' steps in that order are the run-order worker's lines). `stations` is how the stations play and which units they need (BezgelorWorld.WinterfestStations, Scripts.Winterfest.<Station>): the Batteries Not Included toybots stand in the run's own instance document, and the BOGO board with its gifts and the Chain Store's trinkets, anchors and bots are placed here, because that document has none of them.",
+  "events": [
+    {
+      "id": 679,
+      "name": "Protostar Winterfest SuperMall",
+      "provenance": "derived",
+      "basis": "The BOGO and CHAIN STORE stations of the run: their objectives are the client's PublicEventObjective rows (4573, 4475, 4542, 4615, 4479, 4539, 4540), the timed goal beside each station's main objective is the row's failure time, and the trinket credit is the client's own activate row on Creature2 68214. The stations' steps in the run's order (4573, 4475, 4615, 4479) and the Batteries station's lines are the run's own entry's (public_event_definitions.json), which this file leaves alone: one source for each.",
+      "alongside": {
+        "4475": [
+          4542
+        ],
+        "4479": [
+          4539,
+          4540
+        ]
+      },
+      "succeed_with": {
+        "4475": [
+          4542
+        ],
+        "4479": [
+          4539,
+          4540
+        ]
+      },
+      "may_fail": [
+        4542,
+        4539,
+        4540,
+        4475,
+        4479
+      ],
+      "not_required": [
+        4542,
+        4539,
+        4540,
+        4475,
+        4479
+      ],
+      "credit": {
+        "4479": {
+          "activate": [
+            68214
+          ]
+        }
+      }
+    }
+  ],
+  "stations": {
+    "batteries": {
+      "objective": 4581,
+      "gather": 4562,
+      "timer": 4509,
+      "invisible": 4482,
+      "toybot": 68226,
+      "toybots": 22,
+      "recharge_spell": 80344,
+      "boost_spell": 80343,
+      "boost_unit": 70760,
+      "recharged_spell": 77311,
+      "knockdown_spell": 77731,
+      "center": [
+        199.667,
+        -862.932,
+        123.89
+      ],
+      "ring": 12.0,
+      "gather_marker": 68349,
+      "placed_by": "instances/protostar-supermall.json",
+      "provenance": "derived",
+      "basis": "The toybots stand in the run's instance document (creature 68226, 23 of them, PR #408, Quantica; within WorldLocation2 48938's 30 m), not here; the count the objective needs (22) is the client's PublicEventObjective 4581 count, and the document's 23rd unit is the extra one the contributor captured. The recharge (Spell4 80344) and the client's visual spells (77311 'Recharged - Toybot Change Display Name', 77731 'Toybots Start Knockdown') are the client's. The beam's own caster prerequisite (Spell4Prerequisites 37894: UnderSpell) asks for Spell4 80343 'Battery Boost', which the store's Battery Boost units do not grant by their activation: the station gives it (docs/design/designed-values.md).",
+      "world_id": 3094,
+      "placed": 23
+    },
+    "bogo": {
+      "objective": 4475,
+      "gather": 4573,
+      "timer": 4542,
+      "board": 68959,
+      "board_prop": 68519,
+      "gifts": {
+        "green": 68113,
+        "blue": 68133,
+        "red": 68184
+      },
+      "pairs": {
+        "green": 4,
+        "blue": 3,
+        "red": 3
+      },
+      "match_spells": {
+        "green": 80217,
+        "blue": 78049,
+        "red": 80218
+      },
+      "mismatch_spell": 78050,
+      "board_spell": 80372,
+      "columns": 4,
+      "spacing": 3.0,
+      "rows": 2,
+      "row_gap": 6.0,
+      "center": [
+        612.011,
+        -906.57,
+        187.936
+      ],
+      "provenance": "guess",
+      "basis": "The board (Creature2 68959, the activatable BOGO Board, Spell4 80372), the three gifts (Knickknack 68113 green, Bric-a-brac 68133 blue, Gimcrack 68184 red) and the client's match spells (80217 green, 78049 blue, 80218 red) and mismatch (78050) are the client's. The run's instance document places none of them (it has only the BOGO gather marker 68425 and the BOGO Door 68946), so the board and the gifts' 10 pairs are placed here, in front of the board round WorldLocation2 49062; the pair rule is the store's own script (docs/design/designed-values.md). Placement, kinds and the rule are designed.",
+      "spawns_provenance": "guess",
+      "spawns_basis": "Designed: the board at WorldLocation2 49062, and a 4 x 2 board of the 10 gifts 3 m apart in front of it; the run's instance document places no BOGO unit but the gather marker and the door.",
+      "spawns": [
+        {
+          "creature_id": 68959,
+          "position": [
+            612.011,
+            -906.57,
+            187.936
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68113,
+          "position": [
+            606.011,
+            -906.57,
+            183.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68113,
+          "position": [
+            609.011,
+            -906.57,
+            183.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68113,
+          "position": [
+            612.011,
+            -906.57,
+            183.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68113,
+          "position": [
+            615.011,
+            -906.57,
+            183.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68113,
+          "position": [
+            606.011,
+            -906.57,
+            189.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68113,
+          "position": [
+            609.011,
+            -906.57,
+            189.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68113,
+          "position": [
+            612.011,
+            -906.57,
+            189.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68113,
+          "position": [
+            615.011,
+            -906.57,
+            189.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68133,
+          "position": [
+            618.011,
+            -906.57,
+            183.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68133,
+          "position": [
+            606.011,
+            -906.57,
+            186.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68133,
+          "position": [
+            609.011,
+            -906.57,
+            186.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68133,
+          "position": [
+            618.011,
+            -906.57,
+            189.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68133,
+          "position": [
+            606.011,
+            -906.57,
+            192.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68133,
+          "position": [
+            609.011,
+            -906.57,
+            192.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68184,
+          "position": [
+            612.011,
+            -906.57,
+            186.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68184,
+          "position": [
+            615.011,
+            -906.57,
+            186.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68184,
+          "position": [
+            618.011,
+            -906.57,
+            186.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68184,
+          "position": [
+            612.011,
+            -906.57,
+            192.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68184,
+          "position": [
+            615.011,
+            -906.57,
+            192.436
+          ],
+          "entity_type": 10
+        },
+        {
+          "creature_id": 68184,
+          "position": [
+            618.011,
+            -906.57,
+            192.436
+          ],
+          "entity_type": 10
+        }
+      ],
+      "world_id": 3094
+    },
+    "chain_store": {
+      "objective": 4479,
+      "gather": 4615,
+      "timer": 4539,
+      "lose_rule": 4540,
+      "trinket": 68214,
+      "trinkets": 14,
+      "collect_spell": 83653,
+      "chain_anchor": 68245,
+      "chain_anchor_spell": 77322,
+      "chainbot": 68150,
+      "chainbot_spell": 77324,
+      "center": [
+        434.739,
+        -885.248,
+        496.667
+      ],
+      "ring": 10.0,
+      "anchors": 3,
+      "bots": 2,
+      "anchor_reach": 3.5,
+      "anchor_period_ms": 2000,
+      "hit_spell": 77322,
+      "provenance": "guess",
+      "basis": "The trinkets (Creature2 68214, the Chain Store Tchotchke, collect spell 83653), the Chain Anchor (68245) and the Protostar Chainbot (68150) with the client's Chained spells (77322, 77324) are the client's. The run's instance document places none of them, so the ring of 14 trinkets round WorldLocation2 48845, the 3 anchors and the 2 bots are placed here; their reach, their period, and the rule that a catch fails 4540 and restarts the store are designed (docs/design/designed-values.md).",
+      "spawns_provenance": "guess",
+      "spawns_basis": "Designed: a 10 m ring of the 14 trinkets round WorldLocation2 48845, with the 3 Chain Anchors inside it and the 2 Protostar Chainbots beyond it; the run's instance document places no Chain Store unit at all.",
+      "spawns": [
+        {
+          "creature_id": 68214,
+          "position": [
+            444.739,
+            -885.248,
+            496.667
+          ],
+          "entity_type": 8
+        },
+        {
+          "creature_id": 68214,
+          "position": [
+            443.749,
+            -885.248,
+            501.006
+          ],
+          "entity_type": 8
+        },
+        {
+          "creature_id": 68214,
+          "position": [
+            440.974,
+            -885.248,
+            504.485
+          ],
+          "entity_type": 8
+        },
+        {
+          "creature_id": 68214,
+          "position": [
+            436.964,
+            -885.248,
+            506.416
+          ],
+          "entity_type": 8
+        },
+        {
+          "creature_id": 68214,
+          "position": [
+            432.514,
+            -885.248,
+            506.416
+          ],
+          "entity_type": 8
+        },
+        {
+          "creature_id": 68214,
+          "position": [
+            428.504,
+            -885.248,
+            504.485
+          ],
+          "entity_type": 8
+        },
+        {
+          "creature_id": 68214,
+          "position": [
+            425.729,
+            -885.248,
+            501.006
+          ],
+          "entity_type": 8
+        },
+        {
+          "creature_id": 68214,
+          "position": [
+            424.739,
+            -885.248,
+            496.667
+          ],
+          "entity_type": 8
+        },
+        {
+          "creature_id": 68214,
+          "position": [
+            425.729,
+            -885.248,
+            492.328
+          ],
+          "entity_type": 8
+        },
+        {
+          "creature_id": 68214,
+          "position": [
+            428.504,
+            -885.248,
+            488.849
+          ],
+          "entity_type": 8
+        },
+        {
+          "creature_id": 68214,
+          "position": [
+            432.514,
+            -885.248,
+            486.918
+          ],
+          "entity_type": 8
+        },
+        {
+          "creature_id": 68214,
+          "position": [
+            436.964,
+            -885.248,
+            486.918
+          ],
+          "entity_type": 8
+        },
+        {
+          "creature_id": 68214,
+          "position": [
+            440.974,
+            -885.248,
+            488.849
+          ],
+          "entity_type": 8
+        },
+        {
+          "creature_id": 68214,
+          "position": [
+            443.749,
+            -885.248,
+            492.328
+          ],
+          "entity_type": 8
+        },
+        {
+          "creature_id": 68245,
+          "position": [
+            440.739,
+            -885.248,
+            496.667
+          ],
+          "entity_type": 0
+        },
+        {
+          "creature_id": 68245,
+          "position": [
+            431.739,
+            -885.248,
+            501.863
+          ],
+          "entity_type": 0
+        },
+        {
+          "creature_id": 68245,
+          "position": [
+            431.739,
+            -885.248,
+            491.471
+          ],
+          "entity_type": 0
+        },
+        {
+          "creature_id": 68150,
+          "position": [
+            446.0,
+            -885.248,
+            492.0
+          ],
+          "entity_type": 0
+        },
+        {
+          "creature_id": 68150,
+          "position": [
+            423.0,
+            -885.248,
+            502.0
+          ],
+          "entity_type": 0
+        }
+      ],
+      "world_id": 3094
+    }
+  }
+}

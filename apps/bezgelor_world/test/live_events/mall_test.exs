@@ -178,7 +178,13 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
       zone: zone
     } do
       units = units(zone)
-      assert length(units) == length(Data.spawns(Data.for_world(@mall), :normal))
+
+      # The instance document's units and the Winterfest stations' own (world 3094).
+      station_units = BezgelorWorld.WinterfestStations.spawn_defs(@mall)
+
+      assert length(units) ==
+               length(Data.spawns(Data.for_world(@mall), :normal)) + length(station_units)
+
       ids = MapSet.new(units, & &1.entity.creature_id)
 
       for id <- [68_635, 68_926, 72_563, 72_564, 68_270, 68_349],
