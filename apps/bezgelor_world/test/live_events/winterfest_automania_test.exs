@@ -517,4 +517,33 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
     refute Enum.any?(found, &(&1.ai.state in [:patrol, :wandering])), "a bot walks on"
     assert Enum.all?(found, &(&1.ai.state == :idle))
   end
+
+  test "the run ending leaves the bots off their circuit, whatever state they were in" do
+    zone = zone()
+    at_the_station(zone)
+
+    assert eventually(
+             fn ->
+               Enum.all?(bots(zone), &(&1.ai.patrol_enabled and &1.entity.faction == @hostile))
+             end,
+             10_000
+           ) || flunk("the bots did not come out for the display count")
+
+    # The last player leaves: the map script resets event 679, which unloads the station's script.
+    assert :ok = activity(zone, {:stop, @event, :reset})
+
+    assert eventually(
+             fn ->
+               found = bots(zone)
+               length(found) == 5 and Enum.all?(found, &(&1.entity.faction == @friendly))
+             end,
+             10_000
+           ) || flunk("the bots stand on #{inspect(Enum.map(bots(zone), & &1.entity.faction))}")
+
+    # The circuit went with the script: nothing is left to walk once the station is unloaded.
+    Process.sleep(2_000)
+    found = bots(zone)
+    assert Enum.all?(found, &(&1.ai.patrol_enabled == false)), "a bot is still on the circuit"
+    refute Enum.any?(found, &(&1.ai.state in [:patrol, :wandering])), "a bot walks on"
+  end
 end

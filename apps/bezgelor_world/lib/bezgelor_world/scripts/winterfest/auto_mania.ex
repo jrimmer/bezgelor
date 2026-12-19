@@ -79,11 +79,10 @@ defmodule BezgelorWorld.Scripts.Winterfest.AutoMania do
   @impl true
   def on_load(_ctx), do: {[{:timer, :tick, @tick_ms}], %{out?: false}}
 
-  # The run ended: the mall's cast stands as it was placed.
+  # The run ended (its last player left, the event was reset): whatever the bots were doing, they are
+  # the mall's cast again where they stand, with no circuit left to walk.
   @impl true
-  def on_unload(_ctx) do
-    for id <- @bots, do: {:set_faction, {:creature_id, id}, @friendly}
-  end
+  def on_unload(_ctx), do: stand_down()
 
   # Every second while the event runs: the bots come out for the display count and go back to the
   # mall's cast when the station is over (or the event does not run at all).
