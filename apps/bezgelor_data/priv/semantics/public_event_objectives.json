@@ -3376,6 +3376,24 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: the rescue (1006) succeeds when all six breaches are sealed with nobody lost; the count is the script's."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/last_one_in_stock.ex",
+     "match": "@possession 4645",
+     "ids": [
+      4645
+     ],
+     "issue": "#2650",
+     "reason": "The SuperMall's Last One in Stock station (public event 679) names the possession goal 4645 (type 5, Optional) by id and credits it from its own carry mechanic (definition 679 credit.carry), which the row's data does not say."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/last_one_in_stock.ex",
+     "match": "@drive_off 5122",
+     "ids": [
+      5122
+     ],
+     "issue": "#2650",
+     "reason": "The SuperMall's Last One in Stock station (public event 679) names the optional drive-off goal 5122 (type 5, Optional, 5 shoppers) by id and replaces a shopper the group drove off from its own script, so five can be reached from the two the mall places."
     }
    ],
    "next_experiment": "",
@@ -4649,6 +4667,15 @@
      ],
      "issue": "#243",
      "reason": "A battleground or arena script names objectives 5157 (type 13, Main), 5159 (type 13, Main), 5175 (type 13, Main) of event 876 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/last_one_in_stock.ex",
+     "match": "@protect 4481",
+     "ids": [
+      4481
+     ],
+     "issue": "#2650",
+     "reason": "The SuperMall's Last One in Stock station (public event 679) names the 260 s TimedWin 4481 by id (Main) and fails it from its own script when the plushie is lost, so the engine's TimedWin and the script's failure branch are one mechanic."
     }
    ],
    "next_experiment": "",
