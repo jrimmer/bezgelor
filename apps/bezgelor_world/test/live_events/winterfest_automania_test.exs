@@ -516,6 +516,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
 
     refute Enum.any?(found, &(&1.ai.state in [:patrol, :wandering])), "a bot walks on"
     assert Enum.all?(found, &(&1.ai.state == :idle))
+
+    # The halt is its home from then on (what a reset walks it back to), so a run that starts
+    # again finds it in the store where it stood, not at the place the instance spawned it.
+    for c <- found, do: assert(c.ai.spawn_position == c.entity.position)
   end
 
   test "the run ending leaves the bots off their circuit, whatever state they were in" do
@@ -545,5 +549,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
     found = bots(zone)
     assert Enum.all?(found, &(&1.ai.patrol_enabled == false)), "a bot is still on the circuit"
     refute Enum.any?(found, &(&1.ai.state in [:patrol, :wandering])), "a bot walks on"
+    for c <- found, do: assert(c.ai.spawn_position == c.entity.position)
   end
 end
