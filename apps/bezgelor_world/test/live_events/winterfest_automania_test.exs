@@ -119,8 +119,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     assert_in_delta x, 581.6, 1.0
     assert_in_delta z, 446.1, 1.0
 
-    # The client's own units: four Salesbots and a Helperbot of the AutoMania store (PO4483).
-    for id <- @bots do
+    # The client's own units: four Salesbots and a Helperbot of the AutoMania store (PO4483), the
+    # script's own list, so a bot it turns is a bot the mall places.
+    assert Enum.sort(AutoMania.bots()) == Enum.sort(@bots)
+
+    for id <- AutoMania.bots() do
       bot = placed(id)
       assert length(bot) == 1, "creature #{id} stands #{length(bot)} times in the mall"
 
