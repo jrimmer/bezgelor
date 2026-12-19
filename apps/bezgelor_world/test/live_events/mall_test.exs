@@ -82,10 +82,10 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
   end
 
   describe "the capital cities" do
-    test "the teleporter, Papa Phineas and the ColdCash vendor stand only while the event is on" do
+    test "the ColdCash vendor stands only while the event is on; the teleporter and Papa Phineas are held out" do
       for {world, expected} <- [
-            {@illium, [68_648, 68_653, 72_585]},
-            {@thayd, [68_652, 68_654, 72_585]}
+            {@illium, [72_585]},
+            {@thayd, [72_585]}
           ] do
         # (and the Snowtron Smash's ring: the ice field and the city's Snowtron)
         expected = Enum.sort(expected ++ [70_816, if(world == @illium, do: 70_852, else: 70_853)])
@@ -95,6 +95,10 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
         LiveEvents.override("winterfest", :on)
         {state, added} = LiveEventHooks.sync(state)
         assert length(added) == length(event_units(state))
+        # No way into the mall is placed: its teleporters and Papa Phineas are held out.
+        for held_out <- [68_648, 68_652, 68_653, 68_654],
+            do: refute(held_out in event_units(state))
+
         # The event's own units (the city's Winterfest dailies) stand beside these two.
         assert Enum.sort(expected -- event_units(state)) == []
         # Asked again, nothing is doubled.

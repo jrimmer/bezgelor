@@ -359,35 +359,34 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
   end
 
   describe "where it stands" do
-    test "only while Winterfest is on, beside Papa Phineas in both capitals" do
+    test "only while Winterfest is on, 3 metres from where Papa Phineas would stand, in both capitals" do
       for {world, {phineas, phineas_position, yaw}} <- @phineas do
         refute @vendor in Enum.map(LiveEvents.spawn_defs(world), & &1.creature_id)
 
         LiveEvents.override("winterfest", :on)
         defs = LiveEvents.spawn_defs(world)
-        phineas_def = Enum.find(defs, &(&1.creature_id == phineas))
         vendor_def = Enum.find(defs, &(&1.creature_id == @vendor))
 
-        assert phineas_def, "Papa Phineas #{phineas} is not placed in world #{world}"
         assert vendor_def, "the ColdCash vendor is not placed in world #{world}"
 
-        assert phineas_def.position == Enum.map(Tuple.to_list(phineas_position), &(&1 * 1.0))
+        # Papa Phineas is held out with the mall: nobody stands where the vendor's spot is measured from.
+        refute Enum.any?(defs, &(&1.creature_id == phineas))
 
-        # 3 metres to the side, at the same height, facing the same way.
-        assert vendor_def.position |> Enum.at(1) == phineas_def.position |> Enum.at(1)
+        # 3 metres to the side of his spot, at the same height, facing the same way.
+        assert vendor_def.position |> Enum.at(1) == elem(phineas_position, 1) * 1.0
 
-        assert distance(vendor_def.position, phineas_def.position) |> Float.round(2) == 3.0,
+        assert distance(vendor_def.position, Enum.map(Tuple.to_list(phineas_position), &(&1 * 1.0)))
+               |> Float.round(2) == 3.0,
                "world #{world}: #{inspect(vendor_def.position)}"
 
         assert vendor_def.rotation == [yaw, 0.0, 0.0]
-        assert vendor_def.rotation == phineas_def.rotation
 
         LiveEvents.override("winterfest", :off)
         refute @vendor in Enum.map(LiveEvents.spawn_defs(world), & &1.creature_id)
       end
     end
 
-    test "the placed units really spawn: the salesbot stands beside Papa Phineas, facing his way" do
+    test "the placed units really spawn: the salesbot stands in each capital, a vendor to the client" do
       LiveEvents.override("winterfest", :on)
 
       for {world, {phineas, _position, yaw}} <- @phineas do
@@ -402,17 +401,14 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
         units = state.zone_creatures.creatures |> Map.values()
 
         vendor = Enum.find(units, &(&1.entity.creature_id == @vendor))
-        giver = Enum.find(units, &(&1.entity.creature_id == phineas))
 
         assert vendor, "the ColdCash vendor is not spawned in world #{world}"
-        assert giver, "Papa Phineas is not spawned in world #{world}"
+        refute Enum.any?(units, &(&1.entity.creature_id == phineas))
 
         # It is a vendor to the client: the create packet's HasInteractionPrereq.
         assert vendor.spawn_def[:vendor]
 
-        assert elem(vendor.entity.position, 1) == elem(giver.entity.position, 1)
         assert vendor.entity.rotation == {yaw, 0.0, 0.0}
-        assert vendor.entity.rotation == giver.entity.rotation
       end
     end
   end

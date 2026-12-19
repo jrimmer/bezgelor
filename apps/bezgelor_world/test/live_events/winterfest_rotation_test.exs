@@ -209,8 +209,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestRotationTest do
     test "is refused with Winterfest off" do
       LiveEvents.override("winterfest", :off)
 
+      # The dailies' givers are units of the event, so with it off the quest is refused as the
+      # event's own (`LiveEventGivers`), before the day's three are looked at.
       for quest_id <- @dominion_rotation do
-        assert {:error, :not_offered_today} =
+        assert {:error, :event_closed} =
                  QuestLog.accept(QuestLog.new(), quest_id, ctx(@dominion))
       end
 

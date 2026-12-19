@@ -1,22 +1,20 @@
 defmodule BezgelorWorld.LiveEvents.MallFlowTest do
   @moduledoc """
-  An Exile in Thayd through the real handlers: Winterfest switched on puts the teleporter up,
-  using it goes into the player's own mall, the mall's exit comes back out, and closing the event
-  sends whoever is inside home. The test process is the player's connection.
+  An Exile in Thayd through the real handlers: Winterfest switched on puts the event's units up
+  and tells the client; the mall's entrance teleporter and Papa Phineas are held out, so nothing in
+  the city leads into the mall. The test process is the player's connection.
   """
   use BezgelorDb.DataCase
 
   import BezgelorWorld.TestHelpers
 
-  alias BezgelorCore.EntityId
   alias BezgelorDb.{Accounts, Characters, Realms}
   alias BezgelorProtocol.Connection
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorWorld.{Instances, LiveEvents}
   alias BezgelorWorld.Instances.Manager
-  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
+  alias BezgelorWorld.Zone.InstanceSupervisor
 
-  @mall 3094
   @thayd 51
   # WorldLocation2 49203, where the Thayd teleporter stands.
   @pad {3717.8, -834.3, -1650.9}
@@ -129,115 +127,24 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
         do: {id, Bitwise.band(start, 1) == 1}
   end
 
-  test "switch on, teleport in, walk out, and be sent home when it closes", %{
+  test "switch on: the capital shows the event's units and no way into the mall", %{
     character: character,
     state: state
   } do
-    state = log_in(state, character)
-    assert unit({@thayd, 1}, 68_654) == nil
+    _state = log_in(state, character)
+    assert unit({@thayd, 1}, 72_585) == nil
     assert updates(mailbox()) == []
 
-    # Switched on with the player standing there: the teleporter and Papa Phineas appear, the
-    # client is shown them and the event.
     :ok = LiveEvents.override("winterfest", :on)
-    wait_until(fn -> unit({@thayd, 1}, 68_654) != nil end)
-    assert unit({@thayd, 1}, 68_652) != nil
-    teleporter = unit({@thayd, 1}, 68_654)
-    messages = mailbox()
-    assert updates(messages) == [{671, true}]
-    notification = {:remember_creature, teleporter}
-    assert notification in messages
-    {:noreply, state} = Connection.handle_info(notification, state)
-    assert MapSet.member?(state.session_data.visible_creatures, teleporter)
+    wait_until(fn -> unit({@thayd, 1}, 72_585) != nil end)
 
-    {packets, state} = Instances.portal_interact(state, teleporter)
-    assert state.session_data[:pending_teleport], "portal refused: #{inspect(packets)}"
-    state = enter_world(state)
-    {@mall, instance_id} = key = state.session_data.zone_key
-    assert instance_id > 1
-    assert [%{key: ^key, kind: :expedition, owner: {:solo, _}}] = Instances.list()
-    {:ok, entity} = Instance.get_entity(key, EntityId.player(character.id))
-    assert_in_delta elem(entity.position, 0), 594.6, 0.1
+    # The mall's entrance teleporter and Papa Phineas are held out of this build.
+    assert unit({@thayd, 1}, 68_654) == nil
+    assert unit({@thayd, 1}, 68_652) == nil
+    assert updates(mailbox()) == [{671, true}]
 
-    # The exit portal stands 20 m from the start: walk up to it and use it.
-    exit_unit = unit(key, 68_926)
-    at = creatures(key)[exit_unit].entity.position
-    # Out of reach from the start, as a player there is.
-    {_, far} = Instances.portal_interact(state, exit_unit)
-    refute far.session_data[:pending_teleport]
-    state = put_in(state.session_data.entity.position, at)
-    {_packets, state} = Instances.portal_interact(state, exit_unit)
-    state = enter_world(state)
-    assert state.session_data.zone_key == {@thayd, 1}
-    {:ok, back} = Instance.get_entity({@thayd, 1}, EntityId.player(character.id))
-    assert_in_delta elem(back.position, 2), elem(@pad, 2), 0.1
-
-    # Back in, then the event closes: the connection is told to leave the instance.
-    {_packets, state} = Instances.teleport_in(state, @mall, %{})
-    state = enter_world(state)
-    assert {@mall, _} = state.session_data.zone_key
-    mailbox()
     :ok = LiveEvents.override("winterfest", :off)
-    messages = mailbox()
-    assert updates(messages) == [{671, false}]
-    assert [leave] = for({:run, _from, _ref, fun} <- messages, do: fun)
-    {:ok, _packets, state} = leave.(state)
-    state = enter_world(state)
-
-    wait_until(fn -> unit({@thayd, 1}, 68_654) == nil end)
-    assert {_packets, refused} = Instances.teleport_in(state, @mall, %{})
-    refute refused.session_data[:pending_teleport]
-  end
-
-  # The same night as the calendar sees it: Winterfest is open on 1 January, the player is inside
-  # the mall, the clock passes midnight Pacific (08:00 UTC on the 2nd) and the connection is told to
-  # leave, the teleporter goes and the mall refuses the way in.
-  test "the calendar closes the mall after 1 January and sends whoever is inside home", %{
-    character: character,
-    state: state
-  } do
-    {:ok, clock} = Agent.start_link(fn -> ~U[2027-01-02 07:58:00Z] end)
-
-    {:ok, calendar} =
-      BezgelorWorld.LiveEvents.Calendar.start_link(
-        name: nil,
-        interval_ms: 600_000,
-        clock: fn -> Agent.get(clock, & &1) end
-      )
-
-    on_exit(fn -> if Process.alive?(calendar), do: GenServer.stop(calendar) end)
-    :sys.get_state(calendar)
-    assert LiveEvents.active?("winterfest")
-
-    state = log_in(state, character)
-    wait_until(fn -> unit({@thayd, 1}, 68_654) != nil end)
-
-    {_packets, state} = Instances.teleport_in(state, @mall, %{})
-    state = enter_world(state)
-    assert {@mall, _} = state.session_data.zone_key
-    mailbox()
-
-    # 23:59:59 Pacific: still open.
-    Agent.update(clock, fn _ -> ~U[2027-01-02 07:59:59Z] end)
-    send(calendar, :check)
-    :sys.get_state(calendar)
-    assert LiveEvents.active?("winterfest")
-    assert [] = for({:run, _from, _ref, fun} <- mailbox(), do: fun)
-
-    # Midnight: closed, the player is sent out.
-    Agent.update(clock, fn _ -> ~U[2027-01-02 08:00:00Z] end)
-    send(calendar, :check)
-    :sys.get_state(calendar)
-    refute LiveEvents.active?("winterfest")
-    messages = mailbox()
-    assert updates(messages) == [{671, false}]
-    assert [leave] = for({:run, _from, _ref, fun} <- messages, do: fun)
-    {:ok, _packets, state} = leave.(state)
-    state = enter_world(state)
-    assert state.session_data.zone_key == {@thayd, 1}
-
-    wait_until(fn -> unit({@thayd, 1}, 68_654) == nil end)
-    assert {_packets, refused} = Instances.teleport_in(state, @mall, %{})
-    refute refused.session_data[:pending_teleport]
+    wait_until(fn -> unit({@thayd, 1}, 72_585) == nil end)
+    assert updates(mailbox()) == [{671, false}]
   end
 end
