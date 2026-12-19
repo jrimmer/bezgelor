@@ -64,6 +64,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopTillYouDropTest do
     end
   end
 
+  test "the station's script is registered with the engine for event 679" do
+    scripts = BezgelorWorld.Script.Registry.lookup(:public_event, @event)
+
+    assert Enum.any?(scripts, fn {module, _args} -> module == Station end),
+           "the station's script is not registered for public event #{@event}: #{inspect(scripts)}"
+  end
+
   test "the data gives the station its timer beside its count" do
     d = Definitions.get(@event)
 
