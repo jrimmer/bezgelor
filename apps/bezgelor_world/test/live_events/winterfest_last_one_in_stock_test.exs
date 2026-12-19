@@ -12,9 +12,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
     * 4645 (Script, 1, optional) - keep possession of the Giggle-Me-Gaffo;
     * 5122 (Script, 5, optional) - drive off other shoppers.
 
-  `BezgelorWorld.Scripts.Winterfest.LastOneInStock` runs the station: it spawns the show's
-  shoppers, hands the plushie to the first player at the display (a carry aura), sends a
-  shopper after the carrier, and fails 4481 when a shopper takes the plushie.
+  `BezgelorWorld.Scripts.Winterfest.LastOneInStock` runs the station (`carry`, 260 s, the win when
+  the plushie is still held at the end, and failure when a shopper takes it). This round ships the
+  reduced station: the carry, the client's own 260 s goal and its win, with the shoppers as plain
+  hostile units placed in the station's area; the shoppers' chase and their taking the plushie back
+  are the next slice.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -82,9 +84,62 @@ defmodule BezgelorWorld.LiveEvents.WinterfestLastOneInStockTest do
   test "the station's objectives are the client's, and its rule is written down" do
     definition = Definitions.get(@event)
     assert @protect in List.flatten(definition.sequence)
+
+    assert Enum.find_index(List.flatten(definition.sequence), &(&1 == @gather)) <
+             Enum.find_index(List.flatten(definition.sequence), &(&1 == @protect))
+
     assert @possession in Map.get(definition.alongside, @protect, [])
     assert @drive_off in Map.get(definition.alongside, @protect, [])
-    refute @protect in Map.get(definition.not_required, [])
+    assert @prepare in Map.get(definition.alongside, @protect, [])
+    refute @protect in definition.not_required
     assert Map.get(definition.credit, @protect, %{})[:carry] == [@plushie]
+
+    # The optional goals are credited for display and change no reward: the station's reward is the
+    # gating objective 4481 with 4645.
+    assert @possession in Map.get(definition.succeed_with, @protect, [])
+    assert Map.get(definition.credit, @drive_off, %{})[:kill] == @shoppers
+  end
+
+  test "the shoppers stand in the station's own area, at the showroom the gather completes at" do
+    {:ok, area} = BezgelorData.get_world_location(51_216)
+    centre = {area.position0 / 1, area.position1 / 1, area.position2 / 1}
+    assert area.radius >= 30.0
+
+    shoppers =
+      for spawn <- Instances.spawns(Instances.for_world(@mall), :normal),
+          spawn.creature_id in @shoppers,
+          do: spawn
+
+    assert length(shoppers) == length(@shoppers)
+
+    for spawn <- shoppers do
+      {x, y, z} =
+        case spawn.position do
+          {a, b, c} -> {a, b, c}
+          [a, b, c] -> {a, b, c}
+        end
+
+      assert :math.sqrt(
+               :math.pow(x - elem(centre, 0), 2) + :math.pow(y - elem(centre, 1), 2) +
+                 :math.pow(z - elem(centre, 2), 2)
+             ) <= area.radius,
+             "creature #{spawn.creature_id} stands outside the station's area"
+    end
+
+    # (the gather step completes at the showroom display itself)
+    assert Map.get(Definitions.get(@event).centers, @gather) != nil
+    assert Map.get(Definitions.get(@event).locations, @gather) == 51_216
+  end
+
+  test "the station is written down: the values its script uses are chosen ones" do
+    script = BezgelorWorld.Scripts.Winterfest.LastOneInStock
+    assert script.carry_spell() == 83_400
+    assert script.plushie() == @plushie
+    assert script.shoppers() == @shoppers
+    assert script.take_range() > 0 and script.steal_range() > 0
+
+    # Every unit it relies on is placed by the mall, so the station can be played.
+    placed = MapSet.new(Instances.spawns(Instances.for_world(@mall), :normal), & &1.creature_id)
+    for id <- [script.plushie() | script.shoppers()], do: assert(id in placed, "creature #{id}")
   end
 end

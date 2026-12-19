@@ -51,7 +51,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       gather objective that waits for the group to be carried to its room). The sequence goes on from them.
       An objective the client flags initial that is listed here does not open with the event either.
     * `credit` - `%{objective_id => %{kill: [ids], activate: [ids],
-      interact: [ids], collect: [item ids], amount: n, amounts: %{creature_id => n}}}`: what else counts;
+      interact: [ids], carry: [ids], collect: [item ids], amount: n, amounts: %{creature_id => n}}}`: what else counts
+      (`carry`: the units of a station's own mechanic, such as the SuperMall's last plushie);
       `amount` is what each of the extra kills adds, `amounts` what a kill of each creature adds (an objective
       whose creatures weigh differently).
     * `may_fail` - Main objectives whose failure doesn't fail the event.
@@ -166,18 +167,22 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
   def parse(%{"events" => events}), do: Map.new(events, &{&1["id"], parse_event(&1)})
 
   defp load do
-    Enum.reduce([@file_name, @open_world_file, @expeditions_file, @pvp_file, @dungeons_file], %{}, fn file, acc ->
-      path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
+    Enum.reduce(
+      [@file_name, @open_world_file, @expeditions_file, @pvp_file, @dungeons_file],
+      %{},
+      fn file, acc ->
+        path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
 
-      with {:ok, body} <- File.read(path),
-           {:ok, json} <- Jason.decode(body) do
-        Map.merge(acc, parse(json))
-      else
-        error ->
-          Logger.warning("[PublicEvent] No event definitions (#{path}): #{inspect(error)}")
-          acc
+        with {:ok, body} <- File.read(path),
+             {:ok, json} <- Jason.decode(body) do
+          Map.merge(acc, parse(json))
+        else
+          error ->
+            Logger.warning("[PublicEvent] No event definitions (#{path}): #{inspect(error)}")
+            acc
+        end
       end
-    end)
+    )
   end
 
   defp parse_event(e) do
@@ -188,7 +193,11 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       start: parse_start(e["start"] || %{"kind" => "script"}),
       anchor: vec(e["anchor"]),
       radius: num(e["radius"]),
-      units: Enum.map(e["units"] || [], &%{objective: &1["objective"], creature_ids: &1["creature_ids"] || []}),
+      units:
+        Enum.map(
+          e["units"] || [],
+          &%{objective: &1["objective"], creature_ids: &1["creature_ids"] || []}
+        ),
       spawns: Enum.map(e["spawns"] || [], &spec/1),
       objective_spawns: int_map(e["objective_spawns"], fn specs -> Enum.map(specs, &spec/1) end),
       phase_spawns: int_map(e["phase_spawns"], fn specs -> Enum.map(specs, &spec/1) end),
@@ -202,6 +211,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
           %{
             kill: c["kill"] || [],
             activate: c["activate"] || [],
+            carry: c["carry"] || [],
             interact: c["interact"] || [],
             collect: c["collect"] || [],
             amount: c["amount"] || 1,
@@ -249,7 +259,12 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
 
   defp parse_start(s) do
     %{
-      kind: Map.get(%{"proximity" => :proximity, "timer" => :timer, "zone" => :zone}, s["kind"], :script),
+      kind:
+        Map.get(
+          %{"proximity" => :proximity, "timer" => :timer, "zone" => :zone},
+          s["kind"],
+          :script
+        ),
       interval_ms: s["interval_ms"] || 1_800_000,
       jitter_ms: s["jitter_ms"] || 0,
       initial_delay_ms: s["initial_delay_ms"] || 300_000,
