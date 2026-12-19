@@ -404,6 +404,12 @@ Within each area the most gameplay-relevant entries come first.
   kind 8 where its other tiers are kind 9, and the 167 such rows are blinks and lunges to a target
   (Rip Blink to Target, Shadow Step, Burrowed Ambush, Bite, Strike). Where: `spell/support_effects.ex`.
   Status: designed.
+- **A player's pull moves an ally too** (GitHub #2618): a ForcedMove of a pulling kind (8, 9, 10, 13) that
+  a player casts on a living player of their own side pulls that player to them, stopping 1.5 m short,
+  as it pulls a hostile creature. Other kinds (pushes, knock-ups) still move only hostile creatures.
+  Basis: Medic Extricate (Spell4Base 26433, "pull an ally to you"), whose row is kind 9 on its
+  telegraph's targets. Before this, a ForcedMove moved no unit but the caster and hostile creatures.
+  Where: `spell/support_effects.ex` `ally_pull?/3`. Status: designed.
 - **ProxyRandomExclusive:** weighted pick, so the Spellslinger auto-attack is
   50/50 Pistol Shot 1 / 2. Where: `spell/support_effects.ex`. Status: designed.
 - **SpellImmunity names spells by Spell4, Spell4Base or group** (2026-12-07): a SpellImmunity row

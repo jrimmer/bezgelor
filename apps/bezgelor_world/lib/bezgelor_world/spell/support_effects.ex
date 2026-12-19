@@ -617,7 +617,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     distance = bits_to_float(bits)
     mode = Map.get(effect, :dataBits00, 0)
 
-    # Other units are only pushed or pulled when hostile to the caster.
+    # Other units are only pushed or pulled when hostile to the caster, but for an ally a player
+    # pulls to them (Medic Extricate's kind 9, GitHub #2618).
     destination =
       cond do
         t.unit.guid == caster_unit.guid ->
@@ -626,6 +627,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
         # (not one immune to crowd control: a script's `cc_immune`, Wrathbone)
         Map.get(t.unit, :type) == :creature and Map.get(t.unit, :alive?, true) and
             not Map.get(t.unit, :cc_immune?, false) and Faction.units_hostile?(caster_unit, t.unit) ->
+          target_move(mode, t.unit, caster_unit, distance)
+
+        ally_pull?(mode, t.unit, caster_unit) ->
           target_move(mode, t.unit, caster_unit, distance)
 
         true ->
@@ -760,6 +764,14 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     do: toward(target.position, caster.position, @stop_short)
 
   defp target_move(_mode, _target, _caster, _distance), do: nil
+
+  # A living player of the caster's side, pulled to a player caster by a kind that pulls (`@move_to`,
+  # `@move_pull`).
+  defp ally_pull?(mode, target, caster) do
+    (mode in @move_to or mode in @move_pull) and Map.get(caster, :type) == :player and
+      Map.get(target, :type) == :player and Map.get(target, :alive?, true) and
+      not Faction.units_hostile?(caster, target)
+  end
 
   # A point `stop` short of `to`, coming from `from` (height of `to`).
   defp toward({fx, _fy, fz}, {tx, ty, tz}, stop) do
