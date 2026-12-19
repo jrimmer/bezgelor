@@ -267,7 +267,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     assert PublicEvent.contribution(e, @player.character_id) > 0
   end
 
-  test "a group of three reaches the six in one pass too, and no display counts a second time for a player" do
+  test "a group of three reaches the six in one pass too" do
     e = at_the_station()
 
     # The first member examines all six: the step is met before the others touch a display.
@@ -630,6 +630,44 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
     assert script_errors(zone) == []
   end
 
+  test "a display examined twice by the same player counts once, and the unit is spent for them" do
+    zone = zone()
+    player = at_the_station(zone)
+
+    :ok = Instance.update_entity(zone, player, &%{&1 | health: 5_000_000, max_health: 5_000_000})
+
+    for step <- [4388, 4574, 4476, @gather],
+        do: assert(:ok = activity(zone, {:advance, @event, step, 1}))
+
+    assert eventually(
+             fn -> match?(%{required: 6, count: 0}, objective(zone, @displays)) end,
+             10_000
+           ) ||
+             flunk("the display step is #{inspect(objective(zone, @displays))}")
+
+    [unit | _] =
+      for id <- @display_ids, c <- creatures_of(zone, id, @store, 40.0), do: c.entity.guid
+
+    # The first examination counts, as the single-player test's does.
+    press(zone, player, unit)
+
+    assert eventually(fn -> object_count(zone, @displays) == 1 end, 5_000) ||
+             flunk("the display did not count: #{inspect(objective(zone, @displays))}")
+
+    # The display is spent for this player (`Zone.Instance.unit_done?/4`): it is out of their view,
+    # and a second press on it credits nothing, so the count stays at one.
+    assert eventually(fn -> MapSet.member?(Instance.hidden_units(zone, player), unit) end, 5_000) ||
+             flunk("the examined display is still in the player's view")
+
+    press_again(zone, player, unit)
+
+    assert object_count(zone, @displays) == 1,
+           "a second press counted the display again: #{inspect(objective(zone, @displays))}"
+
+    # The player's own record of the use is what holds it: the unit stays out of their view.
+    assert MapSet.member?(Instance.hidden_units(zone, player), unit)
+  end
+
   test "examining a display sends the client effects the display's own rows carry" do
     zone = zone()
     player = at_the_station(zone)
@@ -697,6 +735,22 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
 
     # The mark is the server's own, and it is set: another player cannot examine the display now.
     assert Instance.get_creature(zone, unit).busy
+  end
+
+  # A second press of a display the zone has already counted for this player: the cast still runs
+  # (the client stops offering the unit through `hidden_units/2`, but a re-press is not refused), and
+  # the zone credits nothing more for it. The Go entries the press's cast sends name it, so the second
+  # cast has run when this returns.
+  defp press_again(zone, guid, unit) do
+    Instance.activate_unit(zone, guid, unit, :cast, 2)
+
+    cast_on_unit =
+      for {:server_spell_go, data} <- collect_packets_for(2_000),
+          go = SpellPacketDecode.go(data),
+          Enum.any?(go.targets, &(&1.unit_id == unit)),
+          do: go
+
+    assert cast_on_unit != [], "the second press cast nothing on the display"
   end
 
   # A player pressing a display through ClientActivateUnitCast. The display's activate spell is a
