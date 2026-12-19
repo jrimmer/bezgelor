@@ -479,6 +479,16 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
   halts the leg under way but leaves the AI's circuit in place (`BezgelorCore.AI`: an idle creature
   with `patrol_enabled` starts its next segment), so the bots walk the store floor again a tick
   after the station ends. Only the creatures' own state shows that.
+
+  The zone also drives the station's display step as one player meets it: the single player's pass
+  over the six placed displays is the definition's six and the run walks on to the next step (4537),
+  with each display's press answered and its cast's client rows (the display's own RavelSignals) sent.
+  What the client gives for the station, and what it leaves open, is in
+  docs/design/designed-values.md, "The AutoMania station". The client gives the displays' activate
+  spell with its sound/visual group and cast time, the target group it credits and its eighteen
+  counts, and the Salesbots' hostile faction; it gives no bot placement for the mall, no reward
+  amounts for the station, and nothing that orders the stations of the run. The six the definition
+  counts is ours for a group of one to five.
   """
   use BezgelorWorld.ScriptCase, async: false
 
