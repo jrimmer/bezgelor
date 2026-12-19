@@ -128,12 +128,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSlashingPricesTest do
     placed = MapSet.new(Instances.spawns(Instances.for_world(@mall), :normal), & &1.creature_id)
     d = Definitions.get(@event)
 
+    credited = d.credit |> Map.get(@reprogram, %{}) |> Map.get(:activate, [])
+
     relied =
       Enum.uniq(
-        (d.abilities[@reprogram].creatures ++
-           d.abilities[@employees].creatures ++
-           Map.get(d.credit, @reprogram, %{}))
-        |> Map.get(:activate, [])
+        d.abilities[@reprogram].creatures ++ d.abilities[@employees].creatures ++ credited
       )
 
     assert @pricing_bot in relied and @battlebot in relied
@@ -157,10 +156,16 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSlashingPricesTest do
     {_conn, _player} = shopper(zone)
     open_the_station(zone)
 
-    # ServerQuestSpellShortcut: 78051, reason 3 (a public event objective), source 4480, added.
-    assert await_shortcut(@reprogram_spell, @reprogram, true)
-    # And for the employees' goal beside it.
-    assert await_shortcut(@reprogram_spell, @employees, true)
+    # ServerQuestSpellShortcut: 78051, reason 3 (a public event objective), its source the
+    # objective's id, added: one for the station's count (4480) and one for the employees' goal
+    # beside it (4647). Both come with the same packet burst, so both are read from one wait.
+    got =
+      await_shortcuts([
+        {@reprogram_spell, @reprogram, true},
+        {@reprogram_spell, @employees, true}
+      ])
+
+    assert got != nil
     assert count(zone, @reprogram) == 0
     assert script_errors(zone) == []
   end
@@ -169,7 +174,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSlashingPricesTest do
     zone = zone()
     {_conn, player} = shopper(zone)
     open_the_station(zone)
-    assert await_shortcut(@reprogram_spell, @reprogram, true)
+    await_shortcuts([{@reprogram_spell, @reprogram, true}])
 
     bots = bots(zone, @pricing_bot)
     assert length(bots) >= 15
@@ -184,7 +189,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSlashingPricesTest do
 
     assert eventually(fn -> status(zone, @reprogram) == :succeeded end, 5_000)
     # The spell comes off the tracker as the station ends, and the script settles.
-    assert await_shortcut(@reprogram_spell, @reprogram, false)
+    assert await_shortcuts([
+             {@reprogram_spell, @reprogram, false},
+             {@reprogram_spell, @employees, false}
+           ])
+
     assert eventually(fn -> script_state(zone, "SlashingPrices")[:done] end, 5_000)
     assert script_errors(zone) == []
   end
@@ -351,23 +360,32 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSlashingPricesTest do
     {spell, reason, source, add == 1}
   end
 
-  defp await_shortcut(spell, source, add) do
-    deadline = System.monotonic_time(:millisecond) + 8_000
-    await_shortcut(spell, source, add, deadline)
+  # Waits until every `{spell, source, add}` has been seen, keeping the shortcuts seen on the way
+  # (they come in one burst, so waiting for them one at a time would throw the others away).
+  defp await_shortcuts(wanted) do
+    deadline = System.monotonic_time(:millisecond) + 10_000
+    await_shortcuts(wanted, MapSet.new(), deadline)
   end
 
-  defp await_shortcut(spell, source, add, deadline) do
+  defp await_shortcuts(wanted, seen, deadline) do
     packets = collect_packets(120)
 
+    seen =
+      Enum.reduce(shortcuts(packets), seen, fn {spell, reason, source, add}, acc ->
+        if {spell, source, add} in wanted and reason == 3,
+          do: MapSet.put(acc, {spell, source, add}),
+          else: acc
+      end)
+
     cond do
-      Enum.any?(shortcuts(packets), &match?({^spell, 3, ^source, ^add}, &1)) ->
-        true
+      Enum.all?(wanted, &MapSet.member?(seen, &1)) ->
+        seen
 
       System.monotonic_time(:millisecond) > deadline ->
-        flunk("no shortcut of #{spell} (source #{source}, add: #{add}) on the tracker")
+        flunk("no shortcut of #{inspect(wanted -- MapSet.to_list(seen))} on the tracker")
 
       true ->
-        await_shortcut(spell, source, add, deadline)
+        await_shortcuts(wanted, seen, deadline)
     end
   end
 
@@ -416,27 +434,23 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSlashingPricesTest do
     :ok
   end
 
-  # The script's price drops one short of ruin: the next drop is the station's loss.
+  # The script's price drops one short of ruin: the next tick's drops are the station's loss. The
+  # script instance's state is the zone's own (`Zone.Scripts`, `:scripts`), read and written through it.
   defp one_drop_short({world_id, instance} = zone) do
     name = "SlashingPrices"
-
     %{id: id} = find_script(zone, name) || flunk("no script #{name}")
+    key = {:spell, @reprogram_spell, id}
 
-    :ok =
-      Instance.scripts(zone, {:trigger, id, :on_timer, [:tick, nil]})
-
-    # (the tick above only proves the hook runs; the state is set below and the next real tick drops)
     :sys.replace_state(Instance.via_tuple(world_id, instance), fn state ->
-      key = {:script, id}
-      instances = state.script_runtime.instances
+      scripts = state.scripts
 
-      case instances[key] do
-        %{state: s} ->
-          s = Map.put(s, :drops, SlashingPrices.ruin_drops() - 1)
-          put_in(state, [:script_runtime, :instances, key, :state], s)
-
-        _ ->
+      case scripts.instances[key] do
+        nil ->
           state
+
+        i ->
+          prompt = %{i | state: Map.put(i.state, :drops, SlashingPrices.ruin_drops() - 1)}
+          %{state | scripts: %{scripts | instances: Map.put(scripts.instances, key, prompt)}}
       end
     end)
 
