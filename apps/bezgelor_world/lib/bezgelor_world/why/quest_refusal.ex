@@ -54,6 +54,15 @@ defmodule BezgelorWorld.Why.QuestRefusal do
   def text(:accept, :no_quest_giver, _quest_id, _snap),
     do: "The quest giver is not nearby. Move closer to them and try again."
 
+  def text(op, :no_contract_board, _quest_id, _snap) when op in [:accept, :complete],
+    do: "Contracts are taken and handed in at a Contract Board. Move closer to one and try again."
+
+  def text(:accept, :contract_not_counted, _quest_id, _snap),
+    do: "This contract cannot be completed on this server yet. Please choose another one."
+
+  def text(:accept, :too_many_contracts, _quest_id, _snap),
+    do: "You already have as many contracts as you can hold. Finish or abandon one first."
+
   def text(:accept, :prerequisites, quest_id, snap), do: prerequisites_text(quest_id, snap)
 
   # -- handing a quest in --------------------------------------------------------------------

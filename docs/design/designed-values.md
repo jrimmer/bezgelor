@@ -5738,6 +5738,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `quest/quest_log.ex` `counted_active/1`, `meets_prerequisites?/3`. Status:
   client value, boundary fixed (client check: is the 40th accepted and the 41st
   refused?).
+- **Contracts are taken and handed in at a Contract Board, and only those whose step the server counts** (#2860). A
+  contract (Quest2 type 13, flag 0x80000) has no giver or receiver among the creatures; the client shows Accept and Turn
+  In at a board only (`Contracts.lua`, `IsAtContractBoard`), so a Protostar Contract Dispenser (Creature2 69721) in sight
+  stands for both, as any quest giver does. Counted are kills of a creature list, collecting from one, and the steps of
+  "Steps that ask for any expedition, dungeon or adventure": 11 of the 55 contracts. The others are refused with a line that says so. At
+  most 4 are in progress at once (RewardPropertyPremiumModifier, property 37: 3, and 4 with Signature; the client holds a
+  Basic account to 3). Whether a contract is among the day's offers, which the client draws itself, is not checked. Where:
+  `quest/contracts.ex`, `quest/quest_log.ex`. Status: board and limit client values; leaving out uncounted contracts
+  designed.
 - **A turn-in is atomic.** The completion record, the experience, the credits and
   the items are written in one database transaction; any failed write or crash
   undoes all of them and the quest stays Achieved, so rewards come exactly once

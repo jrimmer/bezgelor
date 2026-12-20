@@ -47,7 +47,16 @@ defmodule BezgelorWorld.Quest.QuestLog do
     ServerQuestStateChange
   }
 
-  alias BezgelorWorld.Quest.{Communicator, Info, KillCredit, ObjectiveRules, Relations, StarterItems}
+  alias BezgelorWorld.Quest.{
+    Communicator,
+    Contracts,
+    Info,
+    KillCredit,
+    ObjectiveRules,
+    Relations,
+    StarterItems
+  }
+
   alias BezgelorData.Store
   alias BezgelorWorld.Tradeskills.WorkOrders
 
@@ -327,6 +336,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
            :ok <- check_work_order(info),
            :ok <- check_repeatable(quest, info, now(ctx)),
            :ok <- check_starter(info, ctx),
+           :ok <- check_contract(log, info),
            :ok <- check_prerequisites(log, info, ctx) do
         add(log, info)
       end
@@ -341,6 +351,18 @@ defmodule BezgelorWorld.Quest.QuestLog do
   # A work order whose item we do not know could never progress (Tradeskills.WorkOrders).
   defp check_work_order(info),
     do: if(WorkOrders.offered?(info), do: :ok, else: {:error, :work_order_unknown})
+
+  # A contract the server cannot count is not given out, nor one more than the board allows (Quest.Contracts).
+  defp check_contract(log, info) do
+    cond do
+      not Info.contract?(info) -> :ok
+      not Contracts.countable?(info) -> {:error, :contract_not_counted}
+      active_contracts(log) >= Contracts.max_active() -> {:error, :too_many_contracts}
+      true -> :ok
+    end
+  end
+
+  defp active_contracts(log), do: length(active(log)) - counted_active(log)
 
   defp check_repeatable(%{state: @completed} = quest, info, now) do
     cond do
@@ -396,6 +418,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
       Map.get(ctx, :mentioned?, false) -> :ok
       offers?.(info.id) -> :ok
       Info.field(info, :type) == 11 and Info.starter_items(info) == [] -> :ok
+      Contracts.at_board?(info, visible) -> :ok
+      Info.contract?(info) -> {:error, :no_contract_board}
       true -> {:error, :no_quest_giver}
     end
   end
@@ -1260,9 +1284,12 @@ defmodule BezgelorWorld.Quest.QuestLog do
   defp check_receiver(info, false, ctx) do
     visible = Map.get(ctx, :visible_creatures, MapSet.new())
 
-    if Enum.any?(Relations.receivers(info.id), &(&1 in visible)),
-      do: :ok,
-      else: {:error, :no_quest_receiver}
+    cond do
+      Enum.any?(Relations.receivers(info.id), &(&1 in visible)) -> :ok
+      Contracts.at_board?(info, visible) -> :ok
+      Info.contract?(info) -> {:error, :no_contract_board}
+      true -> {:error, :no_quest_receiver}
+    end
   end
 
   # Unchosen rewards (Flags 0) always, the chosen one if any, then experience
