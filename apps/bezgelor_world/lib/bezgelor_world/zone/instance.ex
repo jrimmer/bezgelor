@@ -4850,11 +4850,18 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp apply_state_action(state, guid, {:spell_success, spell4_id, hit}) do
+    # The kinds of the units hit, read only for a challenge that counts them.
+    creatures = fn ->
+      for target <- hit,
+          id = creature_id_of(Creatures.get(state.zone_creatures, target, now())),
+          do: id
+    end
+
     state
     |> release_saved_critter(guid, spell4_id)
     |> credit_spell_success(guid, spell4_id, hit)
     |> spell_cast_hooks(guid, spell4_id, hit)
-    |> ActivityHooks.cast(guid, spell4_id, &script_effect/2)
+    |> ActivityHooks.cast(guid, spell4_id, creatures, &script_effect/2)
     |> cast_procs(guid, spell4_id)
   end
 

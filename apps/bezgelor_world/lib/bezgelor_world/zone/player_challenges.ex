@@ -249,10 +249,10 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     end
   end
 
-  defp activation(creature_id),
-    do:
-      {:activate, creature_id,
-       Enum.uniq(Relations.target_groups(creature_id) ++ Challenge.creature_groups(creature_id))}
+  defp activation(creature_id), do: {:activate, creature_id, groups(creature_id)}
+
+  defp groups(creature_id),
+    do: Enum.uniq(Relations.target_groups(creature_id) ++ Challenge.creature_groups(creature_id))
 
   @doc """
   Is `spell4_id` the spell of one of the player's running Ability challenges? The challenge tracker's
@@ -266,11 +266,26 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     end
   end
 
-  @doc "A player's spell executed (Ability, General)."
-  def cast(state, guid, spell4_id, effect) do
+  @doc """
+  A player's spell executed (Ability, General). `hit` gives the Creature2 ids of the units it hit, one
+  per unit; it is asked only when a running challenge counts them (`Challenge.counts_hits?/2`).
+  """
+  def cast(state, guid, spell4_id, hit, effect) when is_function(hit, 0) do
     if Map.has_key?(players(state), guid) and map_size(players(state)[guid].challenges.active) > 0 do
       update(state, guid, effect, fn p, now ->
-        {s, out} = Challenge.event(p.challenges, {:cast, spell4_id}, now, ctx(state, guid, p))
+        ctx = ctx(state, guid, p)
+
+        hits =
+          if Challenge.counts_hits?(p.challenges, spell4_id),
+            do: for(id <- hit.(), do: {:spell_hit, spell4_id, id, groups(id)}),
+            else: []
+
+        {s, out} =
+          Enum.reduce([{:cast, spell4_id} | hits], {p.challenges, []}, fn what, {s, out} ->
+            {s, more} = Challenge.event(s, what, now, ctx)
+            {s, out ++ more}
+          end)
+
         {%{p | challenges: s}, out}
       end)
     else
