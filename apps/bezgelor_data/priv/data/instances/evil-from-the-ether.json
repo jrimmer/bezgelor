@@ -19,11 +19,12 @@
  ],
  "level": {
   "normal_creature_level": 23,
+  "veteran_creature_level": 50,
   "portal_level_range": [
    20,
    26
   ],
-  "basis": "Creature2 levels of the W3404 creatures (23); InstancePortal 228 minLevel 20 / maxLevel 26",
+  "basis": "Creature2 levels of the W3404 creatures (23); InstancePortal 228 minLevel 20 / maxLevel 26. Veteran: MatchingGameMap 130 and 106 put world 3404 in MatchingGameType 82 and 88 (minLevel and maxLevel 50), the level-50 queues of the other expeditions, and its bosses have veteran rows (Creature2 71288, 71472, 71039)",
   "provenance": "derived"
  },
  "group_size": {

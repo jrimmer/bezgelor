@@ -24,11 +24,12 @@
  ],
  "level": {
   "normal_creature_level": 14,
+  "veteran_creature_level": 50,
   "portal_level_range": [
    12,
    50
   ],
-  "basis": "MatchingGameType 59 'Expeditions - 12+' (derived); the creatures' level is a guess one above the entry level",
+  "basis": "MatchingGameType 59 'Expeditions - 12+' (derived); the creatures' level is a guess one above the entry level. Veteran (derived): MatchingGameMap 116 and 80 put world 1319 in MatchingGameType 82 and 88 (minLevel and maxLevel 50), the level-50 queues of the other expeditions, and the Hive Queen has a veteran row (Creature2 69078)",
   "provenance": "guess"
  },
  "group_size": {

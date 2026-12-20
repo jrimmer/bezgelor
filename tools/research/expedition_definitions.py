@@ -459,8 +459,10 @@ def m13_doc():
         "zone_ids": [1540, 1541, 1183, 1184, 1185, 1186],
         "public_event_ids": [108],
         "matching_game_map_ids": [73, 80, 116],
-        "level": {"normal_creature_level": 14, "portal_level_range": [12, 50], "source": "guess",
-                  "basis": "MatchingGameType 59 'Expeditions - 12+' (derived); the creatures' level is a guess one above the entry level"},
+        "level": {"normal_creature_level": 14, "veteran_creature_level": 50, "portal_level_range": [12, 50], "source": "guess",
+                  "basis": "MatchingGameType 59 'Expeditions - 12+' (derived); the creatures' level is a guess one above the entry level. "
+                           "Veteran (derived): MatchingGameMap 116 and 80 put world 1319 in MatchingGameType 82 and 88 (minLevel and maxLevel 50), "
+                           "the level-50 queues of the other expeditions, and the Hive Queen has a veteran row (Creature2 69078)"},
         "group_size": {"max": 5, "source": "derived", "basis": "MatchingGameType 59 teamSize 5"},
         "lockout": {"period": "none", "source": "reference", "basis": "Expeditions had no lockout."},
         "spawn_source": "instance",
