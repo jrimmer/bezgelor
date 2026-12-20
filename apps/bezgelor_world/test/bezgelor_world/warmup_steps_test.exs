@@ -8,6 +8,7 @@ defmodule BezgelorWorld.WarmupStepsTest do
 
   @moduletag :no_client_data
 
+  alias BezgelorWorld.Path.SettlerStructures
   alias BezgelorWorld.Quest.{Relations, ScanSteps, StarterItems, StepForms, TagAuras}
   alias BezgelorWorld.Spell.AuraEffects
   alias BezgelorWorld.Warmup
@@ -22,5 +23,9 @@ defmodule BezgelorWorld.WarmupStepsTest do
     assert {:step_forms, &StepForms.rules/0} in Warmup.steps()
     assert {:faction_group_creatures, &Relations.warm_faction_groups/0} in Warmup.steps()
     assert {:activate_spells, &AuraEffects.activate_spells/0} in Warmup.steps()
+  end
+
+  test "the first depot a player builds on finds the settler structure tables built at start-up" do
+    assert {:settler_structures, &SettlerStructures.warm/0} in Warmup.steps()
   end
 end

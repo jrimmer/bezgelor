@@ -20,6 +20,8 @@ defmodule BezgelorWorld.WarmupTest do
     TagAuras
   }
 
+  alias BezgelorData.Paths
+  alias BezgelorWorld.Path.SettlerStructures
   alias BezgelorWorld.Spell.AuraEffects
   alias BezgelorWorld.Zone.{Instance, Pets}
 
@@ -38,7 +40,8 @@ defmodule BezgelorWorld.WarmupTest do
     StepForms,
     Challenge,
     Faction,
-    BezgelorWorld.Zone.CreatureCombat
+    BezgelorWorld.Zone.CreatureCombat,
+    SettlerStructures
   ]
 
   # Tables of modules whose others are built elsewhere at start-up, or are none of the warm-up's.
@@ -121,6 +124,7 @@ defmodule BezgelorWorld.WarmupTest do
     StepForms.wanted(QuestLog.new())
     Relations.faction_group_creatures(3513)
     AuraEffects.activate_spell?(1)
+    SettlerStructures.units(Paths.row(:improvement_group, 733), 0)
   end
 
   setup do
@@ -215,6 +219,19 @@ defmodule BezgelorWorld.WarmupTest do
     after
       0 -> acc
     end
+  end
+
+  # The first depot a player builds on after a start: the improvement creatures (every Creature2 row) and the
+  # data file of the structures the client names no creature for. Group 733 is the Maximum Health Booster.
+  test "after run/0 the first look for a settler structure reads no table" do
+    group = Paths.row(:improvement_group, 733)
+    assert :creatures_full in scans(fn -> SettlerStructures.units(group, 0) end)
+
+    reset_tables()
+    Warmup.run()
+
+    assert scans(fn -> SettlerStructures.units(group, 0) end) == []
+    assert :persistent_term.get({SettlerStructures, :overrides}, nil) != nil
   end
 
   test "after run/0 the loot tables and the creature data files are loaded" do
