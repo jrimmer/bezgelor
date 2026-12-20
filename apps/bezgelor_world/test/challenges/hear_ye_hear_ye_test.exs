@@ -94,6 +94,30 @@ defmodule BezgelorWorld.Challenges.HearYeHearYeTest do
            ]
   end
 
+  test "no reported Ability challenge sends its spell under a path mission's reason", %{
+    zone: zone
+  } do
+    guid = join(zone)
+    _ = Instance.info(zone)
+    collect_packets(300)
+
+    for {id, spell} <- [{182, 28_780}, {286, 31_138}, {154, 26_731}, {1003, 55_701}] do
+      assert activity(zone, {:challenge, guid, :unlock, id, 1}) == :ok
+      assert activity(zone, {:challenge, guid, :activate, id, 1}) == :ok
+      assert activity(zone, {:challenge, guid, :abandon, id, 1}) == :ok
+
+      sent = shortcuts(collect_packets_for(500))
+
+      # Reason 0 is the one the client's map and path add-ons raise errors on.
+      refute Enum.any?(sent, &(&1.reason == 0)), "challenge #{id} sent reason 0: #{inspect(sent)}"
+
+      assert sent == [
+               %{spell: spell, reason: 4, source: id, add: true},
+               %{spell: spell, reason: 4, source: id, add: false}
+             ]
+    end
+  end
+
   test "the reported Ability challenges hand over their spell, and a Combat one none" do
     for {id, spell} <- [
           {182, 28_780},
