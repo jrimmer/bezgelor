@@ -29,7 +29,9 @@ defmodule BezgelorWorld.Quest.ContractsTest do
     }
   end
 
-  defp contracts, do: for(%{type: 13, ID: id} <- Store.list(:quests), do: id)
+  defp contracts do
+    for %{type: 13} = row <- Store.list(:quests), do: Map.get(row, :id) || Map.get(row, :ID)
+  end
 
   defp achieved(id) do
     {:ok, info} = Info.get(id)
