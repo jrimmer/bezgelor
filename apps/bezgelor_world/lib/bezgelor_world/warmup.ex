@@ -18,7 +18,12 @@ defmodule BezgelorWorld.Warmup do
 
   require Logger
 
+  # The two tables a first spell cast and a first zone entry wait for come first: the activate spells (every
+  # Creature2 row, about a second in a zone: the Spellslinger's Gate cast took 656 ms in production) and the
+  # quest step forms (every Spell4Effect row, 66 to 150 ms).
   @steps [
+    {:activate_spells, &BezgelorWorld.Spell.AuraEffects.activate_spells/0},
+    {:step_forms, &BezgelorWorld.Quest.StepForms.rules/0},
     {:pets, &BezgelorWorld.Zone.Pets.warm/0},
     {:quest_abilities, &BezgelorWorld.Quest.Abilities.warm/0},
     {:self_blocking_spells, &BezgelorWorld.Spell.SelfBlocking.spells/0},
@@ -27,9 +32,7 @@ defmodule BezgelorWorld.Warmup do
     {:scan_steps, &BezgelorWorld.Quest.ScanSteps.all/0},
     {:tag_auras, &BezgelorWorld.Quest.TagAuras.givers/0},
     {:starter_items, &BezgelorWorld.Quest.StarterItems.by_quest/0},
-    {:step_forms, &BezgelorWorld.Quest.StepForms.rules/0},
     {:faction_group_creatures, &BezgelorWorld.Quest.Relations.warm_faction_groups/0},
-    {:activate_spells, &BezgelorWorld.Spell.AuraEffects.activate_spells/0},
     {:designed_calls, &BezgelorWorld.Quest.DesignedCalls.all/0},
     {:challenge, &BezgelorWorld.Challenge.warm/0},
     {:faction, &BezgelorWorld.Faction.warm/0},

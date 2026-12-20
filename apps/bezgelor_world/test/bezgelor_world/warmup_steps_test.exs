@@ -28,4 +28,8 @@ defmodule BezgelorWorld.WarmupStepsTest do
   test "the first depot a player builds on finds the settler structure tables built at start-up" do
     assert {:settler_structures, &SettlerStructures.warm/0} in Warmup.steps()
   end
+
+  test "the activate spells and the step forms come before every other step" do
+    assert [:activate_spells, :step_forms | _] = Enum.map(Warmup.steps(), &elem(&1, 0))
+  end
 end
