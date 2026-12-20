@@ -60,7 +60,7 @@ What an operator needs to know:
 | The mall | a private expedition for one to five players, level 10 and up (InstancePortal 181), entered by the teleporter, no group finder queue (`instances/protostar-supermall.json`) |
 | Way out | the Mall Exit Portal (68926, InstancePortal 182); `/c leave` works too |
 | Standing cast | greeter, Papa Phineas' hologram, shoppers, two gather markers: designed positions |
-| The run | public event 679, started by entering the mall: sixteen steps from the greeter to the last station, with the stations' timed bonuses; the units of every step stand in the instance document |
+| The run | public event 679, started by entering the mall: eighteen steps from the greeter to the last station, with the stations' timed bonuses; the units of every step stand in the instance document |
 | Arrival | Phineas Rotostar's welcome (the ProtostarHolidayIntro cinematic, 39.1 s) plays when a player arrives |
 | Leaving | the Mall Exit Portal ends the run when the last player is out; the next arrival starts a fresh one |
 | The vendor | the Holiday Merchandise Salesbot (72585) beside Papa Phineas in both capitals, selling 69 holiday goods for ColdCash |
@@ -127,7 +127,8 @@ their stages open. A completed run pays ColdCash at its end, on every run: 25 fo
 station won (a station whose time goal failed is not won), and its medal follows the points of the objectives
 won, against thresholds worked out for the run (see designed-values.md). A player who stays in the mall after a
 finished run starts the next one by leaving and entering again. The stations' own abilities and scripts beyond
-what the events already hold are not built for the stations that are not yet finished.
+what the events already hold are not built for the stations that are not yet finished, except the AutoMania station's
+(`BezgelorWorld.Scripts.Winterfest.AutoMania`: its Salesbots and Helperbot turn hostile while it runs).
 
 City flavour: the Protostar Cheer Coordinator (Creature2 67507) stands in both capitals while the event is on,
 from the contributor data of PR #408 (Quantica) (`designed_live_event_spawns.json`, `events.winterfest.spawns`,

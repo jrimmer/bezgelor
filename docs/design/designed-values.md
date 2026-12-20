@@ -18262,6 +18262,95 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   (`gather`, each stage's `line`), `LiveEventStages.gather_line/1`, `PublicEvent.stage_line/2`. Status: derived (the
   lines are the client's); the units' silence is a gap in the client data, not a choice.
 
+### The AutoMania station
+
+The upstairs AutoMania store's station of the run (public event 679): the gather inside the store (4526), the
+mount displays (4568, TargetGroup 12429, the client's eighteen) with the Chua display (5102), the 210 s gate
+(4527) and the optional "Don't die from the Salesbots and Helperbots" (4525). The script is
+`apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/auto_mania.ex`, the units are in
+`instances/protostar-supermall.json`, the lines in `public_event_definitions.json`.
+
+- **The bots' placement** (`guess`, 2026-12-19). The client names the store's five bots (Creature2 68266, 72461,
+  72464 and 72468 "Overly Friendly Salesbot" and 68286 "Hyper-Helpful Helperbot", their descriptions naming PO4483
+  AutoMania) and the six mount displays stand in the instance, but the client places no bot. Each bot therefore
+  stands once, on the store floor at y -884.2, between the displays' x 567 to 595 and z 432 to 462: the four
+  Salesbots at (573.0, 440.0), (590.0, 452.0), (568.0, 453.0) and (595.0, 440.0), the Helperbot at (581.0, 436.0).
+  Basis: the display positions the contributed data has, and the store floor's height. A retail recording of the
+  station would settle the spots.
+- **The bots' faction** (`derived`, 2026-12-19). The client's Creature2 rows give the four Salesbots (68266, 72461,
+  72464, 72468) Faction2 218 "Hates Player" and the Helperbot (68286) Faction2 219 "Friendly To All". The instance
+  places all five on 219 anyway, so that no station of the run is attacked while it does not run (designed, recorded
+  in each entry's `basis`); the station's script puts them on Faction2 218 (the same hostile faction the quest-foe
+  rule uses, its rows naming no player faction) while the display count runs and its gate has not run out, and back
+  on 219 when the station is over. Basis: the objective's text ("avoiding the Salesbots and Helperbots"), and the
+  client's own row for the Salesbots, which is hostile; the Helperbot's row is not, so its attack in the station is
+  the script's design as well. Standing them on 219 in the mall is our choice, so whether retail's Salesbots were
+  hostile outside the station is not settled by the client's rows alone. That the station only attacks while it
+  runs is our choice, so no other station of the run is attacked.
+- **The bots' roam** (`guess`, 2026-12-19). While the station runs they walk a four-point circuit of the store
+  floor, (570, 440) to (592, 440) to (592, 456) to (570, 456) and back, at 3.0 m/s with a 1.5 s pause at each
+  point, and fight what they meet. Basis: the displays' area (the circuit's points are all within 20 m of their
+  centre), the pace of an ordinary mall creature, and the objective's "roam and attack". When the station ends
+  they stop where they stand and their fight is dropped (`{:stop, ...}`, `{:evade, ...}`), and the circuit goes off
+  their AI: a stop alone halts the leg under way and the next idle tick starts the tour again, so the stand-down
+  also re-issues their patrol with a single point, which is the form `BezgelorCore.AI` reads as no patrol at all
+  (`patrol_enabled` is set only from two points up). A bot then stands where it halted until the next run of the
+  station puts it back on the circuit. A run that ends while they are out (its last player leaves and the map script
+  resets event 679) stands them down the same way, so no circuit outlives the script that gave it.
+- **The station's reward follows its gating objective only** (`derived`, 2026-12-19). A station of the run pays
+  its reward for its gating objective alone: AutoMania's is 4527 ("Checkout and examine all the mount displays
+  before the time runs out"), Bargain Basement's is 4608 ("Get all the Golden Plushies in the time limit!") and
+  Last One in Stock's is 4481 with 4645 ("Protect the last one in stock from frenzied shoppers" and "Keep the
+  other shoppers away from the Giggle me Gaffo"). The optional objectives of a station (4525 "Don't die from the
+  Salesbots and Helperbots", 4572 "Find and retrieve the rare gold Protostar Bobbleheads", 5122 "Drive off other
+  the shoppers from the last one in stock") are credited for display and close with their station: they change no
+  reward and are not a condition of it. Basis: the client's own category column marks exactly these rows
+  `Optional` (PublicEventObjectiveCategoryEnum 1) while the steps are `Main`; retail's reward amounts are not in
+  the client tables. Status: designed; the end-of-run reward of the mall is not built yet
+  ([live events](live-events.md)).
+- **The gate and the count are the run's own lines** (`derived`, 2026-12-19). The gather 4526 is a step of the
+  679 run and the display count with the Chua display ([4568, 5102]) the step after it; the 210 s gate 4527 and
+  the optional 4525 open with the count (`alongside`), succeed with it (`succeed_with`), may fail without failing
+  the run (`may_fail`) and do not hold it up (`not_required`). Basis: the client's rows (4527 is type 5, one
+  count, 210000 ms of failure time and category Optional; 4568 is type 3 on TargetGroup 12429 with 18 counts and
+  category Main), and the shape the Deals station already uses (4476 with 4543). The `may_fail` lines for 4527 and 4525
+  are inert as things stand: the engine fails a run only for a failed Main objective, and both are Optional, so the
+  run stands on their failure either way. They are written to keep the shape the run's other stations have (4543,
+  also Optional, is listed the same way) and to hold if a category changes. The client's eighteen are the
+  group's examinations of its six units, each unit counting once per member; the step as the definition counts it
+  is six (next entry).
+- **The display step counts six, not the client's eighteen** (`guess`, 2026-12-19). The definition's 679 entry
+  counts 4568 at six (`"counts": {"4568": 6}`, the engine's dynamic maximum for the objective). Basis: the mall
+  admits one to five players (`instances/protostar-supermall.json`, `group_size`, derived from MatchingGameMap 97),
+  and the zone spends a display for a public event objective once per player per unit life: `Zone.Instance` records
+  the use and holds it for the unit's own respawn period, 300 s when the spawn has none, which is the case for the
+  instance's displays. A player therefore has each of the six displays once in a pass, and a solo player's one pass
+  is the six. The client's 18 fits a group of three, and with 18 a group of one or two cannot reach the step before
+  the 210 s gate 4527 has failed, with nothing on screen telling the player to wait out the displays' 300 s life. The
+  six is our reading of a group-size-dependent number the client fixes; a retail recording of a solo and of a
+  group of three would settle whether the units were re-creditable there. The value is in
+  `public_event_definitions.json`; the client's row keeps its 18.
+- **The station's five bots can be killed and stay dead for the instance** (`derived`, 2026-12-19). The four
+  Salesbots (68266, 72461, 72464, 72468) and the Helperbot (68286) are ordinary creatures of the mall instance: a
+  kill takes them out of the fight and they come back only on their own spawn's respawn timer, which an instance
+  spawn has none of (`Zone.InstanceHooks.spawn_def/2`: `respawn_time_ms` 0, "instanced content doesn't come back once
+  cleared"). A group that kills them all therefore faces no danger for the rest of that instance, and the display
+  count is then a walk between six units; the optional "Don't die from the Salesbots and Helperbots" (4525) is
+  credited for display only either way (the reward entry above). Basis: the client's rows make them creatures like
+  the displays, and nothing in the data replaces them; no retail recording of a group killing them is available, so
+  whether retail respawned them is not settled.
+- **The bots are level 50 while the mall admits level 10** (`derived`, 2026-12-19). The Creature2 rows of the four
+  Salesbots, the Helperbot and the gather marker give `minLevel`/`maxLevel` 50, and the spawns place them at level 50
+  (`instances/protostar-supermall.json`); the mall itself takes level 10 and up (InstancePortal 181, `minLevel`
+  10 and `maxLevel` 50, [live events](live-events.md)). A level 10 group therefore meets level 50 attackers in the
+  station. The levels are the client's own for these units and are kept as they are; whether the station should
+  scale them is a question for the whole mall's level band, not for this station, and is not settled here.
+- **Where the station stands in the run** (`guess`, 2026-12-19). The AutoMania step is placed between the Deals
+  station (4476) and the first Doorbuster store (4537), its gather (4526) as the step and the display count with
+  the Chua display ([4568, 5102]) as the one after it. Basis: nothing in the client orders the stations; the
+  AutoMania store is upstairs, and the run walks the ground floor's stores first and the upstairs ones next. A
+  recording of a full retail run would settle the order.
+
 ## Default way back of the one-way ships (2026-12-05)
 
 - **Derived way back of a one-way ship** (owner rule: "if we don't have a record of the way back, default to where
