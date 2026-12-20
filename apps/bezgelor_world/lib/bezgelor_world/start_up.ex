@@ -34,7 +34,7 @@ defmodule BezgelorWorld.StartUp do
 
   # No step reads anything but the loaded tables (0.2 to 1.5 s). A step still running after this is
   # stopped and the zones start without its table.
-  @step_limit_ms 120_000
+  @step_limit_ms 20_000
 
   @doc "The tables to build before the zones, in order: `[{name, fun}]`."
   @spec tables(boolean()) :: [{atom(), (-> term())}]
@@ -96,6 +96,7 @@ defmodule BezgelorWorld.StartUp do
         Logger.warning(
           "[StartUp] #{name} ran past #{limit} ms and was stopped; its zones will build it"
         )
+
         {:failed, :timeout}
     end
   end

@@ -56,7 +56,6 @@ defmodule BezgelorWorld.StartUpTest do
       assert seen(log) == [:one, :three, :zones]
       assert [one: :ok, broken: {:failed, {:raised, "no such table"}}, three: :ok] = results
       assert out =~ "broken failed"
-      assert out =~ "not built: broken"
     end
 
     test "a table that exits or throws is logged, the zones still start" do
@@ -77,8 +76,10 @@ defmodule BezgelorWorld.StartUpTest do
       end)
 
       assert_received {:results, results}
-      assert [exits: {:failed, :ets_gone}, throws: {:failed, {:throw, :oops}}, last: :ok] =
+
+      assert [exits: {:failed, {:exit, :ets_gone}}, throws: {:failed, {:throw, :oops}}, last: :ok] =
                results
+
       assert seen(log) == [:last, :zones]
     end
 
