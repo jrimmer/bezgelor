@@ -90,6 +90,8 @@ defmodule BezgelorWorld.Script.Actions do
       sample puts it at the position looking at the point; several are one motion through them;
       `{:pose, who, samples, :still}` carries it (no movement animation of its own)
     * `{:stop, who}`
+    * `{:swing, who, target}` - one staged swing of its auto-attack at creature `target`, seen and harmless
+      (`Zone.Sparring.strike/4`); a `nil` target ends the last one and puts the weapons away
     * `{:stop_casting, who}` - the casts it has under way stop (ServerSpellFinish to its viewers, nothing more lands)
     * `{:hold, who, ms}` - stand still, no swings, for `ms`
     * `{:settle, who}` - a unit a script has moved about (`:pose`) is an ordinary creature again where it is: on the
@@ -103,6 +105,8 @@ defmodule BezgelorWorld.Script.Actions do
       `fixed_facing` (`true`: never turns to its target, keeps the facing it has), `turns_while_held` (`true`: keeps
       turning to its target under a crowd control that stops it acting; every other creature
       holds its facing then, a Moment of Opportunity included),
+      `hit_credit` (`true`: its death is worth something only to players who damaged it, not to one it merely
+      noticed: for a unit the script kills, `Zone.Instance`),
       `untargetable` (`true`: no spell takes it as a target, `Spell.Unit.attackable?/1`),
       `teleport_to` (`%{spell4_id => :location | {x, y, z}}`: a Teleport of that spell moves it, to the
       spell's WorldLocation or to the point; no other Teleport moves a creature),
@@ -262,7 +266,7 @@ defmodule BezgelorWorld.Script.Actions do
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit give_item stand_state award touch settle pose face turn)a
+            set_max_health set_damage_scale talking_head use_unit give_item stand_state award touch settle pose face turn swing)a
 
   @doc "Every action verb."
   def verbs, do: @verbs

@@ -37,7 +37,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.{Cinematic, CreatureViewers}
   alias BezgelorWorld.Script.{Actions, Context}
-  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Scripts}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Scripts, Sparring}
 
   @max_depth 8
   # NF WorldEntity.NpcSay / NpcYell ranges; ChatChannelType NPCSay, NPCYell, NPCWhisper
@@ -1364,6 +1364,25 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:hold_swing, who, ms}, _e) do
     at = now() + ms
     update_creatures(state, units(state, key, who), &Map.put(&1, :next_attack_at, max(Map.get(&1, :next_attack_at) || at, at)))
+  end
+
+  # A staged swing (Zone.Sparring.strike/4): seen, and nobody is hurt.
+  defp apply_action(state, key, {:swing, who, target}, _e) do
+    partner = target && creature(state, one(state, key, target))
+
+    if target != nil and partner == nil do
+      state
+    else
+      now = now()
+
+      players =
+        for {guid, %{connection: connection}} <- state.player_info,
+            %Entity{position: position} <- [state.entities[guid]],
+            into: %{},
+            do: {guid, %{position: position, connection: connection}}
+
+      update_creatures(state, units(state, key, who), &Sparring.strike(&1, partner, now, players))
+    end
   end
 
   defp apply_action(state, key, {:patrol, who, points, opts}, _e) do

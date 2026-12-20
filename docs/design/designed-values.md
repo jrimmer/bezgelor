@@ -1972,6 +1972,23 @@ Within each area the most gameplay-relevant entries come first.
 
 ## Combat: creatures
 
+- **Running fights: the freebots at Whitevale's Gas 'n' Guzzle (2026-12-20, #2743).** The capture is one moment of a
+  fight that never stops: 37 Haywire Freebots (Creature2 21650, levels 22 and 23) strung along two trails, eight of them at
+  0 health at the feet of a Gas 'n' Guzzle Defender (21649, level 60). All 37 stood there for good. They are retired
+  (`designed_spawn_moves.json`), and groups run the trails while a player is near. Basis, reference: a recording of the
+  place (Menelamdir, "WildStar Part 39", 4:02-4:50): about ten freebots reach one guard within 8 s, swing at him, and
+  are all down some 10 s later; the guards between two groups stand idle; another guard's fight starts 12 s after the
+  first ended. Basis, derived: the capture numbers the freebots' places 0 to 27, so 14 pairs, 7 to a trail, and gives the trails'
+  points, the guards and the levels. **Chosen by us:** 7 m/s; 1.6 s between pairs; a guard's stroke every 3 s that fells two within
+  7 m; 25 s from the last one's end to the next group; the direction of the east trail (no source says which end the
+  freebots come from) and its guard; a player within 120 m starts a group; one that is still about 45 s after it should have
+  arrived goes. At most 28 live at a time. Not shown: the freebots' red telegraphs at the guard (theirs at a player are as ever).
+  Where: `designed_running_fights.json`, `Script.RunningFight`, `Zone.Sparring.strike/4` (a swing that hurts nobody),
+  `test/bezgelor_world/script/running_fight_test.exs`. Status: designed, to check on the client.
+- **A guard's kill pays only those who damaged the creature (2026-12-20, #2743).** A creature shares its death among all who
+  were on its threat list, and a player it merely noticed is on it. For a unit a script kills that would be loot, experience and
+  quest credit for standing by, so a unit with the script flag `hit_credit: true` counts only the players who damaged it.
+  Basis: our choice. Where: `Zone.Instance` (`kill_participants/3`). Status: designed.
 - **Stormtalon's Lair: Blade-Wind's Lightning Strike and Stormtalon's Lightning Rod (2026-12-13, #1946, #1947).**
   The strike (Spell4 38751) is dropped where its player stands when the 2 s cast ends and lands 1.5 s later, when
   its proxies 39935 and 63331 (SpellForceRemove of the Channeler barrier 26613) execute: a Channeler under the

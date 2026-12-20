@@ -1,0 +1,113 @@
+{
+ "_comment": "Running fights: groups of creatures that run along a trail to a guard and die there, while a player is near (docs/design/designed-values.md, 'Running fights'; BezgelorWorld.Script.RunningFight). Hand-written. A stream sends `pairs` pairs, `pair_gap_ms` apart, along `trail`; the guard strikes every `strike_ms` and fells up to `fells` of those in its `reach`; the next group sets off `rest_ms` after the last of this one is gone. `first_ms` is a stream's first group after a zone loads.",
+ "fights": [
+  {
+   "name": "Gas 'n' Guzzle",
+   "world_id": 51,
+   "attacker": {
+    "creature_id": 21650,
+    "levels": [
+     22,
+     23
+    ],
+    "display_info": 21328
+   },
+   "guard_id": 21649,
+   "pairs": 7,
+   "pair_gap_ms": 1600,
+   "speed": 7.0,
+   "reach": 7.0,
+   "strike_ms": 3000,
+   "fells": 2,
+   "rest_ms": 25000,
+   "stay_ms": 45000,
+   "watch_range": 120.0,
+   "streams": [
+    {
+     "name": "west",
+     "first_ms": 3000,
+     "guard": [
+      5374.57,
+      -852.529,
+      -1213.48
+     ],
+     "trail": [
+      [
+       5308.074,
+       -894.4939,
+       -1142.903
+      ],
+      [
+       5329.054,
+       -893.8702,
+       -1159.128
+      ],
+      [
+       5349.925,
+       -889.9417,
+       -1162.852
+      ],
+      [
+       5354.015,
+       -883.8505,
+       -1169.776
+      ],
+      [
+       5366.118,
+       -861.4466,
+       -1198.059
+      ],
+      [
+       5370.164,
+       -856.9149,
+       -1203.619
+      ]
+     ]
+    },
+    {
+     "name": "east",
+     "first_ms": 28000,
+     "guard": [
+      5412.746,
+      -853.2164,
+      -1308.583
+     ],
+     "trail": [
+      [
+       5494.4,
+       -859.5,
+       -1265.05
+      ],
+      [
+       5489.446,
+       -857.2189,
+       -1286.629
+      ],
+      [
+       5490.954,
+       -854.7802,
+       -1302.077
+      ],
+      [
+       5490.707,
+       -853.3281,
+       -1315.002
+      ],
+      [
+       5481.9,
+       -852.12,
+       -1335.8
+      ],
+      [
+       5460.858,
+       -851.8238,
+       -1339.097
+      ]
+     ]
+    }
+   ],
+   "provenance": "derived",
+   "basis": "Trails, guards, levels, display and the number of pairs: the capture (freebots 1245-1281 carry slots 0-27, so 14 pairs, 7 to a trail; guards 1238 and 1242). Pace, the fight's length, idle guards between groups and a second group elsewhere 25 s later: the recording (about ten freebots reach one guard within 8 s and are gone 10 s after; another guard's fight starts 12 s later). Chosen by us: the rest between groups, the run speed, which way the east trail runs and which guard it ends at."
+  }
+ ]
+}

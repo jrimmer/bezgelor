@@ -324,6 +324,450 @@
    "label": "Mystwing Shredder - Everstar Grove, Greenleaf Glade, the second capture of one bird (retired: spawn 165 stands 0.63 m from spawn 140)",
    "basis": "designed: the capture holds Mystwing Shredder (27876) twice at one spot, spawns 140 and 165, 0.63 m apart, with the same QuestChecklistIdx 3 and the same display; the 32 other captured Shredders of Everstar Grove stand 5 m or more apart. The two drew inside each other (production report 57, issue 1300). Spawn 165 is taken out; 140 stays. Jabbithole's users saw single Shredders around this spot, never a pair. A designed removal, not retail evidence.",
    "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5374.096,
+    -853.5483,
+    -1211.36
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1245, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5373.897,
+    -853.9765,
+    -1210.47
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1246, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5308.074,
+    -894.4939,
+    -1142.903
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1247, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5370.164,
+    -856.9149,
+    -1203.619
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1248, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5314.066,
+    -896.1721,
+    -1143.729
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1249, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5362.677,
+    -895.3358,
+    -1153.396
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1250, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5364.943,
+    -895.6849,
+    -1151.194
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1251, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5482.398,
+    -858.2407,
+    -1285.329
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1252, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5490.251,
+    -856.0092,
+    -1293.95
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1253, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5490.954,
+    -854.7802,
+    -1302.077
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1254, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5490.707,
+    -853.3281,
+    -1315.002
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1255, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5487.5,
+    -854.9138,
+    -1302.504
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1256, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5476.23,
+    -854.0753,
+    -1314.267
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1257, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5373.603,
+    -854.2188,
+    -1209.886
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1258, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5372.426,
+    -853.8655,
+    -1210.035
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1259, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5367.646,
+    -859.2532,
+    -1200.566
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1260, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5373.578,
+    -854.9483,
+    -1208.37
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1261, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5483.321,
+    -851.9948,
+    -1336.923
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1262, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5480.429,
+    -852.246,
+    -1334.739
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1263, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5329.054,
+    -893.8702,
+    -1159.128
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1264, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5330.697,
+    -894.882,
+    -1155.159
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1265, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5349.925,
+    -889.9417,
+    -1162.852
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1266, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5352.795,
+    -887.0219,
+    -1166.728
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1267, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5492.248,
+    -859.6333,
+    -1265.014
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1268, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5496.546,
+    -859.4016,
+    -1265.083
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1269, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5472.69,
+    -851.2262,
+    -1349.41
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1270, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5476.09,
+    -850.8495,
+    -1351.566
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1271, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5460.858,
+    -851.8238,
+    -1339.097
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1272, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5456.052,
+    -851.2364,
+    -1339.708
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1273, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5489.074,
+    -857.6304,
+    -1281.975
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1274, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5489.446,
+    -857.2189,
+    -1286.629
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1275, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5338.75,
+    -907.7802,
+    -1126.005
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1276, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5366.118,
+    -861.4466,
+    -1198.059
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1277, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5370.864,
+    -852.6985,
+    -1211.542
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1278, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5354.015,
+    -883.8505,
+    -1169.776
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1279, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5371.729,
+    -854.1965,
+    -1209.109
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1280, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21650,
+   "from": [
+    5371.668,
+    -853.8203,
+    -1209.789
+   ],
+   "label": "Haywire Freebot - Whitevale, Gas 'n' Guzzle (spawn 1281, retired: the freebots arrive in groups, designed_running_fights.json)",
+   "basis": "designed: the capture is one moment of a running fight, 37 freebots strung along two trails, 8 of them at 0 health at a guard's feet. A recording of the place (Menelamdir, WildStar Part 39, 4:02-4:50) shows them arriving in a stream and dying at the guards, none of them standing. The standing copies are taken out; the fight brings its own.",
+   "retire": true
   }
  ]
 }
