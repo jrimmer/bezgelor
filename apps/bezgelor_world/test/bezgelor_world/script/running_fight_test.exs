@@ -49,6 +49,8 @@ defmodule BezgelorWorld.Script.RunningFightTest.FreebotFight do
       {:set_flags, {:spawned, :lone}, %{hit_credit: true}}
     ]
 
+  # The same unit without the mark: an ordinary creature.
+  def on_signal(:ordinary, at, _ctx), do: [{:spawn, 21_650, at, %{tag: :lone, level: 22}}]
   def on_signal(:kill_freebot, _data, _ctx), do: [{:kill, {:spawned, :lone}}]
   def on_signal(_name, _data, _ctx), do: :ok
 end
@@ -155,6 +157,44 @@ defmodule BezgelorWorld.Script.RunningFightTest do
 
       trigger(zone, @name, :on_signal, [:kill_freebot, nil])
       await_packet(:server_experience_gained)
+    end
+  end
+
+  describe "an ordinary creature that a script kills" do
+    test "still pays everyone on its threat list, the one it only noticed too" do
+      zone = zone()
+      noticed = watcher(zone, {60.0, 0.0, 60.0})
+      trigger(zone, @name, :on_signal, [:ordinary, {62.0, 0.0, 60.0}])
+
+      assert eventually(
+               fn ->
+                 match?([%{ai: %{state: :combat, target_guid: ^noticed}}], freebots(zone))
+               end,
+               5_000
+             )
+
+      # (far off: on the list for its hit alone)
+      hitter =
+        enter(zone, connection(),
+          id: 7_302,
+          position: {75.0, 0.0, 75.0},
+          health: 1_000_000,
+          character: [level: 22]
+        )
+
+      [freebot] = freebots(zone)
+      {:ok, :damaged, _} = damage(zone, freebot.entity.guid, hitter, 10)
+      assert {xp(zone, noticed), xp(zone, hitter)} == {0, 0}
+
+      trigger(zone, @name, :on_signal, [:kill_freebot, nil])
+      assert [%{ai: %{state: :dead}}] = freebots(zone)
+      assert xp(zone, noticed) > 0
+      assert xp(zone, hitter) > 0
+    end
+
+    defp xp(zone, guid) do
+      pid = BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, zone)
+      get_in(:sys.get_state(pid).player_info, [guid, :character, :total_xp]) || 0
     end
   end
 
