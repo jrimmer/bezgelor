@@ -2731,7 +2731,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # takes it again. The Mark IX Rocket Bike of "Storm the Gates" (17195, activate spell 39310, a
   # SummonVehicle of 22404) counts for "Get on the bike" (6492) only; the rockets that kill the Murgh
   # (6424) and destroy the huts (6540) are its own, and once spent the bike went out of view for good
-  # (#1093, #1735). Designed (docs/design/designed-values.md, "A quest unit that gives a vehicle").
+  # (#1093, #1735). A battle suit is such a unit too: boarding it gives its pilot a copy
+  # (`Zone.Mounts.own_copy?/1`). Designed (docs/design/designed-values.md, "A quest unit that gives a vehicle").
   defp ride_kept?(quest, info_q, creature_id, unit_key) do
     vehicle_unit?(creature_id) and
       Enum.any?(info_q.objectives, &QuestLog.unit_used?(quest, &1.id, unit_key)) and
@@ -2740,7 +2741,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       |> Enum.any?(fn {o, index} -> Enum.at(quest.objectives, index, 0) < Info.max_progress(o) end)
   end
 
-  defp vehicle_unit?(creature_id) do
+  defp vehicle_unit?(creature_id),
+    do: BezgelorWorld.Zone.Mounts.own_copy?(creature_id) or summons_vehicle?(creature_id)
+
+  defp summons_vehicle?(creature_id) do
     with {:ok, creature} <- BezgelorData.Store.get_creature_full(creature_id) do
       Enum.any?(0..3, fn i ->
         case Map.get(creature, :"spell4IdActivate0#{i}") do

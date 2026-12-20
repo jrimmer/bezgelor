@@ -779,7 +779,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:90` | id list attribute `@ravel_signal_left_out` | 44_214 | #746 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/vital.ex:210` | comparison with an id `base == 23_531` | 23_531 | #237 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:65` | id list attribute `@riding_spells` | 52539, 80530 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:86` | id list attribute `@vehicle_bars` | 22_404, 320, 26_359, 249 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:89` | id list attribute `@vehicle_bars` | 22_404, 320, 26_359, 249, 28_319, 266, 29_427, 266 | #238 |
 
 Registered outside the linted files:
 

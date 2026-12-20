@@ -50,7 +50,7 @@ defmodule BezgelorWorld.Zone.Mounts do
     ServerMovementControlRemove
   }
 
-  alias BezgelorWorld.Zone.Vehicles
+  alias BezgelorWorld.Zone.{Vehicles, VehicleSeats, VisibilityGates}
 
   # VehicleSeatType.Pilot, seat 0.
   @pilot 0
@@ -83,7 +83,10 @@ defmodule BezgelorWorld.Zone.Mounts do
   # B.L.I.M.P. ... to airdrop promotional plushies" (QuestObjective 8930): the blimp 26359's, whose rider
   # is a passenger on its tour (`info.taxi`; "Creative Marketing: the blimp's plushie cannon").
   @vehicle_slot 0
-  @vehicle_bars %{22_404 => 320, 26_359 => 249}
+  # Set 266 holds the battle suits' three attacks: Spell4 33904 (melee), 33905 (laser) and 44023 (area),
+  # "Battle Suit - ... - Q6161 Q6493 Farside Tract 2 Ep 3"; the suits are Creature2 28319 (Exile, "Q6161")
+  # and 29427 (Dominion, "Q6493"), UnitVehicle 383 ("Suits Me Just Fine: the battle suits").
+  @vehicle_bars %{22_404 => 320, 26_359 => 249, 28_319 => 266, 29_427 => 266}
 
   @type mount :: %{
           guid: non_neg_integer(),
@@ -151,6 +154,39 @@ defmodule BezgelorWorld.Zone.Mounts do
   @spec vehicle_bar(map() | nil) :: non_neg_integer() | nil
   def vehicle_bar(%{creature_id: creature_id}), do: Map.get(@vehicle_bars, creature_id)
   def vehicle_bar(_mount), do: nil
+
+  @doc """
+  Does boarding a world unit of Creature2 `creature_id` give the player its own copy to drive, as a
+  summoned vehicle is, instead of a seat in the unit? Yes for a Vehicle with a pilot seat whose bar is how its
+  pilot acts (`vehicle_bar/1`): the battle suits. The unit stays for the next player.
+  """
+  @spec own_copy?(non_neg_integer()) :: boolean()
+  def own_copy?(creature_id) do
+    with set when is_integer(set) <- Map.get(@vehicle_bars, creature_id),
+         %{seats: seats} = vehicle <- VehicleSeats.vehicle(creature_id) do
+      not VehicleSeats.taxi?(vehicle) and Map.get(seats, @pilot, 0) > 0
+    else
+      _ -> false
+    end
+  end
+
+  @doc """
+  May a player with quest log `log` drive a vehicle of Creature2 `creature_id` that has its own bar? The
+  creature's AnimState prerequisite says when the client offers it: for a battle suit, while its quest
+  (6161, or the repeatable 6170; Dominion 6493, 6502) is Accepted. A vehicle without such a prerequisite, and
+  any ordinary mount, is always allowed.
+  """
+  @spec ride_allowed?(non_neg_integer(), struct() | nil) :: boolean()
+  def ride_allowed?(creature_id, log) do
+    with true <- is_map_key(@vehicle_bars, creature_id),
+         {:ok, creature} <- Store.get_creature_full(creature_id),
+         gate = Map.get(creature, :prerequisiteIdAnimState) || 0,
+         true <- VisibilityGates.quest_gate?(gate) do
+      VisibilityGates.shown?(gate, log)
+    else
+      _ -> true
+    end
+  end
 
   @doc """
   The spells the summoning spell of `mount` casts on its rider (its Proxy rows aimed at the caster,
