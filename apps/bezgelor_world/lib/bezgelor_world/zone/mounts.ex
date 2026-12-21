@@ -83,7 +83,16 @@ defmodule BezgelorWorld.Zone.Mounts do
   # B.L.I.M.P. ... to airdrop promotional plushies" (QuestObjective 8930): the blimp 26359's, whose rider
   # is a passenger on its tour (`info.taxi`; "Creative Marketing: the blimp's plushie cannon").
   @vehicle_slot 0
-  @vehicle_bars %{22_404 => 320, 26_359 => 249}
+  # Rage Logic's three speeders (world 1627, objective 781): sets 311, 398 and 399 are alike but for the
+  # third button, Spell4 43281 "w1627 - Rocket Barrage", 43766 "W1627 - Speeder - Electromagnetic Pulse" and
+  # 43699 "W1627 - Speeder - Rail Gun", which are the weapons the Creature2 rows are named for.
+  @vehicle_bars %{
+    22_404 => 320,
+    26_359 => 249,
+    32_249 => 311,
+    43_809 => 398,
+    43_810 => 399
+  }
 
   @type mount :: %{
           guid: non_neg_integer(),

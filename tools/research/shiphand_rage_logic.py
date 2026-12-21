@@ -17,7 +17,7 @@ from shiphand_common import *  # noqa: F401,F403
 from shiphand_common import Build, definition, write_definition, wl, facing, off, lerp, ids, N, V, T, VET_OVERRIDE, open_world_portals
 import shiphand_kits as K  # noqa: E402
 import shiphand_rage_logic_spots as J  # noqa: E402
-from expedition_door_props import RAGE_LOGIC_DOORS, INFESTATION_DOOR, rage_logic_door_basis  # noqa: E402
+from expedition_door_props import RAGE_LOGIC_DOORS, RAGE_LOGIC_HULL, INFESTATION_DOOR, rage_logic_door_basis  # noqa: E402
 
 VET_OVERRIDE.update({32323: 69094, 32322: 69095, 32302: 69096, 32324: 69097, 32303: 69098, 32326: 69099, 32325: 69100, 32368: 69101, 32370: 69102,
                      43273: 69103, 43276: 69104, 43284: 69105, 43827: 69106, 44232: 69107, 43879: 69179})
@@ -38,6 +38,9 @@ b.sources = [
 b.portals = open_world_portals({32244}, 'the door "Transport to the Positron" of the quest givers')
 
 START = wl(24756)
+# The speeders stand in a row of six across the bay, two of each kind (z of each; the driven ones were seen on the way to the hatch).
+SPEEDERS = [(-1770, 43810), (-1780, 43809), (-1788, 32249), (-1796, 32249), (-1804, 43809), (-1813, 43810)]
+HATCH = (1151, 6, -1789)
 FACTORY_DOOR = wl(36417)
 # Overseerbots: 99 of their 117 sightings are within 20 m of these three anchors.
 OVERSEER_SITES = [49058, 49059, 49060]
@@ -63,25 +66,31 @@ def spots(phase, cid, places, towards, what):
 
 
 # Phase 0: the vehicles on the Positron (event 213). Phase 1: the asteroid's surface, which comes in when event 214 starts.
-for k, cid in enumerate((32249, 43809, 43810)):
-    p = off(wl(24890), 6.0 * (k - 1), 0.0)
-    b.add(0, cid, p, 0.0, basis='Objective 781 (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 %d "%s" ("OBJ 781 - Vehicle", derived); three speeders side by side on the Positron\'s deck is a guess' % (cid, cname(cid)), prov='guess')
+for z, cid in SPEEDERS:
+    p = (1251, 9, z)
+    b.add(0, cid, p, facing(p, HATCH), basis='Objective 781 (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 %d "%s" ("OBJ 781 - Vehicle", derived); at its place in the row, seen there on normal and veteran, Jabbithole sightings (archived data, 2014-2017) (reference); that it faces the hatch is a guess' % (cid, cname(cid)), prov='reference')
 
-# The map's doors (issue 1251): a door unit bound to each door prop (expedition_door_props.py), open from the start.
+# The map's doors (issue 1251): a door unit bound to each door prop (expedition_door_props.py), open from the start but for those in the ship's hull.
 for prop, pos, yaw in RAGE_LOGIC_DOORS:
     s = b.add(0, INFESTATION_DOOR, pos, yaw, basis=rage_logic_door_basis(prop), prov='derived', name='Shiphand Door', faction=219,
               entity_type=4, display=24764)
     s['active_prop_id'] = prop
-    s['open'] = True
+    if prop not in RAGE_LOGIC_HULL:
+        s['open'] = True
 
 # The asteroid's surface. The client's own list for 783 (its reward pane's TargetGroup 12644) is the Swarmers, Exterminators, Scanners,
 # Defenders, Overseerbots and Infected Freebots: the creatures the sightings have on the surface, and none of the factory's.
+# Spare speeders where the group lands (WorldLocation2 24756), each at a sighting of its kind there.
+for cid, p in ((32249, (-300, -709, -20)), (43810, (-299, -710, -45)), (43809, (-289, -709, -51))):
+    b.add(1, cid, p, 90.0, basis='Creature2 %d "%s" (derived); at a sighting of it by the landing place, Jabbithole sightings (archived data, 2014-2017) (reference); that it is there for a player who lost theirs is designed' % (cid, cname(cid)), prov='reference')
+
 SURFACE = 'Objective 783 (50, Script, TargetGroup 12644) (derived)'
 spots(1, 32302, J.SWARMERS, START, SURFACE)
 spots(1, 32324, J.EXTERMINATORS, START, SURFACE)
 spots(1, 32322, J.DEFENDERS, START, SURFACE)
 spots(1, 32323, J.FREEBOTS, START, SURFACE)
-spots(1, 43827, J.SCANNERS, START, 'Objective 1493 (6, optional, TargetGroup 6064) (derived); they hovered up to 40 m over the ground, which only a speeder\'s weapons reach, so until the speeders are built they stand on the ground (designed)')
+for p in ((-112, -694, 10), (-109, -687, 7), (-36, -682, 46), (19, -685, 77), (92, -695, -14), (-55, -673, 16)):
+    b.add(1, 43827, p, 0.0, basis='Objective 1493 (6, optional, TargetGroup 6064) (derived); Creature2 43827 "%s" (derived); at one of its sightings in the air on normal, Jabbithole sightings (archived data, 2014-2017) (reference), the start of its route (Scripts.RageLogicAsteroid; which sightings make one route is a guess)' % cname(43827), prov='reference')
 for k, p in enumerate(THRUSTERS):
     s = b.add(1, 32365, p, 0.0, basis='Objective 784 (3, TargetGroup 3770 = Creature2 32365 "Asteroid Thruster") (derived); at its one sighting there, %s (reference); checklist entry %d (designed)' % (JH_BASIS, k), prov='reference')
     s['quest_checklist_idx'] = k
@@ -120,11 +129,12 @@ for k, (phase, p) in enumerate(LOGS):
 b.add(3, 32300, (-265, -837, -57), 0.0, basis='Creature2 32300 "Tynes\'s Account" (DatacubeVolume 18) (derived); at its sighting, %s (reference)' % JH_BASIS, prov='reference')
 
 # -- the events ---------------------------------------------------------------------------------------------------------------
-LOBBY_DEF = (definition(
+LOBBY_DEF = definition(
     LOBBY, 'Rage Logic: the Positron (shiphand, world 1627)',
-    'designed. The one objective, 781 "Choose a Vehicle", is the client table (derived); choosing a speeder (activating one of the three Speeder units, Creature2 32249 / 43809 / 43810) ends the event and the map script starts event 214 on the asteroid '
-    'and takes the group there (guess: no source says how the retail mission moved from the Positron to the asteroid; the two events and their two areas, 1250,9,-1789 and -297,-709,-35, are the tables\')',
-    [[781]], {781: {'activate': [32249, 43809, 43810]}}, [], bonus=[], counts={781: 1}))
+    'designed. The one objective, 781 "Choose a Vehicle", is the client table (derived); boarding one of the three Speeder units (Creature2 32249 / 43809 / 43810) counts for it. The event goes on until the group has driven through the hatch '
+    '(no_complete; reference: a player\'s account of the retail mission), then Scripts.RageLogicSpeeders ends it, starts event 214 and takes the group to the asteroid (the two events and their two areas, 1250,9,-1789 and -297,-709,-35, are the tables\')',
+    [[781]], {781: {'activate': [32249, 43809, 43810]}}, [], bonus=[], counts={781: 1})
+LOBBY_DEF['no_complete'] = [781]
 SEQ = [[784], [786], [787, 789], [1529], [790], [5107], [791]]
 CREDIT = {
     783: {'kill': [32302, 69096, 32324, 69097, 43827, 69106, 32322, 69095, 32323, 69094, 44232, 69107]},
@@ -156,17 +166,16 @@ b.trash = [K.trash('t_%d' % cid, cname(cid), ids(cid), slug, level=28) for cid, 
 
 b.notes = [
     'Rage Logic is a shiphand (renamed expedition by the 2015 Reloaded patch). Matching maps 75 (normal), 82 (veteran), 118 (Prime); entered through the group finder, the Transport to the Positron door of the quest givers, or !instance enter 1627.',
-    'The mission has two public events in one world: 213 on the Positron (choose a vehicle), 214 on asteroid DU-23. The map script starts 213 on load and, when it ends, starts 214 and takes the group to the asteroid (designed).',
-    'Not built: the speeders as vehicles with weapons (Spell4 43402 Chain Gun, 43615 Plasma Thrower, 43699 Rail Gun, 43766 EMP, 35861 Rocket Barrage), ramming Ragebots (4688), the broadcast transmitter (4691, a veteran boss), the fire and electric hazards of the factory, the pressure valves, the thrusters\' explosions, the cinematics.',
+    'The mission has two public events in one world: 213 on the Positron (choose a vehicle), 214 on asteroid DU-23. The map script starts 213 on load; Scripts.RageLogicSpeeders has the group ride the chosen speeders through the hatch, starts 214 and lands the group on the asteroid.',
+    'Not built: ramming Ragebots (4688), the broadcast transmitter (4691, a veteran boss), the fire and electric hazards of the factory, the pressure valves, the thrusters\' explosions, the cinematics.',
 ]
 
 b.extra['shiphand'] = {
     'start_event': LOBBY,
-    'events': {str(LOBBY): {'on_success': {'start': EV, 'teleport': 24756}}},
     'teleports': {'3': ARRIVAL},
     'objective_activates': [{'on': {'event': EV, 'objective': 783, 'status': 'succeeded'}, 'activate': [{'event': EV, 'objective': 1499}]}],
     'provenance': 'guess',
-    'basis': ('The mission has two events in one world (213 on the Positron, 214 on the asteroid) and no source says how the retail mission moved from one to the other: the map script starts 213 on load, and when it succeeds starts 214 and takes the group to '
+    'basis': ('The mission has two events in one world (213 on the Positron, 214 on the asteroid) and no source says how the retail mission moved from one to the other: the map script starts 213 on load, and when a rider is through the hatch Scripts.RageLogicSpeeders ends it, starts 214 and takes the group to '
               'WorldLocation2 24756 (event 214\'s own location, derived). The teleporter of the factory (Creature2 32410 "Teleport to Axiom", Spell4 35942 "W1627 - Enter Boss Room") takes the group to that spell\'s own WorldLocation2, 24962, the far end of the corridor to Axiom\'s control room (derived), when objective 790 succeeds (phase 3). The Overseerbots\' objective 1499 opens when 783 is done (reference: a player\'s account of the retail mission)'),
 }
 

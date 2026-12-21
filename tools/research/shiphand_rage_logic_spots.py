@@ -6,12 +6,8 @@ the sightings of a creature on one level of the map are gathered into clusters o
 is dropped (Enforcers of the factory and Infectors of the corridor: seen fewer than three times; Enforcers of the corridor: fewer
 than four), and each spot below is a sighting near the middle of its cluster, at least 2.5 m from every other spot. How many
 units a cluster holds is a guess: one, or for the packs (Swarmers, the tunnel's pack, the Infectors) up to two, three or four by how often
-the place was seen. The six Scanners are the most seen places at least 30 m apart; the ten Freebots the most seen.
+the place was seen. The ten Freebots the most seen.
 """
-SCANNERS = [
-    (-94, -693, 15), (-65, -675, 32), (-35, -682, 46), (19, -693, 12), (92, -695, -14),
-    (127, -693, -62),
-]
 EXTERMINATORS = [
     (-224, -709, -16), (-221, -709, -110), (-167, -697, 62), (-166, -708, -61), (-130, -707, -125),
     (-127, -696, 67), (-96, -714, -52), (-81, -701, -169), (-42, -692, 128), (-28, -725, -34),

@@ -9,22 +9,31 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
   import BezgelorWorld.ShiphandHelpers
 
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.Scripts.{RageLogic, RageLogicAsteroid, RageLogicHack}
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Scripts.{RageLogic, RageLogicAsteroid, RageLogicHack, RageLogicSpeeders}
+  alias BezgelorWorld.Zone.{Instance, Mounts}
 
   @lobby 213
   @event 214
 
-  defp zone,
-    do:
-      start_zone(
-        scripts: [
-          {:map, :all, RageLogic, nil},
-          {:map, :all, RageLogicAsteroid, nil},
-          {:public_event, [@event], RageLogic.Event, nil},
-          {:spell, [43_616], RageLogicHack, nil}
-        ]
-      )
+  @scripts [
+    {:map, :all, RageLogic, nil},
+    {:map, :all, RageLogicAsteroid, nil},
+    {:map, :all, RageLogicSpeeders, nil},
+    {:public_event, [@event], RageLogic.Event, nil},
+    {:spell, [43_616], RageLogicHack, nil}
+  ]
+
+  defp zone, do: start_zone(scripts: @scripts)
+
+  # The mission's own world: with the Positron's units (phase 0).
+  defp ship do
+    start_zone(
+      world_id: 1627,
+      instance_id: 896_000 + System.unique_integer([:positive]),
+      instance: %{kind: :expedition, owner: {:solo, 1}},
+      scripts: @scripts
+    )
+  end
 
   # On the asteroid, event 214 running.
   defp landed do
@@ -167,7 +176,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
 
   test "ending the vehicle choice does not end the match" do
     {zone, _player} = landed()
-    refute Enum.any?(actions(zone), &match?({:match, :finish, _}, &1))
+    refute Enum.any?(actions(zone), &match?({_, {:match, :finish, _}}, &1))
   end
 
   test "the Overseerbots count when all three fall within the minute; else the fallen ones are back and the count is 0" do
@@ -243,5 +252,115 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     assert eventually(fn -> match?(%{count: 2}, objective(zone, @event, 1496)) end, 3_000)
     assert script_errors(zone) == []
     assert_packets_accepted()
+  end
+
+  defp mount(zone, player), do: :sys.get_state(zone_pid(zone)).player_info[player].mount
+  defp zone_pid({world, instance}), do: GenServer.whereis(Instance.via_tuple(world, instance))
+
+  # The player boards the parked speeder nearest `at`, as the client does.
+  defp board(zone, player, creature_id, at) do
+    assert eventually(fn -> creatures_of(zone, creature_id, at, 30.0) != [] end, 5_000)
+    [%{entity: %{guid: guid, position: {x, y, z}}} | _] = creatures_of(zone, creature_id, at, 30.0)
+    move(zone, player, {x - 2.0, y, z})
+    Instance.board_vehicle(zone, player, guid)
+    assert eventually(fn -> match?(%{creature_id: ^creature_id}, mount(zone, player)) end, 5_000)
+    guid
+  end
+
+  # A press of button `index` of the speeder's bar.
+  defp press(zone, player, index, target, at, cast),
+    do: Instance.bar_button(zone, player, %{set: 0, index: index, target: target, position: at, client_cast_id: cast})
+
+  for {creature, set} <- [{32_249, 311}, {43_809, 398}, {43_810, 399}] do
+    test "speeder #{creature}: aboard it through the hatch, down on the asteroid with it, and its weapons work" do
+      creature = unquote(creature)
+      zone = ship()
+      conn = connection()
+      player = enter_sturdy(zone, conn, position: wl(24_958), id: 7_701)
+      assert eventually(fn -> match?(%{status: :active}, objective(zone, @lobby, 781)) end, 3_000)
+      flush()
+
+      board(zone, player, creature, {1251.0, 9.0, -1791.0})
+      assert Mounts.shown_bar(mount(zone, player), 0) == unquote(set)
+      await_status(zone, @lobby, 781, :succeeded)
+      assert %{status: :active} = event(zone, @lobby)
+      # The hatch stands open; the player is still aboard the ship.
+      assert Enum.any?(actions(zone), &match?({_, {:door, _, :open}}, &1))
+      Process.sleep(1_000)
+      assert event(zone, @event) == nil
+
+      # Through the hatch: black, no end of event 213 with its medals, the group taken down.
+      move(zone, player, {1200.0, 7.0, -1789.0})
+      Process.sleep(600)
+      assert event(zone, @event) == nil
+      move(zone, player, {1156.0, 7.0, -1789.0})
+      await_packet(:server_cinematic_white_out)
+      down = await_teleport()
+      assert_in_delta elem(down.position, 0), elem(wl(24_756), 0), 1.0
+      assert %{status: :active} = event(zone, @event)
+      refute_packet(:server_public_event_end, 300)
+
+      # The world change: the player leaves the zone and joins it again at the landing place.
+      Instance.remove_entity(zone, player)
+      assert enter_sturdy(zone, conn, position: wl(24_756), id: 7_701) == player
+      assert eventually(fn -> match?(%{creature_id: ^creature}, mount(zone, player)) end, 5_000)
+
+      # The third button is the speeder's own weapon, the second the chain gun, the fourth the bomb for a thruster.
+      [swarmer | _] = living(zone, 32_302)
+      {x, y, z} = at = swarmer.entity.position
+      move(zone, player, {x - 8.0, y, z})
+      aim(zone, player, at)
+      assert press(zone, player, 2, swarmer.entity.guid, at, 11) == :cast
+      assert eventually(fn -> Enum.all?(living(zone, 32_302), &(&1.entity.guid != swarmer.entity.guid)) end, 6_000)
+      assert match?(%{creature_id: ^creature}, mount(zone, player))
+
+      [thruster | _] = all(zone, 32_365)
+      {x, y, z} = at = thruster.entity.position
+      move(zone, player, {x - 8.0, y, z})
+      aim(zone, player, at)
+      assert press(zone, player, 3, thruster.entity.guid, at, 12) == :cast
+      assert eventually(fn -> match?(%{count: 1}, objective(zone, @event, 784)) end, 8_000)
+      assert match?(%{creature_id: ^creature}, mount(zone, player))
+
+      # The factory's entrance ends the ride.
+      advance(zone, @event, 784, 3)
+      await_status(zone, @event, 786, :active)
+      move(zone, player, wl(36_417))
+      await_status(zone, @event, 786, :succeeded)
+      assert eventually(fn -> mount(zone, player) == nil end, 3_000)
+      assert script_errors(zone) == []
+      assert_packets_accepted()
+    end
+  end
+
+  defp aim(zone, player, _at), do: Instance.player_moved(zone, player, Instance.get_entity(zone, player) |> elem(1) |> Map.get(:position), {-:math.pi() / 2, 0.0, 0.0})
+
+  test "a player who gets off a speeder on the asteroid takes a parked one" do
+    {zone, player} = landed()
+    board(zone, player, 43_810, {-299.0, -710.0, -45.0})
+    Instance.dismount(zone, player)
+    assert eventually(fn -> mount(zone, player) == nil end, 3_000)
+    Process.sleep(600)
+    board(zone, player, 32_249, {-300.0, -709.0, -20.0})
+    assert script_errors(zone) == []
+  end
+
+  test "the six Scanners fly along routes of their own, at the height they were seen" do
+    {zone, player} = landed()
+    move(zone, player, {0.0, -707.0, 0.0})
+    assert eventually(fn -> length(living(zone, 43_827)) == 6 end, 10_000)
+    now = fn -> System.monotonic_time(:millisecond) end
+    places = fn -> Map.new(living(zone, 43_827), &{&1.entity.guid, BezgelorWorld.Zone.CreatureCombat.current_position(&1, now.())}) end
+    before = places.()
+    Process.sleep(2_500)
+    later = places.()
+
+    for {guid, at} <- before do
+      assert BezgelorWorld.Script.Context.distance(at, later[guid]) > 3.0
+      nearest = RageLogicAsteroid.scanner_routes() |> List.flatten() |> Enum.min_by(&BezgelorWorld.Script.Context.distance(&1, later[guid]))
+      assert abs(elem(nearest, 1) - elem(later[guid], 1)) < 8.0
+    end
+
+    assert before |> Map.values() |> Enum.uniq() |> length() == 6
   end
 end

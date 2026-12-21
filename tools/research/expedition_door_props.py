@@ -31,7 +31,8 @@ The bindings (the generators read them: expedition_phases.py, shiphand_infestati
   781) and the Ragebot factory's on the asteroid (2617564, 10.8 m from the anchor 36417 of objective 786, the way
   into the factory). The Positron's layout adds three door props of its own, two within 0.7 m of the map's. The
   mission has no door Creature2 of its own: Infestation's 22494 stands in (the prop's model, display 24764, and no
-  animation prerequisite, unlike Outpost M-13's 23591), open from the start.
+  animation prerequisite, unlike Outpost M-13's 23591), open from the start; the ones in the Positron's hull (RAGE_LOGIC_HULL)
+  are shut, since a player walks out into space through them.
 """
 import argparse
 import math
@@ -96,12 +97,15 @@ RAGE_LOGIC_DOORS = [
     # rotation's by the same rule.
     (2617564, [207.06, -756.1, -114.55], 112.9),
 ]
+# The doors in the Positron's hull: the hatch the speeders leave by (x 1151, below the bridge), and the ones at (1247, -1704) and (1321, -1890).
+RAGE_LOGIC_HULL = {1350561, 1350565, (13 << 32) | 1350125, (14 << 32) | 1350125, (15 << 32) | 1350125}
 RAGE_LOGIC_DOOR_BASIS = ('The door %s, PRP_Shiphand_Door_000 (position and rotation: derived), %s (issue 1251). It is bound to '
                          'the prop by ActivePropId (%s), '
                          'since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 "Shiphand Door - W1232 - '
                          'Shiphand Infestation - Door" (CreationTypeEnum 4, display 24764, the prop\'s model, no animation '
-                         'prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a '
-                         'group in; when retail opened it is not in the data)')
+                         'prerequisite): the mission has no door row of its own. %s')
+RAGE_LOGIC_DOOR_OPEN = 'Open from the start: designed (no door locks a group in; when retail opened it is not in the data)'
+RAGE_LOGIC_DOOR_SHUT = 'Shut: it is in the ship\'s hull, and a player walked out into space through it (a community tester in the client)'
 RAGE_LOGIC_DOOR_WHERE = {
     1351900: "the Positron bridge's door",
     2617564: "the way into the Ragebot factory, 10.8 m from objective 786's anchor 36417",
@@ -110,12 +114,13 @@ RAGE_LOGIC_DOOR_ON_THE_SHIP = 'on the Positron, between the bridge and the speed
 
 
 def rage_logic_door_basis(prop):
-    where = RAGE_LOGIC_DOOR_WHERE.get(prop, RAGE_LOGIC_DOOR_ON_THE_SHIP)
+    where = RAGE_LOGIC_DOOR_WHERE.get(prop, "in the Positron's hull" if prop in RAGE_LOGIC_HULL else RAGE_LOGIC_DOOR_ON_THE_SHIP)
+    state = RAGE_LOGIC_DOOR_SHUT if prop in RAGE_LOGIC_HULL else RAGE_LOGIC_DOOR_OPEN
     if prop >= 2 ** 32:
         return RAGE_LOGIC_DOOR_BASIS % (
             'prop %d of the Positron\'s layout STR_ShipHands_006 (.1.dgn, placed by Map/ShiphandRageLogic as prop %d)'
-            % (prop >> 32, prop & 0xFFFFFFFF), where, '(prop << 32) | placement')
-    return RAGE_LOGIC_DOOR_BASIS % ('of Map/ShiphandRageLogic\'s area files placed as prop %d' % prop, where, 'a map prop\'s own id')
+            % (prop >> 32, prop & 0xFFFFFFFF), where, '(prop << 32) | placement', state)
+    return RAGE_LOGIC_DOOR_BASIS % ('of Map/ShiphandRageLogic\'s area files placed as prop %d' % prop, where, 'a map prop\'s own id', state)
 
 
 WORLDS = {

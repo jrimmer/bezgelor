@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Scripts.RageLogicAsteroid do
   @moduledoc """
-  The two optional objectives of Rage Logic (world 1627, public event 214) that are more than a count:
+  The three optional objectives of Rage Logic (world 1627, public event 214) that are more than a count:
 
     * the **Overseerbots** (1499 "Destroy the Overseers Simultaneously"): the three have to fall within a minute of the first.
       When the time is up with one still standing, the fallen ones are back at their places and the count is 0 again, as often as
@@ -8,7 +8,10 @@ defmodule BezgelorWorld.Scripts.RageLogicAsteroid do
     * the **Ragebot Drillers** (1496 "Hack Ragebot Drillers to turn them against the Ragebots"): the tracker's ability "Ragebot
       Driller Hack" (Spell4 43616: 2 s, 5 m, once every 20 s; the definition's `abilities`, `Scripts.RageLogicHack` reports the
       cast) turns a Driller to the player's side. It follows the player, drills the Ragebots near it and takes their blows, until
-      it is destroyed or its minute is over. One Driller helps the group at a time, and each counts once.
+      it is destroyed or its minute is over. One Driller helps the group at a time, and each counts once;
+    * the six **Scanners** (1493) fly to and fro over the surface, 10 to 50 m up, each along a route of its own through places
+      where the Jabbithole archive's players saw them on normal (`scanner_routes/0`). Which places one Scanner joined, and its
+      speed, are guesses.
 
   Reference: a player's account of the retail mission (a first and last kill 47 s apart, timed in a video, counted; the hacked
   Drillers help) and the archived wiki page ("you have to be very quick", "multiple tries"; "you can only have one hacked and
@@ -45,11 +48,33 @@ defmodule BezgelorWorld.Scripts.RageLogicAsteroid do
   @helper_deals 12
   @helper_takes 5
 
+  @scanners [43_827, 69_106]
+  @scanner_speed 4.0
+  @scanner_routes [
+    [{-112, -694, 10}, {-100, -694, 15}, {-91, -692, 22}, {-102, -694, 22}, {-115, -695, 20}],
+    [{-109, -687, 7}, {-98, -687, 8}, {-88, -684, 11}, {-77, -679, 23}, {-70, -676, 36}, {-59, -673, 31}, {-52, -672, 33}],
+    [{-36, -682, 46}, {-27, -682, 34}, {-25, -680, 21}, {-1, -679, 17}, {17, -679, -7}, {9, -680, -28}, {1, -681, -44}, {-5, -680, -83}],
+    [{19, -685, 77}, {24, -681, 62}, {27, -679, 50}, {29, -677, 37}, {28, -677, 28}],
+    [{92, -695, -14}, {107, -698, -36}, {118, -686, -51}, {127, -693, -62}, {143, -686, -84}],
+    [{-55, -673, 16}, {-32, -671, 5}, {-18, -673, 0}, {-8, -672, -22}, {-12, -667, -63}, {0, -668, -97}]
+  ]
+
+  @doc "The Scanners' routes over the asteroid; each Scanner is spawned at the start of one."
+  def scanner_routes, do: for(route <- @scanner_routes, do: for({x, y, z} <- route, do: {x / 1, y / 1, z / 1}))
+
   @doc "How long after the first Overseerbot the other two may fall (ms)."
   def overseers_ms, do: @overseers_ms
 
   @impl true
   def on_load(_ctx), do: {[], %{fallen: [], overseers_done: false, hacked: MapSet.new(), helper: nil}}
+
+  @impl true
+  def on_add_to_map(%{creature_id: id, guid: guid, position: at}, _ctx) when id in @scanners do
+    route = Enum.min_by(scanner_routes(), &Context.distance(hd(&1), at))
+    [{:patrol, guid, route, %{speed: @scanner_speed, mode: :back_and_forth}}]
+  end
+
+  def on_add_to_map(_entity, _ctx), do: :ok
 
   @impl true
   def on_public_event_objective(@event, @overseers_objective, :active, _count, _ctx), do: [panel(@deployed_text)]

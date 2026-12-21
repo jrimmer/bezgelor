@@ -10,8 +10,7 @@ defmodule BezgelorWorld.Scripts.RageLogic do
   room and destroy Axiom. The optional objectives (the scanners, the Overseerbots, three hacked Rage Drillers, the 25 minute timer)
   make the medal; the Overseerbots' minute and the hacked Drillers are `Scripts.RageLogicAsteroid`'s. The creatures stand where the Jabbithole archive's players saw them.
 
-  When 213 ends the map script starts 214 and takes the group down to the asteroid (designed: no source says how the retail
-  mission moved from one to the other). The end of 214 ends the match.
+  The ride from one to the other, on the speeders, is `Scripts.RageLogicSpeeders`'s. The end of 214 ends the match.
   """
   use BezgelorWorld.Scripts.Shiphand, world: 1627, event: 214, name: "Rage Logic"
 end

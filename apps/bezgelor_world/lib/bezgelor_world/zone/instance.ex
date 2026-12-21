@@ -2093,7 +2093,11 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_cast({:default_attack, guid}, state) do
     now = System.monotonic_time(:millisecond)
-    state = dismount_player(state, guid)
+    # (as a cast: the pilot of a vehicle with a bar stays aboard, `Mounts.cast_dismounts?/1`)
+    state =
+      if Mounts.cast_dismounts?(get_in(state.player_info, [guid, :mount])),
+        do: dismount_player(state, guid),
+        else: state
 
     {:noreply,
      update_caster(state, guid, fn caster, unit, info ->
@@ -12126,6 +12130,20 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp script_effect(state, {:show_unit, player, unit_id}),
     do: show_unit_to(state, player, unit_id)
+
+  # A script's `{:mount, player, creature_id}`: a mount no spell summoned.
+  defp script_effect(state, {:mount, guid, creature_id}) do
+    state
+    |> script_effect({:leave_vehicle, guid})
+    |> summon_mount(guid, %{spell4_id: 0, creature_id: creature_id, vehicle_id: 0, item_display_id: 0})
+  end
+
+  defp script_effect(state, {:dismount, guid}),
+    do: state |> script_effect({:leave_vehicle, guid}) |> dismount_player(guid)
+
+  defp script_effect(state, {:leave_vehicle, guid}) do
+    if get_in(state.player_info, [guid, :vehicle]), do: leave_vehicle(state, guid), else: state
+  end
 
   defp script_effect(state, {:quest_advance, player, objective_id, amount}),
     do: update_quests(state, player, &PlayerQuests.objective_advanced(&1, objective_id, amount))

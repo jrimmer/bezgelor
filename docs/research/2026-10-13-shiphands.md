@@ -66,12 +66,12 @@ the corrupt vending machine (Creature2 36472, in no objective), the journals.
 
 ### Rage Logic (Level 1)
 
-Two events in one world: choose a speeder on the Positron (213), then the assault on asteroid DU-23 (214). From the start: 50 Ragebots (783), the three thrusters (784) and the optional scanners.
+Two events in one world: choose a speeder on the Positron and drive it through the lower hatch (213, `Scripts.RageLogicSpeeders`), then the assault on asteroid DU-23 (214). From the start: 50 Ragebots (783), the three thrusters (784) and the optional scanners.
 The Overseerbots (1499, optional) come when the 50 are done, the way into the factory (786, the whole group) opens when the thrusters are. In the factory: six machines, 20 defenders and the
 optional Drillers together; then the signal relay, the teleporter to the corridor before Axiom's control room, Axiom. The order is a player's account of the retail mission; the creatures stand
 where the Jabbithole archive's players saw them on normal (`tools/research/shiphand_rage_logic_spots.py`: 2,163 sightings), which agrees with the client: target group 12644 of objective 783 lists
 the surface's creatures only. The three Overseerbots have to fall within a minute of each other (the client: "within a few seconds"), and the Drillers are hacked with the tracker's ability (Spell4 43616) and then
-fight the Ragebots, one at a time (`Scripts.RageLogicAsteroid`). The teleporter's spell 35942 names WorldLocation2 24962, the far end of the corridor from Axiom. Not built: the speeders as vehicles with weapons, ramming (4688),
+fight the Ragebots, one at a time (`Scripts.RageLogicAsteroid`). The teleporter's spell 35942 names WorldLocation2 24962, the far end of the corridor from Axiom. Each speeder has its own bar (ActionBarShortcutSets 311, 398, 399), and the Scanners fly. Not built: the cinematic on the way down, ramming (4688),
 the broadcast transmitter (4691, a veteran boss), the hazards, the infected Freebots' objective (788, flag NotRequired, not in that account).
 
 ### Space Madness (Level 1+)
@@ -124,7 +124,7 @@ listed. Then, for each mission:
 1. Fragment Zero (`!instance enter 3180`, doors: Deradune, Algoroc, Ellevar, Celestion "Transport to Fragment Zero"): you feel light (low gravity); walk south to the first search; the ambush roots you
    for 6 s; follow the projections through the three wings; smash eggs (hatchlings come out); kill the five bosses (watch their telegraphs); talk to Hugo and run to the ship with him; the end window shows the medal.
 2. Infestation (`!instance enter 1232`; doors: Galeras and Auroria "Transport to Blue Sparrow"): the vents hurt until you close all three; breaches; parasites; the medical bay's waves; the Cyclopean Parasite.
-3. Rage Logic (`!instance enter 1627`): click a speeder on the Positron; you land on the asteroid; ragebots, thrusters, the factory, the relay, the teleporter, Axiom.
+3. Rage Logic (`!instance enter 1627`): board a speeder on the Positron and drive it through the lower hatch; you land on the asteroid with it; ragebots, thrusters, the factory, the relay, the teleporter, Axiom.
 4. Space Madness (`!instance enter 2149`): the lab's four waves follow one another; the livestock; the six waves of the air scrubbers (a theme and its boss); the engineering computer.
 5. Deep Space Exploration (`!instance enter 2188`): gather and talk on the Starhelm; you are taken from place to place; the Steel Serpent; Riptide; the Starlab.
 6. The Gauntlet (`!instance enter 2183`, door: the Nightflare Ladder in Malgrave): talk to Taboro, then step into the shuttle's airlock; you land in the Proving Ground; the arenas; the judges.

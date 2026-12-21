@@ -30,6 +30,9 @@ defmodule BezgelorWorld.Shiphand.RageLogicDoorsTest do
     {15 * 4_294_967_296 + 1_350_125, {1321.56, 21.91, -1889.96}}
   ]
 
+  # In the ship's hull (the speeders' hatch and two more): open, a player walks out into space through them.
+  @hull [1_350_561, 1_350_565] ++ for(prop <- 13..15, do: prop * 4_294_967_296 + 1_350_125)
+
   defp rage_logic do
     start_zone(
       world_id: 1627,
@@ -39,7 +42,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicDoorsTest do
     )
   end
 
-  test "issue 1251: each door of the map stands bound to its prop, a door, open from the start" do
+  test "issue 1251: each door of the map stands bound to its prop, a door, open from the start; the hull's are shut" do
     zone = rage_logic()
 
     for {prop, at} <- @doors do
@@ -52,18 +55,19 @@ defmodule BezgelorWorld.Shiphand.RageLogicDoorsTest do
       assert create.active_prop_id == prop
       assert create.entity_type == 4
 
-      assert {12, 2, 4} in create.stats,
-             "the door on #{prop} is not open: #{inspect(create.stats)}"
+      assert {12, 2, 4} in create.stats == prop not in @hull,
+             "the door on #{prop}: #{inspect(create.stats)}"
     end
   end
 
   defp dist({x, y, z}, {a, b, c}), do: :math.sqrt((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2)
 
-  test "control: the three speeders still stand in the bay" do
+  test "the speeders stand in a row across the bay, two of each kind" do
     zone = rage_logic()
 
-    for id <- [32_249, 43_809, 43_810] do
-      assert [_] = creatures_of(zone, id, {1250.7, 9.1, -1789.1}, 10.0)
+    for {id, places} <- [{32_249, [-1796, -1788]}, {43_809, [-1804, -1780]}, {43_810, [-1813, -1770]}] do
+      found = for c <- creatures_of(zone, id, {1251.0, 9.0, -1791.0}, 40.0), do: round(elem(c.entity.position, 2))
+      assert Enum.sort(found) == places
     end
   end
 end

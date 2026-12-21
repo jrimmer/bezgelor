@@ -84,17 +84,17 @@
  "spawns": [
   {
    "id": "p0-1",
-   "creature_id": 32249,
-   "name": "Rocket Launcher Speeder",
+   "creature_id": 43810,
+   "name": "Rail Gun Speeder",
    "position": [
-    1244.67,
-    9.06,
-    -1789.09
+    1251,
+    9,
+    -1770
    ],
-   "yaw": 0.0,
+   "yaw": -100.8,
    "phase": 0,
-   "provenance": "guess",
-   "basis": "Objective 781 (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 32249 \"Rocket Launcher Speeder\" (\"OBJ 781 - Vehicle\", derived); three speeders side by side on the Positron's deck is a guess",
+   "provenance": "reference",
+   "basis": "Objective 781 (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 43810 \"Rail Gun Speeder\" (\"OBJ 781 - Vehicle\", derived); at its place in the row, seen there on normal and veteran, Jabbithole sightings (archived data, 2014-2017) (reference); that it faces the hatch is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -103,35 +103,83 @@
    "creature_id": 43809,
    "name": "Electro-Magnetic Pulse Speeder",
    "position": [
-    1250.67,
-    9.06,
-    -1789.09
+    1251,
+    9,
+    -1780
    ],
-   "yaw": 0.0,
+   "yaw": -95.1,
    "phase": 0,
-   "provenance": "guess",
-   "basis": "Objective 781 (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 43809 \"Electro-Magnetic Pulse Speeder\" (\"OBJ 781 - Vehicle\", derived); three speeders side by side on the Positron's deck is a guess",
+   "provenance": "reference",
+   "basis": "Objective 781 (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 43809 \"Electro-Magnetic Pulse Speeder\" (\"OBJ 781 - Vehicle\", derived); at its place in the row, seen there on normal and veteran, Jabbithole sightings (archived data, 2014-2017) (reference); that it faces the hatch is a guess",
    "faction1": 219,
    "faction2": 219
   },
   {
    "id": "p0-3",
-   "creature_id": 43810,
-   "name": "Rail Gun Speeder",
+   "creature_id": 32249,
+   "name": "Rocket Launcher Speeder",
    "position": [
-    1256.67,
-    9.06,
-    -1789.09
+    1251,
+    9,
+    -1788
    ],
-   "yaw": 0.0,
+   "yaw": -90.6,
    "phase": 0,
-   "provenance": "guess",
-   "basis": "Objective 781 (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 43810 \"Rail Gun Speeder\" (\"OBJ 781 - Vehicle\", derived); three speeders side by side on the Positron's deck is a guess",
+   "provenance": "reference",
+   "basis": "Objective 781 (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 32249 \"Rocket Launcher Speeder\" (\"OBJ 781 - Vehicle\", derived); at its place in the row, seen there on normal and veteran, Jabbithole sightings (archived data, 2014-2017) (reference); that it faces the hatch is a guess",
    "faction1": 219,
    "faction2": 219
   },
   {
    "id": "p0-4",
+   "creature_id": 32249,
+   "name": "Rocket Launcher Speeder",
+   "position": [
+    1251,
+    9,
+    -1796
+   ],
+   "yaw": -86.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Objective 781 (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 32249 \"Rocket Launcher Speeder\" (\"OBJ 781 - Vehicle\", derived); at its place in the row, seen there on normal and veteran, Jabbithole sightings (archived data, 2014-2017) (reference); that it faces the hatch is a guess",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-5",
+   "creature_id": 43809,
+   "name": "Electro-Magnetic Pulse Speeder",
+   "position": [
+    1251,
+    9,
+    -1804
+   ],
+   "yaw": -81.5,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Objective 781 (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 43809 \"Electro-Magnetic Pulse Speeder\" (\"OBJ 781 - Vehicle\", derived); at its place in the row, seen there on normal and veteran, Jabbithole sightings (archived data, 2014-2017) (reference); that it faces the hatch is a guess",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-6",
+   "creature_id": 43810,
+   "name": "Rail Gun Speeder",
+   "position": [
+    1251,
+    9,
+    -1813
+   ],
+   "yaw": -76.5,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Objective 781 (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 43810 \"Rail Gun Speeder\" (\"OBJ 781 - Vehicle\", derived); at its place in the row, seen there on normal and veteran, Jabbithole sightings (archived data, 2014-2017) (reference); that it faces the hatch is a guess",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-7",
    "creature_id": 22494,
    "name": "Shiphand Door",
    "position": [
@@ -151,7 +199,7 @@
    "open": true
   },
   {
-   "id": "p0-5",
+   "id": "p0-8",
    "creature_id": 22494,
    "name": "Shiphand Door",
    "position": [
@@ -162,16 +210,15 @@
    "yaw": -90.0,
    "phase": 0,
    "provenance": "derived",
-   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1350561, PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1350561, PRP_Shiphand_Door_000 (position and rotation: derived), in the Positron's hull (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Shut: it is in the ship's hull, and a player walked out into space through it (a community tester in the client)",
    "faction1": 219,
    "faction2": 219,
    "entity_type": 4,
    "display_info": 24764,
-   "active_prop_id": 1350561,
-   "open": true
+   "active_prop_id": 1350561
   },
   {
-   "id": "p0-6",
+   "id": "p0-9",
    "creature_id": 22494,
    "name": "Shiphand Door",
    "position": [
@@ -191,7 +238,7 @@
    "open": true
   },
   {
-   "id": "p0-7",
+   "id": "p0-10",
    "creature_id": 22494,
    "name": "Shiphand Door",
    "position": [
@@ -211,7 +258,7 @@
    "open": true
   },
   {
-   "id": "p0-8",
+   "id": "p0-11",
    "creature_id": 22494,
    "name": "Shiphand Door",
    "position": [
@@ -231,7 +278,7 @@
    "open": true
   },
   {
-   "id": "p0-9",
+   "id": "p0-12",
    "creature_id": 22494,
    "name": "Shiphand Door",
    "position": [
@@ -242,16 +289,15 @@
    "yaw": -90.0,
    "phase": 0,
    "provenance": "derived",
-   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1350565, PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1350565, PRP_Shiphand_Door_000 (position and rotation: derived), in the Positron's hull (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Shut: it is in the ship's hull, and a player walked out into space through it (a community tester in the client)",
    "faction1": 219,
    "faction2": 219,
    "entity_type": 4,
    "display_info": 24764,
-   "active_prop_id": 1350565,
-   "open": true
+   "active_prop_id": 1350565
   },
   {
-   "id": "p0-10",
+   "id": "p0-13",
    "creature_id": 22494,
    "name": "Shiphand Door",
    "position": [
@@ -262,16 +308,15 @@
    "yaw": 0.1,
    "phase": 0,
    "provenance": "derived",
-   "basis": "The door prop 13 of the Positron's layout STR_ShipHands_006 (.1.dgn, placed by Map/ShiphandRageLogic as prop 1350125), PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "basis": "The door prop 13 of the Positron's layout STR_ShipHands_006 (.1.dgn, placed by Map/ShiphandRageLogic as prop 1350125), PRP_Shiphand_Door_000 (position and rotation: derived), in the Positron's hull (issue 1251). It is bound to the prop by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Shut: it is in the ship's hull, and a player walked out into space through it (a community tester in the client)",
    "faction1": 219,
    "faction2": 219,
    "entity_type": 4,
    "display_info": 24764,
-   "active_prop_id": 55835924973,
-   "open": true
+   "active_prop_id": 55835924973
   },
   {
-   "id": "p0-11",
+   "id": "p0-14",
    "creature_id": 22494,
    "name": "Shiphand Door",
    "position": [
@@ -282,16 +327,15 @@
    "yaw": 90.6,
    "phase": 0,
    "provenance": "derived",
-   "basis": "The door prop 14 of the Positron's layout STR_ShipHands_006 (.1.dgn, placed by Map/ShiphandRageLogic as prop 1350125), PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "basis": "The door prop 14 of the Positron's layout STR_ShipHands_006 (.1.dgn, placed by Map/ShiphandRageLogic as prop 1350125), PRP_Shiphand_Door_000 (position and rotation: derived), in the Positron's hull (issue 1251). It is bound to the prop by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Shut: it is in the ship's hull, and a player walked out into space through it (a community tester in the client)",
    "faction1": 219,
    "faction2": 219,
    "entity_type": 4,
    "display_info": 24764,
-   "active_prop_id": 60130892269,
-   "open": true
+   "active_prop_id": 60130892269
   },
   {
-   "id": "p0-12",
+   "id": "p0-15",
    "creature_id": 22494,
    "name": "Shiphand Door",
    "position": [
@@ -302,16 +346,15 @@
    "yaw": 90.1,
    "phase": 0,
    "provenance": "derived",
-   "basis": "The door prop 15 of the Positron's layout STR_ShipHands_006 (.1.dgn, placed by Map/ShiphandRageLogic as prop 1350125), PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "basis": "The door prop 15 of the Positron's layout STR_ShipHands_006 (.1.dgn, placed by Map/ShiphandRageLogic as prop 1350125), PRP_Shiphand_Door_000 (position and rotation: derived), in the Positron's hull (issue 1251). It is bound to the prop by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Shut: it is in the ship's hull, and a player walked out into space through it (a community tester in the client)",
    "faction1": 219,
    "faction2": 219,
    "entity_type": 4,
    "display_info": 24764,
-   "active_prop_id": 64425859565,
-   "open": true
+   "active_prop_id": 64425859565
   },
   {
-   "id": "p0-13",
+   "id": "p0-16",
    "creature_id": 22494,
    "name": "Shiphand Door",
    "position": [
@@ -332,6 +375,54 @@
   },
   {
    "id": "p1-1",
+   "creature_id": 32249,
+   "name": "Rocket Launcher Speeder",
+   "position": [
+    -300,
+    -709,
+    -20
+   ],
+   "yaw": 90.0,
+   "phase": 1,
+   "provenance": "reference",
+   "basis": "Creature2 32249 \"Rocket Launcher Speeder\" (derived); at a sighting of it by the landing place, Jabbithole sightings (archived data, 2014-2017) (reference); that it is there for a player who lost theirs is designed",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p1-2",
+   "creature_id": 43810,
+   "name": "Rail Gun Speeder",
+   "position": [
+    -299,
+    -710,
+    -45
+   ],
+   "yaw": 90.0,
+   "phase": 1,
+   "provenance": "reference",
+   "basis": "Creature2 43810 \"Rail Gun Speeder\" (derived); at a sighting of it by the landing place, Jabbithole sightings (archived data, 2014-2017) (reference); that it is there for a player who lost theirs is designed",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p1-3",
+   "creature_id": 43809,
+   "name": "Electro-Magnetic Pulse Speeder",
+   "position": [
+    -289,
+    -709,
+    -51
+   ],
+   "yaw": 90.0,
+   "phase": 1,
+   "provenance": "reference",
+   "basis": "Creature2 43809 \"Electro-Magnetic Pulse Speeder\" (derived); at a sighting of it by the landing place, Jabbithole sightings (archived data, 2014-2017) (reference); that it is there for a player who lost theirs is designed",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p1-4",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -350,7 +441,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-2",
+   "id": "p1-5",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -369,7 +460,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-3",
+   "id": "p1-6",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -388,7 +479,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-4",
+   "id": "p1-7",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -407,7 +498,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-5",
+   "id": "p1-8",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -426,7 +517,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-6",
+   "id": "p1-9",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -445,7 +536,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-7",
+   "id": "p1-10",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -464,7 +555,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-8",
+   "id": "p1-11",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -483,7 +574,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-9",
+   "id": "p1-12",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -502,7 +593,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-10",
+   "id": "p1-13",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -521,7 +612,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-11",
+   "id": "p1-14",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -540,7 +631,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-12",
+   "id": "p1-15",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -559,7 +650,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-13",
+   "id": "p1-16",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -578,7 +669,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-14",
+   "id": "p1-17",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -597,7 +688,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-15",
+   "id": "p1-18",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -616,7 +707,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-16",
+   "id": "p1-19",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -635,7 +726,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-17",
+   "id": "p1-20",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -654,7 +745,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-18",
+   "id": "p1-21",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -673,7 +764,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-19",
+   "id": "p1-22",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -692,7 +783,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-20",
+   "id": "p1-23",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -711,7 +802,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-21",
+   "id": "p1-24",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -730,7 +821,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-22",
+   "id": "p1-25",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -749,7 +840,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-23",
+   "id": "p1-26",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -768,7 +859,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-24",
+   "id": "p1-27",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -787,7 +878,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-25",
+   "id": "p1-28",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -806,7 +897,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-26",
+   "id": "p1-29",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -825,7 +916,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-27",
+   "id": "p1-30",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -844,7 +935,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-28",
+   "id": "p1-31",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -863,7 +954,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-29",
+   "id": "p1-32",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -882,7 +973,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-30",
+   "id": "p1-33",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -901,7 +992,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-31",
+   "id": "p1-34",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -920,7 +1011,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-32",
+   "id": "p1-35",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -939,7 +1030,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-33",
+   "id": "p1-36",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -958,7 +1049,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-34",
+   "id": "p1-37",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -977,7 +1068,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-35",
+   "id": "p1-38",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -996,7 +1087,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-36",
+   "id": "p1-39",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1015,7 +1106,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-37",
+   "id": "p1-40",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1034,7 +1125,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-38",
+   "id": "p1-41",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1053,7 +1144,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-39",
+   "id": "p1-42",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1072,7 +1163,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-40",
+   "id": "p1-43",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1091,7 +1182,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-41",
+   "id": "p1-44",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1110,7 +1201,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-42",
+   "id": "p1-45",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1129,7 +1220,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-43",
+   "id": "p1-46",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1148,7 +1239,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-44",
+   "id": "p1-47",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1167,7 +1258,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-45",
+   "id": "p1-48",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1186,7 +1277,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-46",
+   "id": "p1-49",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1205,7 +1296,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-47",
+   "id": "p1-50",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1224,7 +1315,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-48",
+   "id": "p1-51",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1243,7 +1334,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-49",
+   "id": "p1-52",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1262,7 +1353,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-50",
+   "id": "p1-53",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1281,7 +1372,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-51",
+   "id": "p1-54",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1300,7 +1391,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-52",
+   "id": "p1-55",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1319,7 +1410,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-53",
+   "id": "p1-56",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1338,7 +1429,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-54",
+   "id": "p1-57",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1357,7 +1448,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-55",
+   "id": "p1-58",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1376,7 +1467,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-56",
+   "id": "p1-59",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1395,7 +1486,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-57",
+   "id": "p1-60",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1414,7 +1505,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-58",
+   "id": "p1-61",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1433,7 +1524,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-59",
+   "id": "p1-62",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1452,7 +1543,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-60",
+   "id": "p1-63",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1471,7 +1562,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-61",
+   "id": "p1-64",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1490,7 +1581,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-62",
+   "id": "p1-65",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1509,7 +1600,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-63",
+   "id": "p1-66",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1528,7 +1619,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-64",
+   "id": "p1-67",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1547,7 +1638,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-65",
+   "id": "p1-68",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1566,7 +1657,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-66",
+   "id": "p1-69",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1585,7 +1676,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-67",
+   "id": "p1-70",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1604,7 +1695,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-68",
+   "id": "p1-71",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1623,7 +1714,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-69",
+   "id": "p1-72",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1642,7 +1733,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-70",
+   "id": "p1-73",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1661,7 +1752,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-71",
+   "id": "p1-74",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1680,7 +1771,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-72",
+   "id": "p1-75",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1699,7 +1790,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-73",
+   "id": "p1-76",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1718,7 +1809,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-74",
+   "id": "p1-77",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1737,7 +1828,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-75",
+   "id": "p1-78",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1756,7 +1847,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-76",
+   "id": "p1-79",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1775,7 +1866,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-77",
+   "id": "p1-80",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1794,7 +1885,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-78",
+   "id": "p1-81",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1813,7 +1904,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-79",
+   "id": "p1-82",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1832,7 +1923,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-80",
+   "id": "p1-83",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1851,7 +1942,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-81",
+   "id": "p1-84",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1870,7 +1961,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-82",
+   "id": "p1-85",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1889,7 +1980,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-83",
+   "id": "p1-86",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1908,7 +1999,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-84",
+   "id": "p1-87",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1927,7 +2018,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-85",
+   "id": "p1-88",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1946,7 +2037,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-86",
+   "id": "p1-89",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1965,7 +2056,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-87",
+   "id": "p1-90",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -1984,7 +2075,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-88",
+   "id": "p1-91",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -2003,7 +2094,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-89",
+   "id": "p1-92",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -2022,7 +2113,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-90",
+   "id": "p1-93",
    "creature_id": {
     "normal": 32302,
     "veteran": 69096
@@ -2041,7 +2132,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-91",
+   "id": "p1-94",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2060,7 +2151,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-92",
+   "id": "p1-95",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2079,7 +2170,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-93",
+   "id": "p1-96",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2098,7 +2189,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-94",
+   "id": "p1-97",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2117,7 +2208,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-95",
+   "id": "p1-98",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2136,7 +2227,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-96",
+   "id": "p1-99",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2155,7 +2246,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-97",
+   "id": "p1-100",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2174,7 +2265,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-98",
+   "id": "p1-101",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2193,7 +2284,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-99",
+   "id": "p1-102",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2212,7 +2303,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-100",
+   "id": "p1-103",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2231,7 +2322,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-101",
+   "id": "p1-104",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2250,7 +2341,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-102",
+   "id": "p1-105",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2269,7 +2360,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-103",
+   "id": "p1-106",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2288,7 +2379,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-104",
+   "id": "p1-107",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2307,7 +2398,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-105",
+   "id": "p1-108",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2326,7 +2417,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-106",
+   "id": "p1-109",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2345,7 +2436,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-107",
+   "id": "p1-110",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2364,7 +2455,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-108",
+   "id": "p1-111",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2383,7 +2474,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-109",
+   "id": "p1-112",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2402,7 +2493,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-110",
+   "id": "p1-113",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2421,7 +2512,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-111",
+   "id": "p1-114",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2440,7 +2531,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-112",
+   "id": "p1-115",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2459,7 +2550,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-113",
+   "id": "p1-116",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2478,7 +2569,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-114",
+   "id": "p1-117",
    "creature_id": {
     "normal": 32324,
     "veteran": 69097
@@ -2497,7 +2588,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-115",
+   "id": "p1-118",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2516,7 +2607,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-116",
+   "id": "p1-119",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2535,7 +2626,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-117",
+   "id": "p1-120",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2554,7 +2645,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-118",
+   "id": "p1-121",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2573,7 +2664,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-119",
+   "id": "p1-122",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2592,7 +2683,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-120",
+   "id": "p1-123",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2611,7 +2702,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-121",
+   "id": "p1-124",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2630,7 +2721,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-122",
+   "id": "p1-125",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2649,7 +2740,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-123",
+   "id": "p1-126",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2668,7 +2759,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-124",
+   "id": "p1-127",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2687,7 +2778,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-125",
+   "id": "p1-128",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2706,7 +2797,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-126",
+   "id": "p1-129",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2725,7 +2816,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-127",
+   "id": "p1-130",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2744,7 +2835,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-128",
+   "id": "p1-131",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2763,7 +2854,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-129",
+   "id": "p1-132",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2782,7 +2873,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-130",
+   "id": "p1-133",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2801,7 +2892,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-131",
+   "id": "p1-134",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2820,7 +2911,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-132",
+   "id": "p1-135",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2839,7 +2930,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-133",
+   "id": "p1-136",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2858,7 +2949,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-134",
+   "id": "p1-137",
    "creature_id": {
     "normal": 32322,
     "veteran": 69095
@@ -2877,7 +2968,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-135",
+   "id": "p1-138",
    "creature_id": {
     "normal": 32323,
     "veteran": 69094
@@ -2896,7 +2987,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-136",
+   "id": "p1-139",
    "creature_id": {
     "normal": 32323,
     "veteran": 69094
@@ -2915,7 +3006,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-137",
+   "id": "p1-140",
    "creature_id": {
     "normal": 32323,
     "veteran": 69094
@@ -2934,7 +3025,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-138",
+   "id": "p1-141",
    "creature_id": {
     "normal": 32323,
     "veteran": 69094
@@ -2953,7 +3044,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-139",
+   "id": "p1-142",
    "creature_id": {
     "normal": 32323,
     "veteran": 69094
@@ -2972,7 +3063,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-140",
+   "id": "p1-143",
    "creature_id": {
     "normal": 32323,
     "veteran": 69094
@@ -2991,7 +3082,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-141",
+   "id": "p1-144",
    "creature_id": {
     "normal": 32323,
     "veteran": 69094
@@ -3010,7 +3101,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-142",
+   "id": "p1-145",
    "creature_id": {
     "normal": 32323,
     "veteran": 69094
@@ -3029,7 +3120,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-143",
+   "id": "p1-146",
    "creature_id": {
     "normal": 32323,
     "veteran": 69094
@@ -3048,7 +3139,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-144",
+   "id": "p1-147",
    "creature_id": {
     "normal": 32323,
     "veteran": 69094
@@ -3067,63 +3158,6 @@
    "faction2": 233
   },
   {
-   "id": "p1-145",
-   "creature_id": {
-    "normal": 43827,
-    "veteran": 69106
-   },
-   "name": "Ragebot Scanner",
-   "position": [
-    -94,
-    -693,
-    15
-   ],
-   "yaw": -104.1,
-   "phase": 1,
-   "provenance": "reference",
-   "basis": "Objective 1493 (6, optional, TargetGroup 6064) (derived); they hovered up to 40 m over the ground, which only a speeder's weapons reach, so until the speeders are built they stand on the ground (designed); Creature2 43827 \"Ragebot Scanner\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
-   "faction1": 233,
-   "faction2": 233
-  },
-  {
-   "id": "p1-146",
-   "creature_id": {
-    "normal": 43827,
-    "veteran": 69106
-   },
-   "name": "Ragebot Scanner",
-   "position": [
-    -65,
-    -675,
-    32
-   ],
-   "yaw": -106.3,
-   "phase": 1,
-   "provenance": "reference",
-   "basis": "Objective 1493 (6, optional, TargetGroup 6064) (derived); they hovered up to 40 m over the ground, which only a speeder's weapons reach, so until the speeders are built they stand on the ground (designed); Creature2 43827 \"Ragebot Scanner\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
-   "faction1": 233,
-   "faction2": 233
-  },
-  {
-   "id": "p1-147",
-   "creature_id": {
-    "normal": 43827,
-    "veteran": 69106
-   },
-   "name": "Ragebot Scanner",
-   "position": [
-    -35,
-    -682,
-    46
-   ],
-   "yaw": -107.4,
-   "phase": 1,
-   "provenance": "reference",
-   "basis": "Objective 1493 (6, optional, TargetGroup 6064) (derived); they hovered up to 40 m over the ground, which only a speeder's weapons reach, so until the speeders are built they stand on the ground (designed); Creature2 43827 \"Ragebot Scanner\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
-   "faction1": 233,
-   "faction2": 233
-  },
-  {
    "id": "p1-148",
    "creature_id": {
     "normal": 43827,
@@ -3131,14 +3165,14 @@
    },
    "name": "Ragebot Scanner",
    "position": [
-    19,
-    -693,
-    12
+    -112,
+    -694,
+    10
    ],
-   "yaw": -98.6,
+   "yaw": 0.0,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 1493 (6, optional, TargetGroup 6064) (derived); they hovered up to 40 m over the ground, which only a speeder's weapons reach, so until the speeders are built they stand on the ground (designed); Creature2 43827 \"Ragebot Scanner\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 1493 (6, optional, TargetGroup 6064) (derived); Creature2 43827 \"Ragebot Scanner\" (derived); at one of its sightings in the air on normal, Jabbithole sightings (archived data, 2014-2017) (reference), the start of its route (Scripts.RageLogicAsteroid; which sightings make one route is a guess)",
    "faction1": 233,
    "faction2": 233
   },
@@ -3150,14 +3184,14 @@
    },
    "name": "Ragebot Scanner",
    "position": [
-    92,
-    -695,
-    -14
+    -109,
+    -687,
+    7
    ],
-   "yaw": -93.2,
+   "yaw": 0.0,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 1493 (6, optional, TargetGroup 6064) (derived); they hovered up to 40 m over the ground, which only a speeder's weapons reach, so until the speeders are built they stand on the ground (designed); Creature2 43827 \"Ragebot Scanner\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 1493 (6, optional, TargetGroup 6064) (derived); Creature2 43827 \"Ragebot Scanner\" (derived); at one of its sightings in the air on normal, Jabbithole sightings (archived data, 2014-2017) (reference), the start of its route (Scripts.RageLogicAsteroid; which sightings make one route is a guess)",
    "faction1": 233,
    "faction2": 233
   },
@@ -3169,19 +3203,76 @@
    },
    "name": "Ragebot Scanner",
    "position": [
-    127,
-    -693,
-    -62
+    -36,
+    -682,
+    46
    ],
-   "yaw": -86.5,
+   "yaw": 0.0,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 1493 (6, optional, TargetGroup 6064) (derived); they hovered up to 40 m over the ground, which only a speeder's weapons reach, so until the speeders are built they stand on the ground (designed); Creature2 43827 \"Ragebot Scanner\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 1493 (6, optional, TargetGroup 6064) (derived); Creature2 43827 \"Ragebot Scanner\" (derived); at one of its sightings in the air on normal, Jabbithole sightings (archived data, 2014-2017) (reference), the start of its route (Scripts.RageLogicAsteroid; which sightings make one route is a guess)",
    "faction1": 233,
    "faction2": 233
   },
   {
    "id": "p1-151",
+   "creature_id": {
+    "normal": 43827,
+    "veteran": 69106
+   },
+   "name": "Ragebot Scanner",
+   "position": [
+    19,
+    -685,
+    77
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "provenance": "reference",
+   "basis": "Objective 1493 (6, optional, TargetGroup 6064) (derived); Creature2 43827 \"Ragebot Scanner\" (derived); at one of its sightings in the air on normal, Jabbithole sightings (archived data, 2014-2017) (reference), the start of its route (Scripts.RageLogicAsteroid; which sightings make one route is a guess)",
+   "faction1": 233,
+   "faction2": 233
+  },
+  {
+   "id": "p1-152",
+   "creature_id": {
+    "normal": 43827,
+    "veteran": 69106
+   },
+   "name": "Ragebot Scanner",
+   "position": [
+    92,
+    -695,
+    -14
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "provenance": "reference",
+   "basis": "Objective 1493 (6, optional, TargetGroup 6064) (derived); Creature2 43827 \"Ragebot Scanner\" (derived); at one of its sightings in the air on normal, Jabbithole sightings (archived data, 2014-2017) (reference), the start of its route (Scripts.RageLogicAsteroid; which sightings make one route is a guess)",
+   "faction1": 233,
+   "faction2": 233
+  },
+  {
+   "id": "p1-153",
+   "creature_id": {
+    "normal": 43827,
+    "veteran": 69106
+   },
+   "name": "Ragebot Scanner",
+   "position": [
+    -55,
+    -673,
+    16
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "provenance": "reference",
+   "basis": "Objective 1493 (6, optional, TargetGroup 6064) (derived); Creature2 43827 \"Ragebot Scanner\" (derived); at one of its sightings in the air on normal, Jabbithole sightings (archived data, 2014-2017) (reference), the start of its route (Scripts.RageLogicAsteroid; which sightings make one route is a guess)",
+   "faction1": 233,
+   "faction2": 233
+  },
+  {
+   "id": "p1-154",
    "creature_id": 32365,
    "name": "Asteroid Thruster",
    "position": [
@@ -3198,7 +3289,7 @@
    "quest_checklist_idx": 0
   },
   {
-   "id": "p1-152",
+   "id": "p1-155",
    "creature_id": 32365,
    "name": "Asteroid Thruster",
    "position": [
@@ -3215,7 +3306,7 @@
    "quest_checklist_idx": 1
   },
   {
-   "id": "p1-153",
+   "id": "p1-156",
    "creature_id": 32365,
    "name": "Asteroid Thruster",
    "position": [
@@ -5762,7 +5853,7 @@
    "faction2": 233
   },
   {
-   "id": "p1-154",
+   "id": "p1-157",
    "creature_id": 32270,
    "name": "Axiom's Log",
    "position": [
@@ -5779,7 +5870,7 @@
    "quest_checklist_idx": 0
   },
   {
-   "id": "p1-155",
+   "id": "p1-158",
    "creature_id": 32270,
    "name": "Axiom's Log",
    "position": [
@@ -5985,8 +6076,8 @@
   "provenance": "guess",
   "basis": "Designed rooms (tools/research/rage_logic.py): see public_event_expeditions.json phase_on",
   "counts": {
-   "0": 13,
-   "1": 155,
+   "0": 16,
+   "1": 158,
    "2": 103,
    "3": 34,
    "4": 3
@@ -5994,8 +6085,8 @@
  },
  "notes": [
   "Rage Logic is a shiphand (renamed expedition by the 2015 Reloaded patch). Matching maps 75 (normal), 82 (veteran), 118 (Prime); entered through the group finder, the Transport to the Positron door of the quest givers, or !instance enter 1627.",
-  "The mission has two public events in one world: 213 on the Positron (choose a vehicle), 214 on asteroid DU-23. The map script starts 213 on load and, when it ends, starts 214 and takes the group to the asteroid (designed).",
-  "Not built: the speeders as vehicles with weapons (Spell4 43402 Chain Gun, 43615 Plasma Thrower, 43699 Rail Gun, 43766 EMP, 35861 Rocket Barrage), ramming Ragebots (4688), the broadcast transmitter (4691, a veteran boss), the fire and electric hazards of the factory, the pressure valves, the thrusters' explosions, the cinematics."
+  "The mission has two public events in one world: 213 on the Positron (choose a vehicle), 214 on asteroid DU-23. The map script starts 213 on load; Scripts.RageLogicSpeeders has the group ride the chosen speeders through the hatch, starts 214 and lands the group on the asteroid.",
+  "Not built: ramming Ragebots (4688), the broadcast transmitter (4691, a veteran boss), the fire and electric hazards of the factory, the pressure valves, the thrusters' explosions, the cinematics."
  ],
  "sources": [
   "http://web.archive.org/web/20140803144713/http://www.jabbithole.com/public-events/shiphand-rage-logic-214 and .../shiphand-rage-logic-213 (event pages)",
@@ -6477,14 +6568,6 @@
  ],
  "shiphand": {
   "start_event": 213,
-  "events": {
-   "213": {
-    "on_success": {
-     "start": 214,
-     "teleport": 24756
-    }
-   }
-  },
   "teleports": {
    "3": 24962
   },
@@ -6504,6 +6587,6 @@
    }
   ],
   "provenance": "guess",
-  "basis": "The mission has two events in one world (213 on the Positron, 214 on the asteroid) and no source says how the retail mission moved from one to the other: the map script starts 213 on load, and when it succeeds starts 214 and takes the group to WorldLocation2 24756 (event 214's own location, derived). The teleporter of the factory (Creature2 32410 \"Teleport to Axiom\", Spell4 35942 \"W1627 - Enter Boss Room\") takes the group to that spell's own WorldLocation2, 24962, the far end of the corridor to Axiom's control room (derived), when objective 790 succeeds (phase 3). The Overseerbots' objective 1499 opens when 783 is done (reference: a player's account of the retail mission)"
+  "basis": "The mission has two events in one world (213 on the Positron, 214 on the asteroid) and no source says how the retail mission moved from one to the other: the map script starts 213 on load, and when a rider is through the hatch Scripts.RageLogicSpeeders ends it, starts 214 and takes the group to WorldLocation2 24756 (event 214's own location, derived). The teleporter of the factory (Creature2 32410 \"Teleport to Axiom\", Spell4 35942 \"W1627 - Enter Boss Room\") takes the group to that spell's own WorldLocation2, 24962, the far end of the corridor to Axiom's control room (derived), when objective 790 succeeds (phase 3). The Overseerbots' objective 1499 opens when 783 is done (reference: a player's account of the retail mission)"
  }
 }
