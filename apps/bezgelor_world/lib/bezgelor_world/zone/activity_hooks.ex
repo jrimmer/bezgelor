@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Zone.ActivityHooks do
   The activity tick (`:activity_tick`, once a second) drives both.
   """
 
-  alias BezgelorWorld.Zone.{PlayerChallenges, PublicEvents}
+  alias BezgelorWorld.Zone.{Creatures, PlayerChallenges, PublicEvents}
 
   @doc "The zone loaded (before its scripts): event definitions, the first tick."
   def zone_loaded(state) do
@@ -109,10 +109,15 @@ defmodule BezgelorWorld.Zone.ActivityHooks do
   @doc "A player died."
   def died(state, guid), do: PublicEvents.player_died(state, guid)
 
-  @doc "A player's spell executed, on the units it hit `hit_guids`."
+  @doc """
+  A player's spell executed, on the units it hit `hit_guids`. A challenge gets their Creature2 ids, read only
+  when one counts them (`PlayerChallenges.cast/5`).
+  """
   def cast(state, guid, spell4_id, hit_guids, effect) do
+    creature_ids = fn -> Creatures.creature_ids(state.zone_creatures, hit_guids) end
+
     state
-    |> PlayerChallenges.cast(guid, spell4_id, effect)
+    |> PlayerChallenges.cast(guid, spell4_id, creature_ids, effect)
     |> PublicEvents.spell_cast(guid, spell4_id, hit_guids, effect)
   end
 

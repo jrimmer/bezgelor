@@ -95,6 +95,12 @@ defmodule BezgelorWorld.Challenge do
   @careful_descent 415
   @careful_descent_objective 250_553
 
+  # Ability challenges that count the units of their reward pane a cast hits, one each, and not the
+  # cast (`counts_hits?/2`). Snow's Fall: Snowball Fight 286 ("Hit Lopp children with snowballs"): in
+  # a retail recording each of twenty throws added one or two, some in two steps half a second apart
+  # (docs/design/designed-values.md). No other is measured, and they count each cast.
+  @counted_by_hit [286]
+
   # `inside`: the challenges whose start place the player stood in at the last check, by position
   # alone (`arrived/3` starts a challenge on the way in, not while the player stays). nil until the
   # first check: where the player is then is where the player logged in or entered the zone.
@@ -979,7 +985,8 @@ defmodule BezgelorWorld.Challenge do
 
   @doc """
   Something happened that may count: `{:kill, creature_id, groups}`,
-  `{:cast, spell4_id}`, `{:activate, creature_id, groups}`. An unlocked challenge
+  `{:cast, spell4_id}`, `{:spell_hit, spell4_id, creature_id, groups}`,
+  `{:activate, creature_id, groups}`. An unlocked challenge
   without flag 0x04 starts on the first of them that it counts, in its area (`ctx`).
   `ctx.kill_weight` is the XpMultiplier of the creature killed (nil for none);
   `step/4` says what a Combat challenge counts for it. The running
@@ -1097,6 +1104,11 @@ defmodule BezgelorWorld.Challenge do
   # The parent spell pulses even when the player is only waking animals.
   defp counts?(%{id: 480, target: 34_573}, {:cast, spell}), do: spell == 35_485
 
+  defp counts?(%{id: id}, {:cast, _spell}) when id in @counted_by_hit, do: false
+
+  defp counts?(%{id: id, target: spell, reward_pane: tg}, {:spell_hit, spell, _cid, groups})
+       when id in @counted_by_hit, do: tg in groups
+
   defp counts?(%{type: @type_ability, target: spell}, {:cast, spell}), do: true
   defp counts?(%{type: @type_general, target: t}, {:cast, t}) when t > 0, do: true
 
@@ -1208,6 +1220,15 @@ defmodule BezgelorWorld.Challenge do
   @spec ability_cast?(t(), non_neg_integer()) :: boolean()
   def ability_cast?(%__MODULE__{} = s, spell4_id),
     do: Enum.any?(Map.keys(s.active), &(ability_spell(&1) == spell4_id))
+
+  @doc """
+  Does one of the player's running challenges count the units a cast of `spell4_id` hits (and not the
+  cast)? Each is then given to `event/5` as a `{:spell_hit, spell4_id, creature_id, groups}`.
+  """
+  @spec counts_hits?(t(), non_neg_integer()) :: boolean()
+  def counts_hits?(%__MODULE__{} = s, spell4_id),
+    do:
+      Enum.any?(@counted_by_hit, &(Map.has_key?(s.active, &1) and ability_spell(&1) == spell4_id))
 
   # The first event that counts for an unlocked challenge without flag 0x04 starts it, anywhere in
   # its area, as a log Activate would; the event then counts. A challenge with flag 0x04 starts at
