@@ -16959,7 +16959,7 @@ how the steps are ordered where the tables do not say, every wave size and caden
 - **Rage Logic's Overseerbots (1499) have to fall within 60 s of the first; else the fallen ones are back at their places, without loot, and the count is 0 again, as often as it takes.** Basis: derived
   (the client's lines: LocalizedText 406257 kill them simultaneously, 411812 a backup relay, all within a few seconds, or their memory cores are transferred; 411808 their arrival), reference (a player timed
   47 s between the first and the last kill in a video of the retail mission, and it counted; the archived wiki page: "multiple tries"), guess (the 60 s, that the fallen ones come back, the client's
-  urgent panel for the two lines). Where: `Scripts.RageLogicAsteroid`. Status: guess.
+  urgent panel for the two lines). Where: `Scripts.RageLogicAsteroid`. Retail video: first kill https://www.youtube.com/watch?v=FTnnJb4gIVo&t=311s, last kill at 6:01. Status: guess.
 - **Rage Logic's Drillers (1496) are hacked with the tracker's ability Ragebot Driller Hack (Spell4 43616: 2 s, 5 m, 20 s cooldown); a hacked Driller joins the player's side, follows them and fights the
   factory's Ragebots within 25 m: every 1.5 s its foe loses 12% of its health and the Driller 5%, for a minute at most. One helps at a time; each counts once.** Basis: derived (the spell, its cast group
   5923 = the Drillers, its tooltip "turn them against the Ragebots"), reference (a player's account: hacked with the ability key, then they help; the archived wiki page: one at a time, the next when it is
@@ -16971,7 +16971,7 @@ how the steps are ordered where the tables do not say, every wave size and caden
 - **A Rage Logic speeder is ridden as a mount whose bar has its weapons: the Rocket Launcher Speeder (32249) ActionBarShortcutSet 311, the Electro-Magnetic Pulse Speeder (43809) 398, the Rail Gun Speeder
   (43810) 399.** Basis: derived (the sets, their spells and the spells' names), guess (no table links a set to a speeder; the third button is the weapon each is named for). Where: `Zone.Mounts`. Status: guess.
 - **The ride: the first speeder boarded counts for 781 and opens the hatch; the first rider to pass it takes the whole group down after 1.5 s of black, each on the kind they chose (32249 without a choice).
-  Three speeders are parked at the landing place for a player who lost theirs; the riders get off when 786, the factory's entrance, is done.** Basis: reference (a player's account: the lower hatch, black, a
+  Three speeders are parked at the landing place for a player who lost theirs; the riders get off when 786, the factory's entrance, is done.** Basis: reference (a retail video, https://www.youtube.com/watch?v=FTnnJb4gIVo&t=54s to 1:10, and a player's account: the lower hatch, black, a
   cinematic, on the asteroid with the vehicle; the sightings of driven speeders on the way to the hatch and at the landing place), designed (the rest; the cinematic is not built). Where:
   `Scripts.RageLogicSpeeders`, `rage-logic.json`. Status: designed.
 - **Rage Logic's doors stand open from the start but for the five units in the Positron's hull (the speeders' hatch at x 1151, and the ways out at (1247, -1704) and (1321, -1890)), each a door unit bound to its prop by ActivePropId: the six map door props of the Positron (the bridge's 1351900 and the ones between the
