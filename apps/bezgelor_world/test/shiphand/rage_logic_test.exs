@@ -8,13 +8,44 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
   use BezgelorWorld.ScriptCase, async: false
   import BezgelorWorld.ShiphandHelpers
 
-  alias BezgelorWorld.Scripts.RageLogic
+  alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Scripts.{RageLogic, RageLogicAsteroid, RageLogicHack}
   alias BezgelorWorld.Zone.Instance
 
   @lobby 213
   @event 214
 
-  defp zone, do: shiphand_zone(RageLogic, RageLogic.Event, @event)
+  defp zone,
+    do:
+      start_zone(
+        scripts: [
+          {:map, :all, RageLogic, nil},
+          {:map, :all, RageLogicAsteroid, nil},
+          {:public_event, [@event], RageLogic.Event, nil},
+          {:spell, [43_616], RageLogicHack, nil}
+        ]
+      )
+
+  # On the asteroid, event 214 running.
+  defp landed do
+    zone = zone()
+    player = enter_sturdy(zone, connection(), position: wl(24_958), id: 7_701)
+    flush()
+    assert eventually(fn -> event(zone, @lobby) end, 3_000)
+    advance(zone, @lobby, 781)
+    assert eventually(fn -> match?(%{status: :active}, event(zone, @event)) end, 10_000)
+    {zone, player}
+  end
+
+  defp all(zone, id), do: creatures_of(zone, id, {0.0, 0.0, 0.0}, 100_000.0)
+  defp living(zone, id), do: zone |> all(id) |> Enum.reject(&(&1.ai.state == :dead))
+  defp kill(zone, guid), do: damage(zone, guid, player_guid(), 100_000_000)
+  defp health(zone, guid), do: Instance.get_creature(zone, guid).entity.health
+
+  defp hack(zone, player, %{entity: %{guid: guid, position: at}}, cast) do
+    move(zone, player, at)
+    Instance.cast_objective_ability(zone, player, %{spell4_id: 43_616, target_id: guid, client_cast_id: cast, confirm_cast: true})
+  end
 
   # The player walks to each unit of the ids and uses it: every one counts once, and has an entry of the checklist of its own.
   defp use_each(zone, player, creature_ids, objective) do
@@ -127,12 +158,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
   end
 
   test "the three thrusters alone open the way into the factory; the Ragebots stay a goal" do
-    zone = zone()
-    player = enter_sturdy(zone, connection(), position: wl(24_958), id: 7_701)
-    flush()
-    assert eventually(fn -> event(zone, @lobby) end, 3_000)
-    advance(zone, @lobby, 781)
-    assert eventually(fn -> match?(%{status: :active}, event(zone, @event)) end, 10_000)
+    {zone, player} = landed()
     use_each(zone, player, [32_365], 784)
     await_status(zone, @event, 786, :active)
     assert %{status: :active} = objective(zone, @event, 783)
@@ -140,12 +166,82 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
   end
 
   test "ending the vehicle choice does not end the match" do
-    zone = zone()
-    enter_sturdy(zone, connection(), position: wl(24_958), id: 7_701)
-    flush()
-    assert eventually(fn -> event(zone, @lobby) end, 3_000)
-    advance(zone, @lobby, 781)
-    assert eventually(fn -> match?(%{status: :active}, event(zone, @event)) end, 10_000)
+    {zone, _player} = landed()
     refute Enum.any?(actions(zone), &match?({:match, :finish, _}, &1))
+  end
+
+  test "the Overseerbots count when all three fall within the minute; else the fallen ones are back and the count is 0" do
+    {zone, _player} = landed()
+    advance(zone, @event, 783, 50)
+    await_status(zone, @event, 1499, :active)
+    assert eventually(fn -> length(living(zone, 44_232)) == 3 end, 10_000)
+    places = fn -> zone |> living(44_232) |> Enum.map(& &1.entity.position) |> Enum.map(fn {x, _, z} -> {round(x), round(z)} end) |> Enum.sort() end
+    before = places.()
+
+    # Two of three, and the minute is over.
+    for c <- Enum.take(living(zone, 44_232), 2), do: kill(zone, c.entity.guid)
+    assert eventually(fn -> match?(%{count: 2}, objective(zone, @event, 1499)) end, 5_000)
+    assert_action(zone, {:timer, :overseers, 60_000})
+    trigger(zone, "RageLogicAsteroid", :on_timer, [:overseers, nil])
+    assert eventually(fn -> length(living(zone, 44_232)) == 3 end, 5_000)
+    assert %{status: :active, count: 0} = objective(zone, @event, 1499)
+    assert places.() == before
+    assert Enum.count(living(zone, 44_232), &match?(%{script_flags: %{no_loot: true}}, &1)) == 2
+
+    # All three.
+    for c <- living(zone, 44_232), do: kill(zone, c.entity.guid)
+    await_status(zone, @event, 1499, :succeeded)
+    # A minute that ends afterwards brings none back.
+    trigger(zone, "RageLogicAsteroid", :on_timer, [:overseers, nil])
+    Process.sleep(300)
+    assert living(zone, 44_232) == []
+  end
+
+  test "a hacked Driller fights the Ragebots; one helps at a time, and each counts once" do
+    {zone, player} = landed()
+    advance(zone, @event, 784, 3)
+    await_status(zone, @event, 786, :active)
+    move(zone, player, wl(36_417))
+    flush()
+    await_status(zone, @event, 1496, :active)
+
+    # The button beside 1496 (ServerQuestSpellShortcut, reason 3 = a public event objective, source = its id).
+    shortcut = PacketReader.new(await_packet(:server_quest_spell_shortcut))
+    assert {:ok, 43_616, shortcut} = PacketReader.read_bits(shortcut, 18)
+    assert {:ok, 3, shortcut} = PacketReader.read_bits(shortcut, 3)
+    assert {:ok, 1496, _} = PacketReader.read_uint32(shortcut)
+
+    assert eventually(fn -> length(living(zone, 32_325)) > 3 end, 10_000)
+    ragebots = fn -> Enum.flat_map([43_273, 43_276, 43_284], &living(zone, &1)) end
+    near = fn c -> ragebots.() |> Enum.map(&BezgelorWorld.Script.Context.distance(&1.entity.position, c.entity.position)) |> Enum.min() end
+    [first, second | _] = zone |> living(32_325) |> Enum.sort_by(near)
+    guid = first.entity.guid
+    hurt = fn -> Enum.count(ragebots.(), &(&1.entity.health < &1.entity.max_health)) end
+    alive = length(ragebots.())
+    assert hurt.() == 0
+
+    hack(zone, player, first, 1)
+    assert eventually(fn -> match?(%{count: 1}, objective(zone, @event, 1496)) end, 6_000)
+    player_faction = zone |> Instance.get_entity(player) |> elem(1) |> Map.get(:faction)
+    assert Instance.get_creature(zone, guid).entity.faction in [player_faction, 166, 167]
+
+    # It drills a Ragebot (the player strikes nobody here) and takes its blows.
+    assert eventually(fn -> hurt.() > 0 or length(ragebots.()) < alive end, 15_000)
+    assert eventually(fn -> health(zone, guid) < first.entity.max_health end, 5_000)
+
+    # A second one is not turned while the first helps, and the first does not count twice.
+    trigger(zone, "RageLogicAsteroid", :on_signal, [:hack, %{player: player, unit: second.entity.guid}])
+    trigger(zone, "RageLogicAsteroid", :on_signal, [:hack, %{player: player, unit: guid}])
+    Process.sleep(200)
+    assert %{count: 1} = objective(zone, @event, 1496)
+    assert Instance.get_creature(zone, second.entity.guid).entity.faction == second.entity.faction
+
+    # The first is destroyed: the next can be hacked.
+    kill(zone, guid)
+    assert eventually(fn -> Enum.all?(living(zone, 32_325), &(&1.entity.guid != guid)) end, 3_000)
+    trigger(zone, "RageLogicAsteroid", :on_signal, [:hack, %{player: player, unit: second.entity.guid}])
+    assert eventually(fn -> match?(%{count: 2}, objective(zone, @event, 1496)) end, 3_000)
+    assert script_errors(zone) == []
+    assert_packets_accepted()
   end
 end

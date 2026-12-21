@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Scripts.RageLogic do
   three thrusters (both from the start; the optional Overseerbots come when the Ragebots are done), enter the Ragebot factory,
   disable it (six machines) and kill its defenders, hack the signal relay, take the teleporter to the corridor before the control
   room and destroy Axiom. The optional objectives (the scanners, the Overseerbots, three hacked Rage Drillers, the 25 minute timer)
-  make the medal. The creatures stand where the Jabbithole archive's players saw them.
+  make the medal; the Overseerbots' minute and the hacked Drillers are `Scripts.RageLogicAsteroid`'s. The creatures stand where the Jabbithole archive's players saw them.
 
   When 213 ends the map script starts 214 and takes the group down to the asteroid (designed: no source says how the retail
   mission moved from one to the other). The end of 214 ends the match.

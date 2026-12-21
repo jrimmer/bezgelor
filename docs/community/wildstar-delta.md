@@ -13,7 +13,7 @@ Of the **29,116** pieces of generated data on this page, **5,630** (19.3%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,814 | 47.4% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,672 | 33.2% |
 
-Besides the data, 2,715 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 672 of them are guesses or still to be tuned.
+Besides the data, 2,717 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 674 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -130,8 +130,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 18 / 99 |
 | [Housing](#housing) | 3 | 444 | 6 | 1.3% | 4 / 42 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 390 / 1,002 |
-| **All** | 5,630 | 13,814 | 9,672 | 33.2% | 672 / 2,715 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 392 / 1,004 |
+| **All** | 5,630 | 13,814 | 9,672 | 33.2% | 674 / 2,717 |
 
 ## Combat and classes
 
@@ -7702,7 +7702,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,002 entries in the [designed-values register](../design/designed-values.md): 390 guess or to tune, 529 designed with a stated basis, 5 deviations from NexusForever, 78 taken from the client.
+1,004 entries in the [designed-values register](../design/designed-values.md): 392 guess or to tune, 529 designed with a stated basis, 5 deviations from NexusForever, 78 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7754,7 +7754,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Roles and permissions | 9 | 0 | 9 | 0 | 0 |
 | Run-end lines and the run achievements (SuperMall, 2026-12-20) | 2 | 0 | 2 | 0 | 0 |
 | Sanctuary of the Swordmaiden (dungeon, Level 1 and 2) | 17 | 2 | 14 | 0 | 1 |
-| Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | 33 | 22 | 9 | 0 | 2 |
+| Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | 35 | 24 | 9 | 0 | 2 |
 | Skullcano (dungeon, Level 1 and 2) | 17 | 1 | 16 | 0 | 0 |
 | Speed pads | 16 | 2 | 8 | 0 | 6 |
 | The Bay of Betrayal (adventure, Level 1 and 2) | 28 | 27 | 0 | 0 | 1 |
@@ -7975,6 +7975,8 @@ The guesses and the values still to tune:
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Infestation's "Defeat the attack on medbay" (4698) is a veteran objective (its target group holds only the veteran Lashing Fiend, Creature2 69871): the norma... | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Rage Logic's two events: the map script starts 213 (choose a vehicle) on load; its success starts 214 and takes the group to WorldLocation2 24756; the telepo... | guess. The speeders are not vehicles with weapons (choosing one is activating its unit) |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Rage Logic's creatures stand on spots picked from the Jabbithole sightings of the normal mission: clusters of 8 m, one unit each, up to three or four for the... | guess |
+| Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Rage Logic's Overseerbots (1499) have to fall within 60 s of the first; else the fallen ones are back at their places, without loot, and the count is 0 again... | guess |
+| Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Rage Logic's Drillers (1496) are hacked with the tracker's ability Ragebot Driller Hack (Spell4 43616: 2 s, 5 m, 20 s cooldown); a hacked Driller joins the p... | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Space Madness (Level 1+): the lab's four waves (objective 1662, the last the lab event boss Exact Change 3.0) and the air scrubbers' six (2115: a fire, elect... | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Deep Space Exploration: the ship is shown in three positions (right side up, on end, upside down) and the Steel Serpent; the group is teleported between the ... | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | The Gauntlet: a run is the Proving Ground, the Swarm Pit, the Chamber of Choices, Faction Friction and the Main Event's three rounds (the Goon Squad, Slice a... | guess |

@@ -130,7 +130,6 @@ CREDIT = {
     783: {'kill': [32302, 69096, 32324, 69097, 43827, 69106, 32322, 69095, 32323, 69094, 44232, 69107]},
     789: {'kill': [43273, 69103, 43276, 69104, 43284, 69105]},
     1493: {'kill': [43827, 69106]},
-    1496: {'activate': [32325, 69100]},
     1499: {'kill': [44232, 69107]},
     791: {'kill': [32326, 69099]},
 }
@@ -140,10 +139,11 @@ b.definition = definition(
     'designed. The objectives with their flags, counts, target groups and WorldLocation2 areas are the client tables (derived). The order is a player\'s account of the retail mission (reference): the Ragebots (783), the three thrusters (784) and the '
     'optional scanners (1493) from the start; the Overseerbots (1499, optional) when 783 is done; the factory\'s entrance (786, the whole group) when 784 is done; the factory (787), its defenders (789) and the optional drillers (1496) together; then the '
     'signal relay (1529), the teleporter (790), Axiom\'s control room (5107) and Axiom (791). The infected Freebots\' objective (788, the client\'s NotRequired flag 0x4) is not opened: that account does not have it, and the Freebots stood on the surface, where '
-    '783 counts them. The hoverbike objective 4688 (ram 100 Ragebots) and the broadcast transmitter 4691 (a veteran boss) are not built; the gold medal needs the scanners, the hacked drillers, the Overseerbots and the 25 minute timer 4704',
+    '783 counts them. The hoverbike objective 4688 (ram 100 Ragebots) and the broadcast transmitter 4691 (a veteran boss) are not built. The drillers are hacked with the tracker\'s ability Spell4 43616 (derived: "W1627 Rage Driller Spell - Hack", its cast group 5923 is the Drillers); its creatures are empty here because the script counts each Driller once (Scripts.RageLogicAsteroid), which also gives the three Overseerbots a minute from the first kill (guess). The gold medal needs the scanners, the hacked drillers, the Overseerbots and the 25 minute timer 4704',
     SEQ, CREDIT, PHASE_ON, bonus=[1493, 4704], hold=[],
     enter=[], counts={783: 50, 789: 20, 1493: 6, 1496: 3, 1499: 3, 5107: 1, 790: 1},
-    extra={'locations': {'790': 24994}, 'alongside': {'787': [1496]}})
+    extra={'locations': {'790': 24994}, 'alongside': {'787': [1496]},
+           'abilities': {'1496': {'spell4_id': 43616, 'creatures': []}}})
 
 # -- the encounters -------------------------------------------------------------------------------------------------------------
 b.encounters = [

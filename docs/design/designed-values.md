@@ -16958,6 +16958,14 @@ how the steps are ordered where the tables do not say, every wave size and caden
   Drillers (1496) with the factory's machines (787) and defenders (789); the infected Freebots' objective (788) is never opened.** A group that leaves the asteroid before its 50 Ragebots never gets the
   Overseerbots' objective, and its medal is counted without it. Basis: reference (a player's account of the retail mission), derived (784's client flag 0x1, 788's NotRequired flag 0x4, target group
   12644 of 783). Where: `public_event_expeditions.json` (214), `rage-logic.json` `shiphand.objective_activates`. Status: reference.
+- **Rage Logic's Overseerbots (1499) have to fall within 60 s of the first; else the fallen ones are back at their places, without loot, and the count is 0 again, as often as it takes.** Basis: derived
+  (the client's lines: LocalizedText 406257 kill them simultaneously, 411812 a backup relay, all within a few seconds, or their memory cores are transferred; 411808 their arrival), reference (a player timed
+  47 s between the first and the last kill in a video of the retail mission, and it counted; the archived wiki page: "multiple tries"), guess (the 60 s, that the fallen ones come back, the client's
+  urgent panel for the two lines). Where: `Scripts.RageLogicAsteroid`. Status: guess.
+- **Rage Logic's Drillers (1496) are hacked with the tracker's ability Ragebot Driller Hack (Spell4 43616: 2 s, 5 m, 20 s cooldown); a hacked Driller joins the player's side, follows them and fights the
+  factory's Ragebots within 25 m: every 1.5 s its foe loses 12% of its health and the Driller 5%, for a minute at most. One helps at a time; each counts once.** Basis: derived (the spell, its cast group
+  5923 = the Drillers, its tooltip "turn them against the Ragebots"), reference (a player's account: hacked with the ability key, then they help; the archived wiki page: one at a time, the next when it is
+  destroyed), guess (the numbers, the minute, that it follows). Where: `public_event_expeditions.json` (214 `abilities`), `Scripts.RageLogicAsteroid`, `Scripts.RageLogicHack`. Status: guess.
 - **Rage Logic's doors stand open from the start, each a door unit bound to its prop by ActivePropId: the six map door props of the Positron (the bridge's 1351900 and the ones between the
   bridge and the speeder bay), the three door props of the Positron's layout (STR_ShipHands_006, placed as 1350125; two within 0.7 m of the map's), and the Ragebot factory's door on the
   asteroid (2617564, 10.8 m from objective 786's anchor 36417).** Issue 1251: report 1903 stood 2.8 m from the bridge's shut door. Basis: derived (the props of Map/ShiphandRageLogic's area
