@@ -16948,8 +16948,16 @@ how the steps are ordered where the tables do not say, every wave size and caden
   panel: a community tester on retail), guess (the cargo bay's door with the breaches). The two door props of the X-82's layout at the cargo bay's ends (x -132) are on no step's way and stay
   shut. Where: `infestation.json` (`active_prop_id`), `Scripts.InfestationDoors`, `Scripts.InfestationShip`, `tools/research/expedition_door_props.py`, `shiphand_infestation.py`.
   Status: designed, seen in the client.
-- **Rage Logic's two events: the map script starts 213 (choose a vehicle) on load; its success starts 214 and takes the group to WorldLocation2 24756; the teleporter takes it to 49650 when 790 succeeds.**
-  Basis: derived (the two events, their areas and anchors). Where: `rage-logic.json` `shiphand`. Status: guess. The speeders are not vehicles with weapons (choosing one is activating its unit).
+- **Rage Logic's two events: the map script starts 213 (choose a vehicle) on load; its success starts 214 and takes the group to WorldLocation2 24756; the teleporter takes it to 24962 when 790 succeeds.**
+  Basis: derived (the two events, their areas and anchors; 24962 is the place the teleporter's own spell 35942 names). Where: `rage-logic.json` `shiphand`. Status: guess. The speeders are not vehicles with weapons (choosing one is activating its unit).
+- **Rage Logic's creatures stand on spots picked from the Jabbithole sightings of the normal mission: clusters of 8 m, one unit each, up to three or four for the packs (90 Swarmers, 24 Exterminators, 20
+  Defenders, 10 Freebots and 6 Scanners on the asteroid; 78 defenders and 14 Drillers in the factory; 18 Infectors and 8 Enforcers in the corridor to Axiom).** The Scanners hovered up to 40 m over the
+  ground; without the speeders' weapons nothing but a ranged class would reach them, so they stand on it. Basis: reference (the places), guess (how many stand at a place), designed (the grounded
+  Scanners). Where: `tools/research/shiphand_rage_logic_spots.py`, `rage-logic.json`. Status: guess.
+- **Rage Logic's order: the Ragebots (783) and the thrusters (784) together from the start; the Overseerbots (1499) come when 783 is done; the factory (786) opens when 784 is done, whether 783 is or not; the
+  Drillers (1496) with the factory's machines (787) and defenders (789); the infected Freebots' objective (788) is never opened.** A group that leaves the asteroid before its 50 Ragebots never gets the
+  Overseerbots' objective, and its medal is counted without it. Basis: reference (a player's account of the retail mission), derived (784's client flag 0x1, 788's NotRequired flag 0x4, target group
+  12644 of 783). Where: `public_event_expeditions.json` (214), `rage-logic.json` `shiphand.objective_activates`. Status: reference.
 - **Rage Logic's doors stand open from the start, each a door unit bound to its prop by ActivePropId: the six map door props of the Positron (the bridge's 1351900 and the ones between the
   bridge and the speeder bay), the three door props of the Positron's layout (STR_ShipHands_006, placed as 1350125; two within 0.7 m of the map's), and the Ragebot factory's door on the
   asteroid (2617564, 10.8 m from objective 786's anchor 36417).** Issue 1251: report 1903 stood 2.8 m from the bridge's shut door. Basis: derived (the props of Map/ShiphandRageLogic's area

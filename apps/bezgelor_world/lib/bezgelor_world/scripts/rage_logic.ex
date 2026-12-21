@@ -4,10 +4,11 @@ defmodule BezgelorWorld.Scripts.RageLogic do
   public event 213), with the rest as designed in `docs/research/2026-10-13-shiphands.md`.
 
   The mission has two public events in one world. Event 213 is on the bridge of the Positron, the group's ship: choose a speeder.
-  Event 214 is the assault on asteroid DU-23: obliterate the Ragebots, destroy the three thrusters, enter the Ragebot factory,
-  disable it (six machines), kill its defenders and restore the infected Freebots, hack the signal relay, take the teleporter
-  to the server room and destroy Axiom. The optional objectives (the scanners, three hacked Rage Drillers, the Overseerbots,
-  the 25 minute timer) make the medal.
+  Event 214 is the assault on asteroid DU-23, in the order a player remembers from retail: obliterate the Ragebots and destroy the
+  three thrusters (both from the start; the optional Overseerbots come when the Ragebots are done), enter the Ragebot factory,
+  disable it (six machines) and kill its defenders, hack the signal relay, take the teleporter to the corridor before the control
+  room and destroy Axiom. The optional objectives (the scanners, the Overseerbots, three hacked Rage Drillers, the 25 minute timer)
+  make the medal. The creatures stand where the Jabbithole archive's players saw them.
 
   When 213 ends the map script starts 214 and takes the group down to the asteroid (designed: no source says how the retail
   mission moved from one to the other). The end of 214 ends the match.

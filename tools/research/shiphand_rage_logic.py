@@ -5,8 +5,8 @@
 
 Writes apps/bezgelor_data/priv/data/instances/rage-logic.json and the entries of events 213 and 214 in public_event_expeditions.json
 (docs/research/2026-10-13-shiphands.md). The tables give two events in one world: 213 "Choose a Vehicle" on the bridge of the Positron, the
-group's ship, and 214 the assault on asteroid DU-23, its Ragebot factory and Axiom's control room (the creature descriptions say `W1627`). Where each
-creature stood and the order of the steps are ours.
+group's ship, and 214 the assault on asteroid DU-23, its Ragebot factory and Axiom's control room (the creature descriptions say `W1627`). Where the
+creatures stand is the Jabbithole sightings of the normal mission (shiphand_rage_logic_spots.py); the order of the steps is a player's account of retail.
 """
 import os
 import sys
@@ -14,8 +14,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from shiphand_common import *  # noqa: F401,F403
-from shiphand_common import Build, definition, write_definition, wl, facing, ring, off, lerp, ids, N, V, T, VET_OVERRIDE, open_world_portals
+from shiphand_common import Build, definition, write_definition, wl, facing, off, lerp, ids, N, V, T, VET_OVERRIDE, open_world_portals
 import shiphand_kits as K  # noqa: E402
+import shiphand_rage_logic_spots as J  # noqa: E402
 from expedition_door_props import RAGE_LOGIC_DOORS, INFESTATION_DOOR, rage_logic_door_basis  # noqa: E402
 
 VET_OVERRIDE.update({32323: 69094, 32322: 69095, 32302: 69096, 32324: 69097, 32303: 69098, 32326: 69099, 32325: 69100, 32368: 69101, 32370: 69102,
@@ -37,20 +38,34 @@ b.sources = [
 b.portals = open_world_portals({32244}, 'the door "Transport to the Positron" of the quest givers')
 
 START = wl(24756)
-CENTER = wl(24963)
-THRUSTERS = [49058, 49059, 49060]
-SURFACE_SITES = [49729, 45226, 45227, 45228, 25045, 49649]
-FACTORY_SITES = [38286, 45935, 45936, 45937, 45938, 45939, 45940, 49518]
-MACHINE_SITES = [45935, 45936, 45937, 45938, 45939, 45940]
+FACTORY_DOOR = wl(36417)
+# Overseerbots: 99 of their 117 sightings are within 20 m of these three anchors.
+OVERSEER_SITES = [49058, 49059, 49060]
+# The sightings of the thrusters of 784, and (Creature2, WorldLocation2) of the machines of 787, each anchor where that machine was seen.
+THRUSTERS = [(-79, -690, 114), (93, -690, 46), (-29, -702, -127)]
+MACHINES = [(44528, 45940), (44528, 45939), (32422, 45936), (32422, 45938), (32423, 45937), (32423, 45935)]
 RELAY = wl(37124)
 TELEPORTER = wl(24994)
-AXIOM_AT = wl(24962)
-ARRIVAL = 49650
+AXIOM_AT = wl(36880)
+ARRIVAL = 24962
+JH_BASIS = 'Jabbithole sightings of the normal mission (archived data, 2014-2017)'
+SPOT_BASIS = 'a spot of the ' + JH_BASIS + ', gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess'
+# Axiom's Log (DatacubeVolume 16, seven entries, seven sightings): (phase, place). Which place holds which entry is a guess: in the order a
+# group passes them.
+LOGS = [(1, (-100, -688, 142)), (1, (364, -731, -82)), (2, (-34, -817, -32)), (2, (-60, -815, -171)), (2, (35, -807, 132)),
+        (3, (-312, -834, -74)), (3, (-201, -836, -73))]
+
+
+def spots(phase, cid, places, towards, what):
+    """One creature at each of the places picked from its sightings, facing where the group comes from."""
+    for p in places:
+        b.add(phase, cid, p, facing(p, towards), basis='%s; Creature2 %d "%s" (derived); %s' % (what, cid, cname(cid), SPOT_BASIS), prov='reference')
+
 
 # Phase 0: the vehicles on the Positron (event 213). Phase 1: the asteroid's surface, which comes in when event 214 starts.
 for k, cid in enumerate((32249, 43809, 43810)):
     p = off(wl(24890), 6.0 * (k - 1), 0.0)
-    b.add(0, cid, p, 0.0, basis='Objective 781 "Choose a Vehicle to use for your assault" (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 %d "%s" ("OBJ 781 - Vehicle", derived); three speeders side by side on the Positron\'s deck is a guess' % (cid, cname(cid)), prov='guess')
+    b.add(0, cid, p, 0.0, basis='Objective 781 (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 %d "%s" ("OBJ 781 - Vehicle", derived); three speeders side by side on the Positron\'s deck is a guess' % (cid, cname(cid)), prov='guess')
 
 # The map's doors (issue 1251): a door unit bound to each door prop (expedition_door_props.py), open from the start.
 for prop, pos, yaw in RAGE_LOGIC_DOORS:
@@ -59,45 +74,50 @@ for prop, pos, yaw in RAGE_LOGIC_DOORS:
     s['active_prop_id'] = prop
     s['open'] = True
 
-SURFACE_MIX = [32302, 32302, 32302, 32325, 43273, 43276, 43284, 32324, 43276]
-for a in SURFACE_SITES:
-    center = wl(a)
-    for cid, p in zip(SURFACE_MIX, ring(center, 7.0, len(SURFACE_MIX))):
-        b.add(1, cid, p, facing(p, center), basis='Objective 783 "Obliterate the Ragebots defending the asteroid" (50, Script, at WorldLocation2 24963 r180) (derived); the Ragebots are Creature2 %d "%s" (faction 233, level 28-29: derived); '
-              'nine on each of six unreferenced anchors of the asteroid (nothing in the tables says where they stood) is a guess' % (cid, cname(cid)))
-for k, p in enumerate(ring(CENTER, 45.0, 6)):
-    b.add(1, 43827, p, facing(p, CENTER), basis='Objective 1493 "Obliterate the Rage Scanners observing the asteroid" (6, optional, at WorldLocation2 24963) (derived); Creature2 43827 "Ragebot Scanner" (faction 233, level 28-29: derived); six round the centre of the asteroid is a guess')
-for a in THRUSTERS:
-    b.add(1, 32365, wl(a), 0.0, basis='Objective 784 "Destroy the asteroid\'s Engines" (3, TargetGroup 3770 = Creature2 32365 "Asteroid Thruster") (derived); one on each of the three widely spaced unreferenced anchors 49058, 49059, 49060 (r5) is a guess')
-b.add(1, 32270, off(START, 8.0, 0.0), 0.0, basis='Creature2 32270 "Axiom\'s Log" (JOURNAL, W1627): flavour at the landing, a guess')
+# The asteroid's surface. The client's own list for 783 (its reward pane's TargetGroup 12644) is the Swarmers, Exterminators, Scanners,
+# Defenders, Overseerbots and Infected Freebots: the creatures the sightings have on the surface, and none of the factory's.
+SURFACE = 'Objective 783 (50, Script, TargetGroup 12644) (derived)'
+spots(1, 32302, J.SWARMERS, START, SURFACE)
+spots(1, 32324, J.EXTERMINATORS, START, SURFACE)
+spots(1, 32322, J.DEFENDERS, START, SURFACE)
+spots(1, 32323, J.FREEBOTS, START, SURFACE)
+spots(1, 43827, J.SCANNERS, START, 'Objective 1493 (6, optional, TargetGroup 6064) (derived); they hovered up to 40 m over the ground, which only a speeder\'s weapons reach, so until the speeders are built they stand on the ground (designed)')
+for k, p in enumerate(THRUSTERS):
+    s = b.add(1, 32365, p, 0.0, basis='Objective 784 (3, TargetGroup 3770 = Creature2 32365 "Asteroid Thruster") (derived); at its one sighting there, %s (reference); checklist entry %d (designed)' % (JH_BASIS, k), prov='reference')
+    s['quest_checklist_idx'] = k
 
-# Phase 2 (active:786): the Ragebot factory.
-kinds = [(44528, MACHINE_SITES[0]), (44528, MACHINE_SITES[1]), (32422, MACHINE_SITES[2]), (32422, MACHINE_SITES[3]), (32423, MACHINE_SITES[4]), (32423, MACHINE_SITES[5])]
-for cid, a in kinds:
-    b.add(2, cid, wl(a), 0.0, basis='Objective 787 "Disable the Ragebot factory" (6, TargetGroup 3774 = Creature2 44528 Rage Transmitter / 32422 Generator / 32423 Assembly Station) (derived); six machines, two of each kind, on the six round Rage Factory anchors (45935-45940, r6-8) is a guess')
-FACTORY_MIX = [32302, 43273, 43276, 43284, 32324, 32302]
-for k, a in enumerate(FACTORY_SITES[:4]):
-    center = wl(a)
-    for cid, p in zip(FACTORY_MIX, ring(center, 6.0, len(FACTORY_MIX))):
-        b.add(2, cid, p, facing(p, center), basis='Objective 789 "Take out the Ragebots defending the factory" (20, KillEventUnit) (derived); Creature2 %d "%s" (faction 233: derived); six on each of four anchors of the factory floor is a guess' % (cid, cname(cid)))
-for k in range(10):
-    a = FACTORY_SITES[4 + k % 4]
-    p = ring(wl(a), 5.0, 10)[k]
-    b.add(2, 32323, p, facing(p, wl(a)), basis='Objective 788 "Restore sanity to the infected Freebots" (10, Script) (derived); Creature2 32323 "Infected Freebot" ("Aggressor Bot", faction 233, level 29: derived); ten on the factory anchors is a guess')
-for k in range(3):
-    p = ring(wl(49883), 40.0, 3)[k]
-    b.add(2, 32325, p, facing(p, wl(49883)), basis='Objective 1496 "Hack Rage Drillers to turn them against the Ragebots" (3, optional, at WorldLocation2 49883 r200) (derived); Creature2 32325 "Ragebot Driller" (faction 234, level 28: derived); three round the anchor is a guess')
-for k in range(3):
-    p = ring(wl(FACTORY_SITES[0]), 25.0, 3)[k]
-    b.add(2, 44232, p, facing(p, wl(FACTORY_SITES[0])), basis='Objective 1499 "Kill the Overseerbots simultaneously" (optional) (derived); Creature2 44232 "Overseerbot" ("Optional objective", faction 233, level 29: derived); three spread across the factory is a guess')
-b.add(2, 32420, RELAY, 0.0, basis='Objective 1529 "Hack the Rage Logic Signal Relay" (TargetGroup 6210 = Creature2 32420) at WorldLocation2 37124 (derived)', prov='derived')
-b.add(2, 32410, TELEPORTER, 0.0, basis='Objective 790 "Enter the Server Room beneath the Ragebot Factory via the Teleporter"; Creature2 32410 "Teleport to Axiom" (derived); beside the relay, on the unreferenced anchor 24994 (guess)')
+# The factory (phase 2, active:786): the tunnel behind its door, the mine above the factory (height -780) and the factory floor (-816).
+FACTORY = 'Objective 789 (20, KillEventUnit) (derived)'
+HACK = 'Objective 1496 (3, optional, TargetGroup 12647) (derived)'
+spots(2, 43276, J.TUNNEL_SCRAPPERS + J.MINE_SCRAPPERS + J.FACTORY_SCRAPPERS, FACTORY_DOOR, FACTORY)
+spots(2, 43284, J.TUNNEL_PICKERS + J.MINE_PICKERS + J.FACTORY_PICKERS, FACTORY_DOOR, FACTORY)
+spots(2, 43273, J.MINE_ENFORCERS + J.FACTORY_ENFORCERS, FACTORY_DOOR, FACTORY)
+spots(2, 32325, J.MINE_DRILLERS + J.FACTORY_DRILLERS, FACTORY_DOOR, HACK)
+for k, (cid, a) in enumerate(MACHINES):
+    s = b.add(2, cid, wl(a), 0.0, basis='Objective 787 (6, TargetGroup 3774 = Creature2 44528 Rage Transmitter / 32422 Generator / 32423 Assembly Station) (derived); on WorldLocation2 %d (derived), within 2 m of its sighting, %s (reference); checklist entry %d (designed)' % (a, JH_BASIS, k), prov='reference')
+    s['quest_checklist_idx'] = k
+b.add(2, 32420, RELAY, 0.0, basis='Objective 1529 (TargetGroup 6210 = Creature2 32420) at WorldLocation2 37124 (derived)', prov='derived')
+b.add(2, 32410, TELEPORTER, 0.0, basis='Objective 790; Creature2 32410 "Teleport to Axiom" (derived); beside the relay, on the unreferenced anchor 24994 (guess)')
 
-# Phase 3 (succeeded:790): Axiom's control room.
-b.add(3, 32326, AXIOM_AT, facing(AXIOM_AT, wl(ARRIVAL)), basis='Objective 791 "Destroy Axiom" (TargetGroup 6143, flags 0x2000010: completes the event) (derived); Creature2 32326 "Axiom" (Exile Warbot - Boss, difficulty 5, level 28: derived); at WorldLocation2 24962, the far end of the control room (guess)',
-      prov='derived', role='boss', encounter='axiom')
-for k, p in enumerate(ring(AXIOM_AT, 14.0, 4)):
-    b.add(3, 43879, p, facing(p, AXIOM_AT), basis='Creature2 43879 "Trash Crawler" ("Axiom Boss Add", faction 219 neutral at the row: derived); four round Axiom is a guess', prov='guess')
+# Phase 3 (succeeded:790): the corridor to Axiom's control room, and Axiom.
+CORRIDOR = 'the corridor from the arrival (WorldLocation2 24962) to Axiom\'s control room'
+spots(3, 32303, J.CORRIDOR_INFECTORS, wl(ARRIVAL), CORRIDOR)
+spots(3, 43273, J.CORRIDOR_ENFORCERS, wl(ARRIVAL), CORRIDOR)
+b.add(3, 32326, AXIOM_AT, facing(AXIOM_AT, wl(ARRIVAL)), basis='Objective 791 (TargetGroup 6143, flags 0x2000010: completes the event) (derived); Creature2 32326 "Axiom" (Exile Warbot - Boss, difficulty 5, level 28: derived); on WorldLocation2 36880 (derived), the end of the control room where its sightings lie (100, x -214 to -179, z -65), ' + JH_BASIS + ' (reference)',
+      prov='reference', role='boss', encounter='axiom')
+for p in ((-207, -837, -63), (-196, -839, -74), (-178, -839, -64), (-200, -836, -55)):
+    b.add(3, 43879, p, facing(p, wl(ARRIVAL)), basis='Creature2 43879 "Trash Crawler" ("Axiom Boss Add", faction 219 neutral at the row: derived); four of the places it was seen at most, ' + JH_BASIS + ' (reference); that four stand there from the start is a guess', prov='guess')
+
+# Phase 4 (succeeded:783): the Overseerbots, with their objective.
+for a in OVERSEER_SITES:
+    p = wl(a)
+    b.add(4, 44232, p, facing(p, START), basis='Objective 1499 (optional) (derived); Creature2 44232 "Overseerbot" ("Optional objective", derived); on WorldLocation2 %d (derived), where most of its sightings lie, %s (reference); that it comes when 783 is done is from a player\'s account of the retail mission (reference)' % (a, JH_BASIS), prov='reference')
+
+# The journals.
+for k, (phase, p) in enumerate(LOGS):
+    s = b.add(phase, 32270, p, 0.0, basis='Creature2 32270 "Axiom\'s Log" (DatacubeVolume 16, seven entries) (derived); at its sighting, %s (reference); entry %d here is a guess' % (JH_BASIS, k), prov='reference')
+    s['quest_checklist_idx'] = k
+b.add(3, 32300, (-265, -837, -57), 0.0, basis='Creature2 32300 "Tynes\'s Account" (DatacubeVolume 18) (derived); at its sighting, %s (reference)' % JH_BASIS, prov='reference')
 
 # -- the events ---------------------------------------------------------------------------------------------------------------
 LOBBY_DEF = (definition(
@@ -105,25 +125,25 @@ LOBBY_DEF = (definition(
     'designed. The one objective, 781 "Choose a Vehicle", is the client table (derived); choosing a speeder (activating one of the three Speeder units, Creature2 32249 / 43809 / 43810) ends the event and the map script starts event 214 on the asteroid '
     'and takes the group there (guess: no source says how the retail mission moved from the Positron to the asteroid; the two events and their two areas, 1250,9,-1789 and -297,-709,-35, are the tables\')',
     [[781]], {781: {'activate': [32249, 43809, 43810]}}, [], bonus=[], counts={781: 1}))
-SEQ = [[783], [784], [786], [787, 789, 788], [1529], [790], [5107], [791]]
+SEQ = [[784], [786], [787, 789], [1529], [790], [5107], [791]]
 CREDIT = {
-    783: {'kill': [32302, 32303, 32324, 32325, 43273, 43276, 43284, 43827, 32370, 69096, 69098, 69097, 69100, 69103, 69104, 69105, 69106, 69102]},
-    789: {'kill': [32302, 32324, 43273, 43276, 43284, 32370, 69096, 69097, 69103, 69104, 69105, 69102]},
-    788: {'kill': [32323, 69094]},
+    783: {'kill': [32302, 69096, 32324, 69097, 43827, 69106, 32322, 69095, 32323, 69094, 44232, 69107]},
+    789: {'kill': [43273, 69103, 43276, 69104, 43284, 69105]},
     1493: {'kill': [43827, 69106]},
     1496: {'activate': [32325, 69100]},
     1499: {'kill': [44232, 69107]},
     791: {'kill': [32326, 69099]},
 }
-PHASE_ON = [{'phase': 1, 'on': 'start'}, {'phase': 2, 'on': 'active:786'}, {'phase': 3, 'on': 'succeeded:790'}]
+PHASE_ON = [{'phase': 1, 'on': 'start'}, {'phase': 4, 'on': 'succeeded:783'}, {'phase': 2, 'on': 'active:786'}, {'phase': 3, 'on': 'succeeded:790'}]
 b.definition = definition(
     EV, 'Rage Logic (shiphand, world 1627)',
-    'designed. The 17 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order (the asteroid\'s Ragebots, the three thrusters, the factory\'s entrance, the factory, the signal relay, the teleporter, '
-    'Axiom\'s control room, Axiom) follows the objective texts, the quest directions (790: 2345, 791: 514) and the map\'s geography (the surface, the Rage Factory 2361, Axiom\'s Control Room 2362) (guess). The hoverbike objective 4688 (ram 100 Ragebots) and the '
-    'broadcast transmitter 4691 (a veteran boss) are not built; the gold medal needs the scanners, the hacked drillers, the Overseerbots and the 25 minute timer 4704',
-    SEQ, CREDIT, PHASE_ON, bonus=[1493, 1496, 1499, 4704], hold=[],
-    enter=[], counts={783: 50, 789: 20, 788: 10, 1493: 6, 1496: 3, 1499: 3, 5107: 1, 790: 1},
-    extra={'locations': {'790': 24994}})
+    'designed. The objectives with their flags, counts, target groups and WorldLocation2 areas are the client tables (derived). The order is a player\'s account of the retail mission (reference): the Ragebots (783), the three thrusters (784) and the '
+    'optional scanners (1493) from the start; the Overseerbots (1499, optional) when 783 is done; the factory\'s entrance (786, the whole group) when 784 is done; the factory (787), its defenders (789) and the optional drillers (1496) together; then the '
+    'signal relay (1529), the teleporter (790), Axiom\'s control room (5107) and Axiom (791). The infected Freebots\' objective (788, the client\'s NotRequired flag 0x4) is not opened: that account does not have it, and the Freebots stood on the surface, where '
+    '783 counts them. The hoverbike objective 4688 (ram 100 Ragebots) and the broadcast transmitter 4691 (a veteran boss) are not built; the gold medal needs the scanners, the hacked drillers, the Overseerbots and the 25 minute timer 4704',
+    SEQ, CREDIT, PHASE_ON, bonus=[1493, 4704], hold=[],
+    enter=[], counts={783: 50, 789: 20, 1493: 6, 1496: 3, 1499: 3, 5107: 1, 790: 1},
+    extra={'locations': {'790': 24994}, 'alongside': {'787': [1496]}})
 
 # -- the encounters -------------------------------------------------------------------------------------------------------------
 b.encounters = [
@@ -144,9 +164,10 @@ b.extra['shiphand'] = {
     'start_event': LOBBY,
     'events': {str(LOBBY): {'on_success': {'start': EV, 'teleport': 24756}}},
     'teleports': {'3': ARRIVAL},
+    'objective_activates': [{'on': {'event': EV, 'objective': 783, 'status': 'succeeded'}, 'activate': [{'event': EV, 'objective': 1499}]}],
     'provenance': 'guess',
     'basis': ('The mission has two events in one world (213 on the Positron, 214 on the asteroid) and no source says how the retail mission moved from one to the other: the map script starts 213 on load, and when it succeeds starts 214 and takes the group to '
-              'WorldLocation2 24756 (event 214\'s own location, derived). The teleporter of the factory (Creature2 32410 "Teleport to Axiom", Spell4 35942 "W1627 - Enter Boss Room") takes the group to WorldLocation2 49650, the first anchor of Axiom\'s Control Room (derived), when objective 790 succeeds (phase 3)'),
+              'WorldLocation2 24756 (event 214\'s own location, derived). The teleporter of the factory (Creature2 32410 "Teleport to Axiom", Spell4 35942 "W1627 - Enter Boss Room") takes the group to that spell\'s own WorldLocation2, 24962, the far end of the corridor to Axiom\'s control room (derived), when objective 790 succeeds (phase 3). The Overseerbots\' objective 1499 opens when 783 is done (reference: a player\'s account of the retail mission)'),
 }
 
 
