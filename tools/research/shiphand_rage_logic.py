@@ -61,9 +61,13 @@ RELAY = (560, (90.28, -815.84, -95.86), 123.1)
 TELEPORTER = (559, (94.07, -815.84, -90.41), 119.9)
 # Fire Hazards of the factory and Electrified Puddles of Axiom's control room: every sighting of the normal mission. The Fire Hazard's own model is
 # invisible; its flames are the client's ground fire (Creature2DisplayInfo 23000, Fire_Ground_wDecal_5m_RED).
-FIRES = [(94, -779, -40), (-42, -815, -114), (-28, -815, -45), (13, -816, 13), (52, -822, 102), (19, -816, -66)]
+# Two more sightings, (13, -816, 13) and (19, -816, -66), are the fire out of the pipes there: Scripts.RageLogicVents.
+FIRES = [(94, -779, -40), (-42, -815, -114), (-28, -815, -45), (52, -822, 102)]
 PUDDLES = [(-312, -837, -67), (-357, -831, -54), (-205, -837, -85), (-311, -834, -39), (-242, -837, -70), (-187, -837, -29)]
 FLAMES = 23000
+# The two Escape Pods of Axiom's control room: props of its layout STR_Ship_ShipHands_002, which the map places as prop 1343232.
+CONTROL_ROOM = 1343232
+PODS = [(6861, (-149.81, -837.44, -70.84), (123.0, 25.6, 0.0)), (6862, (-240.64, -837.27, -73.74), (-173.7, 25.6, 2.7))]
 RAGEBOTS = 233
 AXIOM_AT = wl(36880)
 ARRIVAL = 24962
@@ -134,9 +138,10 @@ prop, p, yaw = RELAY
 s = b.add(2, 32420, p, yaw, basis='Objective 1529 (TargetGroup 6210 = Creature2 32420) at WorldLocation2 37124 (derived); %s, the creature\'s model; bound to it by ActivePropId' % (LAYOUT_PROP % prop), prov='derived')
 s['active_prop_id'] = (prop << 32) | FACTORY_LAYOUT
 prop, p, yaw = TELEPORTER
-b.add(2, 32410, p, yaw, basis='Objective 790; Creature2 32410 "Teleport to Axiom" (derived); %s, PRP_Quest_Teleporter_000 beside the relay, at the unreferenced anchor 24994 (derived); that it stands there is a guess, and it is not bound to the prop, whose model is another' % (LAYOUT_PROP % prop))
+s = b.add(2, 32410, p, yaw, basis='Objective 790; Creature2 32410 "Teleport to Axiom" (derived); %s, PRP_Quest_Teleporter_000 beside the relay, at the unreferenced anchor 24994 (derived); bound to it by ActivePropId and shown as that model (display 27559): the creature\'s own is a floating platform, which the retail run does not show there' % (LAYOUT_PROP % prop), display=27559)
+s['active_prop_id'] = (prop << 32) | FACTORY_LAYOUT
 for p in FIRES:
-    b.add(2, 32376, p, 0.0, basis='Creature2 32376 "Fire Hazard" (derived); at one of its six sightings, %s (reference; the height is rounded to a metre); shown as the client\'s ground fire, display %d, since its own model is invisible (guess); its burn is Zone.Hazards' % (JH_BASIS, FLAMES), prov='reference', display=FLAMES)
+    b.add(2, 32376, p, 0.0, basis='Creature2 32376 "Fire Hazard" (derived); at one of its six sightings, over a grate in the floor, %s (reference; the height is rounded to a metre); shown as the client\'s ground fire, display %d, since its own model is invisible (guess); its burn is Zone.Hazards' % (JH_BASIS, FLAMES), prov='reference', display=FLAMES)
 
 # Phase 3 (succeeded:790): the corridor to Axiom's control room, and Axiom.
 CORRIDOR = 'the corridor from the arrival (WorldLocation2 24962) to Axiom\'s control room'
@@ -189,7 +194,7 @@ b.definition = definition(
 
 # -- the encounters -------------------------------------------------------------------------------------------------------------
 b.encounters = [
-    K.boss('axiom', 'Axiom', 791, ids(32326), 'axiom-96', None, level=28,
+    K.boss('axiom', 'Axiom', 791, ids(32326), 'axiom-96', None, level=28, scale=1.0,
            notes='The Exile Warbot that took over the Positron\'s sister ship; his adds are Trash Crawlers (Creature2 43879).'),
 ]
 TRASH = [(32302, 'ragebot-swarmer-96'), (43273, 'ragebot-enforcer-96'), (43276, 'rage-scrapper-96'), (43284, 'rage-picker-96'), (32324, 'ragebot-exterminator-96'),
@@ -199,12 +204,16 @@ b.trash = [K.trash('t_%d' % cid, cname(cid), ids(cid), slug, level=28) for cid, 
 b.notes = [
     'Rage Logic is a shiphand (renamed expedition by the 2015 Reloaded patch). Matching maps 75 (normal), 82 (veteran), 118 (Prime); entered through the group finder, the Transport to the Positron door of the quest givers, or !instance enter 1627.',
     'The mission has two public events in one world: 213 on the Positron (choose a vehicle), 214 on asteroid DU-23. The map script starts 213 on load; Scripts.RageLogicSpeeders has the group ride the chosen speeders through the hatch, starts 214 and lands the group on the asteroid.',
-    'Not built: ramming Ragebots (4688), the broadcast transmitter (4691, a veteran boss), the pressure valves, the cinematics.',
+    'Not built: ramming Ragebots (4688), the broadcast transmitter (4691, a veteran boss), the pressure valves in the floor, the cinematics.',
 ]
 
 b.extra['shiphand'] = {
     'start_event': LOBBY,
     'teleports': {'3': ARRIVAL},
+    'exit': [{'creature': 44977, 'entity_type': 10, 'at': list(p), 'yaw': yaw, 'pitch': pitch, 'roll': roll, 'active_prop_id': (prop << 32) | CONTROL_ROOM,
+              'provenance': 'derived',
+              'basis': 'Creature2 44977 "Escape Pod" ("W1627 - Shiphand: Rage Logic"), whose activate spell 35940 is "W1627 - Zone Home"; on prop %d of the control room\'s layout STR_Ship_ShipHands_002, its model (derived), 1 m from its sighting (Jabbithole, reference). Its animation prerequisite 18002 names event 214, so it is of use when the event is over' % prop}
+             for prop, p, (yaw, pitch, roll) in PODS],
     'objective_activates': [{'on': {'event': EV, 'objective': 783, 'status': 'succeeded'}, 'activate': [{'event': EV, 'objective': 1499}]}],
     'provenance': 'guess',
     'basis': ('The mission has two events in one world (213 on the Positron, 214 on the asteroid) and no source says how the retail mission moved from one to the other: the map script starts 213 on load, and when a rider is through the hatch Scripts.RageLogicSpeeders ends it, starts 214 and takes the group to '

@@ -16978,11 +16978,22 @@ how the steps are ordered where the tables do not say, every wave size and caden
 - **A speeder's shield hurts the Ragebots ahead of it.** The first button (Spell4 35858, 6 s, 9.5 s cooldown) casts 35859 on the rider every 0.25 s. That pulse has no telegraph, only AoE constraints 263
   (90 degrees, 8 m, 10 targets), so it took nobody; it now takes the units round the rider, within 45 degrees of where they face. A Ragebot dies, an Overseerbot loses 20% a pulse and is thrown back.
   Basis: derived (the rows and constraints), reference (a player's account: the shield hurts the bots). Where: `Spell.Caster` (`@round_player_spells`). Status: derived.
-- **Rage Logic's thrusters, machines and signal relay stand on the map's own props, with the prop's position and rotation, bound to them by ActivePropId; the teleporter stands on its prop unbound (another
-  model).** Basis: derived (the props of Map/ShiphandRageLogic's area files and of the factory's layout STR_JaggedRockMine_009, placed as 1346535; a unit's rotation is the prop's times a half turn, read as
-  yaw, pitch, roll, the order captured units have for the tilted rotations of WorldLocation2), guess (the teleporter). Where: `rage-logic.json`. Status: derived.
-- **Rage Logic's six fires (factory) and six electrified puddles (before Axiom) stand at their sightings; a fire is shown as the client's ground fire (Creature2DisplayInfo 23000), since the creature's own model is
+- **Rage Logic's thrusters, machines, signal relay and teleporter stand on the map's own props, with the prop's position and rotation, bound to them by ActivePropId; the teleporter is shown as its prop
+  (PRP_Quest_Teleporter_000, display 27559), not as the creature's own floating platform, which stood in the ring.** Basis: derived (the props of Map/ShiphandRageLogic's area files and of the factory's layout STR_JaggedRockMine_009, placed as 1346535; a unit's rotation is the prop's times a half turn, read as
+  yaw, pitch, roll, the order captured units have for the tilted rotations of WorldLocation2), reference (no platform there in a retail video, https://www.youtube.com/watch?v=FTnnJb4gIVo&t=640s), guess (that the teleporter belongs to that prop). Where: `rage-logic.json`. Status: derived.
+- **Rage Logic's four fires (over the factory's floor grates) and six electrified puddles (before Axiom) stand at their sightings; a fire is shown as the client's ground fire (Creature2DisplayInfo 23000), since the creature's own model is
   invisible.** Basis: reference (Jabbithole sightings of the normal mission), guess (the flames' model). Where: `rage-logic.json`. Status: guess.
+- **Three of the factory's pipes blow fire: every 12.5 s the vent swings open after 1.5 s, burns whoever stands before it from 2 s on, every 0.5 s for half the maximum health, and shuts at 7.5 s.** Basis: derived (Creature2
+  44172 "Wall Pressure Valve"; its spells On 43808, Off 43820 and Burn 43920 with their delays, ticks and the cone of 18 m; the vents, props 600, 602 and 605 of the factory's layout), reference (a retail video,
+  https://www.youtube.com/watch?v=FTnnJb4gIVo&t=577s and &t=616s, a player's account of the rhythm, and the three sightings of a "Pressure Valve", 1.5 m before the vents), guess (all three at once; the lid is a door unit,
+  22494, bound to the vent, where the client's own spell sends the prop a signal; the valve's own model, a tap, is not in the video, so it is not drawn). Two "Fire Hazard" sightings lie before these vents and are taken for
+  this fire, so no fire stands there. Where: `Scripts.RageLogicVents`; checked by `test/shiphand/rage_logic_vents_test.exs`. Status: designed, not yet seen in the client.
+- **The way out of Rage Logic: the two Escape Pods in Axiom's control room take out the player who uses one, from the end of event 214 on.** Basis: derived (Creature2 44977 "Escape Pod - W1627", its activate spell 35940 "Zone
+  Home", its animation prerequisite 18002 on event 214, the props 6861 and 6862 of the control room's layout), reference (their two sightings; a player's account of retail). Where: `rage-logic.json` (`shiphand.exit`),
+  `Scripts.Shiphand.exit_ship/1`, `Scripts.RageLogicExit`. Status: designed, not yet seen in the client.
+- **Axiom's damage scale is 1.0 on normal, not the dungeons' 0.08.** At 0.08 a player saw ticks of 2 and 1. Measured on a player without armour (level 28): the auto attack about 400, Exterminate about 575 per half second, Missile
+  Swarm about 1,130, Liquefy about 2,950 and then 770 per second. Basis: derived (the client's coefficients in the retail formula), reference (a player's account of retail: too low before). Where: `shiphand_rage_logic.py`,
+  `rage-logic.json` (`tuning`, the hazards' `damage_scale`). Status: designed.
 - **Axiom (32326) and his Trash Crawlers (43879) have faction 233, the Ragebots'.** Their rows have 219, which is neutral to players. Basis: reference (the archived pages' faction). Where: `rage-logic.json`. Status: reference.
 - **The ride: the first speeder boarded counts for 781 and opens the hatch; the first rider to pass it takes the whole group down after 1.5 s of black, each on the kind they chose (32249 without a choice).
   Three speeders are parked at the landing place for a player who lost theirs; the riders get off when 786, the factory's entrance, is done.** Basis: reference (a retail video, https://www.youtube.com/watch?v=FTnnJb4gIVo&t=54s to 1:10, and a player's account: the lower hatch, black, a
@@ -17012,7 +17023,7 @@ how the steps are ordered where the tables do not say, every wave size and caden
   invisible unit placed on a random player, a circle on the caster ("PBAE") on the boss, the rest at its target.** Basis: reference (the lists), derived (the spells), guess (the cadence). Where:
   `shiphand_kits.py`. Status: guess.
 - **Boss health is the archived page's (the high end of its range; the low end when the page pools the veteran row, which the veteran page's value shows); the damage scale of a normal boss is the dungeons'
-  0.08; veteran is untuned.** Basis: reference (health), the dungeons' rule (damage; #169, #230). Where: each encounter's `tuning`. Status: reference (health) / guess (scale).
+  0.08 (Axiom: 1.0, below); veteran is untuned.** Basis: reference (health), the dungeons' rule (damage; #169, #230). Where: each encounter's `tuning`. Status: reference (health) / guess (scale).
 - **The gold medal needs every optional objective the mission builds and its timer (18 to 50 minutes: the retail "within the time remaining for a chance to receive a Gold medal"); the veteran-only
   objectives and those that need vehicles, minigames or hazards the server does not run are not built, so not asked.** Basis: derived (the objectives and their timers), guess (which are built; the
   medal tiers are the expeditions' rule). Where: each definition's `bonus`. Status: guess.

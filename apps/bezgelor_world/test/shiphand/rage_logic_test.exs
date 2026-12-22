@@ -438,6 +438,11 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
       assert Bitwise.band(unit.spawn_def.active_prop_id, 0xFFFFFFFF) == 1_346_535
       assert abs(elem(unit.entity.rotation, 0)) > 0.1
     end
+
+    # The teleporter is the map's own ring (prop 559), not the creature's floating platform on top of it.
+    assert [teleporter] = all(zone, 32_410)
+    assert teleporter.spawn_def.active_prop_id == 559 * 4_294_967_296 + 1_346_535
+    assert teleporter.entity.display_info == 27_559
   end
 
   test "the factory's fires burn who stands in them; Axiom and his Trash Crawlers are the players' enemies" do
@@ -445,7 +450,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     advance(zone, @event, 784, 3)
     await_status(zone, @event, 786, :active)
     move(zone, player, wl(36_417))
-    assert eventually(fn -> count_of(zone, 32_376) == 6 end, 10_000)
+    assert eventually(fn -> count_of(zone, 32_376) == 4 end, 10_000)
     fire = Enum.find(all(zone, 32_376), &(elem(&1.entity.position, 1) == -822.0))
     assert fire.entity.display_info == 23_000
     before = health(zone, player, :player)
