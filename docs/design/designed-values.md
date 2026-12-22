@@ -6188,6 +6188,15 @@ no quest of the world names the other unit; a giver of one faction, the one amon
 45 m (the radius is our choice; the camps are 400 to 700 m apart); where the client shows each unit to one faction
 only, both on each spot. 23 units: 8 of the Northern Wastes, 9 of the Crimson Badlands, 4 of Farside, 2 of Star-Comm
 Basin. Not seen in a client.
+
+Units made for a while (2026-12-20, #2683): the archive lists what an ability or a player made as plain creatures, and
+1,442 of them (53 units; 890 on Farside, 196 in the Northern Wastes, 112 in Star-Comm Basin, 244 in the Crimson
+Badlands) stood as permanent spawns: tether anchors, mines, vortexes, the base units of fields, Settler campfires and
+stations, supply drops. They are left out (same tool, step 6; provenance derived): by the Creature2 description
+("[SUMMON]", "[SPELL]", "[TELEGRAPH]", a leading "(ct)", "Settler Template - Improvement"), or by a list of 16 units whose
+description has no such mark (our reading of the description; the list gives each reason). 12 of the 78,027 captured
+spawns of the other worlds have such a description. Settler guards, vendors, taxis and broken banners stay: the tables do
+not say whether they stood there before a Settler built anything.
 The objects a challenge counts (its reward pane's units: an activation spell, no combat difficulty) that
 the world does not spawn stand at every place Jabbithole's users saw one within 300 units of the
 challenge's indicator, one spawn per sighting (sightings within 2 units are one), respawning after 60 s

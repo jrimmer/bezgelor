@@ -45,6 +45,19 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     end
   end
 
+  test "what an ability or a player makes for a while is no permanent spawn" do
+    # The archive listed them as creatures: the anchor of a Tether (33916), a warbot's Anchor (63139), a spiked
+    # mine (65147), a vortex (62275), a Settler's campfire (28142) and travel speed station (25857), a Soldier's
+    # supply drop (59334). The server makes each when the ability is cast or the station built.
+    made = MapSet.new([33_916, 63_139, 65_147, 62_275, 28_142, 25_857, 59_334])
+
+    for world <- [@farside, @northern_wastes, @star_comm_basin, @crimson_badlands] do
+      {:ok, zone} = Store.get_creature_spawns(world)
+      standing = MapSet.new(zone.creature_spawns ++ zone.object_spawns, & &1.creature_id)
+      assert MapSet.to_list(MapSet.intersection(standing, made)) == []
+    end
+  end
+
   test "a captured world is still the captured one" do
     # Whitevale (51) is in creature_spawns.json; the Jabbithole file holds no world of its own.
     assert {:ok, zone} = Store.get_creature_spawns(51)
