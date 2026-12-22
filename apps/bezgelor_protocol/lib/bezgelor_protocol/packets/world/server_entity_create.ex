@@ -983,14 +983,13 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   `mount` has `:guid, :creature_id, :vehicle_id, :owner_id, :display_info,
   :position, :rotation, :passengers, :faction` and `:create_flags`
   (UseDefaultBirthSequence 0x01 when it appears, Immediate 0x02 for later
-  viewers, as NexusForever's MountEntity.OnAddToMap). `:entity_type` 3 makes it a
-  Vehicle instead (`BezgelorWorld.Zone.Mounts.ridden_type/1`).
+  viewers, as NexusForever's MountEntity.OnAddToMap).
   """
   @spec mount(map()) :: t()
   def mount(mount) do
     %__MODULE__{
       guid: mount.guid,
-      entity_type: Map.get(mount, :entity_type, @entity_type_mount),
+      entity_type: @entity_type_mount,
       creature_id: mount.creature_id,
       unit_vehicle_id: mount.vehicle_id,
       owner_id: mount.owner_id,

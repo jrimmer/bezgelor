@@ -286,9 +286,9 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
 
       board(zone, player, creature, {1251.0, 9.0, -1791.0})
       assert Mounts.shown_bar(mount(zone, player), 0) == unquote(set)
-      # A Vehicle to the client, no Mount (EntityType 3, not 7).
-      assert mount(zone, player).entity_type == 3
-      assert [%{entity_type: 3, creature_id: ^creature} | _] = Mounts.introduce(mount(zone, player))
+      # Its own UnitVehicle, with the pilot's seat: without one the client shows the rider standing in the model.
+      assert [%{creature_id: ^creature, unit_vehicle_id: vehicle} | _] = Mounts.introduce(mount(zone, player))
+      assert vehicle == %{32_249 => 407, 43_809 => 471, 43_810 => 472}[creature]
       await_status(zone, @lobby, 781, :succeeded)
       assert %{status: :active} = event(zone, @lobby)
       # The hatch stands open; the player is still aboard the ship.

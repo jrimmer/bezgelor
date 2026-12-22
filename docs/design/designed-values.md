@@ -16970,9 +16970,9 @@ how the steps are ordered where the tables do not say, every wave size and caden
   mission; a player's account: they are in the air), guess (which sightings make one route, the speed). Where: `Scripts.RageLogicAsteroid`. Status: guess.
 - **A Rage Logic speeder is ridden as a mount whose bar has its weapons: the Rocket Launcher Speeder (32249) ActionBarShortcutSet 311, the Electro-Magnetic Pulse Speeder (43809) 398, the Rail Gun Speeder
   (43810) 399.** Basis: derived (the sets, their spells and the spells' names), guess (no table links a set to a speeder; the third button is the weapon each is named for). Where: `Zone.Mounts`. Status: guess.
-- **A speeder is ridden as a Vehicle (EntityType 3), at once and without a seat in the parked unit; a ClientVehicleDisembark within 5 s of the boarding or of the last one is ignored.** Basis: Creature2
-  CreationTypeEnum 3 (derived); two tester's logs (as a Mount the ride ended 10 ms after boarding, and with that exit ignored about 3.1 s after it: the client leaves by itself, at its 3 s limit); that World 1627's
-  flags 449 forbid mounts and that a Vehicle is accepted is inferred, the 5 s are a guess. Where: `Zone.Instance`, `Zone.Mounts.ridden_type/1`. Status: designed.
+- **A speeder is ridden at once, without a seat in the parked unit, on its creature's UnitVehicle (407, 471, 472: derived); a ClientVehicleDisembark within 5 s of the boarding or of the last one is ignored.**
+  Basis: two tester's logs from rides sent without a UnitVehicle (the client left by itself 10 ms after boarding and, with that exit ignored, about 3 s later); the 5 s are a guess. Where: `Zone.Instance`.
+  Status: designed.
 - **The ride: the first speeder boarded counts for 781 and opens the hatch; the first rider to pass it takes the whole group down after 1.5 s of black, each on the kind they chose (32249 without a choice).
   Three speeders are parked at the landing place for a player who lost theirs; the riders get off when 786, the factory's entrance, is done.** Basis: reference (a retail video, https://www.youtube.com/watch?v=FTnnJb4gIVo&t=54s to 1:10, and a player's account: the lower hatch, black, a
   cinematic, on the asteroid with the vehicle; the sightings of driven speeders on the way to the hatch and at the landing place), designed (the rest; the cinematic is not built). Where:

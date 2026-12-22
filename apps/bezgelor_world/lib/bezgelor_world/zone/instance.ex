@@ -188,9 +188,9 @@ defmodule BezgelorWorld.Zone.Instance do
   # The mount key's press that comes this soon after the player left the mount
   # (ClientVehicleDisembark) is the same toggle, not a new summon. Designed value.
   @mount_key_toggle_ms 1_000
-  # The client of a pilot whose vehicle it does not accept leaves it by itself: a ClientVehicleDisembark
-  # 10 ms after the boarding and again about every 3 s (its own limit, `VehicleSeats`), seen in a tester's
-  # log. On a ride by a script or a parked vehicle, an exit this soon after the boarding or after the last
+  # A client that does not accept its pilot's vehicle leaves it by itself: a ClientVehicleDisembark
+  # 10 ms after the boarding and again about 3 s later (its own limit, `VehicleSeats`), seen in a tester's
+  # log on a ride without a UnitVehicle. On a ride by a script or a parked vehicle, an exit this soon after the boarding or after the last
   # exit is one of those and is ignored; the player's own comes after a quiet while. Designed.
   @own_exit_quiet_ms 5_000
   @idle_ticks 4
@@ -12133,16 +12133,17 @@ defmodule BezgelorWorld.Zone.Instance do
   defp script_effect(state, {:show_unit, player, unit_id}),
     do: show_unit_to(state, player, unit_id)
 
-  # A script's `{:mount, player, creature_id}`: a mount no spell summoned.
+  # A script's `{:mount, player, creature_id}`: a mount no spell summoned, on its creature's UnitVehicle
+  # (the mount table holds only the creatures a spell summons; on UnitVehicle 0, which has no seat, the client
+  # shows the rider standing in the model).
   defp script_effect(state, {:mount, guid, creature_id}) do
     state
     |> script_effect({:leave_vehicle, guid})
     |> summon_mount(guid, %{
       spell4_id: 0,
       creature_id: creature_id,
-      vehicle_id: 0,
-      item_display_id: 0,
-      entity_type: Mounts.ridden_type(creature_id)
+      vehicle_id: unit_vehicle(creature_id),
+      item_display_id: 0
     })
     |> exit_seen(guid)
   end
@@ -12645,6 +12646,13 @@ defmodule BezgelorWorld.Zone.Instance do
     |> unit_activated(guid, unit_id)
     # (again: the use's credit and scripts may take a while, and the client's first exit waits in the mailbox)
     |> exit_seen(guid)
+  end
+
+  defp unit_vehicle(creature_id) do
+    case VehicleSeats.vehicle(creature_id) do
+      %{unit_vehicle_id: id} -> id
+      nil -> 0
+    end
   end
 
   defp exit_seen(state, guid) do

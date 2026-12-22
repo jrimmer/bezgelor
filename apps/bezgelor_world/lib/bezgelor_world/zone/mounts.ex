@@ -83,8 +83,6 @@ defmodule BezgelorWorld.Zone.Mounts do
   # B.L.I.M.P. ... to airdrop promotional plushies" (QuestObjective 8930): the blimp 26359's, whose rider
   # is a passenger on its tour (`info.taxi`; "Creative Marketing: the blimp's plushie cannon").
   @vehicle_slot 0
-  @entity_type_mount 7
-  @entity_type_vehicle 3
   # Rage Logic's three speeders (world 1627, objective 781): sets 311, 398 and 399 are alike but for the
   # third button, Spell4 43281 "w1627 - Rocket Barrage", 43766 "W1627 - Speeder - Electromagnetic Pulse" and
   # 43699 "W1627 - Speeder - Rail Gun", which are the weapons the Creature2 rows are named for.
@@ -104,7 +102,6 @@ defmodule BezgelorWorld.Zone.Mounts do
           vehicle_id: non_neg_integer(),
           item_display_id: non_neg_integer(),
           display_info: non_neg_integer(),
-          entity_type: 3 | 7,
           position: {float(), float(), float()},
           rotation: {float(), float(), float()},
           faction: non_neg_integer()
@@ -214,20 +211,6 @@ defmodule BezgelorWorld.Zone.Mounts do
     end
   end
 
-  @doc """
-  The EntityType the client gets a script's ride as: a Vehicle (3) for a Creature2 that is one
-  (CreationTypeEnum), else a Mount (7). Rage Logic's speeders are Vehicles in a world no mount is for (World
-  1627 flags 449, its ship's WorldZone flags 6, both 0 in the open world): as a Mount the client left them by
-  itself, which it did not on the rocket bike's Mount in Galeras. That the flags are the reason is inferred.
-  """
-  @spec ridden_type(non_neg_integer()) :: 3 | 7
-  def ridden_type(creature_id) do
-    case BezgelorWorld.Zone.VehicleSeats.vehicle(creature_id) do
-      %{entity_type: @entity_type_vehicle} -> @entity_type_vehicle
-      _ -> @entity_type_mount
-    end
-  end
-
   @doc "The MountSpeedMultiplier property the riding spells modify."
   def mount_speed_property, do: @mount_speed_multiplier
 
@@ -258,7 +241,6 @@ defmodule BezgelorWorld.Zone.Mounts do
       vehicle_id: vehicle_id,
       item_display_id: Map.get(effect, :item_display_id) || 0,
       display_info: Map.get(creature, :displayInfo, 0),
-      entity_type: Map.get(effect, :entity_type, @entity_type_mount),
       position: player.position,
       rotation: player.rotation || {0.0, 0.0, 0.0},
       faction: player.faction
@@ -399,7 +381,6 @@ defmodule BezgelorWorld.Zone.Mounts do
     ServerEntityCreate.mount(%{
       guid: mount.guid,
       creature_id: mount.creature_id,
-      entity_type: Map.get(mount, :entity_type, @entity_type_mount),
       vehicle_id: mount.vehicle_id,
       owner_id: mount.owner,
       display_info: mount.display_info,
