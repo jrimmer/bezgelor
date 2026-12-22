@@ -68,17 +68,17 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
 
     refute Enum.any?(lids, &open?/1)
 
-    # The flames leave a valve at its model's attachment 21. Of a wall's tap that is 1.593 m left, 2.293 m up and 0.03 m before
-    # its feet, and looks to the unit's back (seen in the client); of the floor's invisible unit it is the unit's place, and looks
-    # up. Upright, both: the client keeps a unit so.
+    # The flames leave a valve at its model's attachment 21. Of a wall's short pipe that is 0.08 m right, 0.44 m under and 2.12 m
+    # before its place, and looks forwards; of the floor's invisible unit it is the unit's place, and looks up. Upright, both: the
+    # client keeps a unit so.
     valves = all(zone, @valve)
     assert Enum.all?(valves, &match?({_, pitch, roll} when pitch == 0 and roll == 0, &1.entity.rotation))
-    {taps, floor} = Enum.split_with(valves, &(&1.entity.display_info == 22_734))
+    {pipes, floor} = Enum.split_with(valves, &(&1.entity.display_info == 24_085))
 
     flames =
-      for %{entity: %{position: {x, y, z}, rotation: {yaw, _, _}}} <- taps do
+      for %{entity: %{position: {x, y, z}, rotation: {yaw, _, _}}} <- pipes do
         {sin, cos} = {:math.sin(yaw), :math.cos(yaw)}
-        {{x - 1.593 * cos - 0.03 * sin, y + 2.293, z + 1.593 * sin - 0.03 * cos}, {sin, cos}}
+        {{x + 0.08 * cos - 2.12 * sin, y - 0.44, z - 0.08 * sin - 2.12 * cos}, {-sin, -cos}}
       end
 
     # A metre behind the middle of the vent, on the pipe's axis: 1 m on along the flames is the vent.
