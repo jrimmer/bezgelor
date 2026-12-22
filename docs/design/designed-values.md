@@ -8157,14 +8157,18 @@ messages; everything below is ours.
   the project is not Inactive (PrerequisiteType 148). A resource unit gives one
   stack (up to maxStackCount) and its carry spell; the next use of the builder
   takes the stacks and the carry spell, credits the mission and the zone's
-  project with them, and `count` stacks build it for `maxTime` (one hour). With
+  project with them, and `count` stacks build it for `maxTime` (one hour). A
+  Settler whose own mission is done (`missionCount`, a half to a fifth of
+  `count`) can go on until the project stands. With
   nothing to give, the builder answers with the project's own objective text
   (our choice). Which creatures give a resource is the client's own link
   (`tools/tbl_extractor/path_mission_targets.py`, reference). The captured units
   are used where they stand; a resource the zone has none of gets 6 on a
   30-unit ring round the builder, on the terrain (designed). What the client
   shows while a project stands is its time left. Not made: the buildings a
-  finished project puts up. Status: derived, the ring and the answer designed.
+  finished project puts up, and the builders of three projects that were never
+  captured (missions 3093 in Wilderrun, 3259 in Grimvault and 2378 on the
+  Halon Ring), which cannot be done yet. Status: derived, the ring and the answer designed.
 - **Public safety:** a quest of the Sheriff row completing sets its bit.
   Status: designed (from the table).
 

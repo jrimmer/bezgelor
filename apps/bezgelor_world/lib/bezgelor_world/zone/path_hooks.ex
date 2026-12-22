@@ -820,9 +820,11 @@ defmodule BezgelorWorld.Zone.PathHooks do
         not MapSet.member?(hooks(state).settler.ringed, creature)
 
   defp project_unit(state, guid, %{path: %{active: 1}} = info, creature_id, effect) do
-    Enum.reduce(PlayerPaths.open_missions(info, [Settler.infrastructure_type()]), state, fn {row,
-                                                                                             _},
-                                                                                            state ->
+    # The player's own mission wants `missionCount` stacks, the project two to five times as many: a completed
+    # mission goes on taking them, or a lone Settler could never finish one.
+    projects = PlayerPaths.missions(info, [Settler.infrastructure_type()])
+
+    Enum.reduce(projects, state, fn {row, _progress}, state ->
       case Settler.project(row) do
         %{depot: ^creature_id} = project ->
           use_builder(state, guid, info, row, project, effect)

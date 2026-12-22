@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Zone.PathSettlerProjectsTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.Path.{MemoryStore, Settler}
+  alias BezgelorWorld.Path.{MemoryStore, Missions, Settler}
   alias BezgelorWorld.Zone.PathHooks
 
   @moduletag skip: not BezgelorData.DataDir.available?() && "needs the extracted client data"
@@ -49,9 +49,10 @@ defmodule BezgelorWorld.Zone.PathSettlerProjectsTest do
   defp zone,
     do: start_zone(world_id: 51, instance_id: 870_000 + System.unique_integer([:positive]))
 
-  defp settler(zone, project, path \\ 1) do
+  defp settler(zone, project, path \\ 1, missions \\ []) do
     id = 93_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
+    Enum.each(missions, &MemoryStore.save_mission(id, &1))
     on_exit(fn -> MemoryStore.reset(id) end)
 
     enter(zone, connection(),
@@ -204,6 +205,26 @@ defmodule BezgelorWorld.Zone.PathSettlerProjectsTest do
   defp next_status(fun) do
     status = status()
     if fun.(status), do: status, else: next_status(fun)
+  end
+
+  test "a Settler alone finishes a project: it wants more stacks than their own mission" do
+    row = BezgelorData.Paths.mission(@captured.mission)
+    project = Settler.project(row)
+    assert project.row.missionCount < project.count
+
+    zone = zone()
+    done = Missions.advance(Missions.new(row), row, {:add, project.row.missionCount})
+    assert done.completed
+    guid = settler(zone, @captured, 1, [done])
+    set_progress(zone, @captured, %{done: 19, until: nil})
+    _ = collect_packets(500)
+
+    take(zone, guid, @captured)
+    use_builder(zone, guid, @captured)
+    assert {34, @built, _percent} = status()
+    # The mission stays as it was: nothing is credited or paid twice.
+    refute_packet(:server_path_mission_update, 500)
+    assert script_errors(zone) == []
   end
 
   test "a Settler who comes later sees how far the project is" do

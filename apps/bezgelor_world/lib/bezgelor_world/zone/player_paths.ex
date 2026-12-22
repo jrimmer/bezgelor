@@ -407,16 +407,19 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   faction whose type is in `types` (PathMission rows), with their progress.
   """
   @spec open_missions(map(), [non_neg_integer()]) :: [{map(), Missions.progress()}]
-  def open_missions(info, types) do
+  def open_missions(info, types),
+    do: for({_row, %{completed: false}} = mission <- missions(info, types), do: mission)
+
+  @doc "As `open_missions/2`, with the completed ones: a Settler project takes parts past the player's own mission."
+  @spec missions(map(), [non_neg_integer()]) :: [{map(), Missions.progress()}]
+  def missions(info, types) do
     info = ensure_loaded(info)
 
     case info.path.episode do
       id when is_integer(id) and id > 0 ->
         for row <- PathData.episode_missions(id, Map.get(info.character, :faction_id)),
             row.pathMissionTypeEnum in types,
-            progress = Map.get(info.path.missions, row.id) || Missions.new(row),
-            not progress.completed,
-            do: {row, progress}
+            do: {row, Map.get(info.path.missions, row.id) || Missions.new(row)}
 
       _ ->
         []
