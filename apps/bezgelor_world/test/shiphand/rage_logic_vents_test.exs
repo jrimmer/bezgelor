@@ -151,12 +151,13 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
     assert_in_delta lasts.(36_182), 7_000, 300
 
     # Burnt are the one in the wedge, for half their health (before the armour), once the vent is open, and the one on the
-    # floor's vent; nobody beside.
+    # floor's vent; nobody beside. A player deflects a hit now and then: the next one burns, 0.5 s later in the wedge and 1 s
+    # later on the floor.
     [{burnt, _, _, lost} | _] = for {_, :hit, ^ahead, _} = hit <- seen, do: hit
-    assert burnt > open and burnt - open < 1_000
+    assert burnt > open and burnt - open < 2_100
     assert lost > 200_000_000
     [{scorched, _, _, _} | _] = for {_, :hit, ^above, _} = hit <- seen, do: hit
-    assert scorched > floor_open and scorched - floor_open < 1_000
+    assert scorched > floor_open and scorched - floor_open < 3_100
     assert for({_, :hit, ^beside, _} = hit <- seen, do: hit) == []
     # (and nobody is knocked over before it burns)
     assert for({_, :knocked_down} = hit <- seen, do: hit) == []
