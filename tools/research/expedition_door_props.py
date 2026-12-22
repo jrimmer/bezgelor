@@ -105,7 +105,7 @@ RAGE_LOGIC_DOOR_BASIS = ('The door %s, PRP_Shiphand_Door_000 (position and rotat
                          'Shiphand Infestation - Door" (CreationTypeEnum 4, display 24764, the prop\'s model, no animation '
                          'prerequisite): the mission has no door row of its own. %s')
 RAGE_LOGIC_DOOR_OPEN = 'Open from the start: designed (no door locks a group in; when retail opened it is not in the data)'
-RAGE_LOGIC_DOOR_NEAR = 'Shut until a player stands before it (a player\'s account of retail; the 6 m are a guess), Scripts.RageLogicSpeeders'
+RAGE_LOGIC_DOOR_NEAR = 'Shut until a player stands before it (a player\'s account of retail; the 15 m after a retail video, https://www.youtube.com/watch?v=FuS35KQq2RQ&t=67s), Scripts.RageLogicSpeeders'
 RAGE_LOGIC_DOOR_SHUT = 'Shut: it is in the ship\'s hull, and a player walked out into space through it (a community tester in the client)'
 RAGE_LOGIC_DOOR_WHERE = {
     1351900: "the Positron bridge's door",

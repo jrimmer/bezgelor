@@ -190,7 +190,7 @@
    "yaw": -90.0,
    "phase": 0,
    "provenance": "derived",
-   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1351900, PRP_Shiphand_Door_000 (position and rotation: derived), the Positron bridge's door (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Shut until a player stands before it (a player's account of retail; the 6 m are a guess), Scripts.RageLogicSpeeders",
+   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1351900, PRP_Shiphand_Door_000 (position and rotation: derived), the Positron bridge's door (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Shut until a player stands before it (a player's account of retail; the 15 m after a retail video, https://www.youtube.com/watch?v=FuS35KQq2RQ&t=67s), Scripts.RageLogicSpeeders",
    "faction1": 219,
    "faction2": 219,
    "entity_type": 4,
@@ -228,7 +228,7 @@
    "yaw": -90.0,
    "phase": 0,
    "provenance": "derived",
-   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1351896, PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Shut until a player stands before it (a player's account of retail; the 6 m are a guess), Scripts.RageLogicSpeeders",
+   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1351896, PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Shut until a player stands before it (a player's account of retail; the 15 m after a retail video, https://www.youtube.com/watch?v=FuS35KQq2RQ&t=67s), Scripts.RageLogicSpeeders",
    "faction1": 219,
    "faction2": 219,
    "entity_type": 4,
@@ -247,7 +247,7 @@
    "yaw": -180.0,
    "phase": 0,
    "provenance": "derived",
-   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1351895, PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Shut until a player stands before it (a player's account of retail; the 6 m are a guess), Scripts.RageLogicSpeeders",
+   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1351895, PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Shut until a player stands before it (a player's account of retail; the 15 m after a retail video, https://www.youtube.com/watch?v=FuS35KQq2RQ&t=67s), Scripts.RageLogicSpeeders",
    "faction1": 219,
    "faction2": 219,
    "entity_type": 4,
@@ -266,7 +266,7 @@
    "yaw": -180.0,
    "phase": 0,
    "provenance": "derived",
-   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1350551, PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Shut until a player stands before it (a player's account of retail; the 6 m are a guess), Scripts.RageLogicSpeeders",
+   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1350551, PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Shut until a player stands before it (a player's account of retail; the 15 m after a retail video, https://www.youtube.com/watch?v=FuS35KQq2RQ&t=67s), Scripts.RageLogicSpeeders",
    "faction1": 219,
    "faction2": 219,
    "entity_type": 4,
@@ -4273,14 +4273,14 @@
    "creature_id": 32376,
    "name": "Fire",
    "position": [
-    94,
-    -779,
-    -40
+    94.32,
+    -779.49,
+    -40.5
    ],
    "yaw": 0.0,
    "phase": 2,
    "provenance": "reference",
-   "basis": "Creature2 32376 \"Fire Hazard\" (derived); at one of its six sightings, over a grate in the floor, Jabbithole sightings of the normal mission (archived data, 2014-2017) (reference; the height is rounded to a metre); shown as the client's ground fire, display 23000, since its own model is invisible (guess); its burn is Zone.Hazards",
+   "basis": "Creature2 32376 \"Fire Hazard\" (derived); at one of its six sightings, on the vent in the floor there (the layout's prop: derived), Jabbithole sightings of the normal mission (archived data, 2014-2017) (reference); shown as the client's ground fire, display 23000, since its own model is invisible (guess); its burn is Zone.Hazards",
    "faction1": 1008,
    "faction2": 1008,
    "display_info": 23000
@@ -4290,14 +4290,14 @@
    "creature_id": 32376,
    "name": "Fire",
    "position": [
-    -42,
-    -815,
-    -114
+    -43.24,
+    -815.6,
+    -114.42
    ],
    "yaw": 0.0,
    "phase": 2,
    "provenance": "reference",
-   "basis": "Creature2 32376 \"Fire Hazard\" (derived); at one of its six sightings, over a grate in the floor, Jabbithole sightings of the normal mission (archived data, 2014-2017) (reference; the height is rounded to a metre); shown as the client's ground fire, display 23000, since its own model is invisible (guess); its burn is Zone.Hazards",
+   "basis": "Creature2 32376 \"Fire Hazard\" (derived); at one of its six sightings, on the vent in the floor there (the layout's prop: derived), Jabbithole sightings of the normal mission (archived data, 2014-2017) (reference); shown as the client's ground fire, display 23000, since its own model is invisible (guess); its burn is Zone.Hazards",
    "faction1": 1008,
    "faction2": 1008,
    "display_info": 23000
@@ -4307,14 +4307,14 @@
    "creature_id": 32376,
    "name": "Fire",
    "position": [
-    -28,
-    -815,
-    -45
+    -27.37,
+    -816.27,
+    -46.52
    ],
    "yaw": 0.0,
    "phase": 2,
    "provenance": "reference",
-   "basis": "Creature2 32376 \"Fire Hazard\" (derived); at one of its six sightings, over a grate in the floor, Jabbithole sightings of the normal mission (archived data, 2014-2017) (reference; the height is rounded to a metre); shown as the client's ground fire, display 23000, since its own model is invisible (guess); its burn is Zone.Hazards",
+   "basis": "Creature2 32376 \"Fire Hazard\" (derived); at one of its six sightings, on the vent in the floor there (the layout's prop: derived), Jabbithole sightings of the normal mission (archived data, 2014-2017) (reference); shown as the client's ground fire, display 23000, since its own model is invisible (guess); its burn is Zone.Hazards",
    "faction1": 1008,
    "faction2": 1008,
    "display_info": 23000
@@ -4324,14 +4324,14 @@
    "creature_id": 32376,
    "name": "Fire",
    "position": [
-    52,
-    -822,
-    102
+    52.77,
+    -822.63,
+    102.21
    ],
    "yaw": 0.0,
    "phase": 2,
    "provenance": "reference",
-   "basis": "Creature2 32376 \"Fire Hazard\" (derived); at one of its six sightings, over a grate in the floor, Jabbithole sightings of the normal mission (archived data, 2014-2017) (reference; the height is rounded to a metre); shown as the client's ground fire, display 23000, since its own model is invisible (guess); its burn is Zone.Hazards",
+   "basis": "Creature2 32376 \"Fire Hazard\" (derived); at one of its six sightings, on the vent in the floor there (the layout's prop: derived), Jabbithole sightings of the normal mission (archived data, 2014-2017) (reference); shown as the client's ground fire, display 23000, since its own model is invisible (guess); its burn is Zone.Hazards",
    "faction1": 1008,
    "faction2": 1008,
    "display_info": 23000

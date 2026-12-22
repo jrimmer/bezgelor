@@ -65,19 +65,19 @@ defmodule BezgelorWorld.Shiphand.RageLogicDoorsTest do
 
   defp dist({x, y, z}, {a, b, c}), do: :math.sqrt((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2)
 
-  test "a door inside the ship opens when a player stands before it, and only that one; the hull's stay shut" do
+  test "a door inside the ship opens 15 m before a player gets to it, and only that one; the hull's stay shut" do
     zone = rage_logic([{:map, :all, RageLogicSpeeders, nil}])
     player = enter_sturdy(zone, connection(), position: {1102.6, 19.0, -1806.1}, id: 7_702)
     Process.sleep(700)
     assert open_doors(zone) == [2_617_564]
 
-    Instance.player_moved(zone, player, {1121.0, 22.0, -1790.0}, {0.0, 0.0, 0.0})
+    Instance.player_moved(zone, player, {1113.0, 22.0, -1790.0}, {0.0, 0.0, 0.0})
     Process.sleep(700)
     assert open_doors(zone) == [2_617_564]
 
     for {prop, n} <- Enum.with_index([1_351_900, 1_351_896, 1_351_895, 1_350_551], 2) do
       {_, {x, y, z}} = List.keyfind(@doors, prop, 0)
-      Instance.player_moved(zone, player, {x - 3.0, y, z + 1.0}, {0.0, 0.0, 0.0})
+      Instance.player_moved(zone, player, {x - 14.0, y, z + 1.0}, {0.0, 0.0, 0.0})
       assert eventually(fn -> prop in open_doors(zone) end, 2_000), "the door on #{prop}"
       assert length(open_doors(zone)) == n
     end

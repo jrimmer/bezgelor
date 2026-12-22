@@ -7699,7 +7699,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,018 entries in the [designed-values register](../design/designed-values.md): 396 guess or to tune, 534 designed with a stated basis, 5 deviations from NexusForever, 83 taken from the client.
+1,018 entries in the [designed-values register](../design/designed-values.md): 396 guess or to tune, 535 designed with a stated basis, 5 deviations from NexusForever, 82 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7751,7 +7751,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Roles and permissions | 9 | 0 | 9 | 0 | 0 |
 | Run-end lines and the run achievements (SuperMall, 2026-12-20) | 2 | 0 | 2 | 0 | 0 |
 | Sanctuary of the Swordmaiden (dungeon, Level 1 and 2) | 17 | 2 | 14 | 0 | 1 |
-| Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | 49 | 28 | 14 | 0 | 7 |
+| Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | 49 | 28 | 15 | 0 | 6 |
 | Skullcano (dungeon, Level 1 and 2) | 17 | 1 | 16 | 0 | 0 |
 | Speed pads | 16 | 2 | 8 | 0 | 6 |
 | The Bay of Betrayal (adventure, Level 1 and 2) | 28 | 27 | 0 | 0 | 1 |
@@ -7977,7 +7977,7 @@ The guesses and the values still to tune:
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Rage Logic's Drillers (1496) are hacked with the tracker's ability Ragebot Driller Hack (Spell4 43616: 2 s, 5 m, 20 s cooldown); a hacked Driller joins the p... | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Rage Logic's six Scanners fly to and fro at 4 m/s along six routes through their sightings, 10 to 50 m over the ground. | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | A Rage Logic speeder is ridden as a mount whose bar has its weapons: the Rocket Launcher Speeder (32249) ActionBarShortcutSet 311, the Electro-Magnetic Pulse... | guess |
-| Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Rage Logic's four fires (over the factory's floor grates) and six electrified puddles (before Axiom) stand at their sightings; a fire is shown as the client'... | guess |
+| Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Rage Logic's four fires (on the grates of the factory's four vents in the floor) and six electrified puddles (before Axiom) stand at their sightings; a fire ... | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Space Madness (Level 1+): the lab's four waves (objective 1662, the last the lab event boss Exact Change 3.0) and the air scrubbers' six (2115: a fire, elect... | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | Deep Space Exploration: the ship is shown in three positions (right side up, on end, upside down) and the Steel Serpent; the group is teleported between the ... | guess |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | The Gauntlet: a run is the Proving Ground, the Swarm Pit, the Chamber of Choices, Faction Friction and the Main Event's three rounds (the Goon Squad, Slice a... | guess |

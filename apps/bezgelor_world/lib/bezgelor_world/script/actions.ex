@@ -69,7 +69,9 @@ defmodule BezgelorWorld.Script.Actions do
       `track: true` (it does not hold its facing: it keeps turning to its
       target, and its telegraphs are placed again at execution toward where the target then stands, Wrathbone's Flame
       Breath), `around: radius` (a cast with no telegraph takes every foe within the radius of its caster as its
-      area's targets: Wrathbone's Ground and Pound)
+      area's targets: Wrathbone's Ground and Pound), `telegraphs_from: {{x, y, z}, yaw}` (its telegraphs lie there and look
+      that way, not at its caster: the fire of a pipe's mouth above the floor, Rage Logic),
+      `finish_ms: ms` (its Finish comes that long after its last execution, whatever its rows still wait for)
     * `{:apply_aura, who, spell4_id}` - `who` (creature or player) casts the
       spell on itself: its lasting effects (CCStateSet, UnitPropertyModifier,
       Fluff) apply. `{:apply_aura, who, spell4_id, caster}` has another

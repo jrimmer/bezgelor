@@ -4,7 +4,7 @@ defmodule BezgelorWorld.Scripts.RageLogicSpeeders do
 
     * A player who boards one of the six parked speeders rides it (`Zone.Mounts`, whose `vehicle_bar/1` gives each kind its
       weapons); the parked one leaves that player's view until they get off again.
-    * The four doors between the bridge and the speeders are shut until a player comes within 6 m, then stay open.
+    * The four doors between the bridge and the speeders are shut until a player comes within 15 m, then stay open.
     * The first choice (objective 781) opens the hatch in the hull before the speeders. Event 213 goes on until a rider is through
       it: the screens go black, 213 ends quietly (no medals: the mission's are 214's), 214 begins and the whole group is on the
       asteroid. There each player sees the arrival (`BezgelorWorld.Cinematic.RageLogicArrival`) once, and is then on the kind of
@@ -41,7 +41,10 @@ defmodule BezgelorWorld.Scripts.RageLogicSpeeders do
 
   # The doors inside the ship: the bridge's, the next one, and the two into the bay.
   @inner_doors [{1129.9, 22.5, -1788.8}, {1168.2, 22.5, -1788.7}, {1247.8, 12.1, -1836.9}, {1247.8, 12.1, -1740.1}]
-  @door_reach 6.0
+  # A door takes over a second to swing up, and lets a player through at once. In a retail video the first one begins to open some
+  # 20 m before the runner and the second some 10 m, and both are up when they get there:
+  # https://www.youtube.com/watch?v=FuS35KQq2RQ&t=67s
+  @door_reach 15.0
 
   @tick_ms 250
   @black_ms 1_500

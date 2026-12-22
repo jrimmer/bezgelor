@@ -18,6 +18,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
   import BezgelorWorld.ShiphandHelpers
 
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
+  alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Script.{Encounter, Registry}
   alias BezgelorWorld.Scripts.{RageLogic, RageLogicExit, RageLogicSpeeders, RageLogicVents}
   alias BezgelorWorld.Zone.Instance
@@ -46,55 +47,141 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
   defp open?(lid), do: {12, 2, 4} in ServerEntityCreate.from_creature(lid).stats
   defp now, do: System.monotonic_time(:millisecond)
 
-  # Looks every 20 ms; the moment it held.
-  defp await(holds?, timeout, since \\ now()) do
-    cond do
-      holds?.() -> now()
-      now() - since > timeout -> flunk("did not happen within #{timeout} ms")
-      true -> Process.sleep(20) && await(holds?, timeout, since)
-    end
-  end
-
-  test "a pipe's vent opens every 12.5 s and burns whoever stands before it, then shuts" do
+  test "every vent of the factory opens at its own time and blows fire the way its pipe points, then shuts" do
     zone = zone()
-    assert eventually(fn -> count_of(zone, @valve) == 3 end, 3_000)
-    lids = zone |> all(@lid) |> Enum.filter(&(&1.entity.display_info == 24_987))
 
-    assert Enum.sort(Enum.map(lids, &ServerEntityCreate.from_creature(&1).active_prop_id)) ==
-             for(prop <- [600, 602, 605], do: prop * 4_294_967_296 + @layout)
+    assert eventually(
+             fn -> count_of(zone, @valve) == 7 end,
+             3_000
+           )
+
+    lids = zone |> all(@lid) |> Enum.filter(&(&1.entity.display_info == 24_987))
+    prop = &Bitwise.bsr(ServerEntityCreate.from_creature(&1).active_prop_id, 32)
+    names = Map.new(lids, &{&1.entity.guid, prop.(&1)})
+    assert Enum.sort(Map.values(names)) == [599, 600, 602, 604, 605, 607, 608]
+
+    assert Enum.all?(
+             lids,
+             &(Bitwise.band(ServerEntityCreate.from_creature(&1).active_prop_id, 0xFFFFFFFF) ==
+                 @layout)
+           )
 
     refute Enum.any?(lids, &open?/1)
 
-    # One player 6 m down the flames' way, the other as far from the pipe, beside it.
-    valve = Enum.find(all(zone, @valve), &(elem(&1.entity.position, 0) > 90.0))
-    {x, y, z} = valve.entity.position
-    yaw = elem(valve.entity.rotation, 0)
+    # The flames leave a valve along its own up: level out of a pipe in a wall, straight up out of one in the floor.
+    valves = all(zone, @valve)
 
-    {ahead, beside} =
-      {{x - 6 * :math.sin(yaw), y, z - 6 * :math.cos(yaw)},
-       {x + 6 * :math.cos(yaw), y, z - 6 * :math.sin(yaw)}}
+    for %{entity: %{rotation: {yaw, pitch, roll}}} <- valves do
+      if abs(pitch) > 1.0 do
+        assert_in_delta pitch, -:math.pi() / 2, 0.001
+        assert Enum.any?([14.5, 50.0, 147.0], &(abs(yaw - &1 * :math.pi() / 180) < 0.001))
+      else
+        assert abs(pitch) < 0.12 and abs(roll) < 0.12
+      end
+    end
 
-    burnt = enter_sturdy(zone, connection(), position: ahead, id: 7_711)
-    spared = enter_sturdy(zone, connection(), position: beside, id: 7_712)
-    {:ok, %{max_health: max}} = Instance.get_entity(zone, burnt)
-    {full, spared_full} = {health(zone, burnt), health(zone, spared)}
+    assert Enum.count(valves, &(abs(elem(&1.entity.rotation, 1)) > 1.0)) == 3
 
-    lid = fn -> zone |> all(@lid) |> Enum.find(&(&1.entity.guid == hd(lids).entity.guid)) end
-    opened = await(fn -> open?(lid.()) end, 14_000)
-    assert health(zone, burnt) == full
-    await(fn -> health(zone, burnt) < full end, 1_000)
-    # (half the maximum health, before the armour)
-    assert full - health(zone, burnt) > max * 0.2
-    # Away from the fire: it burns on for the others.
-    move(zone, burnt, {x + 200.0, y, z})
+    # In the wedge of the pipe at x 96, on the floor 6 m down the flames' way, and beside it; and on a vent in the floor.
+    {x, y, z} = {95.86, -816.4, 176.55}
+    {yaw, conn} = {14.5 * :math.pi() / 180, connection()}
+    for unit <- lids ++ valves, do: CreatureViewers.add(unit.entity.guid, conn)
 
-    assert_in_delta await(fn -> not open?(lid.()) end, 8_000) - opened, 6_000, 300
-    assert health(zone, spared) == spared_full
+    [ahead, beside, above] =
+      for {at, n} <- [
+            {{x - 6 * :math.sin(yaw), y, z - 6 * :math.cos(yaw)}, 1},
+            {{x + 6 * :math.cos(yaw), y, z - 6 * :math.sin(yaw)}, 2},
+            {{55.0, -823.0, 102.2}, 3}
+          ],
+          do:
+            enter_sturdy(zone, if(n == 1, do: conn, else: connection()),
+              position: at,
+              id: 7_710 + n
+            )
 
-    # And again.
-    assert_in_delta await(fn -> open?(lid.()) end, 8_000) - opened, 12_500, 300
+    flush()
+    seen = watch(zone, [ahead, beside, above], now(), 21_000, [])
+
+    opened = fn n -> for {t, :lid, guid, :open} <- seen, names[guid] == n, do: t end
+    shut = fn n -> for {t, :lid, guid, :shut} <- seen, names[guid] == n, do: t end
+    # No two together.
+    first = for n <- [600, 599, 602, 605, 604], do: hd(opened.(n))
+    assert Enum.all?(Enum.zip(first, tl(first)), fn {a, b} -> b - a > 1_000 end), inspect(first)
+
+    [open, again] = opened.(600)
+    assert_in_delta again - open, 12_500, 300
+    assert_in_delta hd(shut.(600)) - open, 6_000, 300
+    [floor_open] = opened.(599)
+    assert_in_delta hd(shut.(599)) - floor_open, 7_500, 300
+
+    # The flames burn as long as the vent is open: from the cast's start (the wall's: 2 s later) to its end.
+    lasts = fn spell ->
+      {from, id} =
+        Enum.find_value(seen, fn
+          {t, :start, id, s} -> s == spell && {t, id}
+          _ -> nil
+        end)
+
+      Enum.find_value(seen, fn
+        {t, :finish, ^id} -> t
+        _ -> nil
+      end) - from
+    end
+
+    assert_in_delta lasts.(43_808), 7_500, 300
+    assert_in_delta lasts.(36_182), 7_000, 300
+
+    # Burnt are the one in the wedge, for half their health (before the armour), once the vent is open, and the one on the
+    # floor's vent; nobody beside.
+    [{burnt, _, _, lost} | _] = for {_, :hit, ^ahead, _} = hit <- seen, do: hit
+    assert burnt > open and burnt - open < 1_000
+    assert lost > 200_000_000
+    [{scorched, _, _, _} | _] = for {_, :hit, ^above, _} = hit <- seen, do: hit
+    assert scorched > floor_open and scorched - floor_open < 1_000
+    assert for({_, :hit, ^beside, _} = hit <- seen, do: hit) == []
+    # (and nobody is knocked over before it burns)
+    assert for({_, :knocked_down} = hit <- seen, do: hit) == []
+
     assert script_errors(zone) == []
     assert_packets_accepted()
+  end
+
+  # What happens in the zone, `{ms, event...}`, looked at every 20 ms.
+  defp watch(zone, players, since, ms, seen, last \\ %{}) do
+    t = now() - since
+    health = Map.new(players, &{&1, health(zone, &1)})
+
+    hits =
+      for {p, h} <- health, h < Map.get(last, p, h) do
+        # One hit is enough: out of the fire.
+        move(zone, p, {300.0, -816.0, 300.0})
+        {t, :hit, p, last[p] - h}
+      end
+
+    seen = seen ++ packets(t) ++ hits
+    Process.sleep(20)
+    if t < ms, do: watch(zone, players, since, ms, seen, health), else: seen
+  end
+
+  defp packets(t) do
+    receive do
+      {:sent, :server_entity_stand_state, <<unit::little-32, state, _::binary>>, _} ->
+        [{t, :lid, unit, if(state == 4, do: :open, else: :shut)} | packets(t)]
+
+      {:sent, :server_spell_start, <<id::little-32, spell::little-16, _::binary>>, _} ->
+        [{t, :start, id, spell} | packets(t)]
+
+      {:sent, :server_spell_finish, <<id::little-32>>, _} ->
+        [{t, :finish, id} | packets(t)]
+
+      {:sent, :server_entity_cc_state_set, _, _} ->
+        [{t, :knocked_down} | packets(t)]
+
+      {:sent, _, _, _} ->
+        packets(t)
+    after
+      0 -> []
+    end
   end
 
   test "the way out: once Axiom's event is over an Escape Pod takes the player who uses it out, and only that one" do

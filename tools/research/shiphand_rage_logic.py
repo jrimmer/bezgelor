@@ -62,7 +62,8 @@ TELEPORTER = (559, (94.07, -815.84, -90.41), 119.9)
 # Fire Hazards of the factory and Electrified Puddles of Axiom's control room: every sighting of the normal mission. The Fire Hazard's own model is
 # invisible; its flames are the client's ground fire (Creature2DisplayInfo 23000, Fire_Ground_wDecal_5m_RED).
 # Two more sightings, (13, -816, 13) and (19, -816, -66), are the fire out of the pipes there: Scripts.RageLogicVents.
-FIRES = [(94, -779, -40), (-42, -815, -114), (-28, -815, -45), (52, -822, 102)]
+# They burn on the grates of the four vents in the floor (props 607, 608, 604 and 599 of the factory's layout), a metre over the prop's origin.
+FIRES = [(94.32, -779.49, -40.5), (-43.24, -815.6, -114.42), (-27.37, -816.27, -46.52), (52.77, -822.63, 102.21)]
 PUDDLES = [(-312, -837, -67), (-357, -831, -54), (-205, -837, -85), (-311, -834, -39), (-242, -837, -70), (-187, -837, -29)]
 FLAMES = 23000
 # The two Escape Pods of Axiom's control room: props of its layout STR_Ship_ShipHands_002, which the map places as prop 1343232.
@@ -141,7 +142,7 @@ prop, p, yaw = TELEPORTER
 s = b.add(2, 32410, p, yaw, basis='Objective 790; Creature2 32410 "Teleport to Axiom" (derived); %s, PRP_Quest_Teleporter_000 beside the relay, at the unreferenced anchor 24994 (derived); bound to it by ActivePropId and shown as that model (display 27559): the creature\'s own is a floating platform, which the retail run does not show there' % (LAYOUT_PROP % prop), display=27559)
 s['active_prop_id'] = (prop << 32) | FACTORY_LAYOUT
 for p in FIRES:
-    b.add(2, 32376, p, 0.0, basis='Creature2 32376 "Fire Hazard" (derived); at one of its six sightings, over a grate in the floor, %s (reference; the height is rounded to a metre); shown as the client\'s ground fire, display %d, since its own model is invisible (guess); its burn is Zone.Hazards' % (JH_BASIS, FLAMES), prov='reference', display=FLAMES)
+    b.add(2, 32376, p, 0.0, basis='Creature2 32376 "Fire Hazard" (derived); at one of its six sightings, on the vent in the floor there (the layout\'s prop: derived), %s (reference); shown as the client\'s ground fire, display %d, since its own model is invisible (guess); its burn is Zone.Hazards' % (JH_BASIS, FLAMES), prov='reference', display=FLAMES)
 
 # Phase 3 (succeeded:790): the corridor to Axiom's control room, and Axiom.
 CORRIDOR = 'the corridor from the arrival (WorldLocation2 24962) to Axiom\'s control room'

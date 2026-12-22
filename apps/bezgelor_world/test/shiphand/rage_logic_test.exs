@@ -425,6 +425,38 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     assert script_errors(zone) == []
   end
 
+  # Retail, Normal: 588 of about 3,400 health a pulse, 0.6 to 1 s apart (https://www.youtube.com/watch?v=FTnnJb4gIVo&t=356s).
+  # Every pulse landed before: six in 1.6 s. The rider stays 3 m from the Overseerbot, however far it is thrown.
+  test "an Overseerbot kept in a speeder's shield loses a fifth of its health at most every 0.7 s" do
+    {zone, player} = landed()
+    advance(zone, @event, 783, 50)
+    assert eventually(fn -> count_of(zone, 44_232) == 3 end, 10_000)
+    board(zone, player, 32_249, {-300.0, -709.0, -20.0})
+    %{guid: guid, max_health: max} = hd(living(zone, 44_232)).entity
+
+    chase = fn ->
+      {x, y, z} = at = Instance.get_creature(zone, guid).entity.position
+      move(zone, player, {x - 3.0, y, z})
+      aim(zone, player, at)
+      at
+    end
+
+    assert press(zone, player, 0, 0, chase.(), 41) == :cast
+
+    # [{ms, health}], newest first, one for each loss
+    losses =
+      Enum.reduce_while(Stream.cycle([0]), [{0, max}], fn _, [{_, last} | _] = seen ->
+        now = health(zone, guid)
+        seen = if now < last, do: [{System.monotonic_time(:millisecond), now} | seen], else: seen
+        if length(seen) == 4 or now == 0, do: {:halt, seen}, else: (chase.(); Process.sleep(10); {:cont, seen})
+      end)
+
+    assert [{t3, h3}, {t2, h2}, {t1, h1}, {0, ^max}] = losses
+    for lost <- [h1 - h2, h2 - h3], do: assert(lost / max > 0.1 and lost / max < 0.35, "a pulse took #{lost} of #{max}")
+    for gap <- [t2 - t1, t3 - t2], do: assert(gap > 500, "the pulses landed #{gap} ms apart")
+    assert script_errors(zone) == []
+  end
+
   test "the thrusters and the machines stand on the map's own props, bound to them and turned with them" do
     {zone, player} = landed()
     advance(zone, @event, 784, 3)
@@ -458,7 +490,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     await_status(zone, @event, 786, :active)
     move(zone, player, wl(36_417))
     assert eventually(fn -> count_of(zone, 32_376) == 4 end, 10_000)
-    fire = Enum.find(all(zone, 32_376), &(elem(&1.entity.position, 1) == -822.0))
+    fire = Enum.find(all(zone, 32_376), &(elem(&1.entity.position, 1) == -822.63))
     assert fire.entity.display_info == 23_000
     before = health(zone, player, :player)
     move(zone, player, fire.entity.position)
