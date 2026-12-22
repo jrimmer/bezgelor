@@ -95,6 +95,8 @@ defmodule BezgelorWorld.Script.CloseLogDungeonTest do
     # The kill's credit and loot, the event's end, then the completion.
     messages = kill(zone, stormtalon, player, completed)
     assert Enum.count(messages, &(&1 == boss_killed)) == 1
+    assert :server_experience_gained in messages
+    assert :server_public_event_end in messages
     assert index(messages, boss_killed) < index(messages, :server_experience_gained)
     assert index(messages, :server_experience_gained) < index(messages, :server_public_event_end)
     assert script_errors(zone) == []

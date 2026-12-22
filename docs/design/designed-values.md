@@ -10649,7 +10649,7 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
 - **A client that closes its connection within 15 s of its instance's completion leaves one log line
   with the names and times of the last 80 rows of messages sent and 20 received** (equal messages in
   a row are one row). Basis: the clients cut after a dungeon's last boss (#2408) went 0.7 to 12.5 s
-  after the kill; a line of the longest message names is then 7.7 kB, under the logger's 8 KiB. A
+  after the kill; a line of the longest message names is then up to 8.2 kB, about the logger's 8 KiB, which cuts a longer one. A
   connection records from the death of an instance's boss or the completion of an expedition, a
   dungeon or an adventure, for 15 s each; a raid's end is not marked. Where:
   `BezgelorProtocol.CloseLog` (`@window_ms`, `@sent_kept`, `@received_kept`);

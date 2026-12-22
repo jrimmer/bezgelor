@@ -80,8 +80,8 @@ defmodule BezgelorProtocol.CloseLog do
     %{state | close_log: nil}
   end
 
-  # The end of a recording that a later event has prolonged.
-  def handle(state, {:over, _ref}), do: state
+  # The end of a recording that a later event has prolonged, or an event we do not know.
+  def handle(state, _event), do: state
 
   defp record(state, world_id, completed_at) do
     ref = make_ref()
@@ -107,6 +107,9 @@ defmodule BezgelorProtocol.CloseLog do
     received = Process.get(@received, {0, []})
     no_metadata = for {key, _value} <- Logger.metadata(), do: {key, nil}
     Logger.info(line(world_id, reason, now() - at, at, sent, received), no_metadata)
+  rescue
+    # The connection's end goes on to save the character: a line is not worth that.
+    error -> Logger.warning("[CloseLog] no line: #{inspect(error.__struct__)}")
   end
 
   def write(_state, _reason), do: :ok

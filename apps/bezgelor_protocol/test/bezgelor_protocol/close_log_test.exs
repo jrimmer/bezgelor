@@ -112,6 +112,10 @@ defmodule BezgelorProtocol.CloseLogTest do
       assert_receive {:connection, _}, 5_000
       send_encrypted(ctx.socket, ctx.crypt, @unhandled)
 
+      # The metadata the line must leave out is there.
+      metadata = dictionary(ctx.pid)[:"$logger_metadata$"]
+      assert %{conn_id: conn_id} = metadata
+
       assert [line] = lines_of(ctx, fn -> :gen_tcp.close(ctx.socket) end)
 
       assert line =~ ~r/world 382: the client left \(\w+\) \d+ ms after the instance's completion/
@@ -123,7 +127,7 @@ defmodule BezgelorProtocol.CloseLogTest do
       # No contents, no name, no address.
       refute line =~ "secret"
       refute line =~ @character
-      refute line =~ "conn_id="
+      refute line =~ to_string(conn_id)
       refute line =~ "127.0.0.1"
     end
 
