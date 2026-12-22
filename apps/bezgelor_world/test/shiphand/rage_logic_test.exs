@@ -263,6 +263,9 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     [%{entity: %{guid: guid, position: {x, y, z}}} | _] = creatures_of(zone, creature_id, at, 30.0)
     move(zone, player, {x - 2.0, y, z})
     Instance.board_vehicle(zone, player, guid)
+    # The client answers with the exit of the vehicle it was in before, 10 ms later.
+    Instance.dismount(zone, player)
+    Process.sleep(50)
     assert eventually(fn -> match?(%{creature_id: ^creature_id}, mount(zone, player)) end, 5_000)
     guid
   end
@@ -338,6 +341,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
   test "a player who gets off a speeder on the asteroid takes a parked one" do
     {zone, player} = landed()
     board(zone, player, 43_810, {-299.0, -710.0, -45.0})
+    Process.sleep(1_100)
     Instance.dismount(zone, player)
     assert eventually(fn -> mount(zone, player) == nil end, 3_000)
     Process.sleep(600)

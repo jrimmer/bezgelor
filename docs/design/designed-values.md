@@ -16965,11 +16965,13 @@ how the steps are ordered where the tables do not say, every wave size and caden
   5923 = the Drillers, its tooltip "turn them against the Ragebots"), reference (a player's account: hacked with the ability key, then they help; the archived wiki page: one at a time, the next when it is
   destroyed), guess (the numbers, the minute, that it follows). Where: `public_event_expeditions.json` (214 `abilities`), `Scripts.RageLogicAsteroid`, `Scripts.RageLogicHack`. Status: guess.
 - **Rage Logic's six speeders stand in a row across the Positron's bay (x 1251, z -1770 to -1813), two of each kind.** Basis: reference (the Jabbithole sightings, the same places on normal and veteran),
-  guess (they face the hatch). Where: `rage-logic.json`. Status: reference.
+  a retail video, https://www.youtube.com/watch?v=FTnnJb4gIVo&t=54s (they face the hatch). Where: `rage-logic.json`. Status: reference.
 - **Rage Logic's six Scanners fly to and fro at 4 m/s along six routes through their sightings, 10 to 50 m over the ground.** Basis: reference (the places and heights, Jabbithole sightings of the normal
   mission; a player's account: they are in the air), guess (which sightings make one route, the speed). Where: `Scripts.RageLogicAsteroid`. Status: guess.
 - **A Rage Logic speeder is ridden as a mount whose bar has its weapons: the Rocket Launcher Speeder (32249) ActionBarShortcutSet 311, the Electro-Magnetic Pulse Speeder (43809) 398, the Rail Gun Speeder
   (43810) 399.** Basis: derived (the sets, their spells and the spells' names), guess (no table links a set to a speeder; the third button is the weapon each is named for). Where: `Zone.Mounts`. Status: guess.
+- **A ClientVehicleDisembark within 1 s of a parked vehicle or a script putting the player on a ride is ignored; a parked Vehicle with a bar (`Mounts.vehicle_bar/1`) is ridden at once, without a seat in the
+  parked unit.** Basis: a tester's log (the client's exit came 10 ms after each change from the parked speeder to the ridden one), guess (the second). Where: `Zone.Instance`. Status: designed.
 - **The ride: the first speeder boarded counts for 781 and opens the hatch; the first rider to pass it takes the whole group down after 1.5 s of black, each on the kind they chose (32249 without a choice).
   Three speeders are parked at the landing place for a player who lost theirs; the riders get off when 786, the factory's entrance, is done.** Basis: reference (a retail video, https://www.youtube.com/watch?v=FTnnJb4gIVo&t=54s to 1:10, and a player's account: the lower hatch, black, a
   cinematic, on the asteroid with the vehicle; the sightings of driven speeders on the way to the hatch and at the landing place), designed (the rest; the cinematic is not built). Where:

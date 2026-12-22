@@ -43,7 +43,7 @@ defmodule BezgelorWorld.Scripts.RageLogicSpeeders do
   @impl true
   def on_load(_ctx), do: {[{:timer, :look, @tick_ms}], %{stage: :ship, chosen: %{}, taken: %{}}}
 
-  # A speeder is boarded (its kind is the player's choice).
+  # A speeder is boarded: the player rides one of that kind (`Zone.Instance`), their choice.
   @impl true
   def on_activate(%{guid: player}, %{guid: unit, creature_id: id}, _kind, ctx) when id in @speeders do
     s = Context.state(ctx)
@@ -51,7 +51,7 @@ defmodule BezgelorWorld.Scripts.RageLogicSpeeders do
     # (the one left behind for another is there again)
     back = for old <- List.wrap(s.taken[player]), old != unit, do: {:show_to, player, old}
 
-    {back ++ [{:mount, player, id}, {:hide_from, player, unit}] ++ if(s.stage == :ship, do: hatch(ctx), else: []),
+    {back ++ [{:hide_from, player, unit}] ++ if(s.stage == :ship, do: hatch(ctx), else: []),
      %{s | chosen: Map.put(s.chosen, player, id), taken: Map.put(s.taken, player, unit)}}
   end
 

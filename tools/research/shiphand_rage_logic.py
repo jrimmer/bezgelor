@@ -8,13 +8,14 @@ Writes apps/bezgelor_data/priv/data/instances/rage-logic.json and the entries of
 group's ship, and 214 the assault on asteroid DU-23, its Ragebot factory and Axiom's control room (the creature descriptions say `W1627`). Where the
 creatures stand is the Jabbithole sightings of the normal mission (shiphand_rage_logic_spots.py); the order of the steps is a player's account of retail.
 """
+import math
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from shiphand_common import *  # noqa: F401,F403
-from shiphand_common import Build, definition, write_definition, wl, facing, off, lerp, ids, N, V, T, VET_OVERRIDE, open_world_portals
+from shiphand_common import Build, definition, write_definition, wl, off, lerp, ids, N, V, T, VET_OVERRIDE, open_world_portals
 import shiphand_kits as K  # noqa: E402
 import shiphand_rage_logic_spots as J  # noqa: E402
 from expedition_door_props import RAGE_LOGIC_DOORS, RAGE_LOGIC_HULL, INFESTATION_DOOR, rage_logic_door_basis  # noqa: E402
@@ -59,6 +60,11 @@ LOGS = [(1, (-100, -688, 142)), (1, (364, -731, -82)), (2, (-34, -817, -32)), (2
         (3, (-312, -834, -74)), (3, (-201, -836, -73))]
 
 
+def facing(frm, to):
+    """Yaw in degrees for a unit at `frm` that looks at `to`: a unit's forward is -Z at yaw 0 (seen in the client on the speeders)."""
+    return round(math.degrees(math.atan2(frm[0] - to[0], frm[2] - to[2])), 1)
+
+
 def spots(phase, cid, places, towards, what):
     """One creature at each of the places picked from its sightings, facing where the group comes from."""
     for p in places:
@@ -68,7 +74,7 @@ def spots(phase, cid, places, towards, what):
 # Phase 0: the vehicles on the Positron (event 213). Phase 1: the asteroid's surface, which comes in when event 214 starts.
 for z, cid in SPEEDERS:
     p = (1251, 9, z)
-    b.add(0, cid, p, facing(p, HATCH), basis='Objective 781 (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 %d "%s" ("OBJ 781 - Vehicle", derived); at its place in the row, seen there on normal and veteran, Jabbithole sightings (archived data, 2014-2017) (reference); that it faces the hatch is a guess' % (cid, cname(cid)), prov='reference')
+    b.add(0, cid, p, facing(p, HATCH), basis='Objective 781 (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 %d "%s" ("OBJ 781 - Vehicle", derived); at its place in the row, seen there on normal and veteran, Jabbithole sightings (archived data, 2014-2017) (reference); facing the hatch, https://www.youtube.com/watch?v=FTnnJb4gIVo&t=54s (reference)' % (cid, cname(cid)), prov='reference')
 
 # The map's doors (issue 1251): a door unit bound to each door prop (expedition_door_props.py), open from the start but for those in the ship's hull.
 for prop, pos, yaw in RAGE_LOGIC_DOORS:
@@ -82,7 +88,7 @@ for prop, pos, yaw in RAGE_LOGIC_DOORS:
 # Defenders, Overseerbots and Infected Freebots: the creatures the sightings have on the surface, and none of the factory's.
 # Spare speeders where the group lands (WorldLocation2 24756), each at a sighting of its kind there.
 for cid, p in ((32249, (-300, -709, -20)), (43810, (-299, -710, -45)), (43809, (-289, -709, -51))):
-    b.add(1, cid, p, 90.0, basis='Creature2 %d "%s" (derived); at a sighting of it by the landing place, Jabbithole sightings (archived data, 2014-2017) (reference); that it is there for a player who lost theirs is designed' % (cid, cname(cid)), prov='reference')
+    b.add(1, cid, p, -90.0, basis='Creature2 %d "%s" (derived); at a sighting of it by the landing place, Jabbithole sightings (archived data, 2014-2017) (reference); that it is there for a player who lost theirs is designed' % (cid, cname(cid)), prov='reference')
 
 SURFACE = 'Objective 783 (50, Script, TargetGroup 12644) (derived)'
 spots(1, 32302, J.SWARMERS, START, SURFACE)

@@ -68,6 +68,8 @@ defmodule BezgelorWorld.Shiphand.RageLogicDoorsTest do
     for {id, places} <- [{32_249, [-1796, -1788]}, {43_809, [-1804, -1780]}, {43_810, [-1813, -1770]}] do
       found = for c <- creatures_of(zone, id, {1251.0, 9.0, -1791.0}, 40.0), do: round(elem(c.entity.position, 2))
       assert Enum.sort(found) == places
+      # Forward is (-sin yaw, -cos yaw): towards the hatch, down the x axis.
+      for c <- creatures_of(zone, id, {1251.0, 9.0, -1791.0}, 40.0), do: assert(:math.sin(elem(c.entity.rotation, 0)) > 0.9)
     end
   end
 end
