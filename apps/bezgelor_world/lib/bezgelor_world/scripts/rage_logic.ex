@@ -7,8 +7,8 @@ defmodule BezgelorWorld.Scripts.RageLogic do
   Event 214 is the assault on asteroid DU-23, in the order a player remembers from retail: obliterate the Ragebots and destroy the
   three thrusters (both from the start, and both needed for the factory; the optional Overseerbots come when the Ragebots are done), enter the Ragebot factory,
   disable it (six machines) and kill its defenders, hack the signal relay, take the teleporter to the corridor before the control
-  room and destroy Axiom. The optional objectives (the scanners, the Overseerbots, three hacked Rage Drillers, the 25 minute timer)
-  make the medal; the Overseerbots' minute and the hacked Drillers are `Scripts.RageLogicAsteroid`'s. The creatures stand where the Jabbithole archive's players saw them.
+  room and destroy Axiom. The optional objectives (the scanners, the Overseerbots, three hacked Rage Drillers, the 25 minute timer, and on veteran 100 rammed Ragebots)
+  make the medal; the Overseerbots' minute and the hacked Drillers are `Scripts.RageLogicAsteroid`'s. The creatures stand where the Jabbithole archive's players saw them. Axiom's room is `Scripts.RageLogicAxiom`'s.
 
   The ride from one to the other, on the speeders, is `Scripts.RageLogicSpeeders`'s. The end of 214 ends the match.
   """

@@ -20,7 +20,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Script.{Encounter, Registry}
-  alias BezgelorWorld.Scripts.{RageLogic, RageLogicExit, RageLogicSpeeders, RageLogicVents}
+  alias BezgelorWorld.Scripts.{RageLogic, RageLogicAxiom, RageLogicExit, RageLogicSpeeders, RageLogicVents}
   alias BezgelorWorld.Zone.Instance
 
   @event 214
@@ -30,6 +30,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
   @pod 44_977
   @scripts [
     {:map, :all, RageLogic, nil},
+    {:map, :all, RageLogicAxiom, nil},
     {:map, :all, RageLogicSpeeders, nil},
     {:map, :all, RageLogicVents, nil},
     {:public_event, [@event], RageLogic.Event, nil},
@@ -204,7 +205,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
     end
   end
 
-  test "the way out: once Axiom's event is over an Escape Pod takes the player who uses it out, and only that one" do
+  test "the way out: once Axiom's event is over an Escape Pod shows the player who uses it the departure and takes them out, and only that one" do
     zone = zone()
     player = enter_sturdy(zone, connection(), position: wl(24_962), id: 7_713)
     other = enter_sturdy(zone, connection(), position: wl(24_962), id: 7_714)
@@ -230,6 +231,11 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
     refute Enum.any?(actions(zone), &match?({_, {:leave_instance, _}}, &1))
     Instance.client_side_interaction(zone, player, cast_id, 3)
     Instance.client_side_interaction(zone, player, cast_id, 1)
+    # They see the departure to its end, or skip it, and are out.
+    assert_action(zone, {:cinematic, ^player, BezgelorWorld.Cinematic.RageLogicDeparture})
+    Process.sleep(500)
+    refute Enum.any?(actions(zone), &match?({_, {:leave_instance, _}}, &1))
+    Instance.cinematic_state(zone, player, 3)
     assert_action(zone, {:leave_instance, ^player})
     refute Enum.any?(actions(zone), &match?({_, {:leave_instance, ^other}}, &1))
     assert_packets_accepted()
@@ -243,7 +249,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
     assert spec.tuning["normal"].damage_scale == 1.0
 
     hits =
-      for ability <- [nil, "Exterminate", "Missile Swarm", "Liquefy"],
+      for ability <- [nil, "Exterminate", "Missile Swarm", "Liquefy", "Smash N' Trash"],
           do: {ability || "auto attack", measure(spec, ability)}
 
     IO.puts(for {name, amounts} <- hits, do: "\nAxiom, #{name}: #{inspect(amounts)}")

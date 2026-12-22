@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
   import BezgelorWorld.ShiphandHelpers
 
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.Scripts.{RageLogic, RageLogicAsteroid, RageLogicHack, RageLogicSpeeders}
+  alias BezgelorWorld.Scripts.{RageLogic, RageLogicAsteroid, RageLogicHack, RageLogicRam, RageLogicSpeeders}
   alias BezgelorWorld.Zone.{Instance, Mounts}
 
   @lobby 213
@@ -20,10 +20,12 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     {:map, :all, RageLogicAsteroid, nil},
     {:map, :all, RageLogicSpeeders, nil},
     {:public_event, [@event], RageLogic.Event, nil},
-    {:spell, [43_616], RageLogicHack, nil}
+    {:spell, [43_616], RageLogicHack, nil},
+    {:spell, [35_859], RageLogicRam, nil}
   ]
 
   defp zone, do: start_zone(scripts: @scripts)
+  defp veteran_zone, do: start_zone(scripts: @scripts, instance: %{kind: :expedition, owner: nil, difficulty: 1, defeated: []})
 
   # The mission's own world: with the Positron's units (phase 0).
   defp ship do
@@ -36,8 +38,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
   end
 
   # On the asteroid, event 214 running.
-  defp landed do
-    zone = zone()
+  defp landed(zone \\ zone()) do
     player = enter_sturdy(zone, connection(), position: wl(24_958), id: 7_701)
     flush()
     assert eventually(fn -> event(zone, @lobby) end, 3_000)
@@ -443,6 +444,38 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     assert script_errors(zone) == []
   end
 
+  test "veteran: each Ragebot a speeder's shield rams counts once for 4688; the normal mission has no such objective" do
+    {zone, _player} = landed()
+    assert %{status: :inactive} = objective(zone, @event, 4688)
+
+    {zone, player} = landed(veteran_zone())
+    await_status(zone, @event, 4688, :active)
+    board(zone, player, 32_249, {-300.0, -709.0, -20.0})
+    exterminator = hd(living(zone, 69_097))
+    {x, y, z} = at = exterminator.entity.position
+    near = fn -> Enum.count([69_094, 69_095, 69_096, 69_097], &(creatures_of(zone, &1, at, 14.0) != [])) end
+    assert near.() > 0
+
+    # Beside it, without the shield: nothing.
+    move(zone, player, {x - 3.0, y, z})
+    aim(zone, player, at)
+    Process.sleep(600)
+    assert %{count: 0} = objective(zone, @event, 4688)
+
+    assert press(zone, player, 0, 0, at, 43) == :cast
+    assert eventually(fn -> objective(zone, @event, 4688).count > 0 end, 2_500)
+    # (the shield is up for 6 s, 24 pulses: a Ragebot that stays in it is not counted again)
+    Process.sleep(6_500)
+    counted = objective(zone, @event, 4688).count
+    around = Enum.sum(for id <- [69_094, 69_095, 69_096, 69_097, 69_106], do: length(creatures_of(zone, id, at, 40.0)))
+    assert counted <= around, "#{counted} of #{around}"
+    trigger(zone, "RageLogicAsteroid", :on_signal, [:rammed, [exterminator.entity.guid, player]])
+    Process.sleep(200)
+    assert objective(zone, @event, 4688).count == counted
+    assert script_errors(zone) == []
+    assert_packets_accepted()
+  end
+
   # Retail, Normal: 588 of about 3,400 health a pulse, 0.6 to 1 s apart (https://www.youtube.com/watch?v=FTnnJb4gIVo&t=356s).
   # Every pulse landed before: six in 1.6 s. The rider stays 3 m from the Overseerbot, however far it is thrown.
   test "an Overseerbot kept in a speeder's shield loses a fifth of its health at most every 0.7 s" do
@@ -503,7 +536,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     assert teleporter.entity.display_info == 27_559
   end
 
-  test "no fire burns on a shut vent; Axiom and his Trash Crawlers are the players' enemies" do
+  test "no fire burns on a shut vent; Axiom is the players' enemy" do
     {zone, player} = landed()
     advance(zone, @event, 783, 50)
     advance(zone, @event, 784, 3)
@@ -514,12 +547,11 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
 
     advance(zone, @event, 786)
     for {id, n} <- [{787, 6}, {789, 20}, {1529, 1}, {790, 1}], do: (await_status(zone, @event, id, :active); advance(zone, @event, id, n))
-    assert eventually(fn -> count_of(zone, 32_326) == 1 and count_of(zone, 43_879) == 4 end, 10_000)
+    assert eventually(fn -> count_of(zone, 32_326) == 1 end, 10_000)
     assert count_of(zone, 32_377) == 6
     {:ok, entity} = Instance.get_entity(zone, player)
 
-    for id <- [32_326, 43_879], unit <- all(zone, id),
-        do: assert(BezgelorWorld.Faction.units_hostile?(unit.entity, entity))
+    for unit <- all(zone, 32_326), do: assert(BezgelorWorld.Faction.units_hostile?(unit.entity, entity))
 
     assert script_errors(zone) == []
     assert_packets_accepted()

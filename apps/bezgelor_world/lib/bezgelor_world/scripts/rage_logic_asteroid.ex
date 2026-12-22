@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Scripts.RageLogicAsteroid do
   @moduledoc """
-  The three optional objectives of Rage Logic (world 1627, public event 214) that are more than a count:
+  The optional objectives of Rage Logic (world 1627, public event 214) that are more than a count:
 
     * the **Overseerbots** (1499 "Destroy the Overseers Simultaneously"): the three have to fall within a minute of the first.
       When the time is up with one still standing, the fallen ones are back at their places and the count is 0 again, as often as
@@ -11,7 +11,11 @@ defmodule BezgelorWorld.Scripts.RageLogicAsteroid do
       it is destroyed or its minute is over. One Driller helps the group at a time, and each counts once;
     * the six **Scanners** (1493) fly to and fro over the surface, 10 to 50 m up, each along a route of its own through places
       where the Jabbithole archive's players saw them on normal (`scanner_routes/0`). Which places one Scanner joined, and its
-      speed, are guesses.
+      speed, are guesses;
+    * on **veteran**, 100 Ragebots rammed with a speeder's shield (4688), open from the start: every Ragebot of the surface that a
+      pulse of the Ramming Shield reaches counts once (`Scripts.RageLogicRam`). A retail recording of a higher difficulty has it on the
+      tracker (https://www.youtube.com/watch?v=FuS35KQq2RQ&t=190s), one of the normal mission does not
+      (https://www.youtube.com/watch?v=FTnnJb4gIVo&t=80s), and the archived wiki page names it for veteran's gold alone.
 
   Reference: a player's account of the retail mission (a first and last kill 47 s apart, timed in a video, counted; the hacked
   Drillers help) and the archived wiki page ("you have to be very quick", "multiple tries"; "you can only have one hacked and
@@ -22,6 +26,7 @@ defmodule BezgelorWorld.Scripts.RageLogicAsteroid do
 
   alias BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.Shiphand
 
   @event 214
 
@@ -31,6 +36,11 @@ defmodule BezgelorWorld.Scripts.RageLogicAsteroid do
   @deployed_text 411_808
   @backup_relay_text 411_812
   @ragebot_faction 233
+
+  @ragebots_objective 783
+  @ram_objective 4688
+  # The Ragebots of the surface, normal and veteran (those 783 counts).
+  @surface_ragebots [32_302, 69_096, 32_324, 69_097, 43_827, 69_106, 32_322, 69_095, 32_323, 69_094, 44_232, 69_107]
 
   @hack_objective 1496
   @drillers [32_325, 69_100]
@@ -68,7 +78,7 @@ defmodule BezgelorWorld.Scripts.RageLogicAsteroid do
   def overseers_ms, do: @overseers_ms
 
   @impl true
-  def on_load(_ctx), do: {[], %{fallen: [], overseers_done: false, hacked: MapSet.new(), helper: nil}}
+  def on_load(_ctx), do: {[], %{fallen: [], overseers_done: false, hacked: MapSet.new(), helper: nil, rammed: MapSet.new()}}
 
   @impl true
   def on_add_to_map(%{creature_id: id, guid: guid, position: at}, _ctx) when id in @scanners do
@@ -80,6 +90,10 @@ defmodule BezgelorWorld.Scripts.RageLogicAsteroid do
 
   @impl true
   def on_public_event_objective(@event, @overseers_objective, :active, _count, _ctx), do: [panel(@deployed_text)]
+
+  def on_public_event_objective(@event, @ragebots_objective, :active, 0, ctx) do
+    if Shiphand.difficulty(ctx) == :veteran, do: [{:public_event, :activate, @event, @ram_objective}], else: :ok
+  end
 
   def on_public_event_objective(@event, @overseers_objective, :succeeded, _count, ctx),
     do: {[{:cancel_timer, :overseers}], %{Context.state(ctx) | fallen: [], overseers_done: true}}
@@ -164,6 +178,21 @@ defmodule BezgelorWorld.Scripts.RageLogicAsteroid do
     else
       _ -> :ok
     end
+  end
+
+  # A pulse of a speeder's shield reached these units (`Scripts.RageLogicRam`). They may be dead of it already.
+  def on_signal(:rammed, units, ctx) do
+    s = Context.state(ctx)
+
+    rammed =
+      for guid <- units,
+          not MapSet.member?(s.rammed, guid),
+          %{creature_id: id} when id in @surface_ragebots <- [Context.creature(ctx, guid)],
+          do: guid
+
+    if rammed == [] or Shiphand.difficulty(ctx) != :veteran,
+      do: :ok,
+      else: {[{:public_event, :advance, @event, @ram_objective, length(rammed)}], %{s | rammed: MapSet.union(s.rammed, MapSet.new(rammed))}}
   end
 
   def on_signal(_name, _data, _ctx), do: :ok

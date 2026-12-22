@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Scripts.RageLogicSpeeders do
     * A blue ring marks the factory's entrance while it is the objective (786). Once the group is in it the speeders are gone, with
       the client's own line about it (StoryPanel 2102), and none gets into the factory: whoever rides on to its door, or comes back
       with another speeder, loses it too.
+    * The factory's door is shut until 786 succeeds, then stays open.
     * When 781 succeeds with nobody aboard (a GM's advance) the group goes down at once.
 
   Reference: a player's account of the retail mission (choose a vehicle, drive through the lower hatch, black, a cinematic, on the
@@ -80,7 +81,7 @@ defmodule BezgelorWorld.Scripts.RageLogicSpeeders do
     # (the one left behind for another is there again)
     back = for old <- List.wrap(s.taken[player]), old != unit, do: {:show_to, player, old}
 
-    {back ++ [{:hide_from, player, unit}] ++ if(s.stage == :ship, do: hatch(ctx), else: []),
+    {back ++ [{:hide_from, player, unit}] ++ if(s.stage == :ship, do: open_door(ctx, @hatch), else: []),
      %{s | chosen: Map.put(s.chosen, player, id), taken: Map.put(s.taken, player, unit)}}
   end
 
@@ -93,7 +94,7 @@ defmodule BezgelorWorld.Scripts.RageLogicSpeeders do
     do: [{:spawn, @ring, entrance(), %{tag: :ring, entity_type: 10, faction: 219}}]
 
   def on_public_event_objective(@assault, @factory, :succeeded, _count, ctx),
-    do: {[{:despawn, {:spawned, :ring}}] ++ take_speeders(riders(ctx)), %{Context.state(ctx) | stage: :factory}}
+    do: {[{:despawn, {:spawned, :ring}}] ++ open_door(ctx, @factory_door) ++ take_speeders(riders(ctx)), %{Context.state(ctx) | stage: :factory}}
 
   def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
 
@@ -184,8 +185,8 @@ defmodule BezgelorWorld.Scripts.RageLogicSpeeders do
     {at.position0, at.position1, at.position2}
   end
 
-  defp hatch(ctx) do
-    for door <- Context.creatures(ctx, @door), Context.distance(door.position, @hatch) < 3.0, do: {:door, door.guid, :open}
+  defp open_door(ctx, at) do
+    for door <- Context.creatures(ctx, @door), Context.distance(door.position, at) < 3.0, do: {:door, door.guid, :open}
   end
 
   # The inner doors still shut that a player stands before.

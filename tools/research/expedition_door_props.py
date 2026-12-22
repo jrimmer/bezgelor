@@ -104,7 +104,8 @@ RAGE_LOGIC_DOOR_BASIS = ('The door %s, PRP_Shiphand_Door_000 (position and rotat
                          'since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 "Shiphand Door - W1232 - '
                          'Shiphand Infestation - Door" (CreationTypeEnum 4, display 24764, the prop\'s model, no animation '
                          'prerequisite): the mission has no door row of its own. %s')
-RAGE_LOGIC_DOOR_OPEN = 'Open from the start: designed (no door locks a group in; when retail opened it is not in the data)'
+RAGE_LOGIC_DOOR_FACTORY = ('Shut until objective 786 succeeds: derived (Creature2 44410 "W1627 - Rage Logic - Mine Door" has this door\'s display, and its animation prerequisites '
+                           '17709 and 17710 show it shut while 786 has not succeeded and open once it has), Scripts.RageLogicSpeeders')
 RAGE_LOGIC_DOOR_NEAR = 'Shut until a player stands before it (a player\'s account of retail; the 15 m after a retail video, https://www.youtube.com/watch?v=FuS35KQq2RQ&t=67s), Scripts.RageLogicSpeeders'
 RAGE_LOGIC_DOOR_SHUT = 'Shut: it is in the ship\'s hull, and a player walked out into space through it (a community tester in the client)'
 RAGE_LOGIC_DOOR_WHERE = {
@@ -116,7 +117,7 @@ RAGE_LOGIC_DOOR_ON_THE_SHIP = 'on the Positron, between the bridge and the speed
 
 def rage_logic_door_basis(prop):
     where = RAGE_LOGIC_DOOR_WHERE.get(prop, "in the Positron's hull" if prop in RAGE_LOGIC_HULL else RAGE_LOGIC_DOOR_ON_THE_SHIP)
-    state = RAGE_LOGIC_DOOR_SHUT if prop in RAGE_LOGIC_HULL else RAGE_LOGIC_DOOR_OPEN if prop == 2617564 else RAGE_LOGIC_DOOR_NEAR
+    state = RAGE_LOGIC_DOOR_SHUT if prop in RAGE_LOGIC_HULL else RAGE_LOGIC_DOOR_FACTORY if prop == 2617564 else RAGE_LOGIC_DOOR_NEAR
     if prop >= 2 ** 32:
         return RAGE_LOGIC_DOOR_BASIS % (
             'prop %d of the Positron\'s layout STR_ShipHands_006 (.1.dgn, placed by Map/ShiphandRageLogic as prop %d)'

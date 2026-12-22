@@ -13,7 +13,7 @@ Statuses: **established** (the client's code or several independent sources agre
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7810 of 10031 (78%) | 42 |
 | Prerequisites | 273 | 64 | 25 | 144 | 40 | 43054 of 49184 (88%) | 2 |
 | Spell effects | 151 | 16 | 46 | 16 | 73 | 128155 of 131010 (98%) | 60 |
-| Public event objectives | 33 | 11 | 17 | 5 | 0 | 1319 of 3703 (36%) | 236 |
+| Public event objectives | 33 | 11 | 17 | 5 | 0 | 1319 of 3703 (36%) | 239 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
 
 ## Quest objective types
@@ -867,7 +867,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **1319 of 3703** (36%);
 * rows of established or probable values: **1266 of 3587** (35%);
-* special cases: **238** registered; the lint finds 236 per-id code paths in the implementation (0 unlisted).
+* special cases: **241** registered; the lint finds 239 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -1150,8 +1150,11 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex:126` | event objective id in a content script `@unbuilt [4930, 4931, 4932, 4933]` | 4930, 4931, 4932, 4933 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex:165` | event objective id in a content script `@turnstiles %{"" => 4501, "" => 4500}` | 4501, 4500 | #820 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex:1164` | event objective id in a content script `ensure(ctx, 4346) ++` | 4346 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex:28` | event objective id in a content script `@overseers_objective 1499` | 1499 | #362 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex:35` | event objective id in a content script `@hack_objective 1496` | 1496 | #362 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex:33` | event objective id in a content script `@overseers_objective 1499` | 1499 | #362 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex:40` | event objective id in a content script `@ragebots_objective 783` | 783 | #362 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex:41` | event objective id in a content script `@ram_objective 4688` | 4688 | #359 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex:45` | event objective id in a content script `@hack_objective 1496` | 1496 | #362 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_axiom.ex:25` | event objective id in a content script `@control_room 5107` | 5107 | #359 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex:51` | event objective id in a content script `@timer_bonus 3202` | 3202 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex:54` | event objective id in a content script `@deathless 845` | 845 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex:55` | event objective id in a content script `@dodging 847` | 847 | #242 |

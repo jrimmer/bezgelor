@@ -92,13 +92,11 @@ for z, cid in SPEEDERS:
     p = (1251, 9, z)
     b.add(0, cid, p, facing(p, HATCH), basis='Objective 781 (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 %d "%s" ("OBJ 781 - Vehicle", derived); at its place in the row, seen there on normal and veteran, Jabbithole sightings (archived data, 2014-2017) (reference); facing the hatch, https://www.youtube.com/watch?v=FTnnJb4gIVo&t=54s (reference)' % (cid, cname(cid)), prov='reference')
 
-# The map's doors (issue 1251): a door unit bound to each door prop (expedition_door_props.py), shut but for the factory's: the script opens the ones inside the ship as a player comes near, the hull's stay shut.
+# The map's doors (issue 1251): a door unit bound to each door prop (expedition_door_props.py), shut: the script opens the ones inside the ship as a player comes near and the factory's when 786 succeeds, the hull's stay shut.
 for prop, pos, yaw in RAGE_LOGIC_DOORS:
     s = b.add(0, INFESTATION_DOOR, pos, yaw, basis=rage_logic_door_basis(prop), prov='derived', name='Shiphand Door', faction=219,
               entity_type=4, display=24764)
     s['active_prop_id'] = prop
-    if prop == 2617564:
-        s['open'] = True
 
 # The asteroid's surface. The client's own list for 783 (its reward pane's TargetGroup 12644) is the Swarmers, Exterminators, Scanners,
 # Defenders, Overseerbots and Infected Freebots: the creatures the sightings have on the surface, and none of the factory's.
@@ -144,8 +142,6 @@ spots(3, 32303, J.CORRIDOR_INFECTORS, wl(ARRIVAL), CORRIDOR)
 spots(3, 43273, J.CORRIDOR_ENFORCERS, wl(ARRIVAL), CORRIDOR)
 b.add(3, 32326, AXIOM_AT, facing(AXIOM_AT, wl(ARRIVAL)), basis='Objective 791 (TargetGroup 6143, flags 0x2000010: completes the event) (derived); Creature2 32326 "Axiom" (Exile Warbot - Boss, difficulty 5, level 28: derived); on WorldLocation2 36880 (derived), the end of the control room where its sightings lie (100, x -214 to -179, z -65), ' + JH_BASIS + ' (reference); hostile: the row\'s faction 219 is neutral, the archived page has 233, the Ragebots\' (reference)',
       prov='reference', role='boss', encounter='axiom', faction=RAGEBOTS)
-for p in ((-207, -837, -63), (-196, -839, -74), (-178, -839, -64), (-200, -836, -55)):
-    b.add(3, 43879, p, facing(p, wl(ARRIVAL)), basis='Creature2 43879 "Trash Crawler" ("Axiom Boss Add", faction 219 neutral at the row: derived); four of the places it was seen at most, ' + JH_BASIS + ' (reference); that four stand there from the start is a guess; faction 233 is the archived page\'s (reference)', prov='guess', faction=RAGEBOTS)
 for p in PUDDLES:
     b.add(3, 32377, p, 0.0, basis='Creature2 32377 "Electrified Puddle" (derived); at one of its six sightings, %s (reference; the height is rounded to a metre); its shock is Zone.Hazards' % JH_BASIS, prov='reference')
 
@@ -181,17 +177,25 @@ b.definition = definition(
     'designed. The objectives with their flags, counts, target groups and WorldLocation2 areas are the client tables (derived). The order is a player\'s account of the retail mission (reference): the Ragebots (783), the three thrusters (784) and the '
     'optional scanners (1493) from the start; the Overseerbots (1499, optional) when 783 is done; the factory\'s entrance (786, the whole group) when 783 and 784 are both done, within the client\'s blue ring there (Creature2 58819 "Gather Marker - PE214 - Cave", whose model has a radius of 21.5 m: derived; that it stands on the objective\'s WorldLocation2 is a guess); the factory (787), its defenders (789) and the optional drillers (1496) together; then the '
     'signal relay (1529), the teleporter (790), Axiom\'s control room (5107) and Axiom (791). The infected Freebots\' objective (788, the client\'s NotRequired flag 0x4) is not opened: that account does not have it, and the Freebots stood on the surface, where '
-    '783 counts them. The hoverbike objective 4688 (ram 100 Ragebots) and the broadcast transmitter 4691 (a veteran boss) are not built. The drillers are hacked with the tracker\'s ability Spell4 43616 (derived: "W1627 Rage Driller Spell - Hack", its cast group 5923 is the Drillers); its creatures are empty here because the script counts each Driller once (Scripts.RageLogicAsteroid), which also gives the three Overseerbots a minute from the first kill (guess). The gold medal needs the scanners, the hacked drillers, the Overseerbots and the 25 minute timer 4704',
+    '783 counts them. The hoverbike objective 4688 (ram 100 Ragebots) is opened on veteran alone, by Scripts.RageLogicAsteroid (reference: two retail recordings and the archived wiki page). The broadcast transmitter 4691 (a veteran boss) is not built. The drillers are hacked with the tracker\'s ability Spell4 43616 (derived: "W1627 Rage Driller Spell - Hack", its cast group 5923 is the Drillers); its creatures are empty here because the script counts each Driller once (Scripts.RageLogicAsteroid), which also gives the three Overseerbots a minute from the first kill (guess). The gold medal needs the scanners, the hacked drillers, the Overseerbots and the 25 minute timer 4704',
     SEQ, CREDIT, PHASE_ON, bonus=[1493, 4704], hold=[],
     enter=[], counts={783: 50, 789: 20, 1493: 6, 1496: 3, 1499: 3, 5107: 1, 790: 1},
     extra={'radii': {'786': 21.5}, 'locations': {'790': 24994}, 'alongside': {'787': [1496]},
            'abilities': {'1496': {'spell4_id': 43616, 'creatures': []}}})
 
 # -- the encounters -------------------------------------------------------------------------------------------------------------
+# Smash N' Trash is not on the archived page of Axiom; its row names him.
+SMASH = 43502
 b.encounters = [
-    K.boss('axiom', 'Axiom', 791, ids(32326), 'axiom-96', None, level=28, scale=1.0,
-           notes='The Exile Warbot that took over the Positron\'s sister ship; his adds are Trash Crawlers (Creature2 43879).'),
+    K.boss('axiom', 'Axiom', 791, ids(32326), 'axiom-96', None, level=28, scale=1.0, add=[("Smash N' Trash", SMASH)],
+           notes='The Exile Warbot that took over the Positron\'s sister ship; his adds are Trash Crawlers (Creature2 43879), which come with the debris of his Smash N\' Trash (Scripts.RageLogicAxiom).'),
 ]
+for a in b.encounters[0]['script']['encounter']['abilities']:
+    if a['spell4_id'] == SMASH:
+        a['target'] = 'self'
+        a['actions'] = [{'signal': 'map', 'name': 'smash_n_trash'}]
+        a['basis'] = ('Spell4 43502 "Smash N\' Trash" ("Exile Warbot (Axiom Only W1627)"): cast 1.5 s, an 8 m circle round him, a knockdown of 2 s (derived); the signal brings the falling '
+                      'debris and the Trash Crawlers (Scripts.RageLogicAxiom); the order and the timing are ours (guess)')
 TRASH = [(32302, 'ragebot-swarmer-96'), (43273, 'ragebot-enforcer-96'), (43276, 'rage-scrapper-96'), (43284, 'rage-picker-96'), (32324, 'ragebot-exterminator-96'),
          (32325, 'ragebot-driller-96'), (43827, 'ragebot-scanner-94'), (44232, 'overseerbot-94'), (32323, 'infected-freebot-96'), (32322, 'rage-defender-96')]
 b.trash = [K.trash('t_%d' % cid, cname(cid), ids(cid), slug, level=28) for cid, slug in TRASH if slug in K.J.ABIL]
@@ -199,7 +203,7 @@ b.trash = [K.trash('t_%d' % cid, cname(cid), ids(cid), slug, level=28) for cid, 
 b.notes = [
     'Rage Logic is a shiphand (renamed expedition by the 2015 Reloaded patch). Matching maps 75 (normal), 82 (veteran), 118 (Prime); entered through the group finder, the Transport to the Positron door of the quest givers, or !instance enter 1627.',
     'The mission has two public events in one world: 213 on the Positron (choose a vehicle), 214 on asteroid DU-23. The map script starts 213 on load; Scripts.RageLogicSpeeders has the group ride the chosen speeders through the hatch, starts 214 and lands the group on the asteroid.',
-    'Not built: ramming Ragebots (4688), the broadcast transmitter (4691, a veteran boss), the pressure valves in the floor, the cinematics.',
+    'Not built: the broadcast transmitter (4691, a veteran boss).',
 ]
 
 b.extra['shiphand'] = {

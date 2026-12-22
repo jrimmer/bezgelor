@@ -361,13 +361,12 @@
    "yaw": 112.9,
    "phase": 0,
    "provenance": "derived",
-   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 2617564, PRP_Shiphand_Door_000 (position and rotation: derived), the way into the Ragebot factory, 10.8 m from objective 786's anchor 36417 (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 2617564, PRP_Shiphand_Door_000 (position and rotation: derived), the way into the Ragebot factory, 10.8 m from objective 786's anchor 36417 (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Shut until objective 786 succeeds: derived (Creature2 44410 \"W1627 - Rage Logic - Mine Door\" has this door's display, and its animation prerequisites 17709 and 17710 show it shut while 786 has not succeeded and open once it has), Scripts.RageLogicSpeeders",
    "faction1": 219,
    "faction2": 219,
    "entity_type": 4,
    "display_info": 24764,
-   "active_prop_id": 2617564,
-   "open": true
+   "active_prop_id": 2617564
   },
   {
    "id": "p1-1",
@@ -4785,82 +4784,6 @@
   },
   {
    "id": "p3-28",
-   "creature_id": {
-    "normal": 43879,
-    "veteran": 69179
-   },
-   "name": "Trash Crawler",
-   "position": [
-    -207,
-    -837,
-    -63
-   ],
-   "yaw": 89.7,
-   "phase": 3,
-   "provenance": "guess",
-   "basis": "Creature2 43879 \"Trash Crawler\" (\"Axiom Boss Add\", faction 219 neutral at the row: derived); four of the places it was seen at most, Jabbithole sightings of the normal mission (archived data, 2014-2017) (reference); that four stand there from the start is a guess; faction 233 is the archived page's (reference)",
-   "faction1": 233,
-   "faction2": 233
-  },
-  {
-   "id": "p3-29",
-   "creature_id": {
-    "normal": 43879,
-    "veteran": 69179
-   },
-   "name": "Trash Crawler",
-   "position": [
-    -196,
-    -839,
-    -74
-   ],
-   "yaw": 93.5,
-   "phase": 3,
-   "provenance": "guess",
-   "basis": "Creature2 43879 \"Trash Crawler\" (\"Axiom Boss Add\", faction 219 neutral at the row: derived); four of the places it was seen at most, Jabbithole sightings of the normal mission (archived data, 2014-2017) (reference); that four stand there from the start is a guess; faction 233 is the archived page's (reference)",
-   "faction1": 233,
-   "faction2": 233
-  },
-  {
-   "id": "p3-30",
-   "creature_id": {
-    "normal": 43879,
-    "veteran": 69179
-   },
-   "name": "Trash Crawler",
-   "position": [
-    -178,
-    -839,
-    -64
-   ],
-   "yaw": 90.1,
-   "phase": 3,
-   "provenance": "guess",
-   "basis": "Creature2 43879 \"Trash Crawler\" (\"Axiom Boss Add\", faction 219 neutral at the row: derived); four of the places it was seen at most, Jabbithole sightings of the normal mission (archived data, 2014-2017) (reference); that four stand there from the start is a guess; faction 233 is the archived page's (reference)",
-   "faction1": 233,
-   "faction2": 233
-  },
-  {
-   "id": "p3-31",
-   "creature_id": {
-    "normal": 43879,
-    "veteran": 69179
-   },
-   "name": "Trash Crawler",
-   "position": [
-    -200,
-    -836,
-    -55
-   ],
-   "yaw": 86.9,
-   "phase": 3,
-   "provenance": "guess",
-   "basis": "Creature2 43879 \"Trash Crawler\" (\"Axiom Boss Add\", faction 219 neutral at the row: derived); four of the places it was seen at most, Jabbithole sightings of the normal mission (archived data, 2014-2017) (reference); that four stand there from the start is a guess; faction 233 is the archived page's (reference)",
-   "faction1": 233,
-   "faction2": 233
-  },
-  {
-   "id": "p3-32",
    "creature_id": 32377,
    "name": "Electrified Puddle",
    "position": [
@@ -4876,7 +4799,7 @@
    "faction2": 1008
   },
   {
-   "id": "p3-33",
+   "id": "p3-29",
    "creature_id": 32377,
    "name": "Electrified Puddle",
    "position": [
@@ -4892,7 +4815,7 @@
    "faction2": 1008
   },
   {
-   "id": "p3-34",
+   "id": "p3-30",
    "creature_id": 32377,
    "name": "Electrified Puddle",
    "position": [
@@ -4908,7 +4831,7 @@
    "faction2": 1008
   },
   {
-   "id": "p3-35",
+   "id": "p3-31",
    "creature_id": 32377,
    "name": "Electrified Puddle",
    "position": [
@@ -4924,7 +4847,7 @@
    "faction2": 1008
   },
   {
-   "id": "p3-36",
+   "id": "p3-32",
    "creature_id": 32377,
    "name": "Electrified Puddle",
    "position": [
@@ -4940,7 +4863,7 @@
    "faction2": 1008
   },
   {
-   "id": "p3-37",
+   "id": "p3-33",
    "creature_id": 32377,
    "name": "Electrified Puddle",
    "position": [
@@ -5098,7 +5021,7 @@
    "quest_checklist_idx": 4
   },
   {
-   "id": "p3-38",
+   "id": "p3-34",
    "creature_id": 32270,
    "name": "Axiom's Log",
    "position": [
@@ -5115,7 +5038,7 @@
    "quest_checklist_idx": 5
   },
   {
-   "id": "p3-39",
+   "id": "p3-35",
    "creature_id": 32270,
    "name": "Axiom's Log",
    "position": [
@@ -5132,7 +5055,7 @@
    "quest_checklist_idx": 6
   },
   {
-   "id": "p3-40",
+   "id": "p3-36",
    "creature_id": 32300,
    "name": "Tynes's Account",
    "position": [
@@ -5170,7 +5093,7 @@
        "name": "Exterminate",
        "spell4_id": 38727,
        "first_ms": 5000,
-       "every_ms": 19500,
+       "every_ms": 24000,
        "jitter_ms": 1500,
        "target": "random_player",
        "hazard": {
@@ -5187,7 +5110,7 @@
        "name": "Missile Swarm",
        "spell4_id": 38625,
        "first_ms": 9500,
-       "every_ms": 19500,
+       "every_ms": 24000,
        "jitter_ms": 1500,
        "target": "random_player",
        "hazard": {
@@ -5204,11 +5127,27 @@
        "name": "Liquefy",
        "spell4_id": 66400,
        "first_ms": 14000,
-       "every_ms": 19500,
+       "every_ms": 24000,
        "jitter_ms": 1500,
        "target": "self",
        "provenance": "guess",
        "basis": "Spell4 66400 \"Liquefy\" ([S][TELEGRAPH](at) Warbot Exile (Boss) - Liquefy - PBAE - Tier 1): cast 4.2 s, cooldown 0 s (derived); listed on the archived page of axiom-96 (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Smash N' Trash",
+       "spell4_id": 43502,
+       "first_ms": 18500,
+       "every_ms": 24000,
+       "jitter_ms": 1500,
+       "target": "self",
+       "provenance": "guess",
+       "basis": "Spell4 43502 \"Smash N' Trash\" (\"Exile Warbot (Axiom Only W1627)\"): cast 1.5 s, an 8 m circle round him, a knockdown of 2 s (derived); the signal brings the falling debris and the Trash Crawlers (Scripts.RageLogicAxiom); the order and the timing are ours (guess)",
+       "actions": [
+        {
+         "signal": "map",
+         "name": "smash_n_trash"
+        }
+       ]
       }
      ],
      "phases": [
@@ -5228,7 +5167,7 @@
     }
    },
    "objective_id": 791,
-   "notes": "The Exile Warbot that took over the Positron's sister ship; his adds are Trash Crawlers (Creature2 43879)."
+   "notes": "The Exile Warbot that took over the Positron's sister ship; his adds are Trash Crawlers (Creature2 43879), which come with the debris of his Smash N' Trash (Scripts.RageLogicAxiom)."
   }
  ],
  "phases": {
@@ -5239,14 +5178,14 @@
    "0": 16,
    "1": 158,
    "2": 53,
-   "3": 40,
+   "3": 36,
    "4": 3
   }
  },
  "notes": [
   "Rage Logic is a shiphand (renamed expedition by the 2015 Reloaded patch). Matching maps 75 (normal), 82 (veteran), 118 (Prime); entered through the group finder, the Transport to the Positron door of the quest givers, or !instance enter 1627.",
   "The mission has two public events in one world: 213 on the Positron (choose a vehicle), 214 on asteroid DU-23. The map script starts 213 on load; Scripts.RageLogicSpeeders has the group ride the chosen speeders through the hatch, starts 214 and lands the group on the asteroid.",
-  "Not built: ramming Ragebots (4688), the broadcast transmitter (4691, a veteran boss), the pressure valves in the floor, the cinematics."
+  "Not built: the broadcast transmitter (4691, a veteran boss)."
  ],
  "sources": [
   "http://web.archive.org/web/20140803144713/http://www.jabbithole.com/public-events/shiphand-rage-logic-214 and .../shiphand-rage-logic-213 (event pages)",

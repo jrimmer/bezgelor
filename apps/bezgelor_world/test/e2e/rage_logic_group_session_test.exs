@@ -156,11 +156,14 @@ defmodule BezgelorWorld.E2E.RageLogicGroupSessionTest do
     wait_count(zone, 32_326, 1)
     clients = gather(clients, 51_033)
     status(zone, @event, 5107, :succeeded)
+    # Axiom's entrance is skipped (and the arrival, for a client still in it); then he may fight.
+    clients = for c <- clients, do: c |> TestClient.send_packet(:client_cinematic_state, <<3, 0>>) |> TestClient.send_packet(:client_cinematic_state, <<3, 0>>)
 
     # Axiom: the five walk up to it (a kill's loot is for the party members within reach of the corpse), and the leader
     # selects it and brings it down with the GM damage command.
     status(zone, @event, 791, :active)
     [axiom] = GroupRun.wait_alive(zone, [@axiom])
+    until(fn -> match?(%{passive: false}, Instance.get_creature(zone, axiom.entity.guid).script_flags) end, "Axiom's entrance seen by all")
     {levels, gold} = GroupRun.levels_and_gold(zone, Process.get(:rage_players))
     final = %{guid: axiom.entity.guid, level: axiom.entity.level, levels: levels, gold: gold}
     {ax, ay, az} = axiom.entity.position

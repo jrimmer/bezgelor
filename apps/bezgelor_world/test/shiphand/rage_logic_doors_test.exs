@@ -45,7 +45,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicDoorsTest do
     )
   end
 
-  test "issue 1251: each door of the map stands bound to its prop, a door; only the factory's is open from the start" do
+  test "issue 1251: each door of the map stands bound to its prop, a door, shut" do
     zone = rage_logic()
 
     for {prop, at} <- @doors do
@@ -58,7 +58,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicDoorsTest do
       assert create.active_prop_id == prop
       assert create.entity_type == 4
 
-      assert {12, 2, 4} in create.stats == (prop == 2_617_564),
+      refute {12, 2, 4} in create.stats,
              "the door on #{prop}: #{inspect(create.stats)}"
     end
   end
@@ -69,13 +69,13 @@ defmodule BezgelorWorld.Shiphand.RageLogicDoorsTest do
     zone = rage_logic([{:map, :all, RageLogicSpeeders, nil}])
     player = enter_sturdy(zone, connection(), position: {1102.6, 19.0, -1806.1}, id: 7_702)
     Process.sleep(700)
-    assert open_doors(zone) == [2_617_564]
+    assert open_doors(zone) == []
 
     Instance.player_moved(zone, player, {1113.0, 22.0, -1790.0}, {0.0, 0.0, 0.0})
     Process.sleep(700)
-    assert open_doors(zone) == [2_617_564]
+    assert open_doors(zone) == []
 
-    for {prop, n} <- Enum.with_index([1_351_900, 1_351_896, 1_351_895, 1_350_551], 2) do
+    for {prop, n} <- Enum.with_index([1_351_900, 1_351_896, 1_351_895, 1_350_551], 1) do
       {_, {x, y, z}} = List.keyfind(@doors, prop, 0)
       Instance.player_moved(zone, player, {x - 14.0, y, z + 1.0}, {0.0, 0.0, 0.0})
       assert eventually(fn -> prop in open_doors(zone) end, 2_000), "the door on #{prop}"
@@ -96,6 +96,25 @@ defmodule BezgelorWorld.Shiphand.RageLogicDoorsTest do
         create = ServerEntityCreate.from_creature(door),
         {12, 2, 4} in create.stats,
         do: create.active_prop_id
+  end
+
+  test "the factory's door opens when the group may go in, not before" do
+    zone = rage_logic([{:map, :all, RageLogicSpeeders, nil}])
+    player = enter_sturdy(zone, connection(), position: wl(24_958), id: 7_703)
+    assert eventually(fn -> event(zone, 213) end, 3_000)
+    advance(zone, 213, 781)
+    await_status(zone, 214, 783, :active)
+    advance(zone, 214, 783, 50)
+    advance(zone, 214, 784, 3)
+    await_status(zone, 214, 786, :active)
+    # (at the edge of the ring, not in it)
+    move(zone, player, {240.0, -759.0, -106.0})
+    Process.sleep(600)
+    assert open_doors(zone) == []
+    move(zone, player, wl(36_417))
+    await_status(zone, 214, 786, :succeeded)
+    assert eventually(fn -> open_doors(zone) == [2_617_564] end, 1_000)
+    assert script_errors(zone) == []
   end
 
   test "the speeders stand in a row across the bay, two of each kind" do

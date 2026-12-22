@@ -67,12 +67,13 @@ the corrupt vending machine (Creature2 36472, in no objective), the journals.
 ### Rage Logic (Level 1)
 
 Two events in one world: choose a speeder on the Positron and drive it through the lower hatch (213, `Scripts.RageLogicSpeeders`), then the assault on asteroid DU-23 (214). From the start: 50 Ragebots (783), the three thrusters (784) and the optional scanners.
-The Overseerbots (1499, optional) come when the 50 are done, the way into the factory (786, the whole group) opens when the thrusters are. In the factory: six machines, 20 defenders and the
+The Overseerbots (1499, optional) come when the 50 are done, the way into the factory (786, the whole group) when they and the thrusters are; its door is shut until the group is there. In the factory: six machines, 20 defenders and the
 optional Drillers together; then the signal relay, the teleporter to the corridor before Axiom's control room, Axiom. The order is a player's account of the retail mission; the creatures stand
 where the Jabbithole archive's players saw them on normal (`tools/research/shiphand_rage_logic_spots.py`: 2,163 sightings), which agrees with the client: target group 12644 of objective 783 lists
 the surface's creatures only. The three Overseerbots have to fall within a minute of each other (the client: "within a few seconds"), and the Drillers are hacked with the tracker's ability (Spell4 43616) and then
-fight the Ragebots, one at a time (`Scripts.RageLogicAsteroid`). The teleporter's spell 35942 names WorldLocation2 24962, the far end of the corridor from Axiom. Each speeder has its own bar (ActionBarShortcutSets 311, 398, 399), and the Scanners fly. Not built: the cinematic on the way down, ramming (4688),
-the broadcast transmitter (4691, a veteran boss), the hazards, the infected Freebots' objective (788, flag NotRequired, not in that account).
+fight the Ragebots, one at a time (`Scripts.RageLogicAsteroid`). The teleporter's spell 35942 names WorldLocation2 24962, the far end of the corridor from Axiom. Each speeder has its own bar (ActionBarShortcutSets 311, 398, 399), and the Scanners fly. On veteran, 100 rammed
+Ragebots (4688) are optional too. The three cinematics (the arrival, Axiom's entrance, the departure) are rebuilt from the client's models, and Axiom's Smash N' Trash brings debris and Trash Crawlers down (`Scripts.RageLogicAxiom`). Not built:
+the broadcast transmitter (4691, a veteran boss), the infected Freebots' objective (788, flag NotRequired, not in that account).
 
 ### Space Madness (Level 1+)
 
