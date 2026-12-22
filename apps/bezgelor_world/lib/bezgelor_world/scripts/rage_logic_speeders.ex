@@ -7,18 +7,20 @@ defmodule BezgelorWorld.Scripts.RageLogicSpeeders do
     * The four doors between the bridge and the speeders are shut until a player comes within 6 m, then stay open.
     * The first choice (objective 781) opens the hatch in the hull before the speeders. Event 213 goes on until a rider is through
       it: the screens go black, 213 ends quietly (no medals: the mission's are 214's), 214 begins and the whole group is on the
-      asteroid, each on the kind of speeder they chose (the Rocket Launcher Speeder without a choice).
+      asteroid. There each player sees the arrival (`BezgelorWorld.Cinematic.RageLogicArrival`) once, and is then on the kind of
+      speeder they chose (the Rocket Launcher Speeder without a choice).
     * On the asteroid three speeders are parked where the group lands, for a player who lost theirs. The riders get off at the
       factory's entrance (objective 786).
     * When 781 succeeds with nobody aboard (a GM's advance) the group goes down at once.
 
   Reference: a player's account of the retail mission (choose a vehicle, drive through the lower hatch, black, a cinematic, on the
   asteroid with the vehicle, each vehicle with abilities of its own) and the Jabbithole sightings (driven speeders on the way to
-  the hatch at x 1191 to 1205; all three kinds at the landing place). The cinematic is not built; what the first rider through
+  the hatch at x 1191 to 1205; all three kinds at the landing place). What the first rider through
   the hatch does for the others, the spare speeders' use and where the ride ends are designed.
   """
   use BezgelorWorld.Script, map: 1627
 
+  alias BezgelorWorld.Cinematic.RageLogicArrival
   alias BezgelorWorld.Script.Context
 
   @lobby 213
@@ -44,9 +46,11 @@ defmodule BezgelorWorld.Scripts.RageLogicSpeeders do
   @tick_ms 250
   @black_ms 1_500
   @mount_ms 1_000
+  # A player whose client never reports the end of the arrival gets their speeder this long after it.
+  @arrival_grace_ms 5_000
 
   @impl true
-  def on_load(_ctx), do: {[{:timer, :look, @tick_ms}], %{stage: :ship, chosen: %{}, taken: %{}, opened: []}}
+  def on_load(_ctx), do: {[{:timer, :look, @tick_ms}], %{stage: :ship, chosen: %{}, taken: %{}, opened: [], arrived: []}}
 
   # A speeder is boarded: the player rides one of that kind (`Zone.Instance`), their choice.
   @impl true
@@ -70,13 +74,34 @@ defmodule BezgelorWorld.Scripts.RageLogicSpeeders do
 
   def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
 
-  # The group comes down to the asteroid through a world change: each player who joins then gets their speeder.
+  # The group comes down to the asteroid through a world change: each player who joins sees the arrival, the first time, and then
+  # gets their speeder. (The end of the fade is the end of a cinematic too, so it comes before this one.)
   @impl true
   def on_add_to_map(%{type: :player, guid: player}, ctx) do
-    if Context.state(ctx).stage == :asteroid, do: [{:timer, {:aboard, player}, @mount_ms}], else: :ok
+    s = Context.state(ctx)
+
+    cond do
+      s.stage != :asteroid ->
+        :ok
+
+      player in s.arrived ->
+        [{:timer, {:aboard, player}, @mount_ms}]
+
+      true ->
+        {[
+           {:fade_end, player},
+           {:cinematic, player, RageLogicArrival},
+           {:timer, {:aboard, player}, RageLogicArrival.duration_ms() + @arrival_grace_ms}
+         ], %{s | arrived: [player | s.arrived]}}
+    end
   end
 
   def on_add_to_map(_entity, _ctx), do: :ok
+
+  # Seen to its end, or skipped.
+  @impl true
+  def on_cinematic_end(player, RageLogicArrival, _ctx), do: [{:timer, {:aboard, player}, 0}]
+  def on_cinematic_end(_player, _cinematic, _ctx), do: :ok
 
   @impl true
   def on_timer(:look, _data, ctx) do

@@ -315,7 +315,14 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
 
       # The world change: the player leaves the zone and joins it again at the landing place.
       Instance.remove_entity(zone, player)
+      flush()
       assert enter_sturdy(zone, conn, position: wl(24_756), id: 7_701) == player
+
+      # The arrival plays, out of the black, and only its end (or the player's Esc) puts them on their speeder.
+      assert <<_flags_and_cancel::binary-size(4), 27_667::little-32, _::binary>> = await_packet(:server_cinematic_notify)
+      Process.sleep(1_500)
+      assert mount(zone, player) == nil
+      Instance.cinematic_state(zone, player, 3)
       assert eventually(fn -> match?(%{creature_id: ^creature}, mount(zone, player)) end, 5_000)
 
       # The third button is the speeder's own weapon, the second the chain gun, the fourth the bomb for a thruster.
@@ -466,6 +473,27 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     for id <- [32_326, 43_879], unit <- all(zone, id),
         do: assert(BezgelorWorld.Faction.units_hostile?(unit.entity, entity))
 
+    assert script_errors(zone) == []
+    assert_packets_accepted()
+  end
+
+  test "the arrival plays once for each player of the group, who may skip it on their own" do
+    {zone, first} = landed()
+    second = enter_sturdy(zone, connection(), position: wl(24_756), id: 7_702)
+    third = enter_sturdy(zone, connection(), position: wl(24_756), id: 7_703)
+    played = fn -> Enum.count(actions(zone), &match?({_, {:cinematic, _, BezgelorWorld.Cinematic.RageLogicArrival}}, &1)) end
+    assert eventually(fn -> played.() == 2 end, 3_000)
+
+    Instance.cinematic_state(zone, second, 3)
+    assert eventually(fn -> match?(%{creature_id: 32_249}, mount(zone, second)) end, 3_000)
+    assert mount(zone, third) == nil
+
+    # Back after a world change: no second showing, the speeder at once.
+    Instance.remove_entity(zone, third)
+    assert enter_sturdy(zone, connection(), position: wl(24_756), id: 7_703) == third
+    assert eventually(fn -> match?(%{creature_id: 32_249}, mount(zone, third)) end, 3_000)
+    assert played.() == 2
+    assert mount(zone, first) == nil
     assert script_errors(zone) == []
     assert_packets_accepted()
   end
