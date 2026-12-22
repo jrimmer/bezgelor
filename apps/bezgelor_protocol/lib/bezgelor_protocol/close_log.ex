@@ -5,7 +5,10 @@ defmodule BezgelorProtocol.CloseLog do
 
   A client that cannot use a message goes back to its login screen and tells the server nothing.
   The holders of a dungeon's own quest were cut this way within seconds of the last boss's death
-  (GitHub #2408), and the server's records do not say after which message.
+  (GitHub #2408), and the server's records did not say after which message. The cause found since, a
+  quest's Mentioned state after its Accepted, is fixed (`BezgelorProtocol.HeldCalls`). This line is the
+  check on it: a client still cut there leaves a ServerQuestObjectiveUpdate near the end of the line if
+  it is the same fault, and another message if it is not.
 
   A connection records only for a while. The zone tells the players of an instance when one of its
   bosses dies, before the kill's credit and loot are sent (`boss_killed/2`), and when its content is
@@ -31,7 +34,7 @@ defmodule BezgelorProtocol.CloseLog do
 
   @window_ms 15_000
   # Rows of equal messages kept, the newest; the line stays under the logger's 8 KiB.
-  @sent_kept 80
+  @sent_kept 60
   @received_kept 20
 
   @sent :close_log_sent

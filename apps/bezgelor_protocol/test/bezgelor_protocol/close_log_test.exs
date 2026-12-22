@@ -82,7 +82,7 @@ defmodule BezgelorProtocol.CloseLogTest do
       end)
     end
 
-    assert byte_size(CloseLog.line(3173, :tcp_error, 14_999, 0, rows.(80), rows.(20))) < 8_192
+    assert byte_size(CloseLog.line(3173, :tcp_error, 14_999, 0, rows.(60), rows.(20))) < 8_192
   end
 
   test "a connection that is not recording keeps nothing, and a bot's never records" do
