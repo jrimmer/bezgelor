@@ -30,7 +30,7 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
   alias BezgelorWorld.{BossWire, CreatureManager, TestClient}
   alias BezgelorWorld.Spell.HitTiming
   alias BezgelorWorld.Test.SpellPacketDecode
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.{CreatureCombat, Instance}
 
   @moduletag timeout: 300_000
 
@@ -231,7 +231,8 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
     TestClient.clear(client)
   end
 
-  # A live yeti moved `distance` in front of the player, standing still, with health to spare.
+  # A live yeti moved `distance` in front of the player, standing still, with health to spare. It fights with
+  # its swings alone: its ability (Spell4 55635) hits in phases, each with a Go of its own, some on nobody.
   defp yeti_in_front(player, distance) do
     {:ok, entity} = Instance.get_entity(@zone, player)
     {x, y, z} = entity.position
@@ -250,6 +251,9 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
 
     assert yeti, "no live yeti near the test position"
 
+    swings = CreatureCombat.auto_attacks(yeti.entity.creature_id, yeti.entity.display_info)
+    assert swings != []
+
     :ok =
       Instance.update_creature(@zone, yeti.entity.guid, fn c ->
         %{
@@ -257,6 +261,7 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
           | entity: %{c.entity | position: front, health: 1_000_000, max_health: 1_000_000},
             ai: BezgelorCore.AI.new(front, wander_enabled: false)
         }
+        |> Map.put(:auto_attack, swings)
       end)
 
     yeti.entity
