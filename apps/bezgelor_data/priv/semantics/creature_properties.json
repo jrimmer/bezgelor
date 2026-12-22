@@ -97,7 +97,7 @@
   },
   "Creature2OverrideProperties": {
    "name": "Creature2OverrideProperties",
-   "meaning": "Per-creature UnitProperty2 values (creature2Id, unitPropertyIndex, unitPropertyValue; 15,365 rows, 5,864 creatures). For BaseHealth and Stamina the value replaces the creature's default as it stands, without the archetype, difficulty and tier multipliers. XpMultiplier (131) is read for Combat challenge kills, on one retail recording (docs/design/designed-values.md, Challenges). The other properties (interrupt armor, move speed, recharge, regen, armor) are not yet checked.",
+   "meaning": "Per-creature UnitProperty2 values (creature2Id, unitPropertyIndex, unitPropertyValue; 15,365 rows, 5,864 creatures). For BaseHealth, Stamina and Armor (42) the value replaces the creature's default as it stands, without the archetype, difficulty and tier multipliers. XpMultiplier (131) is read for Combat challenge kills, on one retail recording (docs/design/designed-values.md, Challenges). The other properties (interrupt armor, move speed, recharge, regen) are not yet checked.",
    "status": "probable",
    "hypotheses": [
     {
@@ -124,20 +124,35 @@
      "note": "155 captured (creature, level, health) rows of overridden creatures; 1,200-health override creatures at level 38 have 3,937 = 1,200 + 14 x Stamina'"
     },
     {
+     "kind": "observation",
+     "source": "WildStar Logs, retail combat logs of Genetic Archives (e.g. https://www.wildstarlogs.com/reports/Ca3rRKhV8vf7cbyF#fight=2)",
+     "note": "Armor: creatures with an own 0 take 1.25 to 1.45 times the damage of creatures with the row's 4163 in the same fight (1.39 predicted); the Ultimate Symbiote (own 3000) takes the row's (docs/research/2026-12-22-creature-armor-overrides.md)"
+    },
+    {
      "kind": "client-table",
      "source": "Creature2OverrideProperties.tbl (client 1.7.8.16042), extracted to Creature2OverrideProperties.json",
      "note": "most common properties: 7 BaseHealth 2,539 rows, 8 health regen 1,782, 40 Stamina 1,244, 44 interrupt armor 1,190, 100 move speed 924"
     }
    ],
    "consumers": [
-    "BezgelorWorld.CreatureProperties (@verified_overrides: 7, 40)",
+    "BezgelorWorld.CreatureProperties (@verified_overrides: 7, 40, 42)",
     "BezgelorWorld.CreatureProperties.own_value/2 (131, by BezgelorWorld.Zone.PlayerChallenges.kill_weight/2)"
    ],
    "tests": [
     "apps/bezgelor_world/test/creature_properties_test.exs"
    ],
-   "special_cases": [],
-   "next_experiment": "#240: check interrupt armor (-1 on most bosses), move speed and recharge against Dulfy's counts and video, then honour them."
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/creature_properties.ex",
+     "match": "@table_armor",
+     "ids": [
+      56185
+     ],
+     "issue": "#240",
+     "reason": "Exception from retail combat logs: the Ultimate Symbiote (Creature2 56185) has its own Armor of 3000, but in seven raids it took the damage of a creature with the row's 5550 (0.97 times the Genetic Symbiote's, median; 1.2 would be 3000). Why is not known (docs/research/2026-12-22-creature-armor-overrides.md)."
+    }
+   ],
+   "next_experiment": "#240: check interrupt armor (-1 on most bosses), move speed and recharge against Dulfy's counts and video, then honour them. Armor: a retail log of an adventure or of level 50 open-world creatures with an own value above 0 (Darkspur, Redmoon, Exile Tempest Refuge units) would test the rule beyond 0."
   }
  },
  "values_field": "UnitProperty2",

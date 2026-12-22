@@ -14,7 +14,7 @@ Statuses: **established** (the client's code or several independent sources agre
 | Prerequisites | 273 | 64 | 25 | 144 | 40 | 43050 of 49184 (88%) | 2 |
 | Spell effects | 151 | 16 | 46 | 16 | 73 | 128155 of 131010 (98%) | 59 |
 | Public event objectives | 33 | 11 | 17 | 5 | 0 | 1319 of 3703 (36%) | 234 |
-| Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
+| Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 2 |
 
 ## Quest objective types
 
@@ -1281,7 +1281,7 @@ Coverage (tools/ground_truth/reconcile.py over the NexusForever retail captures:
 
 * all captures: **8616 of 8734** (99%);
 * captures of established or probable values: **8616 of 8734** (99%);
-* special cases: **1** registered; the lint finds 1 per-id code path in the implementation (0 unlisted).
+* special cases: **2** registered; the lint finds 2 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the capture; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -1295,7 +1295,7 @@ Handled means our code has a generic route that could complete the capture; whet
 | field | meaning | status |
 |---|---|---|
 | Creature max health | MaxHealth = BaseHealth' + 14 x Stamina', where X' is the creature's Creature2OverrideProperties value for X (as it stands, no multipliers) when it has one, else CreatureLevel[level].X x Creature2ArcheType x Creature2Difficulty x Creature2Tier multiplier for X. The server sends it as the creature's BaseHealth property (7) and its Health at spawn. | established |
-| Creature2OverrideProperties | Per-creature UnitProperty2 values (creature2Id, unitPropertyIndex, unitPropertyValue; 15,365 rows, 5,864 creatures). For BaseHealth and Stamina the value replaces the creature's default as it stands, without the archetype, difficulty and tier multipliers. XpMultiplier (131) is read for Combat challenge kills, on one retail recording (docs/design/designed-values.md, Challenges). The other properties (interrupt armor, move speed, recharge, regen, armor) are not yet checked. | probable |
+| Creature2OverrideProperties | Per-creature UnitProperty2 values (creature2Id, unitPropertyIndex, unitPropertyValue; 15,365 rows, 5,864 creatures). For BaseHealth, Stamina and Armor (42) the value replaces the creature's default as it stands, without the archetype, difficulty and tier multipliers. XpMultiplier (131) is read for Combat challenge kills, on one retail recording (docs/design/designed-values.md, Challenges). The other properties (interrupt armor, move speed, recharge, regen) are not yet checked. | probable |
 
 ### Generalisation test: established or probable values with captures we don't handle
 
@@ -1307,7 +1307,8 @@ Handled means our code has a generic route that could complete the capture; whet
 
 | where | kind | ids | issue |
 |---|---|---|---|
-| `apps/bezgelor_world/lib/bezgelor_world/creature_properties.ex:53` | id list attribute `@no_stamina_health` | 68_811, 68_812 | #1612 |
+| `apps/bezgelor_world/lib/bezgelor_world/creature_properties.ex:59` | id list attribute `@no_stamina_health` | 68_811, 68_812 | #1612 |
+| `apps/bezgelor_world/lib/bezgelor_world/creature_properties.ex:69` | id list attribute `@table_armor` | 56_185 | #240 |
 
 Updated automatically from the registry data; see [how](../design/semantic-registry.md).
 
