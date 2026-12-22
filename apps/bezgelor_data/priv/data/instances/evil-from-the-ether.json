@@ -24,7 +24,7 @@
    20,
    26
   ],
-  "basis": "Creature2 levels of the W3404 creatures (23); InstancePortal 228 minLevel 20 / maxLevel 26. Veteran: MatchingGameMap 130 and 106 put world 3404 in MatchingGameType 82 and 88 (minLevel and maxLevel 50), the level-50 queues of the other expeditions, and its bosses have veteran rows (Creature2 71288, 71472, 71039)",
+  "basis": "Creature2 levels of the W3404 creatures (23); InstancePortal 228 minLevel 20 / maxLevel 26. Veteran: the Prime maps of world 3404 (MatchingGameMap 106 and 130, recommended item level 55) are MatchingGameTypes 88 'PRIME 0 Scaled Expeditions - Level 50+' and 82 'PRIME Expeditions - Level 50+', minLevel and maxLevel 50 (GitHub #2715)",
   "provenance": "derived"
  },
  "group_size": {
