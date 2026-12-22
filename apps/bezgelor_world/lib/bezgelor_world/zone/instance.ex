@@ -188,11 +188,6 @@ defmodule BezgelorWorld.Zone.Instance do
   # The mount key's press that comes this soon after the player left the mount
   # (ClientVehicleDisembark) is the same toggle, not a new summon. Designed value.
   @mount_key_toggle_ms 1_000
-  # A client that does not accept its pilot's vehicle leaves it by itself: a ClientVehicleDisembark
-  # 10 ms after the boarding and again about 3 s later (its own limit, `VehicleSeats`), seen in a tester's
-  # log on a ride without a UnitVehicle. On a ride by a script or a parked vehicle, an exit this soon after the boarding or after the last
-  # exit is one of those and is ignored; the player's own comes after a quiet while. Designed.
-  @own_exit_quiet_ms 5_000
   @idle_ticks 4
   # Class resources (Focus, Suit Power, Spell Power, Endurance, Dash; builder drains) refill every
   # @resource_ticks ticks, 500 ms, in half-size steps: the per-second totals are unchanged and the bar
@@ -2123,21 +2118,7 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @impl true
-  def handle_cast({:dismount, guid}, state) do
-    case get_in(state.player_info, [guid, :mount]) do
-      %{exit_at: at} ->
-        if now() - at < @own_exit_quiet_ms do
-          Logger.info("[Vehicle] #{guid} exit ignored: the client's own, #{now() - at} ms after the last or the boarding")
-          {:noreply, exit_seen(state, guid)}
-        else
-          Logger.info("[Vehicle] #{guid} exit after #{now() - at} ms")
-          disembark(state, guid)
-        end
-
-      _ ->
-        disembark(state, guid)
-    end
-  end
+  def handle_cast({:dismount, guid}, state), do: disembark(state, guid)
 
   def handle_cast({:board_vehicle, guid, unit_id, seat_type, seat_position}, state),
     do: {:noreply, seat_on_vehicle(state, guid, unit_id, seat_type, seat_position)}
@@ -12145,7 +12126,6 @@ defmodule BezgelorWorld.Zone.Instance do
       vehicle_id: unit_vehicle(creature_id),
       item_display_id: 0
     })
-    |> exit_seen(guid)
   end
 
   defp script_effect(state, {:dismount, guid}),
@@ -12644,8 +12624,6 @@ defmodule BezgelorWorld.Zone.Instance do
     |> dismount_player(guid)
     |> script_effect({:mount, guid, creature_id})
     |> unit_activated(guid, unit_id)
-    # (again: the use's credit and scripts may take a while, and the client's first exit waits in the mailbox)
-    |> exit_seen(guid)
   end
 
   defp unit_vehicle(creature_id) do
@@ -12653,12 +12631,6 @@ defmodule BezgelorWorld.Zone.Instance do
       %{unit_vehicle_id: id} -> id
       nil -> 0
     end
-  end
-
-  defp exit_seen(state, guid) do
-    if get_in(state.player_info, [guid, :mount]),
-      do: update_in(state.player_info[guid].mount, &Map.put(&1, :exit_at, now())),
-      else: state
   end
 
   defp seat_in_vehicle(state, guid, creature, vehicle, {seat_type, seat_position} = seat) do

@@ -56,7 +56,12 @@ defmodule BezgelorWorld.Zone.Hazards do
     # Proximity (42183: 1.25 s cast, 5 m telegraph, damage and a knock-up; the pod despawns itself
     # 400 ms later). Not a recorded ability: the spell's base is named for the pod, no table links them.
     # Destroying a pod from its 4 m activate range stays safe.
-    39_170 => %{spell: 42_183, reach: 1.5, every_ms: 10_000}
+    39_170 => %{spell: 42_183, reach: 1.5, every_ms: 10_000},
+    # Rage Logic's Fire Hazard and Electrified Puddle (the Ragebot factory, Axiom's control room; GitHub #356): the
+    # burn "w1627 - Flame Spout" (3 m) and the shock "w1627 - Puddle Shock" (4 m), each a fifth or a tenth of the
+    # maximum health. The spells are named for them, no table links them; the reach and the pause are guesses.
+    32_376 => %{spell: 35_914, reach: 1.5, every_ms: 2_000},
+    32_377 => %{spell: 35_913, reach: 2.0, every_ms: 2_000}
   }
 
   @doc "The designed hazard list."

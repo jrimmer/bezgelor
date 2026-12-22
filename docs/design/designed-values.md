@@ -2754,7 +2754,9 @@ Within each area the most gameplay-relevant entries come first.
   cast, 15 m telegraph, 34% damage to the players in it, 200% of the mine's own health to the mine) is linked to
   it by that name and the challenge's. Its 3 m reach is ours: the player sets the mine off and has the cast's 2 s
   to leave the circle. The Exile Mine (24251) has no trigger: one would also
-  catch the player disarming it. Where: `Zone.Hazards`; checked by
+  catch the player disarming it. Rage Logic's Fire Hazard (32376) and Electrified Puddle (32377; GitHub #356) cast
+  "w1627 - Flame Spout" (35914) and "w1627 - Puddle Shock" (35913) at a player within 1.5 and 2 m, every 2 s at most:
+  linked by those names; the reach and the pause are ours. Where: `Zone.Hazards`; checked by
   `test/bezgelor_world/zone/hazards_test.exs`. Status: designed.
 
 - **Breath under water.** Swimmers lose breath, an empty meter hurts, and the
@@ -16951,7 +16953,7 @@ how the steps are ordered where the tables do not say, every wave size and caden
 - **Rage Logic's two events: the map script starts 213 (choose a vehicle) on load; when a rider is through the hatch it ends without medals, 214 starts and the group is taken to WorldLocation2 24756; the teleporter takes it to 24962 when 790 succeeds.**
   Basis: derived (the two events, their areas and anchors; 24962 is the place the teleporter's own spell 35942 names). Where: `rage-logic.json` `shiphand`. Status: guess.
 - **Rage Logic's creatures stand on spots picked from the Jabbithole sightings of the normal mission: clusters of 8 m, one unit each, up to three or four for the packs (90 Swarmers, 24 Exterminators, 20
-  Defenders, 10 Freebots and 6 Scanners on the asteroid; 78 defenders and 14 Drillers in the factory; 18 Infectors and 8 Enforcers in the corridor to Axiom).** Basis: reference (the places), guess (how many stand at a place). Where: `tools/research/shiphand_rage_logic_spots.py`, `rage-logic.json`. Status: guess.
+  Defenders, 10 Freebots and 6 Scanners on the asteroid; 41 defenders and 8 Drillers in the tunnel, the mine and the factory, about half of their clusters, since a tester found one unit on each far too many; 18 Infectors and 8 Enforcers in the corridor to Axiom).** Basis: reference (the places), guess (how many stand at a place). Where: `tools/research/shiphand_rage_logic_spots.py`, `rage-logic.json`. Status: guess.
 - **Rage Logic's order: the Ragebots (783) and the thrusters (784) together from the start; the Overseerbots (1499) come when 783 is done; the factory (786) opens when 784 is done, whether 783 is or not; the
   Drillers (1496) with the factory's machines (787) and defenders (789); the infected Freebots' objective (788) is never opened.** A group that leaves the asteroid before its 50 Ragebots never gets the
   Overseerbots' objective, and its medal is counted without it. Basis: reference (a player's account of the retail mission), derived (784's client flag 0x1, 788's NotRequired flag 0x4, target group
@@ -16963,16 +16965,22 @@ how the steps are ordered where the tables do not say, every wave size and caden
 - **Rage Logic's Drillers (1496) are hacked with the tracker's ability Ragebot Driller Hack (Spell4 43616: 2 s, 5 m, 20 s cooldown); a hacked Driller joins the player's side, follows them and fights the
   factory's Ragebots within 25 m: every 1.5 s its foe loses 12% of its health and the Driller 5%, for a minute at most. One helps at a time; each counts once.** Basis: derived (the spell, its cast group
   5923 = the Drillers, its tooltip "turn them against the Ragebots"), reference (a player's account: hacked with the ability key, then they help; the archived wiki page: one at a time, the next when it is
-  destroyed), guess (the numbers, the minute, that it follows). Where: `public_event_expeditions.json` (214 `abilities`), `Scripts.RageLogicAsteroid`, `Scripts.RageLogicHack`. Status: guess.
+  destroyed), guess (the numbers, the minute, that it follows). The two take health from each other without a threat list (`Zone.Creatures`, the script flag `fights_creatures`): with one, the AI, which fights players only, gave the fight up at once and healed to full. Where: `public_event_expeditions.json` (214 `abilities`), `Scripts.RageLogicAsteroid`, `Scripts.RageLogicHack`. Status: guess.
 - **Rage Logic's six speeders stand in a row across the Positron's bay (x 1251, z -1770 to -1813), two of each kind.** Basis: reference (the Jabbithole sightings, the same places on normal and veteran),
   a retail video, https://www.youtube.com/watch?v=FTnnJb4gIVo&t=54s (they face the hatch). Where: `rage-logic.json`. Status: reference.
 - **Rage Logic's six Scanners fly to and fro at 4 m/s along six routes through their sightings, 10 to 50 m over the ground.** Basis: reference (the places and heights, Jabbithole sightings of the normal
   mission; a player's account: they are in the air), guess (which sightings make one route, the speed). Where: `Scripts.RageLogicAsteroid`. Status: guess.
 - **A Rage Logic speeder is ridden as a mount whose bar has its weapons: the Rocket Launcher Speeder (32249) ActionBarShortcutSet 311, the Electro-Magnetic Pulse Speeder (43809) 398, the Rail Gun Speeder
   (43810) 399.** Basis: derived (the sets, their spells and the spells' names), guess (no table links a set to a speeder; the third button is the weapon each is named for). Where: `Zone.Mounts`. Status: guess.
-- **A speeder is ridden at once, without a seat in the parked unit, on its creature's UnitVehicle (407, 471, 472: derived); a ClientVehicleDisembark within 5 s of the boarding or of the last one is ignored.**
-  Basis: two tester's logs from rides sent without a UnitVehicle (the client left by itself 10 ms after boarding and, with that exit ignored, about 3 s later); the 5 s are a guess. Where: `Zone.Instance`.
-  Status: designed.
+- **A speeder is ridden at once, without a seat in the parked unit, on its creature's UnitVehicle (407, 471, 472: derived).** Where: `Zone.Instance`. Status: seen in the client.
+- **A speeder's shot destroys a Ragebot; an Overseerbot loses a few percent.** Each weapon (Spell4 43402, 43281, 43766, 43699) has two Damage rows, 180% of the maximum health for whoever is neither
+  a player nor an Overseerbot (prerequisite 17796) and 2.5 to 20% for an Overseerbot (17795). Basis: derived. Where: `Spell.Prerequisite` (`@checked_is_creature`). Status: derived.
+- **Rage Logic's thrusters, machines and signal relay stand on the map's own props, with the prop's position and rotation, bound to them by ActivePropId; the teleporter stands on its prop unbound (another
+  model).** Basis: derived (the props of Map/ShiphandRageLogic's area files and of the factory's layout STR_JaggedRockMine_009, placed as 1346535; a unit's rotation is the prop's times a half turn, read as
+  yaw, pitch, roll, the order captured units have for the tilted rotations of WorldLocation2), guess (the teleporter). Where: `rage-logic.json`. Status: derived.
+- **Rage Logic's six fires (factory) and six electrified puddles (before Axiom) stand at their sightings; a fire is shown as the client's ground fire (Creature2DisplayInfo 23000), since the creature's own model is
+  invisible.** Basis: reference (Jabbithole sightings of the normal mission), guess (the flames' model). Where: `rage-logic.json`. Status: guess.
+- **Axiom (32326) and his Trash Crawlers (43879) have faction 233, the Ragebots'.** Their rows have 219, which is neutral to players. Basis: reference (the archived pages' faction). Where: `rage-logic.json`. Status: reference.
 - **The ride: the first speeder boarded counts for 781 and opens the hatch; the first rider to pass it takes the whole group down after 1.5 s of black, each on the kind they chose (32249 without a choice).
   Three speeders are parked at the landing place for a player who lost theirs; the riders get off when 786, the factory's entrance, is done.** Basis: reference (a retail video, https://www.youtube.com/watch?v=FTnnJb4gIVo&t=54s to 1:10, and a player's account: the lower hatch, black, a
   cinematic, on the asteroid with the vehicle; the sightings of driven speeders on the way to the hatch and at the landing place), designed (the rest; the cinematic is not built). Where:

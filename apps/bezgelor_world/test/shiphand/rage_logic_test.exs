@@ -50,6 +50,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
   defp living(zone, id), do: zone |> all(id) |> Enum.reject(&(&1.ai.state == :dead))
   defp kill(zone, guid), do: damage(zone, guid, player_guid(), 100_000_000)
   defp health(zone, guid), do: Instance.get_creature(zone, guid).entity.health
+  defp health(zone, guid, :player), do: zone |> Instance.get_entity(guid) |> elem(1) |> Map.get(:health)
 
   defp hack(zone, player, %{entity: %{guid: guid, position: at}}, cast) do
     move(zone, player, at)
@@ -238,6 +239,15 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     assert eventually(fn -> hurt.() > 0 or length(ragebots.()) < alive end, 15_000)
     assert eventually(fn -> health(zone, guid) < first.entity.max_health end, 5_000)
 
+    # Neither is at full health again after a blow: both lose health round by round, the player far from the fight.
+    move(zone, player, {-300.0, -709.0, -20.0})
+    lost = fn -> Enum.sum(Enum.map(ragebots.(), &(&1.entity.max_health - &1.entity.health))) end
+    readings = for _ <- 1..12, do: (Process.sleep(500); {health(zone, guid), lost.(), length(ragebots.())})
+    own = Enum.map(readings, &elem(&1, 0))
+    assert own == Enum.sort(own, :desc) and List.last(own) < hd(own)
+    assert Enum.chunk_every(readings, 2, 1, :discard) |> Enum.all?(fn [{_, a, n}, {_, b, m}] -> b >= a or m < n end)
+    assert elem(List.last(readings), 1) > elem(hd(readings), 1) or elem(List.last(readings), 2) < elem(hd(readings), 2)
+
     # A second one is not turned while the first helps, and the first does not count twice.
     trigger(zone, "RageLogicAsteroid", :on_signal, [:hack, %{player: player, unit: second.entity.guid}])
     trigger(zone, "RageLogicAsteroid", :on_signal, [:hack, %{player: player, unit: guid}])
@@ -263,10 +273,6 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     [%{entity: %{guid: guid, position: {x, y, z}}} | _] = creatures_of(zone, creature_id, at, 30.0)
     move(zone, player, {x - 2.0, y, z})
     Instance.board_vehicle(zone, player, guid)
-    # The client's own exits: 10 ms later and every 3 s.
-    Instance.dismount(zone, player)
-    Process.sleep(50)
-    Instance.dismount(zone, player)
     assert eventually(fn -> match?(%{creature_id: ^creature_id}, mount(zone, player)) end, 5_000)
     guid
   end
@@ -342,10 +348,92 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
 
   defp aim(zone, player, _at), do: Instance.player_moved(zone, player, Instance.get_entity(zone, player) |> elem(1) |> Map.get(:position), {-:math.pi() / 2, 0.0, 0.0})
 
+  # Every weapon's two Damage rows (43402, 43281, 43766, 43699): 180% of the maximum health for a Ragebot, 2.5 to 20% for an Overseerbot.
+  for creature <- [32_249, 43_809, 43_810] do
+    test "speeder #{creature}: a shot destroys a Ragebot, an Overseerbot survives it" do
+      {zone, player} = landed()
+      advance(zone, @event, 783, 50)
+      assert eventually(fn -> count_of(zone, 44_232) == 3 end, 10_000)
+      at = %{32_249 => {-300.0, -709.0, -20.0}, 43_809 => {-289.0, -709.0, -51.0}, 43_810 => {-299.0, -710.0, -45.0}}[unquote(creature)]
+      board(zone, player, unquote(creature), at)
+
+      shoot = fn unit, index, cast ->
+        {x, y, z} = at = unit.entity.position
+        move(zone, player, {x - 6.0, y, z})
+        aim(zone, player, at)
+        Process.sleep(1_100)
+        assert press(zone, player, index, unit.entity.guid, at, cast) == :cast
+      end
+
+      exterminator = hd(living(zone, 32_324))
+      shoot.(exterminator, 1, 21)
+      assert eventually(fn -> Enum.all?(living(zone, 32_324), &(&1.entity.guid != exterminator.entity.guid)) end, 3_000)
+
+      # (the hits, a critical hit and the mitigation vary the share)
+      for {index, overseer} <- [{1, 0}, {2, 1}] do
+        overseer = Enum.at(living(zone, 44_232), overseer)
+        max = overseer.entity.max_health
+        shoot.(overseer, index, 30 + index)
+        assert eventually(fn -> health(zone, overseer.entity.guid) < max end, 3_000)
+        Process.sleep(600)
+        lost = (max - health(zone, overseer.entity.guid)) / max
+        assert lost > 0 and lost < 0.5, "button #{index} took #{lost}"
+      end
+
+      assert script_errors(zone) == []
+    end
+  end
+
+  test "the thrusters and the machines stand on the map's own props, bound to them and turned with them" do
+    {zone, player} = landed()
+    advance(zone, @event, 784, 3)
+    await_status(zone, @event, 786, :active)
+    move(zone, player, wl(36_417))
+    assert eventually(fn -> count_of(zone, 32_420) == 1 and count_of(zone, 32_422) == 2 end, 10_000)
+
+    for unit <- all(zone, 32_365) do
+      assert unit.spawn_def.active_prop_id in [2_612_890, 2_612_889, 2_612_876]
+      assert unit.spawn_def.mode == 3
+      {yaw, pitch, roll} = unit.entity.rotation
+      assert_in_delta yaw, -1.56, 0.02
+      assert pitch > 0.7 and pitch < 1.0
+      assert_in_delta roll, -3.05, 0.02
+    end
+
+    for id <- [44_528, 32_422, 32_423, 32_420], unit <- all(zone, id) do
+      assert Bitwise.band(unit.spawn_def.active_prop_id, 0xFFFFFFFF) == 1_346_535
+      assert abs(elem(unit.entity.rotation, 0)) > 0.1
+    end
+  end
+
+  test "the factory's fires burn who stands in them; Axiom and his Trash Crawlers are the players' enemies" do
+    {zone, player} = landed()
+    advance(zone, @event, 784, 3)
+    await_status(zone, @event, 786, :active)
+    move(zone, player, wl(36_417))
+    assert eventually(fn -> count_of(zone, 32_376) == 6 end, 10_000)
+    fire = Enum.find(all(zone, 32_376), &(elem(&1.entity.position, 1) == -822.0))
+    assert fire.entity.display_info == 23_000
+    before = health(zone, player, :player)
+    move(zone, player, fire.entity.position)
+    assert eventually(fn -> health(zone, player, :player) < before end, 5_000)
+
+    advance(zone, @event, 786)
+    for {id, n} <- [{787, 6}, {789, 20}, {1529, 1}, {790, 1}], do: (await_status(zone, @event, id, :active); advance(zone, @event, id, n))
+    assert eventually(fn -> count_of(zone, 32_326) == 1 and count_of(zone, 43_879) == 4 end, 10_000)
+    assert count_of(zone, 32_377) == 6
+    {:ok, entity} = Instance.get_entity(zone, player)
+
+    for id <- [32_326, 43_879], unit <- all(zone, id),
+        do: assert(BezgelorWorld.Faction.units_hostile?(unit.entity, entity))
+
+    assert script_errors(zone) == []
+    assert_packets_accepted()
+  end
+
   test "a player who gets off a speeder on the asteroid takes a parked one" do
     {zone, player} = landed()
     board(zone, player, 43_810, {-299.0, -710.0, -45.0})
-    Process.sleep(5_100)
     Instance.dismount(zone, player)
     assert eventually(fn -> mount(zone, player) == nil end, 3_000)
     Process.sleep(600)

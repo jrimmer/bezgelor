@@ -378,8 +378,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #   * 36882 (68096 or 71209, Super-Invulnotron): the target of Electrical Field 78985's Proxy row, Pillar
   #     Explosion 76981, which despawns the Energized Generator. Unchecked, any unit in the 8 m field set it off
   #     and the generator vanished without dying (bot run D3, vm1 r32c 2026-12-07).
+  #   * 17795 and 17796 (44232 or 69107, Rage Logic's Overseerbots): the targets of the two Damage rows of each speeder
+  #     weapon (Spell4 43402, 43281, 43766, 43699, 35861). 17796, "no player and no Overseerbot", takes 180% of the
+  #     maximum health, 17795 2.5 to 20%. Unchecked, both rows landed on an Overseerbot and one shot destroyed it.
   @type_is_creature 38
-  @checked_is_creature [36_882]
+  @checked_is_creature [36_882, 17_795, 17_796]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
   # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate.

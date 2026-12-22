@@ -11,9 +11,9 @@ Statuses: **established** (the client's code or several independent sources agre
 | subsystem | values | established | probable | hypothesis | unknown | handled generically | special cases |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7810 of 10031 (78%) | 42 |
-| Prerequisites | 273 | 64 | 25 | 144 | 40 | 43039 of 49184 (88%) | 2 |
+| Prerequisites | 273 | 64 | 25 | 144 | 40 | 43043 of 49184 (88%) | 2 |
 | Spell effects | 151 | 16 | 46 | 16 | 73 | 128155 of 131010 (98%) | 53 |
-| Public event objectives | 33 | 11 | 17 | 5 | 0 | 1318 of 3703 (36%) | 230 |
+| Public event objectives | 33 | 11 | 17 | 5 | 0 | 1318 of 3703 (36%) | 232 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
 
 ## Quest objective types
@@ -173,7 +173,7 @@ Registry: [`apps/bezgelor_data/priv/semantics/prerequisites.json`](../../apps/be
 
 Coverage (data conditions our implementation handles generically, from the generalisation test):
 
-* all conditions: **43039 of 49184** (88%);
+* all conditions: **43043 of 49184** (88%);
 * conditions of established or probable values: **42276 of 42455** (100%);
 * special cases: **4** registered; the lint finds 2 per-id code paths in the implementation (0 unlisted).
 
@@ -216,7 +216,7 @@ Handled means our code has a generic route that could complete the condition; wh
 | 35 | QuestObjective4 | established | 74 | 100% | `BezgelorWorld.Spell.Prerequisite` |
 | 36 | QuestObjective5 | established | 17 | 100% | `BezgelorWorld.Spell.Prerequisite` |
 | 37 | RandomPercent | established | 117 | 100% | `BezgelorWorld.Spell.Prerequisite` |
-| 38 | IsCreature | hypothesis | 1182 | 0% | `BezgelorWorld.Spell.Prerequisite` |
+| 38 | IsCreature | hypothesis | 1182 | 1% | `BezgelorWorld.Spell.Prerequisite` |
 | 39 | IsPlayer | established | 200 | 100% | `BezgelorWorld.Spell.Prerequisite` |
 | 40 | Health | probable | 406 | 100% | `BezgelorWorld.Spell.Prerequisite` |
 | 41 | ZoneExplored | hypothesis | 16 | 0% |  |
@@ -428,8 +428,8 @@ Types in PrerequisiteType.tbl that no Prerequisite row uses (41) are in the regi
 
 | where | kind | ids | issue |
 |---|---|---|---|
-| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:382` | id list attribute `@checked_is_creature` | 36_882 | #864 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:387` | id list attribute `@checked_spell_rank` | 36_465 | #708 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:385` | id list attribute `@checked_is_creature` | 36_882, 17_795, 17_796 | #864 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:390` | id list attribute `@checked_spell_rank` | 36_465 | #708 |
 
 Registered outside the linted files:
 
@@ -788,7 +788,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:96` | id list attribute `@ravel_signal_left_out` | 44_214 | #746 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/vital.ex:210` | comparison with an id `base == 23_531` | 23_531 | #237 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:65` | id list attribute `@riding_spells` | 52539, 80530 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:86` | id list attribute `@vehicle_bars` | 22_404, 320, 26_359, 249 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:89` | id list attribute `@vehicle_bars` | 22_404, 320, 26_359, 249, 32_249, 311, 43_809, 398 ... | #238 |
 
 Registered outside the linted files:
 
@@ -859,7 +859,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **1318 of 3703** (36%);
 * rows of established or probable values: **1265 of 3587** (35%);
-* special cases: **232** registered; the lint finds 230 per-id code paths in the implementation (0 unlisted).
+* special cases: **234** registered; the lint finds 232 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -1142,6 +1142,8 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex:126` | event objective id in a content script `@unbuilt [4930, 4931, 4932, 4933]` | 4930, 4931, 4932, 4933 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex:165` | event objective id in a content script `@turnstiles %{"" => 4501, "" => 4500}` | 4501, 4500 | #820 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex:1164` | event objective id in a content script `ensure(ctx, 4346) ++` | 4346 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex:28` | event objective id in a content script `@overseers_objective 1499` | 1499 | #362 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex:35` | event objective id in a content script `@hack_objective 1496` | 1496 | #362 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex:45` | event objective id in a content script `@timer_bonus 3202` | 3202 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex:48` | event objective id in a content script `@deathless 845` | 845 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex:49` | event objective id in a content script `@dodging 847` | 847 | #242 |

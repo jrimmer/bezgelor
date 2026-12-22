@@ -3580,6 +3580,15 @@
      ],
      "issue": "#242",
      "reason": "The Chain Store station of the SuperMall (event 679): objective 4540 is the loss rule that follows the five-minute goal; the script succeeds the count when it fires. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex",
+     "match": "@hack_objective 1496",
+     "ids": [
+      1496
+     ],
+     "issue": "#362",
+     "reason": "Rage Logic (event 214): the Drillers' objective is a script count; Scripts.RageLogicHack reports each Driller the tracker's ability (Spell4 43616) reached, and the script counts each once."
     }
    ],
    "next_experiment": "",
@@ -5815,6 +5824,15 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: Administering Medicine (231) opens with the medical supplies; the script gives the shiphands spawned with it their contamination and counts a heal. The objective type (Exterminate) does not describe a heal."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex",
+     "match": "@overseers_objective 1499",
+     "ids": [
+      1499
+     ],
+     "issue": "#362",
+     "reason": "Rage Logic (event 214): the three Overseerbots have to fall within a minute of the first; the script sets the count back to 0 and brings the fallen ones back when the time is up. Nothing in the row says so."
     }
    ],
    "next_experiment": "Client test: with a count-0 Exterminate objective, does the tracker read well with kills/total, and does anything else read Count as remaining?",

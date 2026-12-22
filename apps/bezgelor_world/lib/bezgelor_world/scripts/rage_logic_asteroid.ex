@@ -36,6 +36,8 @@ defmodule BezgelorWorld.Scripts.RageLogicAsteroid do
   @drillers [32_325, 69_100]
   @factory_ragebots [43_273, 69_103, 43_276, 69_104, 43_284, 69_105]
   @driller_attack 24_990
+  # What a Ragebot of the factory strikes back with: the auto-attack of its kind (Enforcer, Scrapper, Picker).
+  @ragebot_attacks %{43_273 => 4_537, 69_103 => 4_537, 43_276 => 4_699, 69_104 => 4_699, 43_284 => 4_617, 69_105 => 4_617}
   @helper_ms 60_000
   @helper_tick_ms 1_500
   @helper_sight 25.0
@@ -154,7 +156,7 @@ defmodule BezgelorWorld.Scripts.RageLogicAsteroid do
          %{faction: faction} <- Context.player(ctx, player) do
       {[
          {:set_faction, guid, faction},
-         {:set_flags, guid, %{passive: true, no_loot: true}},
+         {:set_flags, guid, %{passive: true, no_loot: true, fights_creatures: true}},
          {:evade, guid},
          {:public_event, :advance, @event, @hack_objective, 1},
          {:timer, :helper, @helper_tick_ms}
@@ -176,16 +178,28 @@ defmodule BezgelorWorld.Scripts.RageLogicAsteroid do
       foe = foe(driller, ctx) ->
         if Context.distance(foe.position, driller.position) > @helper_reach,
           do: [{:move_to, driller.guid, foe.position, @helper_speed}, again],
-          else: [
-            {:stop, driller.guid},
-            {:cast, driller.guid, @driller_attack, foe.guid},
-            {:hurt, foe.guid, share(foe, @helper_deals), driller.guid},
-            {:hurt, driller.guid, share(driller, @helper_takes), foe.guid},
-            again
-          ]
+          else: [{:stop, driller.guid}, {:face, driller.guid, foe.position}] ++ drill(driller, foe, helper) ++ [again]
 
       true ->
         follow(driller, Context.player(ctx, helper.player)) ++ [again]
+    end
+  end
+
+  # A round: the Driller's blow and the Ragebot's. The last blow is the player's (the kill counts for 789, as a pet's
+  # does). A Ragebot busy with a player strikes back at them, not at the Driller.
+  defp drill(driller, foe, helper) do
+    blow = share(foe, @helper_deals)
+
+    if foe.health <= blow do
+      [{:cast, driller.guid, @driller_attack, foe.guid}, {:hurt, foe.guid, foe.health, helper.player}]
+    else
+      back =
+        if foe.in_combat?,
+          do: [],
+          else: [{:face, foe.guid, driller.position}, {:cast, foe.guid, Map.fetch!(@ragebot_attacks, foe.creature_id), driller.guid}]
+
+      [{:cast, driller.guid, @driller_attack, foe.guid}, {:hurt, foe.guid, blow, driller.guid}] ++
+        back ++ [{:hurt, driller.guid, share(driller, @helper_takes), foe.guid}]
     end
   end
 

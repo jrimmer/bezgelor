@@ -45,11 +45,26 @@ HATCH = (1151, 6, -1789)
 FACTORY_DOOR = wl(36417)
 # Overseerbots: 99 of their 117 sightings are within 20 m of these three anchors.
 OVERSEER_SITES = [49058, 49059, 49060]
-# The sightings of the thrusters of 784, and (Creature2, WorldLocation2) of the machines of 787, each anchor where that machine was seen.
-THRUSTERS = [(-79, -690, 114), (93, -690, 46), (-29, -702, -127)]
-MACHINES = [(44528, 45940), (44528, 45939), (32422, 45936), (32422, 45938), (32423, 45937), (32423, 45935)]
-RELAY = wl(37124)
-TELEPORTER = wl(24994)
+# The thrusters of 784, the machines of 787, the signal relay of 1529 and the teleporter of 790 are props of the client's map: the units stand on them,
+# with the prop's own place and rotation (yaw, pitch, roll in degrees). The thrusters are props of Map/ShiphandRageLogic's area files, the others of the
+# factory's layout STR_JaggedRockMine_009 (.1.dgn, placed by the map as prop 1346535; ActivePropId = (prop << 32) | placement). A unit's rotation is the
+# prop's times a half turn, read as yaw, then pitch, then roll (the order the captures have for WorldLocation2 rotations).
+FACTORY_LAYOUT = 1346535
+# (map prop, position, rotation)
+THRUSTERS = [(2612890, (-79.43, -688.64, 112.43), (-89.5, 57.0, -175.0)), (2612889, (93.83, -690.79, 46.72), (-89.6, 40.6, -175.3)),
+             (2612876, (-29.23, -702.06, -127.89), (-89.5, 51.7, -175.1))]
+# (Creature2, WorldLocation2 at the machine, layout prop, position, yaw)
+MACHINES = [(44528, 45940, 589, (-65.21, -815.17, -174.04), 85.3), (44528, 45939, 580, (-30.99, -817.74, -30.40), 85.3),
+            (32422, 45936, 587, (-97.51, -815.48, -151.12), 55.2), (32422, 45938, 531, (25.13, -808.34, 117.12), 100.4),
+            (32423, 45937, 539, (81.36, -818.15, 157.01), 29.5), (32423, 45935, 568, (20.45, -816.88, -31.80), 80.3)]
+RELAY = (560, (90.28, -815.84, -95.86), 123.1)
+TELEPORTER = (559, (94.07, -815.84, -90.41), 119.9)
+# Fire Hazards of the factory and Electrified Puddles of Axiom's control room: every sighting of the normal mission. The Fire Hazard's own model is
+# invisible; its flames are the client's ground fire (Creature2DisplayInfo 23000, Fire_Ground_wDecal_5m_RED).
+FIRES = [(94, -779, -40), (-42, -815, -114), (-28, -815, -45), (13, -816, 13), (52, -822, 102), (19, -816, -66)]
+PUDDLES = [(-312, -837, -67), (-357, -831, -54), (-205, -837, -85), (-311, -834, -39), (-242, -837, -70), (-187, -837, -29)]
+FLAMES = 23000
+RAGEBOTS = 233
 AXIOM_AT = wl(36880)
 ARRIVAL = 24962
 JH_BASIS = 'Jabbithole sightings of the normal mission (archived data, 2014-2017)'
@@ -97,8 +112,10 @@ spots(1, 32322, J.DEFENDERS, START, SURFACE)
 spots(1, 32323, J.FREEBOTS, START, SURFACE)
 for p in ((-112, -694, 10), (-109, -687, 7), (-36, -682, 46), (19, -685, 77), (92, -695, -14), (-55, -673, 16)):
     b.add(1, 43827, p, 0.0, basis='Objective 1493 (6, optional, TargetGroup 6064) (derived); Creature2 43827 "%s" (derived); at one of its sightings in the air on normal, Jabbithole sightings (archived data, 2014-2017) (reference), the start of its route (Scripts.RageLogicAsteroid; which sightings make one route is a guess)' % cname(43827), prov='reference')
-for k, p in enumerate(THRUSTERS):
-    s = b.add(1, 32365, p, 0.0, basis='Objective 784 (3, TargetGroup 3770 = Creature2 32365 "Asteroid Thruster") (derived); at its one sighting there, %s (reference); checklist entry %d (designed)' % (JH_BASIS, k), prov='reference')
+for k, (prop, p, (yaw, pitch, roll)) in enumerate(THRUSTERS):
+    s = b.add(1, 32365, p, yaw, basis='Objective 784 (3, TargetGroup 3770 = Creature2 32365 "Asteroid Thruster") (derived); on the map\'s own thruster, prop %d of Map/ShiphandRageLogic (the creature\'s model; position and rotation: derived), within 3 m of its one sighting there, %s (reference); bound to the prop by ActivePropId, as the captures bind units that stand on a prop; checklist entry %d (designed)' % (prop, JH_BASIS, k), prov='derived')
+    s['pitch'], s['roll'] = pitch, roll
+    s['active_prop_id'] = prop
     s['quest_checklist_idx'] = k
 
 # The factory (phase 2, active:786): the tunnel behind its door, the mine above the factory (height -780) and the factory floor (-816).
@@ -108,20 +125,29 @@ spots(2, 43276, J.TUNNEL_SCRAPPERS + J.MINE_SCRAPPERS + J.FACTORY_SCRAPPERS, FAC
 spots(2, 43284, J.TUNNEL_PICKERS + J.MINE_PICKERS + J.FACTORY_PICKERS, FACTORY_DOOR, FACTORY)
 spots(2, 43273, J.MINE_ENFORCERS + J.FACTORY_ENFORCERS, FACTORY_DOOR, FACTORY)
 spots(2, 32325, J.MINE_DRILLERS + J.FACTORY_DRILLERS, FACTORY_DOOR, HACK)
-for k, (cid, a) in enumerate(MACHINES):
-    s = b.add(2, cid, wl(a), 0.0, basis='Objective 787 (6, TargetGroup 3774 = Creature2 44528 Rage Transmitter / 32422 Generator / 32423 Assembly Station) (derived); on WorldLocation2 %d (derived), within 2 m of its sighting, %s (reference); checklist entry %d (designed)' % (a, JH_BASIS, k), prov='reference')
+LAYOUT_PROP = 'on prop %d of the factory\'s layout STR_JaggedRockMine_009 (placed by the map as prop 1346535; position and rotation: derived)'
+for k, (cid, a, prop, p, yaw) in enumerate(MACHINES):
+    s = b.add(2, cid, p, yaw, basis='Objective 787 (6, TargetGroup 3774 = Creature2 44528 Rage Transmitter / 32422 Generator / 32423 Assembly Station) (derived); %s, the creature\'s model, at WorldLocation2 %d (derived); bound to it by ActivePropId; checklist entry %d (designed)' % (LAYOUT_PROP % prop, a, k), prov='derived')
+    s['active_prop_id'] = (prop << 32) | FACTORY_LAYOUT
     s['quest_checklist_idx'] = k
-b.add(2, 32420, RELAY, 0.0, basis='Objective 1529 (TargetGroup 6210 = Creature2 32420) at WorldLocation2 37124 (derived)', prov='derived')
-b.add(2, 32410, TELEPORTER, 0.0, basis='Objective 790; Creature2 32410 "Teleport to Axiom" (derived); beside the relay, on the unreferenced anchor 24994 (guess)')
+prop, p, yaw = RELAY
+s = b.add(2, 32420, p, yaw, basis='Objective 1529 (TargetGroup 6210 = Creature2 32420) at WorldLocation2 37124 (derived); %s, the creature\'s model; bound to it by ActivePropId' % (LAYOUT_PROP % prop), prov='derived')
+s['active_prop_id'] = (prop << 32) | FACTORY_LAYOUT
+prop, p, yaw = TELEPORTER
+b.add(2, 32410, p, yaw, basis='Objective 790; Creature2 32410 "Teleport to Axiom" (derived); %s, PRP_Quest_Teleporter_000 beside the relay, at the unreferenced anchor 24994 (derived); that it stands there is a guess, and it is not bound to the prop, whose model is another' % (LAYOUT_PROP % prop))
+for p in FIRES:
+    b.add(2, 32376, p, 0.0, basis='Creature2 32376 "Fire Hazard" (derived); at one of its six sightings, %s (reference; the height is rounded to a metre); shown as the client\'s ground fire, display %d, since its own model is invisible (guess); its burn is Zone.Hazards' % (JH_BASIS, FLAMES), prov='reference', display=FLAMES)
 
 # Phase 3 (succeeded:790): the corridor to Axiom's control room, and Axiom.
 CORRIDOR = 'the corridor from the arrival (WorldLocation2 24962) to Axiom\'s control room'
 spots(3, 32303, J.CORRIDOR_INFECTORS, wl(ARRIVAL), CORRIDOR)
 spots(3, 43273, J.CORRIDOR_ENFORCERS, wl(ARRIVAL), CORRIDOR)
-b.add(3, 32326, AXIOM_AT, facing(AXIOM_AT, wl(ARRIVAL)), basis='Objective 791 (TargetGroup 6143, flags 0x2000010: completes the event) (derived); Creature2 32326 "Axiom" (Exile Warbot - Boss, difficulty 5, level 28: derived); on WorldLocation2 36880 (derived), the end of the control room where its sightings lie (100, x -214 to -179, z -65), ' + JH_BASIS + ' (reference)',
-      prov='reference', role='boss', encounter='axiom')
+b.add(3, 32326, AXIOM_AT, facing(AXIOM_AT, wl(ARRIVAL)), basis='Objective 791 (TargetGroup 6143, flags 0x2000010: completes the event) (derived); Creature2 32326 "Axiom" (Exile Warbot - Boss, difficulty 5, level 28: derived); on WorldLocation2 36880 (derived), the end of the control room where its sightings lie (100, x -214 to -179, z -65), ' + JH_BASIS + ' (reference); hostile: the row\'s faction 219 is neutral, the archived page has 233, the Ragebots\' (reference)',
+      prov='reference', role='boss', encounter='axiom', faction=RAGEBOTS)
 for p in ((-207, -837, -63), (-196, -839, -74), (-178, -839, -64), (-200, -836, -55)):
-    b.add(3, 43879, p, facing(p, wl(ARRIVAL)), basis='Creature2 43879 "Trash Crawler" ("Axiom Boss Add", faction 219 neutral at the row: derived); four of the places it was seen at most, ' + JH_BASIS + ' (reference); that four stand there from the start is a guess', prov='guess')
+    b.add(3, 43879, p, facing(p, wl(ARRIVAL)), basis='Creature2 43879 "Trash Crawler" ("Axiom Boss Add", faction 219 neutral at the row: derived); four of the places it was seen at most, ' + JH_BASIS + ' (reference); that four stand there from the start is a guess; faction 233 is the archived page\'s (reference)', prov='guess', faction=RAGEBOTS)
+for p in PUDDLES:
+    b.add(3, 32377, p, 0.0, basis='Creature2 32377 "Electrified Puddle" (derived); at one of its six sightings, %s (reference; the height is rounded to a metre); its shock is Zone.Hazards' % JH_BASIS, prov='reference')
 
 # Phase 4 (succeeded:783): the Overseerbots, with their objective.
 for a in OVERSEER_SITES:
@@ -173,7 +199,7 @@ b.trash = [K.trash('t_%d' % cid, cname(cid), ids(cid), slug, level=28) for cid, 
 b.notes = [
     'Rage Logic is a shiphand (renamed expedition by the 2015 Reloaded patch). Matching maps 75 (normal), 82 (veteran), 118 (Prime); entered through the group finder, the Transport to the Positron door of the quest givers, or !instance enter 1627.',
     'The mission has two public events in one world: 213 on the Positron (choose a vehicle), 214 on asteroid DU-23. The map script starts 213 on load; Scripts.RageLogicSpeeders has the group ride the chosen speeders through the hatch, starts 214 and lands the group on the asteroid.',
-    'Not built: ramming Ragebots (4688), the broadcast transmitter (4691, a veteran boss), the fire and electric hazards of the factory, the pressure valves, the thrusters\' explosions, the cinematics.',
+    'Not built: ramming Ragebots (4688), the broadcast transmitter (4691, a veteran boss), the pressure valves, the cinematics.',
 ]
 
 b.extra['shiphand'] = {
