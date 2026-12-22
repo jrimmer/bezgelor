@@ -29,7 +29,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   alias BezgelorWorld.PublicEvent.{Definitions, Rewards, Run}
   alias BezgelorWorld.Instances.Rules, as: InstanceRules
   alias BezgelorWorld.Quest.{ContentSteps, ObjectiveRules, QuestLog, Relations}
-  alias BezgelorWorld.Zone.{Creatures, ScriptHooks}
+  alias BezgelorWorld.Zone.{Creatures, InstanceHooks, ScriptHooks}
 
   @tick_ms 1_000
   @leave_margin 1.25
@@ -1189,6 +1189,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     meta = Map.get(pe.meta, id, %{})
     {:finished, result} = Enum.find(transitions, &match?({:finished, _}, &1))
     now = now()
+    InstanceHooks.completed(state, id, result)
 
     Logger.info("[PublicEvent] #{name(id)} (#{id}) finished: #{result}",
       zone_id: state.zone_id,

@@ -25,7 +25,7 @@ defmodule BezgelorProtocol.RateLimit do
   require Logger
 
   alias BezgelorCore.TokenBucket
-  alias BezgelorProtocol.TrustChecks
+  alias BezgelorProtocol.{CloseLog, TrustChecks}
 
   @wrappers [:client_encrypted, :client_packed_world]
 
@@ -83,6 +83,8 @@ defmodule BezgelorProtocol.RateLimit do
   """
   @spec dispatch(map(), atom(), binary(), module()) :: term()
   def dispatch(state, opcode, payload, handler) do
+    if opcode not in @wrappers, do: CloseLog.received(state, opcode)
+
     if function_exported?(handler, :repeat?, 2) and handler.repeat?(payload, state),
       do: {:ok, state},
       else: guard(state, opcode, &handler.handle(payload, &1))

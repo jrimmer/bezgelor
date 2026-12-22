@@ -15,10 +15,16 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
     spawn as before.
   - **Encounters** (`killed/2`): a boss of the instance data's encounters dying
     tells the Manager (saved progress, lockouts).
+  - **Completion** (`completed/3`): the end of an expedition, a dungeon or an adventure.
+
+  Both tell the players' connections, which log a client that leaves right after it
+  (`BezgelorProtocol.CloseLog`).
   """
 
   alias BezgelorData.Instances, as: Data
+  alias BezgelorProtocol.CloseLog
   alias BezgelorWorld.Instances.{Manager, Rules}
+  alias BezgelorWorld.Quest.ContentSteps
   alias BezgelorWorld.Zone.Creatures
 
   require Logger
@@ -189,10 +195,30 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
            Data.encounter_creatures(Data.for_world(state.zone_id))[creature_id] do
       Logger.info("[Instance] #{state.zone_id}/#{state.instance_id}: encounter #{encounter} defeated (creature #{creature_id})")
       Manager.cast({:encounter_defeated, {state.zone_id, state.instance_id}, encounter})
+      tell_connections(state, &CloseLog.boss_killed(&1, state.zone_id))
     end
 
     :ok
   end
 
   def killed(_state, _creature), do: :ok
+
+  @doc "Public event `event_id` ended: a success of the content's own event completes the instance."
+  @spec completed(map(), non_neg_integer(), atom()) :: :ok
+  def completed(state, event_id, :success) do
+    with %{} = instance <- instance(state),
+         kind when not is_nil(kind) <- ContentSteps.content_kind(event_id, instance),
+         do: tell_connections(state, &CloseLog.completed(&1, state.zone_id))
+
+    :ok
+  end
+
+  def completed(_state, _event_id, _result), do: :ok
+
+  defp tell_connections(state, tell) do
+    for {_guid, %{connection: connection}} when is_pid(connection) <- state.player_info,
+        do: tell.(connection)
+
+    :ok
+  end
 end
