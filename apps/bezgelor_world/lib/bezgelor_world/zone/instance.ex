@@ -189,7 +189,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # (ClientVehicleDisembark) is the same toggle, not a new summon. Designed value.
   @mount_key_toggle_ms 1_000
   # A ClientVehicleDisembark this soon after a script or a parked vehicle put the player on a ride is the
-  # client leaving its former vehicle (it sends one or two for a change of mounts), not the new one. Designed.
+  # client leaving its former vehicle, not the new one. Designed.
   @vehicle_change_ms 1_000
   @idle_ticks 4
   # Class resources (Focus, Suit Power, Spell Power, Endurance, Dash; builder drains) refill every
@@ -12627,8 +12627,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A parked Vehicle whose bar is how its pilot acts (`Mounts.vehicle_bar/1`: Rage Logic's speeders): the
   # player rides one of its own of that kind at once, and has used the parked one. It is not seated in the
-  # parked one first: the client answers a change from one vehicle to another with ClientVehicleDisembark,
-  # which took the player off the new one 10 ms later (seen in a tester's log).
+  # parked one first: in a tester's log each change from the seat to the ride ended in a dismount 10 ms
+  # later, most likely the client's ClientVehicleDisembark for the vehicle it left (inferred, not captured).
   defp ride_parked(state, guid, unit_id, creature_id) do
     Logger.info("Player #{guid} rides off on vehicle #{unit_id} (creature #{creature_id})")
 
