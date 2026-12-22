@@ -41,8 +41,8 @@ Dated 2026-11-10. The instance runs this builds on: [instances-15-20.md](instanc
   command (1% of its health, the only damage it takes), and every client's packets are read in turns until each has seen the
   abilities asked for, or a bound, plus 3.5 s for the last cast's hits.
 * `assert_cast/4`, `assert_hurt/5`, `assert_created/3`: per client, the ServerSpellStart of each ability by the boss (or, for an
-  ability cast by a unit put on a player, by any caster), a ServerCombatLog damage entry from the boss on a group member (other than
-  its auto-attacks), and the ServerEntityCreate of the units a mechanic brings.
+  ability cast by a unit put on a player, by any caster), a hit from the boss on a group member (other than
+  its auto-attacks; its result comes in ServerSpellGo, ServerSpellEffectResultAnnounce or ServerCombatLog), and the ServerEntityCreate of the units a mechanic brings.
 
 The group's health is raised to 50,000,000 (as in the instance runs) so that a fight that is watched and not won does not wipe it.
 The clients do not fight back. A boss's next phase is reached with the GM damage command; a mechanic that needs an interrupt is

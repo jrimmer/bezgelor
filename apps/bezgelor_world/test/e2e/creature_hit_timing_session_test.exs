@@ -27,7 +27,7 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
   alias BezgelorCore.EntityId
   alias BezgelorDb.{Accounts, Characters, Realms}
   alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
-  alias BezgelorWorld.{CreatureManager, TestClient}
+  alias BezgelorWorld.{BossWire, CreatureManager, TestClient}
   alias BezgelorWorld.Spell.HitTiming
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
@@ -129,6 +129,11 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
       assert abs(health - go - expected) <= @slack_ms,
              "spell #{spell4}: health #{health - go} ms after the Go, the swing's Hit is at #{expected} ms"
     end
+
+    # The reader the boss fights share finds these hits too: each has its result in the announce alone.
+    read = for {_yeti, ^guid, spell4, amount} <- BossWire.hits(packets, yeti.guid), amount > 0, do: spell4
+    missed = Enum.map(hits, & &1.spell4) -- read
+    assert missed == [], "BossWire.hits/2 does not read the swings #{inspect(missed)} (read #{inspect(read)})"
   end
 
   # Each swing's Go, its matching result and the player's next health update. The

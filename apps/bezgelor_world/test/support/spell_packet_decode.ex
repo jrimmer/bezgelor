@@ -329,6 +329,25 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
         do: {caster, t.unit_id, spell4, adjusted + absorbed + shield}
   end
 
+  @doc """
+  The hits of `packets` whose result came as they landed (ServerSpellEffectResultAnnounce: a hit timed by a missile
+  or the caster's swing on a player, a tick), as `go_hits/2` gives them. The caster and the spell are those of the
+  cast's ServerSpellStart, which must be in `packets` too: without it both are nil.
+  """
+  def announced_hits(packets) do
+    casts = for {:server_spell_start, bin} <- packets, s = start(bin), into: %{}, do: {s.server_unique_id, s}
+
+    for {:server_spell_effect_result_announce, bin} <- packets,
+        announce = effect_result_announce(bin),
+        %{caster_id: caster, spell4_id: spell4} <- [
+          Map.get(casts, announce.server_unique_id, %{caster_id: nil, spell4_id: nil})
+        ],
+        result <- announce.results,
+        do:
+          {caster, announce.target_id, spell4,
+           result.adjusted_damage + result.absorbed_amount + result.shield_absorb_amount}
+  end
+
   defp initial_positions(r) do
     {:ok, count, r} = PacketReader.read_bits(r, 8)
 

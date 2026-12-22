@@ -5,7 +5,9 @@ defmodule BezgelorWorld.BossWire do
   the casts, the hits and the units that came are read back from the bytes the clients received.
 
   * `casts/2`: ServerSpellStart of a set of casters, decoded (`spell4_id`, `caster_id`, `telegraphs`).
-  * `hits/2`: ServerCombatLog damage entries (type 3) whose caster is in the set: `{caster, target, spell4, amount}`.
+  * `hits/2`: the damage whose caster is in the set, as `{caster, target, spell4, amount}`, from the three packets that
+    carry it: ServerSpellGo (a hit that lands with the cast), ServerSpellEffectResultAnnounce (one that lands later:
+    a missile, a swing, a tick) and ServerCombatLog damage entries (type 3).
   * `strikes/2`: the same with the deflect entries (type 17, amount 0): the hits that landed and the ones avoided.
   * `created/1`: the creature ids of the units a client was shown (ServerEntityCreate of a creature).
 
@@ -82,10 +84,12 @@ defmodule BezgelorWorld.BossWire do
   def cast_ids(packets, casters \\ :any),
     do: packets |> casts(casters) |> Enum.map(& &1.spell4_id) |> Enum.uniq()
 
-  @doc "ServerCombatLog damage entries (type 3) in `packets` whose caster is in `casters` (`:any`: all)."
+  @doc "The hits in `packets` whose caster is in `casters` (`:any`: all), however their result was sent."
   def hits(packets, casters \\ :any) do
-    # A direct hit's result rides in its ServerSpellGo (SpellPacketDecode.go_hits/1); a tick has a log entry.
-    for {caster, _target, _spell, _amount} = hit <- SpellPacketDecode.go_hits(packets) ++ logged_hits(packets),
+    # A hit that lands with the cast has its result in ServerSpellGo; one that lands later on a player, and a tick,
+    # in ServerSpellEffectResultAnnounce; the rest have a log entry.
+    for {caster, _target, _spell, _amount} = hit <-
+          SpellPacketDecode.go_hits(packets) ++ SpellPacketDecode.announced_hits(packets) ++ logged_hits(packets),
         casters == :any or caster in List.wrap(casters),
         do: hit
   end
@@ -214,7 +218,7 @@ defmodule BezgelorWorld.BossWire do
   end
 
   @doc """
-  Every client saw damage from `casters` land on one of `targets` (ServerCombatLog), other than with the
+  Every client saw damage from `casters` land on one of `targets` (`strikes/2`), other than with the
   Spell4 ids in `except` (a boss's auto-attacks). A hit the player deflected counts (`strikes/2`): it landed.
   Returns the Spell4 ids that hurt.
   """
