@@ -1639,6 +1639,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
+  # 47 is a state that only retail's server kept: its slot in the client's manager is the empty stub (0x140001ba0),
+  # and no table holds its ids. One id is read, the only one a Settler project's carry spell asks about (Prerequisite
+  # 12532, "not 13855", of 36895 and 39790): our server never sets it, so it is never on. The other 1,652
+  # entries of the type stay unhandled.
+  defp condition_met?({47, @not_equal, _object_id, 13_855}, _unit), do: true
+
   # InSubZone (26): the unit's WorldZone is `value` or inside it.
   defp condition_met?({@type_in_sub_zone, comparison, _object_id, zone_id}, %{
          world_zone_id: current
