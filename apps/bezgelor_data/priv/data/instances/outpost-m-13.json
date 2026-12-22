@@ -2135,7 +2135,7 @@
    "phase": 8,
    "faction1": 219,
    "faction2": 219,
-   "basis": "Creature2 41221 'W1319 - Door Controls (Barracks Exit)' (CreationTypeEnum 10, activate spell 42455 of the same name) (derived); the place and facing measured in the client by a community tester (-335.29 -503.54 152.06, yaw -47.69; seen in the client: 2 m higher and half a metre further south-west, kept at that height on the wall), the Jabbithole archive's retail sighting agrees (creature 4454, -336 -501 152). Retail: usable once the ten datachrons are in and 'search the mine' (1439) is open (a community tester): it appears with phase 8 ('active:1439') and opens the barracks gate (41224, Scripts.OutpostM13)",
+   "basis": "Creature2 41221 'W1319 - Door Controls (Barracks Exit)' (CreationTypeEnum 10, activate spell 42455 of the same name) (derived); the place and facing measured in the client by a community tester (-335.29 -503.54 152.06, yaw -47.69; seen in the client: 2 m higher and half a metre further south-west, kept at that height on the wall), the Jabbithole archive's retail sighting agrees (creature 4454, -336 -501 152). Retail: usable once the ten datachrons are in (a community tester; on normal 'search the mine' (1439) opens in that moment). On veteran the gathering (4701) and the raiders' camp (4697, 4700) come between the two and lie beyond the gate, so it appears with phase 8 ('succeeded:656') and opens the barracks gate (41224, Scripts.OutpostM13)",
    "provenance": "reference",
    "keep_height": true
   }

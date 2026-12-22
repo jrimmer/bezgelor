@@ -456,6 +456,10 @@ defmodule BezgelorWorld.Script.Encounter do
   defp hazard_faction("owner", ctx), do: (Context.owner(ctx) || %{})[:faction]
   defp hazard_faction(faction, _ctx), do: faction
 
+  # A hazard is never of a lower level than the boss that throws it: the expeditions' documents name the normal
+  # run's level alone, and a veteran boss (level 50) threw hazards of level 6 to 42, which hit for theirs.
+  defp hazard_level(level, ctx), do: max(level, (Context.owner(ctx) || %{})[:level] || level)
+
   # What an ability does when its timer fires: the cast, then its own actions (adds that
   # come with it, a fixate on the player it was aimed at).
   # (an ability with no spell only does its actions: cages that come back, a wave of adds)
@@ -501,7 +505,7 @@ defmodule BezgelorWorld.Script.Encounter do
 
     opts =
       [inherit_stats: true] ++
-        if(hazard.level, do: [level: hazard.level], else: []) ++
+        if(hazard.level, do: [level: hazard_level(hazard.level, ctx)], else: []) ++
         if(hazard.faction, do: [faction: hazard_faction(hazard.faction, ctx)], else: [])
 
     # Each hazard unit has a tag of its own, so it casts at itself and goes on its own timer (with one tag per

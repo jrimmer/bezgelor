@@ -15613,10 +15613,18 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   2502137 (PRP_Shiphand_Door_000), held shut by a door unit bound to it (Creature2 41224
   "W1319 - Barracks Door (Controller Unit)"). The Door Controls (41221, measured in the client at
   -335.29 -503.54 152.06, yaw -47.69, seen there 2 m higher and half a metre south-west on the wall:
-  `keep_height`, now also for an expedition's phase spawns; the archive's sighting agrees) appear when "search the mine"
-  (1439) opens, after the ten datachrons (phase 8, retail per a community tester), and open the gate;
-  it stays open (ours). Where: `Scripts.OutpostM13`, `outpost-m-13.json` p0-7 and p8-1, event 108
+  `keep_height`, now also for an expedition's phase spawns; the archive's sighting agrees) appear when the ten
+  datachrons (656) are in (phase 8, retail per a community tester) and open the gate; it stays open (ours). On normal
+  "search the mine" (1439) opens in the same moment. On veteran the gathering (4701, WorldLocation2 49538 at z 174) and
+  the raiders' camp (4697, 4700) come between the two, and both lie beyond the gate (z 157): controls that waited
+  for 1439 left a veteran group shut in the barracks. Where: `Scripts.OutpostM13`, `outpost-m-13.json` p0-7 and p8-1, event 108
   `phase_on`. Status: designed.
+- **A veteran expedition's creatures are all of its veteran level (50).** The creatures its scripts bring in
+  themselves take the instance document's level for the run (`Scripts.Expedition.creature_level/2`): Outpost M-13's
+  phases, marauders and asteroids, and the Cyclopean Parasite's Spawnlings and slime in Infestation, had the normal
+  level on veteran. A boss's hazard is never of a lower level than its boss (`Script.Encounter`): the expeditions'
+  documents name the normal level alone for theirs. Basis: the client's veteran rows (Creature2 69074-69084 and the
+  others) are minLevel and maxLevel 50. Status: derived.
 - **Outpost M-13's hive.** The Abandoned Space Mine's Infected Miners (23500), Hive Pods (23514) and Hive
   Infectors (23536) stand where the Jabbithole archive's retail captures saw them (normal rows 4429, 4432,
   4438): 12 miners and 11 infectors (sightings merged within 8 m, infector spots seen once left out), the 17

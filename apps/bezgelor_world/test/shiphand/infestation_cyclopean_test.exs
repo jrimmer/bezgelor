@@ -28,9 +28,16 @@ defmodule BezgelorWorld.Shiphand.InfestationCyclopeanTest do
   @at {0.0, -499.0, 45.0}
 
   # (the boss's own binding, as the registry has it: the test zone binds only what it is given)
-  defp zone do
+  defp zone(difficulty \\ 0) do
     [{Cyclopean, args}] = Registry.lookup(:creature, @boss)
-    start_zone(scripts: [{:map, :all, BezgelorWorld.Shiphand.InfestationCyclopeanTest.Spawner, nil}, {:creature, [@boss], Cyclopean, args}])
+
+    start_zone(
+      instance: %{kind: :expedition, owner: nil, difficulty: difficulty, defeated: []},
+      scripts: [
+        {:map, :all, BezgelorWorld.Shiphand.InfestationCyclopeanTest.Spawner, nil},
+        {:creature, [@boss], Cyclopean, args}
+      ]
+    )
   end
 
   # Hurt the boss in small blows until its health is at most `fraction` of its maximum.
@@ -90,6 +97,20 @@ defmodule BezgelorWorld.Shiphand.InfestationCyclopeanTest do
 
     kill_all(zone, [@spawnling])
     assert eventually(fn -> match?({:ok, %{burrowed: false}}, Instance.scripts(zone, {:state, id})) end, 3_000)
+  end
+
+  test "the Spawnlings come at level 21, in a veteran run at 50 (issue #2956)" do
+    for {difficulty, level} <- [{0, 21}, {1, 50}] do
+      zone = zone(difficulty)
+      :ok = trigger(zone, "Spawner", :on_signal, [:spawn, {@boss, @at}])
+      assert eventually(fn -> count_of(zone, @boss) == 1 end, 3_000)
+      %{id: id} = Enum.find(script_list(zone), &(&1.module == Cyclopean))
+      Instance.scripts(zone, {:trigger, id, :on_timer, [:burrow, nil]})
+      assert eventually(fn -> alive_of(zone, @spawnling) == 3 end, 3_000)
+
+      assert for(c <- creatures_of(zone, @spawnling, @at, 50.0), uniq: true, do: c.entity.level) ==
+               [level]
+    end
   end
 
   test "Divide and Conquer comes once, when the boss's health reaches 25 %" do

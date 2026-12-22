@@ -195,7 +195,7 @@ M13 = {
         {"phase": 5, "on": "active:257"},
         {"phase": 6, "on": "active:5134"},
         {"phase": 7, "on": "succeeded:253"},
-        {"phase": 8, "on": "active:1439"}
+        {"phase": 8, "on": "succeeded:656"}
     ]
 }
 
@@ -329,12 +329,12 @@ def m13_spawns():
         'Objective 262 "Go to the asteroid surface" (credit: activate Creature2 23470 "Exit Panel"); the place measured in the client by a community tester (9687.39 -928.88 5036.08 standing before it; seen in the client: 2 m higher and a metre further north, kept at that height on the wall), the Jabbithole archive\'s one retail sighting agrees (9687 -926 5035); the facing as measured', 'reference')
 
     # The barracks gate on the surface (map prop 2502137, closed) and its Door Controls, which appear when
-    # "search the mine" (1439) opens (phase 8) and open it (Scripts.OutpostM13).
+    # the ten datachrons (656) are in (phase 8) and open it (Scripts.OutpostM13).
     add(0, 41224, 'Barracks Door', M13_BARRACKS_GATE, -180.0,
         "The barracks' gate on the surface, the way to the mine: Map/ShiphandAsteroidMining places PRP_Shiphand_Door_000.m3 as area prop 2502137 here, 5.7 m from the Door Controls measured in the client. Creature2 41224 'W1319 - Barracks Door (Controller Unit)' (CreationTypeEnum 4, display group 27351 = display 24764, the bridge door's model) is bound to it by ActivePropId (an area prop's own id) (derived). Closed until the Door Controls (41221) are used (Scripts.OutpostM13; retail, a community tester); the facing as the bridge door's (guess)", 'derived')
     spawns[-1].update({'entity_type': 4, 'display_info': 24764, 'faction1': 219, 'faction2': 219, 'active_prop_id': 2502137})
     add(8, 41221, 'Door Controls', M13_DOOR_CONTROLS, M13_DOOR_CONTROLS_YAW,
-        "Creature2 41221 'W1319 - Door Controls (Barracks Exit)' (CreationTypeEnum 10, activate spell 42455 of the same name) (derived); the place and facing measured in the client by a community tester (-335.29 -503.54 152.06, yaw -47.69; seen in the client: 2 m higher and half a metre further south-west, kept at that height on the wall), the Jabbithole archive's retail sighting agrees (creature 4454, -336 -501 152). Retail: usable once the ten datachrons are in and 'search the mine' (1439) is open (a community tester): it appears with phase 8 ('active:1439') and opens the barracks gate (41224, Scripts.OutpostM13)", 'reference')
+        "Creature2 41221 'W1319 - Door Controls (Barracks Exit)' (CreationTypeEnum 10, activate spell 42455 of the same name) (derived); the place and facing measured in the client by a community tester (-335.29 -503.54 152.06, yaw -47.69; seen in the client: 2 m higher and half a metre further south-west, kept at that height on the wall), the Jabbithole archive's retail sighting agrees (creature 4454, -336 -501 152). Retail: usable once the ten datachrons are in (a community tester; on normal 'search the mine' (1439) opens in that moment). On veteran the gathering (4701) and the raiders' camp (4697, 4700) come between the two and lie beyond the gate, so it appears with phase 8 ('succeeded:656') and opens the barracks gate (41224, Scripts.OutpostM13)", 'reference')
     spawns[-1].update({'faction1': 219, 'faction2': 219, 'keep_height': True})
 
     # The cargo hold: the Accelerite Shards lie on the floor and the marauders come for them

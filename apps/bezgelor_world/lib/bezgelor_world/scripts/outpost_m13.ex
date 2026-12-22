@@ -54,9 +54,11 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
     end
   end
 
-  # The Door Controls by the barracks (41221, phase 8: they appear when "search the mine", 1439, opens)
+  # The Door Controls by the barracks (41221, phase 8: they appear when the ten datachrons, 656, are in)
   # open the barracks gate (41224, on map prop 2502137), which stands closed until then (retail, a
-  # community tester). It stays open: nothing in the run closes it again (designed).
+  # community tester). On normal "search the mine" (1439) opens in the same moment; on veteran the gathering
+  # (4701) and the raiders' camp come first, and both lie beyond the gate, so the controls cannot wait for 1439.
+  # It stays open: nothing in the run closes it again (designed).
   def on_activate(_player, %{creature_id: @door_controls}, _kind, _ctx),
     do: [{:door, {:creature_id, @barracks_gate}, :open}]
 
@@ -199,10 +201,15 @@ defmodule BezgelorWorld.Scripts.OutpostM13.Event do
 
   @impl true
   def on_public_event_phase(phase, ctx) when phase in @veteran_phases do
-    if BezgelorWorld.Scripts.OutpostM13.veteran?(ctx), do: Expedition.phase_actions(@world, phase), else: []
+    if BezgelorWorld.Scripts.OutpostM13.veteran?(ctx),
+      do: Expedition.phase_actions(@world, phase, :veteran),
+      else: []
   end
 
-  def on_public_event_phase(phase, ctx), do: scatter(Expedition.phase_actions(@world, phase)) ++ special(phase, ctx)
+  def on_public_event_phase(phase, ctx),
+    do:
+      scatter(Expedition.phase_actions(@world, phase, Expedition.difficulty(ctx))) ++
+        special(phase, ctx)
 
   # The Accelerite Shards lie a little differently each run: up to 1.5 m from their places in the
   # instance document, never closer than 2.5 m to another shard (designed; the places follow
