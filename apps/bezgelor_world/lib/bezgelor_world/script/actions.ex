@@ -77,7 +77,9 @@ defmodule BezgelorWorld.Script.Actions do
       `max_height: metres` (only units within that height of a telegraph are its targets: the Ruins of Kel Voreth's
       Phase Blast spares a player high up in its beam),
       `around: radius` (a cast with no telegraph takes every foe within the radius of its caster as its
-      area's targets: Wrathbone's Ground and Pound)
+      area's targets: Wrathbone's Ground and Pound), `telegraphs_from: {{x, y, z}, yaw}` (its telegraphs lie there and
+      look that way, not at its caster: the fire of a pipe's mouth above the floor, Rage Logic),
+      `finish_ms: ms` (its Finish comes that long after its last execution, whatever its rows still wait for)
     * `{:apply_aura, who, spell4_id}` - `who` (creature or player) casts the
       spell on itself: its lasting effects (CCStateSet, UnitPropertyModifier,
       Fluff) apply. `{:apply_aura, who, spell4_id, caster}` has another
@@ -175,6 +177,10 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:hide_from, player, who}`, `{:show_to, player, who}` - the units of `who` leave the
       player's view, for them alone, and come back (an escort's unit while its walking copy
       stands in for it: `BezgelorWorld.Scripts.Escorts`)
+    * `{:mount, player, creature_id}`, `{:dismount, player}` - the player rides a mount of that
+      vehicle Creature2, out of any world vehicle it sits in (nothing for one who is dead or
+      mounted already); the player gets off its mount or world vehicle
+      (`BezgelorWorld.Scripts.RageLogicSpeeders`)
     * `{:quest_push, player, quest_id}` - start a quest for the player with no
       quest giver (its prerequisites are checked): tutorial steps
     * `{:quest_finish, player, quest_id}` - complete an Achieved quest with its
@@ -291,7 +297,7 @@ defmodule BezgelorWorld.Script.Actions do
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit give_item stand_state award touch settle pose face turn)a
+            set_max_health set_damage_scale talking_head use_unit give_item stand_state award touch settle pose face turn mount dismount)a
 
   @doc "Every action verb."
   def verbs, do: @verbs

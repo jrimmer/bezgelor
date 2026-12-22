@@ -21,7 +21,10 @@ defmodule BezgelorWorld.CinematicTest do
     NoviceTutorialCombatProjector,
     NoviceTutorialOnEnter,
     OpeningDoorsGenesis,
-    OpeningDoorsRescue
+    OpeningDoorsRescue,
+    RageLogicArrival,
+    RageLogicBossIntro,
+    RageLogicDeparture
   }
 
   @cinematics [
@@ -34,7 +37,10 @@ defmodule BezgelorWorld.CinematicTest do
     ElderootAwakens,
     ElderootBurns,
     OpeningDoorsGenesis,
-    OpeningDoorsRescue
+    OpeningDoorsRescue,
+    RageLogicArrival,
+    RageLogicBossIntro,
+    RageLogicDeparture
   ]
   @exile %{guid: 0x2000_0042, position: {4100.0, -660.0, -5140.0}, faction: 167, race: 1}
   @dominion %{guid: 0x2000_0043, position: {40.0, -852.0, -530.0}, faction: 166, race: 4}
@@ -350,6 +356,40 @@ defmodule BezgelorWorld.CinematicTest do
     ids = Enum.map(subtitles, & &1.localized_text_id)
     assert ids == [618_143, 0, 618_147, 0, 618_148, 0, 618_149, 0]
     assert List.last(subtitles).delay == heal.delay
+  end
+
+  test "Rage Logic arrival: the ships on the map's own prop, three shots, black and white until 19 s" do
+    packets = packets(RageLogicArrival, @exile)
+    actors = for %World.ServerCinematicActorAdd{} = a <- packets, do: a
+    assert Enum.map(actors, & &1.creature2_id) == [70_039, 70_040, 70_041]
+    assert Enum.map(actors, & &1.active_prop_id) == [0, 0, 6_879_153]
+    camera = hd(actors).unit_id
+    shots = for %World.ServerCinematicCameraAttach{parent_unit_id: ^camera} = s <- packets, do: {s.attach_id, s.delay}
+    assert shots == [{7, 0}, {8, 7_467}, {9, 12_333}]
+
+    [%{visual_effect_unique_id: id}] = for %World.ServerCinematicVisualEffectAdd{visual_effect_id: 46_873} = v <- packets, do: v
+    assert [%{delay: 19_000}] = for(%World.ServerCinematicVisualEffectEnd{visual_effect_unique_id: ^id} = e <- packets, do: e)
+    assert %World.ServerCinematicNotify{delay: 27_667} = hd(packets)
+  end
+
+  test "Rage Logic's boss intro and departure: at the place the client's table has for them, cut as their camera is" do
+    for {module, creatures, shots, duration} <- [
+          {RageLogicBossIntro, [70_515, 70_516, 70_517], [{7, 0}, {8, 7_833}, {9, 12_400}], 15_667},
+          {RageLogicDeparture, [70_063, 70_064, 70_065, 70_066, 70_067], [{7, 0}, {8, 10_433}], 22_033}
+        ] do
+      packets = packets(module, @exile)
+      actors = for %World.ServerCinematicActorAdd{} = a <- packets, do: a
+      assert Enum.map(actors, & &1.creature2_id) == creatures
+      camera = hd(actors).unit_id
+      assert shots == for(%World.ServerCinematicCameraAttach{parent_unit_id: ^camera} = s <- packets, do: {s.attach_id, s.delay})
+      assert %World.ServerCinematicNotify{delay: ^duration} = hd(packets)
+
+      {:ok, at} = BezgelorData.get_world_location(if(module == RageLogicBossIntro, do: 49_650, else: 49_651))
+      {x, y, z} = hd(actors).position
+      assert_in_delta x, at.position0, 0.001
+      assert_in_delta y, at.position1, 0.001
+      assert_in_delta z, at.position2, 0.001
+    end
   end
 
   test "ids are unique across cinematics" do
