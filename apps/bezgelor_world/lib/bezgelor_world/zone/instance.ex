@@ -188,9 +188,11 @@ defmodule BezgelorWorld.Zone.Instance do
   # The mount key's press that comes this soon after the player left the mount
   # (ClientVehicleDisembark) is the same toggle, not a new summon. Designed value.
   @mount_key_toggle_ms 1_000
-  # A ClientVehicleDisembark this soon after a script or a parked vehicle put the player on a ride is the
-  # client leaving its former vehicle, not the new one. Designed.
-  @vehicle_change_ms 1_000
+  # The client of a pilot whose vehicle it does not accept leaves it by itself: a ClientVehicleDisembark
+  # 10 ms after the boarding and again about every 3 s (its own limit, `VehicleSeats`), seen in a tester's
+  # log. On a ride by a script or a parked vehicle, an exit this soon after the boarding or after the last
+  # exit is one of those and is ignored; the player's own comes after a quiet while. Designed.
+  @own_exit_quiet_ms 5_000
   @idle_ticks 4
   # Class resources (Focus, Suit Power, Spell Power, Endurance, Dash; builder drains) refill every
   # @resource_ticks ticks, 500 ms, in half-size steps: the per-second totals are unchanged and the bar
@@ -2123,12 +2125,12 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_cast({:dismount, guid}, state) do
     case get_in(state.player_info, [guid, :mount]) do
-      # The client's own goodbye to the vehicle before this one (`ride_parked/4`).
-      %{boarded_at: at} ->
-        if now() - at < @vehicle_change_ms do
-          Logger.info("[Vehicle] #{guid} just boarded: the exit of its former vehicle is ignored")
-          {:noreply, state}
+      %{exit_at: at} ->
+        if now() - at < @own_exit_quiet_ms do
+          Logger.info("[Vehicle] #{guid} exit ignored: the client's own, #{now() - at} ms after the last or the boarding")
+          {:noreply, exit_seen(state, guid)}
         else
+          Logger.info("[Vehicle] #{guid} exit after #{now() - at} ms")
           disembark(state, guid)
         end
 
@@ -12135,8 +12137,14 @@ defmodule BezgelorWorld.Zone.Instance do
   defp script_effect(state, {:mount, guid, creature_id}) do
     state
     |> script_effect({:leave_vehicle, guid})
-    |> summon_mount(guid, %{spell4_id: 0, creature_id: creature_id, vehicle_id: 0, item_display_id: 0})
-    |> just_boarded(guid)
+    |> summon_mount(guid, %{
+      spell4_id: 0,
+      creature_id: creature_id,
+      vehicle_id: 0,
+      item_display_id: 0,
+      entity_type: Mounts.ridden_type(creature_id)
+    })
+    |> exit_seen(guid)
   end
 
   defp script_effect(state, {:dismount, guid}),
@@ -12627,8 +12635,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A parked Vehicle whose bar is how its pilot acts (`Mounts.vehicle_bar/1`: Rage Logic's speeders): the
   # player rides one of its own of that kind at once, and has used the parked one. It is not seated in the
-  # parked one first: in a tester's log each change from the seat to the ride ended in a dismount 10 ms
-  # later, most likely the client's ClientVehicleDisembark for the vehicle it left (inferred, not captured).
+  # parked one first: the ride is its own unit, which the client moves.
   defp ride_parked(state, guid, unit_id, creature_id) do
     Logger.info("Player #{guid} rides off on vehicle #{unit_id} (creature #{creature_id})")
 
@@ -12636,13 +12643,13 @@ defmodule BezgelorWorld.Zone.Instance do
     |> dismount_player(guid)
     |> script_effect({:mount, guid, creature_id})
     |> unit_activated(guid, unit_id)
-    # (again: the use's credit and scripts may take a while, and the client's exit waits in the mailbox)
-    |> just_boarded(guid)
+    # (again: the use's credit and scripts may take a while, and the client's first exit waits in the mailbox)
+    |> exit_seen(guid)
   end
 
-  defp just_boarded(state, guid) do
+  defp exit_seen(state, guid) do
     if get_in(state.player_info, [guid, :mount]),
-      do: update_in(state.player_info[guid].mount, &Map.put(&1, :boarded_at, now())),
+      do: update_in(state.player_info[guid].mount, &Map.put(&1, :exit_at, now())),
       else: state
   end
 
