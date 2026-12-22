@@ -4269,78 +4269,6 @@
    "active_prop_id": 2400888064999
   },
   {
-   "id": "p2-51",
-   "creature_id": 32376,
-   "name": "Fire",
-   "position": [
-    94.32,
-    -779.29,
-    -40.5
-   ],
-   "yaw": 0.0,
-   "phase": 2,
-   "provenance": "reference",
-   "basis": "Creature2 32376 \"Fire Hazard\" (derived); at one of its six sightings, on the vent in the floor there (the layout's prop: derived), Jabbithole sightings of the normal mission (archived data, 2014-2017) (reference); shown as the client's ground fire, display 23000, since its own model is invisible (guess); its burn is Zone.Hazards",
-   "faction1": 1008,
-   "faction2": 1008,
-   "display_info": 23000,
-   "keep_height": true
-  },
-  {
-   "id": "p2-52",
-   "creature_id": 32376,
-   "name": "Fire",
-   "position": [
-    -43.24,
-    -815.4,
-    -114.42
-   ],
-   "yaw": 0.0,
-   "phase": 2,
-   "provenance": "reference",
-   "basis": "Creature2 32376 \"Fire Hazard\" (derived); at one of its six sightings, on the vent in the floor there (the layout's prop: derived), Jabbithole sightings of the normal mission (archived data, 2014-2017) (reference); shown as the client's ground fire, display 23000, since its own model is invisible (guess); its burn is Zone.Hazards",
-   "faction1": 1008,
-   "faction2": 1008,
-   "display_info": 23000,
-   "keep_height": true
-  },
-  {
-   "id": "p2-53",
-   "creature_id": 32376,
-   "name": "Fire",
-   "position": [
-    -27.37,
-    -816.07,
-    -46.52
-   ],
-   "yaw": 0.0,
-   "phase": 2,
-   "provenance": "reference",
-   "basis": "Creature2 32376 \"Fire Hazard\" (derived); at one of its six sightings, on the vent in the floor there (the layout's prop: derived), Jabbithole sightings of the normal mission (archived data, 2014-2017) (reference); shown as the client's ground fire, display 23000, since its own model is invisible (guess); its burn is Zone.Hazards",
-   "faction1": 1008,
-   "faction2": 1008,
-   "display_info": 23000,
-   "keep_height": true
-  },
-  {
-   "id": "p2-54",
-   "creature_id": 32376,
-   "name": "Fire",
-   "position": [
-    52.77,
-    -822.43,
-    102.21
-   ],
-   "yaw": 0.0,
-   "phase": 2,
-   "provenance": "reference",
-   "basis": "Creature2 32376 \"Fire Hazard\" (derived); at one of its six sightings, on the vent in the floor there (the layout's prop: derived), Jabbithole sightings of the normal mission (archived data, 2014-2017) (reference); shown as the client's ground fire, display 23000, since its own model is invisible (guess); its burn is Zone.Hazards",
-   "faction1": 1008,
-   "faction2": 1008,
-   "display_info": 23000,
-   "keep_height": true
-  },
-  {
    "id": "p3-1",
    "creature_id": {
     "normal": 32303,
@@ -5119,7 +5047,7 @@
    "quest_checklist_idx": 1
   },
   {
-   "id": "p2-55",
+   "id": "p2-51",
    "creature_id": 32270,
    "name": "Axiom's Log",
    "position": [
@@ -5136,7 +5064,7 @@
    "quest_checklist_idx": 2
   },
   {
-   "id": "p2-56",
+   "id": "p2-52",
    "creature_id": 32270,
    "name": "Axiom's Log",
    "position": [
@@ -5153,7 +5081,7 @@
    "quest_checklist_idx": 3
   },
   {
-   "id": "p2-57",
+   "id": "p2-53",
    "creature_id": 32270,
    "name": "Axiom's Log",
    "position": [
@@ -5310,7 +5238,7 @@
   "counts": {
    "0": 16,
    "1": 158,
-   "2": 57,
+   "2": 53,
    "3": 40,
    "4": 3
   }

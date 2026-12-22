@@ -484,17 +484,13 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     assert teleporter.entity.display_info == 27_559
   end
 
-  test "the factory's fires burn who stands in them; Axiom and his Trash Crawlers are the players' enemies" do
+  test "no fire burns on a shut vent; Axiom and his Trash Crawlers are the players' enemies" do
     {zone, player} = landed()
     advance(zone, @event, 784, 3)
     await_status(zone, @event, 786, :active)
     move(zone, player, wl(36_417))
-    assert eventually(fn -> count_of(zone, 32_376) == 4 end, 10_000)
-    fire = Enum.find(all(zone, 32_376), &(elem(&1.entity.position, 1) == -822.43))
-    assert fire.entity.display_info == 23_000
-    before = health(zone, player, :player)
-    move(zone, player, fire.entity.position)
-    assert eventually(fn -> health(zone, player, :player) < before end, 5_000)
+    assert eventually(fn -> count_of(zone, 32_420) == 1 end, 10_000)
+    assert count_of(zone, 32_376) == 0
 
     advance(zone, @event, 786)
     for {id, n} <- [{787, 6}, {789, 20}, {1529, 1}, {790, 1}], do: (await_status(zone, @event, id, :active); advance(zone, @event, id, n))
