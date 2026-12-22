@@ -306,7 +306,8 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
       move(zone, player, {1200.0, 7.0, -1789.0})
       Process.sleep(600)
       assert event(zone, @event) == nil
-      move(zone, player, {1156.0, 7.0, -1789.0})
+      # (20 m before it: the hatch is at x 1151.6, and the fade takes a second)
+      move(zone, player, {1172.0, 7.0, -1789.0})
       await_packet(:server_cinematic_white_out)
       down = await_teleport()
       assert_in_delta elem(down.position, 0), elem(wl(24_756), 0), 1.0
@@ -345,9 +346,19 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
       # The factory's entrance ends the ride.
       advance(zone, @event, 784, 3)
       await_status(zone, @event, 786, :active)
-      move(zone, player, wl(36_417))
+      # The blue ring there, and the speeder's end 20 m from its middle, with the client's line (StoryPanel 2102).
+      {rx, ry, rz} = wl(36_417)
+      assert eventually(fn -> count_of(zone, 58_819) == 1 end, 3_000)
+      move(zone, player, {rx + 25.0, ry, rz})
+      Process.sleep(1_500)
+      assert %{status: :active} = objective(zone, @event, 786)
+      assert match?(%{creature_id: ^creature}, mount(zone, player))
+      flush()
+      move(zone, player, {rx + 20.0, ry, rz})
       await_status(zone, @event, 786, :succeeded)
       assert eventually(fn -> mount(zone, player) == nil end, 3_000)
+      assert <<410_256::little-32, _::binary>> = await_packet(:server_story_panel_custom_show)
+      assert eventually(fn -> count_of(zone, 58_819) == 0 end, 3_000)
       assert script_errors(zone) == []
       assert_packets_accepted()
     end
@@ -533,6 +544,39 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     assert eventually(fn -> mount(zone, player) == nil end, 3_000)
     Process.sleep(600)
     board(zone, player, 32_249, {-300.0, -709.0, -20.0})
+    assert script_errors(zone) == []
+  end
+
+  test "no speeder gets into the factory: not past its door before the way is open, nor through the ring afterwards" do
+    {zone, player} = landed()
+    board(zone, player, 43_810, {-299.0, -710.0, -45.0})
+    move(zone, player, {212.0, -757.0, -112.0})
+    assert eventually(fn -> mount(zone, player) == nil end, 3_000)
+
+    advance(zone, @event, 784, 3)
+    await_status(zone, @event, 786, :active)
+    move(zone, player, wl(36_417))
+    await_status(zone, @event, 786, :succeeded)
+    Process.sleep(600)
+    board(zone, player, 32_249, {-300.0, -709.0, -20.0})
+    {x, y, z} = wl(36_417)
+    move(zone, player, {x + 18.0, y, z})
+    assert eventually(fn -> mount(zone, player) == nil end, 3_000)
+    assert script_errors(zone) == []
+  end
+
+  test "a player who runs to the open hatch on foot goes down too; before the choice nobody does" do
+    zone = ship()
+    player = enter_sturdy(zone, connection(), position: wl(24_958), id: 7_701)
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @lobby, 781)) end, 3_000)
+    move(zone, player, {1172.0, 7.0, -1789.0})
+    Process.sleep(600)
+    assert event(zone, @event) == nil
+    board(zone, player, 32_249, {1251.0, 9.0, -1791.0})
+    Instance.dismount(zone, player)
+    assert eventually(fn -> mount(zone, player) == nil end, 3_000)
+    move(zone, player, {1172.0, 7.0, -1789.0})
+    assert eventually(fn -> match?(%{status: :active}, event(zone, @event)) end, 4_000)
     assert script_errors(zone) == []
   end
 
