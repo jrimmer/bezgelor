@@ -5579,7 +5579,7 @@ defmodule BezgelorWorld.Zone.Instance do
           {result,
            credit_kill(
              state,
-             Enum.reject([attacker_guid | info.participants], &is_nil/1),
+             Enum.reject([attacker_guid | kill_participants(state, target_guid, info)], &is_nil/1),
              creature
            )}
 
@@ -5610,6 +5610,20 @@ defmodule BezgelorWorld.Zone.Instance do
        result,
        &script_effect/2
      )}
+  end
+
+  # Who shares in a creature's death beside its killer: all that were on its threat list, so also a player it only
+  # noticed. That player fights it as a rule; one a script kills (the flag `hit_credit`: a guard's work,
+  # Script.RunningFight) is worth something only to those who damaged it.
+  defp kill_participants(state, guid, info) do
+    case state.zone_creatures.creatures[guid] do
+      %{script_flags: %{hit_credit: true}} = c ->
+        hit_at = Map.get(c, :hit_at, %{})
+        Enum.filter(info.participants, &Map.has_key?(hit_at, &1))
+
+      _ ->
+        info.participants
+    end
   end
 
   # A gathering node is not tagged: whoever breaks it gathers it (Zone.Harvest.destroyed/3).

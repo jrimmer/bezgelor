@@ -499,6 +499,11 @@
    "provenance": "guess",
    "basis": "Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks): each move names where a reporting player stood or the terrain under the unit; docs/design/designed-values.md."
   },
+  "designed_running_fights.json": {
+   "area": "Open world and spawns: Creature spawns",
+   "provenance": "derived",
+   "basis": "Running fights of the open world (Whitevale's Gas 'n' Guzzle): trails, guards, levels and the number of attackers from NexusForever's captured spawns, the pace from a recording of the place; the pauses, the speed and one trail's direction are our choice (docs/design/designed-values.md, Running fights)."
+  },
   "designed_holotable.json": {
    "area": "Server and tooling: Holotable",
    "provenance": "guess",

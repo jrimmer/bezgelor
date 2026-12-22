@@ -312,6 +312,23 @@ defmodule BezgelorWorld.Zone.Sparring do
 
   def tick(cs, _c, _now, _players), do: cs
 
+  @doc """
+  One staged swing of creature `c` at creature `partner`, as a fighter's (a script's `{:swing, who, target}`): seen,
+  and nobody is hurt. Its finish goes out with the next one. With `partner` nil the last swing ends and the weapons
+  go away. A creature with no attack of its own swings at nothing.
+  """
+  @spec strike(map(), map() | nil, integer(), map()) :: map()
+  def strike(c, nil, _now, _players), do: c |> finish_swing() |> stop()
+
+  def strike(c, partner, now, players) do
+    c = finish_swing(c)
+
+    case CreatureCombat.auto_attacks(c.entity.creature_id, Map.get(c.entity, :display_info)) do
+      [] -> c
+      _ -> swing(c, partner, now, players)
+    end
+  end
+
   defp put(cs, c), do: Creatures.update(cs, c.entity.guid, fn _ -> c end)
 
   defp sparring?(cs, c, partner_guid, now) do
