@@ -6091,6 +6091,7 @@ defmodule BezgelorWorld.Zone.Instance do
       |> update_players_in_combat()
       |> regenerate_players()
       |> regenerate_shields(now)
+      |> then(&%{&1 | zone_creatures: Creatures.regen_shields(&1.zone_creatures, now, @creature_tick_ms)})
 
     if rem(n, @idle_ticks) == 0, do: GroupHooks.report(state)
     state = if rem(n, @resource_ticks) == 0, do: regenerate_resources(state), else: state
@@ -7527,6 +7528,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # shield; a HealShields restored some.
   defp aura_action(state, guid, {:consume_shield, target, amount}) do
     at = now()
+    state = %{state | zone_creatures: Creatures.consume_shield(state.zone_creatures, target, amount, at)}
     spent = pvp_pool_spent(state, target, amount, &PlayerResources.shield/1)
 
     state
@@ -7534,8 +7536,10 @@ defmodule BezgelorWorld.Zone.Instance do
     |> absorbed_pvp_hit(target, guid, spent)
   end
 
-  defp aura_action(state, _guid, {:heal_shield, target, amount}),
-    do: change_player_resources(state, target, &PlayerResources.heal_shield(&1, target, amount))
+  defp aura_action(state, _guid, {:heal_shield, target, amount}) do
+    %{state | zone_creatures: Creatures.heal_shield(state.zone_creatures, target, amount)}
+    |> change_player_resources(target, &PlayerResources.heal_shield(&1, target, amount))
+  end
 
   defp aura_action(state, guid, {:resolve_shield_heal, target, {effect, spell4, caster, opts}}) do
     case unit_of(state, target, now()) do
