@@ -221,7 +221,7 @@ defmodule BezgelorWorld.Travel.EnterLoadingZoneTest do
     Presence.sync()
     refute Presence.online?(id)
     refute WriteBehind.session?(id)
-    refute group_record(id).online
+    refute group_record(id)[:online]
     refute GodMode.on?(guid)
     wait_until(fn -> WorldManager.get_session_by_character(id) == nil end)
 
