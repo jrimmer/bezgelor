@@ -202,6 +202,21 @@ defmodule BezgelorWorld.Instances.FlowTest do
     assert state.session_data.zone_key == {@open, 1}
   end
 
+  test "a dropped connection that ends after the player's relog leaves the new one its place in the instance",
+       %{character: character, state: state} do
+    {_, state} = log_in(state, character)
+    {_packets, state} = Commands.run(["enter", "#{@efte}"], state)
+    state = enter_world(state)
+    key = state.session_data.zone_key
+    occupants = fn -> Enum.find(Manager.call(:list), &(&1.key == key)).occupants end
+    assert occupants.() == %{character.id => self()}
+
+    newer = spawn_link(fn -> Process.sleep(:infinity) end)
+    Instances.entered(key, character.id, newer)
+    Connection.leave_world(state, :closed)
+    assert occupants.() == %{character.id => newer}
+  end
+
   test "a player inside is sent out by a GM reset", %{character: character, state: state} do
     {_, state} = log_in(state, character)
     {_packets, state} = Commands.run(["enter", "#{@efte}"], state)

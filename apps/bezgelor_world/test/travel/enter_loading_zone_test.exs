@@ -14,10 +14,10 @@ defmodule BezgelorWorld.Travel.EnterLoadingZoneTest do
   import ExUnit.CaptureLog
   import BezgelorWorld.TestHelpers, only: [wait_until: 1, wait_until: 2]
 
-  alias BezgelorCore.Zone
+  alias BezgelorCore.{EntityId, Zone}
   alias BezgelorDb.{Accounts, Characters, WriteBehind}
   alias BezgelorProtocol.{PacketWriter, TcpListener}
-  alias BezgelorWorld.{Instances, ProcessLookup, TestClient, WorldManager}
+  alias BezgelorWorld.{GodMode, Instances, ProcessLookup, TestClient, WorldManager}
   alias BezgelorWorld.Social.Presence
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
@@ -182,6 +182,9 @@ defmodule BezgelorWorld.Travel.EnterLoadingZoneTest do
     TestClient.close(client)
   end
 
+  # What the group manager holds of the character (it has handled every earlier cast).
+  defp group_record(id), do: :sys.get_state(BezgelorWorld.Group.Manager).core.players[id]
+
   # In the world, then on the loading screen of a teleport to `location`.
   defp teleporting(port, player, location) do
     {client, connection} = select(port, player)
@@ -201,8 +204,16 @@ defmodule BezgelorWorld.Travel.EnterLoadingZoneTest do
     place = %{world_id: 51, position: {4260.0, -809.0, -2207.0}, rotation: {0.0, 0.0, 0.0}}
     {client, connection} = teleporting(port, player, place)
 
+    guid = EntityId.player(id)
+    GodMode.set(guid, true)
+    assert group_record(id).online
+
     token = make_ref()
-    :sys.replace_state(connection, &put_in(&1.session_data[:logout], %{token: token, due: 0}))
+    :sys.replace_state(connection, fn state ->
+      session = Map.merge(state.session_data, %{logout: %{token: token, due: 0}, pending_communicator: [1]})
+      %{state | session_data: session}
+    end)
+
     send(connection, {:logout_due, token})
     {client, _} = TestClient.expect(client, :server_logout)
 
@@ -210,11 +221,25 @@ defmodule BezgelorWorld.Travel.EnterLoadingZoneTest do
     Presence.sync()
     refute Presence.online?(id)
     refute WriteBehind.session?(id)
-    assert WorldManager.get_session_by_character(id) == nil
+    refute group_record(id).online
+    refute GodMode.on?(guid)
+    wait_until(fn -> WorldManager.get_session_by_character(id) == nil end)
+
+    # A quest step's move that waited for the teleport, another teleport and the client's
+    # ClientEnteredWorld, all crossing the logout, neither move the character nor bring it back.
+    send(connection, {:teleport_to, Map.merge(place, %{world_id: @world, source: :objective, for_character: id})})
+    send(connection, {:teleport_to, %{place | world_id: @world}})
+    client = client |> loaded() |> TestClient.send_packet(:client_character_list, <<>>)
+    {client, _} = TestClient.expect(%{client | inbox: []}, :server_character_list)
+    Presence.sync()
+    refute Presence.online?(id)
 
     # Nothing of the teleport is left for the next character, and it logs in where it was going.
     session = session(connection)
-    for key <- [:pending_teleport, :carried_cooldowns, :logout], do: refute(is_map_key(session, key))
+
+    for key <- [:pending_teleport, :carried_cooldowns, :pending_communicator, :logout, :character, :entity_guid],
+        do: refute(is_map_key(session, key))
+
     saved = Characters.get_character(id)
     assert {saved.world_id, saved.location_x, saved.location_z} == {51, 4260.0, -2207.0}
     TestClient.close(client)

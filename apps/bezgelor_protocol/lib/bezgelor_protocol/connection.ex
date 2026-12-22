@@ -6,6 +6,8 @@ defmodule BezgelorProtocol.Connection do
               BezgelorWorld.Progress,
               BezgelorWorld.Social.Presence,
               BezgelorWorld.Guild.Manager,
+              BezgelorWorld.Group.ZoneHooks,
+              BezgelorWorld.GodMode,
               BezgelorWorld.Zone.Instance,
               BezgelorWorld.Instances,
               BezgelorWorld.RapidTransport
@@ -1380,7 +1382,7 @@ defmodule BezgelorProtocol.Connection do
 
   def leave_world(%{connection_type: :world} = state, reason) do
     # On the loading screen of a zone that is still loading: it must not enter it any more.
-    state = state |> EnteredWorldHandler.cancel() |> arrive_between_maps()
+    state = state |> EnteredWorldHandler.cancel() |> arrive_between_maps(reason)
 
     if get_in(state.session_data, [:entity_guid]) != nil or between_maps?(state) do
       session_logout(state.session_data, reason)
@@ -1447,7 +1449,14 @@ defmodule BezgelorProtocol.Connection do
         # What a teleport carries to its destination: not to the next character's login.
         :pending_teleport,
         :carried_cooldowns,
-        :pending_communicator
+        :pending_communicator,
+        # Nobody is played any more: a teleport still on its way here, or a ClientEnteredWorld that
+        # crossed the logout, finds no character to move or to enter.
+        :in_world,
+        :character,
+        :character_id,
+        :character_name,
+        :spawn_location
       ])
     )
   end
@@ -1460,10 +1469,15 @@ defmodule BezgelorProtocol.Connection do
     do: session[:entity_guid] == nil and session[:pending_teleport] != nil
 
   # The player leaves from the destination, which the teleport has saved. The entity still held is
-  # the old map's: saving its position would undo that.
-  defp arrive_between_maps(state) do
+  # the old map's: saving its position would undo that. What a zone ends when it drops a player
+  # for good (Zone.Instance.leave_status/3) is ended here: god mode, and the group's and the group
+  # finder's record, which see a disconnect themselves (they watch the connection).
+  defp arrive_between_maps(state, reason) do
     if between_maps?(state) do
       %{world_id: world_id, instance_id: instance_id} = state.session_data.pending_teleport.location
+      character = state.session_data.character
+      BezgelorWorld.GodMode.set(BezgelorCore.EntityId.player(character.id), false)
+      if reason == :logout, do: BezgelorWorld.Group.ZoneHooks.left(character)
       place = %{world_id: world_id, zone_key: {world_id, instance_id}, entity: nil}
       %{state | session_data: Map.merge(state.session_data, place)}
     else
