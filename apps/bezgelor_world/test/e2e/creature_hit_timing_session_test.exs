@@ -232,7 +232,7 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
   end
 
   # A live yeti moved `distance` in front of the player, standing still, with health to spare. It fights with
-  # its swings alone: its ability (Spell4 55635) hits in phases, each with a Go of its own, some on nobody.
+  # its swings alone: an ability (11945's Spell4 55635) can hit in phases, each with a Go of its own, some on nobody.
   defp yeti_in_front(player, distance) do
     {:ok, entity} = Instance.get_entity(@zone, player)
     {x, y, z} = entity.position

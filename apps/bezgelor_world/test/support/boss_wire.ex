@@ -6,8 +6,8 @@ defmodule BezgelorWorld.BossWire do
 
   * `casts/2`: ServerSpellStart of a set of casters, decoded (`spell4_id`, `caster_id`, `telegraphs`).
   * `hits/2`: the damage whose caster is in the set, as `{caster, target, spell4, amount}`, from the three packets that
-    carry it: ServerSpellGo (a hit that lands with the cast), ServerSpellEffectResultAnnounce (one that lands later:
-    a missile, a swing, a tick) and ServerCombatLog damage entries (type 3).
+    carry it: ServerSpellGo, ServerSpellEffectResultAnnounce (a hit on a player that lands after the Go: a missile, a
+    swing, a tick) and ServerCombatLog damage entries (type 3). The first two carry a heal's result too.
   * `strikes/2`: the same with the deflect entries (type 17, amount 0): the hits that landed and the ones avoided.
   * `created/1`: the creature ids of the units a client was shown (ServerEntityCreate of a creature).
 
@@ -19,7 +19,7 @@ defmodule BezgelorWorld.BossWire do
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.{GroupRun, TestClient}
   alias BezgelorWorld.Test.SpellPacketDecode
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.{CreatureCombat, Instance}
 
   @doc "Everyone walks to a point `d` metres from `position`, each at their own angle (ClientEntityCommand)."
   def gather(clients, {x, y, z}, d \\ 8.0) do
@@ -86,8 +86,8 @@ defmodule BezgelorWorld.BossWire do
 
   @doc "The hits in `packets` whose caster is in `casters` (`:any`: all), however their result was sent."
   def hits(packets, casters \\ :any) do
-    # A hit that lands with the cast has its result in ServerSpellGo; one that lands later on a player, and a tick,
-    # in ServerSpellEffectResultAnnounce; the rest have a log entry.
+    # Most hits have their result in ServerSpellGo; one that lands later on a player, and a tick of its cast, in
+    # ServerSpellEffectResultAnnounce; the rest have a log entry.
     for {caster, _target, _spell, _amount} = hit <-
           SpellPacketDecode.go_hits(packets) ++ SpellPacketDecode.announced_hits(packets) ++ logged_hits(packets),
         casters == :any or caster in List.wrap(casters),
@@ -194,13 +194,29 @@ defmodule BezgelorWorld.BossWire do
         do: a.spell4_id
   end
 
-  @doc "The encounter's auto-attack Spell4 ids (its `auto_attack` list; none when it swings with its own)."
+  @doc """
+  The Spell4 ids of an encounter creature's swings: its `auto_attack` list, or none when they are turned off. One
+  that swings with its model's own (`auto_attack: true`) has to be given as its entity: they depend on the display.
+  """
+  def autos(%{creature_id: creature_id, display_info: display_info}) do
+    case autos_of(creature_id) do
+      true -> CreatureCombat.auto_attacks(creature_id, display_info)
+      listed -> listed || []
+    end
+  end
+
   def autos(creature_id) do
+    swings = autos_of(creature_id)
+    assert swings != true, "creature #{creature_id} swings with its model's own attacks: pass its entity"
+    swings || []
+  end
+
+  defp autos_of(creature_id) do
     [{_module, spec}] =
       BezgelorWorld.Script.Registry.lookup(:creature, creature_id)
       |> Enum.filter(fn {_m, args} -> is_map(args) and Map.has_key?(args, :abilities) end)
 
-    if is_list(spec.auto_attack), do: spec.auto_attack, else: []
+    spec.auto_attack
   end
 
   @doc "Every client saw `caster` (a guid, a list, or `:any`) start each of `ids` (ServerSpellStart)."

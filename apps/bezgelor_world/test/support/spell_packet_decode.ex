@@ -332,7 +332,8 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
   @doc """
   The hits of `packets` whose result came as they landed (ServerSpellEffectResultAnnounce: a hit timed by a missile
   or the caster's swing on a player, a tick), as `go_hits/2` gives them. The caster and the spell are those of the
-  cast's ServerSpellStart, which must be in `packets` too: without it both are nil.
+  cast's ServerSpellStart, which must be in `packets` too: without it both are nil. A heal that lands later is sent
+  the same way, and is among them.
   """
   def announced_hits(packets) do
     casts = for {:server_spell_start, bin} <- packets, s = start(bin), into: %{}, do: {s.server_unique_id, s}
