@@ -16,8 +16,9 @@ defmodule BezgelorWorld.Travel.EnterLoadingZoneTest do
 
   alias BezgelorCore.{EntityId, Zone}
   alias BezgelorDb.{Accounts, Characters, WriteBehind}
-  alias BezgelorProtocol.{PacketWriter, TcpListener}
+  alias BezgelorProtocol.{Connection, PacketWriter, TcpListener}
   alias BezgelorWorld.{GodMode, Instances, ProcessLookup, TestClient, WorldManager}
+  alias BezgelorWorld.Matching.{Core, Manager}
   alias BezgelorWorld.Social.Presence
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
@@ -259,6 +260,36 @@ defmodule BezgelorWorld.Travel.EnterLoadingZoneTest do
     character = Characters.get_character(id)
     {spawn, _} = Instances.login_spawn(character, Zone.spawn_location(character))
     assert {spawn.world_id, spawn.instance_id} == {3404, place.instance_id}
+  end
+
+  test "a player who drops on a loading screen leaves the group finder and god mode", %{port: port} do
+    on_exit(fn -> :sys.replace_state(Manager, fn s -> %{s | core: Core.new()} end) end)
+    player = player()
+    id = player.character.id
+    place = %{world_id: 51, position: {4260.0, -809.0, -2207.0}, rotation: {0.0, 0.0, 0.0}}
+    {client, connection} = teleporting(port, player, place)
+    guid = EntityId.player(id)
+    GodMode.set(guid, true)
+
+    # Another player's party request waits for this one's answer. The group finder has not seen this
+    # player's connection, so it does not watch it.
+    leader = %{cid: id + 1_000_000, name: "Leader", level: 50, class: 1, faction: 166, online: true}
+    party = [leader, %{leader | cid: id, name: player.character.name}]
+    request = %{kind: :maps, party?: true, player: leader, members: party, match_type: 8, map_ids: [107], roles: 0}
+    Manager.queue(request)
+    assert Manager.state().char_role_check[id]
+
+    # A connection of the same character that ends late, when a newer one has the session, ends
+    # neither (this process stands for it).
+    Connection.leave_world(:sys.get_state(connection), :disconnect)
+    assert Manager.state().char_role_check[id]
+    assert GodMode.on?(guid)
+
+    down = Process.monitor(connection)
+    TestClient.close(client)
+    assert_receive {:DOWN, ^down, :process, _, _}, 5_000
+    refute Manager.state().char_role_check[id]
+    refute GodMode.on?(guid)
   end
 
   test "a zone that ends while it loads, or never loads, ends the connection", %{port: port} do

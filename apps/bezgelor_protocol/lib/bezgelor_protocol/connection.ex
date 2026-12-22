@@ -1382,7 +1382,7 @@ defmodule BezgelorProtocol.Connection do
 
   def leave_world(%{connection_type: :world} = state, reason) do
     # On the loading screen of a zone that is still loading: it must not enter it any more.
-    state = state |> EnteredWorldHandler.cancel() |> arrive_between_maps(reason)
+    state = state |> EnteredWorldHandler.cancel() |> arrive_between_maps()
 
     if get_in(state.session_data, [:entity_guid]) != nil or between_maps?(state) do
       session_logout(state.session_data, reason)
@@ -1471,18 +1471,28 @@ defmodule BezgelorProtocol.Connection do
   # The player leaves from the destination, which the teleport has saved. The entity still held is
   # the old map's: saving its position would undo that. What a zone ends when it drops a player
   # for good (Zone.Instance.leave_status/3) is ended here: god mode, and the group's and the group
-  # finder's record, which see a disconnect themselves (they watch the connection).
-  defp arrive_between_maps(state, reason) do
+  # finder's record. Not when the player is already back in the game on a newer connection.
+  defp arrive_between_maps(state) do
     if between_maps?(state) do
       %{world_id: world_id, instance_id: instance_id} = state.session_data.pending_teleport.location
       character = state.session_data.character
-      BezgelorWorld.GodMode.set(BezgelorCore.EntityId.player(character.id), false)
-      if reason == :logout, do: BezgelorWorld.Group.ZoneHooks.left(character)
+
+      if plays?(character.id) do
+        BezgelorWorld.GodMode.set(BezgelorCore.EntityId.player(character.id), false)
+        BezgelorWorld.Group.ZoneHooks.left(character)
+      end
+
       place = %{world_id: world_id, zone_key: {world_id, instance_id}, entity: nil}
       %{state | session_data: Map.merge(state.session_data, place)}
     else
       state
     end
+  end
+
+  # The in-world session of the character is this connection's.
+  defp plays?(character_id) do
+    connection = self()
+    match?(%{connection_pid: ^connection}, BezgelorWorld.WorldManager.get_session_by_character(character_id))
   end
 
   # The connection's round trips, stored once and cleared (BezgelorProtocol.Latency.Flush). Runs
