@@ -9361,6 +9361,7 @@ defmodule BezgelorWorld.Zone.Instance do
       state = PathHooks.quests_changed(state, guid, old_quests, info[:quests], &script_effect/2)
       state = QuestFoes.quests_changed(state, guid, old_quests, info[:quests])
       state = step_forms(state, guid, old_quests, info[:quests])
+      state = end_quest_ride(state, guid, info[:quests])
       state = refresh_hidden(state, guid)
 
       state =
@@ -12271,7 +12272,10 @@ defmodule BezgelorWorld.Zone.Instance do
       state = DuelHooks.mounted(state, guid)
       send_pilot_visuals(state, guid, mount, true)
       Logger.info("Player #{guid} mounted #{mount.guid} (spell #{mount.spell4_id})")
-      BezgelorWorld.Zone.EventHooks.mount(state, :mount_summoned, guid, mount.spell4_id)
+
+      # (A battle suit is boarded, not summoned by a spell: no mount of the player's.)
+      if mount.spell4_id > 0,
+        do: BezgelorWorld.Zone.EventHooks.mount(state, :mount_summoned, guid, mount.spell4_id)
 
       summon = Mounts.summon_spells(mount, Map.get(info, :learned_spells, []))
 
@@ -12628,7 +12632,10 @@ defmodule BezgelorWorld.Zone.Instance do
          {_, %{} = vehicle} <- {"no vehicle data", VehicleSeats.vehicle(creature_id)},
          passengers = Map.get(creature, :passengers) || [],
          {_, {_seat_type, _seat_position} = seat} <-
-           {"no free seat", VehicleSeats.seat(vehicle, passengers, seat_type, seat_position)} do
+           {"no free seat", VehicleSeats.seat(vehicle, passengers, seat_type, seat_position)},
+         {_, true} <-
+           {"its quest is not being done",
+            Mounts.ride_allowed?(creature_id, Map.get(info, :quests))} do
       flight =
         VehicleSeats.taxi?(vehicle) &&
           VehicleRoutes.flight(
@@ -12638,9 +12645,11 @@ defmodule BezgelorWorld.Zone.Instance do
             vehicle_entity
           )
 
-      if flight,
-        do: ride_route(state, guid, unit_id, creature_id, flight),
-        else: seat_in_vehicle(state, guid, creature, vehicle, seat)
+      cond do
+        flight -> ride_route(state, guid, unit_id, creature_id, flight)
+        Mounts.own_copy?(creature_id) -> pilot_own_copy(state, guid, creature, vehicle)
+        true -> seat_in_vehicle(state, guid, creature, vehicle, seat)
+      end
     else
       {reason, _} ->
         Logger.info("[Vehicle] #{guid} can't board #{unit_id}: #{reason}")
@@ -12663,6 +12672,43 @@ defmodule BezgelorWorld.Zone.Instance do
     )
 
     state |> unit_activated(guid, unit_id) |> hide_spent_unit(guid, unit_id)
+  end
+
+  # A vehicle whose bar is how its pilot acts (`Mounts.own_copy?/1`, the battle suits of "Suits Me Just Fine"):
+  # the player drives a copy of it, summoned as the rocket bike is, until they leave it, die, leave the zone or
+  # its quest is no longer being done (`end_quest_ride/3`). The unit stays for the others, and for the player
+  # while the quest is unfinished (`PlayerQuests.unit_usable?/3`).
+  defp pilot_own_copy(state, guid, creature, vehicle) do
+    %{entity: %{guid: unit_id, creature_id: creature_id}} = creature
+
+    effect = %{
+      spell4_id: 0,
+      creature_id: creature_id,
+      vehicle_id: vehicle.unit_vehicle_id,
+      item_display_id: 0
+    }
+
+    Logger.info("Player #{guid} boarded vehicle #{unit_id} (creature #{creature_id}): its own copy")
+
+    state
+    |> dismount_player(guid)
+    |> summon_mount(guid, effect)
+    |> unit_activated(guid, unit_id)
+    |> hide_spent_unit(guid, unit_id)
+  end
+
+  # The quest log changed: the pilot of a vehicle that belongs to a quest (`Mounts.ride_allowed?/2`) gets out when
+  # that quest is no longer being done (achieved, abandoned).
+  defp end_quest_ride(state, guid, quests) do
+    case state.player_info[guid] do
+      %{mount: %{creature_id: creature_id}} ->
+        if Mounts.ride_allowed?(creature_id, quests),
+          do: state,
+          else: dismount_player(state, guid)
+
+      _ ->
+        state
+    end
   end
 
   defp seat_in_vehicle(state, guid, creature, vehicle, {seat_type, seat_position} = seat) do

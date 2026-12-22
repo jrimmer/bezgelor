@@ -9817,6 +9817,21 @@ stated.
   a Murgh are a damage and an Activate, and 6424 is an ActivateEntity objective that counts both; a
   kill now skips an objective the same unit's activation already advanced
   (`QuestLog.objective_update_unless_used/4`), so each Murgh counts once. Status: designed.
+- **Suits Me Just Fine: the battle suits** (2026-12-20, GitHub #2778, report 3340). The Exile Battle Suit (28319; 6161
+  and the repeatable 6170) and the Dominion one (29427; 6493, 6502), in Farside, are Vehicles with one pilot seat
+  (UnitVehicle 383). They seated their pilot for the 5 s of every world vehicle, with no bar. Now boarding one gives
+  the player a copy of it to drive, as the rocket bike is summoned, with ActionBarShortcutSet 266 in the vehicle slot:
+  Spell4 33904 (melee), 33905 (laser) and 44023 (area), "Battle Suit - ... - Q6161 Q6493 Farside Tract 2 Ep 3". No
+  client table links the set to the suits; the spells' names do (derived). The pilot stays in it when hit and when
+  casting from the bar, and it moves at the speed of a mount. It is offered, and lasts, while one of its quests is
+  Accepted, which is the suit's own AnimState prerequisite (11754, 11826; derived); it ends when the pilot leaves it,
+  dies, leaves the zone, or the quest is achieved ("It wasn't expected to last longer than one mission"). The suit it
+  was taken from stays, so a pilot who got out can board it again (designed). Its health and its damage are the
+  pilot's own (designed; the spells scale with the pilot's power). Eleven more suits of each kind stood round the
+  markers of the kill step, placed by the rule that tops up a step done by boarding; a step that says "Kill" is
+  not one, and its Darktide (TargetGroup 3155) stand there from the Jabbithole sightings. Where: `zone/mounts.ex`
+  `own_copy?/1`, `ride_allowed?/2`, `zone/instance.ex` `pilot_own_copy/4`, `tools/designed_spawns/generate.py`
+  `linked_vehicles`. Not seen in the client yet.
 - **A quest unit that gives a vehicle stays usable while its quest is unfinished** (2026-12-14, GitHub
   #1093, #1735). A unit whose activate spell has a SummonVehicle row (effectType 6) and that a quest
   of the player recorded as used is not spent while that quest has an unfinished objective, so it stays

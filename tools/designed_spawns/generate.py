@@ -945,8 +945,13 @@ def main():
     def linked_vehicles(o):
         """Vehicles (Creature2 CreationTypeEnum 3 or 9 with a UnitVehicle) the objective's text names: boarding
         one is how the objective is done, whatever its TargetGroup holds ("Hop on $(creature=69791) for a tour of
-        Illium", 18912, whose TargetGroup 12582 holds only the tour's sights; 9898's holds its Grinder too)."""
+        Illium", 18912, whose TargetGroup 12582 holds only the tour's sights; 9898's holds its Grinder too).
+        Not a step that has the player kill with it ("Kill Darktide forces with the $(creature=28319)", 9474, whose
+        TargetGroup 3155 is the Darktide): the kills count, not the boarding, and eleven more battle suits stood round
+        its markers."""
         text = texts.get(str(o.get('localizedTextIdFull') or 0)) or ''
+        if re.match(r'\s*kill\b', text, re.I):
+            return []
         return [cid for cid in map(int, re.findall(r'\$\(creature=(\d+)\)', text))
                 if cid in creatures and creatures[cid].get('CreationTypeEnum') in (3, 9)
                 and creatures[cid].get('unitVehicleId')]
