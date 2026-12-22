@@ -447,6 +447,35 @@ M13_PORTALS = [
 ]
 
 
+# Where the Exit Panel sets the group down on the surface (Scripts.OutpostM13.Event has the same place): measured in the
+# client by a community tester, the facing too (112.35 degrees).
+M13_ARRIVAL = [-121.55, -520.33, -158.35]
+M13_ARRIVAL_YAW = 1.9609
+# Beside Foreman Krause: half way on the straight line from him (WorldLocation2 33042) to the M-13 Security Guard at
+# -234 27, two places people stand on the same floor; facing the outpost hall.
+M13_BY_KRAUSE = [-237.32, -497.93, 22.18]
+
+
+def m13_holocrypts():
+    """Where a dead player wakes, and where one left on the ship is taken (Scripts.OutpostM13)."""
+    return {
+        "stations": [
+            {"name": "the Steady Traveler", "position": [round(c, 2) for c in wl(16970)], "yaw": 0.0, "until": 262},
+            {"name": "the landing place on the asteroid", "position": M13_ARRIVAL, "yaw": M13_ARRIVAL_YAW, "after": 262},
+            {"name": "Foreman Krause's outpost", "position": M13_BY_KRAUSE, "yaw": 3.1416, "after": 1440},
+            {"name": "the Abandoned Space Mine", "position": [round(c, 2) for c in wl(17282)], "yaw": 3.1416, "after": 1439},
+        ],
+        "source": "guess",
+        "basis": "Where a player who dies wakes: the nearest of the places the group has reached (`after`: the objective that "
+                 "reaches it). The Steady Traveler counts until the group has left it (262): no way leads from the ship to "
+                 "the asteroid but the Exit Panel's one move of the group. The places are the group's own landing place "
+                 "(measured in the client), a spot beside Foreman Krause (WorldLocation2 33042, objective 1440) and the "
+                 "place that completes 'Search the Mine' (WorldLocation2 17282, objective 1439: beyond the barracks gate, "
+                 "so it counts only once somebody has gone through it) (derived); that a player wakes there is our choice, as no "
+                 "source shows a death in this expedition. No Holo-Crypt unit stands there."
+    }
+
+
 def m13_doc():
     start = wl(16970)
     return {
@@ -478,6 +507,7 @@ def m13_doc():
              "world_location_id": 33042, "position": [round(c, 2) for c in wl(33042)], "yaw": 0.0, "source": "guess",
              "basis": "WorldLocation2 33042 is where objective 1440 sends the players first (derived); using it as the airlock's far side is a guess"}
         ] + M13_PORTALS,
+        "routes": {"holocrypts": m13_holocrypts()},
         "objectives": [],
         "spawns": m13_spawns(),
         "encounters": ENCOUNTERS_M13,

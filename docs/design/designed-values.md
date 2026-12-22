@@ -15623,8 +15623,20 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   themselves take the instance document's level for the run (`Scripts.Expedition.creature_level/2`): Outpost M-13's
   phases, marauders and asteroids, and the Cyclopean Parasite's Spawnlings and slime in Infestation, had the normal
   level on veteran. A boss's hazard is never of a lower level than its boss (`Script.Encounter`): the expeditions'
-  documents name the normal level alone for theirs. Basis: the client's veteran rows (Creature2 69074-69084 and the
-  others) are minLevel and maxLevel 50. Status: derived.
+  documents name the normal level alone for theirs. A level 50 player in a normal queue still meets the normal
+  level: Evil from the Ether's (MatchingGameType 78, levels 22 to 50) stays at 23. Basis: the client's veteran rows
+  (Creature2 69074-69084 and the others) are minLevel and maxLevel 50, and so are the Prime queues (82, 88). Status:
+  derived.
+- **Outpost M-13: where a dead player wakes, and the way back to the group.** No walk leads from the Steady Traveler to
+  the asteroid; the Exit Panel moves the group there once, and a dead player is not moved. A dead player wakes at the
+  nearest place the group has reached: the ship until the group leaves it (262), then the landing place (-121.55 -520.33
+  -158.35, where the panel sets the group down), a spot beside Foreman Krause (after 1440; half way between him and an M-13
+  Security Guard, 6 m from each) and the place that completes "Search the Mine" (after 1439, WorldLocation2 17282). No
+  place counts between Krause and the mine: on normal the steps outside the mine are done as they open, while the
+  barracks gate is still shut. A living player found on the ship after the group has left (one who was dead or loading
+  then, one who joins late) is taken to the last place reached: 10 s after the group at the earliest, when two looks 2 s apart
+  find them there, at most once in 15 s. No source shows a death or a late arrival in this expedition. Where:
+  `instances/outpost-m-13.json` (`routes.holocrypts`), `BezgelorWorld.HoloCrypt`, `Scripts.OutpostM13`. Status: guess.
 - **Outpost M-13's hive.** The Abandoned Space Mine's Infected Miners (23500), Hive Pods (23514) and Hive
   Infectors (23536) stand where the Jabbithole archive's retail captures saw them (normal rows 4429, 4432,
   4438): 12 miners and 11 infectors (sightings merged within 8 m, infector spots seen once left out), the 17
