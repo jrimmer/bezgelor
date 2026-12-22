@@ -32,7 +32,7 @@ defmodule BezgelorWorld.KillExperienceTest do
   end
 
   test "a creature's own XpMultiplier replaces its rank's (retail: Dominion Ultrabot 48, Swordsman 120)" do
-    # The recording pays 48 and 120 to a level 6 player, 0.4 : 1.0
+    # The recording pays 48 and 120 to a level 8 player, 0.4 : 1.0
     # (https://www.youtube.com/watch?v=oHHbHPAMOIE&t=1035); a Superior's 1.75 would be 210.
     # XpPerLevel: level 6 needs 2,640, so a Challenger is worth 26.4 here.
     assert KillExperience.for_kill(@swordsman, 6, 6) == 26

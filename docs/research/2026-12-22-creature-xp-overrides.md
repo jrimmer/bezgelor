@@ -14,7 +14,8 @@ Creature2ArcheType x Creature2Difficulty x Creature2Tier. 641 of the 680 are bel
 ## The recording
 
 Menelamdir, "WildStar Part 3 - Revenge Served Cold" (November 2018, Exile, Camp Icefury in Northern Wilds). The chat's Loot
-channel writes the experience of each kill, the target frame gives name and level. Player level 6:
+channel writes the experience of each kill, the target frame gives name and level. The player is level 8, so every row is
+two levels below the player:
 
 | Creature | Level | Difficulty | XpMultiplier | Chat | Per 1.0 |
 |---|---|---|---|---|---|
@@ -22,7 +23,8 @@ channel writes the experience of each kill, the target frame gives name and leve
 | [Dominion Blasterbot](https://www.youtube.com/watch?v=oHHbHPAMOIE&t=844) (12525) | 6 | Challenger | 1.0 | 120 | 120 |
 | [Dominion Ultrabot](https://www.youtube.com/watch?v=oHHbHPAMOIE&t=1035) (12526) | 6 | Superior | own 0.4 (1.75 without) | 48 | 120 |
 
-0.4 x 120 = 48 exactly. The Superior's 1.75 would be 210.
+0.4 x 120 = 48 exactly. The Superior's 1.75 would be 210. Player and creature levels are the same in all three rows, so the
+level difference cancels out.
 
 A second recording shows the same value used elsewhere: a Vishal-Dagh Alpha, a Superior with 0.4 of its own, weighed 0.4 in the
 challenge Bleeder of the Pack (https://www.youtube.com/watch?v=bMhf3yv4yYI&t=1655).
@@ -38,7 +40,6 @@ challenge Bleeder of the Pack (https://www.youtube.com/watch?v=bMhf3yv4yYI&t=165
 ## Open: the base is too low at low levels
 
 The recording pays twice the plain award: "Final Farewell" gives 152 where the table and older recordings have 76, and the
-Signature bonus, a quarter of the plain award, is an eighth of what the chat shows (15 of 120, 38 of 304). So a Challenger of the
-player's level is worth 42 at level 5 (84 in the chat, https://www.youtube.com/watch?v=oHHbHPAMOIE&t=482) and 60 at level 6.
-Ours is 1% of the level's span: 20 and 26. The 1% rests on measurements at levels 15 and 35. The whole series shows kills from
-level 1 up, so the base can be measured level by level. Not changed here: the ratio between creatures does not depend on it.
+Signature bonus, a quarter of the plain award, is an eighth of what the chat shows (15 of 120, 38 of 304). So a Challenger of
+level 6 is worth 60 to a player two levels above it. Ours gives 29 there (1% of the player's level, 60% for two levels below).
+The 1% rests on measurements at levels 15 and 35. Not changed here: the ratio between creatures does not depend on it.

@@ -3083,10 +3083,10 @@ docs/research/2026-10-14-death-and-flavour.md.
   Prime 1.8). Where: `kill_experience.ex` `@span_fraction`, `@grey_diff`,
   `@max_diff`, `level_modifier/1`. Status: designed, anchored on two retail
   measurements. Against it at low levels: a retail recording of November 2018 pays
-  84 XP for a Challenger of level 5 and 120 for one of level 6 to a player of the
-  same level, twice the plain award (its quests pay twice their table XP and the
-  Signature bonus is an eighth, not a quarter), so 42 and 60 where the 1% gives 20
-  and 26 (docs/research/2026-12-22-creature-xp-overrides.md). Open.
+  a level 8 player 120 XP for a Challenger of level 6, twice the plain award (its
+  quests pay twice their table XP and the Signature bonus is an eighth, not a
+  quarter), so 60 where the 1% gives 29
+  (docs/research/2026-12-22-creature-xp-overrides.md). Open.
 - **Rested XP:** 5% of the current level's span per hour offline, after the
   first 15 minutes, capped at 1.5 levels' worth (the cap is retail: "150% of a
   level", fan wiki). Kills and quests take NF's 50% bonus out of the pool (NF
