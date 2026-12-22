@@ -792,7 +792,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex:63` | id list attribute `@verified_stack_multipliers` | 137_162, 137_224, 137_226, 217_981, 221_395 | #618 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex:68` | id list attribute `@redundant_morale_category_rows` | 126_428, 126_429, 126_430, 126_438, 126_439, 126_440, 126_448, 126_449 ... | #618 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex:114` | membership in literal ids `in [157_947, 229_304]` | 157_947, 229_304 | #237 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:96` | id list attribute `@ravel_signal_left_out` | 44_214 | #746 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:97` | id list attribute `@ravel_signal_left_out` | 44_214 | #746 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/vital.ex:237` | comparison with an id `base == 23_531` | 23_531 | #237 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:65` | id list attribute `@riding_spells` | 52539, 80530 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:86` | id list attribute `@vehicle_bars` | 22_404, 320, 26_359, 249 | #238 |
@@ -1295,7 +1295,7 @@ Handled means our code has a generic route that could complete the capture; whet
 | field | meaning | status |
 |---|---|---|
 | Creature max health | MaxHealth = BaseHealth' + 14 x Stamina', where X' is the creature's Creature2OverrideProperties value for X (as it stands, no multipliers) when it has one, else CreatureLevel[level].X x Creature2ArcheType x Creature2Difficulty x Creature2Tier multiplier for X. The server sends it as the creature's BaseHealth property (7) and its Health at spawn. | established |
-| Creature2OverrideProperties | Per-creature UnitProperty2 values (creature2Id, unitPropertyIndex, unitPropertyValue; 15,365 rows, 5,864 creatures). For BaseHealth and Stamina the value replaces the creature's default as it stands, without the archetype, difficulty and tier multipliers. XpMultiplier (131) is read for Combat challenge kills, on one retail recording (docs/design/designed-values.md, Challenges). The other properties (interrupt armor, move speed, recharge, regen, armor) are not yet checked. | probable |
+| Creature2OverrideProperties | Per-creature UnitProperty2 values (creature2Id, unitPropertyIndex, unitPropertyValue; 15,365 rows, 5,864 creatures). For BaseHealth, Stamina and XpMultiplier (131) the value replaces the creature's default as it stands, without the archetype, difficulty and tier multipliers. The other properties (interrupt armor, move speed, recharge, regen, armor) are not yet checked. | probable |
 
 ### Generalisation test: established or probable values with captures we don't handle
 
@@ -1307,7 +1307,7 @@ Handled means our code has a generic route that could complete the capture; whet
 
 | where | kind | ids | issue |
 |---|---|---|---|
-| `apps/bezgelor_world/lib/bezgelor_world/creature_properties.ex:53` | id list attribute `@no_stamina_health` | 68_811, 68_812 | #1612 |
+| `apps/bezgelor_world/lib/bezgelor_world/creature_properties.ex:58` | id list attribute `@no_stamina_health` | 68_811, 68_812 | #1612 |
 
 Updated automatically from the registry data; see [how](../design/semantic-registry.md).
 
