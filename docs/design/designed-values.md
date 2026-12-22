@@ -2192,12 +2192,22 @@ Within each area the most gameplay-relevant entries come first.
   `BezgelorWorld.CreatureProperties` (`@no_stamina_health`). Status: designed
   (retail video against the captures).
 - **A creature's default properties take its Creature2OverrideProperties value
-  for BaseHealth (7) and Stamina (40) only**; the other overridden properties
-  (interrupt armor, move speed, recharge times, regen, armor) keep the
+  for BaseHealth (7), Stamina (40) and Armor (42) only**; the other overridden
+  properties (interrupt armor, move speed, recharge times, regen) keep the
   CreatureLevel x multiplier default until each is checked against retail
   (#240). A Combat challenge kill reads the creature's own XpMultiplier (131)
   as well (Challenges). Where: `CreatureProperties` `@verified_overrides`,
   `own_value/2`. Status: designed.
+- **A creature's own Armor (42) counts, except the Ultimate Symbiote's**
+  (Creature2 56185, own 3000), which keeps the CreatureLevel x multiplier 5550.
+  Basis: retail combat logs. Two creatures with an own 0 take as much more damage
+  as a missing armor gives; the Ultimate Symbiote takes 0.97 times (median of
+  seven raids) what the Genetic Symbiote with 5550 takes, where 3000 would give
+  1.2. No log holds another creature with an own armor above 0, so for those the
+  rule rests on the 0 cases and on health, which reads the same table. Where:
+  `CreatureProperties` `@verified_overrides`, `@table_armor`. Status: reference
+  (own 0, the exception), designed (own values above 0);
+  docs/research/2026-12-22-creature-armor-overrides.md.
 - **Chase leads a moving target by 500 ms** (velocity measured between
   position changes, considered still after 400 ms without one). The path is
   renewed when it would be off by 0.5 units, or by 1.5 for a still target.
