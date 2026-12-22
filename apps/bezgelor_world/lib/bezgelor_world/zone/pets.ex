@@ -517,8 +517,7 @@ defmodule BezgelorWorld.Zone.Pets do
   def order(state, owner, {:button, slot, index}, now) do
     info = state.player_info[owner]
 
-    with set when is_integer(set) <-
-           shown_bar(info, slot) || BezgelorWorld.Zone.PlayerAuras.shown_bar(info, slot),
+    with set when is_integer(set) <- PlayerAuras.shown_bar(info, slot) || shown_bar(info, slot),
          {type, command} when type in @command_types <-
            BezgelorData.Store.action_bar_shortcut(set, index) do
       case bar_unit(info, slot) do
@@ -958,13 +957,13 @@ defmodule BezgelorWorld.Zone.Pets do
 
   defp has_bot?(info), do: Enum.any?(Map.get(info || %{}, :pets, %{}), fn {_, p} -> bot?(p) end)
 
-  # Send the owner what slot `slot` shows now: the bots' bar, else an ActionBarSet aura's, else
+  # Send the owner what slot `slot` shows now: an ActionBarSet aura's bar (a suit's), else the bots', else
   # nothing.
   defp show_slot(%{connection: connection} = info, owner, slot) do
     {unit, set} =
-      case bar_unit(info, slot) do
-        nil -> {owner, BezgelorWorld.Zone.PlayerAuras.shown_bar(info, slot) || 0}
-        bot -> {bot, shown_bar(info, slot)}
+      case {PlayerAuras.shown_bar(info, slot), bar_unit(info, slot)} do
+        {nil, bot} when bot != nil -> {bot, shown_bar(info, slot)}
+        {set, _} -> {owner, set || 0}
       end
 
     {:to_player, opcode, bin} = BezgelorWorld.Zone.PlayerAuras.action_bar(unit, slot, set)

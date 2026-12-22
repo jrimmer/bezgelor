@@ -194,18 +194,63 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
     end
   end
 
-  test "an engineer's bot bar still answers first with the power suit on" do
+  # The client keeps one bar per slot. The suit's comes last when it is put on over the bots', so its buttons answer;
+  # a bot called while the suit is on leaves the suit's bar up, and the bots' is back once the suit is off.
+  for order <- [:bot_first, :suit_first] do
+    test "an engineer's power suit answers before the bots' bar (#{order})" do
+      zone =
+        start_zone(scripts: [{:map, :all, BezgelorWorld.Zone.NewestBarInSlotTest.TakeOff, nil}])
+
+      guid = enter(zone, connection(), character: [class: 2, level: 20])
+      collect_packets(300)
+
+      if unquote(order) == :bot_first do
+        call_bot(zone, guid)
+        assert last_bar(@pet_slot) == @bot_bar
+        assert press(zone, guid, @pet_slot, @fourth) == :cast
+        assert {@pet_slot, @suit_bar} = put_on(zone, guid, @suit)
+      else
+        assert {@pet_slot, @suit_bar} = put_on(zone, guid, @suit)
+        call_bot(zone, guid)
+        assert last_bar(@pet_slot) == @suit_bar
+      end
+
+      # The fourth button is the bots' alone.
+      assert press(zone, guid, @pet_slot, @fourth) == :none
+      assert press(zone, guid, @pet_slot, 0) == :cast
+
+      collect_packets(500)
+      :ok = trigger(zone, "TakeOff", :on_signal, [:take_off, {guid, @suit}])
+      assert eventually(fn -> worn(zone, guid) == [] end, 3_000), "taken off"
+      assert last_bar(@pet_slot) == @bot_bar
+      assert press(zone, guid, @pet_slot, @fourth) == :cast
+      assert script_errors(zone) == []
+    end
+  end
+
+  test "the bots' commands wait while the power suit is on; dismissing the bot keeps the suit's bar" do
     zone = start_zone()
     guid = enter(zone, connection(), character: [class: 2, level: 20])
+    call_bot(zone, guid)
+    {@pet_slot, @suit_bar} = put_on(zone, guid, @suit)
+
+    # The third button of the bots' bar dismisses them; the suit's third is no pet command.
+    Instance.pet_order(zone, guid, {:button, @pet_slot, 2})
+    assert Pets.shown_bar(info(zone, guid), @pet_slot) == @bot_bar, "the bot stays"
+
+    collect_packets(300)
+    Instance.pet_order(zone, guid, {:command, 2})
+    assert eventually(fn -> Pets.shown_bar(info(zone, guid), @pet_slot) == nil end, 3_000)
+    assert last_bar(@pet_slot) == @suit_bar
+  end
+
+  defp call_bot(zone, guid) do
     cast(zone, guid, @artillerybot)
     assert eventually(fn -> Pets.shown_bar(info(zone, guid), @pet_slot) == @bot_bar end, 5_000)
-    collect_packets(500)
-
-    {slot, @suit_bar} = put_on(zone, guid, @suit)
-    assert slot == @pet_slot
-    assert Pets.shown_bar(info(zone, guid), slot) == @bot_bar
-    assert press(zone, guid, slot, @fourth) == :cast
   end
+
+  # The set the client was last sent for the slot.
+  defp last_bar(slot), do: List.last(for {^slot, set} <- shown(collect_packets(500)), do: set)
 
   # Put on a suit: its spell is a ClientSideInteraction, whose window the client answers yes. The slot and set
   # of its bar, as sent.

@@ -1802,7 +1802,9 @@ Within each area the most gameplay-relevant entries come first.
   contributor's packet logs. Ours: when one of two bots goes, only its Dismiss slot is hidden and
   slot 1 is sent again if it named that bot; the next bot takes the free slot; a third bot gets no
   Dismiss bar; slot 1 names the bot in the lowest slot; a second summon sends slots 1 and 2 again.
-  Where: `zone/pets.ex` `bar_unit/2`, `show_slot/3`. Status: designed.
+  A suit's bar (an ActionBarSet aura's) in the same slot goes before the bots', whichever came first: the
+  client keeps one bar per slot, and the bots' is sent again when the suit is off.
+  Where: `zone/pets.ex` `bar_unit/2`, `show_slot/3`, `zone/instance.ex` `shown_bar_set/2`. Status: designed.
 - **What the bots' stances do:** the client names the five stances; the behaviour is ours. Assist
   (the default) attacks the owner's target. Stay does the same from the spot where it was given.
   Passive attacks nothing. Defensive attacks the owner's target when it fights the owner, else the

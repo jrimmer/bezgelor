@@ -3274,8 +3274,6 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_call({:bar_button, guid, b}, _from, state) do
     info = Map.get(state.player_info, guid)
 
-    # ponytail: with a bot out and an aura's bar in the same slot the press is read as the bot
-    # bar's, whichever the client showed last; keep the shown set per slot if that ever matters.
     with set_id when is_integer(set_id) <-
            shown_bar_set(info, b.set) || shown_bar_set(info, floating_for(info, b.set)),
          {type, spell4_id} when type in [6, 7, 10] and spell4_id > 0 <-
@@ -9508,11 +9506,12 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # The bar shown in `slot`, whichever source shows it (the slot is nil for none).
+  # The bar shown in `slot`, whichever source shows it (the slot is nil for none). An aura's bar goes before
+  # the bots', as `Pets.show_slot/3` shows it.
   defp shown_bar_set(_info, nil), do: nil
 
   defp shown_bar_set(info, slot) do
-    Pets.shown_bar(info, slot) || PlayerAuras.shown_bar(info, slot) ||
+    PlayerAuras.shown_bar(info, slot) || Pets.shown_bar(info, slot) ||
       Mounts.shown_bar(info[:mount], slot) || Mounts.shown_bar(info[:taxi], slot) ||
       StepBars.shown_bar(info, slot)
   end
