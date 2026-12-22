@@ -14,9 +14,11 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
       Fire Hazards (35914, a fifth of the maximum health) once a second, a guess.
 
   A vent is two units: its lid, a door bound to the vent of the client's map (the client tells the prop by a signal of its own,
-  which the server does not send), and the valve, which casts and is not drawn. The flames of both spells leave a valve along its
-  own up, so the valve is in the pipe's mouth and turned as the pipe is. The wedge and the cone of a pipe in a wall lie on the
-  floor before it. A run from the retail game shows both kinds at work, each at its own moment:
+  which the server does not send), and the valve, which casts. The flames of both spells are drawn at the valve model's attachment
+  21, and along it. A wall's valve has its own model, a tap (PRP_Pipe_Tap_GreyBrown_001), whose attachment looks forwards out of
+  its spout: it stands upright in the pipe with the spout behind the mouth, where the pipe hides it. In the floor the flames go
+  straight up, so the valve there is the client's invisible unit for effects, whose attachment is its own place and looks up. The
+  wedge and the cone of a pipe in a wall lie on the floor before it. A run from the retail game shows both kinds at work, each at its own moment:
   https://www.youtube.com/watch?v=FTnnJb4gIVo&t=577s and &t=617s. When each goes off for the first time is a guess.
   """
   use BezgelorWorld.Script, map: 1627
@@ -25,7 +27,14 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
 
   # For the floor's vents too: their own creature is one a player can use, and nothing is there to be used.
   @valve 44_172
-  @invisible 21_526
+  # Creature2DisplayInfo of the tap, and of InvisibleMan_Cinematics. (InvisibleMan's attachment 21 is 6 m over its feet.)
+  @tap 22_734
+  @invisible 27_557
+  # Where the tap's attachment 21 is in its model: right, up and back, in metres.
+  @spout {1.593, 2.293, 0.03}
+  # How far behind the pipe's mouth the spout is, and how high over the vent's middle the flames of the floor begin: designed.
+  @behind 1.0
+  @above 0.5
   @lid 22_494
   @lid_display 24_987
   @door 4
@@ -77,18 +86,17 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
       for {prop, at, rotation, _floor, out, first} <- @wall,
           action <- [
             lid(prop, at, rotation),
-            # Tipped over forwards: its up is the way out of the pipe, and its yaw is still the way the wedge looks.
-            valve(prop, at, {out, -90.0, 0.0}),
+            valve(prop, tap_place(at, radians(out)), radians(out), @tap),
             {:set_interrupt_armor, {:spawned, {:valve, prop}}, @unmoved},
             {:timer, {:wall, prop}, first}
           ],
           do: action
 
     floor =
-      for {prop, at, rotation, first} <- @floor,
+      for {prop, {x, y, z} = at, rotation, first} <- @floor,
           action <- [
             lid(prop, at, rotation),
-            valve(prop, at, rotation),
+            valve(prop, {x, y + @above, z}, 0.0, @invisible),
             {:timer, {:floor, prop}, first}
           ],
           do: action
@@ -151,9 +159,15 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
     {:spawn, @lid, at, turned(opts, rotation)}
   end
 
-  defp valve(prop, at, rotation) do
-    opts = %{tag: {:valve, prop}, display_info: @invisible, keep_height: true}
-    {:spawn, @valve, at, turned(opts, rotation)}
+  defp valve(prop, at, yaw, display),
+    do: {:spawn, @valve, at, %{tag: {:valve, prop}, display_info: display, keep_height: true, yaw: yaw}}
+
+  # Where a tap that looks along `yaw` stands for its spout to be behind the mouth of a pipe (a unit of yaw 0 looks along -z).
+  defp tap_place({x, y, z}, yaw) do
+    {right, up, back} = @spout
+    {sin, cos} = {:math.sin(yaw), :math.cos(yaw)}
+    back = back - @behind
+    {x - right * cos - back * sin, y - up, z + right * sin - back * cos}
   end
 
   defp turned(opts, {yaw, pitch, roll}),

@@ -490,7 +490,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     await_status(zone, @event, 786, :active)
     move(zone, player, wl(36_417))
     assert eventually(fn -> count_of(zone, 32_376) == 4 end, 10_000)
-    fire = Enum.find(all(zone, 32_376), &(elem(&1.entity.position, 1) == -822.63))
+    fire = Enum.find(all(zone, 32_376), &(elem(&1.entity.position, 1) == -822.43))
     assert fire.entity.display_info == 23_000
     before = health(zone, player, :player)
     move(zone, player, fire.entity.position)

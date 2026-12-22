@@ -68,19 +68,38 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
 
     refute Enum.any?(lids, &open?/1)
 
-    # The flames leave a valve along its own up: level out of a pipe in a wall, straight up out of one in the floor.
+    # The flames leave a valve at its model's attachment 21. Of a wall's tap that is 1.593 m right, 2.293 m up and 0.03 m back
+    # of its feet, and looks forwards; of the floor's invisible unit it is the unit's place, and looks up. Upright, both: the
+    # client keeps a unit so.
     valves = all(zone, @valve)
+    assert Enum.all?(valves, &match?({_, pitch, roll} when pitch == 0 and roll == 0, &1.entity.rotation))
+    {taps, floor} = Enum.split_with(valves, &(&1.entity.display_info == 22_734))
 
-    for %{entity: %{rotation: {yaw, pitch, roll}}} <- valves do
-      if abs(pitch) > 1.0 do
-        assert_in_delta pitch, -:math.pi() / 2, 0.001
-        assert Enum.any?([14.5, 50.0, 147.0], &(abs(yaw - &1 * :math.pi() / 180) < 0.001))
-      else
-        assert abs(pitch) < 0.12 and abs(roll) < 0.12
+    flames =
+      for %{entity: %{position: {x, y, z}, rotation: {yaw, _, _}}} <- taps do
+        {sin, cos} = {:math.sin(yaw), :math.cos(yaw)}
+        {{x + 1.593 * cos + 0.03 * sin, y + 2.293, z - 1.593 * sin + 0.03 * cos}, {-sin, -cos}}
       end
+
+    # A metre behind the middle of the vent, on the pipe's axis: 1 m on along the flames is the vent.
+    for {{vx, vy, vz}, floor_before} <- [
+          {{96.24, -810.93, 178.0}, {95.86, 176.55}},
+          {{22.16, -811.99, -68.67}, {21.34, -67.41}},
+          {{17.41, -811.99, 16.15}, {16.26, 15.19}}
+        ] do
+      assert {_, {dx, dz}} =
+               Enum.find(flames, fn {{x, y, z}, {dx, dz}} ->
+                 abs(x + dx - vx) < 0.01 and abs(y - vy) < 0.01 and abs(z + dz - vz) < 0.01
+               end)
+
+      # (and that way is out of the pipe: the floor before it is there)
+      {fx, fz} = floor_before
+      assert (fx - vx) * dx + (fz - vz) * dz > 1.4
     end
 
-    assert Enum.count(valves, &(abs(elem(&1.entity.rotation, 1)) > 1.0)) == 3
+    # Out of the floor: in the middle of the vent, no higher than its lid.
+    assert Enum.sort(for(%{entity: %{position: at, display_info: 27_557}} <- floor, do: at)) ==
+             [{-43.24, -816.1, -114.42}, {-27.37, -816.77, -46.52}, {52.77, -823.13, 102.21}, {94.32, -779.99, -40.5}]
 
     # In the wedge of the pipe at x 96, on the floor 6 m down the flames' way, and beside it; and on a vent in the floor.
     {x, y, z} = {95.86, -816.4, 176.55}
