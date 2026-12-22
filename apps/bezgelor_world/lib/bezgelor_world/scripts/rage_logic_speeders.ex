@@ -4,6 +4,7 @@ defmodule BezgelorWorld.Scripts.RageLogicSpeeders do
 
     * A player who boards one of the six parked speeders rides it (`Zone.Mounts`, whose `vehicle_bar/1` gives each kind its
       weapons); the parked one leaves that player's view until they get off again.
+    * The four doors between the bridge and the speeders are shut until a player comes within 6 m, then stay open.
     * The first choice (objective 781) opens the hatch in the hull before the speeders. Event 213 goes on until a rider is through
       it: the screens go black, 213 ends quietly (no medals: the mission's are 214's), 214 begins and the whole group is on the
       asteroid, each on the kind of speeder they chose (the Rocket Launcher Speeder without a choice).
@@ -36,12 +37,16 @@ defmodule BezgelorWorld.Scripts.RageLogicSpeeders do
   @hatch_width 25.0
   @hatch_ceiling 15.0
 
+  # The doors inside the ship: the bridge's, the next one, and the two into the bay.
+  @inner_doors [{1129.9, 22.5, -1788.8}, {1168.2, 22.5, -1788.7}, {1247.8, 12.1, -1836.9}, {1247.8, 12.1, -1740.1}]
+  @door_reach 6.0
+
   @tick_ms 250
   @black_ms 1_500
   @mount_ms 1_000
 
   @impl true
-  def on_load(_ctx), do: {[{:timer, :look, @tick_ms}], %{stage: :ship, chosen: %{}, taken: %{}}}
+  def on_load(_ctx), do: {[{:timer, :look, @tick_ms}], %{stage: :ship, chosen: %{}, taken: %{}, opened: []}}
 
   # A speeder is boarded: the player rides one of that kind (`Zone.Instance`), their choice.
   @impl true
@@ -80,7 +85,9 @@ defmodule BezgelorWorld.Scripts.RageLogicSpeeders do
     # Off the speeder: the parked one is there for them again.
     left = Map.drop(s.taken, Enum.map(riders, & &1.guid))
     shown = for {player, unit} <- left, Context.player(ctx, player), do: {:show_to, player, unit}
-    s = %{s | taken: Map.drop(s.taken, Map.keys(left))}
+    doors = if s.stage == :ship, do: doors_reached(ctx, s.opened), else: []
+    shown = shown ++ for(door <- doors, do: {:door, door, :open})
+    s = %{s | taken: Map.drop(s.taken, Map.keys(left)), opened: doors ++ s.opened}
 
     if s.stage == :ship and Enum.any?(riders, &through_hatch?(&1.position)),
       do: down(shown ++ [{:timer, :look, @tick_ms}], s),
@@ -114,6 +121,18 @@ defmodule BezgelorWorld.Scripts.RageLogicSpeeders do
 
   defp hatch(ctx) do
     for door <- Context.creatures(ctx, @door), Context.distance(door.position, @hatch) < 3.0, do: {:door, door.guid, :open}
+  end
+
+  # The inner doors still shut that a player stands before.
+  defp doors_reached(ctx, opened) do
+    players = Context.players(ctx)
+
+    for at <- @inner_doors,
+        Enum.any?(players, &(Context.distance(&1.position, at) < @door_reach)),
+        door <- Context.creatures(ctx, @door),
+        door.guid not in opened,
+        Context.distance(door.position, at) < 1.0,
+        do: door.guid
   end
 
   defp through_hatch?({x, y, z}),

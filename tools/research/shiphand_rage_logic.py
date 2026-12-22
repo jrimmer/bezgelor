@@ -91,12 +91,12 @@ for z, cid in SPEEDERS:
     p = (1251, 9, z)
     b.add(0, cid, p, facing(p, HATCH), basis='Objective 781 (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 %d "%s" ("OBJ 781 - Vehicle", derived); at its place in the row, seen there on normal and veteran, Jabbithole sightings (archived data, 2014-2017) (reference); facing the hatch, https://www.youtube.com/watch?v=FTnnJb4gIVo&t=54s (reference)' % (cid, cname(cid)), prov='reference')
 
-# The map's doors (issue 1251): a door unit bound to each door prop (expedition_door_props.py), open from the start but for those in the ship's hull.
+# The map's doors (issue 1251): a door unit bound to each door prop (expedition_door_props.py), shut but for the factory's: the script opens the ones inside the ship as a player comes near, the hull's stay shut.
 for prop, pos, yaw in RAGE_LOGIC_DOORS:
     s = b.add(0, INFESTATION_DOOR, pos, yaw, basis=rage_logic_door_basis(prop), prov='derived', name='Shiphand Door', faction=219,
               entity_type=4, display=24764)
     s['active_prop_id'] = prop
-    if prop not in RAGE_LOGIC_HULL:
+    if prop == 2617564:
         s['open'] = True
 
 # The asteroid's surface. The client's own list for 783 (its reward pane's TargetGroup 12644) is the Swarmers, Exterminators, Scanners,
