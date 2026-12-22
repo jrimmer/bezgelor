@@ -16975,6 +16975,9 @@ how the steps are ordered where the tables do not say, every wave size and caden
 - **A speeder is ridden at once, without a seat in the parked unit, on its creature's UnitVehicle (407, 471, 472: derived).** Where: `Zone.Instance`. Status: seen in the client.
 - **A speeder's shot destroys a Ragebot; an Overseerbot loses a few percent.** Each weapon (Spell4 43402, 43281, 43766, 43699) has two Damage rows, 180% of the maximum health for whoever is neither
   a player nor an Overseerbot (prerequisite 17796) and 2.5 to 20% for an Overseerbot (17795). Basis: derived. Where: `Spell.Prerequisite` (`@checked_is_creature`). Status: derived.
+- **A speeder's shield hurts the Ragebots ahead of it.** The first button (Spell4 35858, 6 s, 9.5 s cooldown) casts 35859 on the rider every 0.25 s. That pulse has no telegraph, only AoE constraints 263
+  (90 degrees, 8 m, 10 targets), so it took nobody; it now takes the units round the rider, within 45 degrees of where they face. A Ragebot dies, an Overseerbot loses 20% a pulse and is thrown back.
+  Basis: derived (the rows and constraints), reference (a player's account: the shield hurts the bots). Where: `Spell.Caster` (`@round_player_spells`). Status: derived.
 - **Rage Logic's thrusters, machines and signal relay stand on the map's own props, with the prop's position and rotation, bound to them by ActivePropId; the teleporter stands on its prop unbound (another
   model).** Basis: derived (the props of Map/ShiphandRageLogic's area files and of the factory's layout STR_JaggedRockMine_009, placed as 1346535; a unit's rotation is the prop's times a half turn, read as
   yaw, pitch, roll, the order captured units have for the tilted rotations of WorldLocation2), guess (the teleporter). Where: `rage-logic.json`. Status: derived.

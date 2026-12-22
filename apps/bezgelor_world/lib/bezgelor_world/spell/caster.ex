@@ -203,6 +203,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # group's cooldowns reset as the cast begins).
   @round_caster_spells [40_599, 76_742, 82_381, 77_139, 76_329]
 
+  # The same for a player's spell: the pulse of the Rage Logic speeders' shield, 35859 (35858 proxies it on the rider
+  # every 0.25 s for 6 s). It has no telegraph, only AoE constraints 263: 90 degrees ahead, 8 m, 10 targets. It hit nobody.
+  @round_player_spells [35_859]
+
   # CastResult (NexusForever Game.Static/Spell/CastResult.cs)
   @cast_result_spell_unknown 0x04
   @cast_result_spell_cancelled 0x06
@@ -4070,6 +4074,10 @@ defmodule BezgelorWorld.Spell.Caster do
       do: Map.put(cast, :ground_position, at),
       else: cast
   end
+
+  defp round_caster(%{spell4: %{id: id}, target_id: target} = cast, %{type: :player, guid: guid, position: {_, _, _} = at})
+       when id in @round_player_spells and target in [0, nil, guid],
+       do: Map.put(cast, :ground_position, at)
 
   # A player's cast aimed at no unit, whose effects are all threat rows (ThreatModification 46,
   # ThreatTransfer 47) aimed at the spell's telegraph targets (0x4), and which places no telegraph but

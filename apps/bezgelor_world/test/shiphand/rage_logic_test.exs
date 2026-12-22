@@ -384,6 +384,40 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     end
   end
 
+  # The first button: 35858 lasts 6 s and casts 35859 every 0.25 s at up to 10 units in the 8 m ahead of the rider (90 degrees).
+  test "a speeder's shield destroys the Ragebots ahead of it, not those behind; an Overseerbot loses a fifth and is thrown back" do
+    {zone, player} = landed()
+    advance(zone, @event, 783, 50)
+    assert eventually(fn -> count_of(zone, 44_232) == 3 end, 10_000)
+    board(zone, player, 32_249, {-300.0, -709.0, -20.0})
+    exterminator = hd(living(zone, 32_324))
+    {x, y, z} = at = exterminator.entity.position
+
+    # Driven away from it, with the shield up: nothing.
+    move(zone, player, {x + 4.0, y, z})
+    aim(zone, player, at)
+    assert press(zone, player, 0, 0, at, 41) == :cast
+    Process.sleep(1_500)
+    assert health(zone, exterminator.entity.guid) == exterminator.entity.max_health
+
+    # Into it, the shield still up.
+    move(zone, player, {x - 3.0, y, z})
+    aim(zone, player, at)
+    assert eventually(fn -> Enum.all?(living(zone, 32_324), &(&1.entity.guid != exterminator.entity.guid)) end, 2_500)
+
+    overseer = hd(living(zone, 44_232))
+    {x, y, z} = at = overseer.entity.position
+    max = overseer.entity.max_health
+    move(zone, player, {x - 3.0, y, z})
+    aim(zone, player, at)
+    assert eventually(fn -> health(zone, overseer.entity.guid) < max end, 2_500)
+    lost = (max - health(zone, overseer.entity.guid)) / max
+    assert lost > 0.1 and lost < 0.45, "a pulse took #{lost}"
+    assert eventually(fn -> elem(Instance.get_creature(zone, overseer.entity.guid).entity.position, 0) > x + 2.0 end, 1_000)
+    assert match?(%{creature_id: 32_249}, mount(zone, player))
+    assert script_errors(zone) == []
+  end
+
   test "the thrusters and the machines stand on the map's own props, bound to them and turned with them" do
     {zone, player} = landed()
     advance(zone, @event, 784, 3)
