@@ -250,6 +250,8 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
 
     [c | _] = alive(zone, @channeler)
     guid = c.entity.guid
+    # The phase puts the barrier up in a step of its own; a real strike falls 1.5 s before it lands.
+    assert eventually(fn -> 26_613 in auras(zone, guid) end, 2_000)
     trigger(zone, "Blade-Wind the Invoker", :on_timer, [:strike_land, c.entity.position])
     assert eventually(fn -> 63_171 in auras(zone, guid) and 26_613 not in auras(zone, guid) end, 1_000)
 
