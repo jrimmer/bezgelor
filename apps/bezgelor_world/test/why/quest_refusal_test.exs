@@ -38,8 +38,8 @@ defmodule BezgelorWorld.Why.QuestRefusalTest do
     end
 
     test "a contract from the Contract Board" do
-      assert QuestRefusal.text(:accept, :contracts_not_available, 9894, snap()) ==
-               "Contracts are not available on this server yet."
+      assert QuestRefusal.text(:accept, :contract_not_counted, 9894, snap()) ==
+               "This contract cannot be completed on this server yet. Please choose another one."
     end
 
     test "a quest already finished" do
@@ -169,6 +169,10 @@ defmodule BezgelorWorld.Why.QuestRefusalTest do
         {:accept, :daily_not_served},
         {:accept, :invalid_item},
         {:accept, :no_quest_giver},
+        {:accept, :no_contract_board},
+        {:accept, :contract_not_counted},
+        {:accept, :too_many_contracts},
+        {:complete, :no_contract_board},
         {:accept, :prerequisites},
         {:accept, :inventory_full},
         {:complete, :not_found},

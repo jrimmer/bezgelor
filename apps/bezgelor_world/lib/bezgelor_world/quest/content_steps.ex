@@ -98,6 +98,14 @@ defmodule BezgelorWorld.Quest.ContentSteps do
     end
   end
 
+  @doc "Is the QuestObjective one of the steps that finishing some content does?"
+  @spec step?(non_neg_integer()) :: boolean()
+  def step?(objective_id) do
+    objective_id in @expeditions or objective_id in @prime_expeditions or
+      objective_id in @dungeons or objective_id in @key_dungeons or
+      objective_id in @medal_dungeons or objective_id in @veteran_adventures
+  end
+
   @doc "The QuestObjective ids that finishing this content does."
   @spec steps(finish()) :: [non_neg_integer()]
   def steps(%{kind: :expedition, veteran?: veteran?}),
