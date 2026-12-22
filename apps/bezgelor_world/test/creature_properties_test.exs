@@ -57,6 +57,17 @@ defmodule BezgelorWorld.CreaturePropertiesTest do
     assert CreatureProperties.max_health(17_166, 20) == 137_250
   end
 
+  test "an XpMultiplier override replaces the default, at any level" do
+    # Dominion Ultrabot (a Superior, 1.75): 0.4 of its own.
+    for level <- [1, 6, 50] do
+      assert_in_delta CreatureProperties.property(12_526, level, 131), 0.4, 1.0e-6
+      assert_in_delta CreatureProperties.properties(12_526, level)[131], 0.4, 1.0e-6
+    end
+
+    # Pinewrath Branchsnapper, a Superior without one.
+    assert CreatureProperties.property(61_576, 11, 131) == 1.75
+  end
+
   test "overrides of other properties are not applied yet" do
     # Stormtalon's interrupt armor override (-1) waits for #240
     assert_in_delta CreatureProperties.property(17_163, 20, 44), default(17_163, 20, 44), 1.0e-6
