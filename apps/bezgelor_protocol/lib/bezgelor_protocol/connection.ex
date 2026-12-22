@@ -1380,9 +1380,9 @@ defmodule BezgelorProtocol.Connection do
 
   def leave_world(%{connection_type: :world} = state, reason) do
     # On the loading screen of a zone that is still loading: it must not enter it any more.
-    state = EnteredWorldHandler.cancel(state)
+    state = state |> EnteredWorldHandler.cancel() |> arrive_between_maps()
 
-    if get_in(state.session_data, [:entity_guid]) != nil do
+    if get_in(state.session_data, [:entity_guid]) != nil or between_maps?(state) do
       session_logout(state.session_data, reason)
       BezgelorProtocol.MovementCheck.log_totals(state.session_data)
 
@@ -1443,12 +1443,33 @@ defmodule BezgelorProtocol.Connection do
         :taxi_flight,
         :taxi_vendor,
         :airborne_on_leave,
-        :logout
+        :logout,
+        # What a teleport carries to its destination: not to the next character's login.
+        :pending_teleport,
+        :carried_cooldowns,
+        :pending_communicator
       ])
     )
   end
 
   def leave_world(state, _reason), do: state
+
+  # On a teleport's loading screen: out of the old zone, not in the new one, still in the game for
+  # friends, the guild and the character's caches.
+  defp between_maps?(%{session_data: session}),
+    do: session[:entity_guid] == nil and session[:pending_teleport] != nil
+
+  # The player leaves from the destination, which the teleport has saved. The entity still held is
+  # the old map's: saving its position would undo that.
+  defp arrive_between_maps(state) do
+    if between_maps?(state) do
+      %{world_id: world_id, instance_id: instance_id} = state.session_data.pending_teleport.location
+      place = %{world_id: world_id, zone_key: {world_id, instance_id}, entity: nil}
+      %{state | session_data: Map.merge(state.session_data, place)}
+    else
+      state
+    end
+  end
 
   # The connection's round trips, stored once and cleared (BezgelorProtocol.Latency.Flush). Runs
   # on leaving the world and when the connection ends: either may come second, and the second
