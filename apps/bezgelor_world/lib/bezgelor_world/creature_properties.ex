@@ -27,7 +27,9 @@ defmodule BezgelorWorld.CreatureProperties do
   and Aethros (137,250) exactly. The 14 is in no client table; it is fitted from
   the captures (docs/design/semantic-registry.md, "Creature max health").
 
-  Of these defaults only BaseHealth and Stamina take their override: the other
+  Of these defaults BaseHealth, Stamina and the shield's five properties take
+  their override (`Zone.CreatureShield`; the captured shields of both captured
+  creatures with their own ShieldCapacityMax are that value). The other
   override properties (interrupt armor, move speed, recharge times, ...) are not
   yet checked against retail and keep the default (#240). `own_value/2` gives
   any override; a Combat challenge kill reads XpMultiplier (131) with it.
@@ -55,8 +57,9 @@ defmodule BezgelorWorld.CreatureProperties do
     68_812 => "Xenobite Egg Large: dies to one 76 hit (https://youtu.be/wUekYjjGdyI?t=201)"
   }
 
-  # Creature2OverrideProperties columns honoured so far (see the moduledoc).
-  @verified_overrides [@base_health, @stamina]
+  # Creature2OverrideProperties columns honoured so far (see the moduledoc). The shield's: ShieldCapacityMax (41),
+  # ShieldMitigationMax (175), ShieldRegenPct (176), ShieldTickTime (177), ShieldRebootTime (178).
+  @verified_overrides [@base_health, @stamina, 41, 175, 176, 177, 178]
 
   @doc """
   Every default property (`%{property_id => value}`) for a Creature2 id at a level.
