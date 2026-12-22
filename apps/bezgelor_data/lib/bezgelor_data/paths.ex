@@ -430,6 +430,13 @@ defmodule BezgelorData.Paths do
   @spec resource_item(non_neg_integer()) :: non_neg_integer() | nil
   def resource_item(creature_id), do: Map.get(targets().resource_items, creature_id)
 
+  @doc """
+  The creatures that give a Settler project's (PathSettlerInfrastructure) resources:
+  `%{resource slot => [creature ids]}`, by the client's own links (`path_mission_targets.py`).
+  """
+  @spec project_resources(non_neg_integer()) :: %{(0..2) => [non_neg_integer(), ...]}
+  def project_resources(project_id), do: Map.get(targets().project_resources, project_id, %{})
+
   @doc "The Datacube id a creature holds (Creature2.datacubeId), or nil."
   @spec datacube_for_creature(non_neg_integer()) :: non_neg_integer() | nil
   def datacube_for_creature(creature_id), do: Map.get(targets().datacubes, creature_id)
@@ -519,6 +526,10 @@ defmodule BezgelorData.Paths do
             end),
           resource_nodes: nodes,
           resource_items: Map.new(nodes, fn {item, creature} -> {creature, item} end),
+          project_resources:
+            Map.new(data["settler_project_resources"] || %{}, fn {k, v} ->
+              {String.to_integer(k), int_map(v["creatures"])}
+            end),
           datacubes: int_map(data["datacube_creatures"]),
           experiments: int_map(data["experimentation_creatures"]),
           soldier: soldier,
@@ -534,7 +545,11 @@ defmodule BezgelorData.Paths do
               Map.keys(t.soldier_beacons) ++
               Map.keys(t.datacubes) ++
               Map.keys(t.experiments) ++
-              Map.values(t.resource_nodes)
+              Map.values(t.resource_nodes) ++
+              (t.project_resources
+               |> Map.values()
+               |> Enum.flat_map(&Map.values/1)
+               |> List.flatten())
 
           Map.put(t, :path_units, MapSet.new(units))
         end)
@@ -546,6 +561,7 @@ defmodule BezgelorData.Paths do
             scans: %{},
             resource_nodes: %{},
             resource_items: %{},
+            project_resources: %{},
             datacubes: %{},
             experiments: %{},
             soldier: %{},

@@ -295,15 +295,15 @@ defmodule BezgelorProtocol.ClientOracle.PathMissionPacketsTest do
 
       payload =
         check(W.ServerPathSettlerInfrastructureUpdated, %W.ServerPathSettlerInfrastructureUpdated{
-          path_mission_id: 1980,
+          path_settler_infrastructure_id: 50,
           state: 1,
-          percent_complete: 0.5
+          percent_complete: 33.5
         })
 
-      assert <<1980::little-32, 1::little-32, f::little-float-32, _::binary>> =
+      assert <<50::little-32, 1::little-32, f::little-float-32, _::binary>> =
                struct_bytes(W.ServerPathSettlerInfrastructureUpdated, payload)
 
-      assert f == 0.5
+      assert f == 33.5
 
       check(
         W.ServerPathSettlerInfrastructureComplete,

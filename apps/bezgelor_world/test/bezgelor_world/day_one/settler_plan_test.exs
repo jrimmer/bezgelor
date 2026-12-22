@@ -150,7 +150,7 @@ defmodule BezgelorWorld.DayOne.SettlerPlanTest do
     test "PROJECT: Tremor Ridge Marketplace (1980): ten rounds of one unit, at depot 35818" do
       assert {:ok, plan} = SettlerPlan.project_plan(mission(1980), 0, &everywhere/1)
       assert plan.depot == 35_818
-      assert plan.resources == [%{index: 0, creature: 35_819, max: 1}]
+      assert plan.resources == [%{index: 0, creatures: [35_819], max: 1}]
       assert plan.per_round == 1
       assert plan.rounds == 10
     end
@@ -166,12 +166,19 @@ defmodule BezgelorWorld.DayOne.SettlerPlanTest do
       assert {:error, :no_depot} = SettlerPlan.project_plan(mission(1980), 0, &nowhere/1)
     end
 
-    test "the projects of the Exile 15-22 episodes name no resource creature: a gap" do
-      for id <- [1871, 1873, 1874, 1884, 1644, 1881, 1932] do
-        assert {:error, :no_resources} = SettlerPlan.project_plan(mission(id), 0, &everywhere/1)
+    test "the projects of the Exile 15-22 episodes, whose rows name no resource creature, have one by its conditions" do
+      for {id, creature} <- %{
+            1871 => 34_421,
+            1873 => 34_560,
+            1874 => 34_569,
+            1884 => 34_996,
+            1644 => 29_621,
+            1881 => 34_886,
+            1932 => 35_223
+          } do
+        assert {:ok, %{resources: [%{creatures: [^creature]}]}} =
+                 SettlerPlan.project_plan(mission(id), 0, &everywhere/1)
       end
-
-      assert SettlerPlan.describe_gap(1871, :no_resources) =~ "no resource creature"
     end
   end
 

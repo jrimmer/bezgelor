@@ -191,8 +191,8 @@ defmodule BezgelorWorld.DayOne.SettlerPlan do
   per activation, up to each resource's maximum stack) and turns them in at the project's depot builder,
   which adds the stacks to the mission (`Zone.PathHooks`). `flags` is the mission's count so far.
 
-  `{:ok, %{resources: [%{index, creature, max}], per_round, rounds, depot}}`, or `{:error, :done}`,
-  `{:error, :no_resources}` (the row names no resource creature) or `{:error, :no_depot}`.
+  `{:ok, %{resources: [%{index, creatures, max}], per_round, rounds, depot}}`, or `{:error, :done}`,
+  `{:error, :no_resources}` (no resource creature is known for the project) or `{:error, :no_depot}`.
   """
   @spec project_plan(map(), non_neg_integer(), (non_neg_integer() -> boolean())) :: {:ok, map()} | {:error, atom()}
   def project_plan(row, flags, depot_here?) do
@@ -210,7 +210,10 @@ defmodule BezgelorWorld.DayOne.SettlerPlan do
 
       %{resources: resources, depot: depot} ->
         if depot > 0 and depot_here?.(depot) do
-          resources = for {i, creature, _spell, max} <- resources, do: %{index: i, creature: creature, max: max}
+          resources =
+            for {i, creatures, _spell, max} <- resources,
+                do: %{index: i, creatures: creatures, max: max}
+
           per_round = resources |> Enum.map(& &1.max) |> Enum.sum()
           {:ok, %{resources: resources, per_round: per_round, rounds: ceil(remaining / per_round), depot: depot}}
         else
@@ -249,8 +252,8 @@ defmodule BezgelorWorld.DayOne.SettlerPlan do
   end
 
   def describe_gap(mission, :no_resources) do
-    "path mission #{mission}: server gap, the project row names no resource creature " <>
-      "(creature2IdResource00-02 are all 0), so nothing can be collected and turned in"
+    "path mission #{mission}: server gap, no resource creature is known for the project, " <>
+      "so nothing can be collected and turned in"
   end
 
   def describe_gap(mission, {:group_quests, quests}) do
