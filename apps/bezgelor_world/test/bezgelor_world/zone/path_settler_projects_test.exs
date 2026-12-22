@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Zone.PathSettlerProjectsTest do
 
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Path.{MemoryStore, Settler}
+  alias BezgelorWorld.Zone.PathHooks
 
   @moduletag skip: not BezgelorData.DataDir.available?() && "needs the extracted client data"
 
@@ -19,7 +20,8 @@ defmodule BezgelorWorld.Zone.PathSettlerProjectsTest do
   @captured %{
     mission: 1855,
     project: 34,
-    zone: 248,
+    # The subzone the carry spell lasts in (Spell4.prerequisiteIdCasterPersistence, InSubZone).
+    zone: 1580,
     builder: 33_662,
     creatures: [33_666, 33_668],
     spell: 36_895,
@@ -32,7 +34,7 @@ defmodule BezgelorWorld.Zone.PathSettlerProjectsTest do
   @ringed %{
     mission: 1980,
     project: 50,
-    zone: 13,
+    zone: 459,
     builder: 35_818,
     creatures: [35_819],
     spell: 39_524,
@@ -62,13 +64,22 @@ defmodule BezgelorWorld.Zone.PathSettlerProjectsTest do
   defp units(zone, project),
     do: Enum.flat_map(project.creatures, &creatures_of(zone, &1, project.place, 400.0))
 
+  # The carry spell reaches five metres.
+  defp beside(zone, guid, unit) do
+    {x, y, z} = unit.entity.position
+    Instance.player_moved(zone, guid, {x + 1.0, y, z}, nil)
+    _ = Instance.info(zone)
+  end
+
   defp use_builder(zone, guid, project) do
     [builder | _] = creatures_of(zone, project.builder, project.place, 10.0)
+    beside(zone, guid, builder)
     Instance.activate_unit(zone, guid, builder.entity.guid)
   end
 
   defp take(zone, guid, project) do
     [unit | _] = units(zone, project)
+    beside(zone, guid, unit)
     Instance.activate_unit(zone, guid, unit.entity.guid)
 
     assert eventually(fn -> carries?(zone, guid, project.spell) end, 5_000),
@@ -104,6 +115,7 @@ defmodule BezgelorWorld.Zone.PathSettlerProjectsTest do
 
   defp set_progress({world_id, instance_id}, project, progress) do
     :sys.replace_state(Instance.via_tuple(world_id, instance_id), fn state ->
+      state = Map.put_new_lazy(state, :path_hooks, &PathHooks.new/0)
       put_in(state.path_hooks.settler.projects[project.project], progress)
     end)
   end
