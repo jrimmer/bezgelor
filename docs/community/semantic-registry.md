@@ -762,8 +762,8 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6338` | id list attribute `@shots_at_empty_point` | 21_056, 21_057, 21_059, 23_306, 53_001, 53_002, 53_004, 62_207 ... | #1689 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6365` | id list attribute `@not_at_empty_point` | 30_900 | #1689 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6557` | id list attribute `@friendly_damage_spells` | 29_487 | #1240 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:7254` | function head with a literal id `defp periodic_proxy_enabled?(%{effect_id: 210_304, spell4_id: blade}, holder)` | 210_304 | #550 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:7259` | id list attribute `@conditional_stack_proxy_rows` | 137_160, 210_337 | #618 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:7258` | function head with a literal id `defp periodic_proxy_enabled?(%{effect_id: 210_304, spell4_id: blade}, holder)` | 210_304 | #550 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:7263` | id list attribute `@conditional_stack_proxy_rows` | 137_160, 210_337 | #618 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex:161` | id list attribute `@melee_proxy_roots` | 15_997, 37_482 | #618 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex:164` | id list attribute `@armor_pierce_bases` | 20_727, 20_728, 20_729, 21_650, 21_651, 21_652, 21_653, 21_677 ... | #237 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex:199` | id list attribute `@full_armor_pierce_effects` | 228_151 | #237 |
@@ -1295,7 +1295,7 @@ Handled means our code has a generic route that could complete the capture; whet
 | field | meaning | status |
 |---|---|---|
 | Creature max health | MaxHealth = BaseHealth' + 14 x Stamina', where X' is the creature's Creature2OverrideProperties value for X (as it stands, no multipliers) when it has one, else CreatureLevel[level].X x Creature2ArcheType x Creature2Difficulty x Creature2Tier multiplier for X. The server sends it as the creature's BaseHealth property (7) and its Health at spawn. | established |
-| Creature2OverrideProperties | Per-creature UnitProperty2 values (creature2Id, unitPropertyIndex, unitPropertyValue; 15,365 rows, 5,864 creatures). For BaseHealth and Stamina the value replaces the creature's default as it stands, without the archetype, difficulty and tier multipliers. XpMultiplier (131) is read for Combat challenge kills, on one retail recording (docs/design/designed-values.md, Challenges). The other properties (interrupt armor, move speed, recharge, regen, armor) are not yet checked. | probable |
+| Creature2OverrideProperties | Per-creature UnitProperty2 values (creature2Id, unitPropertyIndex, unitPropertyValue; 15,365 rows, 5,864 creatures). For BaseHealth, Stamina and the shield's five properties (41, 175 to 178) the value replaces the creature's default as it stands, without the archetype, difficulty and tier multipliers. XpMultiplier (131) is read for Combat challenge kills, on one retail recording (docs/design/designed-values.md, Challenges). The other properties (interrupt armor, move speed, recharge, regen, armor) are not yet checked. | probable |
 
 ### Generalisation test: established or probable values with captures we don't handle
 
@@ -1307,7 +1307,7 @@ Handled means our code has a generic route that could complete the capture; whet
 
 | where | kind | ids | issue |
 |---|---|---|---|
-| `apps/bezgelor_world/lib/bezgelor_world/creature_properties.ex:53` | id list attribute `@no_stamina_health` | 68_811, 68_812 | #1612 |
+| `apps/bezgelor_world/lib/bezgelor_world/creature_properties.ex:60` | id list attribute `@no_stamina_health` | 68_811, 68_812 | #1612 |
 
 Updated automatically from the registry data; see [how](../design/semantic-registry.md).
 

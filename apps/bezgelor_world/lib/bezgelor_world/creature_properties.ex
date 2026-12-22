@@ -41,6 +41,11 @@ defmodule BezgelorWorld.CreatureProperties do
   @move_speed_multiplier 100
   @base_health 7
   @stamina 40
+  @shield_capacity_max 41
+  @shield_mitigation_max 175
+  @shield_regen_pct 176
+  @shield_tick_time 177
+  @shield_reboot_time 178
   @static 0x01
 
   # Retail max health adds this much per point of (multiplied or overridden)
@@ -57,9 +62,16 @@ defmodule BezgelorWorld.CreatureProperties do
     68_812 => "Xenobite Egg Large: dies to one 76 hit (https://youtu.be/wUekYjjGdyI?t=201)"
   }
 
-  # Creature2OverrideProperties columns honoured so far (see the moduledoc). The shield's: ShieldCapacityMax (41),
-  # ShieldMitigationMax (175), ShieldRegenPct (176), ShieldTickTime (177), ShieldRebootTime (178).
-  @verified_overrides [@base_health, @stamina, 41, 175, 176, 177, 178]
+  # Creature2OverrideProperties columns honoured so far (see the moduledoc).
+  @verified_overrides [
+    @base_health,
+    @stamina,
+    @shield_capacity_max,
+    @shield_mitigation_max,
+    @shield_regen_pct,
+    @shield_tick_time,
+    @shield_reboot_time
+  ]
 
   @doc """
   Every default property (`%{property_id => value}`) for a Creature2 id at a level.
