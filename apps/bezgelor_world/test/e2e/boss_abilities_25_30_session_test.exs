@@ -172,7 +172,7 @@ defmodule BezgelorWorld.E2E.BossAbilities2530SessionTest do
     BossWire.assert_cast(seen, a, [66_400], "Liquefy")
     BossWire.assert_cast(seen, :any, [38_727, 38_625], "Exterminate and Missile Swarm")
     BossWire.assert_created(seen, [@hazard], "the units of Exterminate and Missile Swarm")
-    BossWire.assert_hurt(seen, a, group, "Axiom", BossWire.autos(@axiom))
+    BossWire.assert_hurt(seen, a, group, "Axiom", BossWire.autos(axiom.entity))
 
     kill(zone, killer, [@axiom])
 
@@ -277,7 +277,8 @@ defmodule BezgelorWorld.E2E.BossAbilities2530SessionTest do
     {clients, seen} = BossWire.watch([leader | members], 30_000, done?)
     for {id, s} <- direct, do: BossWire.assert_cast(seen, by_id[id], [s], "lieutenant #{id}")
     BossWire.assert_cast(seen, :any, from_units, "the Frost's and the Reaper's units")
-    BossWire.assert_hurt(seen, Map.values(by_id), group, "the A-team")
+    swings = Enum.flat_map(lieutenants, &BossWire.autos(&1.entity))
+    BossWire.assert_hurt(seen, Map.values(by_id), group, "the A-team", swings)
 
     [first | rest] = lieutenants
     Instance.damage_creature(zone, first.entity.guid, killer, 100_000_000)

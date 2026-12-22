@@ -160,10 +160,9 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
     leader = damage(leader, bw_guid, 100)
     clients = [leader | members]
 
-    # -- The miniboss of the run (one of two, random): its kit at the data's timings. Gust Convergence is the
-    # one hit of either that the combat log carries (the ticks of Static Paroxysm and of the Cyclone are sent as
-    # their effect results, Electro Storm's lanes miss the group). It lands 3.3 s after its cast starts, so
-    # the reading goes on 5 s after it.
+    # -- The miniboss of the run (one of two, random): its kit at the data's timings. Both have Gust Convergence,
+    # which strikes the one the miniboss fights: it goes off 3 s after its cast starts and lands with the
+    # caster's animation, 0.3 s later, so the reading goes on 5 s after it. (Electro Storm's lanes miss the group.)
     [mini] = wait_alive(zone, [24_474, 33_361])
     mini_guid = mini.entity.guid
 
@@ -184,13 +183,16 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
       33_361 -> BossWire.assert_cast(seen, mini_guid, [39_955, 39_966, 39_979], "Drift-Catcher")
     end
 
-    BossWire.assert_hurt(
-      seen,
-      mini_guid,
-      group,
-      "the miniboss",
-      BossWire.autos(mini.entity.creature_id)
-    )
+    hurt =
+      BossWire.assert_hurt(
+        seen,
+        mini_guid,
+        group,
+        "the miniboss",
+        BossWire.autos(mini.entity.creature_id)
+      )
+
+    assert 39_979 in hurt, "Gust Convergence hits its target: #{inspect(hurt)}"
 
     [leader | members] = clients
     leader = damage(leader, mini_guid, 100)
@@ -330,7 +332,7 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
       )
 
     BossWire.assert_cast(seen, f_guid, kit, "the Lashing Fiend")
-    BossWire.assert_hurt(seen, f_guid, group, "the Lashing Fiend", BossWire.autos(@lashing_fiend))
+    BossWire.assert_hurt(seen, f_guid, group, "the Lashing Fiend", BossWire.autos(fiend.entity))
 
     for c <- GroupRun.alive(zone, @lashing_fiend),
         do: Instance.damage_creature(zone, c.entity.guid, killer, 100_000_000)
@@ -354,7 +356,7 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
     seen = Enum.zip_with(seen, more, &(&1 ++ &2))
     BossWire.assert_cast(seen, p_guid, kit, "the Cyclopean Parasite")
     BossWire.assert_created(seen, [56_572], "Splattering Slime's landing")
-    BossWire.assert_hurt(seen, p_guid, group, "the Cyclopean Parasite", BossWire.autos(@parasite))
+    BossWire.assert_hurt(seen, p_guid, group, "the Cyclopean Parasite", BossWire.autos(parasite.entity))
 
     # (the six Lumbering Parasites of the way back, 229, are a main objective too: counted here, not fought)
     advance(zone, 229, 6)

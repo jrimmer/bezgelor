@@ -468,7 +468,7 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
     BossWire.assert_cast(seen, k, [87_229], "Security Sweep")
 
     try do
-      BossWire.assert_hurt(seen, k, group, "Kondovich", BossWire.autos(71_287))
+      BossWire.assert_hurt(seen, k, group, "Kondovich", BossWire.autos(kon.entity))
     rescue
       error in ExUnit.AssertionError ->
         reraise %{error | message: error.message <> "\n" <> kondovich_report(zone, k, group, watch_log)}, __STACKTRACE__

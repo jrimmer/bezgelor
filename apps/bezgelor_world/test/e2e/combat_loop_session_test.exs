@@ -126,8 +126,8 @@ defmodule BezgelorWorld.E2E.CombatLoopSessionTest do
   end
 
   # ClientCastSpell: client cast id, bag index, target, button pressed.
-  # Until the client is shown a hit on `target`: a direct hit's result rides in its ServerSpellGo, a damage
-  # tick has a ServerCombatLog entry (BossWire.hits/1).
+  # Until the client is shown a hit on `target`: its result comes in one of three packets
+  # (BossWire.hits/1).
   defp expect_hit(client, target, timeout) do
     hit_on(client, target, System.monotonic_time(:millisecond) + timeout)
   end

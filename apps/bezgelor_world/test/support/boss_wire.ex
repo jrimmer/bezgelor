@@ -5,7 +5,9 @@ defmodule BezgelorWorld.BossWire do
   the casts, the hits and the units that came are read back from the bytes the clients received.
 
   * `casts/2`: ServerSpellStart of a set of casters, decoded (`spell4_id`, `caster_id`, `telegraphs`).
-  * `hits/2`: ServerCombatLog damage entries (type 3) whose caster is in the set: `{caster, target, spell4, amount}`.
+  * `hits/2`: the damage whose caster is in the set, as `{caster, target, spell4, amount}`, from the three packets that
+    carry it: ServerSpellGo, ServerSpellEffectResultAnnounce (a hit on a player that lands after the Go: a missile, a
+    swing, a tick) and ServerCombatLog damage entries (type 3). The first two carry a heal's result too.
   * `strikes/2`: the same with the deflect entries (type 17, amount 0): the hits that landed and the ones avoided.
   * `created/1`: the creature ids of the units a client was shown (ServerEntityCreate of a creature).
 
@@ -17,7 +19,7 @@ defmodule BezgelorWorld.BossWire do
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.{GroupRun, TestClient}
   alias BezgelorWorld.Test.SpellPacketDecode
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.{CreatureCombat, Instance}
 
   @doc "Everyone walks to a point `d` metres from `position`, each at their own angle (ClientEntityCommand)."
   def gather(clients, {x, y, z}, d \\ 8.0) do
@@ -82,10 +84,12 @@ defmodule BezgelorWorld.BossWire do
   def cast_ids(packets, casters \\ :any),
     do: packets |> casts(casters) |> Enum.map(& &1.spell4_id) |> Enum.uniq()
 
-  @doc "ServerCombatLog damage entries (type 3) in `packets` whose caster is in `casters` (`:any`: all)."
+  @doc "The hits in `packets` whose caster is in `casters` (`:any`: all), however their result was sent."
   def hits(packets, casters \\ :any) do
-    # A direct hit's result rides in its ServerSpellGo (SpellPacketDecode.go_hits/1); a tick has a log entry.
-    for {caster, _target, _spell, _amount} = hit <- SpellPacketDecode.go_hits(packets) ++ logged_hits(packets),
+    # Most hits have their result in ServerSpellGo; one that lands later on a player, and a tick of its cast, in
+    # ServerSpellEffectResultAnnounce; the rest have a log entry.
+    for {caster, _target, _spell, _amount} = hit <-
+          SpellPacketDecode.go_hits(packets) ++ SpellPacketDecode.announced_hits(packets) ++ logged_hits(packets),
         casters == :any or caster in List.wrap(casters),
         do: hit
   end
@@ -190,13 +194,29 @@ defmodule BezgelorWorld.BossWire do
         do: a.spell4_id
   end
 
-  @doc "The encounter's auto-attack Spell4 ids (its `auto_attack` list; none when it swings with its own)."
+  @doc """
+  The Spell4 ids of an encounter creature's swings: its `auto_attack` list, or none when they are turned off. One
+  that swings with its model's own (`auto_attack: true`) has to be given as its entity: they depend on the display.
+  """
+  def autos(%{creature_id: creature_id, display_info: display_info}) do
+    case autos_of(creature_id) do
+      true -> CreatureCombat.auto_attacks(creature_id, display_info)
+      listed -> listed || []
+    end
+  end
+
   def autos(creature_id) do
+    swings = autos_of(creature_id)
+    assert swings != true, "creature #{creature_id} swings with its model's own attacks: pass its entity"
+    swings || []
+  end
+
+  defp autos_of(creature_id) do
     [{_module, spec}] =
       BezgelorWorld.Script.Registry.lookup(:creature, creature_id)
       |> Enum.filter(fn {_m, args} -> is_map(args) and Map.has_key?(args, :abilities) end)
 
-    if is_list(spec.auto_attack), do: spec.auto_attack, else: []
+    spec.auto_attack
   end
 
   @doc "Every client saw `caster` (a guid, a list, or `:any`) start each of `ids` (ServerSpellStart)."
@@ -214,7 +234,7 @@ defmodule BezgelorWorld.BossWire do
   end
 
   @doc """
-  Every client saw damage from `casters` land on one of `targets` (ServerCombatLog), other than with the
+  Every client saw damage from `casters` land on one of `targets` (`strikes/2`), other than with the
   Spell4 ids in `except` (a boss's auto-attacks). A hit the player deflected counts (`strikes/2`): it landed.
   Returns the Spell4 ids that hurt.
   """

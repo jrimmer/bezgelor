@@ -64,8 +64,8 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
 
   # The mount's ServerEntityCreate (a vehicle unit, BezgelorCore.EntityId): a creature coming into view, such as a
   # yeti respawning after an earlier test, may be created first; its packet stays out of the way.
-  # Until the client is shown a hit on `target`: a direct hit's result rides in its ServerSpellGo, a damage
-  # tick has a ServerCombatLog entry (BossWire.hits/1).
+  # Until the client is shown a hit on `target`: its result comes in one of three packets
+  # (BossWire.hits/1).
   defp expect_hit(client, target, timeout) do
     hit_on(client, target, System.monotonic_time(:millisecond) + timeout)
   end
