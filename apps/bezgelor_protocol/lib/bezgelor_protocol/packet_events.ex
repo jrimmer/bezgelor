@@ -11,13 +11,14 @@ defmodule BezgelorProtocol.PacketEvents do
   """
 
   alias Bezgelor.Events
-  alias BezgelorProtocol.{Opcode, PacketRegistry}
+  alias BezgelorProtocol.{CloseLog, Opcode, PacketRegistry}
 
   @seen :bezgelor_unhandled_opcodes
 
   @doc "A message with no handler."
   @spec unhandled(map(), atom()) :: :ok
   def unhandled(state, opcode) do
+    CloseLog.received(state, opcode)
     seen = Process.get(@seen, MapSet.new())
 
     unless MapSet.member?(seen, opcode) do

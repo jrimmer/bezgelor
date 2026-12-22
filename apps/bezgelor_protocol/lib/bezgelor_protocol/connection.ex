@@ -51,7 +51,16 @@ defmodule BezgelorProtocol.Connection do
   use GenServer
   require Logger
 
-  alias BezgelorProtocol.{ConnectionLimits, Framing, HeldCalls, Opcode, PacketStats, PacketWriter}
+  alias BezgelorProtocol.{
+    CloseLog,
+    ConnectionLimits,
+    Framing,
+    HeldCalls,
+    Opcode,
+    PacketStats,
+    PacketWriter
+  }
+
   alias BezgelorProtocol.Packets.World.ServerForceKick
   alias BezgelorCrypto.PacketCrypt
   alias BezgelorDb.Characters
@@ -80,7 +89,9 @@ defmodule BezgelorProtocol.Connection do
     # When data last arrived (monotonic ms), for the idle timeout.
     :last_recv_at,
     # The process that plays the client of a connection without a socket (start_local/1), else nil.
-    :client
+    :client,
+    # Set while the last messages are recorded, after a boss's death (CloseLog), else nil.
+    :close_log
   ]
 
   @type connection_type :: :auth | :world
@@ -94,7 +105,8 @@ defmodule BezgelorProtocol.Connection do
           encryption: PacketCrypt.t() | nil,
           state: connection_state(),
           session_data: map(),
-          client: pid() | nil
+          client: pid() | nil,
+          close_log: map() | nil
         }
 
   # Ranch protocol callback
@@ -643,6 +655,9 @@ defmodule BezgelorProtocol.Connection do
     end
   end
 
+  # A boss of the player's instance died, the instance was completed, or the recording is over.
+  def handle_info({:close_log, event}, state), do: {:noreply, CloseLog.handle(state, event)}
+
   # Never let an unexpected message crash the player's connection.
   def handle_info(msg, state) do
     Logger.warning(
@@ -904,6 +919,8 @@ defmodule BezgelorProtocol.Connection do
             Logger.debug(
               "[#{server_name(conn_type)}] Sent encrypted (world): #{Opcode.name(opcode)} (#{byte_size(payload)} bytes)"
             )
+
+            CloseLog.sent(state, opcode_int)
 
             state
 
@@ -1254,6 +1271,7 @@ defmodule BezgelorProtocol.Connection do
     end
 
     reason = get_in(state.session_data, [:disconnect_reason]) || :disconnect
+    CloseLog.write(state, reason)
     # Time played is saved here too: a disconnect on a loading screen leaves no unit to leave with.
     state = save_played(state)
     _state = state |> leave_world(reason) |> flush_latency()
