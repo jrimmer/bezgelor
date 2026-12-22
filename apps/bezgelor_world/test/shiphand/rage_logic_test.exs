@@ -130,7 +130,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     kill_all(zone, [44_232])
     await_status(zone, @event, 1499, :succeeded)
 
-    # The three thrusters open the factory's door (phase 2 comes in when 786 opens).
+    # With the Ragebots done, the three thrusters open the factory's door (phase 2 comes in when 786 opens).
     use_each(zone, player, [32_365], 784)
     await_status(zone, @event, 784, :succeeded)
     await_status(zone, @event, 786, :active)
@@ -167,12 +167,17 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     assert_packets_accepted()
   end
 
-  test "the three thrusters alone open the way into the factory; the Ragebots stay a goal" do
+  test "the way into the factory opens when the Ragebots and the thrusters are both done" do
     {zone, player} = landed()
     use_each(zone, player, [32_365], 784)
-    await_status(zone, @event, 786, :active)
+    await_status(zone, @event, 784, :succeeded)
     assert %{status: :active} = objective(zone, @event, 783)
-    assert %{status: :inactive} = objective(zone, @event, 1499)
+    assert %{status: :inactive} = objective(zone, @event, 786)
+    advance(zone, @event, 783, 49)
+    assert %{status: :active} = objective(zone, @event, 783)
+    assert %{status: :inactive} = objective(zone, @event, 786)
+    advance(zone, @event, 783, 1)
+    await_status(zone, @event, 786, :active)
   end
 
   test "ending the vehicle choice does not end the match" do
@@ -209,6 +214,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
 
   test "a hacked Driller fights the Ragebots; one helps at a time, and each counts once" do
     {zone, player} = landed()
+    advance(zone, @event, 783, 50)
     advance(zone, @event, 784, 3)
     await_status(zone, @event, 786, :active)
     move(zone, player, wl(36_417))
@@ -344,6 +350,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
       assert match?(%{creature_id: ^creature}, mount(zone, player))
 
       # The factory's entrance ends the ride.
+      advance(zone, @event, 783, 50)
       advance(zone, @event, 784, 3)
       await_status(zone, @event, 786, :active)
       # The blue ring there, and the speeder's end 20 m from its middle, with the client's line (StoryPanel 2102).
@@ -470,6 +477,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
 
   test "the thrusters and the machines stand on the map's own props, bound to them and turned with them" do
     {zone, player} = landed()
+    advance(zone, @event, 783, 50)
     advance(zone, @event, 784, 3)
     await_status(zone, @event, 786, :active)
     move(zone, player, wl(36_417))
@@ -497,6 +505,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
 
   test "no fire burns on a shut vent; Axiom and his Trash Crawlers are the players' enemies" do
     {zone, player} = landed()
+    advance(zone, @event, 783, 50)
     advance(zone, @event, 784, 3)
     await_status(zone, @event, 786, :active)
     move(zone, player, wl(36_417))
@@ -553,6 +562,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     move(zone, player, {212.0, -757.0, -112.0})
     assert eventually(fn -> mount(zone, player) == nil end, 3_000)
 
+    advance(zone, @event, 783, 50)
     advance(zone, @event, 784, 3)
     await_status(zone, @event, 786, :active)
     move(zone, player, wl(36_417))
