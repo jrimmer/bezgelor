@@ -41,7 +41,8 @@ defmodule BezgelorWorld.Path.Settler do
       (up to maxStackCount) and casts its carry spell; using the builder again
       takes the stacks, credits the mission and the zone's project with them,
       and `count` stacks build it. It stands for `maxTime`, then it can be
-      started again. A resource no unit of the zone gives gets #{6} in a ring of
+      started again; until then the builder takes no stacks from a player whose
+      own mission is done (they keep them). A resource no unit of the zone gives gets #{6} in a ring of
       #{30} units around the builder.
   """
 
@@ -329,6 +330,14 @@ defmodule BezgelorWorld.Path.Settler do
   end
 
   def deliver(standing, _project, _delivered, _now), do: standing
+
+  @doc """
+  Does the builder take a player's parts? Not when they would count for nothing: the project stands and the
+  player's own mission is done. They keep them for when the project can be started again.
+  """
+  @spec takes_parts?(project_progress() | nil, %{completed: boolean()}) :: boolean()
+  def takes_parts?(%{until: until}, %{completed: true}) when is_integer(until), do: false
+  def takes_parts?(_progress, _mission), do: true
 
   @doc """
   What the client shows of a project, `{state, percent}` (0 to 100, WildStar64.exe 0x1406f033a): Inactive 0;

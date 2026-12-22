@@ -8249,7 +8249,11 @@ messages; everything below is ours.
   takes the stacks and the carry spell, credits the mission and the zone's
   project with them, and `count` stacks build it for `maxTime` (one hour). A
   Settler whose own mission is done (`missionCount`, a half to a fifth of
-  `count`) can go on until the project stands. With
+  `count`) can go on until the project stands; from then on the builder takes
+  none of their stacks, which would count for nothing. They keep them for the
+  next start, and the builder says "Objective already completed" (LocalizedText
+  69200, the client's `SpellFailure_ItemObjectiveComplete`; the client has no
+  line of its own for this, our choice). With
   nothing to give, the builder answers with the project's own objective text
   (our choice). Which creatures give a resource is the client's own link
   (`tools/tbl_extractor/path_mission_targets.py`, reference). The captured units
@@ -8258,7 +8262,7 @@ messages; everything below is ours.
   shows while a project stands is its time left. Not made: the buildings a
   finished project puts up, and the builders of three projects that were never
   captured (missions 3093 in Wilderrun, 3259 in Grimvault and 2378 on the
-  Halon Ring), which cannot be done yet. Status: derived, the ring and the answer designed.
+  Halon Ring), which cannot be done yet. Status: derived, the ring and the answers designed.
 - **Public safety:** a quest of the Sheriff row completing sets its bit.
   Status: designed (from the table).
 

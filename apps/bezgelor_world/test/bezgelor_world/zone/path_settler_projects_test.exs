@@ -49,17 +49,60 @@ defmodule BezgelorWorld.Zone.PathSettlerProjectsTest do
   defp zone,
     do: start_zone(world_id: 51, instance_id: 870_000 + System.unique_integer([:positive]))
 
-  defp settler(zone, project, path \\ 1, missions \\ []) do
+  defp settler(zone, project, path \\ 1, missions \\ [], connection \\ nil),
+    do: enter_as(zone, project, character(missions), path, connection || connection())
+
+  # The id of a new character with these missions stored.
+  defp character(missions) do
     id = 93_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     Enum.each(missions, &MemoryStore.save_mission(id, &1))
     on_exit(fn -> MemoryStore.reset(id) end)
+    id
+  end
 
-    enter(zone, connection(),
+  defp enter_as(zone, project, id, path, connection) do
+    enter(zone, connection,
       id: id,
       position: project.place,
       character: [level: 14, active_path: path, world_zone_id: project.zone, faction_id: 167]
     )
+  end
+
+  # A second player's connection: its packets come as `{:other, opcode, payload, verdict}`, apart from the first's.
+  defp other_connection do
+    test = self()
+    connection(spawn_link(fn -> relay(test) end))
+  end
+
+  defp relay(test) do
+    receive do
+      {:sent, opcode, data, verdict} -> send(test, {:other, opcode, data, verdict})
+      _ -> :ok
+    end
+
+    relay(test)
+  end
+
+  defp other_packet(opcode) do
+    assert_receive {:other, ^opcode, data, verdict}, 10_000
+    assert verdict == :ok, "#{opcode} rejected by the client: #{inspect(verdict)}"
+    data
+  end
+
+  defp other_status, do: decode_status(other_packet(:server_path_settler_infrastructure_updated))
+
+  defp other_mission_flags(mission) do
+    {id, flags} = decode_mission(other_packet(:server_path_mission_update))
+    if id == mission, do: flags, else: other_mission_flags(mission)
+  end
+
+  defp forget_other_packets do
+    receive do
+      {:other, _opcode, _data, _verdict} -> forget_other_packets()
+    after
+      0 -> :ok
+    end
   end
 
   defp units(zone, project),
@@ -87,6 +130,11 @@ defmodule BezgelorWorld.Zone.PathSettlerProjectsTest do
            "the resource's carry spell is not on the player"
   end
 
+  defp assert_empty_handed(zone, guid) do
+    assert eventually(fn -> not carries?(zone, guid, @captured.spell) end, 3_000),
+           "the delivered resource is still carried"
+  end
+
   defp carries?(zone, guid, spell4_id) do
     case Instance.spell_state(zone, guid) do
       %{auras: auras} -> Enum.any?(auras, &(&1.spell4_id == spell4_id))
@@ -106,12 +154,38 @@ defmodule BezgelorWorld.Zone.PathSettlerProjectsTest do
   defp status,
     do: decode_status(await_packet(:server_path_settler_infrastructure_updated, 10_000))
 
-  defp mission_flags(mission) do
-    r = PacketReader.new(await_packet(:server_path_mission_update, 10_000))
+  defp decode_mission(data) do
+    r = PacketReader.new(data)
     {:ok, id, r} = PacketReader.read_bits(r, 15)
     {:ok, _completed, r} = PacketReader.read_bits(r, 1)
     {:ok, flags, _} = PacketReader.read_bits(r, 32)
+    {id, flags}
+  end
+
+  defp mission_flags(mission) do
+    {id, flags} = decode_mission(await_packet(:server_path_mission_update, 10_000))
     if id == mission, do: flags, else: mission_flags(mission)
+  end
+
+  # Wait for the client's text `text_id` in the player's System channel.
+  defp await_line(text_id) do
+    text = BezgelorData.Names.text(text_id)
+    assert is_binary(text)
+    if chat_text(await_packet(:server_chat, 10_000)) == text, do: :ok, else: await_line(text_id)
+  end
+
+  defp chat_text(data) do
+    r = PacketReader.new(data)
+    {:ok, _channel, r} = PacketReader.read_bits(r, 14)
+    {:ok, _chat_id, r} = PacketReader.read_bits(r, 64)
+    {:ok, _flags, r} = PacketReader.read_bits(r, 3)
+    {:ok, _from_realm_id, r} = PacketReader.read_bits(r, 14)
+    {:ok, _from_id, r} = PacketReader.read_bits(r, 64)
+    {:ok, _from_name, r} = PacketReader.read_wide_string(r)
+    {:ok, _from_realm, r} = PacketReader.read_wide_string(r)
+    {:ok, _presence, r} = PacketReader.read_bits(r, 3)
+    {:ok, text, _r} = PacketReader.read_wide_string(r)
+    text
   end
 
   defp set_progress({world_id, instance_id}, project, progress) do
@@ -148,8 +222,7 @@ defmodule BezgelorWorld.Zone.PathSettlerProjectsTest do
       assert status() == {34, @building, 5.0 * round}
       assert mission_flags(@captured.mission) == round
 
-      assert eventually(fn -> not carries?(zone, guid, @captured.spell) end, 3_000),
-             "the delivered resource is still carried"
+      assert_empty_handed(zone, guid)
     end
 
     assert script_errors(zone) == []
@@ -227,6 +300,135 @@ defmodule BezgelorWorld.Zone.PathSettlerProjectsTest do
     assert script_errors(zone) == []
   end
 
+  # LocalizedText 69200, "Objective already completed".
+  @already_complete 69_200
+
+  test "a finished project takes no parts from a Settler whose mission is done: they keep them for the next one" do
+    row = BezgelorData.Paths.mission(@captured.mission)
+    needed = Settler.project(row).row.missionCount
+    done = Missions.advance(Missions.new(row), row, {:add, needed})
+
+    zone = zone()
+    guid = settler(zone, @captured, 1, [done])
+
+    set_progress(zone, @captured, %{
+      done: 20,
+      until: System.monotonic_time(:millisecond) + 1_800_000
+    })
+
+    take(zone, guid, @captured)
+    _ = collect_packets(500)
+
+    use_builder(zone, guid, @captured)
+    assert await_line(@already_complete) == :ok
+    refute_packet(:server_path_mission_update, 500)
+    assert carries?(zone, guid, @captured.spell)
+
+    # Its hour is over: the part they kept is the next project's first.
+    set_progress(zone, @captured, %{done: 20, until: System.monotonic_time(:millisecond) - 1})
+    assert {34, @inactive, +0.0} = next_status(&(elem(&1, 1) == @inactive))
+    use_builder(zone, guid, @captured)
+    assert status() == {34, @building, 5.0}
+    assert script_errors(zone) == []
+  end
+
+  test "a finished project still takes the parts of a Settler whose own mission is open" do
+    zone = zone()
+    guid = settler(zone, @captured)
+
+    set_progress(zone, @captured, %{
+      done: 20,
+      until: System.monotonic_time(:millisecond) + 1_800_000
+    })
+
+    take(zone, guid, @captured)
+    _ = collect_packets(500)
+
+    use_builder(zone, guid, @captured)
+    assert mission_flags(@captured.mission) == 1
+
+    assert_empty_handed(zone, guid)
+    assert script_errors(zone) == []
+  end
+
+  test "two Settlers deliver to one project: it counts both, each mission counts its own" do
+    zone = zone()
+    first = settler(zone, @captured)
+    second = settler(zone, @captured, 1, [], other_connection())
+    _ = collect_packets(500)
+    forget_other_packets()
+
+    use_builder(zone, first, @captured)
+    assert status() == {34, @building, 0.0}
+    assert other_status() == {34, @building, 0.0}
+
+    take(zone, first, @captured)
+    take(zone, second, @captured)
+
+    use_builder(zone, first, @captured)
+    assert status() == {34, @building, 5.0}
+    assert mission_flags(@captured.mission) == 1
+    assert other_status() == {34, @building, 5.0}
+
+    assert carries?(zone, second, @captured.spell),
+           "the first Settler's delivery took the second's part"
+
+    use_builder(zone, second, @captured)
+    assert other_status() == {34, @building, 10.0}
+    assert other_mission_flags(@captured.mission) == 1
+    assert status() == {34, @building, 10.0}
+    refute_packet(:server_path_mission_update, 500)
+    assert script_errors(zone) == []
+  end
+
+  test "a Settler who leaves the zone and returns finds the project and their mission as they left them" do
+    zone = zone()
+    id = character([])
+    guid = enter_as(zone, @captured, id, 1, connection())
+    _ = collect_packets(500)
+
+    use_builder(zone, guid, @captured)
+    assert status() == {34, @building, 0.0}
+    take(zone, guid, @captured)
+    use_builder(zone, guid, @captured)
+    assert status() == {34, @building, 5.0}
+    assert mission_flags(@captured.mission) == 1
+
+    # One more in hand, not delivered: it does not leave the zone with them.
+    assert_empty_handed(zone, guid)
+    take(zone, guid, @captured)
+    assert {:ok, _entity} = Instance.leave(zone, guid)
+    _ = collect_packets(500)
+
+    assert enter_as(zone, @captured, id, 1, connection()) == guid
+    assert status() == {34, @building, 5.0}
+    refute carries?(zone, guid, @captured.spell)
+
+    use_builder(zone, guid, @captured)
+    assert status() == {34, @building, 5.0}
+
+    take(zone, guid, @captured)
+    use_builder(zone, guid, @captured)
+    assert status() == {34, @building, 10.0}
+    assert mission_flags(@captured.mission) == 2
+    assert script_errors(zone) == []
+  end
+
+  test "a zone that already ran when the ring came (no such key in its state) gets its units" do
+    zone = zone()
+    {world_id, instance_id} = zone
+
+    :sys.replace_state(Instance.via_tuple(world_id, instance_id), fn state ->
+      hooks = Map.get(state, :path_hooks) || PathHooks.new()
+      Map.put(state, :path_hooks, %{hooks | settler: Map.delete(hooks.settler, :ringed)})
+    end)
+
+    settler(zone, @ringed)
+    assert eventually(fn -> length(units(zone, @ringed)) == 6 end, 3_000)
+    settler(zone, @ringed)
+    assert length(units(zone, @ringed)) == 6
+  end
+
   test "a Settler who comes later sees how far the project is" do
     zone = zone()
     set_progress(zone, @captured, %{done: 5, until: nil})
@@ -261,6 +463,14 @@ defmodule BezgelorWorld.Zone.PathSettlerProjectsTest do
       assert Settler.deliver(built, project, 1, 2_000) == built
       assert Settler.project_status(built, project, 1_801_000) == {@built, 50.0}
       assert Settler.project_status(nil, project, 0) == {@inactive, 0.0}
+    end
+
+    test "the builder refuses parts only while the project stands and the player's mission is done" do
+      standing = %{done: 20, until: 3_601_000}
+      refute Settler.takes_parts?(standing, %{completed: true})
+      assert Settler.takes_parts?(standing, %{completed: false})
+      assert Settler.takes_parts?(%{done: 19, until: nil}, %{completed: true})
+      assert Settler.takes_parts?(nil, %{completed: true})
     end
 
     test "every project has a creature that gives each of its resources" do

@@ -37,6 +37,9 @@ defmodule BezgelorWorld.Zone.PathHooks do
   @scanbot_spell 0
   @interact_range 15.0
   @scan_types [2, 14, 20, 23]
+  # "Objective already completed" (LocalizedText 69200, the client's SpellFailure_ItemObjectiveComplete): the answer
+  # of a builder that takes no parts. The client has no line for this case; the choice is ours.
+  @already_complete 69_200
 
   @type effect :: (map(), tuple() -> map())
 
@@ -807,7 +810,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
           {state, _guid} = spawn(state, creature, place, effect)
           h = hooks(state)
 
-          put(state, %{h | settler: %{h.settler | ringed: MapSet.put(h.settler.ringed, creature)}})
+          put(state, %{h | settler: Map.put(h.settler, :ringed, MapSet.put(ringed(h), creature))})
       end
     else
       _ -> state
@@ -817,17 +820,25 @@ defmodule BezgelorWorld.Zone.PathHooks do
   defp captured?(state, standing, creature),
     do:
       Map.has_key?(standing, creature) and
-        not MapSet.member?(hooks(state).settler.ringed, creature)
+        not MapSet.member?(ringed(hooks(state)), creature)
+
+  # A zone that ran before this key came has none.
+  defp ringed(h), do: Map.get(h.settler, :ringed, MapSet.new())
 
   defp project_unit(state, guid, %{path: %{active: 1}} = info, creature_id, effect) do
     # The player's own mission wants `missionCount` stacks, the project two to five times as many: a completed
     # mission goes on taking them, or a lone Settler could never finish one.
     projects = PlayerPaths.missions(info, [Settler.infrastructure_type()])
 
-    Enum.reduce(projects, state, fn {row, _progress}, state ->
+    Enum.reduce(projects, state, fn {row, mission}, state ->
       case Settler.project(row) do
         %{depot: ^creature_id} = project ->
-          use_builder(state, guid, info, row, project, effect)
+          if Settler.takes_parts?(hooks(state).settler.projects[project.row.id], mission) do
+            use_builder(state, guid, info, row, project, effect)
+          else
+            say(info, @already_complete)
+            state
+          end
 
         %{resources: resources} ->
           case Enum.find(resources, fn {_, creatures, _, _} -> creature_id in creatures end) do
@@ -871,7 +882,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   end
 
   # The builder starts the project, and takes what the player carries. With nothing to take, it says what
-  # to bring, in the client's own words for the mission.
+  # to bring, in the client's own words for the mission. (`project_unit/5` asks first whether it takes parts.)
   defp use_builder(state, guid, info, row, project, effect) do
     h = hooks(state)
     delivered = (get_in(h.stacks, [guid, row.id]) || %{}) |> Map.values() |> Enum.sum()
@@ -887,10 +898,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
     broadcast_project(state, project)
 
     if delivered == 0 do
-      with text when is_binary(text) <-
-             BezgelorData.Names.text(project.row.localizedTextIdObjective),
-           do: send_to(info, BezgelorProtocol.Packets.World.Chat.ServerChat.system(text))
-
+      say(info, project.row.localizedTextIdObjective)
       state
     else
       Logger.info(
@@ -904,6 +912,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
       effect.(state, {:path_mission, guid, row.id, {:add, delivered}})
     end
+  end
+
+  # A line of the client's own (LocalizedText id) in the player's System channel.
+  defp say(info, text_id) do
+    with text when is_binary(text) <- BezgelorData.Names.text(text_id),
+         do: send_to(info, BezgelorProtocol.Packets.World.Chat.ServerChat.system(text))
   end
 
   # NexusForever names the message's first field PathMissionId, but the client looks it up among the
