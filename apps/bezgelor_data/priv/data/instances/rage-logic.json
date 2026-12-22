@@ -3358,25 +3358,6 @@
    },
    "name": "Rage Scrapper",
    "position": [
-    180,
-    -763,
-    -103
-   ],
-   "yaw": -84.2,
-   "phase": 2,
-   "provenance": "reference",
-   "basis": "Objective 789 (20, KillEventUnit) (derived); Creature2 43276 \"Rage Scrapper\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
-   "faction1": 233,
-   "faction2": 233
-  },
-  {
-   "id": "p2-3",
-   "creature_id": {
-    "normal": 43276,
-    "veteran": 69104
-   },
-   "name": "Rage Scrapper",
-   "position": [
     181,
     -763,
     -97
@@ -3389,26 +3370,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-4",
-   "creature_id": {
-    "normal": 43276,
-    "veteran": 69104
-   },
-   "name": "Rage Scrapper",
-   "position": [
-    192,
-    -762,
-    -105
-   ],
-   "yaw": -86.3,
-   "phase": 2,
-   "provenance": "reference",
-   "basis": "Objective 789 (20, KillEventUnit) (derived); Creature2 43276 \"Rage Scrapper\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
-   "faction1": 233,
-   "faction2": 233
-  },
-  {
-   "id": "p2-5",
+   "id": "p2-3",
    "creature_id": {
     "normal": 43276,
     "veteran": 69104
@@ -3427,7 +3389,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-6",
+   "id": "p2-4",
    "creature_id": {
     "normal": 43276,
     "veteran": 69104
@@ -3446,26 +3408,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-7",
-   "creature_id": {
-    "normal": 43276,
-    "veteran": 69104
-   },
-   "name": "Rage Scrapper",
-   "position": [
-    97,
-    -779,
-    -63
-   ],
-   "yaw": -69.6,
-   "phase": 2,
-   "provenance": "reference",
-   "basis": "Objective 789 (20, KillEventUnit) (derived); Creature2 43276 \"Rage Scrapper\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
-   "faction1": 233,
-   "faction2": 233
-  },
-  {
-   "id": "p2-8",
+   "id": "p2-5",
    "creature_id": {
     "normal": 43276,
     "veteran": 69104
@@ -3484,26 +3427,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-9",
-   "creature_id": {
-    "normal": 43276,
-    "veteran": 69104
-   },
-   "name": "Rage Scrapper",
-   "position": [
-    131,
-    -780,
-    -59
-   ],
-   "yaw": -60.2,
-   "phase": 2,
-   "provenance": "reference",
-   "basis": "Objective 789 (20, KillEventUnit) (derived); Creature2 43276 \"Rage Scrapper\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
-   "faction1": 233,
-   "faction2": 233
-  },
-  {
-   "id": "p2-10",
+   "id": "p2-6",
    "creature_id": {
     "normal": 43276,
     "veteran": 69104
@@ -3522,7 +3446,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-11",
+   "id": "p2-7",
    "creature_id": {
     "normal": 43276,
     "veteran": 69104
@@ -3541,7 +3465,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-12",
+   "id": "p2-8",
    "creature_id": {
     "normal": 43276,
     "veteran": 69104
@@ -3560,7 +3484,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-13",
+   "id": "p2-9",
    "creature_id": {
     "normal": 43276,
     "veteran": 69104
@@ -3579,7 +3503,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-14",
+   "id": "p2-10",
    "creature_id": {
     "normal": 43276,
     "veteran": 69104
@@ -3598,7 +3522,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-15",
+   "id": "p2-11",
    "creature_id": {
     "normal": 43276,
     "veteran": 69104
@@ -3617,7 +3541,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-16",
+   "id": "p2-12",
    "creature_id": {
     "normal": 43276,
     "veteran": 69104
@@ -3636,7 +3560,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-17",
+   "id": "p2-13",
    "creature_id": {
     "normal": 43276,
     "veteran": 69104
@@ -3655,7 +3579,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-18",
+   "id": "p2-14",
    "creature_id": {
     "normal": 43284,
     "veteran": 69105
@@ -3674,26 +3598,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-19",
-   "creature_id": {
-    "normal": 43284,
-    "veteran": 69105
-   },
-   "name": "Rage Picker",
-   "position": [
-    184,
-    -763,
-    -96
-   ],
-   "yaw": -70.8,
-   "phase": 2,
-   "provenance": "reference",
-   "basis": "Objective 789 (20, KillEventUnit) (derived); Creature2 43284 \"Rage Picker\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
-   "faction1": 233,
-   "faction2": 233
-  },
-  {
-   "id": "p2-20",
+   "id": "p2-15",
    "creature_id": {
     "normal": 43284,
     "veteran": 69105
@@ -3712,7 +3617,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-21",
+   "id": "p2-16",
    "creature_id": {
     "normal": 43284,
     "veteran": 69105
@@ -3731,26 +3636,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-22",
-   "creature_id": {
-    "normal": 43284,
-    "veteran": 69105
-   },
-   "name": "Rage Picker",
-   "position": [
-    42,
-    -780,
-    -21
-   ],
-   "yaw": -63.6,
-   "phase": 2,
-   "provenance": "reference",
-   "basis": "Objective 789 (20, KillEventUnit) (derived); Creature2 43284 \"Rage Picker\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
-   "faction1": 233,
-   "faction2": 233
-  },
-  {
-   "id": "p2-23",
+   "id": "p2-17",
    "creature_id": {
     "normal": 43284,
     "veteran": 69105
@@ -3769,26 +3655,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-24",
-   "creature_id": {
-    "normal": 43284,
-    "veteran": 69105
-   },
-   "name": "Rage Picker",
-   "position": [
-    139,
-    -779,
-    -65
-   ],
-   "yaw": -61.0,
-   "phase": 2,
-   "provenance": "reference",
-   "basis": "Objective 789 (20, KillEventUnit) (derived); Creature2 43284 \"Rage Picker\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
-   "faction1": 233,
-   "faction2": 233
-  },
-  {
-   "id": "p2-25",
+   "id": "p2-18",
    "creature_id": {
     "normal": 43284,
     "veteran": 69105
@@ -3807,7 +3674,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-26",
+   "id": "p2-19",
    "creature_id": {
     "normal": 43284,
     "veteran": 69105
@@ -3826,7 +3693,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-27",
+   "id": "p2-20",
    "creature_id": {
     "normal": 43284,
     "veteran": 69105
@@ -3845,7 +3712,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-28",
+   "id": "p2-21",
    "creature_id": {
     "normal": 43284,
     "veteran": 69105
@@ -3864,7 +3731,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-29",
+   "id": "p2-22",
    "creature_id": {
     "normal": 43284,
     "veteran": 69105
@@ -3883,7 +3750,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-30",
+   "id": "p2-23",
    "creature_id": {
     "normal": 43284,
     "veteran": 69105
@@ -3902,7 +3769,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-31",
+   "id": "p2-24",
    "creature_id": {
     "normal": 43273,
     "veteran": 69103
@@ -3921,7 +3788,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-32",
+   "id": "p2-25",
    "creature_id": {
     "normal": 43273,
     "veteran": 69103
@@ -3940,7 +3807,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-33",
+   "id": "p2-26",
    "creature_id": {
     "normal": 43273,
     "veteran": 69103
@@ -3959,7 +3826,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-34",
+   "id": "p2-27",
    "creature_id": {
     "normal": 43273,
     "veteran": 69103
@@ -3978,7 +3845,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-35",
+   "id": "p2-28",
    "creature_id": {
     "normal": 43273,
     "veteran": 69103
@@ -3997,7 +3864,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-36",
+   "id": "p2-29",
    "creature_id": {
     "normal": 43273,
     "veteran": 69103
@@ -4016,7 +3883,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-37",
+   "id": "p2-30",
    "creature_id": {
     "normal": 43273,
     "veteran": 69103
@@ -4035,7 +3902,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-38",
+   "id": "p2-31",
    "creature_id": {
     "normal": 43273,
     "veteran": 69103
@@ -4054,7 +3921,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-39",
+   "id": "p2-32",
    "creature_id": {
     "normal": 43273,
     "veteran": 69103
@@ -4073,7 +3940,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-40",
+   "id": "p2-33",
    "creature_id": {
     "normal": 43273,
     "veteran": 69103
@@ -4092,7 +3959,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-41",
+   "id": "p2-34",
    "creature_id": {
     "normal": 43273,
     "veteran": 69103
@@ -4111,7 +3978,7 @@
    "faction2": 233
   },
   {
-   "id": "p2-42",
+   "id": "p2-35",
    "creature_id": {
     "normal": 32325,
     "veteran": 69100
@@ -4130,7 +3997,7 @@
    "faction2": 234
   },
   {
-   "id": "p2-43",
+   "id": "p2-36",
    "creature_id": {
     "normal": 32325,
     "veteran": 69100
@@ -4149,7 +4016,7 @@
    "faction2": 234
   },
   {
-   "id": "p2-44",
+   "id": "p2-37",
    "creature_id": {
     "normal": 32325,
     "veteran": 69100
@@ -4168,7 +4035,7 @@
    "faction2": 234
   },
   {
-   "id": "p2-45",
+   "id": "p2-38",
    "creature_id": {
     "normal": 32325,
     "veteran": 69100
@@ -4187,7 +4054,7 @@
    "faction2": 234
   },
   {
-   "id": "p2-46",
+   "id": "p2-39",
    "creature_id": {
     "normal": 32325,
     "veteran": 69100
@@ -4206,7 +4073,7 @@
    "faction2": 234
   },
   {
-   "id": "p2-47",
+   "id": "p2-40",
    "creature_id": {
     "normal": 32325,
     "veteran": 69100
@@ -4225,7 +4092,7 @@
    "faction2": 234
   },
   {
-   "id": "p2-48",
+   "id": "p2-41",
    "creature_id": {
     "normal": 32325,
     "veteran": 69100
@@ -4244,7 +4111,7 @@
    "faction2": 234
   },
   {
-   "id": "p2-49",
+   "id": "p2-42",
    "creature_id": {
     "normal": 32325,
     "veteran": 69100
@@ -4263,7 +4130,7 @@
    "faction2": 234
   },
   {
-   "id": "p2-50",
+   "id": "p2-43",
    "creature_id": 44528,
    "name": "Rage Transmitter",
    "position": [
@@ -4281,7 +4148,7 @@
    "quest_checklist_idx": 0
   },
   {
-   "id": "p2-51",
+   "id": "p2-44",
    "creature_id": 44528,
    "name": "Rage Transmitter",
    "position": [
@@ -4299,7 +4166,7 @@
    "quest_checklist_idx": 1
   },
   {
-   "id": "p2-52",
+   "id": "p2-45",
    "creature_id": 32422,
    "name": "Generator",
    "position": [
@@ -4317,7 +4184,7 @@
    "quest_checklist_idx": 2
   },
   {
-   "id": "p2-53",
+   "id": "p2-46",
    "creature_id": 32422,
    "name": "Generator",
    "position": [
@@ -4335,7 +4202,7 @@
    "quest_checklist_idx": 3
   },
   {
-   "id": "p2-54",
+   "id": "p2-47",
    "creature_id": 32423,
    "name": "Assembly Station",
    "position": [
@@ -4353,7 +4220,7 @@
    "quest_checklist_idx": 4
   },
   {
-   "id": "p2-55",
+   "id": "p2-48",
    "creature_id": 32423,
    "name": "Assembly Station",
    "position": [
@@ -4371,7 +4238,7 @@
    "quest_checklist_idx": 5
   },
   {
-   "id": "p2-56",
+   "id": "p2-49",
    "creature_id": 32420,
    "name": "Rage Logic Signal Relay",
    "position": [
@@ -4388,7 +4255,7 @@
    "active_prop_id": 2405183032295
   },
   {
-   "id": "p2-57",
+   "id": "p2-50",
    "creature_id": 32410,
    "name": "Teleport to Axiom",
    "position": [
@@ -4404,7 +4271,7 @@
    "faction2": 219
   },
   {
-   "id": "p2-58",
+   "id": "p2-51",
    "creature_id": 32376,
    "name": "Fire",
    "position": [
@@ -4421,7 +4288,7 @@
    "display_info": 23000
   },
   {
-   "id": "p2-59",
+   "id": "p2-52",
    "creature_id": 32376,
    "name": "Fire",
    "position": [
@@ -4438,7 +4305,7 @@
    "display_info": 23000
   },
   {
-   "id": "p2-60",
+   "id": "p2-53",
    "creature_id": 32376,
    "name": "Fire",
    "position": [
@@ -4455,7 +4322,7 @@
    "display_info": 23000
   },
   {
-   "id": "p2-61",
+   "id": "p2-54",
    "creature_id": 32376,
    "name": "Fire",
    "position": [
@@ -4472,7 +4339,7 @@
    "display_info": 23000
   },
   {
-   "id": "p2-62",
+   "id": "p2-55",
    "creature_id": 32376,
    "name": "Fire",
    "position": [
@@ -4489,7 +4356,7 @@
    "display_info": 23000
   },
   {
-   "id": "p2-63",
+   "id": "p2-56",
    "creature_id": 32376,
    "name": "Fire",
    "position": [
@@ -5284,7 +5151,7 @@
    "quest_checklist_idx": 1
   },
   {
-   "id": "p2-64",
+   "id": "p2-57",
    "creature_id": 32270,
    "name": "Axiom's Log",
    "position": [
@@ -5301,7 +5168,7 @@
    "quest_checklist_idx": 2
   },
   {
-   "id": "p2-65",
+   "id": "p2-58",
    "creature_id": 32270,
    "name": "Axiom's Log",
    "position": [
@@ -5318,7 +5185,7 @@
    "quest_checklist_idx": 3
   },
   {
-   "id": "p2-66",
+   "id": "p2-59",
    "creature_id": 32270,
    "name": "Axiom's Log",
    "position": [
@@ -5475,7 +5342,7 @@
   "counts": {
    "0": 16,
    "1": 158,
-   "2": 66,
+   "2": 59,
    "3": 40,
    "4": 3
   }

@@ -6,8 +6,10 @@ the sightings of a creature on one level of the map are gathered into clusters o
 is dropped (Enforcers of the factory and Infectors of the corridor: seen fewer than three times; Enforcers of the corridor: fewer
 than four), and each spot below is a sighting near the middle of its cluster, at least 2.5 m from every other spot. How many
 units a cluster holds is a guess: one, or for the packs (Swarmers, the tunnel's pack, the Infectors) up to two, three or four by how often
-the place was seen. The ten Freebots the most seen. The tunnel's, the mine's and the factory's lists hold about half of their spots, those
-farthest from each other: with a unit on every one a tester found far too many enemies there (how many retail had is not known).
+the place was seen. The ten Freebots the most seen. The tunnel's, the mine's and the factory's lists hold fewer
+units than spots, those farthest from each other: with a unit on every one (92) a tester found far too many enemies there. Their numbers
+follow a retail video of the normal mission, https://www.youtube.com/watch?v=FTnnJb4gIVo&t=375s: its tracker counts 15 Ragebots from
+the tunnel's mouth to the end of the bridge (6:15 to 8:12), and about 26 are in view in the factory after that (8:23 to 10:33).
 """
 EXTERMINATORS = [
     (-224, -709, -16), (-221, -709, -110), (-167, -697, 62), (-166, -708, -61), (-130, -707, -125),
@@ -47,10 +49,10 @@ SWARMERS = [
     (119, -699, -87), (161, -721, -39), (212, -734, -49), (215, -735, -46), (217, -737, -43),
 ]
 TUNNEL_SCRAPPERS = [
-    (172, -764, -95), (180, -763, -103), (181, -763, -97), (192, -762, -105), (208, -760, -103),
+    (172, -764, -95), (181, -763, -97), (208, -760, -103),
 ]
 TUNNEL_PICKERS = [
-    (174, -763, -98), (184, -763, -96), (186, -763, -104), (194, -763, -101),
+    (174, -763, -98), (186, -763, -104), (194, -763, -101),
 ]
 MINE_DRILLERS = [
     (45, -780, -12), (114, -780, -81), (121, -780, -55),
@@ -59,10 +61,10 @@ MINE_ENFORCERS = [
     (45, -780, 5), (82, -778, -32),
 ]
 MINE_SCRAPPERS = [
-    (35, -780, -23), (97, -779, -63), (115, -780, -59), (131, -780, -59), (147, -775, -76),
+    (35, -780, -23), (115, -780, -59), (147, -775, -76),
 ]
 MINE_PICKERS = [
-    (42, -780, -21), (106, -780, -73), (139, -779, -65),
+    (106, -780, -73),
 ]
 FACTORY_ENFORCERS = [
     (-57, -815, -173), (-22, -816, -52), (-16, -815, -78), (-1, -817, -19), (2, -815, 20),
