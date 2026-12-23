@@ -93,6 +93,53 @@ defmodule BezgelorWorld.Quest.ReceiverLocationTest do
            )
   end
 
+  test "Soulrot Survivor (7907): Adventurer Kiyai stands at the Ulgar Skybridge alternate location 30729" do
+    # The quest is handed in to Kiyai (37927, no visibility prerequisite) at the camp (31409, where the
+    # capture has her) or, once 7904 is completed and while 7909 is neither achieved nor completed
+    # (prerequisite 15671), at 30729 on the Ulgar Skybridge in Kel Ulgar, where its completion text sends
+    # the player ("Return to Kiyai on the Ulgar Skybridge", WorldLocation2 29914, 6 m away). Nobody
+    # stood there but Shinequester Andro (report 2512).
+    {:ok, quest} = Store.get_quest(7907)
+    assert Map.get(quest, :worldLocation2IdAltReceiver00) == 30_729
+    assert Map.get(quest, :prerequisiteIdAltReceiver00) == 15_671
+    assert 37_927 in Relations.receivers(7907)
+
+    at = location(30_729)
+    {:ok, %{creature_spawns: captured}} = Store.get_creature_spawns(22)
+
+    spots =
+      for(s <- captured, s.creature_id == 37_927, do: List.to_tuple(s.position)) ++
+        for s <- DesignedSpawns.for_world(22),
+            s.creature_id == 37_927,
+            do: List.to_tuple(s.position)
+
+    assert Enum.any?(spots, &(dist(&1, at) <= 50.0)),
+           "no Adventurer Kiyai within 50 m of alternate receiver location 30729"
+  end
+
+  test "Every Defiler Has Its Day: Drusera stands in the Exile camp and in the Dominion camp" do
+    # The twins 9955 (Exile) and 9954 (Dominion) share the receiver Drusera 68209. The capture has her at
+    # 9955's receiver location only, so a Dominion player found her in the Exile camp (GitHub #2770).
+    {:ok, %{creature_spawns: captured}} = Store.get_creature_spawns(1061)
+
+    spots =
+      for s <- captured ++ DesignedSpawns.for_world(1061),
+          s.creature_id == 68_209,
+          do: List.to_tuple(s.position)
+
+    for {quest_id, location_id} <- [{9955, 48_860}, {9954, 48_861}] do
+      {:ok, quest} = Store.get_quest(quest_id)
+
+      assert (Map.get(quest, :WorldLocation2IdReceiver) ||
+                Map.get(quest, :worldLocation2IdReceiver)) == location_id
+
+      assert 68_209 in Relations.receivers(quest_id)
+
+      assert Enum.count(spots, &(dist(&1, location(location_id)) <= 10.0)) == 1,
+             "no single Drusera at quest #{quest_id}'s receiver location #{location_id}"
+    end
+  end
+
   defp location(id) do
     {:ok, wl} = Store.get(:world_locations, id)
     {wl.position0, wl.position1, wl.position2}

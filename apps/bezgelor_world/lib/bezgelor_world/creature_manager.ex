@@ -31,13 +31,14 @@ defmodule BezgelorWorld.CreatureManager do
   end
 
   @doc """
-  Live creatures in a world within range of a position. With
+  Live creatures in a world within range of a position, as a player's view needs them
+  (`Zone.Creatures.view_state/1`: without their patrols' waypoint lists). With
   `include_dead: true`, corpses too (player views keep them until respawn).
   """
   @spec get_creatures_in_range(non_neg_integer(), {float(), float(), float()}, float(), keyword()) ::
           [map()]
   def get_creatures_in_range(world_id, position, range, opts \\ []) do
-    Instance.creatures_in_range(
+    Instance.creatures_in_view(
       zone(world_id),
       position,
       range,
@@ -48,6 +49,8 @@ defmodule BezgelorWorld.CreatureManager do
   @doc """
   What changes in a player's view at `position` in a world (or zone instance), given the guids the player has
   (`known`) and those kept from them (`hidden`): `Zone.Creatures.view_diff/7`.
+  The viewer's guid selects their private units and keeps their current vehicle in view.
+  Without a guid, only public units enter view.
   """
   @spec view_diff(
           non_neg_integer() | {non_neg_integer(), non_neg_integer()},
@@ -58,7 +61,7 @@ defmodule BezgelorWorld.CreatureManager do
           MapSet.t(),
           non_neg_integer() | nil
         ) :: {[{non_neg_integer(), map()}], [non_neg_integer()]}
-  def view_diff(world_id, position, view_range, forget_range, known, hidden, rider \\ nil),
+  def view_diff(world_id, position, view_range, forget_range, known, hidden, viewer \\ nil),
     do:
       Instance.view_diff(
         zone(world_id),
@@ -67,7 +70,7 @@ defmodule BezgelorWorld.CreatureManager do
         forget_range,
         known,
         hidden,
-        rider
+        viewer
       )
 
   @doc """
@@ -76,6 +79,12 @@ defmodule BezgelorWorld.CreatureManager do
   """
   @spec hidden_units(non_neg_integer() | {non_neg_integer(), non_neg_integer()}, non_neg_integer()) :: MapSet.t()
   def hidden_units(world_id, player_guid), do: Instance.hidden_units(zone(world_id), player_guid)
+
+  @doc "A unit of any zone as a handler reads it (`Zone.Instance.get_unit/2`), or nil."
+  @spec get_unit(non_neg_integer()) :: map() | nil
+  def get_unit(guid) do
+    Enum.find_value(zones(), fn zone -> Instance.get_unit(zone, guid) end)
+  end
 
   @doc "A creature by guid, from whichever zone instance has it, or nil."
   @spec get_creature(non_neg_integer()) :: map() | nil
@@ -99,7 +108,7 @@ defmodule BezgelorWorld.CreatureManager do
   @doc "Is the creature alive and targetable (any zone)?"
   @spec creature_targetable?(non_neg_integer()) :: boolean()
   def creature_targetable?(guid) do
-    case get_creature(guid) do
+    case get_unit(guid) do
       %{ai: ai} -> BezgelorCore.AI.targetable?(ai)
       nil -> false
     end

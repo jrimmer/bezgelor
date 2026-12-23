@@ -10,6 +10,8 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  import BezgelorWorld.CombatCase, only: [ahead: 3, cast: 4]
+
   alias BezgelorData.Instances
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Script.{Encounter, Registry}
@@ -72,6 +74,18 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
                        60_377, 57_284, 57_838, 57_232, 59_741, 58_479, 58_476, 58_494, 47_975, 47_494, 72_641, 58_817, 72_662, 72_701]
 
       for id <- Enum.uniq(spells ++ module_spells), do: assert({:ok, _} = BezgelorData.Store.get(:spells, id), "Spell4 #{id}")
+    end
+
+    # Symbiotic Reconstruction revives a fallen Symbiote (not modelled); of the "Four Horsemen" the guides
+    # give Repulsive Recharge to the Wartorn Phageborn and the Plaguebearer only.
+    test "in the trash packs only the Wartorn Phageborn and the Plaguebearer cast their heal" do
+      casters = for t <- doc()["trash"], a <- t["script"]["encounter"]["abilities"], a["spell4_id"] in [56_619, 61_471], do: {t["creature_id"]["normal"], a["spell4_id"]}
+      assert Enum.sort(casters) == [{55_041, 61_471}, {55_042, 61_471}]
+
+      for id <- [53_020, 55_040, 55_043] do
+        assert %{} = kit = Enum.find(doc()["trash"], &(&1["creature_id"]["normal"] == id))
+        assert [%{"provenance" => "guess"}] = kit["script"]["encounter"]["abilities"], "creature #{id} keeps its other ability"
+      end
     end
 
     test "the creatures the scripts spawn exist" do
@@ -300,6 +314,53 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
                px < ax + 80.0
              end, 3_000), "put back on the floor"
       drain_packets()
+    end
+
+    for {name, spell} <- [{"Atomic Surge", 32_351}, {"Plasma Blast", 32_342}] do
+      test "Kuralak refuses #{name}'s control without rejecting its damage" do
+        zone = raid_zone()
+        boss = unit(zone, @kuralak, @kuralak_at)
+        hold_timers(zone, script_id(zone, Kuralak, boss))
+        leader = join(zone, ahead(@kuralak_at, 0.0, 4.0))
+        off_tank = join(zone, ahead(@kuralak_at, :math.pi(), 4.0), 7_702)
+
+        # Eliminate a random deflect of the damage row without touching the encounter's control immunity.
+        :ok =
+          Instance.update_creature(zone, boss, fn c ->
+            update_in(c.entity, fn entity ->
+              properties =
+                Map.merge(Map.get(entity, :properties) || %{}, %{33 => 0.0, 101 => 0.0})
+
+              Map.put(entity, :properties, properties)
+            end)
+          end)
+
+        assert {:ok, :damaged, _} = damage(zone, boss, leader, 100_000)
+        assert {:ok, :damaged, _} = damage(zone, boss, off_tank, 10)
+        before = Instance.get_creature(zone, boss)
+        assert before.ai.target_guid == leader
+
+        assert :ok = cast(zone, off_tank, {:spell4, unquote(spell)}, boss)
+
+        assert after_cast =
+                 eventually(
+                   fn ->
+                     c = Instance.get_creature(zone, boss)
+                     if c.entity.health < before.entity.health, do: c
+                   end,
+                   3_000
+                 )
+
+        assert after_cast.ai.threat_table[leader] == 100_000
+        assert after_cast.ai.threat_table[off_tank] in 11..99_998
+
+        refute Enum.any?(Map.get(after_cast, :auras, %{}), fn {_id, aura} ->
+                 aura[:cc_state] == 13
+               end)
+
+        assert {:ok, :damaged, _} = damage(zone, boss, off_tank, 1)
+        assert Instance.get_creature(zone, boss).ai.target_guid == leader
+      end
     end
 
     test "Kuralak: she vanishes behind an outer pillar (interrupt armor 1); an interrupt brings her back; 70 % is phase 2" do

@@ -44,24 +44,43 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   (85483) casts the highest Power Boost tier whose prerequisite the rider
   meets, as the spell data says.
 
-  **Jump pads.** The ramps of the courses (kind "jump_pad", `:jump_pads`) are units with no body
+  **Jump pads.** The ramps of the courses (kind "jump_pad") are units with no body
   (captured as NonPlayer): a rider is meant to be launched, not to drive up them. The pad casts the
   jump of its apex, and the rider's client makes the jump from the ForcedMove row in ServerSpellGo
   (`BezgelorWorld.Spell.SupportEffects`).
 
   **Waterspouts.** The Celestion waterspouts (records of kind "waterspout") are `on_foot`: any player who crosses one is launched by a jump spell of the existing
-  pad kind (82854 for the Big Waterspout 34306, 82554 for 33102), cast on the rider as a jump pad's is, so the
+  pad kind (82854, a 100 m arc, for the Big Waterspout 34306 and for 33102), cast on the rider as a jump pad's is, so the
   spell's self-target kind 11 row is the jump. The telegraph trampoline of the spout (38247, 36349) is not used:
   its telegraph flags exclude the caster. A record with `activates: true` also has its launch counted as the
   activation of its unit for the quest log: `moved/7`'s `launched` callback runs after the cast
-  (`Zone.Instance.launched_by_spout/3`, through `use_unit/3`, so the unit must be in the rider's view). Only the
-  Big Waterspout 34306 has it, its TargetGroup being the only one 7028's step 13659 names. The re-trigger cooldown
+  (`Zone.Instance.launched_by_spout/3`, through `use_unit/3`, so the unit must be in the rider's view). The
+  Big Waterspout 34306 has it, its TargetGroup being the only one 7028's step 13659 names, and so do the Eldan
+  Power Sources of If It Ain't Broke, Break It (below). The re-trigger cooldown
   of a spout is its spell's longest effect duration (`cooldown/1`).
+
+  **Trampolines.** The jump pads of the Explorer vista A View of Thayd (53187, 53189, 53190) and the
+  Airbooms of Explosive Ascent (39097), records of kind "trampoline", launch any player who steps on
+  one with the spell of their own tag. They work whether or not the Maintenance Platform Control
+  (61394) beside the first was used (designed-values.md, "The vista and challenge trampolines").
+
+  **Leap runes.** The eight Torine Leap Runes of Surf's Way Up (7028; Creature2 34260, kind "leap_rune")
+  throw any player who steps on one from island to island. The quest has two leaps of its own
+  (38226 and 38175, ForcedMove kind 14: the client flies the player along its own running direction), so
+  a record may name another spell for some of its units by place (`spells_at`): the two runes that point
+  at an island 200 m away take the longer one.
 
   **On foot.** A pad whose record says `on_foot: true` fires for a player who is not mounted too:
   the Loftite Crystals of Algoroc's Loftite Cliffs (Creature2 13120), which give the cliffs' jump
   buff (Spell4 29931, JumpHeight) to a player who jumps through one (a guess, see the record's
-  basis). Every other pad needs a mount.
+  basis), and the Eldan Power Sources of the Skywind Ruins in Galeras (23739, 23741, 23742), the
+  "Eldan Power Converters" of If It Ain't Broke, Break It (4908), which give the quest's jump boost
+  (27050) and do its step 7140. Every other pad needs a mount.
+
+  **Only for some players.** A record's `prerequisite_id` is a Prerequisite the player must meet
+  for the pad to fire. The Holorings of the race Resonance Runner (Creature2 56509, challenge 1079)
+  carry the race's own, 26261: shown to a racer, they boost a racer. Each adds a stack of Spell4 63132
+  (4 s, up to five).
 
   A pad fires at most once per `cooldown/1` per player, so one crossing casts
   once (a player who stops on a pad doesn't get a cast per movement packet).
@@ -90,8 +109,9 @@ defmodule BezgelorWorld.Zone.SpeedPads do
 
   alias BezgelorCore.AI
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.Unit
-  alias BezgelorWorld.Zone.{Creatures, Discoveries}
+  alias BezgelorWorld.Quest.QuestLog
+  alias BezgelorWorld.Spell.{Prerequisite, Unit}
+  alias BezgelorWorld.Zone.{Creatures, Discoveries, PlayerChallenges}
 
   # The shortest interval between two casts of one pad on one player, for a
   # spell whose own effects name no duration (the holoring's tier proxy).
@@ -102,6 +122,8 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   # near miss's reach when picking squares.
   @square 32.0
   @square_margin 1.0
+  # How far (m, on each axis) a pad may stand from the place a `spells_at` entry names.
+  @same_place 2.0
 
   @type pad :: %{
           guid: non_neg_integer(),
@@ -115,32 +137,18 @@ defmodule BezgelorWorld.Zone.SpeedPads do
           moving: boolean(),
           despawn: boolean(),
           path: String.t() | nil,
+          prerequisite_id: non_neg_integer() | nil,
           center_height: float(),
           activates: boolean()
         }
 
-  @doc "Is the feature on? `config :bezgelor_world, :speed_pads, false` turns it off."
-  @spec enabled?() :: boolean()
-  def enabled?, do: Application.get_env(:bezgelor_world, :speed_pads, true)
-
-  # The jump pads (records of kind "jump_pad") have their own switch, `:jump_pads`.
-  defp switched_on?(%{kind: "jump_pad"}),
-    do: Application.get_env(:bezgelor_world, :jump_pads, true) == true
-
-  defp switched_on?(_record), do: true
-
   @doc """
   The live pads of a zone's creatures: one entry per spawned pad creature, with
-  its guid, spell, position and radius. Empty when the feature is off or the
-  zone has none.
+  its guid, spell, position and radius. Empty when the zone has none.
   """
   @spec index(Creatures.t()) :: [pad()]
   def index(%Creatures{} = creatures) do
-    if enabled?() do
-      for creature <- Creatures.list(creatures), pad = pad_of(creature), pad != nil, do: pad
-    else
-      []
-    end
+    for creature <- Creatures.list(creatures), pad = pad_of(creature), pad != nil, do: pad
   end
 
   @doc """
@@ -205,6 +213,29 @@ defmodule BezgelorWorld.Zone.SpeedPads do
       {:ok, pad} -> pad
       :error -> nil
     end
+  end
+
+  @doc "Is `spell4_id` the spell of some pad's record (`spells_at` included)?"
+  @spec pad_spell?(non_neg_integer() | nil) :: boolean()
+  def pad_spell?(spell4_id) do
+    Enum.any?(Store.list_speed_pads(), fn record ->
+      record.spell4_id == spell4_id or
+        Enum.any?(Map.get(record, :spells_at, []), &(&1.spell4_id == spell4_id))
+    end)
+  end
+
+  @doc """
+  The spell the pad of `record` standing at `position` casts: that of the `spells_at` entry within
+  #{trunc(@same_place)} m of it on the ground, else the record's own.
+  """
+  @spec spell_at(map(), tuple()) :: non_neg_integer() | nil
+  def spell_at(record, {x, _y, z}) do
+    here =
+      Enum.find(Map.get(record, :spells_at, []), fn at ->
+        abs(at.x - x) <= @same_place and abs(at.z - z) <= @same_place
+      end)
+
+    (here || record)[:spell4_id] || record[:spell4Id]
   end
 
   @doc """
@@ -366,7 +397,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     with [_ | _] = pads <- near(state, from, to),
          %{ghost: nil} = info <- Map.get(state.player_info, guid),
          now = System.monotonic_time(:millisecond),
-         [_ | _] = pads <- for_player(state, pads, info, now) do
+         [_ | _] = pads <- for_player(state, guid, pads, info, now) do
       measured = measure(pads, from, to)
       state = log_near_misses(state, guid, info, nearly(measured), to, now)
       info = state.player_info[guid]
@@ -383,15 +414,35 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     end
   end
 
+  @doc """
+  Whether the pad may fire now. A pad whose record says `script_opened` fires only while a running
+  script opens it (`ScriptHooks.pad_open?/2`, closed with none running); every other pad is open.
+  """
+  @spec open?(map(), map()) :: boolean()
+  def open?(state, %{script_opened: true} = pad),
+    do: BezgelorWorld.Zone.ScriptHooks.pad_open?(state, pad.creature_id)
+
+  def open?(_state, _pad), do: true
+
   # The pads that fire for this player, each where it is now: a hoverboard pad or holoring for a
   # mounted rider, a touch pickup for anyone, an Explorer's marker for an Explorer.
-  defp for_player(state, pads, info, now) do
+  defp for_player(state, guid, pads, info, now) do
     for pad <- pads,
         Map.get(pad, :on_foot, false) or Map.get(info, :mount) != nil,
+        open?(state, pad),
         path_matches?(Map.get(pad, :path), info),
+        meets?(Map.get(pad, :prerequisite_id), state, guid, info),
         located = located(state, pad, now),
         located != nil,
         do: located
+  end
+
+  # The record's `prerequisite_id`, read from the player's quests and challenges.
+  defp meets?(nil, _state, _guid, _info), do: true
+
+  defp meets?(id, state, guid, info) do
+    unit = Map.put(PlayerChallenges.unit_view(state, guid), :quests, Map.get(info, :quests) || QuestLog.new())
+    Prerequisite.met?(id, unit)
   end
 
   defp path_matches?(nil, _info), do: true
@@ -505,23 +556,25 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   defp pad_of(creature) do
     creature_id = creature.entity.creature_id
 
-    with record when record != nil <- record(creature_id),
-         true <- switched_on?(record) do
+    with record when record != nil <- record(creature_id) do
       height = center_height(creature_id)
-      spell4_id = record[:spell4_id] || record[:spell4Id]
+      position = pad_position(creature, height)
+      spell4_id = spell_at(record, position)
 
       %{
         guid: creature.entity.guid,
         creature_id: creature_id,
         spell4_id: spell4_id,
-        position: pad_position(creature, height),
+        position: position,
         radius: radius(creature_id),
         cooldown_ms: cooldown(spell4_id),
+        script_opened: Map.get(record, :script_opened) == true,
         kind: Map.get(record, :kind),
         on_foot: Map.get(record, :on_foot) == true,
         moving: Map.get(record, :moving) == true,
         despawn: Map.get(record, :despawn) == true,
         path: Map.get(record, :path),
+        prerequisite_id: Map.get(record, :prerequisite_id),
         center_height: height,
         activates: Map.get(record, :activates) == true
       }

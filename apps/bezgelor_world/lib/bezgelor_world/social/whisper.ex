@@ -9,10 +9,12 @@ defmodule BezgelorWorld.Social.Whisper do
        administrator's `Social.Moderation` mute: ServerChatResult `GMMuted`),
        and a rate limit (`:whisper_throttle`, 10 per 5 seconds).
     2. The recipient is found among the online characters of the realm. If it
-       isn't online, is the sender, is of the other faction, or has made itself
-       invisible without having the sender as a friend, the sender gets
-       ServerChatWhisperFail and the client prints "<name> can't be reached"
-       (NexusForever fails for the first three).
+       isn't online, is the sender, or has made itself invisible without having
+       the sender as a friend, the sender gets ServerChatWhisperFail and the
+       client prints "<name> can't be reached". The faction plays no part: an
+       Exile and a Dominion character can whisper each other, on every world
+       (NexusForever refuses it; players group and mail across factions, so
+       here whispers cross too).
     3. If the recipient ignores the sender the whisper is dropped without a
        word: the sender gets the usual ServerChatAccept, so an ignore can't be
        told from a whisper that arrived (designed; NexusForever has no ignore
@@ -24,7 +26,10 @@ defmodule BezgelorWorld.Social.Whisper do
        ServerChat with the auto-response bit, from the recipient.
 
   An account whisper (`IsAccountWhisper`) goes to a character of an account
-  friend; it is refused unless the two accounts are account friends.
+  friend; it is refused unless the two accounts are account friends. The
+  client names the friend by its account display name (the name its account
+  friend list carries), so that name is looked up among the sender's account
+  friends first; a character name is still accepted.
   """
 
   alias BezgelorDb.AccountFriends
@@ -88,7 +93,8 @@ defmodule BezgelorWorld.Social.Whisper do
         deliver(sender, recipient, params, type)
 
       {:error, reason} ->
-        Logger.debug("[Whisper] #{sender.name} to #{params.to_name}: #{reason}")
+        # Info, not debug: production counts failed whispers by reason from the log (names only).
+        Logger.info("[Whisper] failed reason=#{reason} from=#{sender.name} to=#{params.to_name}")
         Social.telemetry(:whisper_failed, %{count: 1}, %{reason: reason})
 
         [
@@ -102,7 +108,7 @@ defmodule BezgelorWorld.Social.Whisper do
   end
 
   defp recipient(sender, params, type) do
-    found = Presence.get_by_name(params.to_name)
+    found = locate(sender, params, type)
 
     cond do
       found == nil ->
@@ -114,14 +120,45 @@ defmodule BezgelorWorld.Social.Whisper do
       found.character_id == sender.character_id ->
         {:error, :self}
 
-      found.faction != sender.faction ->
-        {:error, :other_faction}
-
       found.presence == 3 and not Friends.friend?(found.character_id, sender.character_id) ->
         {:error, :invisible}
 
       true ->
         check_account(sender, found, type)
+    end
+  end
+
+  # A character whisper names a character. An account whisper names the friend's account display
+  # name: the account friend list carries it, and ContextMenuPlayer.lua passes that name on. So
+  # for an account whisper the name is looked up among the sender's account friends first and
+  # answered by one of that account's online characters; a name that is no friend's display name
+  # falls back to the character-name lookup, which keeps an account whisper by character name
+  # working.
+  defp locate(_sender, params, @whisper), do: Presence.get_by_name(params.to_name)
+
+  defp locate(sender, params, @account_whisper) do
+    with account_id when is_integer(account_id) <-
+           AccountFriends.friend_by_display_name(sender.account_id, params.to_name),
+         %{} = character <- friend_character(account_id, params.to_name) do
+      character
+    else
+      _ -> Presence.get_by_name(params.to_name)
+    end
+  end
+
+  # One of an account friend's online characters: the one the whisper names when the account has
+  # it online, else a reachable (not invisible) one, so a whisper finds the friend while any of
+  # its characters can take it.
+  defp friend_character(account_id, name) do
+    case Presence.by_account(account_id) do
+      [] ->
+        nil
+
+      online ->
+        name = String.downcase(name)
+
+        Enum.find(online, &(String.downcase(&1.name) == name)) ||
+          Enum.find(online, &(&1.presence != 3)) || hd(online)
     end
   end
 

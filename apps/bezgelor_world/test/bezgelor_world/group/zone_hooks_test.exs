@@ -1,7 +1,8 @@
 defmodule BezgelorWorld.Group.ZoneHooksTest do
-  # Uses the application's Group.Manager (membership comes from its ETS table).
-  use ExUnit.Case, async: false
-  @moduletag :no_client_data
+  # Uses the application's Group.Manager (membership comes from its ETS table). Group.Manager.request/2
+  # asks Moderation.shadowed?, which looks the account up in the database when Presence has none.
+  use BezgelorDb.DataCase
+  @moduletag no_client_data: :database
 
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorWorld.Group.{Manager, ZoneHooks}
@@ -48,8 +49,9 @@ defmodule BezgelorWorld.Group.ZoneHooksTest do
     :ok
   end
 
-  defp zone(players) do
+  defp zone(players, instance \\ nil) do
     %{
+      zone_data: if(instance, do: %{instance: instance}, else: %{}),
       player_info:
         Map.new(players, fn {cid, _pos, _hp, ghost} ->
           {EntityId.player(cid), %{character: %{id: cid}, ghost: ghost}}
@@ -82,5 +84,36 @@ defmodule BezgelorWorld.Group.ZoneHooksTest do
 
     dead = zone([{@a, {1.0, 0.0, 0.0}, 600, nil}, {@b, {5.0, 0.0, 0.0}, 0, %{guid: 1}}])
     assert ZoneHooks.credited(dead, [a], creature) == [a]
+  end
+
+  test "in an instance the whole party there takes a kill's quest credit; its experience keeps the near, living rule" do
+    a = EntityId.player(@a)
+    b = EntityId.player(@b)
+    creature = %Entity{position: {0.0, 0.0, 0.0}}
+    run = %{kind: :dungeon, owner: nil, difficulty: 0, defeated: []}
+
+    # (@b across the arena; @c near, but no groupmate)
+    players = [
+      {@a, {1.0, 0.0, 0.0}, 600, nil},
+      {@b, {140.0, 0.0, 0.0}, 600, nil},
+      {@c, {2.0, 0.0, 0.0}, 600, nil}
+    ]
+
+    assert Enum.sort(ZoneHooks.quest_credited(zone(players, run), [a], creature)) ==
+             Enum.sort([a, b])
+
+    assert ZoneHooks.credited(zone(players, run), [a], creature) == [a]
+
+    # (a member that died at the pull is still on the run)
+    dead = [{@a, {1.0, 0.0, 0.0}, 600, nil}, {@b, {5.0, 0.0, 0.0}, 0, %{guid: 1}}]
+
+    assert Enum.sort(ZoneHooks.quest_credited(zone(dead, run), [a], creature)) ==
+             Enum.sort([a, b])
+
+    assert ZoneHooks.credited(zone(dead, run), [a], creature) == [a]
+
+    # The open world keeps one rule for both: alive and within 100 units.
+    assert ZoneHooks.quest_credited(zone(players), [a], creature) == [a]
+    assert ZoneHooks.quest_credited(zone(dead), [a], creature) == [a]
   end
 end

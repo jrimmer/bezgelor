@@ -34,7 +34,8 @@ defmodule BezgelorDb.AccountFriends do
     email = email |> String.trim() |> String.downcase()
 
     Repo.one(
-      from a in Account, where: fragment("lower(?)", a.email) == ^email and is_nil(a.deleted_at)
+      from a in Account,
+        where: fragment("lower(?)", a.email) == ^email and is_nil(a.deleted_at) and a.kind == "human"
     )
   end
 
@@ -68,6 +69,45 @@ defmodule BezgelorDb.AccountFriends do
       %FriendshipAccount{inviter_account_id: ^account_id} = f -> view(f, account_id)
       %FriendshipAccount{invitee_account_id: ^account_id} = f -> view(f, account_id)
       _ -> nil
+    end
+  end
+
+  @doc """
+  The name an account shows to its friends: the nickname it set in its account settings,
+  else `Account <id>`. It is what `ServerFriendshipAccountList` carries and what the client
+  sends back when a player whispers an account friend.
+  """
+  @spec display_name(integer()) :: String.t()
+  def display_name(account_id), do: name_of(account_id, socials([account_id]))
+
+  @doc """
+  The account friend of `account_id` whose display name is `name` (case-insensitive, as the
+  client compares names), or nil. An account whisper names the friend this way rather than by
+  one of its characters' names.
+  """
+  @spec friend_by_display_name(integer(), String.t()) :: integer() | nil
+  def friend_by_display_name(account_id, name) when is_binary(name) do
+    name = name |> String.trim() |> String.downcase()
+    friends = account_id |> list() |> Enum.map(& &1.friend_account_id)
+    socials = socials(friends)
+
+    Enum.find(friends, fn id -> String.downcase(name_of(id, socials)) == name end)
+  end
+
+  defp socials([]), do: %{}
+
+  defp socials(account_ids) do
+    from(s in AccountSocial, where: s.account_id in ^account_ids)
+    |> Repo.all()
+    |> Map.new(&{&1.account_id, &1})
+  end
+
+  # The label `display_name/1` gives, from the settings already read for the friends (a whisper
+  # asks about every account friend once, so they are read in one query).
+  defp name_of(account_id, socials) do
+    case socials[account_id] do
+      %AccountSocial{nickname: nickname} when is_binary(nickname) -> nickname
+      _ -> "Account #{account_id}"
     end
   end
 

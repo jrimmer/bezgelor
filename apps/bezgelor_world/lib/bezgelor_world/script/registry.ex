@@ -24,8 +24,9 @@ defmodule BezgelorWorld.Script.Registry do
   the JSON specs are read again, the index is rebuilt and every zone instance
   is told (`:scripts_reloaded`) so it loads newly bound map scripts, unloads
   unbound ones, refreshes specs and re-enables scripts disabled by errors.
-  Running instances keep their state; module code changes take effect at their
-  next hook, since the zone always calls the current code.
+  Running instances keep their state, except a script loaded on demand (a
+  holdout's run): it is unloaded, and the holdout ends. Module code changes
+  take effect at the next hook, since the zone always calls the current code.
   """
 
   require Logger
@@ -54,6 +55,13 @@ defmodule BezgelorWorld.Script.Registry do
 
   @doc "Ids bound for `type` (a MapSet)."
   def ids(type), do: Map.get(index().ids, type, MapSet.new())
+
+  @doc """
+  Is QuestObjective `objective_id` one a script does itself (its `use` option `objectives:`)? The
+  general rules then leave it alone (`BezgelorWorld.Quest.ObjectiveRules`).
+  """
+  @spec owned_objective?(term()) :: boolean()
+  def owned_objective?(objective_id), do: MapSet.member?(index().owned_objectives, objective_id)
 
   @doc "Every binding, for the portal."
   @spec all() :: [binding()]
@@ -94,12 +102,19 @@ defmodule BezgelorWorld.Script.Registry do
     {data_bindings, world_bosses} = data_bindings()
     all = module_bindings ++ data_bindings
 
+    owned_objectives =
+      for module <- script_modules(),
+          id <- Map.get(module.__script__(), :objectives, []),
+          into: MapSet.new(),
+          do: id
+
     %{
       all: all,
       by_key: Enum.group_by(all, &{&1.type, &1.id}),
       types: MapSet.new(all, & &1.type),
       ids: all |> Enum.group_by(& &1.type, & &1.id) |> Map.new(fn {t, ids} -> {t, MapSet.new(ids)} end),
-      world_bosses: world_bosses
+      world_bosses: world_bosses,
+      owned_objectives: owned_objectives
     }
   end
 
@@ -215,7 +230,7 @@ defmodule BezgelorWorld.Script.Registry do
   def reload do
     {reloaded, skipped} =
       script_code_modules()
-      |> Enum.filter(&changed_on_disk?/1)
+      |> changed_on_disk()
       |> Enum.reduce({[], []}, fn module, {ok, skipped} ->
         case reload_module(module) do
           :ok -> {[module | ok], skipped}
@@ -254,13 +269,10 @@ defmodule BezgelorWorld.Script.Registry do
         do: module
   end
 
-  defp changed_on_disk?(module) do
-    case :code.is_loaded(module) do
-      {:file, path} when is_list(path) -> module in :code.modified_modules()
-      false -> false
-      _ -> false
-    end
-  end
+  # The loaded ones among `modules` whose beam file differs. Only these files are read:
+  # `:code.modified_modules/0` reads the file of every module loaded in the server.
+  defp changed_on_disk(modules),
+    do: for({module, :modified} <- :code.module_status(modules), do: module)
 
   defp reload_module(module) do
     if :code.soft_purge(module) do

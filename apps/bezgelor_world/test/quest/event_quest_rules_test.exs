@@ -30,10 +30,24 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
       end
     end
 
+    # Buzzbing Onslaught (5980, event 209, an arena's) and Hold the Line (4694, event 111, Crimelords of
+    # Whitevale's) are no longer ones: their steps are run by `BezgelorWorld.Scripts.BuzzbingOnslaught`
+    # (PR #2197) and `BezgelorWorld.Scripts.HoldTheLine`, so the marker does not stand in for them.
     test "other quests that name a step of an adventure, a dungeon or an arena above their level" do
-      for {quest, event} <- [{4694, 111}, {5980, 209}, {6271, 234}, {6706, 300}, {5724, 173}] do
+      for {quest, event} <- [{6271, 234}, {6706, 300}, {5724, 173}] do
         assert ObjectiveRules.event_stand_in?(event_objective(quest, event)),
                "quest #{quest}, event #{event}"
+      end
+    end
+
+    # The numbers are holdouts' and only happen to be open-world events of other worlds too.
+    test "an open-world event of another world: Breaking and Entering, Here They Come, Bubble Blockade, Overlord - Delta" do
+      for {quest, event} <- [{5078, 100}, {5655, 163}, {8889, 548}, {9487, 593}] do
+        assert BezgelorWorld.PublicEvent.Definitions.get(event).id == event
+        o = event_objective(quest, event)
+        assert ObjectiveRules.event_stand_in?(o), "quest #{quest}, event #{event}"
+        assert ObjectiveRules.location_objective?(o)
+        refute ObjectiveRules.paired_event?(o)
       end
     end
 
@@ -98,13 +112,11 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
   end
 
   describe "waits for the run" do
-    test "open-world events at or above the quest's level run for it: Experiment Extermination (35), Bubble Blockade (50)" do
-      for {quest, event} <- [{8914, 553}, {8889, 548}] do
-        o = event_objective(quest, event)
-        assert BezgelorWorld.PublicEvent.Definitions.get(event).id == event
-        refute ObjectiveRules.event_stand_in?(o), "quest #{quest}, event #{event}"
-        refute ObjectiveRules.paired_event?(o)
-      end
+    test "an open-world event of the quest's own world, at its level: Experiment Extermination (35)" do
+      o = event_objective(8914, 553)
+      assert BezgelorWorld.PublicEvent.Definitions.get(553).id == 553
+      refute ObjectiveRules.event_stand_in?(o)
+      refute ObjectiveRules.paired_event?(o)
     end
   end
 

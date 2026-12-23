@@ -20,14 +20,15 @@ defmodule BezgelorWorld.Zone.Harvest do
   (`refused/4`). A pet or a creature never damages a node.
 
   Units of the same type without a gathering tradeskill (the Fallen Trees of "A
-  Fiery Escape") are quest objects: they are damaged and die as creatures do.
+  Fiery Escape") are quest objects: they are damaged and die as creatures do,
+  but leave no corpse: they go at once and come back on their respawn timer
+  (`Zone.Creatures`).
 
   A player who presses one (ClientActivateUnit, ClientActivateUnitCast or
   ClientEntityInteract; `used/4`) also gathers it, within reach
   (`BezgelorWorld.Interaction.range/0`), under the same tier and level rules
   and, for a tradeskill that has tools, with a matching tool of the node's tier
-  equipped (`press_check/3`, `BezgelorWorld.Harvest.Tools.check/2`; off with
-  `config :bezgelor_world, :require_gathering_tool, false`). Breaking a node needs
+  equipped (`press_check/3`, `BezgelorWorld.Harvest.Tools.check/2`). Breaking a node needs
   no tool. The client builds its "F" prompt from an activate spell that a node's
   creature lacks, so each node has an invisible companion unit carrying it
   (`Zone.Creatures`, `harvest_companion`); pressing the companion gathers the node
@@ -56,7 +57,7 @@ defmodule BezgelorWorld.Zone.Harvest do
   alias BezgelorWorld.Harvest.{Tools, Yields}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Tradeskills.Rules
-  alias BezgelorWorld.Zone.{Creatures, HousingPlugs, Loot}
+  alias BezgelorWorld.Zone.{ActiveRelicNodes, Creatures, HousingPlugs, Loot, OreWurms, RelicLabs}
   alias Bezgelor.Events
 
   require Logger
@@ -108,7 +109,7 @@ defmodule BezgelorWorld.Zone.Harvest do
          %Entity{position: position, health: h} when is_integer(h) and h > 0 <- state.entities[guid] || {:error, :dead},
          true <- (state.player_info[guid][:ghost] == nil) || {:error, :dead},
          true <- Interaction.distance(position, node.position) <= Interaction.range() || {:error, :out_of_range},
-         :ok <- press_check(info, cid, character),
+         :ok <- press_check(info, cid, character, quests(state, guid)),
          :ok <- HousingPlugs.permit(state, guid, spawn_def) do
       state = credit.(state, guid, node.guid)
       gather(state, guid, cid, character, conn, node, spawn_def, info)
@@ -128,6 +129,10 @@ defmodule BezgelorWorld.Zone.Harvest do
 
   # The node goes, its yield drops for the gatherer and the tradeskill gets its XP.
   defp gather(state, guid, cid, character, conn, node, spawn_def, info) do
+    # What is left of a yield rolled while it was mined (`damaged/4`), read before the node goes.
+    mined = get_in(state.zone_creatures.creatures, [node.guid, :mined_drops])
+    # Whether it sends up a wurm, if that was decided while it was mined (`damaged/4`).
+    wurm_decided = get_in(state.zone_creatures.creatures, [node.guid, :wurm_up])
     zone_creatures = Creatures.remove(state.zone_creatures, node.guid)
 
     # The invisible unit that gave the node its "F" prompt goes with it, or it stays behind offering a
@@ -139,11 +144,44 @@ defmodule BezgelorWorld.Zone.Harvest do
       end
 
     state = %{state | zone_creatures: zone_creatures}
-    schedule_respawn(spawn_def)
+
+    # A wurm (`OreWurms`) and an active relic node (`ActiveRelicNodes`) do not come back (the plain
+    # node they came from does), and the nodes of a Wurm Tunnel or an Omniplasm Laboratory are there
+    # once: the timer takes away the ones left (patch notes 2014-07-31).
+    active? = ActiveRelicNodes.active?(spawn_def)
+
+    unless OreWurms.wurm?(spawn_def) or active? or OreWurms.tunnel_world?(state.zone_id) or
+             RelicLabs.lab_world?(state.zone_id),
+           do: schedule_respawn(spawn_def)
+
+    # A mining node gives its ore or sends up a wurm instead, which gives it when killed (`OreWurms`).
+    wurm_up? = wurm_decided == true or (mined == nil and OreWurms.wurm_instead?(state, spawn_def, info))
 
     # A node on a residence's plot: a neighbour's yield is split with the owner.
-    drops = state |> HousingPlugs.harvested(guid, spawn_def, Yields.roll(info))
+    # (An ore or relic node's yield follows its health: `Yields.table/1`.)
+    # (Chunks already dropped while it was mined, `damaged/4`, are not dropped again.)
+    # (A node that sends up a wurm gives nothing itself: the wurm gives the ore, `OreWurms`.)
+    # (An active relic node, also one of a laboratory's, gives more: `ActiveRelicNodes.yield/1`.)
+    drops =
+      cond do
+        wurm_up? ->
+          []
+
+        mined == nil and ActiveRelicNodes.active_yield?(spawn_def, info) ->
+          ActiveRelicNodes.yield(info)
+
+        true ->
+          state
+          |> HousingPlugs.harvested(guid, spawn_def, mined || Yields.roll(info && Map.put(info, :max_health, node.max_health)))
+      end
+
     state = Loot.harvested(state, guid, node, drops)
+
+    # Now and then a gathered relic node wakes up where it stood ("Initiating security protocol!").
+    state =
+      if ActiveRelicNodes.activate?(spawn_def, info),
+        do: ActiveRelicNodes.wake(state, guid, node, spawn_def, info),
+        else: state
 
     {ts, tier} = if info, do: {info.tradeskill_id, info.tier}, else: {nil, nil}
     {xp, packets} = if ts, do: Tradeskills.award_xp(cid, ts, Rules.harvest_xp(ts, tier), :harvest), else: {0, []}
@@ -161,6 +199,19 @@ defmodule BezgelorWorld.Zone.Harvest do
 
     :telemetry.execute([:bezgelor, :harvest, :gathered], %{count: 1, xp: xp}, %{tradeskill_id: ts, tier: tier})
 
+    # A killed wurm leaves its tunnel.
+    state =
+      cond do
+        # Only a miner goes into the tunnel: anyone may fight the wurm, and when its digger has left
+        # the zone its killer gathers it, who may not mine.
+        OreWurms.wurm?(spawn_def) ->
+          if may_gather(info, cid, character) == :ok,
+            do: OreWurms.wurm_killed(state, guid, node, spawn_def),
+            else: state
+        wurm_up? -> OreWurms.spawn_wurm(state, guid, node, spawn_def, info)
+        true -> state
+      end
+
     Logger.info(
       "[Harvest] #{Map.get(character, :name) || cid} gathered #{node.name || node.creature_id} (#{node.guid}): " <>
         "#{length(drops)} drops, #{xp} XP",
@@ -170,6 +221,61 @@ defmodule BezgelorWorld.Zone.Harvest do
 
     state
   end
+
+  @doc """
+  A gathering node `target_guid` was hit by `attacker_guid`'s damage and lives on, from `health_before`.
+  An ore or relic node whose health steps are known (`BezgelorData.NodeHealthSteps`) drops a chunk of its
+  ore each time its health falls past a step, as retail did while it was mined (a community tester): its
+  yield is rolled at the first such chunk (`Yields.roll/2`, by its health) and kept, and what is left of
+  it drops when it breaks (`destroyed/4`). A node on a residence's plot keeps its yield to the end
+  (`HousingPlugs` splits it there). Anything else is left alone.
+  """
+  @spec damaged(map(), non_neg_integer(), non_neg_integer(), number()) :: map()
+  def damaged(state, attacker_guid, target_guid, health_before) do
+    with {node, spawn_def, info} <- node_at(state, target_guid),
+         false <- Map.has_key?(spawn_def, :housing),
+         step when is_integer(step) <-
+           BezgelorData.NodeHealthSteps.step(node.creature_id) || OreWurms.health_step(node.creature_id),
+         # A wurm's chunks go to the miner who dug it up, whoever hits it (`OreWurms.finder/3`).
+         attacker_guid = OreWurms.finder(state, attacker_guid, spawn_def),
+         %{} <- state.player_info[attacker_guid],
+         crossed when crossed > 0 <- steps_lost(node, step, node.health) - steps_lost(node, step, health_before) do
+      creature = Map.fetch!(state.zone_creatures.creatures, target_guid)
+
+      # A node gives its chunks or sends up a wurm (`OreWurms`), decided at its first chunk: one that
+      # will send up a wurm drops none while it is mined.
+      creature =
+        if not Map.has_key?(creature, :mined_drops) and OreWurms.wurm_instead?(state, spawn_def, info),
+          do: Map.merge(creature, %{mined_drops: [], wurm_up: true}),
+          else: creature
+
+      drops = Map.get(creature, :mined_drops) || Yields.roll(Map.put(info, :max_health, node.max_health))
+
+      {now, left} =
+        case drops do
+          [%{count: n} = primary | rest] when n > 0 ->
+            now = min(crossed, n)
+            {[%{primary | count: now}], if(n - now > 0, do: [%{primary | count: n - now} | rest], else: rest)}
+
+          _ ->
+            {[], drops}
+        end
+
+      # (Kept on the node itself, so it goes with it: a respawned node rolls anew.)
+      zone_creatures = Creatures.update(state.zone_creatures, target_guid, &Map.put(&1, :mined_drops, left))
+      state = %{state | zone_creatures: zone_creatures}
+      Loot.harvested(state, attacker_guid, node, now)
+    else
+      _ -> state
+    end
+  rescue
+    error ->
+      Logger.error("[Harvest] #{target_guid} hit by #{attacker_guid} failed: #{Exception.format(:error, error, __STACKTRACE__)}")
+      state
+  end
+
+  # Whole health steps a node of its maximum has lost at `health`.
+  defp steps_lost(node, step, health), do: div(trunc(node.max_health - max(health, 0)), step)
 
   @doc """
   The harvest data (`BezgelorData.Tradeskills.harvest_node/1`) of a gathering
@@ -192,11 +298,15 @@ defmodule BezgelorWorld.Zone.Harvest do
   """
   @spec refusal(map(), map()) :: nil | :not_a_gatherer | :tradeskill | :tradeskill_tier | :level
   def refusal(%{entity_type: @harvest_unit, creature_id: creature_id}, attacker) do
-    with %{} = info <- gathering_node(creature_id),
+    with false <- creature_id in OreWurms.wurm_creatures(),
+         %{} = info <- gathering_node(creature_id),
          %{type: :player, character_id: cid} <- attacker,
          :ok <- may_gather(info, cid, attacker) do
       nil
     else
+      # An ore wurm is fought by anyone (a community tester, 2026-12-15); its tunnel stays a
+      # miner's (`gather/8`).
+      true -> nil
       nil -> nil
       {:error, reason} -> reason
       _ -> :not_a_gatherer
@@ -213,6 +323,10 @@ defmodule BezgelorWorld.Zone.Harvest do
   @spec gate(map(), non_neg_integer(), non_neg_integer()) :: :ok | {:error, atom()}
   def gate(state, target_guid, attacker_guid) do
     case node_at(state, target_guid) do
+      # An ore wurm is fought by anyone (`refusal/2`).
+      {_node, %{ore_wurm: _}, _info} ->
+        :ok
+
       {_node, spawn_def, info} ->
         with true <- EntityId.player?(attacker_guid),
              %{character: %{id: cid} = character} <- state.player_info[attacker_guid],
@@ -246,12 +360,14 @@ defmodule BezgelorWorld.Zone.Harvest do
   defp level(_entity, character), do: Map.get(character, :level) || 1
 
   # Who may gather a node at all: its tradeskill, tier and level (`can_harvest?/3`), with the reason when not.
-  # This gates every way of gathering, a hit as much as a press.
-  defp may_gather(info, cid, character) do
+  # This gates every way of gathering, a hit as much as a press. A quest object of this unit type has no
+  # tradeskill, but may have a condition that reads the player's quests (`quests`).
+  defp may_gather(info, cid, character, quests \\ nil) do
     tiers = Tradeskills.tiers(cid)
 
     cond do
-      can_harvest?(info, character, tiers) -> :ok
+      can_harvest?(info, character, tiers, quests) -> :ok
+      info.tradeskill_id == nil -> {:error, :quest_object}
       not Map.has_key?(tiers, info.tradeskill_id) -> {:error, :tradeskill}
       tiers[info.tradeskill_id] < (info.tier || 1) -> {:error, :tradeskill_tier}
       true -> {:error, :level}
@@ -259,21 +375,19 @@ defmodule BezgelorWorld.Zone.Harvest do
   end
 
   # A press (F) also needs the node's tool (`tool_check/2`); breaking a node never does.
-  defp press_check(info, cid, character) do
-    with :ok <- may_gather(info, cid, character), do: tool_check(cid, info)
+  defp press_check(info, cid, character, quests) do
+    with :ok <- may_gather(info, cid, character, quests), do: tool_check(cid, info)
   end
 
+  defp quests(state, guid), do: state.player_info |> Map.get(guid, %{}) |> Map.get(:quests)
+
   # The tool in the Tool slot must be one for the node's tradeskill, of its tier
-  # (BezgelorWorld.Harvest.Tools; off with `:require_gathering_tool` false).
+  # (BezgelorWorld.Harvest.Tools).
   defp tool_check(_cid, nil), do: :ok
 
   defp tool_check(cid, info) do
-    if Tools.required?() do
-      equipped = BezgelorDb.Inventory.get_items(cid, :equipped)
-      Tools.check(info, Tools.equipped_tool(equipped, info.tradeskill_id))
-    else
-      :ok
-    end
+    equipped = BezgelorDb.Inventory.get_items(cid, :equipped)
+    Tools.check(info, Tools.equipped_tool(equipped, info.tradeskill_id))
   end
 
   @doc """
@@ -289,7 +403,7 @@ defmodule BezgelorWorld.Zone.Harvest do
          %Entity{position: position, health: h} when is_integer(h) and h > 0 <- state.entities[guid] || {:error, :dead},
          true <- state.player_info[guid][:ghost] == nil || {:error, :dead},
          true <- Interaction.distance(position, node.position) <= Interaction.range() || {:error, :out_of_range},
-         :ok <- press_check(info, cid, character),
+         :ok <- press_check(info, cid, character, quests(state, guid)),
          :ok <- HousingPlugs.permit(state, guid, spawn_def) do
       {:ok, info}
     else
@@ -380,6 +494,9 @@ defmodule BezgelorWorld.Zone.Harvest do
           map()
   def destroyed(state, killer_guid, target_guid, credit \\ fn s, _, _ -> s end) do
     with {node, spawn_def, info} <- node_at(state, target_guid),
+         # A wurm is the find of the miner who dug it up: its ore and tunnel are theirs, whoever
+         # landed the last hit (`OreWurms.finder/3`).
+         killer_guid = OreWurms.finder(state, killer_guid, spawn_def),
          %{character: %{id: cid} = character, connection: conn} <- state.player_info[killer_guid] do
       # The ore is the goal, not the means: a broken node is credited like a pressed one (quests, paths,
       # activities), once, before the node goes.
@@ -437,14 +554,18 @@ defmodule BezgelorWorld.Zone.Harvest do
   @doc """
   Can a character (`%{level}`) with these tradeskill tiers gather a node
   (`BezgelorData.Tradeskills.harvest_node/1`, nil for a node without harvesting
-  info)? Pure.
+  info)? Pure. `quests` is the player's quest log: the Osun Ore Deposits of Exanite Examination (6733)
+  ask for that quest's step (Prerequisite 10971) and no tradeskill.
   """
-  @spec can_harvest?(map() | nil, map(), %{non_neg_integer() => non_neg_integer()}) :: boolean()
-  def can_harvest?(nil, _character, _tiers), do: true
-  def can_harvest?(%{prerequisite_id: 0}, _character, _tiers), do: true
+  @spec can_harvest?(map() | nil, map(), %{non_neg_integer() => non_neg_integer()}, map() | nil) :: boolean()
+  def can_harvest?(node, character, tiers, quests \\ nil)
+  def can_harvest?(nil, _character, _tiers, _quests), do: true
+  def can_harvest?(%{prerequisite_id: 0}, _character, _tiers, _quests), do: true
 
-  def can_harvest?(%{prerequisite_id: id}, character, tiers),
-    do: Prerequisite.met?(id, %{level: Map.get(character, :level, 1), tradeskills: tiers})
+  def can_harvest?(%{prerequisite_id: id}, character, tiers, quests) do
+    unit = %{level: Map.get(character, :level, 1), tradeskills: tiers}
+    Prerequisite.met?(id, if(quests, do: Map.put(unit, :quests, quests), else: unit))
+  end
 
   @doc "A gathered node comes back (the `{:harvest_respawn, spawn_def}` timer)."
   @spec respawn(map(), map()) :: map()

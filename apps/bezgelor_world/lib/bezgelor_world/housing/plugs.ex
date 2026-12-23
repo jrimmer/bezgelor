@@ -15,6 +15,23 @@ defmodule BezgelorWorld.Housing.Plugs do
   HarvestUnit entities: the harvest flow, yields and tradeskill XP are
   `BezgelorWorld.Zone.Harvest`'s.
 
+  ## Units on the cell's props
+
+  Some plugs draw a prop in their plug world's cell that the player uses, and
+  the client looks for a unit there. A finished plug of these stands that unit
+  on the prop (`prop_unit/2`, `prop_unit_spawns/5`), drawn with a display of
+  its own, as the cell already draws the prop:
+
+    * **Crafting stations.** The Crafting Kiosk (92) and the BBQ Pit (93, and
+      its internal Tier One, 5) draw a crafting table and a grill. The client
+      opens its crafting windows near a unit whose Creature2
+      `tradeSkillIdStation` serves one of the player's tradeskills
+      (`CraftingLib.IsAtCraftingStation`), and the server's craft check wants
+      that unit too (`BezgelorWorld.Crafting`): the Crafting Station 23172 (any
+      tradeskill) on the kiosk's table, the Cooking Grill 6999 (Cooking) on the
+      pit's grill, both Simple objects (entity type 10, as the cities' stations
+      are) drawn as the invisible man.
+
   ## Prices (HousingContributionInfo)
 
   A plug's cost is its `housingContributionInfoId00..04` rows: a **Money** row
@@ -36,6 +53,7 @@ defmodule BezgelorWorld.Housing.Plugs do
   import Bitwise
 
   alias BezgelorData.Housing, as: Data
+  alias BezgelorWorld.CreatureProperties
 
   # plug id => {kind, tier}. HousingPlugItem names: "Mineral Deposit Tier 1..4",
   # "Elite Mineral Deposit", ... (checked against the table in the tests).
@@ -71,12 +89,47 @@ defmodule BezgelorWorld.Housing.Plugs do
     survivalist: %{1 => {24_861, 24_914}, 2 => {27_281, 27_645}, 3 => {29_522, 27_661}, 4 => {29_518, 27_658}, 5 => {29_544, 27_673}}
   }
 
-  # Garden plants (Farmer): Spirovine and Honeywheat alternate.
-  @garden_plants [{20_128, 24_904}, {5_096, 24_902}]
+  # Garden plug: a 3 x 2 grid of plantable ground units, 5 m apart.
+  @garden_ground 5_086
+  @garden_ground_display 22_418
+  @garden_ground_health 135
+  @garden_ground_faction 994
+  @garden_rows 2
+  @garden_cols 3
+  @garden_spacing 5.0
+
+  @invisible_display 21_780
+
+  # Plug world (HousingPlugItem worldIdPlug00..03) => the unit it stands on its cell's prop: its
+  # Creature2, its offset {dx, dy, dz} from the cell's centre and ground and its yaw (the prop's position
+  # and yaw in the world's area props; the cell is not turned for the plug's facing, so the offset is
+  # not either), the EntityType it is sent as (its Creature2 CreationTypeEnum) and the display it is
+  # drawn with (the cell already draws the prop).
+  @prop_units %{
+    # Crafting Kiosk: "Crafting Station - Non-Hub - PHC" (tradeSkillIdStation any) on
+    # PRP_Tradeskill_GenericTable_000 (prop 1222399).
+    1366 => %{
+      kind: :station,
+      creature_id: 23_172,
+      offset: {2.09, 0.0, 2.71},
+      yaw: 0.491,
+      entity_type: 10,
+      display_info: @invisible_display
+    },
+    # BBQ Pit and BBQ Pit Tier One: the Cooking Grill, described "crafting hobby TSCooking Workbench
+    # (Housing) BBQ Pit" (tradeSkillIdStation 2, Cooking), on PRP_Marauder_BBQ_000 (prop 1100826).
+    589 => %{
+      kind: :station,
+      creature_id: 6_999,
+      offset: {0.89, 0.0, 2.73},
+      yaw: 1.842,
+      entity_type: 10,
+      display_info: @invisible_display
+    }
+  }
 
   @ring_radius 6.0
   @node_count 4
-  @garden_node_count 6
   # Where plot anchors sit around the residence entrance (designed).
   @anchor_radius 14.0
   @anchor_spread :math.pi() * 2 / 9
@@ -104,13 +157,42 @@ defmodule BezgelorWorld.Housing.Plugs do
   %{residence_id, plot, plug_id, kind}`): HarvestUnits (entity type 5).
   """
   @spec node_spawns(non_neg_integer(), non_neg_integer(), non_neg_integer(), {number(), number(), number()}) :: [map()]
-  def node_spawns(residence_id, plot_index, plug_id, {ax, ay, az}) do
+  def node_spawns(residence_id, plot_index, plug_id, anchor, socket_id \\ 0)
+
+  def node_spawns(residence_id, plot_index, plug_id, {ax, ay, az}, socket_id) do
     case harvest(plug_id) do
       nil ->
         []
 
+      {:garden, tier} ->
+        housing = %{residence_id: residence_id, plot: plot_index, plug_id: plug_id, kind: :garden, tier: tier}
+
+        # Each ground has its own slot: a sowing is stored under "plot:slot" (Zone.HousingPlugs).
+        for row <- 0..(@garden_rows - 1), col <- 0..(@garden_cols - 1) do
+          housing = Map.put(housing, :slot, row * @garden_cols + col)
+
+          %{
+            entity_type: 35,
+            creature_id: @garden_ground,
+            socket_id: socket_id,
+            health: @garden_ground_health,
+            quest_checklist_idx: 0,
+            position: [ax + (col - 1) * @garden_spacing, ay * 1.0, az + (row - 0.5) * @garden_spacing],
+            rotation: {0.0, 0.0, 0.0},
+            area_id: 0,
+            display_info: @garden_ground_display,
+            outfit_info: 0,
+            faction1: @garden_ground_faction,
+            faction2: @garden_ground_faction,
+            respawn_time_ms: 0,
+            patrol_path_id: nil,
+            designed: true,
+            housing: housing
+          }
+        end
+
       {kind, tier} ->
-        count = if kind == :garden, do: @garden_node_count, else: @node_count
+        count = @node_count
 
         for i <- 0..(count - 1) do
           {creature_id, display_info} = node(kind, tier, i)
@@ -125,19 +207,103 @@ defmodule BezgelorWorld.Housing.Plugs do
             area_id: 0,
             display_info: display_info,
             outfit_info: 0,
-            faction1: 0,
-            faction2: 0,
+            # No faction of our own: the node has its Creature2 faction ("Mining Node" 876, "Tree Node"
+            # 995, "Relic Node" 996), as a captured node does; the client accepts a gathering tool only
+            # on a node of its tradeskill's faction.
             respawn_time_ms: 0,
             patrol_path_id: nil,
             designed: true,
+            stat_overrides: node_stats(creature_id),
             housing: %{residence_id: residence_id, plot: plot_index, plug_id: plug_id, kind: kind, tier: tier}
           }
         end
     end
   end
 
-  defp node(:garden, _tier, i), do: Enum.at(@garden_plants, rem(i, length(@garden_plants)))
   defp node(kind, tier, _i), do: @nodes |> Map.fetch!(kind) |> Map.fetch!(tier)
+
+  # The Health (stat 0) and Level (stat 10) a gathering node is sent with, as every captured node has
+  # them: a HarvestUnit without them is sent as a plain entity with no health
+  # (`ServerEntityCreate.from_creature/1`), which the client draws dead, lying on the ground, and
+  # plays no gathering animation on. The values are the creature's own: a level of its Creature2
+  # minLevel..maxLevel and its BaseHealth there, what the zone computes for a node without them.
+  defp node_stats(creature_id) do
+    level = CreatureProperties.level(creature_id) || 1
+
+    [
+      %{stat_id: 0, value: CreatureProperties.max_health(creature_id, level) / 1},
+      %{stat_id: 10, value: level / 1}
+    ]
+  end
+
+  # -- units on the cell's props ------------------------------------------------------
+
+  @doc """
+  The unit a plug at `facing` (0..3) stands on its cell's prop: `%{kind, creature_id, offset: {dx,
+  dy, dz}, yaw, entity_type, display_info}` when the plug's world at that facing
+  (`worldIdPlug00..03`) holds one, else nil.
+  """
+  @spec prop_unit(map() | non_neg_integer() | nil, integer()) :: map() | nil
+  def prop_unit(plug_id, facing) when is_integer(plug_id),
+    do: prop_unit(Data.plug(plug_id), facing)
+
+  def prop_unit(%{} = plug, facing) when facing in 0..3 do
+    with world when is_integer(world) <- Map.get(plug, :"worldIdPlug0#{facing}"),
+         %{} = unit <- Map.get(@prop_units, world) do
+      unit
+    else
+      _ -> nil
+    end
+  end
+
+  def prop_unit(_plug, _facing), do: nil
+
+  @doc "The plug worlds that hold a unit on a prop."
+  def prop_unit_worlds, do: Map.keys(@prop_units)
+
+  @doc """
+  The prop unit of a plug on plot `plot_index` (`prop_unit/2`) as a spawn definition: at `anchor`
+  (the plot's centre and ground, `anchor/3`) plus the unit's offset, sent as its entity type and
+  drawn with its display, with no AI (`plain`), carrying `housing: %{residence_id, plot, plug_id,
+  kind}`. `[]` for a plug without one.
+  """
+  @spec prop_unit_spawns(
+          non_neg_integer(),
+          non_neg_integer(),
+          non_neg_integer(),
+          integer(),
+          {number(), number(), number()}
+        ) :: [map()]
+  def prop_unit_spawns(residence_id, plot_index, plug_id, facing, {ax, ay, az}) do
+    case prop_unit(plug_id, facing) do
+      %{offset: {dx, dy, dz}} = unit ->
+        [
+          %{
+            entity_type: unit.entity_type,
+            creature_id: unit.creature_id,
+            quest_checklist_idx: 0,
+            position: [ax + dx, ay + dy, az + dz],
+            rotation: {unit.yaw, 0.0, 0.0},
+            area_id: 0,
+            display_info: unit.display_info,
+            outfit_info: 0,
+            respawn_time_ms: 0,
+            patrol_path_id: nil,
+            designed: true,
+            plain: true,
+            housing: %{
+              residence_id: residence_id,
+              plot: plot_index,
+              plug_id: plug_id,
+              kind: unit.kind
+            }
+          }
+        ]
+
+      nil ->
+        []
+    end
+  end
 
   @doc """
   The anchor (world position) of plot `index` of property `property_id`: the
@@ -153,6 +319,66 @@ defmodule BezgelorWorld.Housing.Plugs do
     case Map.get(Application.get_env(:bezgelor_world, :housing_plot_anchors, %{}), {property_id, index}) do
       {_, _, _} = position -> position
       nil -> socket_anchor(property_id, index) || arc_anchor(property_id, index, entrance)
+    end
+  end
+
+  # HousingPlantSeed (effect 135) plant id => {sprouting, adolescent, harvestable Creature2, growth minutes}.
+  @plants %{
+    1 => {28_683, 28_703, 19_814, 80},
+    2 => {28_673, 28_693, 20_128, 25},
+    3 => {28_679, 28_699, 5_096, 30},
+    4 => {28_674, 28_694, 25_897, 30},
+    5 => {28_678, 28_698, 25_898, 35},
+    6 => {28_677, 28_697, 25_899, 60},
+    7 => {28_676, 28_696, 25_901, 25},
+    8 => {28_675, 28_695, 25_900, 20},
+    9 => {28_680, 28_700, 27_930, 35},
+    10 => {28_681, 28_701, 27_953, 60},
+    11 => {28_682, 28_702, 27_961, 40},
+    12 => {28_684, 28_704, 27_967, 40},
+    13 => {28_686, 28_706, 27_975, 90},
+    14 => {28_685, 28_705, 28_013, 65},
+    15 => {28_688, 28_708, 28_015, 80},
+    16 => {28_687, 28_707, 28_019, 60},
+    17 => {28_690, 28_710, 28_022, 120},
+    18 => {28_689, 28_709, 28_027, 90},
+    19 => {28_691, 28_711, 28_031, 55},
+    20 => {28_692, 28_712, 28_034, 105}
+  }
+
+  @doc "`{[sprouting, adolescent, harvestable], growth ms}` of a seed's plant id, or nil."
+  @spec plant(non_neg_integer()) :: {[pos_integer()], pos_integer()} | nil
+  def plant(id) do
+    with {sprout, young, ripe, minutes} <- Map.get(@plants, id), do: {[sprout, young, ripe], minutes * 60_000}
+  end
+
+  @doc "The stage (0 sprouting, 1 adolescent, 2 harvestable) of a plant `elapsed` ms after sowing, and ms to the next."
+  @spec stage(pos_integer(), non_neg_integer()) :: {0..2, non_neg_integer()}
+  def stage(total, elapsed) when elapsed >= total, do: {2, 0}
+  def stage(total, elapsed) when elapsed * 2 >= total, do: {1, total - elapsed}
+  def stage(total, elapsed), do: {0, div(total + 1, 2) - elapsed}
+
+  @doc "The plant at `stage` standing on a garden ground unit (its spawn): only the harvestable one (2) can be gathered, then it is gone."
+  @spec grown_spawn(map(), pos_integer(), 0..2) :: map()
+  def grown_spawn(ground, creature, stage \\ 2) do
+    %{
+      ground
+      | entity_type: if(stage == 2, do: 5, else: 0),
+        creature_id: creature,
+        display_info: 0,
+        housing: Map.merge(ground.housing, %{kind: if(stage == 2, do: :plant, else: :growing), ground: ground})
+    }
+    # Not the ground's faction: the plant has its Creature2 faction ("Farming Node" 994 when grown).
+    |> Map.drop([:socket_id, :health, :faction1, :faction2])
+    |> then(&if(stage == 2, do: Map.put(&1, :stat_overrides, node_stats(creature)), else: &1))
+  end
+
+  @doc "WorldSocket id of plot `index` of property `property_id`, or 0."
+  @spec plot_socket_id(non_neg_integer(), non_neg_integer()) :: non_neg_integer()
+  def plot_socket_id(property_id, index) do
+    case Enum.find(Data.plots_for_property(property_id), &(&1.housingPropertyPlotIndex == index)) do
+      %{worldSocketId: id} -> id
+      _ -> 0
     end
   end
 

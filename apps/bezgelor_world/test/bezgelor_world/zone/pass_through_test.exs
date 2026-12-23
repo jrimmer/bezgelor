@@ -24,21 +24,24 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
       # Kneel before ... (9689), Bribe the Queue Supervisor (/makeitrain, 10640), Escort
       # Calidor as he explores (6878), Hop on Belle Walker (9898), Use ... to destroy
       # the Loftite Formation (4771), Kick Ball at Stormseeker Totem (6594), Collect
-      # Bingberries using a Bingberry Basket (2581).
+      # Bingberries using a Gravitic Destabilizer (2581: its berries are pass-through units by
+      # the means rule below, not by this text).
       for objective_id <- [18_563, 21_529, 12_598, 18_895, 6603, 10_259, 3050],
           do: refute(ObjectiveRules.pass_through_text?(objective_id), "#{objective_id}")
     end
 
     test "only units such an objective names are pass-through units" do
-      # Dominion Soldiers, Loftite Crystal, Primal Manifestation, Weave Knot, Whimfibers.
-      for creature_id <- [47_687, 47_688, 13_120, 73_500, 52_989, 20_791, 20_870, 20_875],
+      # Dominion Soldiers, Loftite Crystal, Primal Manifestation, Weave Knot, Whimfibers, and the
+      # Ripe Bingberry that "Collect Bingberries using a Gravitic Destabilizer" (2581) reaches
+      # (`ObjectiveRules.means_unit?/2`, issue #997).
+      for creature_id <- [47_687, 47_688, 13_120, 73_500, 52_989, 20_791, 20_870, 20_875, 25_214],
           do: assert(ObjectiveRules.pass_through_unit?(creature_id), "#{creature_id}")
 
       # Inert units that are used otherwise: the Spectre of Despair and the Font of Shed
       # Tears (emotes, 9689), the Queue Supervisor (emote, 10640), Calidor Antevian
       # (escort, 6878), the Strange Panel (an escort's checklist, 6878), Belle Walker
       # (tour, 9898), Rogum (tour, 9087), the Loftite Formation (4771), the Stormseeker
-      # Totem (6594), the Ripe Bingberry (2581), Laveka (a boss, 10598) and a Torine
+      # Totem (6594), Laveka (a boss, 10598) and a Torine
       # Battlemaiden (killed for Primal Blades, 6952).
       for creature_id <- [
             65_411,
@@ -50,7 +53,6 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
             53_147,
             17_581,
             30_742,
-            25_214,
             65_997,
             32_523
           ] do
@@ -124,6 +126,77 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
       r = PassThrough.radius(73_500)
       refute PassThrough.crossed?({480.0, @walkway, 293.9}, {540.0, @walkway, 293.9}, @spawn, r)
       assert PassThrough.crossed?({480.0, @walkway, 293.9}, {509.0, @walkway, 293.9}, @spawn, r)
+    end
+  end
+
+  describe "units taken by touch" do
+    test "the crystal and the Golden Plushie are taken for everybody, the plushie only while credited" do
+      assert PassThrough.taken_by_touch?(13_120)
+      assert PassThrough.taken_by_touch?(68_341)
+
+      refute PassThrough.taken_by_touch?(47_687),
+             "a Dominion Soldier is passed through, not taken"
+
+      refute PassThrough.gated?(13_120)
+      assert PassThrough.gated?(68_341)
+    end
+
+    test "the plushie's trigger is a sphere of its ring (1.0 m) and the player's own hit radius (1.0 m)" do
+      assert {:sphere, 2.0} = PassThrough.touch_trigger(68_341)
+      assert PassThrough.touch_only?(68_341)
+      refute PassThrough.touch_only?(13_120), "the crystal is also used by its cast"
+      assert PassThrough.touch_trigger(47_687) == nil
+    end
+
+    test "a unit spawned after the zone loaded is indexed, one with no touch trigger is not" do
+      state = PassThrough.index_spawned(%{inert_units: []}, 7, 68_341, {1.0, 2.0, 3.0})
+      assert [{{1.0, 2.0, 3.0}, {7, 68_341, {:sphere, _}}}] = state.inert_units
+
+      assert PassThrough.index_spawned(state, 8, 47_687, {0.0, 0.0, 0.0}) == state
+      assert PassThrough.index_spawned(%{}, 9, 68_341, {0.0, 0.0, 0.0}).inert_units != []
+    end
+
+    test "a unit taken is dropped from the index at once" do
+      at = {1.0, 2.0, 3.0}
+
+      state = %{
+        inert_units: [{at, {1, 68_341, {:sphere, 2.0}}}, {at, {2, 68_341, {:sphere, 2.0}}}]
+      }
+
+      assert [{_, {2, _, _}}] = PassThrough.drop(state, 1).inert_units
+      assert PassThrough.drop(%{}, 1).inert_units == []
+    end
+
+    test "restocking twice leaves one entry per standing unit, not one per unit ever spawned" do
+      at = {1.0, 2.0, 3.0}
+      alive = fn -> %{entity: %{}} end
+      gone = fn -> %{entity: %{}, despawned: true} end
+
+      # Unit 1 is taken (despawned), unit 2 stands: spawning unit 3 drops 1 and keeps 2.
+      state = %{
+        zone_creatures: %{creatures: %{1 => gone.(), 2 => alive.()}},
+        inert_units: [{at, {2, 68_341, {:sphere, 2.0}}}, {at, {1, 68_341, {:sphere, 2.0}}}]
+      }
+
+      state = put_in(state.zone_creatures.creatures[3], alive.())
+      state = PassThrough.index_spawned(state, 3, 68_341, at)
+      assert Enum.map(state.inert_units, fn {_, {id, _, _}} -> id end) |> Enum.sort() == [2, 3]
+
+      # Unit 2 leaves the zone altogether (nil), unit 3 is taken: only the new unit 4 remains.
+      state =
+        update_in(
+          state.zone_creatures.creatures,
+          &(&1 |> Map.delete(2) |> Map.put(3, gone.()) |> Map.put(4, alive.()))
+        )
+
+      state = PassThrough.index_spawned(state, 4, 68_341, at)
+      assert Enum.map(state.inert_units, fn {_, {id, _, _}} -> id end) == [4]
+
+      # Entries of other units (a quest's pass-through unit) are never pruned.
+      other = {at, {99, 47_687, {2.0, 8.0}}}
+      state = %{state | inert_units: [other | state.inert_units]}
+      state = PassThrough.index_spawned(state, 4, 68_341, at)
+      assert other in state.inert_units
     end
   end
 

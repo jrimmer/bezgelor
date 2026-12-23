@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Spell.Unit do
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Quest.QuestLog
-  alias BezgelorWorld.Spell.{Auras, PlayerProperties}
+  alias BezgelorWorld.Spell.{Auras, CooldownModifier, PlayerProperties, ThreatControl}
 
   @entity_type_non_player 0
   @entity_type_ai_turret 13
@@ -91,6 +91,8 @@ defmodule BezgelorWorld.Spell.Unit do
       amps: Map.get(spells, :amps, []),
       # The ids of those AMPs (EldanAugmentation227 gates)
       amp_ids: Map.get(spells, :amp_ids, []),
+      # The AMPs unlocked (UnlockedAmp, prerequisite 231).
+      unlocked_amp_ids: Map.get(spells, :unlocked_amp_ids, []),
       vitals: vitals,
       auras: [],
       aura_stacks: %{},
@@ -139,11 +141,14 @@ defmodule BezgelorWorld.Spell.Unit do
       path: Map.get(character, :active_path) || 0,
       quests: QuestLog.new(),
       achievements: facts.achievements,
+      achievement_data: Map.get(facts, :achievement_data, %{}),
       titles: facts.titles,
       tradeskills: Map.get(character, :tradeskills) || facts.tradeskills,
       world_id: Map.get(character, :world_id),
       world_zone_id: Map.get(character, :world_zone_id),
-      character_id: Map.get(character, :id)
+      character_id: Map.get(character, :id),
+      # The account's dyes and costumes (prerequisites 245, 275).
+      account_id: Map.get(character, :account_id)
     }
     |> Map.merge(extra)
   end
@@ -153,7 +158,8 @@ defmodule BezgelorWorld.Spell.Unit do
   (`Zone.CreatureCombat.aggro_target/3`), with the same values, and none of the rest: building the
   whole unit works out every property of the creature's level (`CreatureProperties.properties/2`), a few
   hundred microseconds, once per creature near a player on every idle tick. `hit_radius` is the
-  creature's `hit_radius/1` when the caller already knows it.
+  creature's `hit_radius/1` when the caller already knows it. A spawn that gives its own (`:hit_radius` in
+  its spawn def, a designed spawn's) keeps it, as in `from_creature/1`.
   """
   @spec aggro_fields(map(), float() | nil) :: map()
   def aggro_fields(%{entity: entity} = creature_state, hit_radius \\ nil) do
@@ -163,7 +169,7 @@ defmodule BezgelorWorld.Spell.Unit do
 
     %{
       entity_type: spawn_def[:entity_type] || @entity_type_non_player,
-      hit_radius: hit_radius || hit_radius(entity.creature_id),
+      hit_radius: spawn_def[:hit_radius] || hit_radius || hit_radius(entity.creature_id),
       scene_prop?: spawn_def[:scene_prop] == true,
       corpse?: spawn_def[:corpse] == true,
       faction: faction,
@@ -198,6 +204,23 @@ defmodule BezgelorWorld.Spell.Unit do
     }
   end
 
+  @doc "A creature's current state needed to settle an already-rolled damage hit."
+  @spec damage_impact_fields(map()) :: map()
+  def damage_impact_fields(%{entity: entity} = creature_state) do
+    auras = Map.get(creature_state, :auras, %{})
+
+    %{
+      guid: entity.guid,
+      type: :creature,
+      creature_id: entity.creature_id,
+      health: entity.health || 0,
+      shield: 0,
+      cc_states: Auras.cc_states(auras),
+      personal_mods: Auras.personal_mods(auras),
+      personal_damage_modifiers: Auras.personal_damage_modifiers(auras)
+    }
+  end
+
   @doc "A creature's unit from its CreatureManager state."
   @spec from_creature(map()) :: map()
   def from_creature(%{entity: entity} = creature_state) do
@@ -205,24 +228,30 @@ defmodule BezgelorWorld.Spell.Unit do
     {faction, _} = ServerEntityCreate.creature_factions(creature_state)
     ai = Map.get(creature_state, :ai)
 
+    caster_stacks = Auras.caster_stacks(Map.get(creature_state, :auras, %{}))
+
     %{
       guid: entity.guid,
       type: :creature,
       entity_type: spawn_def[:entity_type] || @entity_type_non_player,
       position: entity.position,
       rotation: entity.rotation,
-      hit_radius: hit_radius(entity.creature_id),
+      hit_radius: spawn_def[:hit_radius] || hit_radius(entity.creature_id),
       creature_id: entity.creature_id,
       # The Creature2DisplayInfo it shows: its model times its swings (Spell.HitTiming).
       display_info: Map.get(entity, :display_info),
       # A vendor spawn (the designed service-NPC protection, Faction.units_hostile?/2).
       vendor?: spawn_def[:vendor] == true,
+      # Its QuestChecklistIdx: its bit in a checklist objective (prerequisite 94).
+      quest_checklist_idx: spawn_def[:quest_checklist_idx],
       # A quest scene's prop (a projection, the dead): never attackable (Zone.SceneProps).
       scene_prop?: spawn_def[:scene_prop] == true,
       # A corpse a quest uses: it never starts a fight (Zone.SceneProps, Zone.CreatureCombat).
       corpse?: spawn_def[:corpse] == true,
       # A ground cast's invisible unit at its point (Spell.FieldUnit): never a telegraph's target.
       field_unit?: spawn_def[:field_unit] != nil,
+      # A dug-in node that dug itself out and ran (Zone.Creatures.maybe_scurry/3): it dies as a crab.
+      scurried?: Map.get(creature_state, :scurried) == true,
       faction: faction,
       level: entity.level || 1,
       health: entity.health || 0,
@@ -238,38 +267,75 @@ defmodule BezgelorWorld.Spell.Unit do
           &Store.unit_property_default/1
         ),
       creature_difficulty: creature_field(entity.creature_id, :difficulty_id),
+      # Its UnitRace (Creature2 unitRaceId; prerequisite 196).
+      unit_race: creature_field(entity.creature_id, :race_id),
       alive?: (entity.health || 0) > 0 and not (ai && ai.state == :dead),
       # Leashed and running home: immune to everything (Spell.Caster).
       evading?: (ai && ai.state == :evade) || false,
       abilities: [],
       action_set: [],
       vitals: %{},
+      cooldown_modifier_auras:
+        creature_state |> Map.get(:auras, %{}) |> Map.values() |> CooldownModifier.auras(),
       # Spell4 ids of the lasting effects on it (UnderSpell prerequisites).
       auras: creature_state |> Map.get(:auras, %{}) |> Map.values() |> Enum.map(& &1.spell4_id),
       # Stack counts per Spell4 (SpellStack prerequisites, Prerequisite type 59).
-      aura_stacks: Auras.stack_counts(Map.get(creature_state, :auras, %{})),
+      aura_stacks: Auras.stack_totals(caster_stacks),
       # Each aura's Spell4 and caster (Spell130 prerequisites: an area's preferred targets).
       aura_casters: Auras.casters(Map.get(creature_state, :auras, %{})),
       # PersonalDmgHealMod auras: damage and healing between it and their casters (DamageCalculator).
       personal_mods: Auras.personal_mods(Map.get(creature_state, :auras, %{})),
-      aura_caster_stacks: Auras.caster_stacks(Map.get(creature_state, :auras, %{})),
+      aura_caster_stacks: caster_stacks,
       # A creature script's opt-in: its spells' delayed Proxy effects land after their delay (Spell.Caster).
+      # (true, or a list of the proxied Spell4 ids that wait: Spell.Caster)
+      # So does an ore wurm (Zone.OreWurms): Spew Ore's points fall one after another, over 4.5 s.
       delay_proxies:
-        get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) == true,
+        (case get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) do
+           [_ | _] = ids -> ids
+           flag -> flag == true or Map.has_key?(Map.get(creature_state, :spawn_def) || %{}, :ore_wurm)
+         end),
+      # A creature script's opt-in: the Proxy rows that would cast these spells cast nothing, the script
+      # casts them itself where and when they land (Spell.Caster; the Cyclopean Parasite's Splattering Slime,
+      # Wrathbone's shard circles).
+      scripted_proxies:
+        get_in(creature_state, [Access.key(:script_flags, %{}), :scripted_proxies]) || [],
+      # A creature script's opt-in: these spells' ForcedMove rows on the creature itself move nothing on the
+      # server, the script moves it (Spell.SupportEffects; the Cyclopean Parasite's Splattering Slime).
+      scripted_moves:
+        get_in(creature_state, [Access.key(:script_flags, %{}), :scripted_moves]) || [],
+      # An ore wurm's ProxyLinearAE points are cast by helper units at the points (Spell.Caster,
+      # Zone.OreWurms.spew_helper/3).
+      proxy_helpers: Map.has_key?(Map.get(creature_state, :spawn_def) || %{}, :ore_wurm),
+      # And its target rows follow its target to the moment they go off (Spell.Caster `follow_point/3`).
+      follows_target: Map.has_key?(Map.get(creature_state, :spawn_def) || %{}, :ore_wurm),
       # The difficulty of the encounter it belongs to (0 normal, 1 veteran; nil outside one): Prerequisite type 143.
-      difficulty: get_in(creature_state, [Access.key(:script_flags, %{}), :difficulty]),
+      # A unit a script spawned carries its spawner's (`Zone.ScriptHooks`).
+      difficulty:
+        get_in(creature_state, [Access.key(:script_flags, %{}), :difficulty]) ||
+          get_in(creature_state, [Access.key(:spawn_def, %{}), :difficulty]),
       # Counters an encounter script keeps on it (`{:set_flags, who, %{counters: %{id => n}}}`),
       # read by Prerequisite type 76.
       script_counters: get_in(creature_state, [Access.key(:script_flags, %{}), :counters]) || %{},
+      # A script's `combat_prerequisites` flag (Script.EncounterSpec): InCombat (Prerequisite type 28) reads whether it
+      # fights. Without the flag a creature never counts as in combat, as before (Trogun's 60501 needs it, Kel Voreth).
+      in_combat?:
+        get_in(creature_state, [Access.key(:script_flags, %{}), :combat_prerequisites]) == true and
+          BezgelorCore.AI.in_combat?(ai),
       # A script's `invulnerable` flag: spells still take it (an interrupt lands), but their damage is dropped
       # before it is shown (Spell.Caster `damage_target/6`).
       invulnerable?: get_in(creature_state, [Access.key(:script_flags, %{}), :invulnerable]) == true,
       # A script's `untargetable` flag: no spell takes it as a target (`attackable?/1`).
       untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
+      # A script's `cc_immune` flag: crowd control from others does not land, but an interrupting one still interrupts
+      # (Spell.AuraEffects; Script.EncounterSpec `cc_immune`).
+      cc_immune?: get_in(creature_state, [Access.key(:script_flags, %{}), :cc_immune]) == true,
       # A script's `teleport_to` (Spell4 id => :location or position): the Teleports that move it (Spell.Caster).
       teleport_to: get_in(creature_state, [Access.key(:script_flags, %{}), :teleport_to]),
       # Crowd-control states it is under (Vulnerability: DamageCalculator).
       cc_states: creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.cc_states(),
+      threat_control: ThreatControl.damage_auras(Map.get(creature_state, :auras, %{})),
+      personal_damage_modifiers:
+        Auras.personal_damage_modifiers(Map.get(creature_state, :auras, %{})),
       # SpellEffectTypes it is immune to (SpellEffectImmunity auras: Spell.Caster).
       effect_immunities:
         creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.effect_immunities(),
@@ -323,12 +389,20 @@ defmodule BezgelorWorld.Spell.Unit do
         @entity_type_player
       ]
 
+  @doc """
+  The unit as an aura stores it, or as a delayed shield heal carries it: without `:creature_near?`, the zone's
+  creature lookup. The zone gives an aura's caster a current lookup for each tick; a shield heal reads none.
+  """
+  @spec storable(map()) :: map()
+  def storable(unit), do: Map.delete(unit, :creature_near?)
+
   # Client-side defaults for the creature's level (CreatureLevel x multipliers).
   @doc """
   The few fields of `from_creature/1` a hit test reads (`guid`, `position`, `hit_radius`,
   `field_unit?`), equal to those of the whole unit, without its properties: for picking the
   creatures a telegraph covers before building the whole unit of each. `hit_radius` is
-  `hit_radius(creature_id)`, passed in so a caller can keep it per Creature2 id.
+  `hit_radius(creature_id)`, passed in so a caller can keep it per Creature2 id; a spawn that gives
+  its own (`:hit_radius` in its spawn def, a designed spawn's) keeps it.
   """
   @spec light_from_creature(map(), float()) :: map()
   def light_from_creature(%{entity: entity} = creature_state, hit_radius) do
@@ -337,7 +411,7 @@ defmodule BezgelorWorld.Spell.Unit do
     %{
       guid: entity.guid,
       position: entity.position,
-      hit_radius: hit_radius,
+      hit_radius: spawn_def[:hit_radius] || hit_radius,
       field_unit?: spawn_def[:field_unit] != nil
     }
   end

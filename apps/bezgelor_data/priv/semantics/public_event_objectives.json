@@ -34,7 +34,7 @@
   },
   "publicEventObjectiveTypeEnum": {
    "name": "publicEventObjectiveTypeEnum",
-   "meaning": "The objective type: the client's PublicEventObjectiveType enum (0-27, 30-32 and 34; the data also uses 28, which the enum lacks). Each value has an entry under `values`; 0 is also what a missing column means (269 rows).",
+   "meaning": "The objective type: the client's PublicEventObjectiveType enum (0-27, 30-32 and 34; the data also uses 28, which the enum lacks: it is the virtual item deposit, see `values[28]`). Each value has an entry under `values`; 0 is also what a missing column means (269 rows).",
    "status": "established",
    "hypotheses": [],
    "evidence": [
@@ -1500,6 +1500,55 @@
      ],
      "issue": "#242",
      "reason": "A dungeon or expedition script names objective 2526 (type 0, Challenge) of event 157 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "do: {parasites ++ [{:public_event, :activate, @event, 4698}]",
+     "ids": [
+      4698
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: the medbay attack (4698, its target group holds only the veteran fiend) is activated by the script on veteran only."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "def on_public_event_objective(@event, 4698, :succeeded",
+     "ids": [
+      4698
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: the medbay attack (4698) done, the script opens the medbay door again."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex",
+     "match": "@after_grond [450",
+     "ids": [
+      450,
+      456,
+      453,
+      847
+     ],
+     "issue": "#242",
+     "reason": "A dungeon or expedition script names objectives 450 (type 0, Optional), 456 (type 4, Optional), 453 (type 0, Optional), 847 (type 5, Challenge) of event 161 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex",
+     "match": "@after_grond_veteran [448",
+     "ids": [
+      448,
+      447
+     ],
+     "issue": "#242",
+     "reason": "A dungeon or expedition script names objectives 448 (type 0, Optional), 447 (type 0, Optional) of event 161 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex",
+     "match": "@osun_elimination 846",
+     "ids": [
+      846
+     ],
+     "issue": "#242",
+     "reason": "A dungeon or expedition script names objective 846 (type 0, Challenge) of event 161 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
     }
    ],
    "next_experiment": "",
@@ -1670,7 +1719,17 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
     "apps/bezgelor_world/test/semantics/objective_differential_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@logic_boss 1753",
+     "ids": [
+      1753
+     ],
+     "issue": "#1563",
+     "reason": "Defeating Pure Logic completes the last elemental trial."
+    }
+   ],
    "next_experiment": "Find the creature tables or Lua that mark event units (the PublicEventUnitUpdate/UnitAdd messages carry only guids).",
    "columns": {
     "objectId": {
@@ -1767,28 +1826,16 @@
   },
   "2": {
    "name": "CollectItem",
-   "meaning": "Collect `count` of something. The engine reads `objectId` as an Item2 id, but none of the three non-zero ids is an item; all three are TargetGroup ids.",
-   "status": "hypothesis",
+   "meaning": "Collect `count` of something. `objectId` is a TargetGroup of the creatures that yield the pickups: all three non-zero ids of the client table are TargetGroup ids (12835, 12930 twice), and none is an Item2 id.",
+   "status": "probable",
    "hypotheses": [
     {
      "statement": "objectId is a TargetGroup of the containers or creatures that yield the pickups (like quest objective type 4)",
-     "confidence": "medium",
+     "confidence": "high",
      "evidence": [
       "all 3 non-zero ids are TargetGroup ids"
      ],
-     "counter_evidence": [
-      "3 rows: too few to rule out chance (a random id resolves in about two thirds of cases)"
-     ]
-    },
-    {
-     "statement": "objectId is an Item2 id (the engine's credit rule `{:collect, item, count}`)",
-     "confidence": "low",
-     "evidence": [
-      "NexusForever name"
-     ],
-     "counter_evidence": [
-      "no non-zero objectId is an Item2 id"
-     ]
+     "counter_evidence": []
     }
    ],
    "evidence": [
@@ -1807,10 +1854,15 @@
      "kind": "data-correlation",
      "source": "PublicEventObjective.tbl (public_event_objectives.json), 6 rows of this type",
      "note": "6 rows; 3 have an objectId (12930 and two more): all resolve as TargetGroup ids, none as an Item2 id"
+    },
+    {
+     "kind": "observation",
+     "source": "apps/bezgelor_world/test/bezgelor_world/public_event/virtual_items_test.exs",
+     "note": "public_event_virtual_items_test: an item looted off a creature of the group counts, one off another creature does not"
     }
    ],
    "consumers": [
-    "BezgelorWorld.PublicEvent.credit/4"
+    "BezgelorWorld.PublicEvent.credit/6 (a {:loot, item, creature_id, groups, count} of a creature in the group)"
    ],
    "tests": [
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_test.exs",
@@ -1818,12 +1870,12 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
    "special_cases": [],
-   "next_experiment": "Find where the client counts pickups for the objective (the loot message that updates the status); nothing sends {:collect, ...} on the server (#244).",
+   "next_experiment": "No client row uses type 2 in an event with a definition; which item a pickup is (the text is the only name) is not settled by the data.",
    "columns": {
     "objectId": {
      "name": "objectId",
-     "meaning": "TargetGroup or item (see the type).",
-     "status": "hypothesis",
+     "meaning": "A TargetGroup of the creatures that yield the pickups (3 of 3 non-zero rows).",
+     "status": "probable",
      "hypotheses": [],
      "evidence": [
       {
@@ -1832,7 +1884,9 @@
        "note": "3 non-zero (2 distinct); most common 12930 (2), 12835 (1); resolves as: TargetGroup 3, WorldLocation2 3"
       }
      ],
-     "consumers": [],
+     "consumers": [
+      "BezgelorWorld.PublicEvent.credit_amount/3"
+     ],
      "tests": [],
      "special_cases": [],
      "next_experiment": ""
@@ -1915,7 +1969,80 @@
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_zone_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@cube 1757",
+     "ids": [
+      1757
+     ],
+     "issue": "#1563",
+     "reason": "After the reveal, either the first activation or a repeat interaction with the Genesis Chamber datacube advances this player's story."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@lab_cube 1745",
+     "ids": [
+      1745
+     ],
+     "issue": "#1563",
+     "reason": "The lab datacube advances the investigation before the player speaks to Drusera again."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@mainframe 1747",
+     "ids": [
+      1747
+     ],
+     "issue": "#1563",
+     "reason": "Activating the Genesis Mainframe starts the elemental trials."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@primal_cube 1754",
+     "ids": [
+      1754
+     ],
+     "issue": "#1563",
+     "reason": "After the Logic trial, the player must use the Primal Labs datacube before entering the Genesis Chamber."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@surface 262",
+     "ids": [
+      262
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's \"go to the asteroid surface\" (262, type 3, ActivateTargetGroup): once it is done the script gives the surface's auras (the flashlight helmet 34077 and the low gravity 30398) to each player who comes into the map, a rule about the map's phases that no column of the row holds."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_asteroids.ex",
+     "match": "@surface_objective 262",
+     "ids": [
+      262
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's asteroid strikes (34_578) fall from the moment \"go to the asteroid surface\" (262, type 3, ActivateTargetGroup) is done until the event ends, and none fall in the outpost hall. The row names neither the starts nor the area, so the script names this objective by id."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "def on_public_event_objective(@event, 230, :succeeded",
+     "ids": [
+      230
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: after the medical supplies (230) the script runs the quake, the parasites and the dark, and on veteran activates the medbay attack (4698); on normal it opens the door at once (guess)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/auto_mania.ex",
+     "match": "@displays 4568",
+     "ids": [
+      4568
+     ],
+     "issue": "bez-wnxy",
+     "reason": "The Winterfest AutoMania script (public event 679) names the display count of TargetGroup 12429 by id to read its status: the store's Salesbots and Helperbot come out while it runs and stand down when it is done."
+    }
+   ],
    "next_experiment": "",
    "columns": {
     "objectId": {
@@ -2153,6 +2280,71 @@
      ],
      "issue": "#242",
      "reason": "A dungeon or expedition script names objective 2522 (type 4, Challenge) of event 157 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation.ex",
+     "match": "def opens, do: %{228 => [@airlock], 1007 => [@to_hallway]}",
+     "ids": [
+      228,
+      1007
+     ],
+     "issue": "#1240",
+     "reason": "Infestation (event 95): closing the three vents (228) opens the airlock and sealing the breaches (1007) opens the way to the hallway. Which door an objective opens is the script's; the rows name no door."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "defp veteran_cargo(ctx)",
+     "ids": [
+      4699
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: tagging the cargo (4699) is the veteran mission, activated by the script at load on veteran only (a community tester on retail); the row does not say it is veteran-only."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "def on_public_event_objective(@event, 1007, :succeeded",
+     "ids": [
+      1007
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: when the breaches are sealed (1007) the script puts \"Find the Medical Bay\" (1438) back on the tracker; nothing in the rows links the two."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "def on_public_event_objective(@event, 228, :active",
+     "ids": [
+      228
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: the vents objective (228) opening starts the vent groups and the contamination meter, once; the rows carry no such effect."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "def on_public_event_objective(@event, 228, :succeeded",
+     "ids": [
+      228
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: the vents closed (228), Captain Tolben sends the group on to the medical supplies; the line and the airlock are the script's."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "{:public_event, :activate, @event, 1007},",
+     "ids": [
+      1007
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: the lockdown activates the breaches objective (1007) and takes Find the Medical Bay off the tracker while the breaches hold the group (a community tester on retail)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex",
+     "match": "@after_drokk [451",
+     "ids": [
+      451,
+      461
+     ],
+     "issue": "#242",
+     "reason": "A dungeon or expedition script names objectives 451 (type 4, Optional), 461 (type 4, Optional) of event 161 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
     }
    ],
    "next_experiment": "Send a bitmask count for types 4 and 18 and see whether the tracker ticks the entries; decompile the status apply function at the point it tests types 4/18.",
@@ -2297,6 +2489,33 @@
      ],
      "issue": "#242",
      "reason": "A dungeon or expedition script names objective 4942 (type 5, Optional) of event 781 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex",
+     "match": "@hall_step 4921",
+     "ids": [
+      4921
+     ],
+     "issue": "#2560",
+     "reason": "The expedition's script counts the death of the hall's one portal for objective 4921 of event 781. The portal dies by the script when its last Tethered Organism is gone, so no player is on its threat list and a kill credit would never come."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex",
+     "match": "@bridge_step 4923",
+     "ids": [
+      4923
+     ],
+     "issue": "#2560",
+     "reason": "The expedition's script counts the death of the bridge's three portals for objective 4923 of event 781. The portal dies by the script when its last Tethered Organism is gone, so no player is on its threat list and a kill credit would never come."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex",
+     "match": "@returned 4927",
+     "ids": [
+      4927
+     ],
+     "issue": "#2560",
+     "reason": "The expedition's script reads that objective 4927 of event 781 (the escape) is done: the group is back on Captain Weir's ship, so nobody is taken after it any more. The data gives no way to know that this objective is the one that ends the stay on the Shade."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/genetic_archives.ex",
@@ -3130,6 +3349,341 @@
      ],
      "issue": "#809",
      "reason": "Walatiki Temple's battleground script (PR 809): the sub event 366 is driven by the match state, not by the data. Objective 1392 (type 5) of event 366 is activated when the match goes to its preparation (the countdown) and completed when the fight starts, as the Slaughterdome does (designed); the data (type, count, TargetGroup) gives no way to say when that happens."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@core 1740",
+     "ids": [
+      1740
+     ],
+     "issue": "#1563",
+     "reason": "The player reinitializes Core Systems Control before collecting Nano Modules."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@security 1743",
+     "ids": [
+      1743
+     ],
+     "issue": "#1563",
+     "reason": "The Security Fail-Safe Control advances its own step after the player collects the Nano Modules."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@personnel 1742",
+     "ids": [
+      1742
+     ],
+     "issue": "#1563",
+     "reason": "The Personnel Index Panel advances its own step after the player collects the Nano Modules."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@earth_fire 1777",
+     "ids": [
+      1777
+     ],
+     "issue": "#1563",
+     "reason": "The Earth and Fire trial opens the two separate core collections."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@water_air 1778",
+     "ids": [
+      1778
+     ],
+     "issue": "#1563",
+     "reason": "The Water and Air trial requires both sets of cores."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@holdout 1749",
+     "ids": [
+      1749
+     ],
+     "issue": "#1563",
+     "reason": "The player must survive the Water and Air trial. The script times the encounter."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@life 1750",
+     "ids": [
+      1750
+     ],
+     "issue": "#1563",
+     "reason": "The Life trial starts after the player survives the Water and Air encounter."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@logic 1752",
+     "ids": [
+      1752
+     ],
+     "issue": "#1563",
+     "reason": "Defeating the Life boss lets the player start the Logic trial."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@veteran_only [4701, 4697, 4700]",
+     "ids": [
+      4697
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13 (event 108): the raiders' camp outside the mine (4697, type 5, Script) is a veteran step. A normal run's retail tracker goes from the dead miners' datachrons straight to searching the mine (reported by a community tester), so on normal the script completes it as it opens and the event leaves the camp's phase unspawned. Nothing in the row says which difficulty it is for, so the script names it by id."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "defp rescue_failed(s)",
+     "ids": [
+      1006
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: the rescue (1006, a bonus on the tracker from the start) fails when a shiphand is lost to a breach; the script tracks who was lost."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "do: [{:public_event, :succeed, @event, 1006}],",
+     "ids": [
+      1006
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: the rescue (1006) succeeds when all six breaches are sealed with nobody lost; the count is the script's."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex",
+     "match": "@plushies 4485",
+     "ids": [
+      4485
+     ],
+     "issue": "bez-29nn",
+     "reason": "The Bargain Basement station of the SuperMall (event 679): objective 4485 (type 5, count 40) counts the plushies gathered, and the station's script reads its status to know when the hop timer stops. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex",
+     "match": "@gate 4608",
+     "ids": [
+      4608
+     ],
+     "issue": "bez-29nn",
+     "reason": "The Bargain Basement station of the SuperMall (event 679): objective 4608 (type 5, count 1, 240 s) is the station's gating goal; the script reads and closes it by id. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex",
+     "match": "@gather 4609",
+     "ids": [
+      4609
+     ],
+     "issue": "bez-29nn",
+     "reason": "The Bargain Basement station of the SuperMall (event 679): objective 4609 is the station's gather step; the script plays the announcer's line when it opens. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex",
+     "match": "@gather 4567",
+     "ids": [
+      4567
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objective 4567 is the station's gather step; the script reads its success to open the station's own objectives. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex",
+     "match": "@station [4566, 4488, 4489]",
+     "ids": [
+      4566,
+      4488,
+      4489
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objectives 4566 (the capture step) and 4488, 4489 (its optional objectives) are the ones the script opens when the group has gathered. The data gives no way to know that these ids are the ones the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_slanks.ex",
+     "match": "@gather 4567",
+     "ids": [
+      4567
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objective 4567 is the station's gather step; the slank script reads it to know when the group has gathered. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_slanks.ex",
+     "match": "@captures 4566",
+     "ids": [
+      4566
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objective 4566 is the station's capture step; the slank script counts the catches towards it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_slanks.ex",
+     "match": "@nest_goal 4488",
+     "ids": [
+      4488
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objective 4488 is the station's nest objective; once it has ended, won or lost, the slank script puts the missing slanks back while the captures are open. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex",
+     "match": "@captures 4566",
+     "ids": [
+      4566
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objective 4566 is the station's capture step; the wheel script reads its progress. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex",
+     "match": "@nests 4488",
+     "ids": [
+      4488
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objective 4488 is the station's nest objective; the wheel script advances it when a nest is pressed. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex",
+     "match": "@mall_slank 4489",
+     "ids": [
+      4489
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objective 4489 is the station's mall slank objective; the wheel script advances it when one is caught. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex",
+     "match": "@count 4601",
+     "ids": [
+      4601
+     ],
+     "issue": "#242",
+     "reason": "The SuperMall's Shop Till You Drop station script names objective 4601 (type 5, Main) of event 679 by id and advances, reads or waits for it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex",
+     "match": "@timer 4602",
+     "ids": [
+      4602
+     ],
+     "issue": "#242",
+     "reason": "The SuperMall's Shop Till You Drop station script names objective 4602 (type 5, Main) of event 679 by id and advances, reads or waits for it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex",
+     "match": "@gather 4603",
+     "ids": [
+      4603
+     ],
+     "issue": "#242",
+     "reason": "The SuperMall's Shop Till You Drop station script names objective 4603 (the gather of event 679) by id; the data (type, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "@greeter 4388",
+     "ids": [
+      4388
+     ],
+     "issue": "#242",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4388 is the run's first step; the script stocks the stores when a run opens it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "@gather 4537",
+     "ids": [
+      4537
+     ],
+     "issue": "#242",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4537 is the station's gather step; the script plays the announcer's line when it opens. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "@clock 4559",
+     "ids": [
+      4559
+     ],
+     "issue": "#242",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4559 (count 1, 270 s, optional) is the time limit for the four stores; the script opens it eight seconds into the first store and reads it at the end. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "4502 => %{door:",
+     "ids": [
+      4502
+     ],
+     "issue": "#242",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4502 (type 22, count 15) is the first store; the script stocks and closes the store by it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "4503 => %{door:",
+     "ids": [
+      4503
+     ],
+     "issue": "#242",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4503 (type 22, count 15) is the second store; the script stocks and closes the store by it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "4504 => %{door:",
+     "ids": [
+      4504
+     ],
+     "issue": "#242",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4504 (type 22, count 15) is the third store; the script stocks and closes the store by it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "4505 => %{door:",
+     "ids": [
+      4505
+     ],
+     "issue": "#242",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4505 (type 22, count 15) is the fourth store; the script stocks and closes the store by it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "@first 4502",
+     "ids": [
+      4502
+     ],
+     "issue": "#242",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4502 is the first store; the script starts the delay of the time limit with it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "@last 4505",
+     "ids": [
+      4505
+     ],
+     "issue": "#242",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4505 is the last store; the script ends the station and picks the announcer's closing line with it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/chain_store.ex",
+     "match": "@station 4479",
+     "ids": [
+      4479
+     ],
+     "issue": "#242",
+     "reason": "The Chain Store station of the SuperMall (event 679): objective 4479 is the station's count; the script's catches, trinkets and loss all hang on it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/chain_store.ex",
+     "match": "@timer 4539",
+     "ids": [
+      4539
+     ],
+     "issue": "#242",
+     "reason": "The Chain Store station of the SuperMall (event 679): objective 4539 is the five-minute goal (the client row's failureTimeMs); the script reads whether it has failed. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/chain_store.ex",
+     "match": "@lose_rule 4540",
+     "ids": [
+      4540
+     ],
+     "issue": "#242",
+     "reason": "The Chain Store station of the SuperMall (event 679): objective 4540 is the loss rule that follows the five-minute goal; the script succeeds the count when it fires. The data gives no way to know that this id is the one the script means."
     }
    ],
    "next_experiment": "",
@@ -3328,6 +3882,69 @@
      ],
      "issue": "#820",
      "reason": "Protogames Academy's ready circles (PR 820): the script opens the gather objective before each boss and spawns the boss when the event counts every member inside (8.5 m, the definition's radii: designed). Which of the Seminar's three gathers (4491, 4494, 4343) goes with which of its bosses is a guess (docs/design/designed-values.md)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@enter 1755",
+     "ids": [
+      1755
+     ],
+     "issue": "#1563",
+     "reason": "Opening Doors advances Genesis Prime when this player reaches the Genesis Chamber. The pad marks the way in, so crossing the pad alone cannot establish arrival."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@return 1759",
+     "ids": [
+      1759
+     ],
+     "issue": "#1563",
+     "reason": "Genesis Prime requires the player to return to the lab pad after the datacube. The chamber pad points the player back to the lab."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@escape 1770",
+     "ids": [
+      1770
+     ],
+     "issue": "#1563",
+     "reason": "The escape marker is also the instance entrance. Opening Doors awards credit only after the player returns from the chamber and the rescue finishes."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@investigate 1769",
+     "ids": [
+      1769
+     ],
+     "issue": "#1563",
+     "reason": "Reaching the Core Control Room starts the investigation before Drusera can brief the player."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@cargo_hold 1442",
+     "ids": [
+      1442
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's \"go to the cargo hold\" (1442, type 6, ParticipantsInTriggerVolume, count 0): the script starts the gold timer (4702) when this step is done, which the row's trigger volume cannot say. The retail tracker showed no timer on the bridge."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@veteran_only [4701, 4697, 4700]",
+     "ids": [
+      4701
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's gathering outside the mine (4701, type 6, ParticipantsInTriggerVolume) is a veteran step: a normal run's retail tracker skips it, so the script completes it as it opens. Nothing in the row says which difficulty it is for, so the script names it by id."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "@find_medbay 1438",
+     "ids": [
+      1438
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: Find the Medical Bay (1438) is taken off and put back on the tracker by the script around the lockdown (1007)."
     }
    ],
    "next_experiment": "Find what places the trigger volume in the client (objectId resolves as a TargetGroup in 204 of 243 rows; the TargetGroup may name volume creatures).",
@@ -3587,7 +4204,53 @@
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_zone_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@command 1744",
+     "ids": [
+      1744
+     ],
+     "issue": "#1563",
+     "reason": "The Security Command Construct is the target of this step. Defeating the other lab constructs does not count."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@life_boss 1751",
+     "ids": [
+      1751
+     ],
+     "issue": "#1563",
+     "reason": "Only the boss of the Life trial counts toward this step."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_shards.ex",
+     "match": "@rorgh_objective 254",
+     "ids": [
+      254
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's Rorgh kill (type 8, KillEventObjectiveUnit, event 108): the script reads its success to succeed the optional shard defence (252) unless the shards were lost. Nothing in the data ties the two objectives, so the script names this one by id."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_shards.ex",
+     "match": "@kill_objective 253",
+     "ids": [
+      253
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's \"Kill Novaburn Marauders aboard the Steady Traveler\" (type 8, KillEventObjectiveUnit, event 108, count 12): the script starts the marauder thefts and opens the shard defence (252) when this objective becomes active, and ends the thefts when it succeeds. The data does not tie the cargo-hold waves to this objective, so the script names it by id."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@veteran_only [4701, 4697, 4700]",
+     "ids": [
+      4700
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's raiders' leader (4700, type 8, KillEventObjectiveUnit) is the camp's last veteran step: a normal run's retail tracker skips the camp, so the script completes it as it opens. Nothing in the row says which difficulty it is for, so the script names it by id."
+    }
+   ],
    "next_experiment": "",
    "columns": {
     "objectId": {
@@ -4118,7 +4781,17 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
     "apps/bezgelor_world/test/semantics/objective_differential_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_shards.ex",
+     "match": "@defend_objective 252",
+     "ids": [
+      252
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's optional \"Defend the Accelerite Shards\" (type 12, DefendObjectiveUnit, event 108): the script activates it, counts down the shards still in the hold, fails it when the last shard has left and succeeds it when Rorgh falls. The data names no shard count and no unit the objective counts, so only the script knows which objective tracks the shards."
+    }
+   ],
    "next_experiment": "",
    "columns": {
     "objectId": {
@@ -4806,6 +5479,33 @@
      ],
      "issue": "#242",
      "reason": "A dungeon or expedition script names objective 678 (type 17, Main) of event 202 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@speak 1756",
+     "ids": [
+      1756
+     ],
+     "issue": "#1563",
+     "reason": "Several Genesis Prime conversations use Drusera's target group. Only talking to her in the chamber advances this player's reveal."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@meet 1768",
+     "ids": [
+      1768
+     ],
+     "issue": "#1563",
+     "reason": "The first conversation with Drusera in the Core Control Room unlocks the core systems panel."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@briefing 2471",
+     "ids": [
+      2471
+     ],
+     "issue": "#1563",
+     "reason": "After the lab datacube, speaking with Drusera directs the player to the Genesis Mainframe."
     }
    ],
    "next_experiment": "",
@@ -5210,7 +5910,17 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
     "apps/bezgelor_world/test/semantics/objective_differential_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "@heal 231",
+     "ids": [
+      231
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: Administering Medicine (231) opens with the medical supplies; the script gives the shiphands spawned with it their contamination and counts a heal. The objective type (Exterminate) does not describe a heal."
+    }
+   ],
    "next_experiment": "Client test: with a count-0 Exterminate objective, does the tracker read well with kills/total, and does anything else read Count as remaining?",
    "columns": {
     "objectId": {
@@ -5348,7 +6058,10 @@
      "note": "a plain counting type: a percent bar only with flag 0x4000"
     }
    ],
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.PublicEvent.drain/4",
+    "BezgelorWorld.PublicEvent.with_pool_type/2"
+   ],
    "tests": [
     "apps/bezgelor_world/test/semantics/objective_differential_test.exs"
    ],
@@ -5450,7 +6163,7 @@
      "reason": "A dungeon or expedition script names objective 1817 (type 21, Main) of event 157 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
     }
    ],
-   "next_experiment": "A resource pool has no driver on the server; the Reconstructive Memory Dive expedition and the Warplot events use it (#245).",
+   "next_experiment": "A pool is drained by its content's script (`PublicEvent.drain/4`); the generic engine moves none by itself, so every row still needs a script that names it.",
    "columns": {
     "objectId": {
      "name": "objectId",
@@ -5546,7 +6259,7 @@
   },
   "22": {
    "name": "VirtualCollect",
-   "meaning": "Collect `count` virtual items (PublicEventVirtualItem; they live on the event, not in the bags): `objectId` is the virtual item id. Texts print it as $(vitem=N).",
+   "meaning": "Collect `count` virtual items (PublicEventVirtualItem rows: a name, an icon and a quality; they live on the event, not in the bags): `objectId` is the VirtualItem id (texts print it as $(vitem=N)). A unit of the objective's `targetGroupIdRewardPane`, or the creature its text names where the group names none, yields the item: it is dropped as a VirtualItem loot pinata and looting it is the progress.",
    "status": "probable",
    "hypotheses": [],
    "evidence": [
@@ -5572,15 +6285,51 @@
      "note": "GetVirtualDepotItems exists on the objective"
     }
    ],
-   "consumers": [],
-   "tests": [],
-   "special_cases": [],
-   "next_experiment": "The PublicEventVirtualItem table (1,046 rows) is not extracted; extract it and the pickup rules (#244).",
+   "consumers": [
+    "BezgelorWorld.PublicEvent.virtual_yields/3",
+    "BezgelorWorld.PublicEvent.credit/6",
+    "BezgelorWorld.Zone.PublicEvents.virtual_yields/2",
+    "BezgelorWorld.Zone.PublicEvents.virtual_picked_up/5",
+    "BezgelorWorld.Zone.Loot.killed/4"
+   ],
+   "tests": [
+    "apps/bezgelor_world/test/bezgelor_world/public_event/virtual_items_test.exs"
+   ],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@modules 1741",
+     "ids": [
+      1741
+     ],
+     "issue": "#1563",
+     "reason": "Eldan constructs in the Core Control Room supply the Nano Modules needed to access the two panels."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@earth 1748",
+     "ids": [
+      1748
+     ],
+     "issue": "#1563",
+     "reason": "The player collects seven Earth cores. Fire cores count toward a separate objective."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@fire 1802",
+     "ids": [
+      1802
+     ],
+     "issue": "#1563",
+     "reason": "The player collects seven Fire cores. Earth cores count toward a separate objective."
+    }
+   ],
+   "next_experiment": "The client message that signals a virtual-item pickup: none is in the message table beside the loot messages (ClientLootItem/LootVacuum carry the pinata's LootUnitId), and no separate virtual item packet is registered, so the pickup is the loot grant and that is what the server counts. A capture showing the retail server crediting a pickup without loot would reopen it.",
    "columns": {
     "objectId": {
      "name": "objectId",
-     "meaning": "PublicEventVirtualItem id.",
-     "status": "probable",
+     "meaning": "A PublicEventVirtualItem (VirtualItem.tbl) id: 28 of 28 non-zero rows resolve as one, and the 10 texts that print a $(vitem=N) print the same N.",
+     "status": "established",
      "hypotheses": [],
      "evidence": [
       {
@@ -5592,9 +6341,17 @@
        "kind": "observation",
        "source": "apps/bezgelor_world/test/semantics/generalisation_test.exs",
        "note": "the engine's reading of this column is exercised on every row of the type"
+      },
+      {
+       "kind": "data-correlation",
+       "source": "VirtualItem.tbl (virtual_items.json, 1,046 rows)",
+       "note": "every non-zero type 22 objectId is a VirtualItem id (24 distinct)"
       }
      ],
-     "consumers": [],
+     "consumers": [
+      "BezgelorData.PublicEvents.virtual_item/1",
+      "BezgelorWorld.PublicEvent.virtual_yields/3"
+     ],
      "tests": [],
      "special_cases": [],
      "next_experiment": ""
@@ -6015,6 +6772,15 @@
      ],
      "issue": "#809",
      "reason": "Walatiki Temple's battleground script (PR 809): the sub event 366 is driven by the match state, not by the data. Objective 1383 (type 25) of event 366 is activated when the fight starts: \"Participate in the Smash and Grab\" (designed); the data (type, count, TargetGroup) gives no way to say when that happens."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@gold_timer 4702",
+     "ids": [
+      4702
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's gold medal timer (4702, type 25, ScriptWithoutMax, count 0): the 20 minutes run from the cargo hold on, as the retail tracker showed (a community tester). Nothing in the row gives the objective it starts from or its length, so the script names it and its clock."
     }
    ],
    "next_experiment": "",
@@ -6330,7 +7096,7 @@
   },
   "28": {
    "name": "VirtualItemDeposit",
-   "meaning": "Collect virtual items and deposit them in a depot: `objectId` is the PublicEventVirtualItemDepot row. The client's Lua enum has no name for the type (its value 28 is skipped).",
+   "meaning": "Collect virtual items and deposit them in a depot: `objectId` is the PublicEventVirtualItemDepot row (the depot creature and the virtual items it takes). The items are collected like VirtualCollect (22)'s and held by the player for the event; using the depot creature deposits them. The objective's status carries the depot's items (client data type 3 VirtualItemDepot). The client's Lua enum has no name for the type (its value 28 is skipped); NexusForever has no model for it either.",
    "status": "probable",
    "hypotheses": [
     {
@@ -6365,17 +7131,25 @@
      "note": "no display method has a case for type 28: it behaves as a plain counting type (percent with flag 0x80, required = dynamic max or table count)"
     }
    ],
-   "consumers": [],
+   "consumers": [
+    "BezgelorData.PublicEvents.virtual_item_depot/1",
+    "BezgelorData.PublicEvents.virtual_item_depot_items/1",
+    "BezgelorData.PublicEvents.virtual_item_depot_for_creature/1",
+    "BezgelorWorld.PublicEvent.virtual_yields/3",
+    "BezgelorWorld.PublicEvent.credit/6",
+    "BezgelorWorld.PublicEvent.status_view/1",
+    "BezgelorWorld.Zone.PublicEvents.virtual_deposited/4"
+   ],
    "tests": [
-    "apps/bezgelor_world/test/semantics/objective_differential_test.exs"
+    "apps/bezgelor_world/test/bezgelor_world/public_event/virtual_items_test.exs"
    ],
    "special_cases": [],
-   "next_experiment": "Find the message the client sends on a deposit; the depot unit uses the virtual item table (#244).",
+   "next_experiment": "No client row of the type is in an event with a definition on this base; which unit yields the items (the depot's TargetGroup, where it has one, or the creatures its text names) is the designed reading, recorded with its basis in docs/design/designed-values.md (Public events) and docs/design/live-events.md.",
    "columns": {
     "objectId": {
      "name": "objectId",
-     "meaning": "PublicEventVirtualItemDepot id.",
-     "status": "probable",
+     "meaning": "A PublicEventVirtualItemDepot id: all 9 non-zero objectIds of the type are depot rows, and the depot creatures match the texts.",
+     "status": "established",
      "hypotheses": [],
      "evidence": [
       {
@@ -6389,7 +7163,9 @@
        "note": "the engine's reading of this column is exercised on every row of the type"
       }
      ],
-     "consumers": [],
+     "consumers": [
+      "BezgelorData.PublicEvents.virtual_item_depot/1"
+     ],
      "tests": [],
      "special_cases": [],
      "next_experiment": ""

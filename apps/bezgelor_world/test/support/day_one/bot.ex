@@ -82,6 +82,7 @@ defmodule BezgelorWorld.DayOne.Bot do
   require Logger
 
   alias BezgelorWorld.DayOne.{Bags, Clock, ExplorerPlan, Gear, Knowledge, LogCapture, PathInterleave, ProgressFile, QuestPick, Reach, Report, ScenarioKit, ScientistPlan, SettlerPlan, Taxis, Wire}
+  alias BezgelorWorld.DayOne.WalkTrace
   alias BezgelorWorld.TestClient
   alias BezgelorWorld.Zone.Instance
   alias BezgelorWorld.Quest.{ObjectiveRules, QuestLog, Store}
@@ -113,6 +114,7 @@ defmodule BezgelorWorld.DayOne.Bot do
             step_due_ms: nil,
             # The quest the bot is working on in this step (its walks count towards it), or nil.
             walk_quest: nil,
+            walk_trace: nil,
             # Flight-path taxis are not tried before this (monotonic ms): a refused or failed one walks instead.
             taxi_off_until: nil,
             # The walk to a point in progress: {world, point, the door pads stepped on in it} (`travel`).
@@ -218,7 +220,7 @@ defmodule BezgelorWorld.DayOne.Bot do
     * `:target_level` (15), `:time_budget_s` (3600)
     * `:worlds` - the open worlds to play through, in order, after the start
   """
-  def run(config) do
+  def run(config, walk_trace \\ nil) do
     # Bots sharing a VM (DAY_ONE_PARALLEL) read only the server lines that are theirs (LogCapture).
     LogCapture.unbind()
     if config[:email], do: LogCapture.bind(account: config.email)
@@ -227,6 +229,7 @@ defmodule BezgelorWorld.DayOne.Bot do
 
     s0 = %__MODULE__{
       config: config,
+      walk_trace: walk_trace,
       report: Report.new(Map.drop(config, [:account, :session_key])) |> bag_counters(),
       account: config.account,
       started_ms: now,
@@ -404,6 +407,9 @@ defmodule BezgelorWorld.DayOne.Bot do
     s = send_msg(s, :client_character_select, Wire.character_select(s.character_id))
     {s, _} = expect!(s, :server_player_create, 120_000)
     character = BezgelorDb.Characters.get_character(s.character_id)
+    # This answers the login's own ServerChangeWorld: left pending, the next settle_world_change would answer
+    # it again, and the server ignores a second ClientEnteredWorld for a map the player has joined.
+    Process.delete(:day_one_change_world)
     s = send_msg(s, :client_entered_world, Wire.entered_world(character.world_zone_id || 0))
     {s, _} = expect!(s, :server_player_entered_world, 300_000)
 
@@ -414,6 +420,8 @@ defmodule BezgelorWorld.DayOne.Bot do
         position: {character.location_x, character.location_y, character.location_z}
     }
 
+    # A zone of its own (the New Player Experience) is not instance 1: read which one the player is in.
+    s = locate(s)
     s = %{s | level: current_level(s)}
     s = entered(s)
     report = Report.level(s.report, s.level, elapsed_s(s))
@@ -605,7 +613,9 @@ defmodule BezgelorWorld.DayOne.Bot do
   defp pump(s, ms) do
     # Past the budget (plus a minute's grace for the step in hand): stop here,
     # whatever the step, rather than overrun.
-    if now_ms() > s.deadline_ms + 60_000, do: throw({:day_one_budget, s})
+    if now_ms() > s.deadline_ms + 60_000 do
+      throw({:day_one_budget, finish_walk(s, :time_budget)})
+    end
 
     Clock.pumped(ms)
     s = maybe_wake(s)
@@ -613,7 +623,12 @@ defmodule BezgelorWorld.DayOne.Bot do
     {client, packets} = TestClient.collect(s.client, ms)
     client = TestClient.clear(client)
     {client, failures} = TestClient.take_failures(client)
-    s = %{s | client: client, packets: s.packets + length(packets)}
+    s = %{
+      s
+      | client: client,
+        packets: s.packets + length(packets),
+        walk_trace: WalkTrace.observe(s.walk_trace, packets, s.guid)
+    }
 
     {recent, seq} =
       Enum.reduce(packets, {s.recent, s.pkt_seq}, fn {op, data}, {acc, n} ->
@@ -1241,7 +1256,26 @@ defmodule BezgelorWorld.DayOne.Bot do
   defp walk(s, target, face, corrections) do
     step_m = BezgelorProtocol.TrustChecks.movement().run_speed * @step_ms / 1000 * @walk_share
     n = max(ceil(BezgelorCore.MovementBudget.distance(s.position, target) / step_m), 1)
+    s = %{s | walk_trace: WalkTrace.start(s.walk_trace, zone(s), s.position)}
     walk_steps(s, s.position, target, face, 1, n, corrections)
+  end
+
+  defp finish_walk(s, reason \\ nil)
+  defp finish_walk(%{walk_trace: nil} = s, _), do: s
+
+  defp finish_walk(s, reason) do
+    # A GM teleport can land in a private instance while the bot still assumes
+    # the open world. Never certify a leg against a different instance.
+    reason =
+      case BezgelorWorld.WorldManager.get_session(s.account.id) do
+        %{zone_id: world, instance_id: instance} when {world, instance} == s.walk_trace.zone ->
+          reason
+
+        _ ->
+          reason || :zone_mismatch
+      end
+
+    %{s | walk_trace: WalkTrace.finish(s.walk_trace, reason)}
   end
 
   defp walk_steps(s, from, {tx, ty, tz} = target, face, i, n, corrections) do
@@ -1257,22 +1291,29 @@ defmodule BezgelorWorld.DayOne.Bot do
 
     s = pay_for_step(s, at)
     time = rem(now_ms() - s.started_ms, 4_000_000_000)
-    s = send_msg(s, :client_entity_command, Wire.move(time, at, yaw))
+    payload = Wire.move(time, at, yaw)
+    s = send_msg(s, :client_entity_command, payload)
     step_m = Knowledge.distance(s.position, at)
-    s = %{s | position: at, report: Report.walk(s.report, s.walk_quest, s.level, step_m, 0.0)}
+    s = %{
+      s
+      | position: at,
+        report: Report.walk(s.report, s.walk_quest, s.level, step_m, 0.0),
+        walk_trace: WalkTrace.sent(s.walk_trace, payload)
+    }
 
     if i == n do
-      s
+      finish_walk(s)
     else
       {s, packets} = pump(s, @step_ms)
 
       cond do
         # The server moved the player to another place (a teleport, a spell's): the walk is over.
         Enum.any?(packets, fn {op, _} -> op in [:server_change_world, :server_loading_screen] end) ->
-          s
+          finish_walk(s)
 
         # The server took the control and put the player somewhere: read where, go on from there.
         Enum.any?(packets, fn {op, _} -> op in [:server_movement_control, :server_movement_control_remove] end) ->
+          s = finish_walk(s)
           s = %{s | report: Report.count(s.report, :move_corrections)}
           s = adopt_server_position(s, 0.0)
 
@@ -2320,6 +2361,9 @@ defmodule BezgelorWorld.DayOne.Bot do
         {:location, places} ->
           for {world, p} <- places, world == s.world, do: p
 
+        {:holdout, %{world: world, position: p}} ->
+          if world == s.world, do: [p], else: []
+
         {:ride, vehicle} ->
           for {_cid, sp} <- Knowledge.spawns_of(s.world, [vehicle]), do: sp.position
 
@@ -2471,6 +2515,30 @@ defmodule BezgelorWorld.DayOne.Bot do
     end
   end
 
+  defp hold(s, quest, index, holdout, max, until) do
+    if progress_of(s, quest.id, index) >= max or now_ms() > until do
+      s
+    else
+      s =
+        case nearest_live(s, Knowledge.attackers(holdout), 100.0) do
+          nil -> s |> pump(1_000) |> elem(0)
+          target -> fight(s, target)
+        end
+
+      hold(s, quest, index, holdout, max, until)
+    end
+  end
+
+  # The unit that starts a holdout counts for no step: go to it and use it once.
+  defp start_holdout(s, holdout, creature) do
+    s = travel(s, holdout.world, holdout.position)
+
+    case nearest_live(s, [creature], 60.0) do
+      nil -> s
+      unit -> s |> move_to(near(unit.entity.position, s.position, 3.0), unit.entity.position) |> use_unit(unit, :activate)
+    end
+  end
+
   defp escort_follow(s, quest, index, route, max, until) do
     if progress_of(s, quest.id, index) >= max or now_ms() > until do
       s
@@ -2521,6 +2589,20 @@ defmodule BezgelorWorld.DayOne.Bot do
     else
       s
     end
+  end
+
+  # A holdout (Knowledge.plan's {:holdout, holdout}): use the unit that starts it (its own step may be an
+  # optional one, which the bot passes over), then stand at its place and fight each wave as it comes.
+  defp do_objective(s, quest, objective, index, {:holdout, holdout}) do
+    s =
+      case Knowledge.holdout_start(holdout) do
+        {:unit, creature} -> start_holdout(s, holdout, creature)
+        {o, i} -> if progress_of(s, quest.id, i) > 0, do: s, else: do_objective(s, quest, o, i, Knowledge.plan(o))
+        nil -> s
+      end
+
+    max = BezgelorWorld.Quest.Info.max_progress(objective)
+    s |> travel(holdout.world, holdout.position) |> hold(quest, index, holdout, max, now_ms() + Knowledge.holdout_budget(holdout))
   end
 
   # An escort or a watch (Knowledge.plan's {:escort, route}, BezgelorWorld.Escorts): the server
@@ -5060,7 +5142,7 @@ defmodule BezgelorWorld.DayOne.Bot do
   #
   # The first strict runs (#129) pressed every slotted ability in turn, heals and shields
   # included, fought on at half health after each death and never rested between kills of
-  # one objective or repaired the equipment that every death wears down (Durability: 10% a
+  # one objective or repaired the equipment that every death wears down (Durability: 5% a
   # death, a broken item gives no stats). Version 2 plays as a person does: damage
   # abilities in turn, a heal below half health and a shield below three quarters, rest
   # to nearly full health before the next fight (and fight whatever attacks meanwhile),
@@ -6712,8 +6794,8 @@ defmodule BezgelorWorld.DayOne.Bot do
 
   # -- Scientist scans (Scan 2) --------------------------------------------------------------
   #
-  # With the scanbot out, the unit the player has targeted is scanned when it is one of the mission's
-  # target creatures within the scanbot's seek distance (`PathHooks.maybe_start_scan/4`): the scan takes
+  # With the scanbot out, the unit the player has targeted is scanned on the Scan key (0x015F) when it is
+  # one of the mission's target creatures within the scanbot's seek distance (`PathHooks.maybe_start_scan/4`): the scan takes
   # the profile's scanTimeMS, the scanbot then cools down, and each unit is scanned once. The plan
   # (`ScientistPlan.scan_plan/3`) names a mission the data cannot satisfy (no derived target, fewer
   # units than scans) as a gap, without playing it.
@@ -6919,8 +7001,11 @@ defmodule BezgelorWorld.DayOne.Bot do
     end
   end
 
-  # Wait for the scan to be credited: the mission's flags change, or it completes.
+  # Press the Scan key and wait for the scan to be credited: the mission's flags change, or it completes.
+  # The key is pressed again each half second, as a player would while the bot cools down (a press
+  # during a scan or the cooldown does nothing).
   defp await_scan(s, id, before, until) do
+    s = send_msg(s, :client_path_scientist_dismiss_scanbot_path_action, <<>>)
     {s, _} = pump(s, 500)
 
     cond do

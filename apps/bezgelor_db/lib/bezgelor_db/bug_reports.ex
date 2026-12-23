@@ -14,9 +14,10 @@ defmodule BezgelorDb.BugReports do
   alias BezgelorDb.Repo
   alias BezgelorDb.Schema.{BugReport, TrackerIssue}
 
-  # Reports the player did not write: errors the Field Kit add-on caught in itself. They do not
-  # count against the player's rate limit and are not in the player's own list or retest queue.
-  @not_by_player ["field_kit_error"]
+  # Reports the player did not write: errors the Field Kit add-on caught in itself, and crashes the
+  # game client uploaded. They do not count against the player's rate limit and are not in the
+  # player's own list or retest queue.
+  @not_by_player ["field_kit_error", "client_crash"]
 
   @doc "Store a new report (status `received`)."
   @spec create(map()) :: {:ok, BugReport.t()} | {:error, Ecto.Changeset.t()}
@@ -126,7 +127,7 @@ defmodule BezgelorDb.BugReports do
   def count_addon_errors_since(account_id, %DateTime{} = since) do
     Repo.aggregate(
       from(r in BugReport,
-        where: r.account_id == ^account_id and r.inserted_at >= ^since and r.source in @not_by_player
+        where: r.account_id == ^account_id and r.inserted_at >= ^since and r.source == "field_kit_error"
       ),
       :count
     )
@@ -142,7 +143,7 @@ defmodule BezgelorDb.BugReports do
     query =
       from(r in BugReport,
         where:
-          r.source in @not_by_player and r.status in @open_statuses and
+          r.source == "field_kit_error" and r.status in @open_statuses and
             r.realm_id == ^BezgelorCore.Realm.id() and
             fragment("(?->'addon_error'->>'where') IS NOT DISTINCT FROM ?::text", r.context, ^where) and
             fragment("(?->'addon_error'->>'version') IS NOT DISTINCT FROM ?::text", r.context, ^version),
@@ -182,6 +183,92 @@ defmodule BezgelorDb.BugReports do
     report
     |> Ecto.Changeset.change(context: Map.put(context || %{}, "addon_error", addon_error))
     |> Repo.update()
+  end
+
+  # -- client crashes (source client_crash) ---------------------------------------------------
+
+  # Report folders kept on a crash report that several uploads joined.
+  @max_client_crash_dirs 10
+
+  @doc "How many report folders a joined crash report names."
+  def max_client_crash_dirs, do: @max_client_crash_dirs
+
+  @doc """
+  The open crash report on this realm for the crash signature `hash` (the client's `Hash=`), newest
+  first, or nil: one crash is one report, and so one bead, however many uploads it has.
+  """
+  @spec open_client_crash(String.t()) :: BugReport.t() | nil
+  def open_client_crash(hash) when is_binary(hash) do
+    Repo.one(
+      from(r in BugReport,
+        where:
+          r.source == "client_crash" and r.status in @open_statuses and
+            r.realm_id == ^BezgelorCore.Realm.id() and
+            fragment("(?->'client_crash'->>'hash') = ?::text", r.context, ^hash),
+        order_by: [desc: r.id],
+        limit: 1
+      )
+    )
+  end
+
+  @doc """
+  Count one more upload on a crash report it joined (`open_client_crash/1`): `"reports"` in the
+  context's `"client_crash"` goes up by one, and the upload's folder `dir` is added to `"dirs"` (at
+  most `max_client_crash_dirs/0`; the count goes on past that).
+  """
+  @spec add_client_crash(BugReport.t(), String.t()) :: {:ok, BugReport.t()} | {:error, Ecto.Changeset.t()}
+  def add_client_crash(%BugReport{context: context} = report, dir) do
+    crash = Map.get(context || %{}, "client_crash", %{})
+    dirs = List.wrap(crash["dirs"])
+    dirs = if dir in dirs or length(dirs) >= @max_client_crash_dirs, do: dirs, else: dirs ++ [dir]
+
+    crash =
+      crash
+      |> Map.put("reports", (crash["reports"] || 1) + 1)
+      |> Map.put("dirs", dirs)
+
+    report
+    |> Ecto.Changeset.change(context: Map.put(context || %{}, "client_crash", crash))
+    |> Repo.update()
+  end
+
+  @doc "The report folders named in this database's crash reports."
+  @spec client_crash_dirs() :: [String.t()]
+  def client_crash_dirs do
+    from(r in BugReport, where: r.source == "client_crash", select: r.context["client_crash"]["dirs"])
+    |> Repo.all()
+    |> Enum.flat_map(&List.wrap/1)
+    |> Enum.uniq()
+  end
+
+  @doc """
+  Take the folder name `dir` out of the crash reports that have it, once its files are deleted. In one
+  statement, so an upload counted at the same time is not lost. Returns how many reports had it.
+  """
+  @spec forget_client_crash_dir(String.t()) :: non_neg_integer()
+  def forget_client_crash_dir(dir) when is_binary(dir) do
+    {count, _} =
+      Repo.update_all(
+        from(r in BugReport,
+          where:
+            r.source == "client_crash" and
+              fragment("jsonb_exists(?->'client_crash'->'dirs', ?::text)", r.context, ^dir),
+          update: [
+            set: [
+              context:
+                fragment(
+                  "jsonb_set(?, '{client_crash,dirs}', (?->'client_crash'->'dirs') - ?::text)",
+                  r.context,
+                  r.context,
+                  ^dir
+                )
+            ]
+          ]
+        ),
+        []
+      )
+
+    count
   end
 
   @doc "When an account filed its earliest report at or after `since`, or nil."

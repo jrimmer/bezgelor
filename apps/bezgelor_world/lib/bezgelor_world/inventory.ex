@@ -79,6 +79,7 @@ defmodule BezgelorWorld.Inventory do
             bags: %{},
             original: %{},
             new_items: [],
+            checked_stacks: MapSet.new(),
             packets: [],
             next_ref: 1,
             cache_version: nil
@@ -211,6 +212,35 @@ defmodule BezgelorWorld.Inventory do
     end
   end
 
+  @doc "Serialize vendor exchanges with loot planning for one character on this world node."
+  @spec with_write_lock(integer(), (-> result)) :: result when result: var
+  def with_write_lock(character_id, fun) do
+    # Loot runs on the zone process. A short sale must not put the whole zone
+    # through :global's randomized backoff. Tag the result so a callback that
+    # returns :aborted is never run twice.
+    lock = {{__MODULE__, character_id}, self()}
+
+    case :global.trans(lock, fn -> {:locked, fun.()} end, [node()], 0) do
+      {:locked, result} ->
+        result
+
+      :aborted ->
+        Process.sleep(1)
+        with_write_lock(character_id, fun)
+    end
+  end
+
+  @doc "Plan a loot award from current inventory and queue its write before a vendor can replan."
+  @spec add_loot(integer(), pos_integer(), pos_integer(), atom()) ::
+          {:ok, [struct()]} | {:error, term()}
+  def add_loot(character_id, item_id, count, reason) do
+    with_write_lock(character_id, fn ->
+      with {:ok, model} <- create(load(character_id), item_id, count, :loot) do
+        commit(model, reason: reason, write_behind: true)
+      end
+    end)
+  end
+
   @doc "The item at a location, or nil."
   def get_item(%__MODULE__{bags: bags}, location, index) do
     case bags[location] do
@@ -260,25 +290,22 @@ defmodule BezgelorWorld.Inventory do
       full bag;
     * when the destination is occupied by an item that would move back to
       `item`'s Equipped slot, that item must fit the slot too (NF doesn't check,
-      so a swap could put a potion in a weapon slot).
+      so a swap could put a potion in a weapon slot);
+    * a bag taken off to a free slot of the container it enlarged needs that slot too, besides room
+      for the items in its slots;
+    * a bag that goes to the bank needs that room as well (NF checks only a move to the inventory).
   """
   @spec can_move_item(%__MODULE__{}, map(), non_neg_integer(), non_neg_integer()) :: atom() | nil
   def can_move_item(model, item, location, index) do
-    with nil <- can_move_one(model, item, location, index) do
-      case get_item(model, location, index) do
-        nil ->
-          nil
+    dst = get_item(model, location, index)
 
-        dst when dst.id == item.id ->
-          nil
-
-        dst ->
-          # The displaced item takes the dragged item's place, and the dragged bag's own slots come
-          # with it: the room the displaced bag needs is its slots less the slots the dragged bag adds.
-          if stack_merge?(item, dst),
-            do: nil,
-            else: can_move_one(model, dst, item.location, item.index, {item, index})
-      end
+    if dst == nil or dst.id == item.id or stack_merge?(item, dst) do
+      can_move_one(model, item, location, index)
+    else
+      # The displaced item takes the dragged item's place, and a bag's own slots come with it: the
+      # room a bag needs to leave its slot is its slots less the ones the other bag adds.
+      with nil <- can_move_one(model, item, location, index, {dst, item.index}),
+           do: can_move_one(model, dst, item.location, item.index, {item, index})
     end
   end
 
@@ -292,20 +319,14 @@ defmodule BezgelorWorld.Inventory do
       bag.slots < index + 1 ->
         :item_not_valid_for_slot
 
-      # Taking a bank bag out of its slot shrinks the bank: the items in it must
-      # still fit (the same rule as the bags in the inventory).
-      item.info.bag? and bank_bag_slot?(item.location, item.index) and
-        not bank_bag_slot?(location, index) and
-          slots_remaining(model, @bank) < item.info.max_stack ->
+      # Taking a bag out of its slot shrinks the inventory (or the bank): the items in it must
+      # still fit, and the bag too when it goes there itself.
+      item.info.bag? and holder(item) not in [nil, holder(%{location: location, index: index})] and
+          slots_remaining(model, holder(item)) < slots_needed(item, location, incoming) ->
         :item_bag_must_be_empty
 
       location == @inventory ->
-        # Removing bag capacity must leave room for the items in the inventory, net of the
-        # capacity a dragged bag brings into the slot it takes (NexusForever's ItemMove resizes by
-        # the difference: 16572, a 5-slot bag, over a 16-slot bag needs 11 free slots, not 16).
-        if item.info.bag? and bag_slot?(item.location, item.index) and
-             slots_remaining(model, @inventory) < item.info.max_stack - gained_slots(incoming),
-           do: :item_bag_must_be_empty
+        nil
 
       location == @equipped ->
         cond do
@@ -319,12 +340,17 @@ defmodule BezgelorWorld.Inventory do
     end
   end
 
-  # The inventory slots a dragged bag adds when it takes the bag slot `index` (nil: nothing added).
-  defp gained_slots({%{info: %{bag?: true, max_stack: slots}}, index}) do
-    if bag_slot?(@equipped, index), do: slots, else: 0
-  end
+  # The free slots a bag's holder must have for the bag to leave its bag slot for `location`: the slots
+  # that go, and one for the bag when it goes to an empty slot of the holder. In a swap the bag takes the
+  # place of the dragged item, and a dragged bag brings its own slots (NexusForever's ItemMove resizes by
+  # the difference: 16572, a 5-slot bag, over a 16-slot bag needs 11 free slots, not 16).
+  defp slots_needed(item, location, nil),
+    do: item.info.max_stack + if(location == holder(item), do: 1, else: 0)
 
-  defp gained_slots(_incoming), do: 0
+  defp slots_needed(item, _location, {%{info: %{bag?: true, max_stack: slots}}, _index}),
+    do: item.info.max_stack - slots
+
+  defp slots_needed(item, _location, _incoming), do: item.info.max_stack
 
   defp stack_merge?(item, dst), do: dst.info.stackable? and item.item_id == dst.item_id
 
@@ -336,30 +362,34 @@ defmodule BezgelorWorld.Inventory do
     case get_item(model, location, index) do
       nil ->
         {model, item} =
-          if item.location == location do
-            bag_move(model, item, index)
-          else
-            model = remove_item(model, item)
+          cond do
+            item.info.bag? and holder(item) != holder(%{location: location, index: index}) ->
+              reseat_bag(model, item, location, index)
 
-            # The slot may be gone if removing a bag shrank the destination.
-            index =
-              if index >= model.bags[location].slots,
-                do: first_available(model, location),
-                else: index
+            item.location == location ->
+              bag_move(model, item, index)
 
-            add_item(model, %{item | location: nil}, location, index)
+            true ->
+              model |> drop(item) |> add_item(item, location, index)
           end
 
         model
         |> push(%ServerItemMove{guid: item.id, location: item.location, bag_index: item.index})
         |> bind_if_equipped(item)
 
+      dst when dst.id == item.id ->
+        model
+
       dst ->
         cond do
           stack_merge?(item, dst) ->
             new_count = min(dst.quantity + item.quantity, dst.info.max_stack)
             old_count = item.quantity - (new_count - dst.quantity)
-            model = stack_count_update(model, dst, new_count)
+
+            model =
+              model
+              |> expect_stack_counts([item.id, dst.id])
+              |> stack_count_update(dst, new_count)
 
             if old_count == 0,
               do: delete_item(model, item, :loot),
@@ -413,41 +443,34 @@ defmodule BezgelorWorld.Inventory do
 
   defp swap(model, item, dst) do
     cond do
-      # same bag: a simple swap
-      item.location == dst.location ->
-        {item, dst} = {%{item | index: dst.index}, %{dst | index: item.index}}
-        model = model |> put(item) |> put(dst)
-        {model, item, dst}
-
-      # two bags exchanged (equipped bag slot <-> inventory): adjust capacity by
-      # the difference between them
-      item.info.bag? and dst.info.bag? ->
+      # Two bags, of which one is in a bag slot (or each in one of another holder): the capacity of
+      # each holder changes by the difference between them.
+      item.info.bag? and dst.info.bag? and holder(item) != holder(dst) ->
         model = model |> drop(item) |> drop(dst)
 
         {item, dst} =
           {%{item | location: dst.location, index: dst.index},
            %{dst | location: item.location, index: item.index}}
 
+        item = %{item | index: kept_index(model, item, dst)}
+        dst = %{dst | index: kept_index(model, dst, item)}
         model = model |> put(item) |> put(dst)
 
-        # NexusForever only checks the dragged bag's new slot; when the dragged
-        # bag leaves an equipped slot, the other bag is the one equipped.
-        {equipped, other} =
-          if bag_slot?(item.location, item.index) or bank_bag_slot?(item.location, item.index),
-            do: {item, dst},
-            else: {dst, item}
-
-        change = equipped.info.max_stack - other.info.max_stack
-
         model =
-          cond do
-            change == 0 -> model
-            bag_slot?(equipped.location, equipped.index) -> resize(model, @inventory, change)
-            bank_bag_slot?(equipped.location, equipped.index) -> resize(model, @bank, change)
-            true -> model
-          end
+          for {bag, other} <- [{item, dst}, {dst, item}],
+              location = holder(bag),
+              change = bag.info.max_stack - other.info.max_stack,
+              change != 0,
+              reduce: model,
+              do: (model -> resize(model, location, change))
 
         {model, get_item_by_guid(model, item.id), get_item_by_guid(model, dst.id)}
+
+      # same bag: a simple swap
+      item.location == dst.location ->
+        {item, dst} = {%{item | index: dst.index}, %{dst | index: item.index}}
+        model = model |> put(item) |> put(dst)
+        {model, item, dst}
 
       true ->
         {item_loc, item_index} = {item.location, item.index}
@@ -456,6 +479,51 @@ defmodule BezgelorWorld.Inventory do
         {model, item} = add_item(model, %{item | location: nil}, dst_loc, dst_index)
         {model, dst} = add_item(model, %{dst | location: nil}, item_loc, item_index)
         {model, item, dst}
+    end
+  end
+
+  # A bag enters or leaves a bag slot. It takes its new place before its old slots go: the items that
+  # were in them move to the free slots that are left, so none of them lands where the bag goes (GitHub
+  # #3000: the item and the bag got the same slot, and the item was lost).
+  defp reseat_bag(model, item, location, index) do
+    model = drop(model, item)
+    moved = %{item | location: location, index: index}
+    slots = item.info.max_stack
+
+    moved =
+      if holder(item) == location,
+        do: %{moved | index: kept_index(model, moved, slots)},
+        else: moved
+
+    model = put(model, moved)
+
+    model = if from = holder(item), do: resize(model, from, -slots), else: model
+    model = if to = holder(moved), do: resize(model, to, slots), else: model
+    {model, get_item_by_guid(model, item.id)}
+  end
+
+  # Where a bag that comes to `bag.index` stays when its container loses slots: there, or the first free
+  # slot if that one goes. The client is told each item's place once: told twice, it drops the bag from
+  # its own list, because the second move is to the slot the bag is in (WildStar64.exe 0x1403b7300, clears
+  # the old slot after it sets the new one).
+  defp kept_index(model, bag, %{info: info} = other) do
+    if holder(other) == bag.location,
+      do: kept_index(model, bag, bag.info.max_stack - info.max_stack),
+      else: bag.index
+  end
+
+  defp kept_index(model, bag, gone) do
+    if bag.index >= model.bags[bag.location].slots - max(gone, 0),
+      do: first_available(model, bag.location),
+      else: bag.index
+  end
+
+  # The location whose slots a bag in this place adds to, or nil.
+  defp holder(%{location: location, index: index}) do
+    cond do
+      bag_slot?(location, index) -> @inventory
+      bank_bag_slot?(location, index) -> @bank
+      true -> nil
     end
   end
 
@@ -535,6 +603,9 @@ defmodule BezgelorWorld.Inventory do
     |> push(%ServerItemStackCountUpdate{guid: item.id, stack_count: count, reason: reason})
   end
 
+  defp expect_stack_counts(model, ids),
+    do: %{model | checked_stacks: Enum.into(ids, model.checked_stacks)}
+
   defp delete_item(model, item, reason) do
     model
     |> drop(item)
@@ -597,6 +668,7 @@ defmodule BezgelorWorld.Inventory do
 
         model =
           %{model | next_ref: ref + 1, new_items: model.new_items ++ [new_item.id]}
+          |> expect_stack_counts([guid])
           |> put(new_item)
           |> push({:item_add, new_item.id, :no_reason})
           |> stack_count_update(item, item.quantity - count)
@@ -921,6 +993,11 @@ defmodule BezgelorWorld.Inventory do
   def changes(%__MODULE__{} = model, ids \\ %{}) do
     current = Map.new(items(model), &{&1.id, &1})
 
+    stack_checks =
+      for id <- model.checked_stacks,
+          %{stored: stored} <- [Map.get(model.original, id)],
+          do: {:check_stack, stored}
+
     updates =
       Enum.flat_map(model.original, fn {id, before} ->
         case Map.get(current, id) do
@@ -980,7 +1057,7 @@ defmodule BezgelorWorld.Inventory do
          |> put_id(Map.get(ids, ref))}
       end
 
-    updates ++ inserts
+    stack_checks ++ updates ++ inserts
   end
 
   defp put_id(attrs, nil), do: attrs
@@ -992,15 +1069,25 @@ defmodule BezgelorWorld.Inventory do
   """
   @spec equipment_changed?(%__MODULE__{}) :: boolean()
   def equipment_changed?(%__MODULE__{} = model) do
+    # A worn item that broke or was repaired counts too: a broken item gives no stats
+    # (`BezgelorWorld.Durability.broken?/1`), so repairing it must refresh them (GitHub #2923).
     before =
       for {_id, i} <- model.original,
           i.location == @equipped,
           into: MapSet.new(),
-          do: {i.id, i.index}
+          do: {i.id, i.index, broken?(i)}
 
-    now = for i <- items(model), i.location == @equipped, into: MapSet.new(), do: {i.id, i.index}
+    now =
+      for i <- items(model),
+          i.location == @equipped,
+          into: MapSet.new(),
+          do: {i.id, i.index, broken?(i)}
+
     before != now
   end
+
+  defp broken?(%{stored: %{} = stored}), do: BezgelorWorld.Durability.broken?(stored)
+  defp broken?(_item), do: false
 
   @doc """
   Persist `model` and return `{:ok, packets}` (packet structs in order, new
@@ -1016,7 +1103,10 @@ defmodule BezgelorWorld.Inventory do
   `load/1` returns the inventory as this commit left it. Without it (or
   inside a transaction: mail, trade, crafting, vendor, quest rewards) the
   write is done here, after the queued ones, and `{:error, reason}` means
-  nothing changed.
+  nothing changed. A caller that flushed before taking its own row lock
+  can pass `flush_pending: false` to avoid waiting on a writer behind it.
+  Confirmed transactions can pass `check_stack_changes: true` to reject
+  mismatches on existing stacks they resize or remove.
 
   The item counts that changed go on the event stream (`item.acquired` /
   `item.removed`, `BezgelorWorld.EconomyEvents`) with `opts[:reason]` as the
@@ -1027,7 +1117,7 @@ defmodule BezgelorWorld.Inventory do
   @spec commit(%__MODULE__{}, keyword()) :: {:ok, [struct()]} | {:error, term()}
   def commit(%__MODULE__{} = model, opts \\ []) do
     with {:ok, ids} <- reserve_ids(model),
-         changes = changes(model, ids),
+         changes = check_stack_changes(changes(model, ids), opts),
          :ok <- persist(model, changes, ids, opts) do
       rows = new_rows(changes)
 
@@ -1057,13 +1147,29 @@ defmodule BezgelorWorld.Inventory do
     end
   end
 
+  defp check_stack_changes(changes, opts) do
+    if Keyword.get(opts, :check_stack_changes, false) do
+      checks =
+        Enum.flat_map(changes, fn
+          {:quantity, before, _} -> [{:check_stack, before}]
+          {:delete, before} -> [{:check_stack, before}]
+          _ -> []
+        end)
+
+      checks ++ changes
+    else
+      changes
+    end
+  end
+
   defp persist(_model, [], _ids, _opts), do: :ok
 
   defp persist(%{character_id: cid} = model, changes, ids, opts) do
     cond do
       not write_behind?(cid, opts) ->
         # Queued commits first: these changes may refer to their rows.
-        if is_integer(cid), do: WriteBehind.flush(cid, [:inventory])
+        if is_integer(cid) and Keyword.get(opts, :flush_pending, true),
+          do: WriteBehind.flush(cid, [:inventory])
 
         # `apply_changes/1` drops the session cache once the transaction has ended.
         case Db.apply_changes(changes) do

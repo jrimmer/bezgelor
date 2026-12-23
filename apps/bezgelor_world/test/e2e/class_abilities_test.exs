@@ -17,8 +17,9 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
   alias BezgelorData.Store
   alias BezgelorDb.{Accounts, Characters, Realms, Repo}
   alias BezgelorProtocol.{AbilityPackets, PacketReader, PacketWriter, TcpListener}
-  alias BezgelorWorld.TestClient
+  alias BezgelorWorld.{CombatCase, TestClient, TestHelpers}
   alias BezgelorWorld.Test.SpellPacketDecode
+  alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 900_000
 
@@ -49,6 +50,8 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
   setup do
     Application.put_env(:bezgelor_world, :gm_commands_for_all, true)
     on_exit(fn -> Application.delete_env(:bezgelor_world, :gm_commands_for_all) end)
+    # A knockdown of the yetis would refuse the player's next cast, and this module is about the player's abilities.
+    TestHelpers.creatures_only_swing({426, 1})
 
     email = "e2eclass#{System.unique_integer([:positive])}@test.com"
     {:ok, account} = Accounts.create_account(email, "password123")
@@ -213,6 +216,51 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
     :ok = BezgelorWorld.Zone.Instance.update_entity(zone, player, &%{&1 | health: &1.max_health})
   end
 
+  defp prepare_cast(client, player, %{id: 46_690}, _index, _target, _n) do
+    apply_cast_aura(player, 69_706)
+    TestClient.clear(client)
+  end
+
+  defp prepare_cast(client, player, spell4, index, target, n) do
+    case spell4.id do
+      41_496 -> prepare_cast(client, player, spell4, index, target, n, 54_913)
+      38_803 -> prepare_cast(client, player, spell4, index, target, n, 39_407)
+      _ -> client
+    end
+  end
+
+  defp prepare_cast(client, player, spell4, index, target, n, aura) do
+    refused = n + 10_000
+
+    client =
+      TestClient.send_packet(
+        client,
+        :client_cast_spell,
+        cast_packet(refused, index, target, true)
+      )
+
+    assert {client, {:rejected, [0x97]}} =
+             await_cast(client, refused, spell4.id, now_ms() + 180_000)
+
+    apply_cast_aura(player, aura)
+    TestClient.clear(client)
+  end
+
+  # Focused tests cover earning readiness. Here the sweep supplies the self
+  # aura without waiting on combat timing.
+  defp apply_cast_aura(player, aura) do
+    zone = {426, 1}
+
+    Instance.cast_spell(zone, player, %{spell4_id: aura, target_id: player, user_initiated: false})
+
+    TestHelpers.wait_until(fn ->
+      Enum.any?(
+        Map.values(CombatCase.zone_state(zone).player_info[player].auras),
+        &(&1.spell4_id == aura)
+      )
+    end)
+  end
+
   defp cast_all(client, character, target) do
     player = BezgelorCore.EntityId.player(character.id)
 
@@ -227,6 +275,7 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
           chat(client, "!character resource #{vital} #{amount}")
         end)
 
+      client = prepare_cast(client, player, spell4, index, target, n)
       client = TestClient.send_packet(client, :client_cast_spell, cast_packet(n, index, target, true))
 
       # The oracle checks every packet (creatures moving send many), so the

@@ -18,6 +18,9 @@ defmodule BezgelorWorld.DesignedSpawns do
 
   @file_name "designed_spawns.json"
   @scenery_file "designed_scenery.json"
+  # The Wurm Tunnels' escape ropes and nodes (`BezgelorWorld.Zone.OreWurms`), loaded as designed spawns.
+  @wurm_tunnels_file "wurm_tunnels.json"
+  @relic_labs_file "relic_labs.json"
 
   # Switches a hand-written entry may name (`"switch"`): the entry is left out while
   # `config :bezgelor_world, <switch>: false`. On by default. docs/design/designed-values.md.
@@ -37,8 +40,9 @@ defmodule BezgelorWorld.DesignedSpawns do
   #     or table places it). `config :bezgelor_world, museum_displays: false` takes the displays out; the pedestals stay.
   #   * fezar_units: the Dominion units of "An All-Consuming Passion" (8818), stood at the quest's own markers
   #     (Fezar's, and the kill marker) where the rules had found the creatures already placed beside the Exile twin
-  #     8806 (#969). Off in config/config.exs: the Loving Mutation is a hostile level 25 boss with no visibility
-  #     gate and would stand 2.5 m from Fezar for every player. `config :bezgelor_world, fezar_units: true` adds them.
+  #     8806 (#969). The Loving Mutation among them is shown only on the quests' kill step
+  #     (`Zone.VisibilityGates`), so it no longer stands beside Fezar for every player. `config :bezgelor_world,
+  #     fezar_units: false` takes them away again.
   #     The quest ability and the reunion step of both quests are `lure_recording` (`Quest.ZoneAbilities`).
   @switches %{
     "fezar_units" => :fezar_units,
@@ -47,6 +51,10 @@ defmodule BezgelorWorld.DesignedSpawns do
     "mixing_mayhem_dominion" => :mixing_mayhem_dominion,
     "museum_displays" => :museum_displays
   }
+
+  @doc "The settings (`config :bezgelor_world, <switch>`) that switch designed spawns on and off."
+  @spec switches() :: [atom()]
+  def switches, do: Map.values(@switches)
 
   @doc """
   Spawn definitions of the designed spawns in `world_id`, without the entries whose switch is
@@ -97,6 +105,8 @@ defmodule BezgelorWorld.DesignedSpawns do
       # None unless the entry gives one: the zone numbers a checklist objective's units
       # (`BezgelorWorld.Quest.ChecklistIndex`); a client reads none as 0.
       quest_checklist_idx: e["quest_checklist_idx"],
+      # None unless the entry gives one: the unit's hit radius in place of its model's (`Spell.Unit`).
+      hit_radius: e["hit_radius"] && e["hit_radius"] * 1.0,
       position: Enum.map(e["position"], &(&1 * 1.0)),
       rotation: Enum.map(e["rotation"] || [0.0, 0.0, 0.0], &(&1 * 1.0)),
       area_id: e["area_id"] || 0,
@@ -106,9 +116,13 @@ defmodule BezgelorWorld.DesignedSpawns do
       faction2: e["faction2"],
       respawn_time_ms: e["respawn_time_ms"] || 0,
       patrol_path_id: nil,
-      stat_overrides: [%{stat_id: 10, value: (e["level"] || 1) * 1.0}] ++ stand_state(e["stand_state"]),
+      stat_overrides:
+        [%{stat_id: 10, value: (e["level"] || 1) * 1.0}] ++ health(e["health"]) ++ stand_state(e["stand_state"]),
       designed: true,
       quest_id: e["quest_id"],
+      # The WorldLocation2 row the entry's place came from, when it says (a live event's unit is
+      # placed at the marker of the quest data that names it; `BezgelorWorld.LiveEvents`).
+      world_location_id: e["world_location_id"],
       label: e["basis"],
       # A kill target placed by a guess (its objective has no marker: beside the quest giver, or
       # in this world in place of one the world data lacks) holds its fire until it is hit
@@ -117,7 +131,7 @@ defmodule BezgelorWorld.DesignedSpawns do
       stand_in: e["role"] == "kill" and e["provenance"] == "guess" and e["stand_in"] != false
     }
     |> put_active_prop(e["active_prop_id"])
-    |> put_keep_height(e["role"])
+    |> put_keep_height(e["role"], e["keep_height"])
     |> put_switch(e["switch"])
   end
 
@@ -126,9 +140,11 @@ defmodule BezgelorWorld.DesignedSpawns do
   # default movement state, the client lowers a unit onto the terrain under it, which under a museum
   # floor is below the floor, and the displayed relic stood out of sight (the Blue Horizon and Illium
   # museums, release 1.2.1 client test). Designed, docs/design/designed-values.md, "The relic displays of
-  # the museums".
-  defp put_keep_height(spawn_def, "display"), do: Map.put(spawn_def, :keep_height, true)
-  defp put_keep_height(spawn_def, _role), do: spawn_def
+  # the museums". An entry may also say `"keep_height": true` (`KEEP_HEIGHT` of the generator): Exo-Lab
+  # 14's Cage Panels hang on a pillar, and a client test saw one of a pair drop to the floor.
+  defp put_keep_height(spawn_def, "display", _keep), do: Map.put(spawn_def, :keep_height, true)
+  defp put_keep_height(spawn_def, _role, true), do: Map.put(spawn_def, :keep_height, true)
+  defp put_keep_height(spawn_def, _role, _keep), do: spawn_def
 
   defp put_switch(spawn_def, name) when is_binary(name) do
     case Map.fetch(@switches, name) do
@@ -149,6 +165,11 @@ defmodule BezgelorWorld.DesignedSpawns do
   # entity stats do: a corpse lying on the ground (StandState 9).
   defp stand_state(state) when is_integer(state), do: [%{stat_id: 12, value: state}]
   defp stand_state(_state), do: []
+
+  # An entry may give the unit's health (stat 0) as the captures of its creature carry it: a
+  # harvest node without one is drawn dead on the ground (a Wurm Tunnel's nodes, 24518 at 1540).
+  defp health(health) when is_number(health) and health > 0, do: [%{stat_id: 0, value: health * 1.0}]
+  defp health(_health), do: []
 
   # An entry may stand on a world prop of the client's map (`active_prop_id`, the prop's id): the
   # client draws the unit in place of that prop (`BezgelorWorld.PropBindings`), so a prop the
@@ -181,7 +202,8 @@ defmodule BezgelorWorld.DesignedSpawns do
   because what it stood on is not in the world data, stands where the player can use it. The
   Ship Controls of "Last Resistance" (39962) stood 6 m above the dock, on a transport ship the
   world data lacks (bez-in1x). A move marked `"retire": true` takes the captured unit out of the
-  world instead (a duplicate the capture holds twice, Camp Icefury's second ship controls).
+  world instead (a duplicate the capture holds twice, Camp Icefury's second ship controls). A move
+  with a `"rotation"` also turns the unit (`[yaw, pitch, roll]`); without one the capture's stays.
   Missing file: no moves.
   """
   @spec apply_moves([map()], non_neg_integer(), %{non_neg_integer() => [map()]}) :: [map()]
@@ -201,11 +223,15 @@ defmodule BezgelorWorld.DesignedSpawns do
     case Enum.find(moves, &(&1.creature_id == id and near?(&1.from, position))) do
       nil -> spawn_def
       %{retire: true} -> :retired
-      m -> %{spawn_def | position: m.to}
+      m -> turn(%{spawn_def | position: m.to}, m.rotation)
     end
   end
 
   defp move(spawn_def, _moves), do: spawn_def
+
+  # A move may turn the unit too: the move's own rotation replaces the capture's.
+  defp turn(spawn_def, nil), do: spawn_def
+  defp turn(spawn_def, rotation), do: Map.put(spawn_def, :rotation, rotation)
 
   defp near?(a, b) do
     d = a |> Enum.zip(b) |> Enum.map(fn {x, y} -> (x - y) * (x - y) end) |> Enum.sum()
@@ -235,6 +261,7 @@ defmodule BezgelorWorld.DesignedSpawns do
         creature_id: m["creature_id"],
         from: Enum.map(m["from"], &(&1 * 1.0)),
         to: Enum.map(m["to"] || m["from"], &(&1 * 1.0)),
+        rotation: m["rotation"] && Enum.map(m["rotation"], &(&1 * 1.0)),
         retire: m["retire"] == true
       }
     end)
@@ -259,7 +286,13 @@ defmodule BezgelorWorld.DesignedSpawns do
 
     with {:ok, body} <- File.read(path),
          {:ok, json} <- Jason.decode(body) do
-      spawns = Map.merge(parse(json), load_scenery(), fn _world, a, b -> a ++ b end)
+      spawns =
+        json
+        |> parse()
+        |> Map.merge(load_hand_written(@scenery_file), fn _world, a, b -> a ++ b end)
+        |> Map.merge(load_hand_written(@wurm_tunnels_file), fn _world, a, b -> a ++ b end)
+        |> Map.merge(load_hand_written(@relic_labs_file), fn _world, a, b -> a ++ b end)
+
       Logger.info("[Spawns] #{Enum.sum(for {_, l} <- spawns, do: length(l))} designed spawns")
       spawns
     else
@@ -272,9 +305,9 @@ defmodule BezgelorWorld.DesignedSpawns do
   # `designed_scenery.json`: units the client's world shows that neither the captures nor the
   # generator have, written by hand (the Dominion ships of Camp Icefury), in the generator's
   # entry shape. A separate file, so regenerating `designed_spawns.json` cannot drop them.
-  # Missing file: none.
-  defp load_scenery do
-    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @scenery_file)
+  # `wurm_tunnels.json` and `relic_labs.json` are written by hand the same way. Missing file: none.
+  defp load_hand_written(file) do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
 
     with {:ok, body} <- File.read(path),
          {:ok, json} <- Jason.decode(body) do

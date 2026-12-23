@@ -23,7 +23,8 @@ defmodule BezgelorWorld.Path.Missions do
   is "started": the client shows Assassinate/Demolition/Rescue/SWAT as
   Unlocked until it is set (set by the first progress here), and hides Scan /
   ScanChecklist missions (shows them as NoMission) unless it is set (set from
-  the start here, so they are listed). Every other type reads as Started.
+  the start here, so they are listed). A scavenger hunt is started by bit 30
+  (`hunt_started?/1`). Every other type reads as Started.
 
   Every other type is advanced by its own system with `advance/3`
   (`{:add, n}`, `{:bit, index}` or `:complete`), with what the client counts
@@ -47,6 +48,8 @@ defmodule BezgelorWorld.Path.Missions do
         }
 
   @started 1
+  # GetMissionState `0x14056b410` (type 13): Started with bit 30, else Unlocked.
+  @hunt_started 0x40000000
 
   @assassinate 4
   @demolition 5
@@ -193,6 +196,14 @@ defmodule BezgelorWorld.Path.Missions do
   def started?(progress), do: band(progress.state_flags, @started) != 0
 
   @doc """
+  Has the scavenger hunt been started at its start creature (state flag bit 30)? The client fires
+  PlayerPathExplorerScavengerHuntStarted when the bit comes on (`0x14056b690`) and shows the clues, their
+  proximity and the dig button only with it.
+  """
+  @spec hunt_started?(progress()) :: boolean()
+  def hunt_started?(progress), do: band(progress.state_flags, @hunt_started) != 0
+
+  @doc """
   The Spell4 a started mission puts on the path tracker (ServerQuestSpellShortcut,
   reason 0): a SWAT mission's tool ("EMP-athizer" for M3181), or nil. The
   mission-to-spell link is derived (`BezgelorData.Paths.soldier_mission/1`);
@@ -232,6 +243,30 @@ defmodule BezgelorWorld.Path.Missions do
   @mayor 25
   @sheriff 26
   @scout 27
+
+  @doc """
+  The mission's state as the client's PathMission `GetMissionState` answers it
+  (WildStar64.exe `0x14056b410`, vtable +0xd0): 4 when complete; otherwise by
+  pathMissionTypeEnum - Scan and ScanChecklist (2, 14) 3 when started else 1,
+  Assassinate to SWAT (4-7) 3 when started else 2, ScavengerHunt (13) 3 when state
+  flag bit 30 is set else 2, any other type 3. Holdout (0) and PowerMap (18) ask
+  their own object (an active holdout, a running power map): here 3 when started
+  else 2 (designed). A mission the client was not given reads 0.
+  """
+  @spec client_state(progress() | nil, map() | nil) :: 0..4
+  def client_state(nil, _row), do: 0
+  def client_state(%{completed: true}, _row), do: 4
+
+  def client_state(progress, %{pathMissionTypeEnum: type}) when type in [@scan, @scan_checklist],
+    do: if(started?(progress), do: 3, else: 1)
+
+  def client_state(progress, %{pathMissionTypeEnum: type}) when type in [@holdout, @power_map] or type in 4..7,
+    do: if(started?(progress), do: 3, else: 2)
+
+  def client_state(progress, %{pathMissionTypeEnum: @scavenger_hunt}),
+    do: if(band(progress.state_flags, bsl(1, 30)) != 0, do: 3, else: 2)
+
+  def client_state(_progress, _row), do: 3
 
   @doc """
   How the client counts a mission's objective flags: `:count` (the flags are a
@@ -350,7 +385,7 @@ defmodule BezgelorWorld.Path.Missions do
   @doc """
   Advance a mission: `{:add, n}` (a count), `{:bit, index}` (a checklist bit;
   ignored past what the mission needs), `:start` (started, no progress: a
-  Soldier beacon) or `:complete`. A completed mission doesn't change.
+  Soldier beacon, a scavenger hunt's start creature) or `:complete`. A completed mission doesn't change.
   """
   @spec advance(
           progress(),
@@ -364,6 +399,10 @@ defmodule BezgelorWorld.Path.Missions do
   def advance(%{completed: true} = progress, _row, _step), do: progress
 
   def advance(progress, row, :complete), do: complete(progress, row)
+
+  # A scavenger hunt's start creature was used.
+  def advance(progress, %{pathMissionTypeEnum: @scavenger_hunt}, :start),
+    do: %{progress | state_flags: bor(progress.state_flags, @hunt_started)}
 
   # Started without progress: a Soldier mission's beacon was used (Unlocked -> Started).
   def advance(progress, _row, :start),

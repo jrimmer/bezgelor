@@ -24,14 +24,16 @@ defmodule BezgelorWorld.Vendor do
   list is used.
   """
 
-  alias BezgelorData.Store
+  alias BezgelorData.{Paths, Store}
   alias BezgelorDb.Inventory, as: Db
+  alias BezgelorDb.Paths, as: DbPaths
 
   alias BezgelorProtocol.Packets.World.{
     ServerBuybackItemRemoved,
     ServerBuybackItems,
     ServerBuybackItemUpdated,
     ServerCombatReward,
+    ServerGenericError,
     ServerVendorItemsUpdated
   }
 
@@ -74,12 +76,20 @@ defmodule BezgelorWorld.Vendor do
     explicit = explicit_price(item_id, :buy)
     {:ok, item} = Store.get(:items, item_id)
 
-    if Enum.any?(explicit, fn {type, _} -> type != 0 end) do
-      [{t0, a0}, second] = explicit
-      t0 = if Bitwise.band(item.flags || 0, @flag_war_coin) != 0, do: @war_coin, else: t0
-      [{t0, a0}, second]
-    else
-      [{@credits, calculated_amount(item)}, {0, 0}]
+    cond do
+      Enum.any?(explicit, fn {type, _} -> type != 0 end) ->
+        [{t0, a0}, second] = explicit
+        t0 = if Bitwise.band(item.flags || 0, @flag_war_coin) != 0, do: @war_coin, else: t0
+        [{t0, a0}, second]
+
+      # A good the client gives no buy price but we sell anyway (`designed_vendor_stock.json`,
+      # "prices"): our own price, never the credits of its value (a ColdCash good must not be free).
+      match?({:ok, _}, Store.designed_vendor_price(item_id)) ->
+        {:ok, {type, amount}} = Store.designed_vendor_price(item_id)
+        [{type, amount}, {0, 0}]
+
+      true ->
+        [{@credits, calculated_amount(item)}, {0, 0}]
     end
   end
 
@@ -260,10 +270,31 @@ defmodule BezgelorWorld.Vendor do
        %ServerVendorItemsUpdated{
          guid: guid,
          categories: vendor.categories,
-         items: vendor.items,
+         items: Enum.map(vendor.items, &packet_item/1),
          sell_price_multiplier: vendor.sell_price_multiplier,
          buy_price_multiplier: vendor.buy_price_multiplier
        }}
+    end
+  end
+
+  # The window draws an item's price from the client's own item row, so a good the client gives no buy
+  # price but we sell at a designed one (`buy_price/1`, `designed_vendor_stock.json` "prices") showed the
+  # credits of its value (1 copper) while the purchase took the designed price in its currency. Its entry
+  # in the packet carries that price as the first extra cost: the client builds the entry for such a slot
+  # from the cost itself (a currency entry of the amount; WildStar64 `0x14047aba0` for an item id), where a
+  # slot of type 0 keeps the row's own. Only the packet carries it: the stock the purchase reads from the
+  # session stays without, as `purchase_cost/3` charges a listed extra cost once, not per quantity.
+  defp packet_item(%{item_id: item_id} = item) do
+    with false <- Map.has_key?(item, :extra_cost1),
+         {:ok, {currency, amount}} <- Store.designed_vendor_price(item_id),
+         true <- Enum.all?(explicit_price(item_id, :buy), fn {type, _} -> type == 0 end) do
+      Map.put(item, :extra_cost1, %{
+        type: @extra_currency,
+        quantity: amount,
+        item_or_currency_id: currency
+      })
+    else
+      _ -> item
     end
   end
 
@@ -416,7 +447,8 @@ defmodule BezgelorWorld.Vendor do
     with %{} = vendor <- session().vendor || {:ignore, :no_vendor},
          %{} = entry <-
            Enum.find(vendor.items, &(&1.index == vendor_index)) || {:ignore, :no_item},
-         {:ok, _item} <- Store.get(:items, entry.item_id) do
+         {:ok, _item} <- Store.get(:items, entry.item_id),
+         :ok <- check_path_purchase(model.character_id, entry.item_id) do
       {currency, items} = purchase_cost(entry, vendor, qty)
 
       cond do
@@ -439,9 +471,32 @@ defmodule BezgelorWorld.Vendor do
           end
       end
     else
-      {:ignore, _} = ignore -> ignore
-      :error -> {:ignore, :unknown_item}
+      {:error, :path_level_too_low} ->
+        {:error, %ServerGenericError{error: ServerGenericError.vendor_failed_pre_req()}}
+
+      {:ignore, _} = ignore ->
+        ignore
+
+      :error ->
+        {:ignore, :unknown_item}
     end
+  end
+
+  # The September 11, 2014 update limits these Path Hoard-O-Tron purchases
+  # to players who've reached the reward level. Each range is ordered Soldier,
+  # Settler, Scientist, Explorer, matching the build 16042 item names.
+  defp check_path_purchase(character_id, item_id) when item_id in 49_985..49_988,
+    do: check_path_level(character_id, item_id - 49_985, 15)
+
+  defp check_path_purchase(character_id, item_id) when item_id in 49_989..49_992,
+    do: check_path_level(character_id, item_id - 49_989, 30)
+
+  defp check_path_purchase(_character_id, _item_id), do: :ok
+
+  defp check_path_level(character_id, path, minimum) do
+    if Paths.level_for_xp(path, DbPaths.total_xp(character_id, path)) >= minimum,
+      do: :ok,
+      else: {:error, :path_level_too_low}
   end
 
   defp purchase_cost(entry, vendor, qty) do
@@ -662,25 +717,34 @@ defmodule BezgelorWorld.Vendor do
   a currency would go negative.
   """
   def apply_currency(character_id, deltas, reason \\ :vendor) do
-    Enum.flat_map(deltas, fn {type, delta} ->
-      case Db.currency_field(type) do
-        nil ->
-          Logger.warning("[Vendor] currency #{inspect(type)} isn't stored, skipped")
-          []
+    {packets, changes} = stage_currency(character_id, deltas)
+    publish_currency(character_id, changes, reason)
+    packets
+  end
 
-        field ->
-          {:ok, currency} = Db.modify_currency(character_id, field, delta)
-          # currency.changed with its source or sink (the event stream).
-          BezgelorWorld.EconomyEvents.currency(
-            character_id,
-            type,
-            delta,
-            Map.fetch!(currency, field),
-            reason
-          )
+  @doc "Apply deltas and return client packets and event data without emitting it yet."
+  def stage_currency(character_id, deltas, opts \\ []) do
+    changes =
+      Enum.flat_map(deltas, fn {type, delta} ->
+        case Db.currency_field(type) do
+          nil ->
+            Logger.warning("[Vendor] currency #{inspect(type)} isn't stored, skipped")
+            []
 
-          [ServerCombatReward.currency(type, Map.fetch!(currency, field))]
-      end
+          field ->
+            {:ok, currency} = Db.modify_currency(character_id, field, delta, opts)
+            [{type, delta, Map.fetch!(currency, field)}]
+        end
+      end)
+
+    {Enum.map(changes, fn {type, _delta, total} -> ServerCombatReward.currency(type, total) end),
+     changes}
+  end
+
+  @doc "Emit the currency events for a committed vendor operation."
+  def publish_currency(character_id, changes, reason) do
+    Enum.each(changes, fn {type, delta, total} ->
+      BezgelorWorld.EconomyEvents.currency(character_id, type, delta, total, reason)
     end)
   end
 end

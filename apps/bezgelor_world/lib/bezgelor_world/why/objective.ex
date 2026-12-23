@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Why.Objective do
   For each step (objective) of the quest, in plain words:
 
     * **what it counts** (defeating, using or talking to which creatures; an item in your bags;
-      reaching the marked place; arriving in a zone), from the same rules that advance it
+      reaching the marked place; the waves of a quest holdout; arriving in a zone), from the same rules that advance it
       (`BezgelorWorld.Quest.ObjectiveRules`, `BezgelorWorld.TeleportShortcuts.objective_creatures/1`);
     * **what it is still waiting for**: how many are left, or the earlier step it follows
       (`QuestLog.can_update?/4`), or that it finishes with the others (`Info.undriven?/1`);
@@ -231,17 +231,21 @@ defmodule BezgelorWorld.Why.Objective do
   end
 
   defp waiting(o, progress, max, units) do
-    # A dynamic step counts in per mille (Info.dynamic?/1): back to the count the tracker shows,
-    # rounded as QuestLog counts a kill.
-    {done, goal} =
-      if Info.dynamic?(o),
-        do: {div(progress * o.count + 500, 1000), o.count},
-        else: {progress, max}
-
+    # A dynamic step counts in per mille (Info.dynamic?/1) and the tracker shows it as a
+    # percentage; a kill is worth more or less by the creature's difficulty
+    # (BezgelorWorld.Quest.KillCredit), so there is no count of kills left to name.
     left =
-      if goal > 1,
-        do: "Still to do: #{goal - done} more (#{done} of #{goal} so far).",
-        else: "Still to do."
+      cond do
+        Info.dynamic?(o) ->
+          done = div(progress, 10)
+          "Still to do: #{100 - done}% more (#{done}% so far; tougher enemies count for more)."
+
+        max > 1 ->
+          "Still to do: #{max - progress} more (#{progress} of #{max} so far)."
+
+        true ->
+          "Still to do."
+      end
 
     statuses = Enum.map(units, & &1.status)
 
@@ -276,6 +280,20 @@ defmodule BezgelorWorld.Why.Objective do
        "Use Bingberry Toss on the quest tracker.", false}
   end
 
+  # Raving Ravenok's catch and return (`BezgelorWorld.Scripts.RavingRavenok`).
+  defp counts_text(%{id: 12_876}, _ids) do
+    {"Target an Escaped Ravenok and use Throw Splorg Bait on the quest tracker: it then follows you. " <>
+       "It counts when you bring it to Dio at Mistymurk Camp. Up to 5 can follow you at once. Killing one does not count.",
+     false}
+  end
+
+  # Creative Marketing: the blimp is the ride, its bar's Plushie Cannon is what counts.
+  defp counts_text(%{id: 8930}, _ids) do
+    {"Board the Protostar B.L.I.M.P. in Prosperity Junction. On its flight over Augment Facility " <>
+       "X426, use Plushie Cannon on the vehicle bar and aim at the Ascendancy: each one your " <>
+       "plushies land on counts. Board it again if the flight ends before you are done.", false}
+  end
+
   defp counts_text(o, ids) do
     cond do
       item = Info.collect_item(o) ->
@@ -286,6 +304,10 @@ defmodule BezgelorWorld.Why.Objective do
 
       zone = ObjectiveRules.destination_zone(o) ->
         {"It counts when you arrive in #{zone_name(zone)}.", false}
+
+      BezgelorData.QuestHoldouts.holdout?(o.id) ->
+        {"It counts when you defeat the waves of attackers at #{holdout_place(o.id)}." <>
+           holdout_start(o.id), false}
 
       ObjectiveRules.location_objective?(o) ->
         {"It counts when you reach the place marked on your map.", false}
@@ -571,6 +593,28 @@ defmodule BezgelorWorld.Why.Objective do
       name
     else
       _ -> "items"
+    end
+  end
+
+  # (the steps of "Last One In, Shut the Door" mark the building's entrance, not the console they are fought at; "The
+  # Lifeblood Pool" is fought at the root, inside its marker, not at Polovic who starts it)
+  defp holdout_place(objective_id) do
+    case BezgelorData.QuestHoldouts.get(objective_id) do
+      %{at_marker?: false, start: {:use, creature_id}} -> creature_name(creature_id)
+      _ -> "the place marked on your map"
+    end
+  end
+
+  # The unit that has to be used before the attackers come, where the holdout is the quest's first step. ("Ravenous
+  # Dusk" and "The Lifeblood Pool" have a step of their own for it, and a lost one starts again for who stands at the
+  # place.)
+  defp holdout_start(objective_id) do
+    with %{start: {:use, creature_id}, quest_id: quest_id} <-
+           BezgelorData.QuestHoldouts.get(objective_id),
+         {:ok, %{objectives: [%{id: ^objective_id} | _]}} <- Info.get(quest_id) do
+      " Using #{creature_name(creature_id)} starts them."
+    else
+      _ -> ""
     end
   end
 

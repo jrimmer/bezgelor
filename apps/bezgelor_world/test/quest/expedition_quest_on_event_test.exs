@@ -14,10 +14,9 @@ defmodule BezgelorWorld.Quest.ExpeditionQuestOnEventTest do
   player who took the quest inside the instance and finished the run got nothing, and one who walked past the Deradune
   transport had it done without going in. Production (read only, 2026-12-08): 127 characters hold 10126 at 0.
   """
-  # (not async: the switch test sets the application environment)
   use ExUnit.Case, async: false
 
-  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog}
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Zone.PlayerQuests
 
   @complete_event 25
@@ -53,7 +52,52 @@ defmodule BezgelorWorld.Quest.ExpeditionQuestOnEventTest do
     test "blast radius: the in-instance expedition quests whose step has no place in the event's world" do
       # Infestation (10127, event 95: marker 16586 in world 51) and Space Madness (10128, event 390: no marker) are the
       # same shape; Deep Space Exploration's steps (10130, 10131) have markers in the instance's world 2188 and stay places.
-      assert ObjectiveRules.event_success_objectives() == %{19_344 => 680, 19_346 => 95, 19_348 => 390}
+      # Rage Logic (6837, 12547) and Evil from the Ether (10114, 19332) are found by their title.
+      assert ObjectiveRules.event_success_objectives() == %{
+               19_343 => 108,
+               12_547 => 214,
+               19_332 => 781,
+               19_344 => 680,
+               19_346 => 95,
+               19_348 => 390
+             }
+    end
+  end
+
+  # "Expedition: Outpost M-13" (10125) did not move when the run was won: its WorldZone 1184 lies inside 2014, inside
+  # 1582 (Asteroid Surface), event 108's, so the zones never matched. Its one step, 19343 "Save Outpost M-13", is an
+  # ActivateEntity with no data and markers only in Deradune (world 22: 22151, 41092), the same shape as 19344.
+  describe "Expedition: Outpost M-13 (10125)" do
+    test "event 108 succeeding does 19343" do
+      {info, _out} = PlayerQuests.objective(info(10_125, [0]), @complete_event, 108)
+      assert progress(info, 10_125) == [1]
+    end
+
+    test "another expedition's success does not" do
+      {info, _out} = PlayerQuests.objective(info(10_125, [0]), @complete_event, 680)
+      assert progress(info, 10_125) == [0]
+    end
+  end
+
+  # The quests of WorldZone 203, whose step names Axiom (Creature2 32326), Rage Logic's normal boss.
+  describe "Expedition: Evil from the Ether! (10114) and Expedition: Rage Logic (6837)" do
+    test "each is done by the event that ends its own expedition, and by no other" do
+      for {quest, own, others} <- [{10_114, 781, [213, 214, 680]}, {6837, 214, [213, 781, 680]}] do
+        {info, _out} = PlayerQuests.objective(info(quest, [0]), @complete_event, own)
+        assert progress(info, quest) == [1]
+
+        for other <- others do
+          {info, _out} = PlayerQuests.objective(info(quest, [0]), @complete_event, other)
+          assert progress(info, quest) == [0], "#{quest} by event #{other}"
+        end
+      end
+    end
+
+    test "Axiom's death does not do 10114" do
+      for axiom <- [32_326, 69_099] do
+        groups = MapSet.new(Relations.target_groups(axiom))
+        refute ObjectiveRules.matches?(objective(10_114, 19_332), {:kill, axiom}, groups)
+      end
     end
   end
 
@@ -92,16 +136,6 @@ defmodule BezgelorWorld.Quest.ExpeditionQuestOnEventTest do
 
     test "Deep Space Exploration's first step keeps its place in the instance" do
       assert ObjectiveRules.location_objective?(objective(10_130, 19_351))
-    end
-
-    test "the switch: with expedition_quest_on_event off, the marker does it again and the event does not" do
-      Application.put_env(:bezgelor_world, :expedition_quest_on_event, false)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :expedition_quest_on_event) end)
-
-      assert ObjectiveRules.event_success_objectives() == %{}
-      assert ObjectiveRules.location_objective?(objective(10_126, 19_344))
-      {info, _} = PlayerQuests.objective(info(10_126, [0]), @complete_event, 680)
-      assert progress(info, 10_126) == [0]
     end
   end
 end

@@ -96,10 +96,15 @@ defmodule BezgelorProtocol.Packets.World.Housing do
     |> u32(r.flags)
     |> u32(r.harvest_split)
     |> u32(r.garden_split)
-    # 64 bytes the client stores unread (NexusForever: "sniffs show data here").
-    |> PacketWriter.write_bytes_bits(:binary.copy(<<0>>, 64))
+    # 64 bytes: the residence's remodel unlock bits, one per HousingWallpaperInfo unlockIndex
+    # (byte index >>> 3, bit index &&& 7); the client lists a row whose bit is set at cost 0
+    # (`BezgelorWorld.Housing.Rules.unlock_bits/1`). All 0 when none is given.
+    |> PacketWriter.write_bytes_bits(unlocks(r))
     |> PacketWriter.write_bits(if(Map.get(r, :deleted, false), do: 1, else: 0), 1)
   end
+
+  defp unlocks(%{unlocks: <<_::binary-size(64)>> = bits}), do: bits
+  defp unlocks(_r), do: :binary.copy(<<0>>, 64)
 
   @doc false
   def plot(w, p) do
@@ -223,7 +228,7 @@ defmodule BezgelorProtocol.Packets.World.Housing do
     result: 1 do
     w
     |> Housing.identity(p.residence_id)
-    |> PacketWriter.write_wide_string(p.player_name || "")
+    |> PacketWriter.write_character_name(p.player_name || "")
     |> PacketWriter.write_bits(p.result, 7)
   end
 
@@ -244,7 +249,9 @@ defmodule BezgelorProtocol.Packets.World.Housing do
   packet ServerHousingNeighbourInviteReceived, :server_housing_neighbour_invite_received,
     residence_id: 0,
     inviter_name: "" do
-    w |> Housing.identity(p.residence_id) |> PacketWriter.write_wide_string(p.inviter_name || "")
+    w
+    |> Housing.identity(p.residence_id)
+    |> PacketWriter.write_character_name(p.inviter_name || "")
   end
 
   # 0x0527: public residences to visit (HousingLib.RequestRandomResidenceList):
@@ -257,7 +264,7 @@ defmodule BezgelorProtocol.Packets.World.Housing do
     Enum.reduce(p.residences, Housing.u32(w, length(p.residences)), fn r, w ->
       w
       |> Housing.identity(r.id)
-      |> PacketWriter.write_wide_string(r.owner_name || "")
+      |> PacketWriter.write_character_name(r.owner_name || "")
       |> PacketWriter.write_wide_string(r.name || "")
     end)
   end

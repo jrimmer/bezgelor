@@ -14,9 +14,9 @@ Severities: **blocker** is a required objective, or a quest, that no player can 
 
 | Rule | Severity | Findings | Quests | What it finds |
 |---|---|---:|---:|---|
-| `no-spawn` | 62 blocker, 3 note | 65 | 48 | No creature of the objective has a spawn |
+| `no-spawn` | 63 blocker, 4 note | 67 | 50 | No creature of the objective has a spawn |
 | `no-target` | 6 blocker, 2 note | 8 | 8 | The objective names no creature |
-| `marker-world` | 6 warning | 6 | 5 | The map marker is in a world where the creatures do not stand |
+| `marker-world` | 5 warning | 5 | 4 | The map marker is in a world where the creatures do not stand |
 | `named-no-spawn` | 2 warning | 2 | 2 | The creature the text names has no spawn |
 | `zone-split` | 2 warning | 2 | 2 | Another zone lies inside the place the objective enters |
 | `text-names-other` | 38 warning | 38 | 33 | The text names a creature the objective does not credit |
@@ -26,7 +26,7 @@ Severities: **blocker** is a required objective, or a quest, that no player can 
 | `no-giver` | 61 blocker | 61 | 61 | Nobody can give the quest |
 | `prerequisite-other-side` | 3 blocker | 3 | 3 | The quest needs a quest of another faction or class |
 | `prerequisite-unmet` | 44 blocker | 44 | 44 | The quest's prerequisite cannot be met |
-| **Total** | | 249 | 212 | |
+| **Total** | | 250 | 213 | |
 
 ## `no-spawn`: No creature of the objective has a spawn
 
@@ -47,7 +47,9 @@ The objective is credited by creatures (its `data` or TargetGroup), and none of 
 | 4897 Moodie tooty fresh 'n' fruity | 6884 | blocker | creatures 18418: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 4903 Stand Against Stumpkin | 6897 | blocker | creatures 18457: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 4904 Garr Boss Disposal | 6899 | blocker | creatures 18456: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
+| 4985 WANTED: The Canimid Problem [GROUP 2+] | 7121 | note | creatures 1922: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 5607 Capture the Mercenary | 8295 | note | creatures 30705: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
+| 6901 The Reaper's Harvest | 12933 | blocker | creatures 4024: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 6992 Rise and Shine | 12875 | blocker | creatures 50312: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 6992 Rise and Shine | 19154 | blocker | creatures 54184: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 6992 Rise and Shine | 19156 | blocker | creatures 71087: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
@@ -123,7 +125,6 @@ The objective's map marker (`worldLocationsIdIndicator00-03`, a WorldLocation2) 
 |---|---:|---|---|
 | 3770 Finish Him! | 4869 | warning | marker 9714 in world 930 (`world_locations.json`); creatures 13147 stand in world 51 (`creature_spawns.json`, `designed_spawns.json`) |
 | 3770 Finish Him! | 4871 | warning | marker 9424 in world 930 (`world_locations.json`); creatures 13306 stand in world 51 (`creature_spawns.json`, `designed_spawns.json`) |
-| 6734 Knock Knock | 10438 | warning | marker 24571 in world 2161 (`world_locations.json`); creatures 30896 stand in world 22 (`creature_spawns.json`, `designed_spawns.json`) |
 | 10108 Cryo Awakening Protocol | 19320 | warning | marker 50633, 50634 in world 1634 (`world_locations.json`); creatures 47436 stand in world 1537 (`creature_spawns.json`, `designed_spawns.json`) |
 | 10540 Lots in Store! | 21372 | warning | marker 51709 in world 3460 (`world_locations.json`); creatures 27856, 27857, 27859, 27860, 29200, 35446 stand in world 22 (`creature_spawns.json`, `designed_spawns.json`) |
 | 10541 Lots in Store! | 21374 | warning | marker 51709 in world 3460 (`world_locations.json`); creatures 27856, 27857, 27859, 27860, 29200, 35446 stand in world 22 (`creature_spawns.json`, `designed_spawns.json`) |
@@ -134,7 +135,7 @@ The objective text names a creature that advances the objective, and that creatu
 
 | Quest | Objective | Severity | Evidence |
 |---|---:|---|---|
-| 4987 Spawned Out | 7111 | warning | text names creature 20996, which has no spawn in `creature_spawns.json` or `designed_spawns.json`; 21534 do (of the 2 the objective credits) |
+| 8833 Sim Core: Marvelous Mimicry | 15863 | warning | text names creature 47365, which has no spawn in `creature_spawns.json` or `designed_spawns.json`; 47368, 47371, 47374 do (of the 8 the objective credits) |
 | 9269 Steamed Gliders | 17730 | warning | text names creature 53621, which has no spawn in `creature_spawns.json` or `designed_spawns.json`; 32553 do (of the 2 the objective credits) |
 
 ## `zone-split`: Another zone lies inside the place the objective enters

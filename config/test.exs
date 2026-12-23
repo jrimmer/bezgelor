@@ -63,8 +63,6 @@ config :bezgelor_auth, start_server: false
 config :bezgelor_realm, start_server: false
 config :bezgelor_world, start_server: false
 
-# Designed quest links that ship off (the tests of Outing the Mole need its scan).
-config :bezgelor_world, mole_reading: true
 
 # The realm monitor polls the database from its own process; tests own their connections.
 config :bezgelor_world, start_realm_monitor: false
@@ -88,6 +86,9 @@ config :bezgelor_world, live_event_calendar: false
 # its port, and tests call the router directly through Plug.Test.
 config :bezgelor_api, start_server: false
 
+# No Bot Link listener either: the tests of bezgelor_bots start their own on a free port.
+config :bezgelor_bots, enabled: false
+
 # The health report's warm-up window is off in tests (the report is "ok", not "starting", in the first
 # 90 s of the test VM); the warm-up's own tests set it.
 config :bezgelor_api, :health_warmup, window_s: 0
@@ -99,6 +100,10 @@ config :bezgelor_world, gathering_tool_damage_multiplier: 1.0
 # Don't spawn every world's creatures (67k+) at startup in tests; tests that need
 # zones start them explicitly.
 config :bezgelor_world, initialize_zones: false
+
+# Zones build their own spawn lists: a stored one outlives the test that built it, and tests change
+# data without a reload. The spawn list tests turn it on (Zone.SpawnDefs).
+config :bezgelor_world, spawn_def_cache: false
 
 # The arrival grace (BezgelorWorld.Zone.Arrival) is off: session tests fight and start events
 # right after entering. arrival_grace_test.exs turns it on.
@@ -112,20 +117,12 @@ config :bezgelor_world, innate_passives: false
 # same reason (the sparring tests turn it on).
 config :bezgelor_world, sparring: false
 
-# Unscripted creatures cast their listed abilities (creature_abilities.json) in a
-# fight; off in tests so combat tests see only the swings they expect (the tests of
-# the feature turn it on).
-config :bezgelor_world, creature_abilities: false
-
 # The marketplace sweeper ends orders from its own process; tests call it themselves.
 config :bezgelor_world, marketplace_sweep: false
 
 # The guild manager loads its guilds from its own process, which a test's sandbox
-# cannot cover (tests reload it); a registrar and a banker in reach are checked
-# by the tests that exercise those rules.
+# cannot cover (tests reload it).
 config :bezgelor_world, guild_autoload: false
-config :bezgelor_world, guild_registrar_required: false
-config :bezgelor_world, guild_bank_requires_banker: false
 
 # A taxi's takeoff, landing and exit animations (2 s, 3.4 s and 1.3 s in the
 # game) are waited for in a few milliseconds, and it climbs and comes down 20

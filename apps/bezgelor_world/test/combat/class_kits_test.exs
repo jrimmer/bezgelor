@@ -28,7 +28,29 @@ defmodule BezgelorWorld.Combat.ClassKitsTest do
   # Spell Power, Focus.
   @resources [{6, 1_000}, {8, 100}, {9, 100}, {15, 1_000}]
 
+  # Readiness for Atomic Spear, Breaching Strikes, Quick Burst, Atomize, Feedback
+  # and Dual Shock, plus Combat Stealth.
+  @cast_auras %{
+    32_129 => 50_150,
+    32_353 => 54_378,
+    38_803 => 39_407,
+    41_477 => 58_451,
+    41_496 => 54_913,
+    41_864 => 70_459,
+    70_975 => 59_037
+  }
+
   setup do
+    previous = Application.fetch_env(:bezgelor_world, :innate_passives)
+    Application.put_env(:bezgelor_world, :innate_passives, false)
+
+    on_exit(fn ->
+      case previous do
+        {:ok, value} -> Application.put_env(:bezgelor_world, :innate_passives, value)
+        :error -> Application.delete_env(:bezgelor_world, :innate_passives)
+      end
+    end)
+
     packet_log()
     {zone, world_id} = start_zone()
     {:ok, zone: zone, world_id: world_id}
@@ -86,9 +108,37 @@ defmodule BezgelorWorld.Combat.ClassKitsTest do
     end
   end
 
+  # Focused tests cover Flame Burst's readiness window. Seed it for the sweep.
+  defp prepare_cast(zone, player, _id, %{id: 46_690}, _target, _n),
+    do: apply_cast_aura(zone, player, 69_706)
+
+  # For the other gated casts, check the refusal before supplying the aura.
+  defp prepare_cast(zone, player, id, spell4, target, n) do
+    if aura = @cast_auras[spell4.id] do
+      refused = n + 10_000
+      cast(zone, player, spell4.base_spell_id, target, refused)
+      deadline = System.monotonic_time(:millisecond) + 3_000
+      assert await(id, player, spell4, refused, deadline) == {:rejected, [0x97]}
+
+      apply_cast_aura(zone, player, aura)
+    end
+  end
+
+  defp apply_cast_aura(zone, player, aura) do
+    Instance.cast_spell(zone, player, %{spell4_id: aura, target_id: player, user_initiated: false})
+
+    eventually(fn ->
+      Enum.any?(Map.values(zone_state(zone).player_info[player].auras), &(&1.spell4_id == aura))
+    end)
+  end
+
   defp sweep(ctx, class, id) do
     yaw = 0.0
     player = enter_player(ctx.zone, id, class: class, level: 15, position: @pos, yaw: yaw, health: 1_000_000)
+
+    # Supply readiness explicitly while still exercising each cast requirement.
+    Application.put_env(:bezgelor_world, :innate_passives, true)
+
     creature = spawn_creature(ctx.world_id, ahead(@pos, yaw, 4.0), health: 50_000_000, level: 10)
     view(creature, zone_state(ctx.zone).player_info[player].connection)
     Instance.set_target(ctx.zone, player, creature)
@@ -107,8 +157,14 @@ defmodule BezgelorWorld.Combat.ClassKitsTest do
 
         move(ctx.zone, player, @pos, yaw)
         flush_sent()
+        prepare_cast(ctx.zone, player, id, spell4, creature, n)
 
-        Instance.cast_spell(ctx.zone, player, %{spell4_base_id: spell4.base_spell_id, target_id: creature, client_cast_id: n})
+        Instance.cast_spell(ctx.zone, player, %{
+          spell4_base_id: spell4.base_spell_id,
+          target_id: creature,
+          client_cast_id: n
+        })
+
         outcome = await(id, player, spell4, n, System.monotonic_time(:millisecond) + 3_000)
 
         # Charge-release spells: release after a moment.
@@ -120,15 +176,25 @@ defmodule BezgelorWorld.Combat.ClassKitsTest do
         # Its cast time, channel or phases, and the global cooldown.
         Process.sleep(max(spell4.cast_time, spell4.channel_max_time || 0) + 1_600)
         assert_consistent(ctx.zone, grace_ms: 800)
-        {spell4.id, spell4.description, outcome}
+        # Void Slip (Spell4Base 37920) drops the caster from every creature's threat list (its tooltip), so the creature
+        # leaves the fight and heals at once (designed-values.md): a change of that rule turns this red.
+        if spell4.base_spell_id == 37_920 do
+          c = creature(ctx.zone, creature)
+          assert c.ai.threat_table == %{}, "the creature still has the player on its threat list after Void Slip"
+          assert c.ai.state != :combat, "the creature is still in the fight after Void Slip"
+        end
+
+        # Read after each cast: a creature that loses its target (the Spellslinger's Void Slip) leaves the fight and
+        # heals to full, so the health after the last cast says nothing about the casts before it.
+        {spell4.id, spell4.description, outcome, creature(ctx.zone, creature).entity.health}
       end
 
-    not_started = for {id, d, o} <- outcomes, o != :started, do: {id, d, o}
+    not_started = for {id, d, o, _} <- outcomes, o != :started, do: {id, d, o}
     assert not_started == [], "abilities that didn't start: #{inspect(not_started, pretty: true)}"
-    # The creature is alive and was hurt, or dead and consistent.
-    c = creature(ctx.zone, creature)
-    assert c.entity.health < 50_000_000
-    outcomes
+    # The creature was hurt by the kit at some point (it may have died, or evaded and healed again afterwards).
+    lowest = outcomes |> Enum.map(&elem(&1, 3)) |> Enum.min()
+    assert lowest < 50_000_000, "no cast of the kit hurt the creature: #{inspect(Enum.map(outcomes, &Tuple.delete_at(&1, 1)))}"
+    for {id, d, o, _} <- outcomes, do: {id, d, o}
   end
 
   test "Warrior", ctx, do: sweep(ctx, 1, 101)

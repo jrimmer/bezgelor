@@ -158,15 +158,60 @@ defmodule BezgelorWorld.Zone.Loot do
   # ---------------------------------------------------------------------------
 
   @doc """
-  A creature died: roll its loot for each looting party and drop the pinatas.
+  A creature died: roll its loot for each looting party and drop the pinatas, and drop the virtual
+  items a running public event yields for it, one per credited player (`virtual_dropped/4`).
   `killer` and `guids` are the killer and the creature's threat list.
   """
   @spec killed(map(), non_neg_integer(), [non_neg_integer()], Entity.t()) :: map()
-  def killed(state, killer, guids, %Entity{creature_id: creature_id} = creature) when is_integer(creature_id) do
+  def killed(state, killer, guids, %Entity{creature_id: creature_id} = creature)
+      when is_integer(creature_id) do
+    state =
+      if no_loot?(state, creature.guid),
+        do: forget(state, creature.guid),
+        else: roll(state, killer, guids, creature)
+
+    if flagged?(state, creature.guid, :no_gift),
+      do: state,
+      else: event_virtual_dropped(state, guids, creature)
+  end
+
+  def killed(state, _killer, _guids, _creature), do: state
+
+  # A public event objective's item (types 22 and 28) comes off the unit as a pinata of the credited
+  # players' own (`Zone.PublicEvents.virtual_yields/3`): looting it is the progress, nothing goes in the
+  # bags.
+  defp event_virtual_dropped(state, guids, %Entity{} = creature) do
+    case BezgelorWorld.Zone.PublicEvents.virtual_yields(state, creature.creature_id) do
+      [] ->
+        state
+
+      items ->
+        Enum.reduce(Enum.uniq(List.wrap(guids)), state, fn guid, state ->
+          virtual_dropped(state, guid, creature, items, :event)
+        end)
+    end
+  end
+
+  # Designed: a script marks a creature whose death is the mechanic's, not a fight's, with the flag `no_loot`
+  # (`{:set_flags, who, %{no_loot: true}}`): Infestation's Contaminated Shiphands die of the medicine that heals them
+  # (Scripts.InfestationShip marks them when they are contaminated, before the medicine can reach them) and drop
+  # nothing. docs/design/designed-values.md ("Loot").
+  defp no_loot?(state, guid), do: flagged?(state, guid, :no_loot)
+
+  # The flag `no_gift` is the same for a public event's item: a unit the objective's TargetGroup lists but
+  # that does not hold the item (the Doorbuster's store doors, listed beside the presents).
+  defp flagged?(state, guid, flag),
+    do: match?(%{script_flags: %{^flag => true}}, Map.get(state.zone_creatures.creatures, guid))
+
+  defp forget(state, guid) do
     l = loot(state)
-    tag = Map.get(l.tags, creature.guid)
-    state = put_loot(state, %{l | tags: Map.delete(l.tags, creature.guid)})
-    state = %{state | zone_creatures: Creatures.update(state.zone_creatures, creature.guid, &Map.delete(&1, :tag))}
+    state = put_loot(state, %{l | tags: Map.delete(l.tags, guid)})
+    %{state | zone_creatures: Creatures.update(state.zone_creatures, guid, &Map.delete(&1, :tag))}
+  end
+
+  defp roll(state, killer, guids, %Entity{creature_id: creature_id} = creature) do
+    tag = Map.get(loot(state).tags, creature.guid)
+    state = forget(state, creature.guid)
     config = Config.get()
     profile = creature_id |> Profile.for_creature(creature.level || 1, config) |> instance_add(state)
 
@@ -181,8 +226,6 @@ defmodule BezgelorWorld.Zone.Loot do
       Logger.warning("[Loot] Loot for #{creature.guid} failed: #{Exception.format(:error, error, __STACKTRACE__)}")
       state
   end
-
-  def killed(state, _killer, _guids, _creature), do: state
 
   # Designed: an add drops nothing. A creature another unit put into the world (a SummonCreature spell's
   # `summon`, a creature script's spawn: its spawn def's `add_of`) goes with its summoner, so it is
@@ -211,9 +254,43 @@ defmodule BezgelorWorld.Zone.Loot do
   # docs/design/designed-values.md ("Loot").
   @add_tiers %{group_boss: :group_trash, raid_boss: :raid_trash}
 
-  defp instance_add(%Profile{tier: tier, creature_id: id} = profile, state) when is_map_key(@add_tiers, tier) do
+  # A kit unit whose instance entry says `"loot": "none"` drops nothing at all: Wrathbone's Flamelings dropped
+  # nothing on retail (a tester, 2026-12-09); as group trash they still dropped junk and materials.
+  defp instance_add(%Profile{creature_id: id} = profile, state) when is_integer(id) do
+    doc = BezgelorData.Instances.for_world(Map.get(state, :zone_id))
+
+    if is_map(doc) and MapSet.member?(lootless(doc), id),
+      do: %{profile | tier: nil},
+      else: instance_add_tier(profile, doc)
+  end
+
+  defp instance_add(profile, _state), do: profile
+
+  @doc """
+  Is `creature_id` a kit unit of this zone's instance whose entry says `"loot": "none"`? Such a unit gives no kill
+  experience either, and so no OmniBits: Wrathbone's Flamelings gave neither on retail (a tester, 2026-12-10).
+  """
+  @spec rewardless?(map(), integer()) :: boolean()
+  def rewardless?(state, creature_id) when is_integer(creature_id) do
     case BezgelorData.Instances.for_world(Map.get(state, :zone_id)) do
-      %{"kind" => kind} = doc when kind != "world_boss" ->
+      doc when is_map(doc) -> MapSet.member?(lootless(doc), creature_id)
+      _ -> false
+    end
+  end
+
+  def rewardless?(_state, _creature_id), do: false
+
+  defp lootless(doc) do
+    for %{"loot" => "none", "creature_id" => c} <- List.wrap(doc["trash"]),
+        id <- if(is_map(c), do: Map.values(c), else: [c]),
+        is_integer(id),
+        into: MapSet.new(),
+        do: id
+  end
+
+  defp instance_add_tier(%Profile{tier: tier, creature_id: id} = profile, doc) when is_map_key(@add_tiers, tier) do
+    case doc do
+      %{"kind" => kind} when kind != "world_boss" ->
         bosses = instance_bosses(doc)
         if bosses == MapSet.new() or MapSet.member?(bosses, id), do: profile, else: %{profile | tier: @add_tiers[tier]}
 
@@ -222,7 +299,7 @@ defmodule BezgelorWorld.Zone.Loot do
     end
   end
 
-  defp instance_add(profile, _state), do: profile
+  defp instance_add_tier(profile, _doc), do: profile
 
   defp instance_bosses(doc) do
     named =
@@ -366,8 +443,22 @@ defmodule BezgelorWorld.Zone.Loot do
   """
   @spec virtual_dropped(map(), non_neg_integer(), Entity.t(), [non_neg_integer()]) :: map()
   def virtual_dropped(state, guid, %Entity{} = unit, virtual_ids) do
+    virtual_dropped(state, guid, unit, virtual_ids, :quest)
+  end
+
+  @doc """
+  As `virtual_dropped/4`, with the drop's `source`: `:quest` for a quest unit's
+  (`PlayerQuests.virtual_drops/2`) and `:event` for a public event objective's
+  (`Zone.PublicEvents.virtual_yields/3`). `deliver/4` counts a pickup for the event either way.
+  Only a quest unit's item waits for the one before it: an event's unit leaves its own each time, so
+  ten units broken before a pick-up leave ten.
+  """
+  @spec virtual_dropped(map(), non_neg_integer(), Entity.t(), [non_neg_integer()], atom()) ::
+          map()
+  def virtual_dropped(state, guid, %Entity{} = unit, virtual_ids, source) do
     waiting =
       for {_id, %{drop: %{kind: :virtual, item_id: id}, members: [^guid]}} <- loot(state).drops,
+          source != :event,
           do: id
 
     case Enum.uniq(virtual_ids) -- waiting do
@@ -376,7 +467,9 @@ defmodule BezgelorWorld.Zone.Loot do
 
       ids ->
         party = %{key: {:solo, guid}, group_id: nil, members: [guid], settings: nil}
-        drops = for id <- ids, do: %{kind: :virtual, item_id: id, count: 1, quality: 0, source: :quest}
+        drops =
+          for id <- ids, do: %{kind: :virtual, item_id: id, count: 1, quality: 0, source: source}
+
         profile = %{tier: :quest, creature_id: unit.creature_id, name: unit.name, level: unit.level}
         place_drops(state, party, drops, unit, Config.get(), profile)
     end
@@ -756,6 +849,9 @@ defmodule BezgelorWorld.Zone.Loot do
   defp in_reach?(%{drop: %{kind: :cash}}, _position, _config, :vacuum), do: true
   defp in_reach?(entry, position, config, _how), do: distance(position, entry.position) <= config.loot_range
 
+  @doc "Whether `loot_id` names a drop of this instance."
+  def drop?(state, loot_id), do: Map.has_key?(loot(state).drops, loot_id)
+
   defp fetch(state, loot_id) do
     case Map.fetch(loot(state).drops, loot_id) do
       {:ok, entry} -> {:ok, entry}
@@ -843,8 +939,14 @@ defmodule BezgelorWorld.Zone.Loot do
     {:ok, state}
   end
 
-  # A virtual item (`virtual_dropped/4`): nothing for the bags; the quest step that collects it progresses.
-  defp deliver(state, %{drop: %{kind: :virtual, item_id: virtual_id}}, recipient, how) do
+  # A virtual item (`virtual_dropped/4`): nothing for the bags; the quest step that collects it and the
+  # public event objective whose item it is progress (`Zone.PublicEvents.virtual_picked_up/5`).
+  defp deliver(
+         state,
+         %{drop: %{kind: :virtual, item_id: virtual_id, count: count}},
+         recipient,
+         how
+       ) do
     case state.player_info[recipient] do
       %{character: character} ->
         Logger.info("[Loot] #{character.name} looted virtual item #{virtual_id} (#{how})",
@@ -853,6 +955,16 @@ defmodule BezgelorWorld.Zone.Loot do
         )
 
         GenServer.cast(self(), {:quest_event, recipient, {:virtual_item_looted, virtual_id}})
+
+        state =
+          BezgelorWorld.Zone.PublicEvents.virtual_picked_up(
+            state,
+            recipient,
+            virtual_id,
+            count || 1,
+            &BezgelorWorld.Zone.Instance.script_effects/2
+          )
+
         {:ok, state}
 
       _ ->
@@ -866,17 +978,11 @@ defmodule BezgelorWorld.Zone.Loot do
       # gathering and looting fill the satchel); the rest to the bags.
       {count, satchel_packets} = to_satchel(cid, item_id, count, Map.get(entry.drop, :source))
       Enum.each(satchel_packets, &send_packet(conn, &1))
-      model = BezgelorWorld.Inventory.load(cid)
+      reason = if Map.get(entry.drop, :source) == :harvest, do: :harvest, else: :loot
 
       result =
         with true <- count > 0 || :satchel,
-             {:ok, model} <- BezgelorWorld.Inventory.create(model, item_id, count, :loot),
-             {:ok, packets} <-
-               BezgelorWorld.Inventory.commit(model,
-                 reason: if(Map.get(entry.drop, :source) == :harvest, do: :harvest, else: :loot),
-                 # The client is told now; the bags are written behind (bez-7pn).
-                 write_behind: true
-               ) do
+             {:ok, packets} <- BezgelorWorld.Inventory.add_loot(cid, item_id, count, reason) do
           Enum.each(packets, &send_packet(conn, &1))
           open_trade_windows(state, entry, {recipient, cid}, packets, conn)
           :bag

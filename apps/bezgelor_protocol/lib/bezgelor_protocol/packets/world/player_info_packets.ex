@@ -52,7 +52,9 @@ defmodule BezgelorProtocol.Packets.World.ServerPlayerInfoBasicResponse do
 
   @impl true
   def write(%__MODULE__{} = p, writer) do
-    utf16 = :unicode.characters_to_binary(p.name <> <<0>>, :utf8, {:utf16, :little})
+    # A bot's name with its label, as PacketWriter.write_character_name/2 does
+    name = BezgelorDb.BotNames.shown(p.name)
+    utf16 = :unicode.characters_to_binary(name <> <<0>>, :utf8, {:utf16, :little})
 
     {:ok,
      writer
@@ -113,6 +115,6 @@ defmodule BezgelorProtocol.Packets.World.ServerPlayerInfoFullResponse do
      |> PacketWriter.write_bits(p.class, 14)
      |> PacketWriter.write_uint32(p.level)
      |> PacketWriter.write_bits(if(p.last_online_days == nil, do: 0, else: 1), 1)
-     |> PacketWriter.write_float32((p.last_online_days || 0.0) * 1.0)}
+     |> PacketWriter.write_last_online_days(p.last_online_days || 0.0)}
   end
 end

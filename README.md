@@ -112,8 +112,11 @@ python3 -I tools/extract/extract_all.py --client-dir "/path/to/WildStar/Patch" -
 Then create an account at http://localhost:4000/register and verify it with the link that waits at
 http://localhost:4000/dev/mailbox (signing in needs a verified email). If clients connect from another machine, set
 `WORLD_PUBLIC_ADDRESS` to this machine's IPv4 address before `setup.sh`; the realm list is seeded with it. The server
-reads the extracted data from `~/.local/share/bezgelor/data`, or from `BEZGELOR_DATA_DIR`. The output is the game's
-own data, so keep it as you keep the client. The extractor's options are in [tools/extract](tools/extract/README.md).
+reads the extracted data from `~/.local/share/bezgelor/data`, or from `BEZGELOR_DATA_DIR`. Add `--terrain` to the
+extraction to write the terrain heights and zone maps as well (read from `~/.local/share/bezgelor/terrain`, or from
+`BEZGELOR_TERRAIN_DIR`); without them the server runs, with no ground heights to check positions against. The output is
+the game's own data, so keep it as you keep the client. The extractor's options are in
+[tools/extract](tools/extract/README.md).
 
 | Service | Port |
 |---|---|
@@ -142,6 +145,7 @@ make an account an administrator. Deployment scripts are in `deploy/` ([docs/dep
 | `bezgelor_world` | The world server: zones, creatures, players, quests and combat |
 | `bezgelor_api` | The REST and health API |
 | `bezgelor_portal` | The website: player pages, the admin console and the community docs (Phoenix LiveView) |
+| `bezgelor_bots` | Player bots: Bot Link, the WebSocket that bot programs play over ([docs](docs/design/bot-link.md)) |
 | `bezgelor_events` | The game event stream that the admin event pages read |
 | `bezgelor_dev` | Packet capture for development; not part of the release |
 
@@ -156,6 +160,19 @@ make an account an administrator. Deployment scripts are in `deploy/` ([docs/dep
 
 ## Tests
 
+The [headless walking tests](tools/traversal/README.md) compare Bot Kit and Day One movement
+with terrain, buildings and props from your build 16042 client. The server can accept a
+walk through scenery. [Record a Day One run](tools/traversal/README.md#check-an-ordinary-day-one-run)
+and replay it by world and position, without defining routes in advance. Treat `unknown` as unverified.
+For a connected Bot Kit run, [CheckedBot](tools/traversal/README.md#check-a-walk-before-sending-it)
+can reject a blocked or unverified leg before it sends the first position.
+
+The calibration tests cover [Exo-Lab Prime](tools/traversal/README.md#compare-day-one-with-the-server)
+and [First Strike Mine](tools/traversal/README.md#compare-connected-day-one-walks-through-the-mine).
+The mine test compares movement with the door shut and open. The separate
+[door test](tools/traversal/README.md#compare-the-explorer-door-in-first-strike-mine)
+also checks reclosure. Movement during the animation remains untested.
+
 ```bash
 scripts/test_all.sh                    # every app, in order, with a summary table
 scripts/test_all.sh --no-oracle        # without the client-oracle tests
@@ -165,10 +182,44 @@ cd apps/bezgelor_world && mix test     # one app
 ```
 
 Tests run in `MIX_ENV=test` against their own database and never touch the development one. Database tests run
-when PostgreSQL answers. Tests that need client data are skipped, with a notice, when it is absent: the client-data
-tests need the tables you extracted, and the client-oracle tests need your own client and a reverse-engineering
-workspace that is not part of this repository. Every app except `bezgelor_world` finishes in about a minute; the
-world suite takes several minutes. [AGENTS.md](AGENTS.md) has the full details.
+when PostgreSQL answers. Tests that need data this repository does not hold (the tables extracted from your client,
+the terrain files, the archived third-party pages, the client oracle) are skipped, with a notice, when it is absent.
+[CONTRIBUTING.md](CONTRIBUTING.md#tests-that-need-data-from-outside-the-repository) lists each group, the data it
+needs and the command that makes it. Every app except `bezgelor_world` finishes in about a minute; the world suite
+takes several minutes. [AGENTS.md](AGENTS.md) has the full details.
+
+**Tip: hear when a test run is finished.** The world suite takes minutes, so let the shell play a sound when a
+command ends: one sound for success, another for failure. On WSL this plays the Windows system sounds. The setup
+is done once, in your WSL (bash) terminal:
+
+1. Open your bash config: `nano ~/.bashrc`. It is a plain text file that bash reads each time a terminal starts.
+2. Scroll to the very end and paste this function there. It reads the exit code of the previous command (`$?`:
+   0 means success), picks a sound file and plays it through Windows PowerShell:
+
+   ```bash
+   ready() {
+     local rc=$?
+     local wav=tada.wav
+     [ $rc -ne 0 ] && wav="Windows Critical Stop.wav"
+     powershell.exe -NoProfile -c "(New-Object Media.SoundPlayer 'C:\\Windows\\Media\\$wav').PlaySync()" >/dev/null 2>&1
+     return $rc
+   }
+   ```
+
+3. Save and leave nano (`Ctrl+O`, `Enter`, `Ctrl+X`).
+4. Terminals that are already open do not know the function yet. Load it there with `source ~/.bashrc`. New
+   terminals load it by themselves.
+5. Check it: `true; ready` plays the success sound, `false; ready` the failure sound. If you get
+   `ready: command not found`, step 2 or 4 was missed.
+
+Then end a long command with `; ready` (a semicolon, not `&&`, so a failing run plays the failure sound too):
+
+```bash
+cd apps/bezgelor_world && mix test; ready
+```
+
+Any `.wav` in `C:\Windows\Media` works: change the two file names. Without WSL, replace the `powershell.exe` line
+with `paplay`, `afplay` or `aplay` and the path of a sound file.
 
 ## Contributing and reporting bugs
 

@@ -95,15 +95,13 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
         81_706 => "Turned Ravenous",
         82_855 => "Ravenous Burst",
         81_986 => "Etheric Burst",
-        24_775 => "[Juggernaut] Grund - Melee Charge Up",
-        24_776 => "[Juggernaut] Grund - Debuff",
-        24_777 => "[Juggernaut] Grund - Pull to Me",
-        24_778 => "[Juggernaut] Grund - Stun",
-        25_713 => "[Juggernaut] Grund - Special Telegrap",
-        24_543 => "[Brawler] Skug Queen - PBAE Melee",
-        24_544 => "[Brawler] Skug Queen - Cone Damage",
-        24_545 => "[Brawler] Skug Queen - Stacking DOT Cone",
-        24_551 => "[Brawler] Skug Queen - PBAE Knockback"
+        49_350 => "Humanoid 2H Sword (Base - DPS) - Double Strike",
+        35_727 => "Humanoid 2H Sword (Base - DPS) - Onslaught",
+        34_131 => "Humanoid 2H Sword (Base - DPS) Hack and Slash",
+        49_410 => "Humanoid 2H Sword (Base - DPS) - Overpower",
+        53_868 => "Creeping Poison - DoT/Snare",
+        53_425 => "Skug Queen (Base - DPS) - Sticky Spit",
+        53_424 => "Skug Queen (Base - DPS) - Royal Offense"
       }
 
       spells =
@@ -157,7 +155,10 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
         assert {:ok, %{direction: :enter, world_id: 1319, instance_portal_id: ^portal, levels: levels}} =
                  BezgelorWorld.Instances.portal(creature)
 
-        assert levels == {12, 16}
+        # InstancePortal 15 and 29 say 12 to 16; the Steady Traveler's own condition (Prerequisite 630, level 10 or
+        # more) is lower, and an entrance takes a player from there (`Rules.entrance_levels/2`).
+        assert BezgelorWorld.Instances.Rules.portal_levels(portal) == {12, 16}
+        assert levels == {10, 16}
         assert Enum.any?(Instances.for_world(1319)["entrances"], &(&1["creature_id"] == creature and &1["world_id"] == world))
 
         # ... and the unit stands in the static spawns of that world.
@@ -165,20 +166,22 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
       end
     end
 
-    test "Outpost M-13's raiders and dead miners stand on WorldLocation2 rows of its world that no objective uses" do
+    test "Outpost M-13's raiders stand on WorldLocation2 rows of its world that no objective uses; the dead miners where retail saw them" do
       spawns = Instances.for_world(1319)["spawns"]
       raiders = Enum.filter(spawns, &(&1["phase"] == 3 and &1["creature_id"] == 23_453))
       miners = Enum.filter(spawns, &(&1["phase"] == 2 and &1["name"] == "Dead Miner"))
-      assert length(raiders) == 8 and length(miners) == 10
+      assert length(raiders) == 8
 
       rows = for id <- [17_257, 17_258, 17_259, 17_260, 17_313, 17_314, 17_315, 17_316], do: wl(id)
       assert Enum.sort(Enum.map(raiders, &position/1)) == Enum.sort(rows)
 
-      mine = for id <- [17_261, 17_262, 17_263, 17_264, 17_265, 17_266, 17_267, 17_268, 17_129, 49_828], do: wl(id)
-      assert Enum.sort(Enum.map(miners, &position/1)) == Enum.sort(mine)
+      # The 16 places of the Jabbithole archive's "Dead M-13 Miner" (10 datachrons are needed), not the
+      # unused WorldLocation2 rows near Foreman Krause (where retail saw mercenaries and fraz instead).
+      assert length(miners) == 16
+      assert Enum.all?(miners, &(&1["provenance"] == "reference"))
+      assert {-330.0, -506.0, 118.0} in Enum.map(miners, &position/1)
 
-      # All of them in world 1319 (the evidence is the table's own world column).
-      for id <- [17_257, 17_261, 17_265, 17_129, 49_828], do: assert({:ok, %{worldId: 1319}} = BezgelorData.get_world_location(id))
+      for id <- [17_257, 17_313], do: assert({:ok, %{worldId: 1319}} = BezgelorData.get_world_location(id))
     end
   end
 
@@ -204,6 +207,9 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
     {Float.round(w.position0 / 1, 2), Float.round(w.position1 / 1, 2), Float.round(w.position2 / 1, 2)}
   end
 
+  # A spawn the floor-height pass moved keeps the table's height in "height" => "was" (two dead miners stood 6 and
+  # 15 m above the ground): compare that with the WorldLocation2 row.
+  defp position(%{"position" => [x, _y, z], "height" => %{"was" => y}}), do: {x / 1, y / 1, z / 1}
   defp position(%{"position" => [x, y, z]}), do: {x / 1, y / 1, z / 1}
 
   # -- the zone ----------------------------------------------------------------------------------
@@ -469,6 +475,29 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
       assert byte_size(await_packet(:server_spell_start, 60_000)) > 20
     end
 
+    # Issue 2559: interrupting the Security Sweep did not stop it. The whirlwind (87230, 9 s) and the slide
+    # (87232) are auras on him; the generic Moment of Opportunity (30334) leaves them, his own (88376)
+    # force-removes both.
+    test "an interrupt ends the Security Sweep: his Moment of Opportunity (88376) takes the whirlwind off" do
+      spec = spec(@kondovich, every: 60_000)
+      {zone, player, guid} = fight(@kondovich, spec, {0.0, 0.0, 0.0}, {5.0, 0.0, 0.0}) |> pull()
+      held = fn ->
+        auras = Map.get(Instance.get_creature(zone, guid), :auras) || %{}
+        BezgelorWorld.Spell.Auras.spell_ids(auras)
+      end
+
+      assert_action(zone, {:cast, :self, 87_229, _}, 15_000)
+      assert eventually(fn -> 87_230 in held.() end, 3_000),
+             "the whirlwind is an aura on him: #{inspect(held.())}"
+
+      Instance.set_target(zone, player, guid)
+      assert :ok = eventually(fn -> Instance.scripts(zone, {:interrupt_target, player}) == :ok and :ok end, 2_000)
+      assert eventually(fn -> 87_230 not in held.() and 87_232 not in held.() end, 3_000),
+             "the whirlwind goes on after the interrupt: #{inspect(held.())}"
+
+      assert spec.moo_spell == 88_376
+    end
+
     test "he cries out when he is pulled and when he dies (the Ravenous Mordesh texts, Creature2ActionText 1099)" do
       spec = spec(@kondovich, abilities: [])
       {zone, player, guid} = fight(@kondovich, spec, {0.0, 0.0, 0.0}, {5.0, 0.0, 0.0})
@@ -502,31 +531,30 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
   # -- Rorgh ---------------------------------------------------------------------------------------
 
   describe "\"Ransacker\" Rorgh" do
-    test "phase 1 casts Sunder Armor, Crushing Blow and Bash at his target; at half health Grab and Sweeping Strike join" do
-      spec = spec(@rorgh, every: 4_000)
+    test "one phase: Double Strike, Onslaught, Hack and Slash and Overpower at his target (the retail captures' kit)" do
+      # Every 8 s: he stands 1.2 s after Double Strike, 2.4 s for Onslaught, 2.6 s for Hack and Slash and 1.1 s
+      # for Overpower (their cast bars, and Double Strike's NpcExecutionDelay row, `CastMethod.stand_ms/1`): at
+      # every 4 s the first two came round again before the third had its turn.
+      spec = spec(@rorgh, every: 8_000)
       {zone, player, guid} = fight(@rorgh, spec, {0.0, 0.0, 0.0}, {3.0, 0.0, 0.0}) |> pull()
       assert state_of(zone, guid).phase == 1
       assert_action(zone, {:yell, :self, [{:text_id, 253_288} | _]})
-      await_casts(zone, [24_776, 24_775, 24_778], 12_000)
-      refute Enum.any?(actions(zone), &match?({_, {:cast, :self, spell, _}} when spell in [24_777, 25_713], &1))
+      await_casts(zone, [49_350, 35_727, 34_131], 16_000)
 
       health_pct(zone, guid, player, 40)
-      assert state_of(zone, guid).phase == 2
-      await_casts(zone, [24_777, 25_713], 12_000)
+      assert state_of(zone, guid).phase == 1
     end
 
-    test "Grab is aimed at the player who is furthest away (what the pull does to him is the spell engine's: ForcedMove mode 9)" do
-      spec = spec(@rorgh, abilities: ["Grab"])
-      zone = boss_zone(@rorgh, spec)
-      near = join(zone, id: 7_701, position: {3.0, 0.0, 0.0})
-      far = join(zone, id: 7_702, position: {25.0, 0.0, 0.0})
-      spawn_boss(zone, @rorgh, {0.0, 0.0, 0.0})
-      guid = boss_guid(zone, @rorgh, {0.0, 0.0, 0.0})
-      {:ok, :damaged, _} = damage(zone, guid, near, 1)
-      health_pct(zone, guid, near, 40)
-      assert state_of(zone, guid).phase == 2
+    test "Overpower (a 1.1 s cast, no telegraph) at his target" do
+      spec = spec(@rorgh, abilities: ["Overpower"])
+      {zone, _player, _guid} = fight(@rorgh, spec, {0.0, 0.0, 0.0}, {3.0, 0.0, 0.0}) |> pull()
+      assert_action(zone, {:cast, :self, 49_410, :target}, 8_000)
+    end
 
-      assert_action(zone, {:cast, :self, 24_777, ^far})
+    test "his swings are Slice and Slash" do
+      [{Encounter, spec}] = Registry.lookup(:creature, @rorgh)
+      assert spec.auto_attack == [32_867, 32_868]
+      for id <- [32_867, 32_868], do: assert({:ok, _} = BezgelorData.Store.get(:spells, id))
     end
 
     test "a wipe resets the encounter: the timers stop and the event says so" do
@@ -544,46 +572,31 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
   # -- the Hive Queen ------------------------------------------------------------------------------
 
   describe "the Hive Queen" do
-    test "each phase after the first calls three more Infected Miners; a wipe sends them away" do
-      spec = spec(@hive_queen, abilities: ["Belly Flop"])
+    test "she calls no Infected Miners: one phase to the end (retail, a community tester)" do
+      spec = spec(@hive_queen, abilities: ["Sticky Spit"])
       {zone, player, guid} = fight(@hive_queen, spec, {0.0, 0.0, 0.0}, {3.0, 0.0, 0.0}) |> pull()
       assert state_of(zone, guid).phase == 1
+
+      health_pct(zone, guid, player, 30)
+      assert state_of(zone, guid).phase == 1
+      Process.sleep(500)
       assert creatures_of(zone, @infected_miner, {0.0, 0.0, 0.0}, 50.0) == []
-
-      health_pct(zone, guid, player, 60)
-      assert state_of(zone, guid).phase == 2
-      assert eventually(fn -> length(creatures_of(zone, @infected_miner, {0.0, 0.0, 0.0}, 50.0)) == 3 end, 3_000)
-
-      health_pct(zone, guid, player, 30)
-      assert state_of(zone, guid).phase == 3
-      assert eventually(fn -> length(creatures_of(zone, @infected_miner, {0.0, 0.0, 0.0}, 50.0)) == 6 end, 3_000)
-
-      {:ok, _} = Instance.leave(zone, player)
-      assert eventually(fn -> creatures_of(zone, @infected_miner, {0.0, 0.0, 0.0}, 50.0) == [] end, 5_000)
     end
 
-    test "phase 1: Belly Flop and Toxic Spew (her melee and cone) at her target" do
-      spec = spec(@hive_queen, abilities: ["Belly Flop", "Toxic Spew"], every: 6_000)
+    test "Creeping Poison, Sticky Spit and Royal Offense (the retail captures' kit) from the pull" do
+      spec = spec(@hive_queen, abilities: ["Creeping Poison", "Sticky Spit", "Royal Offense"], every: 6_000)
       {zone, _player, _guid} = fight(@hive_queen, spec, {0.0, 0.0, 0.0}, {3.0, 0.0, 0.0}) |> pull()
-      await_casts(zone, [24_543, 24_544], 8_000)
+      await_casts(zone, [53_868, 53_425, 53_424], 12_000)
     end
 
-    test "Toxic Sludge joins in phase 2 and Royal Flop in phase 3, not before" do
-      spec = spec(@hive_queen, abilities: ["Toxic Sludge", "Royal Flop"], every: 15_000)
-      {zone, player, guid} = fight(@hive_queen, spec, {0.0, 0.0, 0.0}, {3.0, 0.0, 0.0}) |> pull()
-      Process.sleep(1_200)
-      refute Enum.any?(actions(zone), &match?({_, {:cast, :self, spell, _}} when spell in [24_545, 24_551], &1))
-
-      health_pct(zone, guid, player, 60)
-      await_casts(zone, [24_545], 12_000)
-      refute Enum.any?(actions(zone), &match?({_, {:cast, :self, 24_551, _}}, &1))
-
-      health_pct(zone, guid, player, 30)
-      assert state_of(zone, guid).phase == 3
-      await_casts(zone, [24_551], 12_000)
+    test "she spawns with the captured 10489 health on normal" do
+      [{Encounter, spec}] = Registry.lookup(:creature, @hive_queen)
+      zone = boss_zone(@hive_queen, spec)
+      spawn_boss(zone, @hive_queen, {0.0, 0.0, 0.0})
+      guid = boss_guid(zone, @hive_queen, {0.0, 0.0, 0.0})
+      assert eventually(fn -> Instance.get_creature(zone, guid).entity.max_health == 10_489 end, 3_000)
     end
   end
-
 
   # -- the enrage ----------------------------------------------------------------------------------
 
@@ -594,13 +607,13 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
 
       spec = %{
         base
-        | enrage: %{after_ms: 300, actions: EncounterSpec.actions([%{"yell" => "Enough!"}, %{"cast" => 24_775, "target" => "target"}])}
+        | enrage: %{after_ms: 300, actions: EncounterSpec.actions([%{"yell" => "Enough!"}, %{"cast" => 49_410, "target" => "target"}])}
       }
 
       {zone, player, guid} = fight(@rorgh, spec, {0.0, 0.0, 0.0}, {3.0, 0.0, 0.0}) |> pull()
       assert state_of(zone, guid).phase == 1
       assert_action(zone, {:yell, :self, "Enough!"}, 3_000)
-      assert_action(zone, {:cast, :self, 24_775, _}, 3_000)
+      assert_action(zone, {:cast, :self, 49_410, _}, 3_000)
       assert [{:enrage, %{name: "\"Ransacker\" Rorgh"}}] = Enum.filter(events(), fn {t, _} -> t == :enrage end)
       _ = player
     end

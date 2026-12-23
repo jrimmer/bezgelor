@@ -183,6 +183,9 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     assert <<^player::little-32, _::binary>> = death
     {client, _} = TestClient.expect(client, :server_resurrection_show)
 
+    # The countdown (500 ms here): the client's dialog has no choice to press until it is over.
+    Process.sleep(600)
+
     # Wake Here (ClientResurrectAccept, ResurrectionType 1).
     client =
       TestClient.send_packet(client, :client_resurrect_accept, Wire.resurrect_accept(player, 1))
@@ -543,7 +546,7 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     {client, _} = TestClient.expect(client, :server_vehicle_passenger_add)
     {client, _} = TestClient.expect(client, :server_entity_command)
     # It takes off on Gallow's pad: StandState State1 (4).
-    {client, takeoff} = TestClient.expect(client, :server_entity_stand_state)
+    {client, takeoff} = expect_stand_state(client, taxi)
     assert takeoff == <<taxi::little-32, 4::little-24>>
 
     # Its legs, as the server planned them: straight up from the pad, the
@@ -569,7 +572,7 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     # Coming down: the driver's goodbye and the landing (State0, 3), off the
     # taxi, control back, then the taxi's exit and the taxi gone.
     {client, _} = TestClient.expect(client, :server_taxi_landing, 15_000)
-    {client, landing} = TestClient.expect(client, :server_entity_stand_state)
+    {client, landing} = expect_stand_state(client, taxi)
     assert landing == <<taxi::little-32, 3::little-24>>
     {client, _} = TestClient.expect(client, :server_vehicle_passenger_remove)
     {client, _} = TestClient.expect(client, :server_entity_death_state)
@@ -769,6 +772,9 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
       |> Ecto.Changeset.change(location_x: 1000.0, location_y: 0.0, location_z: 1000.0)
       |> Repo.update!()
 
+    # The number the login hands the client for the day's rotating quests (QuestLog.init_packet/2).
+    daily_seed = BezgelorWorld.Quest.QuestLog.daily_seed()
+
     client = log_in(ctx)
     select = PacketWriter.new() |> PacketWriter.write_uint64(character.id) |> PacketWriter.to_binary()
     client = TestClient.send_packet(client, :client_character_select, select)
@@ -793,7 +799,12 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     # The early action follows as a state change and is stored.
     {:ok, writer} =
       BezgelorProtocol.Packets.World.ServerQuestList.write(
-        %BezgelorProtocol.Packets.World.ServerQuestList{completed: [], inactive: [], active: []},
+        %BezgelorProtocol.Packets.World.ServerQuestList{
+          completed: [],
+          inactive: [],
+          active: [],
+          daily_random_seed: daily_seed
+        },
         PacketWriter.new()
       )
 
@@ -825,9 +836,14 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
 
     # The world entry enters the player's zone (647, BezgelorProtocol.WorldZone.entry_complete/1), and
     # its calls ring then. One call at a time: calls sent together hide each other in the Datachron.
+    # The call waits until the client reports the zone it is in (BezgelorProtocol.HeldCalls).
     client = ctx |> log_in() |> enter_world(ctx.character)
+    client = TestClient.send_packet(client, :client_zone_change, zone_change.(647, 647))
+
+    # (the zone instance rings it when it gets to the entry, which can take seconds just after it started)
+    {client, _call} = TestClient.expect(client, :server_communicator_message)
     {client, packets} = TestClient.collect(client, 1_500)
-    assert [_] = calls.(packets)
+    assert calls.(packets) == []
 
     # The client did not engage on the call (no ClientCommunicatorAction): the next zone changes in
     # Northern Wilds don't ring it again, nor another call while it plays. 596 is 647's parent zone
@@ -837,7 +853,15 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     client = TestClient.send_packet(client, :client_zone_change, zone_change.(647, 596))
     client = TestClient.send_packet(client, :client_zone_change, zone_change.(596, 647))
     client = TestClient.send_packet(client, :client_zone_change, zone_change.(647, 596))
-    {client, packets} = TestClient.collect(client, 1_500)
+    {client, _} = TestClient.collect(client, 1_500)
+    # The zone instance has handled the three changes when it answers this.
+    {:ok, _} =
+      BezgelorWorld.Zone.Instance.get_entity(
+        {426, 1},
+        BezgelorCore.EntityId.player(ctx.character.id)
+      )
+
+    {client, packets} = TestClient.collect(client, 500)
     assert calls.(packets) == []
     TestClient.close(client)
   end
@@ -1002,6 +1026,17 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     case destroy do
       <<^guid::little-32, _::bits>> -> {client, destroy}
       _other -> expect_destroy(client, guid)
+    end
+  end
+
+  # The next ServerEntityStandState for `guid` (others are skipped: a creature in view sends its own, as
+  # when an ambient emote ends).
+  defp expect_stand_state(client, guid) do
+    {client, state} = TestClient.expect(client, :server_entity_stand_state, 15_000)
+
+    case state do
+      <<^guid::little-32, _::bits>> -> {client, state}
+      _other -> expect_stand_state(client, guid)
     end
   end
 

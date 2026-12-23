@@ -8,37 +8,25 @@ defmodule BezgelorWorld.Matching.OutpostM13BridgeDoorTest do
   as prop 1057013 at (9782.28, -929.38, 5224.59), 7 m from where report 1575 was filed and between the start
   (WorldLocation2 16970) and the cargo hold the second objective sends the group to (1442, WorldLocation2 33115,
   radius 150 m: the doorway is 151.6 m from its centre). The client keeps a door prop shut until a door unit bound
-  to it (ActivePropId) says open, as for Fragment Zero's iris doors; the instance spawned none. Creature2 23591
-  "Shiphand Door - W1319 - Shiphand Asteroid Mining - Door" (CreationTypeEnum 4, display 24764) has that model.
+  to it (ActivePropId) says open, as for Fragment Zero's iris doors.
+
+  The mission's own door, Creature2 23591 "Shiphand Door - W1319 - Shiphand Asteroid Mining - Door" (display 24764),
+  carries `prerequisiteIdAnimState` 4106 ("level < 1", never true), and the client plays a unit's animation state
+  only while that condition holds: it kept the door drawn shut however open the server sent it (issue #965).
+  Creature2 22494 "Shiphand Door - W1232 - Shiphand Infestation - Door" is the same model (display 24764, faction
+  219) with no animation prerequisite, and stands in, as on Rage Logic (tools/research/expedition_door_props.py).
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Scripts.OutpostM13
 
-  @door 23_591
+  @door 22_494
+  @mission_door 23_591
   @prop 1_057_013
   @prop_at {9782.28, -929.38, 5224.59}
   @milo 41_201
   @milo_at {9791.18, -932.67, 5264.28}
-
-  # The door is designed (open from the start) and only a client can show it drawn open: it is off by default and
-  # turned on for the test server only (review 9: Arboria and vm1). Each test sets the switch it needs; the
-  # configured value is put back after it.
-  setup do
-    before = Application.fetch_env(:bezgelor_world, :m13_bridge_door)
-
-    on_exit(fn ->
-      case before do
-        {:ok, value} -> Application.put_env(:bezgelor_world, :m13_bridge_door, value)
-        :error -> Application.delete_env(:bezgelor_world, :m13_bridge_door)
-      end
-    end)
-
-    :ok
-  end
-
-  defp door_on, do: Application.put_env(:bezgelor_world, :m13_bridge_door, true)
 
   defp m13 do
     start_zone(
@@ -49,14 +37,16 @@ defmodule BezgelorWorld.Matching.OutpostM13BridgeDoorTest do
     )
   end
 
-  test "reports 1575, 1810: switched on, the bridge door stands on its map prop, a door, open" do
-    door_on()
+  test "reports 1575, 1810: the bridge door stands on its map prop, a door, open" do
     zone = m13()
     assert [door] = creatures_of(zone, @door, @prop_at, 1.0)
     create = ServerEntityCreate.from_creature(door)
     assert create.active_prop_id == @prop
     assert create.entity_type == 4
     assert {12, 2, 4} in create.stats, "the door is not open: #{inspect(create.stats)}"
+
+    # issue #965: the stand-in, not the mission's own 23591, whose animation prerequisite 4106 never holds.
+    assert creatures_of(zone, @mission_door, @prop_at, 1.0) == []
   end
 
   test "control: Captain Milo and the bridge crew still stand where they did" do
@@ -66,27 +56,5 @@ defmodule BezgelorWorld.Matching.OutpostM13BridgeDoorTest do
     for crew <- [29_428, 29_432] do
       assert [_] = creatures_of(zone, crew, @milo_at, 15.0)
     end
-  end
-
-  test "control: switched on, Captain Milo and the bridge crew still stand where they did" do
-    door_on()
-    zone = m13()
-    assert [_milo] = creatures_of(zone, @milo, @milo_at, 1.0)
-  end
-
-  test "the switch: m13_bridge_door false leaves the door out" do
-    Application.put_env(:bezgelor_world, :m13_bridge_door, false)
-    zone = m13()
-    assert creatures_of(zone, @door, @prop_at, 1.0) == []
-  end
-
-  test "the default: with the switch not set, the door is left out (Outpost M-13 as on 1.1.5)" do
-    Application.delete_env(:bezgelor_world, :m13_bridge_door)
-    zone = m13()
-    assert creatures_of(zone, @door, @prop_at, 1.0) == []
-  end
-
-  test "the configured default is off: config.exs sets m13_bridge_door false" do
-    assert Application.fetch_env(:bezgelor_world, :m13_bridge_door) == {:ok, false}
   end
 end

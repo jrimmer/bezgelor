@@ -102,6 +102,22 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     assert ObjectiveTeleports.completed(log([{5866, [1, 1]}]), log([{5866, [1, 1]}])) == []
   end
 
+  # The Emissary (5263, Whitevale; GitHub #2181): each Special Agent Boyd offers "Go to Avra's Lair?" (Spell4 40565,
+  # a client Yes/No with no teleport). A Yes takes a player on the quest into Avra's Lair (WorldZone 1117), at its
+  # exit marker (WorldLocation2 20731), where the debriefing with Avra Darkos and the pads back are.
+  test "Special Agent Boyd takes a player on The Emissary into Avra's Lair, and nobody else" do
+    {:ok, marker} = BezgelorData.Store.get_world_location(20_731)
+
+    for boyd <- [21_688, 27_100, 27_101], progress <- [[0, 0, 0, 0, 0, 0], [1, 1, 0, 0, 0, 0]] do
+      entry = ObjectiveTeleports.exit_unit(boyd, log([{5263, progress}]))
+      assert entry.to.world_id == 51
+      assert entry.to.position == {marker.position0, marker.position1, marker.position2}
+    end
+
+    assert ObjectiveTeleports.exit_unit(21_688, log([])) == nil
+    assert ObjectiveTeleports.exit_unit(21_688, nil) == nil
+  end
+
   test "the Portal to Celestion moves a player on The Path to Celestion into Greenbough Glen, and nobody else" do
     entry = ObjectiveTeleports.exit_unit(32269, log([{6844, [0]}]))
     assert entry.to.world_id == 51
@@ -214,8 +230,8 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
 
     # The eight hand-written entries with a destination (Enter the Station's two, Last Resistance, A Daring
     # Escape, Camp Icefury's ship controls, the Celestion portal, the whirlwind of 5515, the Woodhaven
-    # hoverbike) and the two generated
-    # ones (13949, the panel 33443), and five doors with their ways back (ten units: four Eastern, Deadrock
+    # hoverbike) and the generated
+    # one (13949), the Recombination Chamber's Exit Teleporter (33884, issue 2747), and five doors with their ways back (ten units: four Eastern, Deadrock
     # Prison's trap door), five more doors with theirs (ten units: the Slave Den, the Whitevale Geyser,
     # the Spider Burrow, the Exile War Room's levers, Viscera Enclave's vending machine) and the
     # Ikthian Expressway's two teleporters home, and Psychic Rescue's five (each faction's dynamo in,
@@ -233,8 +249,15 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     # rule also writes the Explorer doors whose units have a prompt and no activate spell (18 units, 9 pairs,
     # issue 922: the Necrohive Entrance 26655, the Chua exits 25037 and 25038, ...), and the Harmonious Portal's
     # way to the Keeper's Sanctuary (59643, quest 9068, bez-933). Plus the Sylvan Glade Spider Burrow into
-    # Shadow Queen's Den and its way back (48214, 48215; report 2138).
-    assert length(entries) == 77
+    # Shadow Queen's Den and its way back (48214, 48215; report 2138). Plus the three Special Agent Boyds of The
+    # Emissary into Avra's Lair (21688, 27100, 27101; GitHub #2181). Plus the XAS Research Cave's two transfer pods
+    # (22819, 22820; reports 2377, 2435). Plus the XAS Warp Pipe from the pond back to the XAS camp (37651; report 2693). Plus the four doors and elevators of the Enigma Chamber (Illium's door 62188 and its way
+    # back 62189, the Reception's elevator 62186 and its way back 62187; The Arkship Heist). Plus the twelve units
+    # of the Explorer doors of missions 13, 15, 20 and 35: the eight in have neither prompt nor activate spell, the four
+    # ways back have both. Plus the Air Vent of
+    # Wilderrun's Ancient Crash Site (49609, #2792). Plus the Exanite Resonance Tower: the four quest steps that find
+    # the traitor (9179, 9180, 9185, 9186), its control panel for each of them (25454) and the panel back (51123).
+    assert length(entries) == 109
     assert Enum.any?(entries, &(&1.creature == 33_186 and &1.quest == nil))
     assert Enum.any?(entries, &(&1.creature == 60_247 and &1.quest == nil and &1.to.world_zone == 1577))
     assert Enum.any?(entries, &(&1.creature == 37049 and &1.to.world_id == 990))

@@ -9,10 +9,17 @@ defmodule BezgelorWorld.TeleportersTest do
 
   defp all, do: Teleporters.all() |> Map.values() |> List.flatten()
 
+  # An instance exit (report 1278) has no fixed destination: the player goes where they entered from
+  # (`Instances.exit_instance/2`), so the checks on a destination skip it. Its own checks are in
+  # zone/exo_lab_prime_exit_test.exs.
+  defp exit_pad?(t), do: Teleporters.instance_exit?(t)
+
   # Ways out that land beside the pad of the way in, not on it, and why (hand-written records only).
   @lands_off_pad %{
     "squirg-cave:out" =>
-      "the way into the Squirg Cave is the floor of a 44 m funnel no player can climb out of: the way out lands on the rim"
+      "the way into the Squirg Cave is the floor of a 44 m funnel no player can climb out of: the way out lands on the rim",
+    "water-temple:in" =>
+      "the way into the Water Temple lands on WorldZone 402's exit marker 24295, 5 m from the Drain Exit pad and inside its trigger"
   }
 
   # Exo-Lab 79 ("Terminite Mound containing Exo-Lab 79"): the door in the hillside and the pad inside.
@@ -23,7 +30,7 @@ defmodule BezgelorWorld.TeleportersTest do
   @lab_79_door_marker {-5038.3, -1003.1, -2026.6}
 
   describe "a designed arrival" do
-    # A record's `designed_arrival` replaces its captured arrival while `:teleporter_designed_arrivals` is on
+    # A record's `designed_arrival` replaces its captured arrival
     # (tools/teleporters/generate.py `DESIGNED_ARRIVALS`, none at present).
     @designed %{
       "teleporters" => [
@@ -40,16 +47,8 @@ defmodule BezgelorWorld.TeleportersTest do
       ]
     }
 
-    test "replaces the captured arrival, and with the switch off the captured arrival stands" do
+    test "replaces the captured arrival" do
       assert [%{to: %{position: {10.0, -3.5, 10.0}}}] = Teleporters.parse(@designed)[51]
-
-      Application.put_env(:bezgelor_world, :teleporter_designed_arrivals, false)
-
-      try do
-        assert [%{to: %{position: {10.0, -4.0, 10.0}}}] = Teleporters.parse(@designed)[51]
-      after
-        Application.delete_env(:bezgelor_world, :teleporter_designed_arrivals)
-      end
     end
   end
 
@@ -148,7 +147,7 @@ defmodule BezgelorWorld.TeleportersTest do
     end
 
     test "both ends of every pair are worlds of the client's World table and valid positions" do
-      for t <- all() do
+      for t <- all(), not exit_pad?(t) do
         assert BezgelorProtocol.Teleport.valid_world?(t.world_id), t.id
         assert BezgelorProtocol.Teleport.valid_world?(t.to.world_id), t.id
         assert BezgelorProtocol.Teleport.valid_position?(t.position), t.id
@@ -222,6 +221,7 @@ defmodule BezgelorWorld.TeleportersTest do
 
     test "every teleporter lands on top of its destination pad: never below the pad, and on it" do
       for t <- all(),
+          not exit_pad?(t),
           t.rule != "captured",
           not Map.has_key?(@lands_off_pad, t.id) do
         # The pad is the reverse's trigger, or the trigger on its map marker where the unit stands off the marker
@@ -472,6 +472,42 @@ defmodule BezgelorWorld.TeleportersTest do
       assert {%{id: "wl19281-wl20393:out"}, _} = Teleporters.step(pads, door.to.position, state)
     end
 
+    test "issue 2711: the teleport pad at the XAS Campsite carries a player into Exo-Lab K58 and back" do
+      at = fn id ->
+        {:ok, l} = BezgelorData.Store.get_world_location(id)
+        {l.position0, l.position1, l.position2}
+      end
+
+      near = fn {x1, y1, z1}, {x2, y2, z2} ->
+        :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
+      end
+
+      pads = Teleporters.for_world(51)
+      way_in = Teleporters.get("exo-lab-k58:in")
+      way_out = Teleporters.get("exo-lab-k58:out")
+
+      # The mission's own surface marker (PathExplorerDoorEntrance 13), and the exit marker of the lab's first hall.
+      assert near.(way_in.position, at.(15_605)) < 1.0
+      assert near.(way_in.to.position, at.(24_925)) < 1.0
+      assert way_in.reverse == way_out.id and way_out.reverse == way_in.id
+
+      for {from, to} <- [{way_in, way_out}, {way_out, way_in}] do
+        {x, y, z} = from.position
+        {nil, state} = Teleporters.step(pads, {x + 12.0, y, z}, nil)
+        {fired, _state} = Teleporters.step(pads, {x, y, z}, state)
+        assert fired.id == from.id
+        assert near.(fired.to.position, to.position) < 0.5
+      end
+    end
+
+    test "both factions' Opening Doors quests list both Genesis Chamber pads" do
+      for quest <- [8869, 8870] do
+        ids = Enum.map(Teleporters.for_quest(quest), & &1.id)
+        assert "exo-lab-prime-genesis-chamber:in" in ids
+        assert "exo-lab-prime-genesis-chamber:out" in ids
+      end
+    end
+
     test "a quest names its doors" do
       assert [%{name: "Exo-Lab 79 - Entrance: in"} | _] =
                Teleporters.for_quest(5693) |> Enum.filter(&(&1.name =~ "in"))
@@ -688,12 +724,6 @@ defmodule BezgelorWorld.TeleportersTest do
         assert {nil, _} = Teleporters.step(Teleporters.for_world(22), pos, state)
       end
     end
-  end
-
-  test "the feature can be turned off" do
-    Application.put_env(:bezgelor_world, :teleporters, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :teleporters) end)
-    assert Teleporters.for_world(22) == []
   end
 
   defp destination_position(%{to: %{position: p}}), do: p

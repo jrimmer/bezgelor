@@ -55,9 +55,7 @@ defmodule BezgelorWorld.Sweep.Audit do
               "no call, no starter item, and its title text is missing too): cut content no player can take. " <>
               "Its three Equipment Crates (11898-11900, \"Q3626 - Quest Object\") have no spawn anywhere",
     4653 => "quest 3626 (see 4652)",
-    4654 => "quest 3626 (see 4652)",
-    12_736 => "quest 6893: hidden objective, completes with the quest",
-    16_208 => "quest 3179: hidden objective, completes with the quest"
+    4654 => "quest 3626 (see 4652)"
   }
 
   @doc "Collect objectives of the scope that have no source on purpose: `%{objective_id => why}`."
@@ -349,6 +347,9 @@ defmodule BezgelorWorld.Sweep.Audit do
     target_reasons(o, {:activate, use}, ctx) ++ target_reasons(o, {:kill, fight}, ctx)
   end
 
+  # The holdout brings its attackers (`Scope.places/1`).
+  defp target_reasons(o, {:holdout, holdout}, ctx), do: target_reasons(o, {:kill, Knowledge.attackers(holdout)}, ctx)
+
   # The quest's item is used on the targets: they must spawn, and the item must exist.
   defp target_reasons(o, {:use_item, _item_id, ids}, _ctx) do
     spawned = Enum.filter(ids, &Scope.spawned?/1)
@@ -472,6 +473,7 @@ defmodule BezgelorWorld.Sweep.Audit do
     named =
       o
       |> BezgelorWorld.Quest.ObjectiveRules.virtual_collect_text_units()
+      |> Kernel.++(o |> BezgelorWorld.Quest.ObjectiveRules.virtual_collect_reference() |> Map.values() |> Enum.concat())
       |> Enum.filter(&(Scope.spawned?(&1) and creditable?(&1, q.factions)))
 
     Enum.reject([target_group: creditable_members(o.target_group, q.factions), named: named, vendor: buys], fn {_k, ids} -> ids == [] end)

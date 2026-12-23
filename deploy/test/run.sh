@@ -569,7 +569,7 @@ assert_eq "dry run creates nothing" "" "$(ls "$CONF_DIR" 2>/dev/null)$(ls "$T/ca
 
 out="$("$INST" add production --host prod.example --www --auth --public-address 192.0.2.10 2>&1)" && ok || fail "add production: $out"
 P="$CONF_DIR/production.env"
-for line in PHX_HOST=prod.example PORT=4000 API_PORT=4002 WORLD_PORT=24000 REALM_ID=1 START_AUTH=on START_REALM=on \
+for line in PHX_HOST=prod.example PORT=4000 API_PORT=4002 METRICS_PORT=9568 WORLD_PORT=24000 REALM_ID=1 START_AUTH=on START_REALM=on \
   WORLD_PUBLIC_ADDRESS=192.0.2.10 RELEASE_NODE=bezgelor_production 'REALM_NAME="Bezgelor"'; do
   assert_contains "production env: $line" "$(cat "$P")" "$line"
 done
@@ -578,13 +578,21 @@ assert_eq "env file is private" 640 "$(stat -c %a "$P")"
 assert_contains "database url names the instance's database" "$(cat "$P")" "/bezgelor_production"
 assert_contains "caddy proxies the portal" "$(cat "$T/caddy/production.caddy")" "reverse_proxy 127.0.0.1:4000"
 assert_contains "caddy redirects www" "$(cat "$T/caddy/production.caddy")" "www.prod.example"
+# The game client's crash reports come over plain HTTP and are lost on a redirect (GitHub #2499).
+plain="$(sed -n '/^http:\/\/prod.example {$/,/^}$/p' "$T/caddy/production.caddy")"
+assert_contains "plain http: crash reports by POST only" "$plain" "method POST"
+assert_contains "plain http: crash reports on their path only" "$plain" "path /errors.php"
+assert_contains "plain http: crash reports reach the portal" "$plain" "reverse_proxy 127.0.0.1:4000 {"
+assert_contains "plain http: the portal does not redirect them" "$plain" "header_up X-Forwarded-Proto https"
+assert_contains "plain http: the rest goes to https" "$plain" "redir https://prod.example{uri} 308"
+assert_eq "plain http: one way to the portal" 1 "$(printf '%s\n' "$plain" | grep -c reverse_proxy)"
 assert_contains "the role and database were created" "$(cat "$FAKE_LOG")" "CREATE DATABASE"
 assert_contains "timers enabled" "$(cat "$FAKE_LOG")" "enable --now bezgelor-backup@production.timer bezgelor-health@production.timer"
 secret1="$(sed -n 's/^SECRET_KEY_BASE=//p' "$P")"
 
 out="$("$INST" add testing --host test.example --public-address 192.0.2.10 --cpu-weight 300 --memory-max 3G 2>&1)" && ok || fail "add testing: $out"
 TST="$CONF_DIR/testing.env"
-for line in PORT=4010 API_PORT=4012 WORLD_PORT=24001 REALM_ID=2 START_AUTH=off START_REALM=off RELEASE_NODE=bezgelor_testing 'REALM_NAME="Bezgelor testing"'; do
+for line in PORT=4010 API_PORT=4012 METRICS_PORT=9569 WORLD_PORT=24001 REALM_ID=2 START_AUTH=off START_REALM=off RELEASE_NODE=bezgelor_testing 'REALM_NAME="Bezgelor testing"'; do
   assert_contains "testing env: $line" "$(cat "$TST")" "$line"
 done
 assert_not_contains "secrets are per instance" "$(cat "$TST")" "$secret1"
@@ -594,10 +602,47 @@ assert_fails "a second login server on the same ports" "$INST" add other --host 
 assert_fails "a missing host" "$INST" add nohost --public-address 192.0.2.10
 assert_fails "a bad instance name" "$INST" add "Bad_Name" --host x.example
 assert_fails "a port in use" "$INST" add dup --host d.example --world-port 24000 --public-address 192.0.2.10
+assert_fails "a metrics port in use" "$INST" add dup --host d.example --metrics-port 9568 --public-address 192.0.2.10
+assert_not_contains "the metrics port is never opened in the firewall" "$(cat "$FAKE_LOG")" "ufw allow 956"
 before="$(cat "$P")"
 "$INST" add production --host prod.example --www --auth --public-address 192.0.2.10 >/dev/null 2>&1 && ok || fail "add again"
 assert_eq "an existing env file is kept" "$before" "$(cat "$P")"
 assert_contains "list shows both" "$("$INST" list 2>&1)" "testing"
+
+# Grafana in the admin area: a route only when the settings file names GRAFANA_UPSTREAM.
+section "bezgelor-instance: Grafana behind the portal's sign-in"
+site="$T/caddy/production.caddy"
+assert_not_contains "no Grafana route by default" "$(cat "$site")" "grafana"
+assert_eq "the default site is the template without its optional blocks" \
+  "$(sed -e '/^# \(BEGIN\|END\) www$/d' -e '/^# BEGIN grafana$/,/^# END grafana$/d' -e 's|@INSTANCE@|production|g' \
+    -e 's|@HOST@|prod.example|g' -e 's|@PORTAL_PORT@|4000|g' "$repo/deploy/caddy-site.tmpl")" "$(cat "$site")"
+printf 'GRAFANA_UPSTREAM=192.0.2.20:3000\n' >>"$P"
+out="$("$INST" add production --host prod.example --www --auth --public-address 192.0.2.10 --dry-run 2>&1)"
+assert_contains "dry run names the Grafana route" "$out" "/admin/grafana/ -> 192.0.2.20:3000"
+"$INST" add production --host prod.example --www --auth --public-address 192.0.2.10 >/dev/null 2>&1 && ok || fail "add with Grafana"
+g="$(cat "$site")"
+assert_contains "grafana: the paths" "$g" "@grafana path /admin/grafana /admin/grafana/*"
+assert_contains "grafana: asks the portal" "$g" "forward_auth 127.0.0.1:4000 {"
+assert_contains "grafana: the check" "$g" "uri /admin/grafana-auth"
+assert_contains "grafana: copies the answer's headers" "$g" "copy_headers X-Webauth-User X-Webauth-Email X-Webauth-Name X-Webauth-Role"
+for h in User Email Name Role; do
+  assert_contains "grafana: drops the visitor's X-Webauth-$h" "$g" "request_header -X-Webauth-$h"
+done
+assert_contains "grafana: proxies to the upstream" "$g" "reverse_proxy 192.0.2.20:3000"
+assert_contains "grafana: the portal is still proxied" "$g" "reverse_proxy 127.0.0.1:4000"
+assert_eq "grafana: the headers are dropped before the check" 1 \
+  "$(printf '%s\n' "$g" | awk '/request_header -X-Webauth-Role/{r=NR} /forward_auth/{f=NR} END{print (r && f && r < f) ? 1 : 0}')"
+assert_eq "grafana: the Grafana route comes before the portal's" 1 \
+  "$(printf '%s\n' "$g" | awk '/handle @grafana/{h=NR} /reverse_proxy 127.0.0.1:4000/{p=NR} END{print (h && p && h < p) ? 1 : 0}')"
+assert_eq "grafana: no placeholder or marker is left" "" "$(printf '%s\n' "$g" | grep -E '@[A-Z_]+@|^# (BEGIN|END) ')"
+if caddy version >/dev/null 2>&1; then
+  if caddy adapt --adapter caddyfile --config "$site" >/dev/null 2>&1; then ok; else fail "caddy adapt the site with Grafana"; fi
+fi
+printf 'GRAFANA_UPSTREAM=grafana host:3000/x\n' >>"$P"
+assert_fails "a GRAFANA_UPSTREAM that is not host:port" "$INST" add production --host prod.example --www --auth --public-address 192.0.2.10
+sed -i '/^GRAFANA_UPSTREAM=/d' "$P"
+"$INST" add production --host prod.example --www --auth --public-address 192.0.2.10 >/dev/null 2>&1 && ok || fail "add without Grafana again"
+assert_not_contains "the Grafana route goes with the setting" "$(cat "$site")" "grafana"
 
 # A disposable test world (Arboria): its settings, its units, no backups.
 section "bezgelor-instance: a disposable test world"
