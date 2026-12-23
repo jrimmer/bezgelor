@@ -921,16 +921,8 @@ defmodule BezgelorWorld.Zone.Loot do
           item: %{loot_item(entry, recipient) | can_loot: true}
         })
 
-        # The owner's last drop is gone: tell the client its loot manager has
-        # nothing left for that corpse, or the loot 'v' beacon stays on
-        # (bez-3wt; the client only clears it on ServerLootRemove — see the
-        # ServerLootRemove doc, and despawn/1 for the matching case).
-        if Enum.any?(Map.values(loot(state).drops), &(&1.owner == entry.owner)) do
-          state
-        else
-          broadcast(state, entry.members, %ServerLootRemove{owner_unit_id: entry.owner})
-          state
-        end
+        clear_owner(state, entry)
+        state
 
       {:error, reason} ->
         refuse(state, recipient, how, reason)
@@ -1341,12 +1333,21 @@ defmodule BezgelorWorld.Zone.Loot do
     state = remove_drop(state, entry.id)
     broadcast(state, entry.members, %ServerEntityDestroy{guid: entry.id})
 
-    unless Enum.any?(Map.values(loot(state).drops), &(&1.owner == entry.owner)),
-      do: broadcast(state, entry.members, %ServerLootRemove{owner_unit_id: entry.owner})
+    clear_owner(state, entry)
 
     :telemetry.execute([:bezgelor, :loot, :despawn], %{count: 1}, %{zone_id: state.zone_id})
     Logger.debug("[Loot] Pinata #{entry.id} (#{describe(entry.drop)}) expired")
     state
+  end
+
+  # `entry` is gone. Each of its members with no other drop of that corpse is told so: the client's loot
+  # manager forgets a corpse only on ServerLootRemove (bez-3wt). Other players' drops do not count: every
+  # contributor to a soft kill has their own from the same corpse, and a respawned creature has the unit id
+  # of the one that died, whose loot may still lie there.
+  defp clear_owner(state, entry) do
+    left = for {_id, e} <- loot(state).drops, e.owner == entry.owner, guid <- e.members, into: MapSet.new(), do: guid
+    done = Enum.reject(entry.members, &MapSet.member?(left, &1))
+    broadcast(state, done, %ServerLootRemove{owner_unit_id: entry.owner})
   end
 
   # A tag lapses when its creature is out of combat (evaded, reset) or gone.

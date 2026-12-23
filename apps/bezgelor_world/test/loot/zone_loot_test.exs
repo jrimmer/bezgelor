@@ -656,6 +656,45 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     assert Enum.count(ds, &(&1.members == [b.guid])) == 3
   end
 
+  test "a contributor who has taken all of theirs is told the corpse is empty, whatever the others left", ctx do
+    {a, b, creature} = shared_kill(ctx)
+    assert length(drops(ctx.pid)) == 6
+    [first | rest] = for d <- drops(ctx.pid), d.members == [a.guid], do: d.id
+
+    # One of three taken: the corpse still has loot for the first player.
+    Instance.loot(ctx.zone, a.guid, {:loot_item, first})
+    packet(:a, :server_loot_grant)
+    refute_packet(:a, :server_loot_remove)
+
+    for id <- rest, do: Instance.loot(ctx.zone, a.guid, {:loot_item, id})
+    assert <<^creature::little-32>> = packet(:a, :server_loot_remove)
+    refute_packet(:b, :server_loot_remove)
+
+    Instance.loot(ctx.zone, b.guid, :vacuum)
+    assert <<^creature::little-32>> = packet(:b, :server_loot_remove)
+    refute_packet(:a, :server_loot_remove)
+  end
+
+  test "when a shared corpse's loot expires, every contributor is told", ctx do
+    loot = Application.get_env(:bezgelor_world, :loot)
+    Application.put_env(:bezgelor_world, :loot, Map.put(loot, :pinata_lifetime_ms, 300))
+    {_a, _b, creature} = shared_kill(ctx)
+
+    assert <<^creature::little-32>> = packet(:a, :server_loot_remove)
+    assert <<^creature::little-32>> = packet(:b, :server_loot_remove)
+    assert drops(ctx.pid) == []
+  end
+
+  # Two players who are not grouped kill one creature: three drops each, from one corpse.
+  defp shared_kill(ctx) do
+    a = join(ctx.zone, player("First", level: 10), :a)
+    b = join(ctx.zone, player("Second", level: 10), :b)
+    creature = spawn_creature(ctx.world_id, @snowstalker)
+    {:ok, :damaged, _} = CreatureManager.damage_creature(ctx.world_id, creature, a.guid, 1)
+    {:ok, :killed, _} = CreatureManager.damage_creature(ctx.world_id, creature, b.guid, 100)
+    {a, b, creature}
+  end
+
   test "full bags: the item comes by mail", ctx do
     p = player("Packrat", level: 10)
     for _ <- 1..16, do: give(p, 1, 1, 1)
@@ -709,6 +748,35 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     for _ <- 1..3, do: packet(:a, :server_entity_destroy, 3_000)
     packet(:a, :server_loot_remove, 1_000)
     assert drops(ctx.pid) == []
+  end
+
+  # A creature keeps its guid when it respawns. The ServerLootRemove of the second kill was held back while the
+  # first killer's loot lay there, though nothing was left for the second player.
+  test "a stranger's loot from the creature's last life does not hold back the LootRemove", ctx do
+    a = join(ctx.zone, player("First", level: 10), :a)
+    b = join(ctx.zone, player("Second", level: 10), :b)
+    creature = spawn_creature(ctx.world_id, @snowstalker)
+    kill(ctx.world_id, creature, a)
+    left = Enum.map(drops(ctx.pid), & &1.id)
+    assert length(left) == 3
+
+    send(ctx.pid, {:respawn_creature, creature})
+    assert Instance.get_creature(ctx.zone, creature).entity.health > 0
+    kill(ctx.world_id, creature, b)
+    assert length(drops(ctx.pid)) == 6
+    flush(:a)
+    flush(:b)
+
+    Instance.loot(ctx.zone, b.guid, :vacuum)
+    for _ <- 1..3, do: packet(:b, :server_loot_grant)
+    assert <<^creature::little-32>> = packet(:b, :server_loot_remove)
+
+    # The first player's loot is still there, and still theirs.
+    assert Enum.sort(Enum.map(drops(ctx.pid), & &1.id)) == Enum.sort(left)
+    refute_packet(:a, :server_loot_remove)
+    Instance.loot(ctx.zone, a.guid, :vacuum)
+    for _ <- 1..3, do: packet(:a, :server_loot_grant)
+    assert <<^creature::little-32>> = packet(:a, :server_loot_remove)
   end
 
   test "a player entering sees its party's pinatas", ctx do
