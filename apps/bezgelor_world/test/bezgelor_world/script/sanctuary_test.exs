@@ -1053,7 +1053,11 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
   end
 
   defp wave_creatures(zone) do
-    ids = [72_983, 72_987, 72_992, 72_984, 72_990, 72_985, 72_988, 72_989]
+    ids =
+      for {_, kinds} <- Dungeon.waves(),
+          {normal, veteran, _} <- kinds,
+          id <- [normal, veteran],
+          do: id
 
     zone
     |> Instance.creatures_in_range({4252.0, -786.0, -3465.0}, 100.0, true)
