@@ -61,6 +61,25 @@ defmodule Bezgelor.ModulesTest do
     def hooks, do: [filter: [xp_award: 10]]
   end
 
+  defmodule Quiet do
+    use Bezgelor.Module,
+      id: :quiet,
+      name: "Quiet",
+      version: "0.1.0",
+      hook_api: "~> 1.0",
+      summary: "Has a setting and no on_settings_changed/2; test only"
+
+    @impl true
+    def hooks, do: [filter: [xp_award: 10]]
+
+    @impl true
+    def settings, do: [factor: [type: :integer, default: 3, min: 1, max: 5]]
+
+    @impl true
+    def filter(:xp_award, %XpAward{} = a, %{settings: %{factor: f}}),
+      do: %{a | amount: a.amount * f}
+  end
+
   setup do
     Process.register(self(), :modules_test)
     previous = Application.get_env(:bezgelor_modules, :modules)
@@ -115,6 +134,18 @@ defmodule Bezgelor.ModulesTest do
     :ok = Modules.reload()
     assert award().amount == 200
     assert Enum.find(Modules.list(), &(&1.id == :tripler)).settings == %{factor: 2}
+  end
+
+  test "changing a setting of a module without on_settings_changed/2 logs no error" do
+    Application.put_env(:bezgelor_modules, :modules, [Quiet])
+    :ok = Modules.reload()
+    :ok = Modules.enable(:quiet)
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn -> :ok = Modules.put_setting(:quiet, :factor, 2) end)
+
+    refute log =~ "on_settings_changed"
+    assert award().amount == 200
   end
 
   test "a module for a newer hook API is listed as failed and cannot be enabled" do
