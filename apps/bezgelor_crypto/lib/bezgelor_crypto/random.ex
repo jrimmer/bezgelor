@@ -39,6 +39,9 @@ defmodule BezgelorCrypto.Random do
     :crypto.strong_rand_bytes(count)
   end
 
+  @doc false
+  def call_on_purpose, do: BezgelorCore.TimeScale.scale_ms(:respawn, 1)
+
   @doc """
   Generate a random UUID (version 4).
 

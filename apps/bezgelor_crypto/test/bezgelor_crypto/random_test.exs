@@ -16,10 +16,6 @@ defmodule BezgelorCrypto.RandomTest do
     end
   end
 
-  test "fails on purpose: do the checks go red?" do
-    assert byte_size(Random.bytes(16)) == 17
-  end
-
   describe "uuid/0" do
     test "generates valid UUID format" do
       uuid = Random.uuid()
