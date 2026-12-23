@@ -1248,10 +1248,10 @@ defmodule BezgelorWorld.Challenge do
   @doc """
   The `{spell4_id, challenge_id}` shortcuts the player's running Ability challenges call for: the
   spell button the challenge tracker draws for `ChallengeType_Ability` (ChallengeTracker.xml's
-  `ListItemSpell`, a `TSMBar` button) casts them with ClientCastObjectiveAbility. The client
-  resolves that button's spell through the same shortcut table the path tracker's tool uses
-  (WildStar64.exe `0x6c5440`: `TSMBar` -> reason 0, then `0x3ba420` by source id), so a challenge
-  files its spell under reason 0 with the challenge id as the source.
+  `ListItemSpell`) casts them with ClientCastObjectiveAbility. The XML calls it a `TSMBar`
+  button, a path mission's, but the tracker hands it the challenge (`SetContentId(clgChallenge)`)
+  and the client then makes it a `TSCBar` button (WildStar64.exe `0x6ca6fc`), whose spell it looks
+  up by reason 4 and the challenge id (`0x6c580c`, `0x3ba420`).
   """
   @spec ability_shortcuts(t()) :: MapSet.t({non_neg_integer(), non_neg_integer()})
   def ability_shortcuts(%__MODULE__{} = s) do
