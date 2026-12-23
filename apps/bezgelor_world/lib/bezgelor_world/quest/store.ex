@@ -14,6 +14,14 @@ defmodule BezgelorWorld.Quest.Store do
   (`%{id, state, flags, objectives, reset}`).
   """
 
+  @doc """
+  The character's stored quests, for a world entry: what the player holds is saved again as it
+  changes, so a read that failed must never pass for "no quests". `{:error, reason}` then, and the
+  entry is refused. `:busy` is a read worth trying again at once.
+  """
+  @callback read(character_id :: integer()) :: {:ok, [map()]} | {:error, :busy | term()}
+
+  @doc "The same for a reader that saves nothing (a bug report's quest list): `[]` when the read failed."
   @callback load(character_id :: integer()) :: [map()]
   @callback save_quest(character_id :: integer(), quest :: map()) :: :ok
   @callback delete_quest(character_id :: integer(), quest_id :: integer()) :: :ok

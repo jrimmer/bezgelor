@@ -68,6 +68,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @told_ops [:accept, :complete, :finish]
   # A refusal of the same quest is said in chat once in this many milliseconds (a double click, a bot).
   @refusal_gap_ms 3_000
+  # A busy pool drops a query: how long a connection waits before it reads the quests once more.
+  @busy_retry_ms 200
 
   @doc "ClientQuestAccept location meaning the quest wasn't started from an item."
   def no_item, do: @no_item
@@ -81,26 +83,71 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   """
   @spec load(map()) :: QuestLog.t()
   def load(%{id: id} = character) when is_integer(id) do
-    {:ok, log, _events} =
-      id |> Store.impl().load() |> QuestLog.new() |> QuestLog.withdraw_closed_calls()
-
-    %{log | seed: Map.get(character, :daily_seed)}
+    case read(character) do
+      {:ok, log} -> log
+      {:error, :quests_unreadable} -> raise "the quests of character #{id} could not be read"
+    end
   end
 
   def load(_character), do: QuestLog.new()
+
+  @doc """
+  The quest log for a world entry, or `{:error, :quests_unreadable}` when the store could not read
+  it. The entry is refused then: nobody is let in with an empty log for stored quests. For a zone's
+  process: one read, whatever comes of it, as everyone in the zone waits for it. A connection has
+  `read/2`.
+  """
+  @spec read(map()) :: {:ok, QuestLog.t()} | {:error, :quests_unreadable}
+  def read(%{id: id} = character) when is_integer(id) do
+    log(character, Store.impl().read(id))
+  end
+
+  def read(_character), do: {:ok, QuestLog.new()}
+
+  defp log(character, {:ok, quests}) do
+    {:ok, log, _events} = quests |> QuestLog.new() |> QuestLog.withdraw_closed_calls()
+    {:ok, %{log | seed: Map.get(character, :daily_seed)}}
+  end
+
+  defp log(character, {:error, reason}) do
+    Logger.error("The quests of character #{character.id} could not be read (#{inspect(reason)}): entry refused")
+    {:error, :quests_unreadable}
+  end
 
   @doc """
   The quest log for a character entering the world, with the communicator
   actions the client sent before it (`BezgelorWorld.Quest.EarlyCalls`) applied
   and stored (the zone loads the same log from the store). Returns the log and
   the ServerQuestStateChange packets (`{opcode, payload}`) for the quests that
-  changed, which the entry sends: the client already has its quest list.
-  """
-  @spec load(map(), [{non_neg_integer(), boolean()}]) :: {QuestLog.t(), [{atom(), binary()}]}
-  def load(character, []), do: {load(character), []}
+  changed, which the entry sends: the client already has its quest list. A log that could not
+  be read (`read/1`) stores nothing.
 
-  def load(character, pending) do
-    {log, events} = EarlyCalls.apply_to(load(character), pending)
+  For the player's connection, where nobody else waits: a read that found no free database
+  connection is tried once more after #{@busy_retry_ms} ms.
+  """
+  @spec read(map(), [{non_neg_integer(), boolean()}]) ::
+          {:ok, QuestLog.t(), [{atom(), binary()}]} | {:error, :quests_unreadable}
+  def read(character, pending) do
+    with {:ok, log} <- patient_read(character) do
+      {log, changes} = early_calls(log, character, pending)
+      {:ok, log, changes}
+    end
+  end
+
+  defp patient_read(%{id: id} = character) when is_integer(id) do
+    with {:error, :busy} <- Store.impl().read(id) do
+      Process.sleep(@busy_retry_ms)
+      Store.impl().read(id)
+    end
+    |> then(&log(character, &1))
+  end
+
+  defp patient_read(character), do: read(character)
+
+  defp early_calls(log, _character, []), do: {log, []}
+
+  defp early_calls(log, character, pending) do
+    {log, events} = EarlyCalls.apply_to(log, pending)
 
     with id when is_integer(id) <- Map.get(character, :id) do
       for event <- events do

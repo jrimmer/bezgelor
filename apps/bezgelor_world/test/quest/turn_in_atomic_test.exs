@@ -14,6 +14,8 @@ defmodule BezgelorWorld.Quest.FlakyStore do
   end
 
   @impl true
+  def read(id), do: DbStore.read(id)
+  @impl true
   def load(id), do: DbStore.load(id)
   @impl true
   def save_quest(id, quest), do: (maybe_fail(:save_quest) || DbStore.save_quest(id, quest))

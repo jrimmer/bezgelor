@@ -30,6 +30,7 @@ defmodule BezgelorBots.Body do
   @run_speed 7.0
   @walk_factor 0.4
   @ping_ms 10_000
+  @select_fail Opcode.to_integer(:server_character_select_fail)
   @check_ms 2_000
   # Around a person this near a bot is always awake (designed-values.md, "Bots").
   @person_range 150.0
@@ -245,6 +246,12 @@ defmodule BezgelorBots.Body do
         })
 
         {:noreply, state}
+
+      # Refused at the character select: the connection stays open for a person to try again. A bot has
+      # nobody to, and would hold its place for good.
+      %{result: result} when opcode == @select_fail ->
+        Logger.warning("[Bots] #{state.profile.character.name} was not let in (result #{result})")
+        {:stop, {:shutdown, :disconnected}, detached(state, :disconnected)}
 
       message ->
         name = ServerMessages.name(opcode)

@@ -21,7 +21,8 @@ defmodule BezgelorProtocol.Handler.CharacterSelectHandler do
   alias BezgelorDb.Characters
   alias BezgelorCore.Zone
 
-  @compile {:no_warn_undefined, [BezgelorWorld.Instances, BezgelorWorld.Vendor]}
+  @compile {:no_warn_undefined,
+            [BezgelorWorld.Instances, BezgelorWorld.Vendor, BezgelorWorld.Zone.PlayerQuests]}
 
   require Logger
 
@@ -75,11 +76,15 @@ defmodule BezgelorProtocol.Handler.CharacterSelectHandler do
         refuse(state)
 
       character ->
-        select_for_entry(account_id, character, state)
+        # Before anything is written for the login.
+        case BezgelorWorld.Zone.PlayerQuests.read(character, []) do
+          {:ok, quest_log, []} -> select_for_entry(account_id, character, quest_log, state)
+          {:error, :quests_unreadable} -> refuse(state)
+        end
     end
   end
 
-  defp select_for_entry(account_id, character, state) do
+  defp select_for_entry(account_id, character, quest_log, state) do
     case Connection.start_ability_entry(state, character.id) do
       {:ok, state} ->
         # Rested experience earned while offline (before last_online moves on).
@@ -108,7 +113,7 @@ defmodule BezgelorProtocol.Handler.CharacterSelectHandler do
 
         # NexusForever Player.OnAddToMap (the same packets go out on every
         # teleport): ServerChangeWorld, the player's entity, ServerPlayerCreate, ...
-        {packets, state} = MapEntry.add_to_map(state, character, spawn)
+        {packets, state} = MapEntry.add_to_map(state, character, spawn, %{}, quest_log: quest_log)
 
         # Set character metadata for log tracing
         Logger.metadata(char: character.name, character_id: character.id)

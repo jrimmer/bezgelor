@@ -54,7 +54,7 @@ quest or one a delivering call offers (`QuestLog.check_starter`).
 
 * `Quest.EarlyCalls` + `QuestHandler.CommunicatorAction`: with a character selected and no entity
   yet, the action is kept in the session (last one per quest, at most 32). The world entry
-  applies them to the loaded log and stores the result (`PlayerQuests.load/2`) before
+  applies them to the loaded log and stores the result (`PlayerQuests.read/2`) before
   `ServerQuestInit` is built. After a world change `ServerQuestInit` is not sent (login only, since
   the Welcome-window fix), so the entry sends the `ServerQuestStateChange` packets instead. The
   in-world (same world) teleport keeps the entity and the zone, so its actions are handled

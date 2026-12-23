@@ -200,7 +200,7 @@ defmodule BezgelorDb.Quests do
   `state` is :accepted, :complete or :failed. `checklist` maps an objective index to the
   bits of the units that advanced it (a checklist objective's progress as the client
   reads it, `BezgelorWorld.Quest.QuestLog.wire_progress/3`); saved as "checklist" on the
-  objective's entry.
+  objective's entry. A row for which `replace?` says false is left as it is: `{:error, :kept}`.
   """
   @spec save_quest_state(
           integer(),
@@ -209,9 +209,19 @@ defmodule BezgelorDb.Quests do
           [non_neg_integer()],
           non_neg_integer(),
           [map()],
-          %{non_neg_integer() => non_neg_integer()}
+          %{non_neg_integer() => non_neg_integer()},
+          (Quest.t() -> boolean())
         ) :: {:ok, Quest.t()} | {:error, term()}
-  def save_quest_state(character_id, quest_id, state, objectives, flags, used_units \\ [], checklist \\ %{}) do
+  def save_quest_state(
+        character_id,
+        quest_id,
+        state,
+        objectives,
+        flags,
+        used_units \\ [],
+        checklist \\ %{},
+        replace? \\ fn _row -> true end
+      ) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
     progress = %{
@@ -245,9 +255,9 @@ defmodule BezgelorDb.Quests do
         |> Repo.insert()
 
       quest ->
-        quest
-        |> Ecto.Changeset.change(state: state, progress: progress)
-        |> Repo.update()
+        if replace?.(quest),
+          do: quest |> Ecto.Changeset.change(state: state, progress: progress) |> Repo.update(),
+          else: {:error, :kept}
     end
   end
 

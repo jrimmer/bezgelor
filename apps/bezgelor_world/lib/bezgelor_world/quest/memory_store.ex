@@ -8,6 +8,9 @@ defmodule BezgelorWorld.Quest.MemoryStore do
   @table __MODULE__
 
   @impl true
+  def read(character_id), do: {:ok, load(character_id)}
+
+  @impl true
   def load(character_id) do
     character_id |> dump() |> Map.get(:quests, %{}) |> Map.values()
   end

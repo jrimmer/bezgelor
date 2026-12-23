@@ -283,9 +283,11 @@ defmodule BezgelorWorld.Zone.Instance do
 
   `character` is the character record used to describe the player to others
   (name, race, class, appearance, gear). Other players are sent this player's
-  ServerEntityCreate and this player is sent theirs.
+  ServerEntityCreate and this player is sent theirs. A player whose quests cannot be read does not
+  enter (`PlayerQuests.read/1`).
   """
-  @spec enter({non_neg_integer(), instance_id()}, Entity.t(), map(), pid()) :: :ok
+  @spec enter({non_neg_integer(), instance_id()}, Entity.t(), map(), pid()) ::
+          :ok | {:error, :quests_unreadable}
   def enter({zone_id, instance_id}, %Entity{type: :player} = entity, character, connection) do
     GenServer.call(
       via_tuple(zone_id, instance_id),
@@ -3111,12 +3113,33 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_call(
         {:enter, entity, character, connection, cooldowns, map_entry_ref, spell_state},
+        from,
+        state
+      ) do
+    # The quest log (NexusForever QuestManager), from the quest store, before anything here changes.
+    case PlayerQuests.read(character) do
+      {:ok, quests} ->
+        # Re-entering (e.g. back to character select and in again on the same
+        # connection) replaces the previous registration.
+        state = drop_player(state, entity.guid, :reenter, :reload)
+        enter = {:enter, entity, character, connection, cooldowns, map_entry_ref, spell_state}
+        handle_call({:enter_with_quests, quests, enter}, from, state)
+
+      {:error, _unreadable} = error ->
+        # The player does not enter (`PlayerQuests.read/1`), and the connection sends them out. One who
+        # was still registered leaves as at a logout: nobody is told that they are coming back, and god
+        # mode ends (the connection's own `leave_status` finds nobody any more).
+        {:reply, _left, state} = handle_call({:leave_status, entity.guid}, from, state)
+        {:reply, error, state}
+    end
+  end
+
+  def handle_call(
+        {:enter_with_quests, quests,
+         {:enter, entity, character, connection, cooldowns, map_entry_ref, spell_state}},
         _from,
         state
       ) do
-    # Re-entering (e.g. back to character select and in again on the same
-    # connection) replaces the previous registration.
-    state = drop_player(state, entity.guid, :reenter, :reload)
     # Whatever changed its equipment while it was away is read again.
     BezgelorDb.WornCache.invalidate(Map.get(character, :id))
 
@@ -3185,8 +3208,7 @@ defmodule BezgelorWorld.Zone.Instance do
       guid: entity.guid,
       # When it entered (the resource decay clock's start, Vital.decay/5).
       entered_at: System.monotonic_time(:millisecond),
-      # The quest log (NexusForever QuestManager), from the quest store.
-      quests: PlayerQuests.load(character),
+      quests: quests,
       # Paths, path XP and path missions (PlayerPaths), from the path store.
       path: PlayerPaths.load(character)
     }

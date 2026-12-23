@@ -24,6 +24,9 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
      ServerPlayerEnteredWorld (dismisses the loading screen). The player's own
      ServerEntityCreate went out with the map entry (NF `AddVisible(self)` in
      `OnAddToMap`) and is not repeated.
+
+  A player whose quests cannot be read is not let in (`BezgelorWorld.Zone.PlayerQuests.read/1`):
+  the client is told that the world server was lost and the connection ends (`send_out/1`).
   """
 
   @behaviour BezgelorProtocol.Handler
@@ -75,11 +78,27 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
         {:reply_multi_world_encrypted, [], state}
 
       true ->
-        spawn_player(character, state)
+        # The quest log (NexusForever QuestManager.SendInitialPackets), before the player is in
+        # the world at all. The zone instance reads the same log from the quest store when the
+        # player enters. The communicator actions the client sent while loading (before this
+        # packet) are applied to it: BezgelorWorld.Quest.EarlyCalls.
+        case PlayerQuests.read(character, state.session_data[:pending_communicator] || []) do
+          {:ok, quest_log, early_quest_changes} ->
+            spawn_player(character, quest_log, early_quest_changes, state)
+
+          {:error, :quests_unreadable} ->
+            send_out(state)
+        end
     end
   end
 
-  defp spawn_player(character, state) do
+  # The way out a kick takes: the reason for the client, then the logout (Connection.terminate/2).
+  defp send_out(state) do
+    send(self(), {:disconnect, :quests_unreadable})
+    {:reply_multi_world_encrypted, [], state}
+  end
+
+  defp spawn_player(character, quest_log, early_quest_changes, state) do
     session = state.session_data
     # A login (not a teleport's re-entry): mail chime, zone scripts' on_login
     # (NF Player.OnLogin when PreviousMap is null).
@@ -118,13 +137,8 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
     # teleport having left it): leave it first.
     leave_other_zone(session[:zone_key], zone_key, guid)
 
-    # The quest log (NexusForever QuestManager.SendInitialPackets). The zone
-    # instance loads the same log from the quest store when the player enters.
-    # The communicator actions the client sent while loading (before this packet)
-    # are applied to it: BezgelorWorld.Quest.EarlyCalls.
-    {quest_log, early_quest_changes} = PlayerQuests.load(character, session[:pending_communicator] || [])
     # The Accepted quests' SpellSuccess objectives put their spells on the tracker.
-    quest_ability_packets = BezgelorWorld.Quest.Abilities.entry_packets(quest_log)
+    quest_packets = early_quest_changes ++ BezgelorWorld.Quest.Abilities.entry_packets(quest_log)
 
     account_id = session[:account_id]
 
@@ -214,15 +228,24 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
 
     map_entry_ref = session[:map_entry_ref]
 
-    {state, spec_packets} =
-      case enter_zone(zone_key, entity, character, carried_spell_state(session), map_entry_ref) do
-        :ok ->
-          {put_in(state.session_data[:entered_map_entry_ref], map_entry_ref),
-           transfer_spec_packets(session[:pending_teleport], Map.get(character, :active_spec))}
+    case enter_zone(zone_key, entity, character, carried_spell_state(session), map_entry_ref) do
+      :ok ->
+        state = put_in(state.session_data[:entered_map_entry_ref], map_entry_ref)
+        spec_packets = transfer_spec_packets(session[:pending_teleport], Map.get(character, :active_spec))
+        entered(state, session, character, spawn, quest_packets, spec_packets)
 
-        {:error, _} ->
-          {state, []}
-      end
+      {:error, reason} when reason in [:quests_unreadable, :zone_timeout] ->
+        send_out(state)
+
+      {:error, _} ->
+        entered(state, session, character, spawn, quest_packets, [])
+    end
+  end
+
+  # The player is in its zone (or that had gone, and Instances.entered/3 has it sent out).
+  defp entered(state, session, character, spawn, quest_packets, spec_packets) do
+    %{zone_key: zone_key, zone_id: zone_id, world_id: world_id, entity: entity} = state.session_data
+    login? = character.login
 
     state = Connection.finish_ability_entry(state)
 
@@ -238,7 +261,7 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
     # Player.OnAddToMap with PendingTeleport.VanityPetId).
     with creature_id when is_integer(creature_id) <- session[:vanity_pet],
          false <- login? do
-      ZoneInstance.summon_vanity_pet(zone_key, guid, creature_id)
+      ZoneInstance.summon_vanity_pet(zone_key, entity.guid, creature_id)
     end
 
     # NexusForever Player.OnEnteredWorld: the teleport (if any) is complete.
@@ -278,8 +301,7 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
     # map scripts (BezgelorWorld.Scripts) send the entry cinematics right after.
     final_packets =
       creature_packets ++
-        early_quest_changes ++
-        quest_ability_packets ++
+        quest_packets ++
         spec_packets ++
         [{:server_player_entered_world, encode(%ServerPlayerEnteredWorld{})}]
 
@@ -357,6 +379,12 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
     :exit, {reason, _call} when instance_id != 1 and reason in [:shutdown, :noproc, :normal] ->
       Logger.warning("Zone instance #{world_id}/#{instance_id} stopped while a player entered it")
       {:error, :instance_not_found}
+
+    # The zone may be waiting for the player's quests longer than the call waits for the zone. If it
+    # still takes the player in, the leave (`Connection.leave_world/2`), queued behind it, undoes that.
+    :exit, {:timeout, _call} ->
+      Logger.error("Zone instance #{world_id}/#{instance_id} did not answer a player's entry")
+      {:error, :zone_timeout}
   end
 
   defp encode(%module{} = packet) do

@@ -3787,6 +3787,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 
 ## Quests
 
+- **A player whose quests cannot be read is not let in** (2026-12-22). A database that does not answer is not the same as
+  having no quests: a player let in with an empty log has the stored one written over. At the character select the client
+  is told that the selection failed and may try again; later in the entry the connection ends with "Lost connection with
+  world server" (ServerForceKick 15, the closest of the client's own texts), as it does when the zone does not answer the
+  entry within its 10 s. A read in the player's connection that found no free database connection is tried once more after
+  200 ms; the zone's own read is not, as the whole zone waits for it. A single stored quest whose progress this version
+  cannot read does not keep the player out: it is in the log in its stored state without progress, and saves leave its
+  row as it is (abandoning or completing the quest removes it). Where: `BezgelorWorld.Quest.DbStore.read/1`, `BezgelorProtocol.Handler.WorldEntryHandler`. Status:
+  designed.
 - **Winterfest's daily rotation: the day's three come from the client's sets, turned by the day** (2026-12-18, task W3
   of the 1.2.7 Winterfest work). The client says which holiday dailies are offered together but not which ones a day
   draws. `PeriodicQuestSet` 71 (Exile) and 72 (Dominion) take their quests from `PeriodicQuestGroup` 88 to 91; a set
