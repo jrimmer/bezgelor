@@ -17,12 +17,16 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   alias BezgelorCore.{Entity, EntityId, Fall}
   alias BezgelorProtocol.{Connection, PacketWriter}
-  alias BezgelorWorld.Challenge
+  alias BezgelorWorld.{Challenge, CreatureProperties}
+  alias BezgelorWorld.Challenge.QuestCredit
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.PublicEvent.Rewards
   alias BezgelorWorld.Quest.Relations
+  alias BezgelorWorld.Zone.HousingPlugs
 
   @share_range 60.0
+  # UnitProperty2 131 (XpMultiplier).
+  @xp_multiplier 131
 
   defp players(state), do: Map.get(state, :player_challenges) || %{}
   defp put_players(state, players), do: Map.put(state, :player_challenges, players)
@@ -143,7 +147,8 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   # -- zone events --------------------------------------------------------------------------------
 
   @doc "A creature died: every credited player's challenges (kills; Combat auto-starts)."
-  def killed(state, credited, %Entity{creature_id: cid}, effect) when is_integer(cid) do
+  def killed(state, credited, %Entity{creature_id: cid} = creature, effect)
+      when is_integer(cid) do
     # A kill also belongs to the FactionIdGroups (TargetGroup type 3) of the creature's faction and the
     # factions above it, as kill objectives and achievements read them: 32 Combat challenges target one
     # ("Firestorm Fighter" 449: group 3619 = faction 170 "Dominion NPC"), and none had ever counted a kill
@@ -154,13 +159,41 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
     case here do
       [] -> state
-      guids -> credit_kill(state, guids, cid, effect)
+      guids -> credit_kill(state, guids, cid, kill_weight(cid, creature.level), effect)
     end
   end
 
   def killed(state, _credited, _creature, _effect), do: state
 
-  defp credit_kill(state, guids, cid, effect) do
+  @doc """
+  The weight of a kill of `creature_id` at `level` for a Combat challenge: the creature's XpMultiplier
+  (UnitProperty2 131: Fodder 0.2, Minion 0.3, Grunt 0.5, Challenger 1.0, Superior 1.75, Prime 3.2, from
+  its Creature2Difficulty, Tier and ArcheType), or its own value in Creature2OverrideProperties: a
+  Vishal-Dagh Alpha, a Superior with 0.4 of its own, weighed 0.4 in a retail recording of Bleeder of the
+  Pack (docs/design/designed-values.md). `Challenge.weight_per_count/1` is the challenge's scale and
+  `Challenge`, `step/4`, says what it counts. nil when the creature is unknown, has difficulty 0 (no
+  Creature2Difficulty row) or an XpMultiplier of 0 (Creature2ArcheType 3, critters, and 27, or its own
+  value).
+  """
+  @spec kill_weight(non_neg_integer(), pos_integer() | nil) :: float() | nil
+  def kill_weight(creature_id, level) do
+    # (Difficulty 0 has no Creature2Difficulty row: the property would fall back to its plain
+    # default, so such a creature, mostly an object such as the Ancient Eldan Chest 258, has no weight.)
+    with {:ok, %{difficulty_id: d}} when is_integer(d) and d > 0 <-
+           BezgelorData.Store.get(:creatures, creature_id),
+         weight when is_number(weight) and weight > 0 <- xp_multiplier(creature_id, level) do
+      weight
+    else
+      _ -> nil
+    end
+  end
+
+  defp xp_multiplier(creature_id, level) do
+    CreatureProperties.own_value(creature_id, @xp_multiplier) ||
+      CreatureProperties.property(creature_id, level || 1, @xp_multiplier)
+  end
+
+  defp credit_kill(state, guids, cid, weight, effect) do
     groups =
       Enum.uniq(
         Relations.target_groups(cid) ++
@@ -169,7 +202,8 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
     Enum.reduce(guids, state, fn guid, state ->
       update(state, guid, effect, fn p, now ->
-        {s, out} = Challenge.event(p.challenges, {:kill, cid, groups}, now, ctx(state, guid, p))
+        ctx = state |> ctx(guid, p) |> Map.put(:kill_weight, weight)
+        {s, out} = Challenge.event(p.challenges, {:kill, cid, groups}, now, ctx)
         {%{p | challenges: s}, out}
       end)
     end)
@@ -221,6 +255,18 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
       {:activate, creature_id,
        Enum.uniq(Relations.target_groups(creature_id) ++ Challenge.creature_groups(creature_id))}
 
+  @doc """
+  Is `spell4_id` the spell of one of the player's running Ability challenges? The challenge tracker's
+  spell button casts it with ClientCastObjectiveAbility, and only while the challenge runs.
+  """
+  @spec ability_cast?(map(), non_neg_integer(), non_neg_integer()) :: boolean()
+  def ability_cast?(state, guid, spell4_id) do
+    case players(state)[guid] do
+      %{challenges: s} -> Challenge.ability_cast?(s, spell4_id)
+      _ -> false
+    end
+  end
+
   @doc "A player's spell executed (Ability, General)."
   def cast(state, guid, spell4_id, effect) do
     if Map.has_key?(players(state), guid) and map_size(players(state)[guid].challenges.active) > 0 do
@@ -249,8 +295,10 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     state =
       Enum.reduce(players(state), state, fn {guid, _p}, state ->
         update(state, guid, effect, fn p, now ->
-          {s, out} = Challenge.arrived(p.challenges, now, ctx(state, guid, p))
-          {%{p | challenges: s}, out}
+          ctx = ctx(state, guid, p)
+          {s, unlocked} = Challenge.plots_entered(p.challenges, ctx.plug_areas, now)
+          {s, out} = Challenge.arrived(s, now, ctx)
+          {%{p | challenges: s}, unlocked ++ out}
         end)
       end)
 
@@ -272,6 +320,57 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
       _, state ->
         state
     end)
+  end
+
+  # -- scripts --------------------------------------------------------------------------------------
+
+  @doc """
+  A script's `{:challenge, player, op, challenge_id}` (a housing plug's minigame,
+  `BezgelorWorld.Scripts.Housing`): `:start` starts it as the client's Activate would, on its area's
+  terms (unlocked there first: the player may act before the next tick unlocks it), with its cooldown
+  and its completion limit; `{:advance, n}` adds `n` to a running one; `:fail` ends a running one as
+  failed (Result Abandon, no cooldown). Nothing for a player without challenges here.
+  """
+  def scripted(state, guid, op, id, effect) do
+    if Challenge.info(id) == nil do
+      state
+    else
+      update(state, guid, effect, fn p, now ->
+        ctx = ctx(state, guid, p)
+
+        {s, out} =
+          case op do
+            :start ->
+              {s, unlocked} = Challenge.plots_entered(p.challenges, ctx.plug_areas, now)
+              {s, started} = Challenge.activate(s, id, now, Map.put(ctx, :auto, true))
+              {s, unlocked ++ started}
+
+            {:advance, n} when is_integer(n) and n > 0 ->
+              Challenge.progress(p.challenges, id, n, now)
+
+            :fail ->
+              Challenge.abandon(p.challenges, id, now)
+
+            other ->
+              {p.challenges,
+               [{:log, :warning, "unknown scripted op #{inspect(other)} for #{id}"}]}
+          end
+
+        {%{p | challenges: s}, out}
+      end)
+    end
+  end
+
+  @doc "A player's running challenge as a script sees it: `%{count, tier, ends_at}` (system ms), or nil."
+  @spec running(map(), non_neg_integer(), non_neg_integer()) :: map() | nil
+  def running(state, guid, id) do
+    case players(state)[guid] do
+      %{challenges: %{active: %{^id => run}}} ->
+        %{count: run.count, tier: run.tier, ends_at: run.deadline}
+
+      _ ->
+        nil
+    end
   end
 
   # -- GM and portal --------------------------------------------------------------------------------
@@ -326,6 +425,11 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
         state
 
       p ->
+        # No ServerQuestSpellShortcut for an Ability challenge's spell: the challenge tracker's
+        # button resolves only reason 0, and the client's handler (0x1403b9fb0) fires
+        # PlayerPathMissionUpdate for every reason-0 add or removal with the path mission of the
+        # source id, nil for a challenge id; ZoneMap, MiniMap, PathTracker and FloatText then raise
+        # Lua errors when the challenge starts and ends.
         {p, out} = fun.(p, now())
         state = put_players(state, Map.put(players(state), guid, p))
         apply_out(state, guid, out, effect)
@@ -408,7 +512,12 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
       BezgelorWorld.Rewards.Tracks.challenge_completed(p.character_id, track, id, tiers)
     end
 
-    effect.(state, {:reward, guid, actions})
+    state = effect.(state, {:reward, guid, actions})
+
+    # The quest steps that ask for it ("Complete the Resonance Runner challenge").
+    Enum.reduce(QuestCredit.objectives(id, tiers), state, fn objective_id, state ->
+      effect.(state, {:quest_advance, guid, objective_id, 1})
+    end)
   end
 
   defp apply_item(state, guid, {:share, id}, effect), do: share(state, guid, id, effect)
@@ -465,10 +574,14 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   # -- helpers ----------------------------------------------------------------------------------------
 
   defp ctx(state, guid, p) do
+    position = state.entities[guid] && state.entities[guid].position
+
     %{
-      position: state.entities[guid] && state.entities[guid].position,
+      position: position,
       zones: p.zones,
-      world_id: state.zone_id
+      world_id: state.zone_id,
+      # The housing plug challenges whose plot the player stands on (their area).
+      plug_areas: HousingPlugs.challenges_at(state, position)
     }
   end
 
