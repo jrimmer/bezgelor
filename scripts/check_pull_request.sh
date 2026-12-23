@@ -6,12 +6,13 @@
 #
 # It sets our branch checks/outside to an empty commit on top of main and starts the runs there, never on main (the
 # reason is in .github/workflows/checks.yml). GitHub files a run's results under the commit it was started on: with
-# a commit of its own, outside code can't put a green or red mark on main's. The results are on the repository's Actions page, as "Pull request NUMBER on main".
+# a commit of its own, outside code can't put a green or red mark on main's. The results are on the repository's
+# Actions page, as "Pull request NUMBER on main".
 # Needs `gh`, signed in with write access.
 set -euo pipefail
 
 repo=${CHECKS_REPO:-jrimmer/bezgelor}
-[ $# -gt 0 ] || { sed -n '2,12s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+[ $# -gt 0 ] || { sed -n '2,13s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 
 main=$(gh api "repos/$repo/commits/main" --jq .sha)
 tree=$(gh api "repos/$repo/git/commits/$main" --jq .tree.sha)
