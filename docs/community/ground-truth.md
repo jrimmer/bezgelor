@@ -44,7 +44,7 @@ We found no combat-log parsing site for WildStar.
 | Kraggar before Reloaded: level and health | Level 11 and 1,371,100 health with six abilities, per an archived Jabbithole page. Matches our entry |
 | Kraggar respawn, group size | "1-2 days", balanced for 20 players (one to two tanks, two to three healers), per the official 2015-11-12 post. Matches |
 | Stormtalon's phase thresholds (87%, 61% Static Wave; Eye of the Storm at 55%, 30%, 5% on veteran) | Dulfy's guide says the same ("roughly"). Matches |
-| A vendor's stock | Retail Amylee Silverstand sold 16 level 10-11 armor items (Jabbithole); our generated list for her has 100 other items. **our generated vendor stock does not reproduce retail**; we are looking for a way to replace it ([#213](https://github.com/jrimmer/bezgelor/issues/213)) |
+| A vendor's stock | Retail Amylee Silverstand sold 16 level 10-11 armor items (Jabbithole); our generated list for her has 100 other items. **our generated vendor stock does not reproduce retail**; we are looking for a way to replace it ([#213](https://github.com/Bezgelor/bezgelor/issues/213)) |
 | Drop rates | Jabbithole shows which items a boss dropped, not how often a kill drops one. Our rates stay guesses |
 | Boss ability cadences (Stormtalon, Blade-Wind, Kraggar) | No archived text gives them. They stay guesses |
 | Creature aggro radius and leash | We found no archived statement. They stay guesses |
@@ -69,7 +69,7 @@ shown), had nothing (*filled*) or the sources are silent (*no source*). What it 
 * **Vendor stock now follows the archive.** 241 vendors have a retail stock list (the first pass found 66; the harvest was extended to every merchant
   that stands in the world we spawn). The 228 of them that are vendors in our data sell exactly that list (before, 56 of 66 differed and 33 shared no item
   with ours); the 108 merchants with no archived page serve their generated list as a labelled guess, filtered of the client rows retail never sold
-  ([#213](https://github.com/jrimmer/bezgelor/issues/213)). The pages date from 2014 to 2017, so a stock a patch changed may differ from the final build.
+  ([#213](https://github.com/Bezgelor/bezgelor/issues/213)). The pages date from 2014 to 2017, so a stock a patch changed may differ from the final build.
 * **Creature health is settled.** Two retail sources, the spawn captures in the NexusForever world database (final era) and the
   archived Jabbithole pages (Drop 5), gave the same health for the same creature at the same level, about 20% more than our formula.
   The formula missed a term: retail max health is BaseHealth' + 14 x Stamina', with the creature's own Creature2OverrideProperties
@@ -95,7 +95,7 @@ You do not need to code. A source and a number are enough.
   Kraggar's Pulverize), find it in a video, and note the video id (or your own capture), the
   mm:ss of two consecutive casts, the group size and the difficulty. Open an issue titled
   with the boss and ability and paste those. "About 20 seconds, from here at 12:41 to
-  13:01" is enough. See [#219](https://github.com/jrimmer/bezgelor/issues/219) for the shortlist.
+  13:01" is enough. See [#219](https://github.com/Bezgelor/bezgelor/issues/219) for the shortlist.
 * **Answer a question from memory.** "How far could you stand from a level 20 creature
   before it noticed you?" "Did Kraggar's earthquake last about 8 seconds?" "What did this
   vendor sell?" Say how sure you are and whether you remember it or have a screenshot.
@@ -114,12 +114,12 @@ footage, so a person's reading of a timer is something we cannot get any other w
 ## What we will do with it
 
 Issues are open for deeper, polite harvests of each source:
-[Jabbithole vendors](https://github.com/jrimmer/bezgelor/issues/213),
-[the NexusForever world database](https://github.com/jrimmer/bezgelor/issues/214),
-[Dulfy's guides](https://github.com/jrimmer/bezgelor/issues/215),
-[official news and patch notes](https://github.com/jrimmer/bezgelor/issues/216),
-[the Catalog addon](https://github.com/jrimmer/bezgelor/issues/217),
-[developer statements](https://github.com/jrimmer/bezgelor/issues/218) and
-[video timing questions](https://github.com/jrimmer/bezgelor/issues/219).
+[Jabbithole vendors](https://github.com/Bezgelor/bezgelor/issues/213),
+[the NexusForever world database](https://github.com/Bezgelor/bezgelor/issues/214),
+[Dulfy's guides](https://github.com/Bezgelor/bezgelor/issues/215),
+[official news and patch notes](https://github.com/Bezgelor/bezgelor/issues/216),
+[the Catalog addon](https://github.com/Bezgelor/bezgelor/issues/217),
+[developer statements](https://github.com/Bezgelor/bezgelor/issues/218) and
+[video timing questions](https://github.com/Bezgelor/bezgelor/issues/219).
 We use the Wayback Machine's public endpoints with pauses and single requests, respect
 robots files and site terms, and do not copy third-party tables into the repository.

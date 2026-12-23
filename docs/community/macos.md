@@ -44,7 +44,7 @@ route; for CrossOver, do steps 1 to 4 and then follow [CrossOver](#crossover).
 4. **Get the Bezgelor project:**
 
    ```bash
-   git clone https://github.com/jrimmer/bezgelor.git ~/bezgelor
+   git clone https://github.com/Bezgelor/bezgelor.git ~/bezgelor
    ```
 
 5. **Install Wine** from Gcenx's builds, which include MoltenVK and the Vulkan loader:
