@@ -146,6 +146,12 @@
     "calls"
    ]
   },
+  "quest_loot_amounts.json": {
+   "area": "Quests: Collect item drops",
+   "sections": [
+    "amounts"
+   ]
+  },
   "quest_starter_drops.json": {
    "area": "Quests: Starter item drops",
    "sections": [

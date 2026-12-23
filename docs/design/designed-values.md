@@ -3909,6 +3909,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Objectives with flag 0x200 are not dynamic and count every kill the same (Crash Site Chaos 4947, count 8: 12.5% a
   kill, observed). Where: `BezgelorWorld.Quest.KillCredit`, `QuestLog.apply_progress/3`. Status: reference (weights and ratio), designed (the scale
   0.27 per count, fitted to one quest, holding for two more; rounding up).
+- **Quest loot amounts: one kill gives several pieces where a recording shows it** (2026-12-20, #2763). A collect
+  step of type VirtualCollect (32) counted 1 a kill. In retail the pieces fell as loot, often several at once: two
+  recordings show 4 to 8 of the 60 Spider Legs of "Deep-Fry Everything" (7205) and 1 or 2 of the 30 Dreg Feet of
+  "Foot for a Foot" (7163) an enemy. A kill gives the amount recorded for that step and creature, rolled evenly
+  between the least and the most where recordings differ, never past the step's goal, for each player credited.
+  No client table holds the amounts and the kill-step weights do not fit them, so there is no general rule: any
+  other step or creature gives 1. Guess: the Sandwisp Venom Spitter's 5. Where: `BezgelorWorld.Quest.LootAmounts`,
+  `priv/data/quest_loot_amounts.json`; the readings and the 214 quests without a recording:
+  docs/design/quest-loot-amounts.md. Status: reference (the amounts), designed (the even roll, 1 for the rest).
 - **Exile Status Report in Greyshore** (2026-12-11). Creature2 51022 says "Read" and its activate spell is gated
   on completing "Girrok Ate My Status Report" (8964, Prerequisite 20950). The cast now shows the authored Greyshore
   report (LocalizedText 464282) to the reader only. A default story panel tagged Paper for 10 seconds is our choice, based

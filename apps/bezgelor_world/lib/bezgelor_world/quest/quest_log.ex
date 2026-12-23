@@ -54,6 +54,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
     Info,
     KillCredit,
     LiveEventGivers,
+    LootAmounts,
     ObjectiveRules,
     Relations,
     StarterItems
@@ -696,7 +697,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @typedoc """
   What an update adds: a number of units, or `{:kill, creature_id}`, a kill, which is one unit
   except on a dynamic kill objective, where the creature's difficulty sets its per mille
-  (`BezgelorWorld.Quest.KillCredit`).
+  (`BezgelorWorld.Quest.KillCredit`), and on a collect step with a recorded amount
+  (`BezgelorWorld.Quest.LootAmounts`).
   """
   @type progress :: integer() | {:kill, non_neg_integer()}
 
@@ -1119,11 +1121,12 @@ defmodule BezgelorWorld.Quest.QuestLog do
   defp complete?(objective, progress), do: progress >= Info.max_progress(objective)
 
   # A kill of `creature_id`: a dynamic objective adds the kill's weight in per mille
-  # (`KillCredit.permille/2`, tougher creatures more); otherwise it is one unit.
+  # (`KillCredit.permille/2`, tougher creatures more); otherwise it is one unit, or on a collect
+  # step the amount a recording shows for the creature (`LootAmounts`).
   defp apply_progress(objective, current, {:kill, creature_id}) do
     case Info.dynamic?(objective) and KillCredit.permille(objective, creature_id) do
       permille when is_integer(permille) -> min(current + permille, 1000)
-      _ -> apply_progress(objective, current, 1)
+      _ -> apply_progress(objective, current, LootAmounts.roll(objective.id, creature_id))
     end
   end
 
