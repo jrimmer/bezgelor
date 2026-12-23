@@ -1,0 +1,121 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written for quests 9086 and 9089 'Power by Proxy', from the client tables: World 2967, WorldZone 2894 2898 2899, WorldLocation2 41310 42025, Creature2 53461 54352 56258 56259, InstancePortal 107 108, QuestDirection 2317, PublicEvent 512",
+ "slug": "power-by-proxy",
+ "name": "Power by Proxy",
+ "kind": "micro",
+ "world_id": 2967,
+ "zone_ids": [
+  2894,
+  2898,
+  2899
+ ],
+ "level": {
+  "portal_level_range": [
+   40,
+   50
+  ],
+  "provenance": "derived",
+  "basis": "InstancePortal 107 and 108 minLevel and maxLevel"
+ },
+ "public_event_ids": [
+  512
+ ],
+ "group_size": {
+  "max": 5,
+  "basis": "a micro instance's default (Instances.Rules), as the earlier chapters of this story",
+  "provenance": "guess"
+ },
+ "lockout": {
+  "period": "none",
+  "basis": "a quest map: no lockout",
+  "provenance": "guess"
+ },
+ "entrances": [
+  {
+   "kind": "open_world_portal",
+   "label": "Portal of quest 9086, world 51",
+   "world_id": 51,
+   "creature_id": 56259,
+   "instance_portal_id": 108,
+   "quest_id": 9086,
+   "provenance": "derived",
+   "basis": "Creature2 56259 (InstancePortal 108, type 1): the creature's own developer description names world 2967, and its visibility prerequisite 26094 shows it on quests 9086, 9089; no capture has it, so tools/designed_spawns/generate.py places it where the quest's direction points in world 51"
+  },
+  {
+   "kind": "open_world_portal",
+   "label": "Portal of quest 9089, world 22",
+   "world_id": 22,
+   "creature_id": 56258,
+   "instance_portal_id": 107,
+   "quest_id": 9089,
+   "provenance": "derived",
+   "basis": "Creature2 56258 (InstancePortal 107, type 1): the creature's own developer description names world 2967, and its visibility prerequisite 26094 shows it on quests 9086, 9089; no capture has it, so tools/designed_spawns/generate.py places it where the quest's direction points in world 22"
+  },
+  {
+   "kind": "start",
+   "label": "arrival in the glade",
+   "world_id": 2967,
+   "world_location_id": 41310,
+   "position": [
+    238.214,
+    -934.071,
+    90.34
+   ],
+   "yaw": 45.35,
+   "provenance": "derived",
+   "basis": "WorldLocation2 41310 (radius 1, WorldZone 2898), with its own facing: it looks at WorldLocation2 42025, 14.5 m ahead, the place of the event's first objective (2223, Meet with Drusera). No table links the portal to it"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "Escape Rift behind the arrival",
+   "world_id": 2967,
+   "creature_id": 54352,
+   "position": [
+    243.1,
+    -933.806,
+    96.7
+   ],
+   "yaw": 45.35,
+   "provenance": "guess",
+   "basis": "Creature2 54352 'W2967 - Escape Rift' (derived: the client's own way out of this world, activate spell 70176 with the yes/no window 1082). That one stands behind the arrival from the start, so that a player can leave early, is our choice: 8 m behind it, clicked and confirmed, never walked into"
+  }
+ ],
+ "notes": [
+  "The rift stands as a spawn too: the zone loads an instance's units from its spawns, and the exit_portal entry above says what using it does."
+ ],
+ "encounters": [],
+ "spawns": [
+  {
+   "id": "glade-drusera",
+   "label": "Drusera in the glade",
+   "creature_id": 53461,
+   "position": [
+    229.34,
+    -934.51,
+    78.89
+   ],
+   "yaw": -145.7,
+   "role": "npc",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "Creature2 53461 'W2967 - Drusera', the unit of TargetGroup 8138, which the event's glade objectives 2223, 2268 and 2275 name; all three are placed at WorldLocation2 42025 (radius 1), whose facing looks back at the arrival"
+  },
+  {
+   "id": "escape-rift-arrival",
+   "label": "Escape Rift behind the arrival",
+   "creature_id": 54352,
+   "entity_type": 10,
+   "position": [
+    243.1,
+    -933.806,
+    96.7
+   ],
+   "yaw": 45.35,
+   "role": "exit",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "the exit_portal entry of this document"
+  }
+ ]
+}
