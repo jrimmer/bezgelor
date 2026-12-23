@@ -116,7 +116,7 @@ defmodule Bezgelor.Modules do
       settings = Map.put(mod.settings, key, value)
       Hooks.put_settings(id, settings)
 
-      if mod.status == :enabled,
+      if mod.status == :enabled and function_exported?(mod.module, :on_settings_changed, 2),
         do: safely(mod, fn -> mod.module.on_settings_changed(state.realm_id, settings) end)
 
       {:reply, :ok, put_in(state.modules[id], %{mod | settings: settings})}

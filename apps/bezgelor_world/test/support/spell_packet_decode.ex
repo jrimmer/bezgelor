@@ -7,6 +7,10 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
 
   alias BezgelorProtocol.PacketReader
 
+  # The damage type of a heal's result (`BezgelorWorld.Spell.DamageCalculator`).
+  @heal_damage_type 4
+  @unknown_cast %{caster_id: nil, spell4_id: nil}
+
   @doc """
   ServerSpellStart: `%{server_unique_id, spell4_id, caster_id, primary_target_id, field_position,
   initial_positions, telegraphs}` (`initial_positions`: `%{unit_id, flags, position}`).
@@ -214,7 +218,8 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
           combat_result: damage.combat_result
         })
 
-      additional = Enum.map(damage.additional_results, &go_amounts/1)
+      additional =
+        Enum.map(damage.additional_results, &Map.merge(go_amounts(&1), Map.take(&1, [:overheal, :glance])))
       {Map.merge(effect, %{damage: amounts, additional: additional}), r}
     else
       {:ok, _, r} = PacketReader.read_bits(r, 1)
@@ -226,12 +231,12 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
     {amounts, r} = damage_amounts(r)
     {:ok, killed, r} = PacketReader.read_bits(r, 1)
     {:ok, result, r} = PacketReader.read_bits(r, 4)
-    {:ok, _type, r} = PacketReader.read_bits(r, 3)
+    {:ok, type, r} = PacketReader.read_bits(r, 3)
     {:ok, count, r} = PacketReader.read_bits(r, 8)
 
     {additional, r} =
       Enum.map_reduce(List.duplicate(nil, count), r, fn _, reader ->
-        {amounts, reader} = damage_amounts(reader)
+        {amounts, reader} = additional_amounts(reader)
         {:ok, _result, reader} = PacketReader.read_bits(reader, 3)
         {amounts, reader}
       end)
@@ -239,6 +244,7 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
     {Map.merge(amounts, %{
        killed: killed == 1,
        combat_result: result,
+       damage_type: type,
        additional_results: additional
      }), r}
   end
@@ -263,6 +269,28 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
     {Map.new(Enum.zip(fields, values)), r}
   end
 
+  # A Multi-Hit's additional result (AdditionalEffectResult) has the client's own order: raw,
+  # amount (landed), overheal, absorption, shield, glance or absorb, overkill.
+  defp additional_amounts(r) do
+    fields = [
+      :raw_damage,
+      :adjusted_damage,
+      :overheal,
+      :absorbed_amount,
+      :shield_absorb_amount,
+      :glance,
+      :overkill_amount
+    ]
+
+    {values, r} =
+      Enum.map_reduce(fields, r, fn _, reader ->
+        {:ok, value, reader} = PacketReader.read_uint32(reader)
+        {value, reader}
+      end)
+
+    {Map.new(Enum.zip(fields, values)), r}
+  end
+
   defp go_amounts(damage) do
     %{
       raw: damage.raw_damage,
@@ -276,13 +304,40 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
   @doc """
   The hits a client was shown in `packets`, as `{caster, target, spell4, amount}` (amount: landed plus
   absorbed plus shield): each ServerSpellGo damage result, its caster and spell from the cast's
-  ServerSpellStart (a Multi-Hit's extra hit is in the effect's `additional`). Deferred hits can
-  supply their damage through ServerSpellEffectResultAnnounce instead.
+  ServerSpellStart (a Multi-Hit's extra hit is in the effect's `additional`). A hit settled at its
+  impact is not in the Go: `announced_hits/2` has it.
 
   A player's own press has no ServerSpellStart (its caster is sent a ServerSpellConfirmCast instead): pass
   `{caster, spell4}` as `own` to name the cast that a ServerSpellConfirmCast in `packets` opened.
   """
   def go_hits(packets, own \\ nil) do
+    casts = casts_by_id(packets, own)
+
+    for {:server_spell_go, bin} <- packets,
+        go = go(bin),
+        %{caster_id: caster, spell4_id: spell4} <- [Map.get(casts, go.server_unique_id, @unknown_cast)],
+        t <- go.targets,
+        %{damage: %{adjusted: adjusted, absorbed: absorbed, shield: shield}} <- t.effects,
+        do: {caster, t.unit_id, spell4, adjusted + absorbed + shield}
+  end
+
+  @doc """
+  The hits a client was shown after their cast went off, as `go_hits/2`: each damage result of a
+  ServerSpellEffectResultAnnounce (a hit settled at its impact, or a damage tick). Heals are left out.
+  """
+  def announced_hits(packets, own \\ nil) do
+    casts = casts_by_id(packets, own)
+
+    for {:server_spell_effect_result_announce, bin} <- packets,
+        announce = effect_result_announce(bin),
+        %{caster_id: caster, spell4_id: spell4} <- [Map.get(casts, announce.server_unique_id, @unknown_cast)],
+        r <- announce.results,
+        r.damage_type != @heal_damage_type,
+        do: {caster, announce.target_id, spell4, r.adjusted_damage + r.absorbed_amount + r.shield_absorb_amount}
+  end
+
+  # The casts opened in `packets` by their id: ServerSpellStart, and with `own` the ServerSpellConfirmCast.
+  defp casts_by_id(packets, own) do
     casts = for {:server_spell_start, bin} <- packets, s = start(bin), into: %{}, do: {s.server_unique_id, s}
 
     confirmed =
@@ -296,14 +351,7 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
           %{}
       end
 
-    casts = Map.merge(confirmed, casts)
-
-    for {:server_spell_go, bin} <- packets,
-        go = go(bin),
-        %{caster_id: caster, spell4_id: spell4} <- [Map.get(casts, go.server_unique_id, %{caster_id: nil, spell4_id: nil})],
-        t <- go.targets,
-        %{damage: %{adjusted: adjusted, absorbed: absorbed, shield: shield}} <- t.effects,
-        do: {caster, t.unit_id, spell4, adjusted + absorbed + shield}
+    Map.merge(confirmed, casts)
   end
 
   defp initial_positions(r) do

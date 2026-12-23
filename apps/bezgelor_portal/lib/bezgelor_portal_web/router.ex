@@ -29,6 +29,12 @@ defmodule BezgelorPortalWeb.Router do
     plug BezgelorPortalWeb.Plugs.FetchCurrentAccount
   end
 
+  # The OpenID Connect provider's answers to another site's server (OidcController): no session, so no
+  # CSRF token, and no content negotiation.
+  pipeline :oidc_api do
+    plug :put_secure_browser_headers
+  end
+
   pipeline :api do
     plug :accepts, ["json"]
   end
@@ -43,6 +49,26 @@ defmodule BezgelorPortalWeb.Router do
   # no session, no layout.
   scope "/media", BezgelorPortalWeb do
     get "/:file", SiteImageController, :show
+  end
+
+  # Signing in to another site with a Bezgelor account (docs/design/openid-provider.md). 404 without
+  # its settings.
+  scope "/", BezgelorPortalWeb do
+    pipe_through :oidc_api
+
+    get "/.well-known/openid-configuration", OidcController, :discovery
+    get "/oauth/jwks", OidcController, :jwks
+    post "/oauth/token", OidcController, :token
+  end
+
+  scope "/oauth", BezgelorPortalWeb do
+    pipe_through :browser
+
+    get "/authorize", OidcController, :authorize
+    get "/continue", OidcController, :continue
+    get "/consent", OidcController, :consent
+    post "/consent", OidcController, :decide
+    post "/confirm-email", OidcController, :confirm_email
   end
 
   # Public routes (no auth required)
@@ -114,6 +140,10 @@ defmodule BezgelorPortalWeb.Router do
     get "/verify-email-change/:token", EmailChangeController, :show
     post "/verify-email-change/:token", EmailChangeController, :confirm
     delete "/logout", AuthController, :logout
+    # Discord account linking (docs/design/discord-link.md): the start after a fresh password or
+    # code, and Discord's redirect back. Signed in; 404 without a Discord application.
+    post "/settings/discord/link", DiscordLinkController, :start
+    get "/settings/discord/callback", DiscordLinkController, :callback
     # Also allow GET for simple links
     get "/logout", AuthController, :logout
   end
