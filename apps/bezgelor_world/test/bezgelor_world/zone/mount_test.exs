@@ -696,6 +696,12 @@ defmodule BezgelorWorld.Zone.MountTest do
       )
     end
 
+    # A creature tick now: it checks what the players' lasting spells must keep meeting.
+    defp tick({world_id, instance_id} = zone) do
+      send(GenServer.whereis(Instance.via_tuple(world_id, instance_id)), {:creature_tick, 1})
+      player_info(zone, @rider)
+    end
+
     test "the board holds its rider's abilities, and an ability leaves the rider on the board",
          %{zone: zone} do
       enter(zone, connection(:rider), @rider, 81)
@@ -708,9 +714,38 @@ defmodule BezgelorWorld.Zone.MountTest do
       Instance.cast_spell(zone, @rider, %{spell4_base_id: 38017, client_cast_id: 7})
       sent = collect_for(:rider, 1_500)
       refute :server_vehicle_passenger_remove in ops(sent)
-      refute :server_spell_start in ops(sent)
+
+      # The board's own spells (the riding spells, Riding License 52539 and the like, and its Ability
+      # Disable) are cast after the mount appears and may still be starting here; no other spell
+      # starts, Relentless Strikes (32078) included. A Spell4 id is the low 18 bits of the start's
+      # second word.
+      started =
+        for {:server_spell_start, <<_::32, id::little-32, _::bits>>} <- sent,
+            do: Bitwise.band(id, 0x3FFFF)
+
+      assert started -- [@ability_disable | BezgelorWorld.Zone.Mounts.riding_spells()] == []
       assert :server_spell_cast_result in ops(sent)
       assert %{guid: ^board} = mount_of(zone, @rider)
+    end
+
+    # 85563 stays only while its caster is under the board's 85562 (Spell4Aura
+    # prerequisiteIdCasterPersistence 41771, UnderSpell), which the zone checks every creature tick.
+    test "the board's restriction stays for the ride, whatever the zone's ticks check", %{zone: zone} do
+      enter(zone, connection(:rider), @rider, 81)
+      board = board_up(zone)
+      assert BezgelorWorld.TestHelpers.wait_until(fn -> restricted?(zone) end)
+
+      tick(zone)
+      assert restricted?(zone)
+
+      # Relentless Strikes, after the check: still refused, and the rider stays aboard.
+      Instance.cast_spell(zone, @rider, %{spell4_base_id: 38017, client_cast_id: 7})
+      assert %{guid: ^board} = mount_of(zone, @rider)
+
+      Instance.dismount(zone, @rider)
+      refute restricted?(zone)
+      tick(zone)
+      refute restricted?(zone)
     end
 
     test "the ride's end lifts the board's restriction", %{zone: zone} do

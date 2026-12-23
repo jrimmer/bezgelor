@@ -806,6 +806,15 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@shard_charges",
+     "ids": [
+      18011
+     ],
+     "issue": "#2484",
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden capacitor step of Tresayne's Late Arrival 7759 completes with the shards 18016 before it, whose text says the jumps charge the capacitor (GitHub 2484)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@lure_reunions",
      "ids": [
       15813,
@@ -893,9 +902,13 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
-     "match": "18_341 =>",
-     "issue": "#1775",
-     "reason": "Workaround: the Exo-Lab defense stalled after console use; the step is advanced from the console."
+     "match": "@delivery_uniforms",
+     "ids": [
+      67652,
+      67866
+     ],
+     "issue": "#2937",
+     "reason": "Designed: the uniforms of Dicey Deliveries stay usable until the quest's steps are done, since one use counts both steps that name them and the gifts are on the uniform's bar. A rule for every unit whose spell shows a bar the quest needs would generalise it."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
@@ -942,6 +955,121 @@
      ],
      "issue": "bez-6t8",
      "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): moving into the lit Flames of the Righteous 40448 counts the open step of Trial of Purity 6341. Standing at the totem 33624 counts the demonstration 12905 of A Meeting in Darkness 5925 once the holdout is done (reports 1476, 1804, 1833). Switch laveka_totem_stand_in."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "event_matches?(%{id: 10_304}",
+     "ids": [
+      10304
+     ],
+     "issue": "#949",
+     "reason": "Watcher's Warning's awakening step (6629, objective 10304) is done only by the Horn of Heralding's channel, which wakes the nearest unused animal in TargetGroup 3670 (ZoneAbilities); killing or talking to a hypnotized animal must not count it. The row names no spell, so the objective is excluded from the kill and interact events by id."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
+     "match": "@alike",
+     "ids": [
+      26542,
+      26543
+     ],
+     "issue": "#966",
+     "reason": "Training the XAS (4621, objective 6342): ActionBarShortcutSet 131 has three demonstration buttons and Demonstrate Loading 26542 and Aiming 26543 count for the researcher step as Demonstrate Cleaning 26541, the button the tracker shows. Only the shortcut set names them; no table links a button to the objective."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@holiday_expeditions",
+     "ids": [
+      597,
+      679
+     ],
+     "issue": "#2734",
+     "reason": "Public events that count as an expedition for \"any expedition\" steps although their type is a holiday: Shade's Eve (Holiday Expedition: Quiet Downs) and Protostar Winterfest! (SuperMall-in-the-Sky)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@first_halves",
+     "ids": [
+      213
+     ],
+     "issue": "#2734",
+     "reason": "Expedition: Rage Logic (event 213) is the first half of a two-part run; the Positron (214) follows it, so only the second half counts the run as finished."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@expeditions",
+     "ids": [
+      21216,
+      21368,
+      21521,
+      21522
+     ],
+     "issue": "#2734",
+     "reason": "The objectives that ask for any expedition: Lend a Hand (quests 10504, 10537) and Architectural Data (10632, 10633)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@prime_expeditions",
+     "ids": [
+      21220,
+      21219,
+      21535,
+      21536,
+      18890
+     ],
+     "issue": "#2734",
+     "reason": "The objectives that ask for an expedition on Prime (veteran) difficulty: Experience Expeditions (10493, 10494), Architectural Data (10642, 10643), Troubleshooter (9894)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@dungeons",
+     "ids": [
+      21218,
+      21370
+     ],
+     "issue": "#2734",
+     "reason": "The objectives that ask for any dungeon: Dungeon Master (quests 10506, 10539)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@key_dungeons",
+     "ids": [
+      21228,
+      21227
+     ],
+     "issue": "#2734",
+     "reason": "Attuning the Key (quests 10500, 10501): a Prime run of one of the four dungeons the step names."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@key_dungeon_worlds",
+     "ids": [
+      382,
+      1336,
+      1263,
+      1271
+     ],
+     "issue": "#2734",
+     "reason": "The worlds of the four dungeons Attuning the Key names (Stormtalon's Lair, Ruins of Kel Voreth, Skullcano, Sanctuary of the Swordmaiden), from the step's text."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@medal_dungeons",
+     "ids": [
+      18948
+     ],
+     "issue": "#2734",
+     "reason": "Dungeon Delver (quest 9929): a Prime dungeon with at least a Bronze medal."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@veteran_adventures",
+     "ids": [
+      21202,
+      21203,
+      18923
+     ],
+     "issue": "#2734",
+     "reason": "The objectives that ask for an adventure: A Thirst for Adventure (10495, 10497) and Going On an Adventure! (9910)."
     }
    ],
    "next_experiment": "Client test Q1 (does 'Investigate ship wreckage' complete where the client shows it?) and find the client's activation trigger for data-0 rows.",
@@ -1583,7 +1711,7 @@
   },
   "25": {
    "name": "CompleteEvent",
-   "meaning": "Complete the public event `data`.",
+   "meaning": "Complete the event `data`: a holdout (PathSoldierEvent) for the steps of BezgelorData.QuestHoldouts, read as a public event for the others.",
    "status": "probable",
    "hypotheses": [
     {
@@ -1628,23 +1756,30 @@
      "kind": "data-correlation",
      "source": "QuestObjective.tbl (quest_objectives.json), 152 rows of this type",
      "note": "data names a PublicEvent row in 104 of 150 rows with non-zero data; the others name events missing from PublicEvent.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "PathSoldierEvent.tbl, Creature2.tbl descriptions \"Q4954 Holdout\", \"Q6900 Holdout\", \"Q4023 Holdout\" and \"Q4853 - Holdout\"",
+     "note": "data names a PathSoldierEvent row for 138 of the 141 distinct events, and recordings of 4954, 6900, 4023 and 4853 show a holdout with that row's waves and times, and one of 6956 its four waves: their six steps of this type run as one (BezgelorData.QuestHoldouts), the others keep the rules they had"
     }
    ],
    "consumers": [
     "BezgelorWorld.Zone.PublicEvents",
+    "BezgelorWorld.Scripts.QuestHoldouts",
     "BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1",
     "BezgelorWorld.Quest.ObjectiveRules.paired_event?/1",
     "BezgelorWorld.Quest.QuestLog"
    ],
    "tests": [
     "apps/bezgelor_world/test/quest/event_and_reputation_test.exs",
+    "apps/bezgelor_world/test/quest/quest_holdouts_test.exs",
     "apps/bezgelor_world/test/quest/audit_fixes_test.exs",
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_zone_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
    "special_cases": [],
    "next_experiment": "",
-   "coverage": "the event has a definition (and runs where the quest is done), or a marker stand-in, or it pairs with the step before"
+   "coverage": "the event has a definition (and runs where the quest is done), or a script runs the step's fight, or a marker stand-in, or it pairs with the step before"
   },
   "27": {
    "name": "Unknown27",
@@ -1784,7 +1919,7 @@
      "note": "data names a VirtualItem row in 701 of 701 rows with non-zero data; 598 rows have a TargetGroup"
     },
     {
-     "kind": "reference",
+     "kind": "guide",
      "source": "Jabbithole's database (quest_creatures; tools/ground_truth/jabbithole_virtual_collect.py)",
      "note": "for 18 objectives in 13 quests that name no unit (no TargetGroup, no creature in the text), the creatures Jabbithole's users' addons recorded for the quest: killed (Jabbithole's creatures) or used (its objects) for the virtual item; matched to Creature2 by name and world (virtual_collect_reference.json)"
     }
@@ -2023,7 +2158,9 @@
      "note": "2 rows, data 0"
     }
    ],
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Quest.FinishedQuestSteps.counts?/2"
+   ],
    "tests": [
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
@@ -2233,6 +2370,11 @@
   ],
   "allow": [
    {
+    "where": "apps/bezgelor_world/lib/bezgelor_world/quest/unserved_dailies.ex",
+    "match": "@quests",
+    "reason": "quests whose accept is refused because they cannot be finished here; no objective rule"
+   },
+   {
     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
     "match": "@quest_player_factions",
     "reason": "Quest2 questPlayerFactionEnum to the player factions Faction2 166 (Dominion) and 167 (Exile): client constants, not content ids"
@@ -2241,6 +2383,11 @@
     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
     "match": "faction_ids \\\\ [166, 167]",
     "reason": "The player factions Faction2 166 (Dominion) and 167 (Exile) as a default argument: client constants, not content ids"
+   },
+   {
+    "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+    "match": "@player_factions",
+    "reason": "The player factions Faction2 166 (Dominion) and 167 (Exile), read by captive?/1: client constants, not content ids"
    }
   ]
  }
