@@ -12,6 +12,11 @@ defmodule BezgelorBots.BotLinkTest do
 
   @warrior %{class: "warrior", faction: "exile", race: "human", path: "soldier"}
 
+  defmodule Unreadable do
+    @moduledoc "A quest store that cannot be read: the character select refuses the login."
+    def read(_character_id), do: {:error, :unavailable}
+  end
+
   setup :start_link_server
 
   describe "the door" do
@@ -468,6 +473,33 @@ defmodule BezgelorBots.BotLinkTest do
 
       assert Enum.any?(around, &match?(["enter", ^creature, %{"kind" => "creature"}], &1))
       assert {_, %{"ok" => true}} = ask(program, bot, %{intent: "stop"})
+    end
+
+    test "a bot refused at the character select is out again, and may be brought in later", %{
+      port: port
+    } do
+      {program, _} = sign_in(port, person().token)
+      {program, [%{"character" => name}]} = create(program, [@warrior])
+      previous = Application.fetch_env(:bezgelor_world, :quest_store)
+
+      restore = fn ->
+        case previous do
+          {:ok, store} -> Application.put_env(:bezgelor_world, :quest_store, store)
+          :error -> Application.delete_env(:bezgelor_world, :quest_store)
+        end
+      end
+
+      on_exit(restore)
+      Application.put_env(:bezgelor_world, :quest_store, __MODULE__.Unreadable)
+
+      Program.tell(program, %{op: "attach", ref: 2, bots: [%{character: name}]})
+      {program, detached} = Program.hear(program, "detached")
+      assert detached["reason"] == "disconnected"
+      wait_until(fn -> Body.whereis(character_id(detached["bot"])) == nil end)
+
+      restore.()
+      assert {_, [bot]} = attach(program, [name], 3)
+      assert bot == detached["bot"]
     end
 
     @tag bots: [grace_ms: 300]

@@ -6,6 +6,8 @@ defmodule BezgelorWorld.Quest.AccountCurrencyFailStore do
   def transactional?, do: true
 
   @impl true
+  defdelegate read(id), to: DbStore
+  @impl true
   defdelegate load(id), to: DbStore
   @impl true
   defdelegate save_quest(id, quest), to: DbStore

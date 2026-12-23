@@ -11,8 +11,13 @@ defmodule BezgelorWorld.Quest.DbStore do
   `:experience`), so a burst of kills writes the last value once. Inside a
   turn-in's transaction (`Zone.PlayerQuests`, `:quest_tx`) every write is
   synchronous, after the queued ones, so the transaction can roll it back.
-  `load/1` waits for the queued writes first (a zone change reloads the quest
-  log from here).
+  `read/1` waits for the queued writes first (a zone change reloads the quest
+  log from here), and says when it could not read: an empty log given to a player whose
+  quests could not be read would be saved over them.
+
+  A row that is there but whose progress this version cannot read (`parse/1`) does not fail the
+  read, which would keep its player out for good. The quest is in the log in its stored state with
+  no progress, and the row is never written over (`save_quest/2`): what it holds can still be mended.
   """
   @behaviour BezgelorWorld.Quest.Store
 
@@ -29,24 +34,51 @@ defmodule BezgelorWorld.Quest.DbStore do
 
   @impl true
   def load(character_id) do
-    WriteBehind.flush(character_id, [:quests])
+    case read(character_id) do
+      {:ok, quests} -> quests
+      {:error, _logged} -> []
+    end
+  end
 
+  @impl true
+  def read(character_id) do
+    # (Writes still queued would make what is read old, and it would be saved over them.)
+    with :ok <- WriteBehind.flush(character_id, [:quests]) do
+      {:ok, stored(character_id)}
+    end
+  rescue
+    error ->
+      Logger.error(
+        "Could not load quests for character #{character_id}: #{Exception.message(error)}"
+      )
+
+      # (No connection came free in the pool in time, and the query was dropped.)
+      if match?(%DBConnection.ConnectionError{reason: :queue_timeout}, error),
+        do: {:error, :busy},
+        else: {:error, :unavailable}
+  catch
+    # (The connection pool itself went away.)
+    :exit, reason ->
+      Logger.error("Could not load quests for character #{character_id}: #{inspect(reason, limit: 5)}")
+      {:error, :unavailable}
+  end
+
+  defp stored(character_id) do
     active =
-      for row <- Quests.get_active_quests(character_id) ++ inactive(character_id) do
-        progress = row.progress || %{}
+      for row <- rows(character_id) do
+        case parse(row) do
+          {:ok, quest} ->
+            quest
 
-        entries = Enum.sort_by(progress["objectives"] || [], & &1["index"])
-        objectives = Enum.map(entries, &(&1["current"] || 0))
+          :error ->
+            Logger.error(
+              "Unreadable quest row: character #{character_id} quest #{row.quest_id}; " <>
+                "kept as it is, and in the log without progress"
+            )
 
-        %{
-          id: row.quest_id,
-          state: Map.get(@states, row.state, 1),
-          flags: progress["state_flags"] || 0,
-          objectives: objectives,
-          reset: nil
-        }
-        |> put_used(progress["used_units"])
-        |> put_checklist(entries)
+            state = Map.fetch!(@states, row.state)
+            %{id: row.quest_id, state: state, flags: 0, objectives: [], reset: nil}
+        end
       end
 
     # Taking a repeatable quest again keeps its history. Don't let the old completion
@@ -76,13 +108,40 @@ defmodule BezgelorWorld.Quest.DbStore do
       end
 
     active ++ completed
-  rescue
-    error ->
-      Logger.error(
-        "Could not load quests for character #{character_id}: #{Exception.message(error)}"
-      )
+  end
 
-      []
+  # The progress comes as the JSON it is (a fragment): Ecto refuses the whole read when one row
+  # holds something else than a map.
+  defp rows(character_id) do
+    import Ecto.Query
+
+    BezgelorDb.Schema.Quest
+    |> where([q], q.character_id == ^character_id and q.state in ^Map.keys(@states))
+    |> select([q], %{quest_id: q.quest_id, state: q.state, progress: fragment("?", q.progress)})
+    |> BezgelorDb.Repo.all()
+  end
+
+  # Numbers that are none would raise when the log is sent, at every login.
+  defp parse(%{progress: progress} = row) do
+    progress = progress || %{}
+
+    entries = Enum.sort_by(progress["objectives"] || [], & &1["index"])
+    objectives = Enum.map(entries, &(&1["current"] || 0))
+
+    quest =
+      %{
+        id: row.quest_id,
+        state: Map.fetch!(@states, row.state),
+        flags: progress["state_flags"] || 0,
+        objectives: objectives,
+        reset: nil
+      }
+      |> put_used(progress["used_units"])
+      |> put_checklist(entries)
+
+    if Enum.all?([quest.flags | objectives], &is_integer/1), do: {:ok, quest}, else: :error
+  rescue
+    _ -> :error
   end
 
   # `{objective_id, unit_key}` of the quest log: a unit key is a Creature2 id with the
@@ -127,15 +186,6 @@ defmodule BezgelorWorld.Quest.DbStore do
     end
   end
 
-  # Botched, Mentioned and Ignored quests.
-  defp inactive(character_id) do
-    import Ecto.Query
-
-    BezgelorDb.Schema.Quest
-    |> where([q], q.character_id == ^character_id and q.state in [:failed, :mentioned, :ignored])
-    |> BezgelorDb.Repo.all()
-  end
-
   @impl true
   def save_quest(character_id, quest) do
     case Map.fetch(@db_states, quest.state) do
@@ -144,12 +194,46 @@ defmodule BezgelorWorld.Quest.DbStore do
         checklist = Map.get(quest, :checklist, %{})
 
         write(character_id, :quests, "save quest #{quest.id}", {:quest, quest.id}, fn ->
-          Quests.save_quest_state(character_id, quest.id, state, quest.objectives, quest.flags, used, checklist)
+          save_state(character_id, quest, state, used, checklist)
         end)
 
       :error ->
         :ok
     end
+  end
+
+  # `:ok` for a row that is kept: a retry would find the same row.
+  defp save_state(character_id, quest, state, used, checklist) do
+    readable? = &(parse(&1) != :error)
+
+    case Quests.save_quest_state(
+           character_id,
+           quest.id,
+           state,
+           quest.objectives,
+           quest.flags,
+           used,
+           checklist,
+           readable?
+         ) do
+      {:error, :kept} -> kept(character_id, quest.id, "unknown progress")
+      result -> result
+    end
+  rescue
+    error in ArgumentError ->
+      # The row's progress is no map: Ecto refuses to load it. Anything else is the writer's to retry.
+      case Exception.message(error) do
+        "cannot load " <> _ = why -> kept(character_id, quest.id, why)
+        _ -> reraise(error, __STACKTRACE__)
+      end
+  end
+
+  defp kept(character_id, quest_id, why) do
+    Logger.error(
+      "Quest store: quest #{quest_id} of character #{character_id} not saved, its row is unreadable: #{why}"
+    )
+
+    :ok
   end
 
   @impl true

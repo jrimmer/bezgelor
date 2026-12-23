@@ -82,6 +82,8 @@ defmodule BezgelorProtocol.MapEntry do
   (`AbilityPackets.initial_packets/4`) on every entry. NexusForever sends
   ServerPlayerCreate on every map entry.
   (docs/research/2026-10-14-teleport-arrival-and-welcome.md)
+  `quest_log:` is the character's log at login, for ServerQuestInit: read by the character
+  select, which refuses the character when it cannot be.
   """
   @spec add_to_map(map(), map(), spawn(), map(), keyword()) :: {[{atom(), binary()}], map()}
   def add_to_map(state, character, spawn, cooldowns \\ %{}, opts \\ []) do
@@ -187,7 +189,7 @@ defmodule BezgelorProtocol.MapEntry do
         account_packets(BezgelorWorld.Account.Login.after_player_create(character)) ++
         # The quest log with the map entry (NexusForever QuestManager.SendInitialPackets in
         # SendPacketsAfterAddToMap), before the client evaluates its communicator calls.
-        quest_init(player_create?, Map.put(character, :daily_seed, daily_seed)) ++
+        quest_init(player_create?, opts[:quest_log], daily_seed) ++
         [
           # The bank bag slots the bank window unlocks (GameLib.GetNumBankBagSlots). Last, so
           # the character's bought slots win over the account reward table's property 13.
@@ -242,10 +244,10 @@ defmodule BezgelorProtocol.MapEntry do
   # log 2026-10-14 21:22) and then could not answer them. After a world change the client
   # keeps its quest log (ServerChangeWorld never reaches the quest manager), and a second
   # ServerQuestInit would toast "Episode Unlocked" again (docs/research/2026-10-14-teleport-arrival-and-welcome.md).
-  defp quest_init(false, _character), do: []
+  defp quest_init(false, _log, _daily_seed), do: []
 
-  defp quest_init(true, character) do
-    log = BezgelorWorld.Zone.PlayerQuests.load(character)
+  defp quest_init(true, log, daily_seed) do
+    log = %{log | seed: daily_seed}
     [{:server_quest_list, encode(BezgelorWorld.Quest.QuestLog.init_packet(log))}]
   end
 

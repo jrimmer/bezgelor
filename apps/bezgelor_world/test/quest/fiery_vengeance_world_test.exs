@@ -222,7 +222,7 @@ defmodule BezgelorWorld.Quest.FieryVengeanceWorldTest do
     assert item_count(character.id, @item) == 1
 
     # The quest log the next world entry loads puts the grenade on the tracker for the shacks.
-    {log, []} = PlayerQuests.load(%{id: character.id}, [])
+    {:ok, log, []} = PlayerQuests.read(%{id: character.id}, [])
 
     assert Enum.map(Abilities.entry_packets(log), fn {_, data} -> decode_shortcut(data) end) ==
              [{@spell, 2, @shack_objective, true}]
