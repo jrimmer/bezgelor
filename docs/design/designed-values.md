@@ -17033,8 +17033,8 @@ spawn carries its own label and basis.
   eats the nearest piece when its 2 s cast completes, not if an interrupt got through
   (the heal is the spell's own; a piece a player used first is not his). Both casts act on
   the pipeline's completion (`on_cast_completed`, #293), not on fixed timers 0.1 s longer. A player who uses a piece gets Feeling... full? (80371).
-  Four pieces per Meat Wave, two totems (three in the frenzy), 25,000 health each
-  (reference).** Basis: derived spells and texts, reference mechanics, guess the
+  Four pieces per Meat Wave, two totems (three in the frenzy, every 29 s), 25,000 health each
+  (reference); Molten Rain every 15 s (a timed retail run, https://www.youtube.com/watch?v=TeImta1Dn2s).** Basis: derived spells and texts, reference mechanics, guess the
   numbers and cadence. Where: `Skullcano.Tugga`, `Skullcano.Meat`.
 - **Thunderfoot: a Thunder Pound (16 m in front of him) or a Pulverize (15 m round its
   player) that reaches a Colossal Mushroom destroys it and gives him the Moment
@@ -17042,7 +17042,7 @@ spawn carries its own label and basis.
   the pull, one more every 40 s on normal, none on veteran; a mushroom left alone
   ruptures after 32 s (Antigen Rupture 36386). A player counts as in the air for a
   Seismic Tremor when their height is 0.8 m above where they stood when the
-  attack began; the spell still hits everyone. Enraging Fury every 44 s (28 s below
+  attack began; the spell still hits everyone. Enraging Fury from 14 s (a timed retail run, https://www.youtube.com/watch?v=TeImta1Dn2s), then every 44 s (28 s below
   50%), the spores in the second half, three Moodies on veteran.** Basis: derived
   spells, reference mechanics, guess the geometry, heights and numbers (the jump is
   a question for the client). Where: `Skullcano.Thunderfoot`.
@@ -17053,7 +17053,7 @@ spawn carries its own label and basis.
   started: designed); Radio Dispatch's pod falls on a
   player (a hazard unit) and Razooki lands there 4 s later; three Monkey Mines every
   22 s below 70% (every 30 s on veteran in the first phase); a mine he stands in
-  stacks Broken Armor (63273). The Ink Shield (every 95 s below 70%) makes him
+  stacks Broken Armor (63273). The Ink Shield (every 76 s below 70%: a timed retail run, https://www.youtube.com/watch?v=TeImta1Dn2s) makes him
   untouchable until its three Squirgs (four on veteran) are dead or 45 s have passed;
   breaking it gives the Moment of Opportunity (83306).** Basis: derived spells,
   reference mechanics, guess the shield's rule (the table's 41503 is an aura a script
