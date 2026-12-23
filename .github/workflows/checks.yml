@@ -12,8 +12,8 @@
 #
 # Started by hand (scripts/check_pull_request.sh) it tests one pull request merged into today's main, for a pull
 # request GitHub started no run for. That is outside code too, so it runs only on the branch checks/outside, which
-# holds main's commit and nothing else: a run may write caches for its own branch, and main never reads that
-# branch's. Such a run neither reads nor saves a cache itself, so one pull request can't leave anything for the next.
+# holds main's files and nothing else: outside code can write caches for the branch it runs on, and main never reads
+# that branch's. No step of such a run reads a cache, and none may: it could hold what another pull request left.
 #
 # Not covered: the client oracle and the tests and generators that need data extracted from a game client.
 #
@@ -39,6 +39,8 @@ on:
       - "v[0-9]+.[0-9]+.[0-9]+"
       - "v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+"
 
+# This line and the absence of secrets are all that limits a run started by hand: GitHub does not treat it as a
+# fork's. Never add a write permission or a secret to a job in this file.
 permissions:
   contents: read
 
