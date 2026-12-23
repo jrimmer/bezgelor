@@ -4,8 +4,8 @@ defmodule BezgelorWorld.Zone.CombatHooks do
   of `Zone.Instance` (one-line hooks there):
 
     * **Moment of Opportunity.** A creature whose cast (one with a cast bar,
-      `Spell.CastMethod.duration/1` > 0: a castTime, or a Multiphase spell's
-      phase delays) is interrupted by crowd control that got through
+      `Spell.CastMethod.duration/1` > 0: a castTime, a channel's channelMaxTime,
+      or a Multiphase spell's phase delays) is interrupted by crowd control that got through
       its interrupt armor gets a Moment of Opportunity: it casts
       "MoO - 4s" (Spell4 30334, CCState 9 Vulnerability on itself for 4 s:
       it can't act and takes 50% more damage, `Spell.DamageCalculator`).
@@ -34,9 +34,9 @@ defmodule BezgelorWorld.Zone.CombatHooks do
 
   @doc """
   Tell everyone (`broadcast.(opcode, payload)`) that each real cast (one with a
-  cast bar, `CastMethod.duration/1`, the test `Spell.Caster.interrupt_under_way/2` stops
-  casts by: a Multiphase spell without a castTime, Flurry of the Buzzbing 35963, has its
-  phases' bar) in `pending` stopped, as `{cast id, Spell4 id}`. A cast that drew a warning area is
+  cast bar, `CastMethod.duration/1`, so a channel's channelMaxTime counts, Wrathbone's Ground and Pound; the test
+  `Spell.Caster.interrupt_under_way/2` stops casts by: a Multiphase spell without a castTime, Flurry of the Buzzbing 35963,
+  has its phases' bar) in `pending` stopped, as `{cast id, Spell4 id}`. A cast that drew a warning area is
   first ended with ServerSpellInterrupted1, since a Finish alone leaves the area filling to its end.
   """
   @spec casts_stopped(map(), (atom(), binary() -> any())) :: [{non_neg_integer(), non_neg_integer()}]
@@ -55,6 +55,47 @@ defmodule BezgelorWorld.Zone.CombatHooks do
     end
 
     casts
+  end
+
+  # SpellForceRemove: dataBits00 2 names a Spell4, 3 a Spell4Base (`Spell.AuraEffects`).
+  @spell_force_remove 80
+
+  @doc """
+  An interrupt landed on a creature with no cast bar under way: the Moment of Opportunity request
+  when its own `moo_spell` takes off one of the auras it holds (`held`, their Spell4 ids), or nil.
+  Some abilities run as an aura rather than a cast: Kondovich's Security Sweep (87229) puts a 9 s
+  whirlwind (87230) and a slide (87232) on him, and his Moment of Opportunity 88376 force-removes
+  both, so an interrupt ends the whirlwind. The generic Moment of Opportunity (30334) removes
+  nothing, so it needs a cast bar as before.
+  """
+  @spec aura_interrupted(non_neg_integer(), non_neg_integer() | nil, [non_neg_integer()]) ::
+          map() | nil
+  def aura_interrupted(_guid, nil, _held), do: nil
+
+  def aura_interrupted(guid, moo_spell, held) do
+    if Enum.any?(held, &removes?(moo_spell, &1)) do
+      Logger.debug(
+        "[Combat] creature #{guid} interrupted while its Moment of Opportunity #{moo_spell} ends an aura"
+      )
+      Bezgelor.Events.emit(:combat_moment_of_opportunity, %{spell4_id: moo_spell})
+      %{
+        spell4_id: moo_spell,
+        target_id: guid,
+        user_initiated: false,
+        ignore_global_cooldown: true
+      }
+    end
+  end
+
+  defp removes?(moo_spell, spell4_id) do
+    Enum.any?(BezgelorData.Store.get_spell4_effects(moo_spell), fn e ->
+      Map.get(e, :effectType, 0) == @spell_force_remove and
+        case Map.get(e, :dataBits00, 0) do
+          2 -> Map.get(e, :dataBits01, 0) == spell4_id
+          3 -> Map.get(e, :dataBits01, 0) == BezgelorWorld.Spell.Auras.base_spell(spell4_id)
+          _ -> false
+        end
+    end)
   end
 
   @doc """

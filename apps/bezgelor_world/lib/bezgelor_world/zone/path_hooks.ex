@@ -29,6 +29,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorProtocol.Packets.World, as: W
   alias BezgelorWorld.Path.{Explorer, LoreScans, Missions, Scientist, Settler}
+  alias BezgelorWorld.Quest.ScanSteps
   alias BezgelorWorld.Scripts.PathHoldout
   alias BezgelorWorld.Zone.{Creatures, Pets, PlayerPaths, ScriptHooks}
 
@@ -71,7 +72,10 @@ defmodule BezgelorWorld.Zone.PathHooks do
   # ---------------------------------------------------------------------------
   # Players
 
-  @doc "A player entered the zone (after its episodes were sent): settler spawns, build status."
+  @doc """
+  A player entered the zone (after its episodes were sent): settler spawns, build status, and the open
+  clues of the scavenger hunts an Explorer has started.
+  """
   def entered(state, guid, effect) do
     with %{path: %{active: 1, episode: episode}} = info when is_integer(episode) <-
            state.player_info[guid] do
@@ -79,6 +83,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
       send_build_statuses(state, guid, episode, info)
       state
     else
+      %{path: %{active: 3}} = info -> resume_hunts(state, guid, info)
       _ -> state
     end
   end
@@ -528,7 +533,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   @doc """
   ClientPathSettlerImprovementBuildTier: build `tier` of `group_id` at the
-  depot the player opened (it must be within reach): costs from the bags,
+  depot the player opened (it must be within reach): costs (`Settler.price/5`)
+  from the supply satchel and the bags,
   the improvement stands for a bundle, its spell is cast around the depot,
   the hub mission and civil service tasks advance.
   """
@@ -544,7 +550,10 @@ defmodule BezgelorWorld.Zone.PathHooks do
          true <- group.creature2IdDepot == depot_creature,
          %{} = improvement <- Settler.tier(group, tier),
          %{} = hub <- PathData.row(:settler_hub, group.pathSettlerHubId) do
-      costs = Settler.costs(hub, improvement)
+      # The tier the client was told stands: it keeps it until `settler_tick/3` says it ended.
+      standing = with %{tier: t} <- hooks(state).settler.improvements[group.id], do: t
+      set = if PlayerPaths.hub_done?(info, hub.id), do: :again, else: :first
+      costs = Settler.price(hub, group, tier, standing, set)
 
       case PlayerPaths.take_items(info, costs) do
         {:ok, info, packets} ->
@@ -615,7 +624,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
     state = put_up_structure(state, group, tier, depot_pos, Map.get(info.character, :faction_id), effect)
 
-    state = pulse_improvement(state, depot_pos, improvement, effect)
+    state = pulse_improvement(state, depot_pos, group, tier, improvement, effect)
 
     # The builder's hub mission, and civil service tasks at this depot.
     hub_missions =
@@ -683,26 +692,27 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  # Cast an improvement's spell on the players near its depot (buff stations).
-  defp pulse_improvement(state, position, improvement, effect) do
-    case Map.get(improvement, :spell4IdDisplay, 0) do
-      0 ->
-        state
+  # Cast an improvement's spell on the players near its depot (buff stations). Not a selector's, which its
+  # station casts on who uses it (`SettlerStructures.cast_by_use?/2`).
+  defp pulse_improvement(state, position, group, tier, improvement, effect) do
+    spell = Map.get(improvement, :spell4IdDisplay, 0)
 
-      spell ->
-        for(
-          {g, _} <- state.player_info,
-          %Entity{position: p, health: hp} <- [state.entities[g]],
-          hp > 0,
-          distance(p, position) <= Settler.buff_range(),
-          do: g
+    if spell == 0 or SettlerStructures.cast_by_use?(group, tier) do
+      state
+    else
+      for(
+        {g, _} <- state.player_info,
+        %Entity{position: p, health: hp} <- [state.entities[g]],
+        hp > 0,
+        distance(p, position) <= Settler.buff_range(),
+        do: g
+      )
+      |> Enum.reduce(state, fn g, state ->
+        effect.(
+          state,
+          {:player_cast, g, %{spell4_id: spell, target_id: g, user_initiated: false}}
         )
-        |> Enum.reduce(state, fn g, state ->
-          effect.(
-            state,
-            {:player_cast, g, %{spell4_id: spell, target_id: g, user_initiated: false}}
-          )
-        end)
+      end)
     end
   end
 
@@ -947,6 +957,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   @doc "ClientPathScientistDismissScanbot(PathAction): the scanbot goes."
   def dismiss_scanbot(state, guid) do
+    state =
+      case Map.get(hooks(state).scanbots, guid) do
+        %{scan: %{}} = bot -> end_beam(state, guid, bot, false)
+        _ -> state
+      end
+
     h = hooks(state)
     state = put(state, %{h | scanbots: Map.delete(h.scanbots, guid)})
 
@@ -967,9 +983,9 @@ defmodule BezgelorWorld.Zone.PathHooks do
   @doc """
   ClientPathScientistDismissScanbotPathAction (0x015F): the Scan button or key, which the client
   sends only while the scanbot is out (its path action sends the summon, 0x0180, otherwise). The
-  bot starts scanning the player's target now instead of at its next tick (the same conditions as
-  the tick's: in range, not scanned before, an open scan mission wants it, no scan running and
-  the cooldown over). The bot stays; with none out, nothing happens.
+  bot starts scanning the player's target; only this starts a scan, targeting a unit does not. The
+  conditions: in range, not scanned before, an open scan mission wants it, no scan running and the
+  cooldown over. The bot stays; with none out, nothing happens.
   """
   def scan_with_scanbot(state, guid) do
     case Map.get(hooks(state).scanbots, guid) do
@@ -983,6 +999,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   # Tell the scientist which nearby units its open scan missions count (scannable markers), and
   # the lore targets (`Path.LoreScans`: no mission names them); not a unit this visit has scanned.
+  # And the units an open quest step scans (`Quest.ScanSteps`), until the step has counted them.
   # The client keeps a unit's scan info only for a unit it has, and loses it with the unit (#1611:
   # handler case 0x1403edbae drops it when its unit lookup 0x3d90d0 fails). So at the summon
   # (`:all`) every unit in view range is marked, and at each tick (`:new`) a unit the player's client
@@ -1050,10 +1067,26 @@ defmodule BezgelorWorld.Zone.PathHooks do
           not MapSet.member?(scanned, c.entity.guid),
           do: {c.entity.guid, info_id}
 
-    missions ++ lore
+    quests =
+      for c <- in_view,
+          info_id = quest_scan(info, c),
+          do: {c.entity.guid, info_id}
+
+    missions ++ lore ++ quests
   end
 
-  # A scanbot's tick: start a scan of the target, or finish one.
+  # The scan info unit `creature` carries for an open quest step of the player that has not counted
+  # it, or nil (the quest log says what is scanned: a quest taken again scans its units again).
+  defp quest_scan(info, %{entity: %{creature_id: creature_id}} = creature) do
+    ScanSteps.unit?(creature_id) &&
+      ScanSteps.open_info(
+        Map.get(info, :quests),
+        creature_id,
+        Map.get(Map.get(creature, :spawn_def) || %{}, :quest_checklist_idx) || 0
+      )
+  end
+
+  # A scanbot's tick: mark scannables, start a running scan's beam, finish a scan.
   defp scanbot_tick(state, now, effect) do
     Enum.reduce(hooks(state).scanbots, state, fn {guid, bot}, state ->
       state = mark_scannables(state, guid, :new)
@@ -1061,7 +1094,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
       cond do
         bot.scan && bot.scan.done_at <= now -> finish_scan(state, guid, bot, now, effect)
-        bot.scan == nil and due?(bot.ready_at, now) -> maybe_start_scan(state, guid, bot, now)
+        bot.scan && bot.scan.beam == nil -> maybe_start_beam(state, guid, bot, now)
+        # A scan starts only on the Scan key or button (`scan_with_scanbot/2`, 0x015F), as live.
         true -> state
       end
     end)
@@ -1070,25 +1104,103 @@ defmodule BezgelorWorld.Zone.PathHooks do
   defp maybe_start_scan(state, guid, bot, now) do
     with %{target: target} = info when is_integer(target) <- state.player_info[guid],
          %Entity{position: pos} <- state.entities[guid],
-         %{entity: %{creature_id: creature_id, position: tpos}} <-
+         %{entity: %{creature_id: creature_id, position: tpos}} = creature <-
            Creatures.get(state.zone_creatures, target, now),
-         false <- MapSet.member?(Map.get(hooks(state).scanned, guid, MapSet.new()), target),
          true <- distance(pos, tpos) <= Scientist.seek_distance(bot.profile),
          true <-
-           scan_missions(info, creature_id) != [] or LoreScans.target?(state.zone_id, creature_id) do
+           is_integer(quest_scan(info, creature)) or first_scan?(state, guid, info, creature) do
       h = hooks(state)
 
       scan = %{
         target: target,
         creature: creature_id,
-        done_at: now + Scientist.scan_ms(bot.profile)
+        done_at: now + Scientist.scan_ms(bot.profile),
+        beam: nil
       }
 
       Logger.debug("[Path] #{guid} scanbot scanning #{target} (creature #{creature_id})")
-      put(state, %{h | scanbots: Map.put(h.scanbots, guid, %{bot | scan: scan})})
+      bot = %{bot | scan: scan}
+      state = put(state, %{h | scanbots: Map.put(h.scanbots, guid, bot)})
+
+      # The bot flies to the unit it scans (retail: it hovers beside it while the beam plays)
+      # and comes back when the scan ends (`end_beam/4`).
+      state
+      |> Pets.hold_spot(guid, bot.unit, Scientist.scan_spot(tpos, pos))
+      |> maybe_start_beam(guid, bot, now)
     else
       _ -> state
     end
+  end
+
+  # The scan's look (#1297): once the bot is within the profile's scanAOERange of the unit, it casts
+  # the scanbot scan visual on it (`Scientist.scan_visual_spell/0`), sent as a cast with no effect
+  # (ServerSpellStart) to the players near the bot. `end_beam/4` ends it (ServerSpellGo with the unit
+  # as target, then ServerSpellFinish). Nothing of the scan's outcome depends on it.
+  defp maybe_start_beam(state, guid, %{scan: %{beam: nil} = scan} = bot, now) do
+    with %{entity: %{position: bot_pos}} <- Creatures.get(state.zone_creatures, bot.unit, now),
+         %{entity: %{position: tpos}} <- Creatures.get(state.zone_creatures, scan.target, now),
+         true <- distance(bot_pos, tpos) <= Scientist.scan_reach(bot.profile) do
+      id = rem(System.unique_integer([:positive, :monotonic]) - 1, 0xFFFFFFFF) + 1
+      yaw = Scientist.yaw_towards(bot_pos, tpos)
+
+      broadcast_near(state, bot_pos, %W.ServerSpellStart{
+        server_unique_id: id,
+        spell4_id: Scientist.scan_visual_spell(),
+        caster_id: bot.unit,
+        primary_target_id: scan.target,
+        field_position: tpos,
+        yaw: yaw,
+        initial_positions: [%{unit_id: bot.unit, position: bot_pos, yaw: yaw}],
+        telegraph_positions: [],
+        user_initiated_spell_cast: false
+      })
+
+      h = hooks(state)
+      bot = %{bot | scan: %{scan | beam: {id, bot_pos, tpos}}}
+      put(state, %{h | scanbots: Map.put(h.scanbots, guid, bot)})
+    else
+      _ -> state
+    end
+  end
+
+  defp maybe_start_beam(state, _guid, _bot, _now), do: state
+
+  # End the scan's look and send the bot back to its owner. `done?`: the scan ran to its end (the
+  # cast goes off on the unit, its glow plays) rather than stopping (the bot dismissed).
+  defp end_beam(state, guid, %{scan: scan} = bot, done?) do
+    case scan do
+      %{beam: {id, at, target_at}} ->
+        if done?,
+          do:
+            broadcast_near(state, at, %W.ServerSpellGo{
+              server_unique_id: id,
+              primary_destination: target_at,
+              target_infos: [
+                %{
+                  unit_id: scan.target,
+                  target_flags: 0x6,
+                  instance_count: 1,
+                  combat_result: 2,
+                  effects: []
+                }
+              ],
+              initial_positions: [],
+              telegraph_positions: []
+            })
+
+        broadcast_near(state, at, %W.ServerSpellFinish{server_unique_id: id})
+
+      _ ->
+        :ok
+    end
+
+    Pets.hold_spot(state, guid, bot.unit, nil)
+  end
+
+  # A unit this visit has not scanned that an open scan mission counts, or a lore target.
+  defp first_scan?(state, guid, info, %{entity: %{guid: unit, creature_id: creature_id}}) do
+    not MapSet.member?(Map.get(hooks(state).scanned, guid, MapSet.new()), unit) and
+      (scan_missions(info, creature_id) != [] or LoreScans.target?(state.zone_id, creature_id))
   end
 
   defp scan_missions(info, creature_id) do
@@ -1098,6 +1210,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   end
 
   defp finish_scan(state, guid, bot, now, effect) do
+    state = end_beam(state, guid, bot, true)
     h = hooks(state)
     lore = LoreScans.target(state.zone_id, bot.scan.creature)
     repeatable? = match?(%{repeatable: true}, lore)
@@ -1116,11 +1229,15 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
     cooldown = Scientist.cooldown_ms(bot.profile)
 
+    # Scanned, it is no longer scannable: a later step that scans it marks it again.
+    marked = if repeatable?, do: bot.marked, else: MapSet.delete(bot.marked, bot.scan.target)
+
     state =
       put(state, %{
         h
         | scanned: scanned,
-          scanbots: Map.put(h.scanbots, guid, %{bot | scan: nil, ready_at: now + cooldown})
+          scanbots:
+            Map.put(h.scanbots, guid, %{bot | scan: nil, ready_at: now + cooldown, marked: marked})
       })
 
     case state.player_info[guid] do
@@ -1151,10 +1268,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
                 state
 
               spell ->
+                target = Scientist.buff_target(spell, guid, bot.scan.target)
+
                 effect.(
                   state,
                   {:player_cast, guid,
-                   %{spell4_id: spell, target_id: guid, user_initiated: false}}
+                   %{spell4_id: spell, target_id: target, user_initiated: false}}
                 )
             end
           end)
@@ -1163,9 +1282,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
         state =
           case lore && Scientist.info_buff(lore.creature_info) do
             spell when is_integer(spell) ->
+              target = Scientist.buff_target(spell, guid, bot.scan.target)
+
               effect.(
                 state,
-                {:player_cast, guid, %{spell4_id: spell, target_id: guid, user_initiated: false}}
+                {:player_cast, guid,
+                 %{spell4_id: spell, target_id: target, user_initiated: false}}
               )
 
             _ ->
@@ -1329,12 +1451,16 @@ defmodule BezgelorWorld.Zone.PathHooks do
     hunts = PlayerPaths.open_missions(info, [Explorer.hunt_type()])
 
     Enum.reduce(hunts, state, fn {row, progress}, state ->
-      started? = MapSet.member?(Map.get(hooks(state).hunts, guid, MapSet.new()), row.id)
+      started? = Missions.hunt_started?(progress)
       hunt = Explorer.hunt(row)
 
       cond do
         (not started? and how == :activate and hunt) && hunt.creature2IdStart == creature_id ->
-          start_hunt(state, guid, info, row, progress)
+          Logger.info("[Path] #{guid} started scavenger hunt #{row.id}")
+
+          state
+          |> effect.({:path_mission, guid, row.id, :start})
+          |> send_clues(guid, info, row, progress)
 
         started? ->
           case Enum.find(Explorer.clues(row), fn {i, clue} ->
@@ -1351,9 +1477,19 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end)
   end
 
-  defp start_hunt(state, guid, info, row, progress) do
+  # The client keeps no clue between visits: the hunts started in an earlier one are sent again, once a visit.
+  defp resume_hunts(state, guid, info) do
+    sent = Map.get(hooks(state).hunts, guid, MapSet.new())
+
+    for {row, progress} <- PlayerPaths.open_missions(info, [Explorer.hunt_type()]),
+        Missions.hunt_started?(progress),
+        not MapSet.member?(sent, row.id),
+        reduce: state,
+        do: (state -> send_clues(state, guid, info, row, progress))
+  end
+
+  defp send_clues(state, guid, info, row, progress) do
     h = hooks(state)
-    Logger.info("[Path] #{guid} started scavenger hunt #{row.id}")
 
     sent =
       for {index, clue} <- Explorer.clues(row), not Missions.bit?(progress, index), reduce: %{} do
@@ -1560,7 +1696,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         with %{} = group <- PathData.row(:improvement_group, id),
              %{} = improvement <- Settler.tier(group, imp.tier),
              [pos | _] <- Map.get(depots, group.creature2IdDepot, []) do
-          pulse_improvement(state, pos, improvement, effect)
+          pulse_improvement(state, pos, group, imp.tier, improvement, effect)
         else
           _ -> state
         end

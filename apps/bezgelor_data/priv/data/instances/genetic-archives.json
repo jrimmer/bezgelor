@@ -79,8 +79,9 @@
     -450.0,
     -159.6
    ],
-   "basis": "Creature2 54969 \"Genetic Archives Zone Out - End Portal\" (InstancePortal 106, derived); spawned by the map script when Ohmna dies, at WorldLocation2 46459 in the pit (guess: no spawn exists)",
-   "provenance": "guess"
+   "basis": "Creature2 54969 \"Genetic Archives Zone Out - End Portal\" (InstancePortal 106, derived); at WorldLocation2 46459 in the pit (guess: no spawn exists). The map script (Scripts.GeneticArchives) puts it up when Dreadphage Ohmna dies, so `spawned_by` marks it: the data holds its position for the script, not a standing spawn",
+   "provenance": "guess",
+   "spawned_by": "script"
   }
  ],
  "spawns": [
@@ -16720,16 +16721,6 @@
        "target": "target",
        "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 56926, its description names Genetic Symbiote (\"[GA] Trash - ...\")",
        "provenance": "guess"
-      },
-      {
-       "name": "Symbiotic Reconstruction",
-       "spell4_id": 56619,
-       "first_ms": 7000,
-       "every_ms": 17000,
-       "jitter_ms": 1500,
-       "target": "random_player",
-       "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 56619, its description names Genetic Symbiote (\"[GA] Trash - ...\")",
-       "provenance": "guess"
       }
      ]
     },
@@ -17254,16 +17245,6 @@
        "target": "target",
        "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 61467, its description names Conquering Phageborn (\"[GA] Trash - ...\")",
        "provenance": "guess"
-      },
-      {
-       "name": "Repulsive Recharge",
-       "spell4_id": 61471,
-       "first_ms": 7000,
-       "every_ms": 17000,
-       "jitter_ms": 1500,
-       "target": "random_player",
-       "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 61471, its description names Conquering Phageborn (\"[GA] Trash - ...\")",
-       "provenance": "guess"
       }
      ]
     },
@@ -17330,7 +17311,7 @@
        "every_ms": 17000,
        "jitter_ms": 1500,
        "target": "random_player",
-       "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 61471, its description names Wartorn Phageborn (\"[GA] Trash - ...\")",
+       "basis": "derived (spell, cast, telegraph) / reference (the guide lists it for this creature: https://pastebin.com/PAJ1h2sZ; interrupt it: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 61471, its description names the pack (#6), not the creature",
        "provenance": "guess"
       }
      ]
@@ -17398,7 +17379,7 @@
        "every_ms": 17000,
        "jitter_ms": 1500,
        "target": "random_player",
-       "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 61471, its description names Phageborn Plaguebearer (\"[GA] Trash - ...\")",
+       "basis": "derived (spell, cast, telegraph) / reference (the guide lists it for this creature: https://pastebin.com/PAJ1h2sZ; interrupt it: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 61471, its description names the pack (#6), not the creature",
        "provenance": "guess"
       }
      ]
@@ -17457,16 +17438,6 @@
        "jitter_ms": 1500,
        "target": "target",
        "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 61467, its description names Phageborn Deathdealer (\"[GA] Trash - ...\")",
-       "provenance": "guess"
-      },
-      {
-       "name": "Repulsive Recharge",
-       "spell4_id": 61471,
-       "first_ms": 7000,
-       "every_ms": 17000,
-       "jitter_ms": 1500,
-       "target": "random_player",
-       "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 61471, its description names Phageborn Deathdealer (\"[GA] Trash - ...\")",
        "provenance": "guess"
       }
      ]

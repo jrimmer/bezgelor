@@ -54,7 +54,11 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools' / 'tbl_extractor'))
 from tbl_extractor import TblExtractor  # noqa: E402
 
-DEFAULT_DB = Path.home() / 'Work' / 'wildstar-re' / 'data' / 'DB'
+# The unpacked client tables: $WILDSTAR_DATA/DB, else $XDG_DATA_HOME/bezgelor/client-data/DB (AGENTS.md,
+# "Machine-local configuration"; tools/extract/extract_all.py --keep-unpacked writes them there).
+DATA_HOME = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share') / 'bezgelor'
+DEFAULT_DB = Path(os.environ['WILDSTAR_DATA']) / 'DB' if os.environ.get('WILDSTAR_DATA') \
+    else DATA_HOME / 'client-data' / 'DB'
 DEFAULT_OUT = ROOT / 'apps' / 'bezgelor_data' / 'priv' / 'data' / 'loot'
 DATA = ROOT / 'apps' / 'bezgelor_data' / 'priv' / 'data'
 TEXTS = DATA / 'texts.json'
@@ -124,12 +128,16 @@ JUNK_TYPE_TREASURE = 200
 MATERIAL_TYPES = {
     'leather': 207, 'meat': 208, 'fish': 266, 'bug_meat': 268, 'poultry': 269,
     'pelt': 274, 'bone': 275, 'creature_meat': 325,
+    # Cloth (Item2Type 211 "Fiber": Canvas, Silk, Whimfiber, Rowsdowool, Denimite), "Used by the
+    # Novice Tailor" and up: humanoids drop it, as beasts drop leather (GitHub #2394).
+    'fiber': 211,
 }
 BODY_MATERIALS = {
     'beast': ['leather', 'pelt', 'bone', 'meat'],
     'bird': ['poultry'],
     'bug': ['bug_meat'],
     'fish': ['fish'],
+    'humanoid': ['fiber'],
 }
 GENERIC_FOOD_ADJECTIVES = {
     'tough', 'tender', 'choice', 'stringy', 'juicy', 'gourmet', 'exquisite',
@@ -534,6 +542,17 @@ def main():
     ap.add_argument('--check', action='store_true',
                     help='write to a temporary directory and exit 1 when --out differs')
     args = ap.parse_args()
+
+    # Inputs read from priv/data. A missing one stops the run by name, so --check never passes
+    # (or crashes with a bare traceback) on an incomplete checkout.
+    required = {
+        TEXTS: 'the client text table (tools/extract/)',
+        DATA / 'PathSettlerHub.json': 'the client PathSettlerHub table (tools/extract/)',
+        DROPS_FACTS: 'the Jabbithole drop facts (tools/ground_truth/build_facts.py, from the archive cache)',
+    }
+    missing = [f'  {path.relative_to(ROOT)}: {source}' for path, source in required.items() if not path.exists()]
+    if missing:
+        sys.exit('generate_loot_tables: missing input files, nothing was generated or checked:\n' + '\n'.join(missing))
 
     texts = json.load(open(TEXTS))['texts']
     items = load(args.db, 'Item2')
