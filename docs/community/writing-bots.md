@@ -31,12 +31,15 @@ get up again.
 1. Start the server with `BOTS=on` in its environment. Bot Link is off without it.
 2. Give your account the role **Bot User** on the admin site.
 3. Sign in to your server's website and make a token under **Settings, Bot Programs**. It is shown once.
-4. From a checkout of the repository, run the smallest sample:
+4. On the machine the server runs on, from a checkout of the repository, run the smallest sample (Python 3.10 or
+   newer, nothing to install):
 
    ```bash
    export BOTLINK_TOKEN=blt_...
    tools/botlink/hunter.py --bots 2 --minutes 30
    ```
+
+   To run it from another machine, see [From other machines](../design/bot-link.md#running-it).
 
 A person can have 5 bots in the world at once and own 20, unless the operator changes that.
 
