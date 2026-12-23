@@ -210,6 +210,58 @@ defmodule BezgelorWorld.Tradeskills.ZoneHarvestTest do
     assert Instance.creatures_in_range(ctx.zone, @position, 5.0) |> Enum.any?(&(&1.entity.creature_id == @iron_node))
   end
 
+  test "an ore node's chunks follow its health: an Iron Node of two health steps gives 2", ctx do
+    p = player("SmallNode", level: 10)
+    a = join(ctx.zone, p, :a)
+    {guid, _spawn_def} = node(ctx.world_id, @iron_node)
+
+    # 1,540 health: two steps of 770 (BezgelorData.NodeHealthSteps), as retail spawned a third of them.
+    :ok =
+      Instance.update_creature(ctx.zone, guid, fn c ->
+        %{c | entity: %{c.entity | health: 1_540, max_health: 1_540}}
+      end)
+
+    {:ok, _} = Tradeskills.learn(%{id: a.cid, name: a.name}, 13, 0)
+    equip_granted(a.cid, 12_631)
+    Instance.activate_unit(ctx.zone, a.guid, guid, :plain)
+    sync(ctx.pid)
+
+    assert Instance.get_creature(ctx.zone, guid) == nil
+    iron = Enum.find(Instance.loot_list(ctx.pid).drops, &(&1.drop.item_id == 81_821))
+    assert iron.drop.count == 2
+  end
+
+  test "a node mined by damage drops a chunk at each health step lost, the rest when it breaks", ctx do
+    p = player("StepMiner", level: 10)
+    a = join(ctx.zone, p, :a)
+    {guid, _spawn_def} = node(ctx.world_id, @iron_node)
+
+    # 3,080 health: four steps of 770, 4 or 5 chunks in all.
+    :ok =
+      Instance.update_creature(ctx.zone, guid, fn c ->
+        %{c | entity: %{c.entity | health: 3_080, max_health: 3_080}}
+      end)
+
+    {:ok, _} = Tradeskills.learn(%{id: a.cid, name: a.name}, 13, 0)
+    equip_granted(a.cid, 12_631)
+    iron = fn -> for(d <- Instance.loot_list(ctx.pid).drops, d.drop.item_id == 81_821, do: d.drop.count) |> Enum.sum() end
+
+    # Not yet a step: nothing.
+    Instance.damage_creature(ctx.zone, guid, a.guid, 700)
+    assert iron.() == 0
+
+    # Past the first step (770), and past two more at once (2,310): one chunk, then two.
+    Instance.damage_creature(ctx.zone, guid, a.guid, 100)
+    assert iron.() == 1
+    Instance.damage_creature(ctx.zone, guid, a.guid, 1_540)
+    assert iron.() == 3
+
+    # The break drops the rest: 4 or 5 in all, never more.
+    Instance.damage_creature(ctx.zone, guid, a.guid, 3_080)
+    assert Instance.get_creature(ctx.zone, guid) == nil
+    assert iron.() in 4..5
+  end
+
   test "a Fallen Tree needs no tradeskill and gives no loot", ctx do
     p = player("Lumber", level: 6)
     a = join(ctx.zone, p, :a)
@@ -218,6 +270,50 @@ defmodule BezgelorWorld.Tradeskills.ZoneHarvestTest do
     sync(ctx.pid)
     assert Instance.get_creature(ctx.zone, guid) == nil
     assert Instance.loot_list(ctx.pid).drops == []
+  end
+
+  # The Osun Ore Deposits (30872) of Exanite Examination (6733, GitHub #2477): no tradeskill, but a
+  # condition of their own, Prerequisite 10971, the quest's step 10434.
+  describe "an Osun Ore Deposit" do
+    @deposit 30_872
+    @exanite 6733
+
+    defp on_exanite(ctx, a) do
+      log = BezgelorWorld.Quest.QuestLog.new([%{id: @exanite, state: 1, objectives: [0]}])
+      :sys.replace_state(ctx.pid, &put_in(&1.player_info[a.guid].quests, log))
+      a
+    end
+
+    defp samples(ctx, a),
+      do: :sys.get_state(ctx.pid).player_info[a.guid].quests.quests[@exanite].objectives
+
+    for how <- [:interact, :plain, :cast] do
+      test "used on the quest (#{how}) counts one sample and goes", ctx do
+        a = on_exanite(ctx, join(ctx.zone, player("Prospector", level: 10), :a))
+        {guid, _} = node(ctx.world_id, @deposit)
+
+        case unquote(how) do
+          :interact -> Instance.entity_interact(ctx.zone, a.guid, guid)
+          :cast -> Instance.activate_unit(ctx.zone, a.guid, guid, :cast, 7)
+          :plain -> Instance.activate_unit(ctx.zone, a.guid, guid, :plain)
+        end
+
+        sync(ctx.pid)
+        assert samples(ctx, a) == [1]
+        assert Instance.get_creature(ctx.zone, guid) == nil
+      end
+    end
+
+    test "stays for a player who is not on the quest, and the zone goes on", ctx do
+      a = join(ctx.zone, player("Passer", level: 10), :a)
+      {guid, _} = node(ctx.world_id, @deposit)
+
+      Instance.entity_interact(ctx.zone, a.guid, guid)
+      Instance.activate_unit(ctx.zone, a.guid, guid, :cast, 7)
+      sync(ctx.pid)
+      assert Process.alive?(ctx.pid)
+      assert Instance.get_creature(ctx.zone, guid) != nil
+    end
   end
 
   # The client builds its "F" prompt from an activate spell that a node's creature lacks, so each node

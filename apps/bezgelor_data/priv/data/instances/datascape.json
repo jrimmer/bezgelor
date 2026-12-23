@@ -74,8 +74,9 @@
     -196.0,
     -156.0
    ],
-   "basis": "Creature2 65316 \"Leave the Datascape\" (internal \"PE157 - w1333 - Leave the Datascape - Portal\", derived); spawned by the map script when Avatus dies, beside the Oculus memory core 24071 (guess: no spawn exists)",
-   "provenance": "guess"
+   "basis": "Creature2 65316 \"Leave the Datascape\" (internal \"PE157 - w1333 - Leave the Datascape - Portal\", derived); beside the Oculus memory core 24071 (guess: no spawn exists). The map script (Scripts.Datascape) puts it up when Avatus dies, so `spawned_by` marks it: the data holds its position for the script, not a standing spawn",
+   "provenance": "guess",
+   "spawned_by": "script"
   }
  ],
  "spawns": [
@@ -21515,16 +21516,6 @@
        "jitter_ms": 0,
        "target": "self",
        "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (threat wipe) / guess (cadence: no published timer); Spell4 61215 (cast 2.5 s)",
-       "provenance": "guess"
-      },
-      {
-       "name": "Amplification",
-       "spell4_id": 61203,
-       "first_ms": 26000,
-       "every_ms": 40000,
-       "jitter_ms": 0,
-       "target": "self",
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference / guess (cadence: no published timer); Spell4 61203",
        "provenance": "guess"
       }
      ]

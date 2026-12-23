@@ -19,14 +19,73 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     for id <- [12_484, 12_737, 12_521, 13_150, 13_151], do: assert(id in ids, "creature #{id}")
   end
 
+  test "Electrical Disturbance's second Surge Beacon Placement stands on its overlook (#2562)" do
+    # Jabbithole's users saw the first placement (36371) at both overlooks, so the second one (36373, the only
+    # unit objective 13569 counts) stood nowhere and the beacon could not be placed. The shared sightings (#2686) place
+    # it now; whoever places it, the world has exactly one.
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(2997)
+    assert [beacon] = for(s <- defs, s.creature_id == 36_373, do: s)
+    [x, _y, z] = beacon.position
+    # objective 13569's marker, WorldLocation2 28609
+    assert :math.sqrt(:math.pow(x - -22_446.363, 2) + :math.pow(z - -28_440.229, 2)) < 12.0
+  end
+
+  test "Freedom at Snowshadow's energy cages stand where the cages are (#2597)" do
+    # The capture has one cage unit (20427) at (5886.0, -163.3); the other two stood 3 m round a direction marker, away
+    # from the cages the players see. Jabbithole's users saw the cage at (5899, -144) and (5950, -175), where
+    # the client's map has a cage prop each; the units stand on the props' origins, as the captured one does.
+    cages =
+      for s <- DesignedSpawns.for_world(51), s.creature_id == 20_427, do: {Enum.at(s.position, 0), Enum.at(s.position, 2)}
+
+    assert Enum.sort(cages) == [{5899.805, -144.358}, {5950.71, -175.349}]
+  end
+
   test "every designed spawn says where its position comes from and names a real creature" do
     # 1658 (Northern Wastes), 2997 (Crimson Badlands) and 3335 (Arcterra) have no captured spawns: their
     # designed units are the derived ways back of the one-way ships, each at its ship's arrival marker
     # (designed_scenery.json, tools/transport_returns). Farside (1421) has the Jabbithole sightings, and the
     # quest units they lack (#309). Star-Comm Basin (2979) has its Jabbithole sightings too (PR #2145), so its quests get
-    # the units they lack.
+    # the units they lack. The Wurm Tunnels (3158-3170, 3187, 3457) stand on their escape ropes and nodes
+    # (wurm_tunnels.json) and the Omni-Plasm Laboratories (3262, 3284, 3300-3302) on their relic nodes (relic_labs.json).
     for {world, spawns} <- DesignedSpawns.all(), s <- spawns do
-      assert world in [426, 51, 990, 1387, 870, 22, 1061, 1421, 1537, 1634, 1658, 2979, 2997, 3335, 3460]
+      assert world in [
+               426,
+               51,
+               990,
+               1387,
+               870,
+               22,
+               1061,
+               1421,
+               1537,
+               1634,
+               1658,
+               2979,
+               2997,
+               3158,
+               3159,
+               3160,
+               3161,
+               3162,
+               3163,
+               3164,
+               3165,
+               3166,
+               3167,
+               3168,
+               3169,
+               3170,
+               3187,
+               3262,
+               3284,
+               3300,
+               3301,
+               3302,
+               3335,
+               3457,
+               3460
+             ]
+
       assert is_binary(s.label) and s.label != ""
       assert {:ok, creature} = BezgelorData.get_creature(s.creature_id)
       assert [_, _, _] = s.position
@@ -75,7 +134,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
          %{creature_id: 13_284} = prisoner,
          %{creature_id: 13_276} = cage
        ),
-    do: poxbrew_cage_pair?(world, cage, prisoner)
+       do: poxbrew_cage_pair?(world, cage, prisoner)
 
   defp poxbrew_cage_pair?(_world, _a, _b), do: false
 
@@ -84,7 +143,10 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   @exo_lab_cage 23_556
   @exo_lab_scientists [23_437, 23_438, 23_439]
 
-  defp exo_lab_cage_pair?(51, %{creature_id: @exo_lab_cage, position: p}, %{creature_id: s, position: p})
+  defp exo_lab_cage_pair?(51, %{creature_id: @exo_lab_cage, position: p}, %{
+         creature_id: s,
+         position: p
+       })
        when s in @exo_lab_scientists,
        do: true
 
@@ -293,7 +355,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     # Academic Excellence's kill objective 18782 has no map marker, and the rule for that put the
     # Protogames Academy's last boss (67944, veteran 71226) beside the quest giver, with the dungeon's loot.
     for {world, spawns} <- DesignedSpawns.all(), s <- spawns do
-      refute s.creature_id in [67_944, 71_226], "Wrathbone is placed in world #{world}: #{s.label}"
+      refute s.creature_id in [67_944, 71_226],
+             "Wrathbone is placed in world #{world}: #{s.label}"
     end
 
     assert 68_467 in DesignedSpawns.creature_ids(51), "the quest's giver still stands in Algoroc"
@@ -942,6 +1005,38 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
     # one unit to use, and only this one
     assert length(Scope.places(33_948)) == 1
+  end
+
+  test "An Eerie Eldan Glow (6881): the Recombinated Canimid stands in the Recombination Wing, where its QuestDirection leads" do
+    # "Kill the Recombinated Canimid in the Bio-Mech AH47 Complex" (12614) has no map marker. The Canimid (32986) was
+    # guessed round the quest giver 32509, 207 m above the Prototype Recombination Wing, where no player found it
+    # (GitHub 2357, report 2822). QuestDirection 128's first location is in the wing (WorldZone 407).
+    {:ok, row} = Store.get_quest_objective(12_614)
+    assert row.worldLocationsIdIndicator00 == 0
+    assert row.questDirectionId == 128
+    [first | _] = Store.quest_direction_locations(128)
+
+    # the direction's first entry is where a player in the wing (WorldZone 407) is sent
+    {:ok, direction} = Store.get(:quest_directions, 128)
+    {:ok, entry} = Store.get(:quest_direction_entries, direction.questDirectionEntryId00)
+    assert entry.worldZoneId == 407
+    assert entry.worldLocation2Id == first
+    {:ok, place} = Store.get_world_location(first)
+    assert place.worldId == 22
+
+    [canimid] = Enum.filter(DesignedSpawns.for_world(22), &(&1.creature_id == 32_986))
+    assert canimid.quest_id == 6881
+    refute canimid.label =~ ": guess"
+    assert canimid.label =~ "objective 12614 has no marker: QuestDirection 128"
+
+    assert distance(canimid.position, [place.position0, place.position1, place.position2]) < 1.0
+
+    # in the wing, by the Recombination Prototype Controls (32833) the step before it uses
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(22)
+    controls = for d <- defs, d.creature_id == 32_833, do: d.position
+
+    assert Enum.any?(controls, &(distance(canimid.position, &1) < 30.0)),
+           "the Canimid stands #{inspect(canimid.position)}, away from the controls #{inspect(controls)}"
   end
 
   test "Advanced Science (6640): the Eldan and Ikthian Data Centers and Cortex Breachscale stand in the Diluvian Depths" do
