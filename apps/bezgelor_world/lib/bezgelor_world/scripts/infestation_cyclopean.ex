@@ -39,7 +39,7 @@ defmodule BezgelorWorld.Scripts.InfestationCyclopean do
 
   require Logger
 
-  alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Script.{Context, Encounter, HeldHazards}
   alias BezgelorWorld.Scripts.Expedition
 
   @divide 57_345
@@ -225,7 +225,12 @@ defmodule BezgelorWorld.Scripts.InfestationCyclopean do
         [
           {:turn, :self, 2 * :math.pi() * Enum.at(@spins, k - 1), Enum.at(@spin_ms, k - 1)},
           {:spawn, @invisible, {x, y, z},
-           %{tag: tag, count: 1, level: level(ctx), faction: @hazard_faction}},
+           %{
+             tag: tag,
+             count: 1,
+             level: HeldHazards.level(@slime_landing, @normal_level, level(ctx)),
+             faction: @hazard_faction
+           }},
           {:set_flags, {:spawned, tag}, %{passive: true, stationary: true, invulnerable: true}},
           {:auto_attack, {:spawned, tag}, false},
           {:cast, {:spawned, tag}, @slime_landing, {:spawned, tag}},

@@ -16459,12 +16459,21 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   `phase_on`. Status: designed.
 - **A veteran expedition's creatures are all of its veteran level (50).** The creatures its scripts bring in
   themselves take the instance document's level for the run (`Scripts.Expedition.creature_level/2`): Outpost M-13's
-  phases, marauders and asteroids, and the Cyclopean Parasite's Spawnlings and slime in Infestation, had the normal
-  level on veteran. A boss's hazard is never of a lower level than its boss (`Script.Encounter`): the expeditions'
-  documents name the normal level alone for theirs. A level 50 player in a normal queue still meets the normal
-  level: Evil from the Ether's (MatchingGameType 78, levels 22 to 50) stays at 23. Basis: the client's veteran rows
+  phases, marauders and asteroids, and the Cyclopean Parasite's Spawnlings in Infestation, had the normal
+  level on veteran. A boss's hazard is never of a lower level than its boss (`Script.Encounter`; the held ones below
+  excepted): the expeditions' documents name the normal level alone for theirs. A level 50 player in a normal queue
+  still meets the normal level: Evil from the Ether's (MatchingGameType 78, levels 22 to 50) stays at 23. Basis: the client's veteran rows
   (Creature2 69074-69084 and the others) are minLevel and maxLevel 50, and so are the Prime queues (82, 88). Status:
   derived.
+- **Hazards held at their document's level.** Nine hazard spells keep the damage of the normal run's level on veteran,
+  because a player cannot answer them: Missile Swarm 38625 and Exterminate 38727 (Rage Logic), Caustic Leap 42560 and
+  Firestorm 55848 (Space Madness), Skuttling Barrage 41827 (Deep Space Exploration), Storm of Vengeance 51329, Tempest
+  Strike 50007 and Wild Barrage 54827 (The Gauntlet), and Splattering Slime's landings 57129 (Infestation). The
+  yardstick: from the telegraph to the first hit, less 0.2 s of reaction, there must be at least 1 s, and at least
+  the way out (the telegraph's radius and 0.5 m, at 7 m/s); and the telegraph must show before the hit. The times and
+  shapes are the client's (Spell4, SpellPhase, TelegraphDamage: derived); 0.2 s, 1 s and 7 m/s are ours. An entry goes
+  when its spell gets a warning that passes. Where: `BezgelorWorld.Script.HeldHazards`, read by `Script.Encounter` and
+  `Scripts.InfestationCyclopean`. Status: designed.
 - **Outpost M-13: where a dead player wakes, and the way back to the group.** No walk leads from the Steady Traveler to
   the asteroid; the Exit Panel moves the group there once, and a dead player is not moved. A dead player wakes at the
   nearest place the group has reached: the ship until the group leaves it (262), then the landing place (-121.55 -520.33

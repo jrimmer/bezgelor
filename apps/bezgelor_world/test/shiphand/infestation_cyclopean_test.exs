@@ -161,6 +161,30 @@ defmodule BezgelorWorld.Shiphand.InfestationCyclopeanTest do
     assert eventually(fn -> count_of(zone, 56_572) == 3 end, 3_000)
   end
 
+  test "Splattering Slime on veteran: the slime is held at level 21, burns whoever stays in it and kills nobody" do
+    zone = zone(1)
+    # (out of the boss's sight: only the slime hurts)
+    far = {150.0, -499.0, 45.0}
+    health = 27_820
+    player = enter(zone, connection(), position: far, luck: false, character: %{level: 50})
+    :ok = Instance.update_entity(zone, player, &%{&1 | health: health, max_health: health})
+    :ok = trigger(zone, "Spawner", :on_signal, [:spawn, {@boss, @at}])
+    assert eventually(fn -> count_of(zone, @boss) == 1 end, 3_000)
+    %{id: id} = Enum.find(script_list(zone), &(&1.module == Cyclopean))
+
+    Instance.scripts(zone, {:trigger, id, :on_timer, [{:landing, 1}, {far, nil}]})
+    slime = eventually(fn -> List.first(creatures_of(zone, 56_572, far, 5.0)) end, 3_000)
+    assert slime, "no slime: #{inspect(actions(zone) |> Enum.take(-6))}"
+    assert slime.entity.level == 21
+
+    # One of its twelve hits is 303 before spread and armor (a critical hit 1.275), all twelve are under a fifth.
+    now = fn -> elem(Instance.get_entity(zone, player), 1).health end
+    assert eventually(fn -> now.() < health end, 5_000), "the slime did not hurt"
+    assert now.() > health - 303 * 3
+    assert eventually(fn -> count_of(zone, 56_572) == 0 end, 10_000)
+    assert now.() > health * 0.8
+  end
+
   test "Splattering Slime's and Burrowing Assault's own ForcedMove rows move the boss nothing and are not listed" do
     boss = %{guid: 0x4000_0001, type: :creature, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, scripted_moves: [57_008, 38_501]}
     t = %{unit: boss, flags: 0x01, effects: []}
