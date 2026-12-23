@@ -6210,12 +6210,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (2026-12-22), for every player in the dungeon when its last wave is down: "[Dungeon] Scour the Sanctuary" (9742,
   9743; steps 18653, 18655) and the daily "Dungeon: Prime Sanctuary of the Swordmaiden" (9849, 9850; 18829, 18841).
   The rows name no unit, group, marker or direction, and the next step, "Defeat Spiritmother Selene the Corrupted",
-  waits for them. Basis: the quests' own words ("You helped Spiritmother Selene's Echo to cleanse the Sanctuary of the
-  Swordmaiden and, in the process, returned her to her original physical form. Sadly, the Strain corruption overtook
-  Selene and you were forced to destroy her") tell the ritual, public event 202, whose own steps are "Speak to
-  Spiritmother Selene's Echo to begin her reincarnation" and "Defend Spiritmother Selene as she attempts to
-  re-manifest in the physical world"; it is the last thing before Selene. No retail script survives. A player who
-  comes in after the ritual does not get the step in that run. The two dailies are handed out again. Where:
+  waits for them. Basis for 9742 and 9743: their own words ("You helped Spiritmother Selene's Echo to cleanse the
+  Sanctuary of the Swordmaiden and, in the process, returned her to her original physical form. Sadly, the Strain
+  corruption overtook Selene and you were forced to destroy her") tell the ritual, public event 202, whose own steps
+  are "Speak to Spiritmother Selene's Echo to begin her reincarnation" and "Defend Spiritmother Selene as she attempts
+  to re-manifest in the physical world"; it is the last thing before Selene. The text of 9849 and 9850 does not tell of
+  the ritual: for them the reading rests on their step having the same words. Once the ritual is done, a player who
+  comes into the dungeon or takes one of the quests there gets the step too, since the ritual is not done twice in a
+  run and Selene still has to be defeated. The dailies' first step counts on normal difficulty as well; their second
+  names the veteran Selene. No retail script survives. The two dailies are handed out again. Where:
   `Scripts.SanctuaryOfTheSwordmaiden` (`objectives:`), `Quest.UnservedDailies`. Status: designed (client-derived
   reading).
 - **Steps that ask for any expedition, dungeon or adventure are done by finishing one** (2026-12-20). "Complete
