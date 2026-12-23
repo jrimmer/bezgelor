@@ -10,13 +10,27 @@
 # `pull_request_target`; read access only; no secret, no environment and no deploy step in this file; every
 # action pinned by commit and every image by digest.
 #
+# Started by hand (scripts/check_pull_request.sh) it tests one pull request merged into today's main, for a pull
+# request GitHub started no run for. That is outside code too, so it runs only on the branch checks/outside, which
+# holds main's commit and nothing else: a run may write caches for its own branch, and main never reads that
+# branch's. Such a run neither reads nor saves a cache itself, so one pull request can't leave anything for the next.
+#
 # Not covered: the client oracle and the tests and generators that need data extracted from a game client.
 #
 # To move to a newer toolchain, change the Elixir image below together with mise.toml: the test job fails when
 # they differ.
 name: checks
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('Pull request {0} on main', inputs.pull_request) || '' }}
 
 on:
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: The pull request's number
+        required: true
+      commit:
+        description: The pull request's newest commit, in full
+        required: true
   # Every pull request, also one into another pull request's branch.
   pull_request:
   push:
@@ -36,11 +50,12 @@ defaults:
 env:
   # What the page checks read (tools/semantics below, apps/bezgelor_data/test/page_checks_helper.exs): the branch,
   # pull/<number> for a pull request from a fork (its branch may be called main too), empty for a tag.
-  CHECKS_BRANCH: ${{ github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || format('pull/{0}', github.event.pull_request.number)) || github.ref_type == 'branch' && github.ref_name || '' }}
+  CHECKS_BRANCH: ${{ github.event_name == 'workflow_dispatch' && format('pull/{0}', inputs.pull_request) || github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || format('pull/{0}', github.event.pull_request.number)) || github.ref_type == 'branch' && github.ref_name || '' }}
   CHECKS_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
 
 jobs:
   test:
+    if: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/checks/outside' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     container:
@@ -78,6 +93,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # A merge needs the history.
+          fetch-depth: ${{ github.event_name == 'workflow_dispatch' && '0' || '1' }}
+      - name: Merge the pull request
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          PULL_REQUEST: ${{ inputs.pull_request }}
+          COMMIT: ${{ inputs.commit }}
+        run: ./scripts/merge_pull_request.sh "$PULL_REQUEST" "$COMMIT"
       - name: Check the image against mise.toml
         run: |
           elixir_pin=$(sed -nE 's/^elixir = "([0-9.]+)-otp-[0-9]+"$/\1/p' mise.toml)
@@ -89,6 +112,7 @@ jobs:
           test "$elixir_pin" = "$elixir_here"
           test "$erlang_pin" = "$erlang_here"
       - id: deps
+        if: ${{ github.event_name != 'workflow_dispatch' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: deps
@@ -98,7 +122,7 @@ jobs:
           mix local.hex 2.5.1 --force
           mix local.rebar --force
           mix deps.get --check-locked
-      - if: ${{ steps.deps.outputs.cache-hit != 'true' }}
+      - if: ${{ github.event_name != 'workflow_dispatch' && steps.deps.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: deps
@@ -135,6 +159,7 @@ jobs:
         run: mix hex.audit || echo "WARNING - the audit reported findings; this does not fail the job."
 
   docs:
+    if: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/checks/outside' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     container:
@@ -145,6 +170,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # A merge needs the history.
+          fetch-depth: ${{ github.event_name == 'workflow_dispatch' && '0' || '1' }}
+      - name: Merge the pull request
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          PULL_REQUEST: ${{ inputs.pull_request }}
+          COMMIT: ${{ inputs.commit }}
+        run: ./scripts/merge_pull_request.sh "$PULL_REQUEST" "$COMMIT"
       - name: Check release notes
         run: python3 -B -I tools/release_notes.py --check
       - name: Check levelling pages
