@@ -7092,10 +7092,11 @@ defmodule BezgelorWorld.DayOne.Bot do
 
   # -- Settler project (Infrastructure 21) ---------------------------------------------------
   #
-  # The server places the project's resource creatures around its depot (builder). Activating one adds a
-  # stack (up to its maximum) and casts its carry spell; activating the depot turns the stacks in and adds
-  # them to the mission. A round is one pass over the resources and one turn-in
-  # (`SettlerPlan.project_plan/3`). A row with no resource creature is a gap in the data, reported as one.
+  # The project's resource creatures stand around its depot (builder). Activating one adds a stack (up to
+  # its maximum) and casts its carry spell; activating the depot turns the stacks in and adds them to the
+  # mission. The depot is used once before: that starts the project, and the client offers most units only
+  # then. A round is one pass over the resources and one turn-in (`SettlerPlan.project_plan/3`). A project
+  # with no known resource creature is a gap in the data, reported as one.
   defp path_project(s, m) do
     spawns = Knowledge.spawns(s.world)
 
@@ -7115,7 +7116,10 @@ defmodule BezgelorWorld.DayOne.Bot do
 
         deadline = min(PathInterleave.cap(now_ms() + max(objective_budget(s), plan.rounds * 60_000), s.slice_until_ms), s.deadline_ms)
         s = note(s, "path mission #{m.id}: #{plan.rounds} round(s) of #{plan.per_round} unit(s) to depot #{plan.depot}")
-        path_project_loop(s, m, plan, depot_pos, deadline, 0)
+        case project_turn_in(s, plan, depot_pos) do
+          {:ok, s} -> path_project_loop(s, m, plan, depot_pos, deadline, 0)
+          {:error, s} -> s
+        end
     end
   end
 
@@ -7148,10 +7152,14 @@ defmodule BezgelorWorld.DayOne.Bot do
   defp project_collect(s, plan, depot_pos) do
     Enum.reduce_while(plan.resources, {:ok, s}, fn res, {:ok, s} ->
       Enum.reduce_while(1..res.max, {:ok, s}, fn _, {:ok, s} ->
-        case nearest_node(s, res.creature, depot_pos, MapSet.new()) do
+        case nearest_node(s, res.creatures, depot_pos, MapSet.new()) do
           nil ->
             {:halt,
-             {:error, blocker(s, :no_spawn, detail: "project resource creature #{res.creature} not near depot #{inspect(round_pos(depot_pos))}")}}
+             {:error,
+              blocker(s, :no_spawn,
+                detail:
+                  "project resource creature #{inspect(res.creatures)} not near depot #{inspect(round_pos(depot_pos))}"
+              )}}
 
           c ->
             {:cont, {:ok, s |> approach(c) |> use_unit(c, :activate)}}
@@ -7283,9 +7291,13 @@ defmodule BezgelorWorld.DayOne.Bot do
   end
 
   defp nearest_node(s, node, depot_pos, tried) do
+    nodes = List.wrap(node)
+
     s
     |> creatures_near(depot_pos, 400.0)
-    |> Enum.filter(&(&1.entity.creature_id == node and not MapSet.member?(tried, &1.entity.guid)))
+    |> Enum.filter(
+      &(&1.entity.creature_id in nodes and not MapSet.member?(tried, &1.entity.guid))
+    )
     |> Enum.min_by(&Knowledge.distance(&1.entity.position, s.position), fn -> nil end)
   end
 

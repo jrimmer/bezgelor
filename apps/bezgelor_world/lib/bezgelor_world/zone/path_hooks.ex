@@ -37,6 +37,9 @@ defmodule BezgelorWorld.Zone.PathHooks do
   @scanbot_spell 0
   @interact_range 15.0
   @scan_types [2, 14, 20, 23]
+  # "Objective already completed" (LocalizedText 69200, the client's SpellFailure_ItemObjectiveComplete): the answer
+  # of a builder that takes no parts. The client has no line for this case; the choice is ours.
+  @already_complete 69_200
 
   @type effect :: (map(), tuple() -> map())
 
@@ -61,7 +64,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         structures: %{},
         next_pulse: nil,
         projects: %{},
-        project_nodes: %{}
+        ringed: MapSet.new()
       }
     }
   end
@@ -81,6 +84,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
            state.player_info[guid] do
       state = spawn_settler(state, episode, info, effect)
       send_build_statuses(state, guid, episode, info)
+      send_project_statuses(state, guid, episode, info)
       state
     else
       %{path: %{active: 3}} = info -> resume_hunts(state, guid, info)
@@ -229,7 +233,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         |> soldier_beacon(guid, info, unit_id, creature_id, effect)
         |> resource_node(guid, unit_id, effect)
         |> settler_depot(guid, info, unit_id, creature_id, path)
-        |> project_unit(guid, info, unit_id, creature_id, effect)
+        |> project_unit(guid, info, creature_id, effect)
         |> datacube(guid, info, creature_id, effect)
         |> experiment(guid, info, unit_id, creature_id)
         |> hunt_unit(guid, info, unit_id, creature_id, :activate, effect)
@@ -381,7 +385,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end)
   end
 
-  # The creature ids of the depots a hub's or a project's nodes are placed around.
+  # The creature ids of the depots a hub's or a project's nodes are placed around, and of a project's resources.
   defp depot_ids(%{pathMissionTypeEnum: type, objectId: id} = row) do
     cond do
       type == Settler.hub_type() ->
@@ -389,8 +393,11 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
       type == Settler.infrastructure_type() ->
         case Settler.project(row) do
-          %{depot: depot} -> [depot]
-          _ -> []
+          %{depot: depot, resources: resources} ->
+            [depot | Enum.flat_map(resources, &elem(&1, 1))]
+
+          _ ->
+            []
         end
 
       true ->
@@ -788,121 +795,197 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   # -- Settler projects (Infrastructure) -------------------------------------------------
 
-  defp spawn_project_nodes(state, row, effect, depots) do
-    case Settler.project(row) do
-      %{resources: resources, depot: depot} ->
-        case Map.get(depots, depot, []) do
-          [{x, y, z} | _] ->
-            places =
-              for {i, creature, _spell, _max} <- resources, k <- 0..5 do
-                angle = 2 * :math.pi() * (k + i * 0.5) / 6
-                {creature, {i, {x + 30 * :math.cos(angle), y, z + 30 * :math.sin(angle)}}}
-              end
+  # The captured units of a resource are used where they stand; only a resource the zone has none of
+  # gets units of ours (`ringed`), round the project's builder.
+  defp spawn_project_nodes(state, row, effect, standing) do
+    with %{resources: resources, depot: depot} <- Settler.project(row),
+         [builder | _] <- Map.get(standing, depot, []) do
+      height = &BezgelorData.Terrain.height_at(state.zone_id, &1, &2)
 
-            Enum.reduce(places, state, fn {creature, {i, place}}, state ->
-              case spawn(state, creature, place, effect) do
-                {state, nil} ->
-                  state
+      for {slot, [creature | _] = creatures, _spell, _max} <- resources,
+          not Enum.any?(creatures, &captured?(state, standing, &1)),
+          place <- Settler.project_places(builder, slot, height),
+          reduce: state do
+        state ->
+          {state, _guid} = spawn(state, creature, place, effect)
+          h = hooks(state)
 
-                {state, g} ->
-                  h = hooks(state)
+          put(state, %{h | settler: Map.put(h.settler, :ringed, MapSet.put(ringed(h), creature))})
+      end
+    else
+      _ -> state
+    end
+  end
 
-                  put(state, %{
-                    h
-                    | settler: %{
-                        h.settler
-                        | project_nodes: Map.put(h.settler.project_nodes, g, {row.id, i})
-                      }
-                  })
-              end
-            end)
+  defp captured?(state, standing, creature),
+    do:
+      Map.has_key?(standing, creature) and
+        not MapSet.member?(ringed(hooks(state)), creature)
 
-          [] ->
+  # A zone that ran before this key came has none.
+  defp ringed(h), do: Map.get(h.settler, :ringed, MapSet.new())
+
+  defp project_unit(state, guid, %{path: %{active: 1}} = info, creature_id, effect) do
+    # The player's own mission wants `missionCount` stacks, the project two to five times as many: a completed
+    # mission goes on taking them, or a lone Settler could never finish one.
+    projects = PlayerPaths.missions(info, [Settler.infrastructure_type()])
+
+    Enum.reduce(projects, state, fn {row, mission}, state ->
+      case Settler.project(row) do
+        %{depot: ^creature_id} = project ->
+          if Settler.takes_parts?(hooks(state).settler.projects[project.row.id], mission) do
+            use_builder(state, guid, info, row, project, effect)
+          else
+            say(info, @already_complete)
             state
-        end
-
-      nil ->
-        state
-    end
-  end
-
-  defp project_unit(state, guid, info, unit_id, creature_id, effect) do
-    h = hooks(state)
-
-    cond do
-      match?({_, _}, h.settler.project_nodes[unit_id]) ->
-        {mission, index} = h.settler.project_nodes[unit_id]
-        row = PathData.mission(mission)
-
-        with %{resources: resources} <- Settler.project(row),
-             {_, _, spell, max} <- Enum.find(resources, fn {i, _, _, _} -> i == index end) do
-          stacks = get_in(h.stacks, [guid, mission]) || %{}
-          stacks = Map.update(stacks, index, 1, &min(&1 + 1, max))
-
-          state =
-            put(state, %{
-              h
-              | stacks:
-                  Map.update(h.stacks, guid, %{mission => stacks}, &Map.put(&1, mission, stacks))
-            })
-
-          if spell > 0,
-            do:
-              effect.(
-                state,
-                {:player_cast, guid, %{spell4_id: spell, target_id: guid, user_initiated: false}}
-              ),
-            else: state
-        else
-          _ -> state
-        end
-
-      true ->
-        Enum.reduce(
-          PlayerPaths.open_missions(info, [Settler.infrastructure_type()]),
-          state,
-          fn {row, _}, state ->
-            case Settler.project(row) do
-              %{depot: ^creature_id, count: count} -> turn_in(state, guid, row, count, effect)
-              _ -> state
-            end
           end
-        )
+
+        %{resources: resources} ->
+          case Enum.find(resources, fn {_, creatures, _, _} -> creature_id in creatures end) do
+            nil -> state
+            resource -> collect(state, guid, row, resource, creature_id, effect)
+          end
+
+        nil ->
+          state
+      end
+    end)
+  end
+
+  defp project_unit(state, _guid, _info, _creature_id, _effect), do: state
+
+  defp collect(state, guid, row, {slot, _creatures, spell, max}, creature_id, effect) do
+    h = hooks(state)
+    stacks = Map.update(get_in(h.stacks, [guid, row.id]) || %{}, slot, 1, &min(&1 + 1, max))
+
+    state =
+      put(state, %{
+        h
+        | stacks: Map.update(h.stacks, guid, %{row.id => stacks}, &Map.put(&1, row.id, stacks))
+      })
+
+    # Some units' own activate spell is the carry spell: the use has cast it.
+    if spell > 0 and not activates?(creature_id, spell),
+      do:
+        effect.(
+          state,
+          {:player_cast, guid, %{spell4_id: spell, target_id: guid, user_initiated: false}}
+        ),
+      else: state
+  end
+
+  defp activates?(creature_id, spell) do
+    case BezgelorData.Store.get_creature_full(creature_id) do
+      {:ok, row} -> Enum.any?(0..3, &(Map.get(row, :"spell4IdActivate0#{&1}") == spell))
+      _ -> false
     end
   end
 
-  defp turn_in(state, guid, row, count, effect) do
+  # The builder starts the project, and takes what the player carries. With nothing to take, it says what
+  # to bring, in the client's own words for the mission. (`project_unit/5` asks first whether it takes parts.)
+  defp use_builder(state, guid, info, row, project, effect) do
     h = hooks(state)
-    stacks = get_in(h.stacks, [guid, row.id]) || %{}
-    delivered = stacks |> Map.values() |> Enum.sum()
+    delivered = (get_in(h.stacks, [guid, row.id]) || %{}) |> Map.values() |> Enum.sum()
+    progress = Settler.deliver(h.settler.projects[project.row.id], project, delivered, now())
+
+    state =
+      put(state, %{
+        h
+        | stacks: Map.update(h.stacks, guid, %{}, &Map.delete(&1, row.id)),
+          settler: %{h.settler | projects: Map.put(h.settler.projects, project.row.id, progress)}
+      })
+
+    broadcast_project(state, project)
 
     if delivered == 0 do
+      say(info, project.row.localizedTextIdObjective)
       state
     else
-      done = min(Map.get(h.settler.projects, row.id, 0) + delivered, count)
-
-      state =
-        put(state, %{
-          h
-          | stacks: Map.update(h.stacks, guid, %{}, &Map.delete(&1, row.id)),
-            settler: %{h.settler | projects: Map.put(h.settler.projects, row.id, done)}
-        })
-
-      percent = done / count
-
-      packet = %W.ServerPathSettlerInfrastructureUpdated{
-        path_mission_id: row.id,
-        state: if(done >= count, do: 2, else: 1),
-        percent_complete: percent
-      }
-
-      for {_g, %{path: %{active: 1}} = i} <- state.player_info, do: send_to(i, packet)
-
       Logger.info(
-        "[Path] #{guid} delivered #{delivered} to project #{row.id} (#{round(percent * 100)}%)"
+        "[Path] #{guid} delivered #{delivered} to project #{project.row.id} (#{progress.done} of #{project.count})"
       )
 
+      state =
+        for {_slot, _creatures, spell, _max} <- project.resources, spell > 0, reduce: state do
+          state -> effect.(state, {:remove_aura, guid, spell})
+        end
+
       effect.(state, {:path_mission, guid, row.id, {:add, delivered}})
+    end
+  end
+
+  # A line of the client's own (LocalizedText id) in the player's System channel.
+  defp say(info, text_id) do
+    with text when is_binary(text) <- BezgelorData.Names.text(text_id),
+         do: send_to(info, BezgelorProtocol.Packets.World.Chat.ServerChat.system(text))
+  end
+
+  # NexusForever names the message's first field PathMissionId, but the client looks it up among the
+  # projects by PathMission.objectId (0x1403ed09d, 0x1406f02fd): it is the PathSettlerInfrastructure id.
+  defp project_packet(state, project) do
+    {status, percent} =
+      Settler.project_status(hooks(state).settler.projects[project.row.id], project, now())
+
+    %W.ServerPathSettlerInfrastructureUpdated{
+      path_settler_infrastructure_id: project.row.id,
+      state: status,
+      percent_complete: percent
+    }
+  end
+
+  defp broadcast_project(state, project) do
+    packet = project_packet(state, project)
+    for {_g, %{path: %{active: 1}} = info} <- state.player_info, do: send_to(info, packet)
+    :ok
+  end
+
+  # A Settler entering: the episode's projects under way (the client takes the others as Inactive).
+  defp send_project_statuses(state, guid, episode, info) do
+    for row <- PathData.episode_missions(episode, Map.get(info.character, :faction_id)),
+        row.pathMissionTypeEnum == Settler.infrastructure_type(),
+        is_map_key(hooks(state).settler.projects, row.objectId),
+        project = Settler.project(row),
+        do: send_to(state.player_info[guid], project_packet(state, project))
+
+    :ok
+  end
+
+  # A built project's time runs down on the client only as we tell it; one whose time is up is Inactive.
+  defp project_tick(state, now) do
+    for {id, %{until: until} = progress} when is_integer(until) <- hooks(state).settler.projects,
+        reduce: state do
+      state ->
+        h = hooks(state)
+        project = Settler.project(%{objectId: id})
+        {_, percent} = Settler.project_status(progress, project, now)
+        shown = ceil(percent)
+
+        cond do
+          until <= now ->
+            state =
+              put(state, %{
+                h
+                | settler: %{h.settler | projects: Map.delete(h.settler.projects, id)}
+              })
+
+            broadcast_project(state, project)
+            state
+
+          shown != progress[:shown] ->
+            progress = Map.put(progress, :shown, shown)
+
+            state =
+              put(state, %{
+                h
+                | settler: %{h.settler | projects: Map.put(h.settler.projects, id, progress)}
+              })
+
+            broadcast_project(state, project)
+            state
+
+          true ->
+            state
+        end
     end
   end
 
@@ -1661,6 +1744,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   end
 
   defp settler_tick(state, now, effect) do
+    state = project_tick(state, now)
     h = hooks(state)
     s = h.settler
 

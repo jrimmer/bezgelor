@@ -36,11 +36,14 @@ defmodule BezgelorWorld.Path.Settler do
       and a civil service task whose place is within #{15} units of the depot;
     * BuildResult codes: 0 built, 1 refused (not enough resources, no such
       tier, unknown group).
-    * projects: activating a project resource creature adds one stack (up to
-      maxStackCount) and casts its carry spell; turning in at the project's
-      depot builder credits the mission with the stacks and the zone's project
-      with them, `count` stacks building it (ServerPathSettlerInfrastructureUpdated
-      percent; Built at 100%).
+    * projects: using the builder starts one (the client offers most resource
+      units only while it is not Inactive); using a resource unit adds one stack
+      (up to maxStackCount) and casts its carry spell; using the builder again
+      takes the stacks, credits the mission and the zone's project with them,
+      and `count` stacks build it. It stands for `maxTime`, then it can be
+      started again; until then the builder takes no stacks from a player whose
+      own mission is done (they keep them). A resource no unit of the zone gives gets #{6} in a ring of
+      #{30} units around the builder.
   """
 
   alias BezgelorData.Paths, as: PathData
@@ -52,6 +55,7 @@ defmodule BezgelorWorld.Path.Settler do
 
   @ring_count 6
   @ring_radius 35.0
+  @project_radius 30.0
   @node_respawn_ms 60_000
   @buff_range 30.0
   @buff_pulse_ms 30_000
@@ -277,7 +281,10 @@ defmodule BezgelorWorld.Path.Settler do
     end
   end
 
-  @doc "A project's row and its resource creatures `[{index, creature_id, spell, max_stack}]`."
+  @doc """
+  A project's row (PathSettlerInfrastructure), its builder, the stacks that build it and its resources
+  `[{slot, creature_ids, spell, max_stack}]`: using one of the creatures gives a stack.
+  """
   def project(%{objectId: id}) do
     case PathData.row(:infrastructure, id) do
       nil ->
@@ -285,14 +292,63 @@ defmodule BezgelorWorld.Path.Settler do
 
       row ->
         resources =
-          for i <- 0..2,
-              creature = Map.get(row, :"creature2IdResource0#{i}", 0),
-              creature > 0,
+          for {i, creatures} <- Enum.sort(PathData.project_resources(id)),
               do:
-                {i, creature, Map.get(row, :"spell4IdResource0#{i}", 0),
+                {i, creatures, Map.get(row, :"spell4IdResource0#{i}", 0),
                  max(Map.get(row, :"maxStackCountResource0#{i}", 1), 1)}
 
         %{row: row, resources: resources, depot: row.creature2IdDepot, count: max(row.count, 1)}
     end
   end
+
+  @doc "Where the units of a project's resource slot go when the zone has none: a ring round its builder."
+  @spec project_places(tuple(), 0..2, (number(), number() -> number() | nil)) :: [tuple()]
+  def project_places({x, y, z}, slot, height_fun) do
+    for i <- 0..(@ring_count - 1) do
+      angle = 2 * :math.pi() * (i + slot * 0.5) / @ring_count
+      rx = x + @project_radius * :math.cos(angle)
+      rz = z + @project_radius * :math.sin(angle)
+      {rx, ground(height_fun.(rx, rz), y), rz}
+    end
+  end
+
+  @typedoc "A project under way in a zone: `done` stacks delivered, and once built, when it ends."
+  @type project_progress :: %{done: non_neg_integer(), until: integer() | nil}
+
+  @doc """
+  A builder was used with `delivered` stacks: the project starts (nil: it was not under way), grows by
+  them, and stands for its row's `maxTime` once it has `count`. A standing one takes no more.
+  """
+  @spec deliver(project_progress() | nil, map(), non_neg_integer(), integer()) ::
+          project_progress()
+  def deliver(nil, project, delivered, now),
+    do: deliver(%{done: 0, until: nil}, project, delivered, now)
+
+  def deliver(%{until: nil} = progress, project, delivered, now) do
+    done = min(progress.done + delivered, project.count)
+    %{done: done, until: if(done >= project.count, do: now + project.row.maxTime)}
+  end
+
+  def deliver(standing, _project, _delivered, _now), do: standing
+
+  @doc """
+  Does the builder take a player's parts? Not when they would count for nothing: the project stands and the
+  player's own mission is done. They keep them for when the project can be started again.
+  """
+  @spec takes_parts?(project_progress() | nil, %{completed: boolean()}) :: boolean()
+  def takes_parts?(%{until: until}, %{completed: true}) when is_integer(until), do: false
+  def takes_parts?(_progress, _mission), do: true
+
+  @doc """
+  What the client shows of a project, `{state, percent}` (0 to 100, WildStar64.exe 0x1406f033a): Inactive 0;
+  Building 1, the share delivered; Built 2, the share of its time that is left.
+  """
+  @spec project_status(project_progress() | nil, map(), integer()) :: {0..2, float()}
+  def project_status(nil, _project, _now), do: {0, 0.0}
+
+  def project_status(%{until: nil, done: done}, project, _now),
+    do: {1, 100.0 * done / project.count}
+
+  def project_status(%{until: until}, project, now),
+    do: {2, 100.0 * max(until - now, 0) / max(project.row.maxTime, 1)}
 end

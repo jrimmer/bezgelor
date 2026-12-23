@@ -499,7 +499,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
     end
 
     test "a project's resources and depot" do
-      assert %{depot: 35_818, count: 30, resources: [{0, 35_819, 39_524, 1}]} =
+      assert %{depot: 35_818, count: 30, resources: [{0, [35_819], 39_524, 1}]} =
                Settler.project(row(1980))
     end
   end

@@ -46,6 +46,15 @@ came from server scripts and spawn data. What this derives, and from what:
   creatures.
 * settler resource nodes: the "<item> - Common Settler Resource" creatures for
   each resource item, by name (derived).
+* settler project resources: the creatures a player collects a project's
+  (PathSettlerInfrastructure) resources from (reference). Half of the rows name
+  them (creature2IdResource00-02); for the others the creature names the
+  project: its activate spell is the project's resource spell
+  (spell4IdResource00-02), or the client offers it only by the stacks of that
+  spell the player carries (Creature2.prerequisiteIdAnimState with a condition
+  of type 59 or 15 on the spell). Where such a condition also names a project
+  (type 148, InfrastructureState), the creature belongs to that project alone:
+  the two Wilderrun projects (101, 102) share one spell.
 * datacube creatures (Creature2.datacubeId) and experimentation creatures
   (Creature2.pathScientistExperimentationId) (reference).
 * the other Soldier missions (Assassinate 4, Demolition 5, Rescue 6, SWAT 7):
@@ -100,6 +109,8 @@ UNUSED = re.compile(r"NOT USED|DEPRECATED|\bTEST\b", re.I)
 # ProxyChannelVariableTime (0x5E), ProxyRandomExclusive (0x60)
 PROXY_EFFECTS = {0x13, 0x19, 0x1A, 0x5E, 0x60}
 SPELL_TYPE_PATH_SOLDIER = 43
+# PrerequisiteType: a unit under a spell, the stacks of a spell, the state of a Settler project
+HAS_SPELL, SPELL_STACKS, INFRASTRUCTURE_STATE = 15, 59, 148
 
 
 def tbl(db, name):
@@ -114,6 +125,35 @@ def scans_needed(ty, row):
         return (row or {}).get("checklistCount", 0)
     column = {20: "localizedTextIdChecklist", 23: "localizedTextIdObjective"}[ty]
     return sum(1 for key, value in (row or {}).items() if key.startswith(column) and value)
+
+
+def project_resources(projects, c2, prerequisites):
+    """`{project: {"creatures": {resource index: [creature ids]}, ...}}` (see the module doc)."""
+    slots = range(3)
+    by_spell = collections.defaultdict(list)
+    found = collections.defaultdict(lambda: collections.defaultdict(set))
+    for p in projects:
+        for i in slots:
+            if p[f"spell4IdResource0{i}"]:
+                by_spell[p[f"spell4IdResource0{i}"]].append((p["ID"], i))
+            if p[f"creature2IdResource0{i}"] in c2:
+                found[p["ID"]][i].add(p[f"creature2IdResource0{i}"])
+    named = {p["ID"]: bool(found[p["ID"]]) for p in projects}
+    for cid, row in c2.items():
+        gate = prerequisites.get(row["prerequisiteIdAnimState"], {})
+        conditions = [(gate.get(f"prerequisiteTypeId{i}"), gate.get(f"objectId{i}"), gate.get(f"value{i}")) for i in slots]
+        spells = {row[f"spell4IdActivate0{i}"] for i in range(4)}
+        spells |= {obj for ty, obj, _ in conditions if ty == SPELL_STACKS} | {v for ty, _, v in conditions if ty == HAS_SPELL}
+        states = {obj for ty, obj, _ in conditions if ty == INFRASTRUCTURE_STATE}
+        for spell in spells & by_spell.keys():
+            for project, i in by_spell[spell]:
+                if not states or project in states:
+                    found[project][i].add(cid)
+    return {p["ID"]: {"creatures": {str(i): sorted(found[p["ID"]][i]) for i in slots if found[p["ID"]][i]},
+                      "provenance": "reference",
+                      "basis": "PathSettlerInfrastructure.creature2IdResource00-02" if named[p["ID"]] else
+                               "Creature2 activate spell or prerequisiteIdAnimState on the project's resource spell"}
+            for p in projects if any(found[p["ID"]].values())}
 
 
 def compose(trash, boss, minis, n, name, c2):
@@ -292,6 +332,8 @@ def main(db_dir, out_dir):
             for key, cid in resources.items():
                 if key.rstrip("s") == nm.rstrip("s"):
                     resource_nodes[item] = cid
+    projects = project_resources(tbl(db, "PathSettlerInfrastructure"), c2,
+                                 {r["ID"]: r for r in tbl(db, "Prerequisite")})
     datacubes = {cid: r["datacubeId"] for cid, r in c2.items() if r["datacubeId"]}
     experiments = {cid: r["pathScientistExperimentationId"] for cid, r in c2.items() if r["pathScientistExperimentationId"]}
 
@@ -302,6 +344,7 @@ def main(db_dir, out_dir):
         "holdouts": {str(k): v for k, v in holdouts.items()},
         "scans": {str(k): v for k, v in scans.items()},
         "settler_resource_nodes": {str(k): v for k, v in sorted(resource_nodes.items())},
+        "settler_project_resources": {str(k): v for k, v in sorted(projects.items())},
         "datacube_creatures": {str(k): v for k, v in sorted(datacubes.items())},
         "experimentation_creatures": {str(k): v for k, v in sorted(experiments.items())},
         "soldier_missions": {str(k): v for k, v in sorted(soldier.items())},
@@ -309,7 +352,7 @@ def main(db_dir, out_dir):
     path = out_dir / "path_mission_targets.json"
     json.dump(out, open(path, "w"), separators=(",", ":"))
     print(f"wrote {path}: {len(holdouts)} holdouts, {len(scans)} scan missions, "
-          f"{len(resource_nodes)} resource items, {len(datacubes)} datacube creatures, "
+          f"{len(resource_nodes)} resource items, {len(projects)} settler projects, {len(datacubes)} datacube creatures, "
           f"{len(soldier)} soldier missions ({sum(1 for v in soldier.values() if v['spell'])} with a tool spell)")
 
 

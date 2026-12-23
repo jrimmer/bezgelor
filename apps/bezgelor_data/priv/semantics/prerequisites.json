@@ -9620,7 +9620,17 @@
    "meaning": "Unknown (generic failure text 'You cannot do that right now'). The client always fails it: a server-side condition.",
    "name": "Unknown47",
    "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
-   "special_cases": [],
+   "special_cases": [
+    {
+     "ids": [
+      13855
+     ],
+     "issue": "#2726",
+     "match": "condition_met?({47, @not_equal, _object_id, 13_855}",
+     "reason": "The 28 prerequisites that name id 13855 all ask that it is not set, for a Settler's carry spell. No table says what sets it and the server never does, so it reads as not set. The type's other conditions stay unhandled.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    }
+   ],
    "status": "unknown",
    "tests": []
   },

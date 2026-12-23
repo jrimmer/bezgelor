@@ -402,10 +402,12 @@ defmodule BezgelorProtocol.Packets.World.PathMissionPackets do
   defmessage(
     W.ServerPathSettlerInfrastructureUpdated,
     :server_path_settler_infrastructure_updated,
-    [path_mission_id: 32, state: 2, percent_complete: :float],
+    [path_settler_infrastructure_id: 32, state: 2, percent_complete: :float],
     doc: """
     ServerPathSettlerInfrastructureUpdated (0x0674): a project's state
-    (SettlerInfrastructureState Inactive 0, Building 1, Built 2) and percent done.
+    (SettlerInfrastructureState Inactive 0, Building 1, Built 2) and its percent (0 to 100): delivered
+    while building, time left once built. The id is the PathSettlerInfrastructure row's (the client's
+    lookup at 0x1403ed09d; NexusForever's model names the field PathMissionId).
     """
   )
 

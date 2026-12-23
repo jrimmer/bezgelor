@@ -8663,10 +8663,27 @@ messages; everything below is ours.
   stand within 1 m of theirs, and faces as that point says, turned half round
   (146 of the 282; a choice for the rest). Where: `SETTLER_DEPOT_MISSIONS` in
   `tools/designed_spawns/generate.py`. Status: derived.
-- **Settler projects:** project resource creatures (6 per resource, 30-unit
-  ring around the builder) give one stack each (up to maxStackCount) and cast
-  the carry spell; turning in at the builder credits the mission with the
-  stacks and the zone's project, built at `count` stacks. Status: designed.
+- **Settler projects** (GitHub #2726, #993; 2026-12-22): using the builder
+  starts the zone's project: the client offers most resource units only while
+  the project is not Inactive (PrerequisiteType 148). A resource unit gives one
+  stack (up to maxStackCount) and its carry spell; the next use of the builder
+  takes the stacks and the carry spell, credits the mission and the zone's
+  project with them, and `count` stacks build it for `maxTime` (one hour). A
+  Settler whose own mission is done (`missionCount`, a half to a fifth of
+  `count`) can go on until the project stands; from then on the builder takes
+  none of their stacks, which would count for nothing. They keep them for the
+  next start, and the builder says "Objective already completed" (LocalizedText
+  69200, the client's `SpellFailure_ItemObjectiveComplete`; the client has no
+  line of its own for this, our choice). With
+  nothing to give, the builder answers with the project's own objective text
+  (our choice). Which creatures give a resource is the client's own link
+  (`tools/tbl_extractor/path_mission_targets.py`, reference). The captured units
+  are used where they stand; a resource the zone has none of gets 6 on a
+  30-unit ring round the builder, on the terrain (designed). What the client
+  shows while a project stands is its time left. Not made: the buildings a
+  finished project puts up, and the builders of three projects that were never
+  captured (missions 3093 in Wilderrun, 3259 in Grimvault and 2378 on the
+  Halon Ring), which cannot be done yet. Status: derived, the ring and the answers designed.
 - **Public safety:** a quest of the Sheriff row completing sets its bit.
   Status: designed (from the table).
 
