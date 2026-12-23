@@ -15,7 +15,7 @@ defmodule BezgelorDb.CharacterServices do
   import Ecto.Query
 
   alias BezgelorDb.Repo
-  alias BezgelorDb.Schema.Character
+  alias BezgelorDb.Schema.{AccountEntitlement, Character}
 
   @type state :: %{
           bind_point_id: non_neg_integer(),
@@ -41,6 +41,22 @@ defmodule BezgelorDb.CharacterServices do
       rental_mount_until: c.rental_mount_until,
       stuck_ready_at: c.stuck_ready_at
     })
+    |> Repo.one()
+  end
+
+  @doc """
+  The bank bag slots a character bought with credits (`own`) and its account's count of
+  the entitlement `entitlement_id` (`account`), or nil when it doesn't exist.
+  """
+  @spec bank_slots(integer(), integer()) ::
+          %{own: non_neg_integer(), account: non_neg_integer()} | nil
+  def bank_slots(character_id, entitlement_id) do
+    Character
+    |> where([c], c.id == ^character_id)
+    |> join(:left, [c], e in AccountEntitlement,
+      on: e.account_id == c.account_id and e.entitlement_id == ^entitlement_id
+    )
+    |> select([c, e], %{own: c.bank_slots_bought, account: coalesce(e.amount, 0)})
     |> Repo.one()
   end
 

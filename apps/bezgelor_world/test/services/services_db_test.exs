@@ -156,6 +156,64 @@ defmodule BezgelorWorld.ServicesDbTest do
       assert Services.bank_state(c.id).bag_slots == 10
     end
 
+    test "slots of the store count for every character of the account (#3223)", %{character: c} do
+      :ok = BezgelorDb.Entitlements.set_account(c.account_id, 27, 1)
+
+      assert %{bought: 0, account_slots: 1, bag_slots: 3, next_price: 50_000} =
+               Services.bank_state(c.id)
+
+      {:ok, other} =
+        Characters.create_character(c.account_id, %{
+          realm_id: c.realm_id,
+          name: "Svc#{System.unique_integer([:positive])}",
+          sex: 0,
+          race: 1,
+          class: 1,
+          faction_id: 167,
+          world_id: 51,
+          world_zone_id: 21
+        })
+
+      assert Services.bank_state(other.id).bag_slots == 3
+
+      # A slot bought with credits is the character's own, comes on top and costs what its first costs.
+      assert {:ok, %{bought: 1, price: 50_000, bag_slots: 4}} = Services.buy_bank_slot(c.id)
+      assert Services.bank_state(c.id).bag_slots == 4
+      assert Services.bank_state(other.id).bag_slots == 3
+    end
+
+    test "with all ten open no slot is sold for credits (#3223)", %{character: c} do
+      :ok = BezgelorDb.Entitlements.set_account(c.account_id, 27, 6)
+      :ok = CharacterServices.set_bank_slots_bought(c.id, 2)
+      before = Db.money(c.id)[1]
+
+      assert %{bag_slots: 10, next_price: :none} = Services.bank_state(c.id)
+      assert {:error, :maxed} = Services.buy_bank_slot(c.id)
+      assert Db.money(c.id)[1] == before
+      assert CharacterServices.get(c.id).bank_slots_bought == 2
+
+      # Past ten nothing is lost and nothing is added.
+      :ok = BezgelorDb.Entitlements.set_account(c.account_id, 27, 8)
+      assert Services.bank_state(c.id).bag_slots == 10
+    end
+
+    test "the answer to a store slot counts the character's own slots too (#3223)", %{
+      character: c
+    } do
+      :ok = CharacterServices.set_bank_slots_bought(c.id, 2)
+      ctx = %{account_id: c.account_id, character_id: c.id}
+
+      assert {:ok, 1, packets} = BezgelorWorld.Account.Entitlements.add(ctx, 27, 1)
+
+      assert [%{id: 13, value: 5}] =
+               for(
+                 %BezgelorProtocol.Packets.World.ServerRewardPropertySet{properties: ps} <-
+                   packets,
+                 p <- ps,
+                 do: p
+               )
+    end
+
     test "a purchase the character can't afford changes nothing", %{character: c} do
       {:ok, _} = Db.modify_currency(c.id, :gold, -(Db.money(c.id)[1] - 49_999))
       assert {:error, :not_enough_credits} = Services.buy_bank_slot(c.id)

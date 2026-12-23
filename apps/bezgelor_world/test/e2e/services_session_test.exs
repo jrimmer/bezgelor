@@ -146,7 +146,10 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     )
   end
 
-  defp enter(port, p) do
+  defp enter(port, p), do: port |> enter_keeping(p) |> TestClient.clear()
+
+  # `enter/2` with the packets of the world entry still in the client's inbox.
+  defp enter_keeping(port, p) do
     client =
       port
       |> TestClient.connect()
@@ -164,7 +167,7 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     client = TestClient.send_packet(client, :client_entered_world, <<p.zone::little-16>>)
     {client, _} = TestClient.expect(client, :server_player_entered_world, 120_000)
     {client, _} = TestClient.collect(client, 500)
-    TestClient.clear(client)
+    client
   end
 
   # -- packets ---------------------------------------------------------------------------
@@ -284,6 +287,96 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     {client, _} = TestClient.expect(client, :server_item_error)
     assert Db.get_items(p.character.id, :bank) == []
     TestClient.close(client)
+  end
+
+  # Buys the store's single bank slot (AccountItem 93) for protobucks and takes it.
+  defp buy_store_bank_slot(p) do
+    alias BezgelorWorld.Account.{Currencies, Items}
+    alias BezgelorWorld.Storefront
+
+    ctx = %{account_id: p.account.id, character_id: p.character.id, character: p.character}
+    {:ok, _, _} = Currencies.grant(p.account.id, 11, 1_000, "test")
+    offer = Enum.find(Storefront.Catalog.offers(), &(&1.account_item_id == 93))
+    assert offer, "the store sells no single bank slot"
+
+    {packets, _} =
+      Storefront.purchase(ctx, %{
+        offer_id: offer.id,
+        currency_id: 11,
+        price: offer.premium_price / 1,
+        category_id: offer.category_id,
+        quantity: 1,
+        character_id: 0,
+        friend_id: 0,
+        gift_name: ""
+      })
+
+    assert Enum.any?(
+             packets,
+             &match?(
+               %BezgelorProtocol.Packets.World.ServerStorePurchaseOfferResult{success: true},
+               &1
+             )
+           )
+
+    assert [row] = BezgelorDb.AccountItems.list(p.account.id)
+    Items.take(ctx, row.id)
+    assert BezgelorDb.Entitlements.list_account(p.account.id)[27] == 1
+  end
+
+  # #3223: a bank slot of the store was open in the window until the next login, and never took a bag.
+  @tag timeout: 600_000
+  test "a bank slot of the store is open after a login and takes a bag, for each character of the account",
+       ctx do
+    first = player(@depositron)
+    {x, y, z} = @depositron
+
+    {:ok, second} =
+      Characters.create_character(first.account.id, %{
+        realm_id: first.character.realm_id,
+        name: "Svc#{System.unique_integer([:positive])}",
+        sex: 0,
+        race: 1,
+        class: 1,
+        level: 3,
+        faction_id: 167,
+        world_id: 51,
+        world_zone_id: 21,
+        location_x: x,
+        location_y: y,
+        location_z: z
+      })
+
+    BezgelorWorld.Storefront.Mode.put(:paid)
+    buy_store_bank_slot(first)
+
+    {:ok, three} =
+      BezgelorProtocol.Packets.World.ServerRewardPropertySet.write(
+        BezgelorProtocol.Packets.World.ServerRewardPropertySet.with_bank_slots(3),
+        PacketWriter.new()
+      )
+
+    three = PacketWriter.to_binary(three)
+
+    for p <- [first, %{first | character: second}] do
+      put_item(p.character, @bag4, :bag, 2, max_stack: 4)
+      client = enter_keeping(ctx.port, p)
+
+      # The last word on the bank's slots at world entry: two free ones and the store's.
+      assert List.last(for {:server_premium_rewards, payload} <- client.inbox, do: payload) ==
+               three
+
+      client = interact(TestClient.clear(client), unit(51, @depositron, 34_606), 0x42)
+      client = item_move(client, {1, 2}, {0, 23})
+      {client, _} = TestClient.expect(client, :server_item_move)
+
+      assert Enum.any?(
+               Db.get_items(p.character.id, :equipped),
+               &(&1.item_id == @bag4 and &1.slot == 23)
+             )
+
+      close_and_wait(client, p)
+    end
   end
 
   @tag timeout: 600_000

@@ -22,6 +22,7 @@ defmodule BezgelorWorld.Account.Entitlements do
   alias BezgelorDb.Entitlements, as: Db
   alias BezgelorProtocol.Packets.World.{ServerAccountEntitlement, ServerEntitlement}
   alias BezgelorWorld.Account.{Rewards, Tier}
+  alias BezgelorWorld.{Bank, WorldManager}
 
   require Logger
 
@@ -135,8 +136,7 @@ defmodule BezgelorWorld.Account.Entitlements do
           %ServerEntitlement{entitlement: id, count: amount}
       end
 
-    tier = Tier.of(ctx.account_id)
-    rewards = Rewards.packet(tier, counts(ctx), only_entitlements: [id])
+    rewards = reward_packet(ctx, id)
     packets = if rewards.properties == [], do: [packet], else: [packet, rewards]
 
     Logger.info("[Entitlement] #{scope} entitlement #{id} is now #{amount}",
@@ -146,5 +146,24 @@ defmodule BezgelorWorld.Account.Entitlements do
 
     :telemetry.execute([:bezgelor, :account, :entitlement], %{count: amount}, %{id: id, scope: scope})
     {:ok, amount, packets}
+  end
+
+  # The bank window's slots are the account's and the character's own together, so they come from
+  # the bank's own count, for the character that is in the world.
+  defp reward_packet(ctx, id) do
+    character_id = online_character(ctx.account_id) || ctx[:character_id]
+
+    if id == Bank.entitlement() and character_id != nil do
+      Bank.Slots.packet(character_id)
+    else
+      Rewards.packet(Tier.of(ctx.account_id), counts(ctx), only_entitlements: [id])
+    end
+  end
+
+  defp online_character(account_id) do
+    case WorldManager.get_session(account_id) do
+      %{character_id: id} -> id
+      _ -> nil
+    end
   end
 end

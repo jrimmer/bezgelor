@@ -13736,14 +13736,22 @@ vendor and bind prompts itself; the server supplies the data and the rules.
   The choice of the free tier as the baseline is ours (subscriber tiers give
   3-9). Where: `bank.ex` `@base_bag_slots`, `@max_bought`. Status: designed
   (values from client tables).
+- **Bank bag slots from the store count for every character of the account, on top of those a character bought with
+  credits, ten in all** (2026-12-23, #3223). The client's sources disagree on whose the store's slot is: Entitlement 27
+  carries no character flag, while the store's text for the slot says that a single character claims it. The account is
+  our choice: it gives more, and the stored count names no character. The slots bought with `/c bank buyslot` are the
+  character's own. A character that already has ten gains nothing from another store slot; the account's other
+  characters do. `/c bank buyslot` goes on costing by the character's own count, and with ten open it sells nothing and
+  charges nothing. Where: `bank/slots.ex`. Status: derived (the ten), designed (the account scope, that the two kinds
+  add up).
 - **Price of the n-th bought bank bag slot: 5 gold x n** (5, 10 ... 40 gold,
   180 gold for all eight), paid in credits. Retail sold the slots through the
   store (`StorefrontLib.BankSlots` / the ExtraBankSlots entitlement); no price
-  table exists on the client and we have no storefront until Wave D, so this is
-  the stand-in, bought with `!bank buyslot` (any player) and granted from the
+  table exists on the client. This is a second way, for credits and one
+  character, bought with `!bank buyslot` (any player) and granted from the
   portal. Where: `bank.ex` `@slot_price_step`, `services.ex`
   `buy_bank_slot/1`; config key `:bank_slot_price_step` (copper per step).
-  Status: designed, to tune; replaced by the storefront.
+  Status: designed, to tune.
 - **Bank access: the player must have opened a banker** (interaction 0x42 on a
   creature whose Creature2 `activationFlags` has bit 0) **within 20 units**
   (GameFormula 237, the mailbox range), and every move into or out of the bank,
