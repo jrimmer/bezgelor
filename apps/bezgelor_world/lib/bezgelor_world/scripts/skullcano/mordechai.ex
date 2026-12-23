@@ -13,6 +13,13 @@ defmodule BezgelorWorld.Scripts.Skullcano.Mordechai do
       each time"), turning 22.5 degrees each and alternating the direction per phase,
       each gone 5.5 s after it appears. The unit has the boss's damage scale. The lava pit in the
       middle (6 m round the Terraformer) kills whoever stands in it while the lasers run.
+    * **The turrets**: where a Turret Grenade lands (Spell4 39492 -> 39493, "Damage/Summon Proxy") a Redmoon
+      Chaingun (Creature2 26236 normal / 26238 veteran, tagged e324, RangedDPS; `Scripts.Skullcano.Chaingun`)
+      stays and fires Blast (39564, "e324 - Mordechai - Turret - Auto-Attack") at the nearest player in range;
+      it can be killed and goes when he leaves for the next laser phase ("Mordechai throws out a turret to the
+      targeted zone. Mordechai's cast can be interrupted, but the turrets cannot be once they are placed. These
+      turrets' energy orb bullets do damage", https://wildstaronline-archive.fandom.com/wiki/Skullcano; the
+      chaingun as that turret, its range, rate and lifetime are a guess).
     * **The overcharge** (the "Overcharge" ability, a text and 6 s later): whoever faces the
       Terraformer (within 80 degrees of looking at it) is blinded (Seared Eyes 63397, Blind
       and Vulnerability 5 s) and loses challenge 944 "Like Starin' at the Sun"; if Mordechai
@@ -32,6 +39,10 @@ defmodule BezgelorWorld.Scripts.Skullcano.Mordechai do
   alias BezgelorCore.Telegraph
 
   @hazard 56_572
+  @chaingun %{"normal" => 26_236, "veteran" => 26_238}
+  # the grenade's 1 s cast and 1.5 s channel, then the turret stands
+  @turret_land_ms 2_500
+  @turret_tags 8
   @hostile 691
   @torrent %{"normal" => 39_391, "veteran" => 63_328}
   @beam_ms 5_500
@@ -76,7 +87,7 @@ defmodule BezgelorWorld.Scripts.Skullcano.Mordechai do
     Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Mordechai Redmoon", mechanic: "laser_phase", outcome: "#{s.lasers_done + 1}"})
 
     # (he "leaves": no swings while the lasers run; a hold would stop his casts as well)
-    {[{:auto_attack, :self, false}, {:timer, :beam, 600}, {:timer, :laser_over, ms}],
+    {[{:auto_attack, :self, false}, {:timer, :beam, 600}, {:timer, :laser_over, ms}] ++ turrets_off(),
      %{s | laser: %{ends: now(ctx) + ms, step: step, angle: 0.0}, direction: dir, lasers_done: s.lasers_done + 1}}
   end
 
@@ -130,13 +141,27 @@ defmodule BezgelorWorld.Scripts.Skullcano.Mordechai do
     ability = Enum.at(args(ctx).abilities, index)
     result = super(name, data, ctx)
 
-    if ability && ability.name == "Overcharge" && not state(ctx).overcharge do
-      Encounter.chain(result, ctx, fn ctx ->
-        {[{:yell, :self, {:text_id, @warn_text}}, {:timer, :overcharge, @warning_ms}], %{state(ctx) | overcharge: true}}
-      end)
-    else
-      result
+    cond do
+      ability && ability.name == "Turret Grenade" ->
+        landings = for {:spawn, @hazard, position, _opts} <- result_actions(result), do: {:timer, {:turret, position}, @turret_land_ms}
+        Encounter.chain(result, ctx, fn _ctx -> landings end)
+
+      true ->
+        overcharge_warning(ability, result, ctx)
     end
+  end
+
+  def on_timer({:turret, position}, _data, ctx) do
+    s = state(ctx)
+    n = Map.get(s, :turrets, 0)
+    tag = :"turret_#{rem(n, @turret_tags)}"
+    level = if veteran?(ctx), do: 50, else: 35
+    difficulty = if veteran?(ctx), do: "veteran", else: "normal"
+
+    {[
+       {:despawn, {:spawned, tag}},
+       {:spawn, @chaingun[difficulty], position, %{tag: tag, level: level, faction: @hostile}}
+     ], Map.put(s, :turrets, n + 1)}
   end
 
   def on_timer(:overcharge, _data, ctx) do
@@ -191,17 +216,74 @@ defmodule BezgelorWorld.Scripts.Skullcano.Mordechai do
     for p <- Context.players_in_range(ctx, center, @pit_radius), p.alive?, do: {:hurt, p.guid, 100_000_000, ctx.owner}
   end
 
+  defp overcharge_warning(ability, result, ctx) do
+    if ability && ability.name == "Overcharge" && not state(ctx).overcharge do
+      Encounter.chain(result, ctx, fn ctx ->
+        {[{:yell, :self, {:text_id, @warn_text}}, {:timer, :overcharge, @warning_ms}], %{state(ctx) | overcharge: true}}
+      end)
+    else
+      result
+    end
+  end
+
+  defp result_actions({actions, _state}) when is_list(actions), do: actions
+  defp result_actions(actions) when is_list(actions), do: actions
+  defp result_actions(_), do: []
+
+  defp turrets_off, do: for(k <- 0..(@turret_tags - 1), do: {:despawn, {:spawned, :"turret_#{k}"}})
+
+  # The fight's difficulty: the spec's (the veteran creature's block), else the instance's.
+  defp veteran?(ctx), do: (Map.get(args(ctx), :difficulty) || Encounter.difficulty(ctx)) == "veteran"
+
   defp laser_off, do: [{:cancel_timer, :beam}, {:cancel_timer, :laser_over}] ++ for(k <- 0..40, do: {:despawn, {:spawned, :"beam_#{k}"}})
 
   @impl true
   def on_evade(ctx) do
-    Encounter.chain(super(ctx), ctx, fn ctx -> {laser_off(), reset(state(ctx))} end)
+    Encounter.chain(super(ctx), ctx, fn ctx -> {laser_off() ++ turrets_off(), reset(state(ctx))} end)
   end
 
   @impl true
   def on_death(killer, ctx) do
-    Encounter.chain(super(killer, ctx), ctx, fn ctx -> {laser_off(), reset(state(ctx))} end)
+    Encounter.chain(super(killer, ctx), ctx, fn ctx -> {laser_off() ++ turrets_off(), reset(state(ctx))} end)
   end
 
   defp reset(s), do: %{s | laser: nil, beams: 0, overcharge: false, direction: 1, lasers_done: 0}
+end
+
+defmodule BezgelorWorld.Scripts.Skullcano.Chaingun do
+  @moduledoc """
+  A Redmoon Chaingun (Creature2 26236 / 26238), the turret a Turret Grenade leaves: it stands where it landed and
+  fires Blast (Spell4 39564, "e324 - Mordechai - Turret - Auto-Attack") at the nearest living player within 30 m
+  every 2 s (range and rate a guess); it can be killed.
+  """
+  use BezgelorWorld.Script, creature: [26_236, 26_238]
+
+  alias BezgelorWorld.Script.Context
+
+  @blast 39_564
+  @range 30.0
+  @every_ms 2_000
+
+  @impl true
+  def on_load(_ctx), do: {[{:set_flags, :self, %{stationary: true}}, {:auto_attack, :self, false}, {:timer, :fire, @every_ms}], %{}}
+
+  @impl true
+  def on_timer(:fire, _data, ctx) do
+    case {Context.owner(ctx), ctx} do
+      {%{position: at, alive?: true}, ctx} ->
+        target =
+          ctx
+          |> Context.players_in_range(at, @range)
+          |> Enum.filter(& &1.alive?)
+          |> Enum.min_by(&Context.distance(&1.position, at), fn -> nil end)
+
+        fire = if target, do: [{:cast, :self, @blast, target.guid}], else: []
+        fire ++ [{:timer, :fire, @every_ms}]
+
+      _ ->
+        :ok
+    end
+  end
+
+  def on_timer(_name, _data, _ctx), do: :ok
 end

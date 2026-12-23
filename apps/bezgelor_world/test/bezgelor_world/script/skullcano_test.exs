@@ -723,6 +723,19 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert eventually(fn -> 38_465 in casts(zone) end, 9_000), "Vicious Barrage in the second boss phase"
     end
 
+    test "a Turret Grenade leaves a Redmoon Chaingun where it lands, which fires Blast at the nearest player; it goes when he leaves for the lasers" do
+      chaingun = {:creature, [26_236, 26_238], BezgelorWorld.Scripts.Skullcano.Chaingun, nil}
+      spec = spec(@mordechai, abilities: ["Turret Grenade"], first: 300, every: 60_000)
+      {zone, player, guid} = fight(@mordechai, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}, extra: [chaingun]) |> pull()
+      trigger(zone, script_name(zone, guid), :on_signal, [:phase, "B1"])
+      assert eventually(fn -> creatures_of(zone, 26_236, {10.0, 0.0, 0.0}, 6.0) != [] end, 6_000), "a turret where the grenade fell"
+      [turret] = creatures_of(zone, 26_236, {10.0, 0.0, 0.0}, 6.0)
+      assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:cast, :self, 39_564, ^player}}, &1)) end, 5_000), "it fires Blast at him"
+
+      trigger(zone, script_name(zone, guid), :on_signal, [:phase, "L2"])
+      assert eventually(fn -> Instance.get_creature(zone, turret.entity.guid) == nil end, 4_000), "gone with the laser phase"
+    end
+
     test "the overcharge: whoever faces the Terraformer is blinded (944 lost); if he faces it too he is blinded and stands still; if not, 944 is lost as well" do
       capture_events()
       {x, y, z} = @terraformer

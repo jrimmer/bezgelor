@@ -669,7 +669,7 @@ generator: `skullcano.json`, `tools/research/skullcano.py`; the choices:
 
 Not built (labelled in the data, filed as enhancement issues): the quick-time
 break of Into the Stew, a jump-aware Seismic Tremor and essences, a rotating
-laser, Mordechai's Plasma Ball, Evasive Maneuver, Chaingun and the veteran
+laser, Mordechai's Plasma Ball, Evasive Maneuver and the veteran
 counter-rotating beams, the chasm's Molten Tide, Scorching Embers and Blazing
 Slag, the Environmental Hazard mushrooms and Ammunition Deposits, Kaskalak's
 talk-to (820) and the objectives without points (362, 372, 376, 364, 1989,
@@ -685,7 +685,7 @@ the tables.
 3. Trash placement throughout; the 8 Foe Sacks, 5 treasures, 3 missile consoles,
    10 lava cores, 7 fire essences.
 4. Laser-phase rotation speeds and the interval schedule.
-5. "Redmoon Chaingun" (26236/26238, tagged e324) is not in any guide.
+5. "Redmoon Chaingun" (26236/26238, tagged e324) is not named in any guide; built as the turret a Turret Grenade leaves (the guide's turrets that keep shooting), firing Blast 39564 (guess).
 
 ## Appendix: other derived abilities
 
