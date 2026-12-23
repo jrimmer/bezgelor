@@ -9900,6 +9900,15 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   is the last entry of the complex's quest directions; the complex exits (WorldZone 2184) over WorldLocation2 30514, on the same
   pad model. Designed: the 4 m trigger, as for the other pads, and that the way out carries anyone. Where: `objective_teleports.json`
   (40754), `eldan_teleporters.json` (`luminai-hybridization-complex:out`), `Zone.GatekeeperPadTest`. Not checked in a client.
+- **The Incinerator of An Ideal Specimen** (2026-12-22, issue 3149). "Use the Incinerator to burn Contaminated Corpses" (7761,
+  Wilderrun, QuestObjective 14296: ActivateEntity, `data` 0, count 8, TargetGroup 8921 = 58953, 58956, 58957, 58959) had nothing to
+  burn them with, so 7761 and "The Hybrid Synthesis" (7763), which asks for it, could not be done. The corpses have no activate
+  spell, and the client offers a use for that spell only, or on a unit an ActivateEntity2 step names (WildStar64 0x140479560,
+  0x14046c580, 0x140553230). Spell4 69465 "Q7761 - Incinerator" (an 8 s channel pulsing every second, a 30 degree cone of 15 m, AoE
+  TargetGroup 8931 = the same four corpses) is granted by no table. Designed: 69465 is the step's quest ability (`@designed` in
+  `quest/zone_abilities.ex`, reach its targetMaxRange, 15 m); each pulse counts the nearest corpse the player has not burned, one a
+  pulse where the client's row takes up to ten in the cone, and takes it out of their view. Where: `Quest.IdealSpecimenTest`.
+  Status: designed, not checked in a client.
 - **Doors the client offers no press for are walked into, 4.0 m round the unit** (2026-12-15, issue 922, reports 2491
   and 2640 on 1.2.2, which had the pair above: the Necrohive Entrance of "Top Tier Taste" 5973 still did nothing). For a
   unit with no activate spell the client offers "Interact" only when its `prerequisiteIdAnimState` holds, or a quest

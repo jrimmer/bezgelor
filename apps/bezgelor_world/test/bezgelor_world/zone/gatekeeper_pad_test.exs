@@ -63,6 +63,21 @@ defmodule BezgelorWorld.Zone.GatekeeperPadTest do
     assert distance(up, place(@glade)) < 0.5
   end
 
+  test "an Exile is taken down and back as a Dominion character is", %{id: id, zone: zone} do
+    guid = join(zone, id, @last_step, 1, @beside, 167)
+    pad = pad(zone)
+    walk(zone, guid, [@reported])
+    assert_receive {:connection_message, {:use_portal, ^pad}}, 3_000
+    down = through(zone, pad, 167)
+    assert distance(down, place(@inside)) < 0.5
+    {:ok, _} = Instance.leave(zone, guid)
+
+    guid = join(zone, id, [1, 1, 4, 1], 2, offset(down, -20.0), 167)
+    walk(zone, guid, [down])
+    assert_receive {:teleport_to, %{world_id: 22, position: up}}, 8_000
+    assert distance(up, place(@glade)) < 0.5
+  end
+
   test "the pad is dark, and moves nobody, until the nodes are repaired", %{id: id, zone: zone} do
     guid = join(zone, id, @one_node_left, 1, @beside)
     walk(zone, guid, [@reported])
@@ -97,7 +112,7 @@ defmodule BezgelorWorld.Zone.GatekeeperPadTest do
 
   # -- helpers ----------------------------------------------------------------------------
 
-  defp join(zone, id, objectives, state, at) do
+  defp join(zone, id, objectives, state, at, faction \\ 166) do
     MemoryStore.save_quest(id, %{
       id: @quest,
       state: state,
@@ -106,17 +121,17 @@ defmodule BezgelorWorld.Zone.GatekeeperPadTest do
       reset: nil
     })
 
-    enter_at(zone, id, at)
+    enter_at(zone, id, at, faction)
   end
 
   # In the zone, and one step taken: a client reports its place many times a second, and the first report
   # after an arrival only notes the pads the player stands on (`Teleporters.step/4`).
-  defp enter_at(zone, id, at) do
+  defp enter_at(zone, id, at, faction \\ 166) do
     guid =
       enter(zone, connection(),
         id: id,
         position: at,
-        character: [level: 41, faction_id: 166],
+        character: [level: 41, faction_id: faction],
         health: 1_000_000
       )
 
@@ -131,10 +146,10 @@ defmodule BezgelorWorld.Zone.GatekeeperPadTest do
   end
 
   # What the player's connection does with `{:use_portal, unit}`: where it takes them.
-  defp through({world, instance}, unit) do
+  defp through({world, instance}, unit, faction \\ 166) do
     session = %{
       character_name: "Walker",
-      character: %{level: 41, faction_id: 166},
+      character: %{level: 41, faction_id: faction},
       entity: %{position: @reported},
       world_id: world,
       zone_id: world,

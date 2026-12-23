@@ -137,6 +137,12 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # "Use the bomb beacon to find Hidden Explosives in Fool's Hope" (Bomb Threat 8896, 15976; GitHub #1227): TargetGroup
   # 8870 = the Hidden Explosive 49672. Spell4 47427 "Wilderrun 1 - Bomb Beacon - Q8896" (3 s, "Scanning area for
   # explosives.", one RavelSignal). It has no range: 15 m is ours.
+  #
+  # "Use the Incinerator to burn Contaminated Corpses" (An Ideal Specimen 7761, Wilderrun; Refs #3149: ActivateEntity,
+  # data 0, count 8, TargetGroup 8921 = the corpses 58953, 58956, 58957, 58959). They have no activate spell, and the
+  # client offers a use only for that spell (0x14046c580, called by 0x140479560) or on a unit an ActivateEntity2 step
+  # names; their prompt text plays no part. Spell4 69465 "Q7761 - Incinerator" (an 8 s channel pulsing every second,
+  # 15 m, AoE TargetGroup 8931 = the same four) is granted by no table. A pulse counts the nearest corpse not used yet.
   @designed %{
     21_095 => {83_225, 20.0},
     21_096 => {83_244, 20.0},
@@ -157,6 +163,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     13_987 => {41_170, 20.0},
     14_323 => {41_204, 10.0},
     14_528 => {41_204, 10.0},
+    14_296 => {69_465, 15.0},
     15_976 => {47_427, 15.0},
     18_322 => {72_901, 20.0},
     18_324 => {72_901, 20.0},
