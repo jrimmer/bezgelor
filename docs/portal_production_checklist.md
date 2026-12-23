@@ -36,12 +36,23 @@ WORLD_PUBLIC_ADDRESS=<server IPv4>
 DISCORD_INVITE_URL=https://discord.gg/<invite code>
 ```
 
-### Optional - Discord OAuth (#24)
+### Optional - Discord account linking (#24, #2048)
 
 ```bash
-DISCORD_CLIENT_ID=<from Discord Developer Portal>
-DISCORD_CLIENT_SECRET=<from Discord Developer Portal>
+# The community bot's existing Discord application (the tester sync and status bot run under it),
+# from its OAuth2 page in the Discord Developer Portal. The website never gets the bot token.
+DISCORD_CLIENT_ID=<the application's client id>
+DISCORD_CLIENT_SECRET=<the application's OAuth2 client secret>
 ```
+
+On the same OAuth2 page, add `https://<PHX_HOST>/settings/discord/callback` under Redirects. Both
+unset: the settings page has no Discord section. One without the other stops the server at start.
+See [design/discord-link.md](design/discord-link.md).
+
+### Optional - Signing in to another site
+
+`OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_NAME`, `OIDC_REDIRECT_URI`, `OIDC_CLIENT_SECRET_SHA256` and
+`OIDC_SIGNING_KEY`, all or none. [design/openid-provider.md](design/openid-provider.md) says what they are and how to make them.
 
 ### Email (#25)
 

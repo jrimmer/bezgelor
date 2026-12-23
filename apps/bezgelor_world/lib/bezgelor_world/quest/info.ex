@@ -46,6 +46,7 @@ defmodule BezgelorWorld.Quest.Info do
     :objective05
   ]
   @prerequisite_keys [:preq_quest0, :preq_quest01, :preq_quest02]
+  @exclusion_keys [:questIdExclusionPreq0, :questIdExclusionPreq1, :questIdExclusionPreq2]
   @pushed_item_keys [
     {:pushed_itemId0, :pushed_itemCount0},
     {:pushed_itemId01, :pushed_itemCount01},
@@ -69,6 +70,8 @@ defmodule BezgelorWorld.Quest.Info do
 
   # QuestObjectiveFlags
   @objective_sequential 0x0002
+  # A unit of the step counts again: the step counts uses, not units (see counts_again?/1).
+  @objective_counts_again 0x0004
   @objective_hidden 0x0008
   @objective_optional 0x0020
   @objective_unknown_0200 0x0200
@@ -282,6 +285,15 @@ defmodule BezgelorWorld.Quest.Info do
     end
   end
 
+  # `"place": true`: the objective's `data` is not what the step is about, so it is done at the designed place
+  # only, as one without `data` is.
+  defp put_designed_area(%{type: @activate_entity, target_group: 0} = o) do
+    case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
+      %{place: true} = area -> %{o | data: 0, locations: area.world_locations}
+      _ -> o
+    end
+  end
+
   defp put_designed_area(o), do: o
 
   # An EnterArea whose map marker is the exit location of a WorldZone (WorldZone exitLocationId) is done
@@ -342,7 +354,8 @@ defmodule BezgelorWorld.Quest.Info do
   # Insurrection), whose events are another world's. An event of the marker's own world keeps the marker
   # only (13973, event 397). For an event that runs for the quest (a definition it is served by) the place
   # does nothing: the objective is then no place. The stand-in is designed (docs/design/designed-values.md,
-  # Quests).
+  # Quests). 6751 and 6852 are no longer stood in for: `BezgelorWorld.Scripts.QuestHoldouts` does them, and the place
+  # they get here is only where the tracker points.
   @complete_event 25
 
   defp absent_event_place?(
@@ -468,6 +481,20 @@ defmodule BezgelorWorld.Quest.Info do
 
   @doc "Quest2 flag 0x20: a Completed quest can be taken again (the client's checks above and 0x14043d870)."
   def retakeable?(info), do: flag?(info, @flag_retakeable)
+
+  @doc """
+  Quest2 `questIdExclusionPreq0`-`questIdExclusionPreq2`: the quests that shut this one out, the alternate
+  versions of one chain ("From the Wreckage" 3479 and "Reporting for Duty" 3480, "Boon of Hydris" 6785 and
+  "The Sunken Temple" 6794). The client's availability check (FUN_140552550, mask bit 7, reason 9, which
+  calls FUN_140552c80 when the bit is set) refuses a quest while one of them is in the log as Active
+  (Accepted or Achieved) or Completed: FUN_1405fbc40's state is not 0 (the quest is known to the client)
+  and the quest is not in the manager's map of inactive quests (+0x28, Botched, Mentioned, Abandoned and
+  Ignored). An alternative only set aside that way does not shut the quest out, which is
+  `BezgelorWorld.Quest.QuestLog.excluded?/2`'s rule for the accept as well.
+  """
+  @spec exclusions(t()) :: [non_neg_integer()]
+  def exclusions(info),
+    do: for(k <- @exclusion_keys, id = field(info, k), is_integer(id) and id > 0, do: id)
 
   @doc """
   A Completed quest can be taken again: flag 0x20 or a repeat period. The client's availability
@@ -619,6 +646,28 @@ defmodule BezgelorWorld.Quest.Info do
   def sequential?(objective), do: (objective.flags &&& @objective_sequential) != 0
   def hidden?(objective), do: (objective.flags &&& @objective_hidden) != 0
   def optional?(objective), do: (objective.flags &&& @objective_optional) != 0
+
+  @doc """
+  Does the step count a unit again: a use of a unit that already advanced it advances it once
+  more, so the step counts uses rather than distinct units?
+
+  The rows of Winterfest's four city dailies do, and so the reading (`Quest.CountsAgain`, the
+  designed list of their objective ids): Plushie Panic (QuestObjective 21083 / 21094) asks for 8
+  catches of the 6 Runaway Plushies, Consumerism Converts (21095 / 21096) for 6 conversions of the
+  3 proselytizers, Rising Returns (21097 / 21115) for 8 packages of the Failed Deliveries, and
+  Skinflint Savings (21135 / 21136) for 8 /makeitrain on the Hesitant Customers. All eight carry
+  QuestObjective flag 0x4.
+
+  The flag is not read on its own: objective 8247 (quest 5593) carries it too, and that quest
+  counts a mine once per player (docs/design/designed-values.md, Quests). So every other quest
+  keeps the once-per-unit rule (`Quest.QuestLog`), and only the designed list counts again. A
+  designed value (docs/design/designed-values.md, Quests).
+  """
+  @spec counts_again?(objective()) :: boolean()
+  def counts_again?(objective) do
+    ((Map.get(objective, :flags) || 0) &&& @objective_counts_again) != 0 and
+      BezgelorWorld.Quest.CountsAgain.objective?(Map.get(objective, :id))
+  end
 
   # QuestObjectiveType SucceedCSI: the visible objective of a unit group whose units a hidden
   # checklist counts.

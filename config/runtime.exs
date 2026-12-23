@@ -41,6 +41,60 @@ case System.get_env("DISCORD_INVITE_URL") do
   url -> config :bezgelor_portal, :discord_invite_url, url
 end
 
+# DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET: Discord account linking on the settings page
+# (BezgelorPortal.Discord, docs/design/discord-link.md). The id and the OAuth2 client secret of the
+# community bot's existing Discord application; the portal never gets the bot token. The
+# application lists https://<PHX_HOST>/settings/discord/callback under OAuth2 Redirects. Both unset:
+# no Discord section on the settings page and the link routes are 404. One without the other stops
+# the server at start, so a half-done setup is seen at once.
+case config_env() != :test &&
+       {String.trim(System.get_env("DISCORD_CLIENT_ID", "")),
+        String.trim(System.get_env("DISCORD_CLIENT_SECRET", ""))} do
+  {"", ""} ->
+    :ok
+
+  {id, secret} when id != "" and secret != "" ->
+    config :bezgelor_portal, :discord_oauth, client_id: id, client_secret: secret
+
+  {_, _} ->
+    raise "DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET are set together or not at all"
+
+  false ->
+    :ok
+end
+
+# OIDC_*: signing in to one other site with a Bezgelor account (BezgelorPortal.Oidc,
+# docs/design/openid-provider.md says how to make the values). The issuer is this website's address
+# without a final slash, the redirect address is the other site's, the secret is stored as its
+# SHA-256, and the key is an RSA private key (PEM, in Base64 on one line). All unset: the endpoints
+# are 404. Some without the others stop the server at start. Nothing here prints a value.
+oidc =
+  for {name, key} <- [
+        {"OIDC_ISSUER", :issuer},
+        {"OIDC_CLIENT_ID", :client_id},
+        {"OIDC_CLIENT_NAME", :client_name},
+        {"OIDC_REDIRECT_URI", :redirect_uri},
+        {"OIDC_CLIENT_SECRET_SHA256", :client_secret_sha256},
+        {"OIDC_SIGNING_KEY", :signing_key}
+      ],
+      config_env() != :test,
+      value = String.trim(System.get_env(name, "")),
+      value != "",
+      do: {key, value}
+
+case length(oidc) do
+  0 ->
+    :ok
+
+  6 ->
+    if String.ends_with?(oidc[:issuer], "/"), do: raise("OIDC_ISSUER ends with a slash")
+    config :bezgelor_portal, :oidc_provider, oidc
+
+  _ ->
+    raise "OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_NAME, OIDC_REDIRECT_URI, " <>
+            "OIDC_CLIENT_SECRET_SHA256 and OIDC_SIGNING_KEY are set together or not at all"
+end
+
 # RATE_LIMIT_MODE (reject, log or off): what the per-connection message-rate limits do
 # (BezgelorProtocol.RateLimit; the limits are in BezgelorProtocol.TrustChecks). Production rejects
 # unless it is set: a message over its family's limit is dropped and a sustained flood disconnects.
