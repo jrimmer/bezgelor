@@ -9,6 +9,8 @@ bezgelor_dev BezgelorDev.LlmAssistant -> bezgelor_protocol BezgelorProtocol.Opco
 bezgelor_dev BezgelorDev.PacketContext -> bezgelor_protocol BezgelorProtocol.Opcode
 bezgelor_dev BezgelorDev.ReportGenerator -> bezgelor_protocol BezgelorProtocol.Opcode
 bezgelor_protocol BezgelorProtocol.AbilityPackets -> bezgelor_world BezgelorWorld.Spell.Prerequisite
+bezgelor_protocol BezgelorProtocol.Connection -> bezgelor_world BezgelorWorld.GodMode
+bezgelor_protocol BezgelorProtocol.Connection -> bezgelor_world BezgelorWorld.Group.ZoneHooks
 bezgelor_protocol BezgelorProtocol.Connection -> bezgelor_world BezgelorWorld.Guild.Manager
 bezgelor_protocol BezgelorProtocol.Connection -> bezgelor_world BezgelorWorld.Instances
 bezgelor_protocol BezgelorProtocol.Connection -> bezgelor_world BezgelorWorld.Progress

@@ -11,6 +11,15 @@ defmodule BezgelorWorld.Matching.Hooks do
   require Logger
 
   @doc """
+  Runs `fun` only while the connection plays character `cid`. The player may have logged out and
+  entered the world with another character on the same connection since the Manager took it.
+  """
+  @spec for_character(map(), pos_integer(), (map() -> {term(), list(), map()})) :: {term(), list(), map()}
+  def for_character(state, cid, fun) do
+    if state.session_data[:character_id] == cid, do: fun.(state), else: {{:error, :not_in_world}, [], state}
+  end
+
+  @doc """
   Teleport the connection's player to the entrance of instance
   `{world_id, instance_id}` (NexusForever `MatchTeamMember.TeleportToMatch`).
   Already inside it: nothing to do. Refusals (dead, a teleport pending, on a

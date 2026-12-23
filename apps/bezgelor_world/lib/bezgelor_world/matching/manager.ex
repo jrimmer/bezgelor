@@ -536,7 +536,7 @@ defmodule BezgelorWorld.Matching.Manager do
     case conn_pid(state, cid) do
       pid when is_pid(pid) ->
         ref = make_ref()
-        send(pid, {:run, self(), ref, fun})
+        send(pid, {:run, self(), ref, &BezgelorWorld.Matching.Hooks.for_character(&1, cid, fun)})
         %{state | pending: Map.put(state.pending, ref, label)}
 
       _ ->

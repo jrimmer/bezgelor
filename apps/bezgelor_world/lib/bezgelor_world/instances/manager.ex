@@ -273,6 +273,13 @@ defmodule BezgelorWorld.Instances.Manager do
     {:noreply, player_left(demonitor(state, character_id), key, character_id, reason)}
   end
 
+  def handle_cast({:left, key, character_id, reason, connection}, state) do
+    case get_in(state.dir.instances, [key, :occupants, character_id]) do
+      ^connection -> handle_cast({:left, key, character_id, reason}, state)
+      _ -> {:noreply, state}
+    end
+  end
+
   # A zone reports a defeated encounter: saved progress, and lockouts for the
   # players inside when the world has a lockout.
   def handle_cast({:encounter_defeated, key, encounter}, state) do

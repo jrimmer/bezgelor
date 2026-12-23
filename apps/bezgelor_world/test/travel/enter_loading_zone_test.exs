@@ -4,6 +4,9 @@ defmodule BezgelorWorld.Travel.EnterLoadingZoneTest do
   listener is open before the zones have loaded, and a zone answers nothing until it has. The entry's
   own 10 s limit used to run during the load, and the player was disconnected.
 
+  Also players who leave from a teleport's loading screen: by then the old zone has let them go and
+  the new one does not have them yet.
+
   A suspended zone stands for a loading one: both leave every message waiting.
   """
   use BezgelorDb.DataCase
@@ -11,9 +14,12 @@ defmodule BezgelorWorld.Travel.EnterLoadingZoneTest do
   import ExUnit.CaptureLog
   import BezgelorWorld.TestHelpers, only: [wait_until: 1, wait_until: 2]
 
-  alias BezgelorDb.Accounts
-  alias BezgelorProtocol.{PacketWriter, TcpListener}
-  alias BezgelorWorld.{ProcessLookup, TestClient, WorldManager}
+  alias BezgelorCore.{EntityId, Zone}
+  alias BezgelorDb.{Accounts, Characters, WriteBehind}
+  alias BezgelorProtocol.{Connection, PacketWriter, TcpListener}
+  alias BezgelorWorld.{GodMode, Instances, ProcessLookup, TestClient, WorldManager}
+  alias BezgelorWorld.Matching.{Core, Manager}
+  alias BezgelorWorld.Social.Presence
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @moduletag timeout: 180_000
@@ -175,6 +181,115 @@ defmodule BezgelorWorld.Travel.EnterLoadingZoneTest do
     client = %{client | inbox: []} |> TestClient.send_packet(:client_character_list, <<>>)
     {client, _} = TestClient.expect(client, :server_character_list)
     TestClient.close(client)
+  end
+
+  # What the group manager holds of the character (it has handled every earlier cast).
+  defp group_record(id), do: :sys.get_state(BezgelorWorld.Group.Manager).core.players[id]
+
+  # In the world, then on the loading screen of a teleport to `location`.
+  defp teleporting(port, player, location) do
+    {client, connection} = select(port, player)
+    client = client |> loaded() |> entered()
+    id = player.character.id
+    wait_until(fn -> Presence.online?(id) end)
+    send(connection, {:teleport_to, location})
+    {client, _} = TestClient.expect(%{client | inbox: []}, :server_change_world, 30_000)
+    assert %{pending_teleport: %{}, carried_cooldowns: _} = session(connection)
+    {client, connection}
+  end
+
+  test "a logout that comes due on a teleport's loading screen ends the character's session", %{port: port} do
+    player = player()
+    id = player.character.id
+    # Thayd, not loaded by anyone here.
+    place = %{world_id: 51, position: {4260.0, -809.0, -2207.0}, rotation: {0.0, 0.0, 0.0}}
+    {client, connection} = teleporting(port, player, place)
+
+    guid = EntityId.player(id)
+    GodMode.set(guid, true)
+    assert group_record(id).online
+
+    token = make_ref()
+    :sys.replace_state(connection, fn state ->
+      session = Map.merge(state.session_data, %{logout: %{token: token, due: 0}, pending_communicator: [1]})
+      %{state | session_data: session}
+    end)
+
+    send(connection, {:logout_due, token})
+    {client, _} = TestClient.expect(client, :server_logout)
+
+    # Not in the game any more, though the connection stays open at character select.
+    Presence.sync()
+    refute Presence.online?(id)
+    refute WriteBehind.session?(id)
+    refute group_record(id)[:online]
+    refute GodMode.on?(guid)
+    wait_until(fn -> WorldManager.get_session_by_character(id) == nil end)
+
+    # A quest step's move that waited for the teleport, another teleport and the client's
+    # ClientEnteredWorld, all crossing the logout, neither move the character nor bring it back.
+    send(connection, {:teleport_to, Map.merge(place, %{world_id: @world, source: :objective, for_character: id})})
+    send(connection, {:teleport_to, %{place | world_id: @world}})
+    client = client |> loaded() |> TestClient.send_packet(:client_character_list, <<>>)
+    {client, _} = TestClient.expect(%{client | inbox: []}, :server_character_list)
+    Presence.sync()
+    refute Presence.online?(id)
+
+    # Nothing of the teleport is left for the next character, and it logs in where it was going.
+    session = session(connection)
+
+    for key <- [:pending_teleport, :carried_cooldowns, :pending_communicator, :logout, :character, :entity_guid],
+        do: refute(is_map_key(session, key))
+
+    saved = Characters.get_character(id)
+    assert {saved.world_id, saved.location_x, saved.location_z} == {51, 4260.0, -2207.0}
+    TestClient.close(client)
+  end
+
+  test "a player who drops while loading into an instance logs back into it", %{port: port} do
+    on_exit(fn -> for i <- Instances.list(), do: Instances.force_reset(i.key) end)
+    player = player()
+    id = player.character.id
+    {:ok, place} = Instances.destination(%{character_id: id}, %{world_id: 3404, position: :entrance})
+    {client, connection} = teleporting(port, player, place)
+
+    down = Process.monitor(connection)
+    TestClient.close(client)
+    assert_receive {:DOWN, ^down, :process, _, _}, 5_000
+
+    character = Characters.get_character(id)
+    {spawn, _} = Instances.login_spawn(character, Zone.spawn_location(character))
+    assert {spawn.world_id, spawn.instance_id} == {3404, place.instance_id}
+  end
+
+  test "a player who drops on a loading screen leaves the group finder and god mode", %{port: port} do
+    on_exit(fn -> :sys.replace_state(Manager, fn s -> %{s | core: Core.new()} end) end)
+    player = player()
+    id = player.character.id
+    place = %{world_id: 51, position: {4260.0, -809.0, -2207.0}, rotation: {0.0, 0.0, 0.0}}
+    {client, connection} = teleporting(port, player, place)
+    guid = EntityId.player(id)
+    GodMode.set(guid, true)
+
+    # Another player's party request waits for this one's answer. The group finder has not seen this
+    # player's connection, so it does not watch it.
+    leader = %{cid: id + 1_000_000, name: "Leader", level: 50, class: 1, faction: 166, online: true}
+    party = [leader, %{leader | cid: id, name: player.character.name}]
+    request = %{kind: :maps, party?: true, player: leader, members: party, match_type: 8, map_ids: [107], roles: 0}
+    Manager.queue(request)
+    assert Manager.state().char_role_check[id]
+
+    # A connection of the same character that ends late, when a newer one has the session, ends
+    # neither (this process stands for it).
+    Connection.leave_world(:sys.get_state(connection), :disconnect)
+    assert Manager.state().char_role_check[id]
+    assert GodMode.on?(guid)
+
+    down = Process.monitor(connection)
+    TestClient.close(client)
+    assert_receive {:DOWN, ^down, :process, _, _}, 5_000
+    refute Manager.state().char_role_check[id]
+    refute GodMode.on?(guid)
   end
 
   test "a zone that ends while it loads, or never loads, ends the connection", %{port: port} do

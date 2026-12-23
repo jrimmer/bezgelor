@@ -114,14 +114,15 @@ defmodule BezgelorWorld.Instances do
 
   @doc """
   The player logs out (connection process, `Connection.leave_world/1`): inside
-  an instance its place is remembered for a relog.
+  an instance its place is remembered for a relog. Its occupancy ends only if this connection still
+  holds it: after a relog on a new connection the instance has the new one's.
   """
   @spec logged_out(map()) :: :ok
   def logged_out(session) do
     with {_world_id, instance_id} = key when instance_id != @open_world <- session[:zone_key],
          cid when is_integer(cid) <- session[:character_id] do
       safe_db(fn -> BezgelorDb.Instances.mark_logout(cid, key) end)
-      left(key, cid, :logout)
+      Manager.cast({:left, key, cid, :logout, self()})
     end
 
     :ok
