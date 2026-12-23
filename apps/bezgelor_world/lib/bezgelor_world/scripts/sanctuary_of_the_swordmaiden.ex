@@ -17,7 +17,9 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
       every 50 s while a totem charges; a wave not cleared when its totem
       finishes hurts the Echo (she cannot die); each cleared wave gives the
       group a buff; with all four totems charged and the last wave down the
-      ritual is done, objective 655 completes and Selene arrives (event phase 1);
+      ritual is done, objective 655 completes and Selene arrives (event phase 1).
+      It is also the step "Help Spiritmother Selene's Echo cleanse the Sanctuary of the
+      Swordmaiden" of the four quests about the dungeon, for every player in it (below);
     * Skash's **prisoner** (objective 1504) stands while he is engaged;
     * the **Soul Spores** (objective 497): activating one destroys the nearest
       Moldwood Gorger;
@@ -34,7 +36,16 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
       `instance.completed` is emitted per player when the event ends (medal by
       points, `Definitions`: event 166).
   """
-  use BezgelorWorld.Script, map: 1271
+  # "Help Spiritmother Selene's Echo" (QuestObjective), the step before "Defeat Spiritmother Selene the
+  # Corrupted": "[Dungeon] Scour the Sanctuary" (9742 Exile, 9743 Dominion, brought by the Echo's own call at
+  # the dungeon's door) and the daily "Dungeon: Prime Sanctuary of the Swordmaiden" (9849, 9850). The rows name
+  # no unit, group or place (`data` 0, or 1, a test creature), so no event of the zone did them, and Selene's
+  # defeat waits for them. The quests tell what they are: "You helped Spiritmother Selene's Echo to cleanse the
+  # Sanctuary of the Swordmaiden and, in the process, returned her to her original physical form", which is the
+  # Spiritual Revival. Designed (docs/design/designed-values.md, Quests).
+  @echo_steps [18_653, 18_655, 18_829, 18_841]
+
+  use BezgelorWorld.Script, map: 1271, objectives: @echo_steps
 
   alias BezgelorWorld.Script.{Context, Encounter}
 
@@ -415,11 +426,16 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
     if state.charged >= 4 and MapSet.size(state.cleared) >= 4 and state.ritual == :running do
       mechanic(ctx, "revival", "selene", "completed")
 
+      helped =
+        for player <- Context.players(ctx),
+            step <- @echo_steps,
+            do: {:advance_objective, player.guid, step, 1}
+
       {[
          {:public_event, :complete, @ritual, :success},
          {:public_event, :advance, @event, 655, 1},
          {:public_event, :phase, @event, 1}
-       ], %{state | ritual: :done}}
+       ] ++ helped, %{state | ritual: :done}}
     else
       {[], state}
     end
