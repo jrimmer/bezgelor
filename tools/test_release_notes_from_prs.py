@@ -164,6 +164,10 @@ class DerivedCredit(unittest.TestCase):
 
     def test_a_bot_is_not_a_contributor(self):
         self.assertIsNone(gen.derive_credit({"author": "jrimmer", "authors": ["jrimmer", "github-actions[bot]"]}, None))
+        # A pull request a GitHub App opened: `gh pr list` gives its author as "app/<name>".
+        by_app = {"author": "app/bezgelor-caretaker", "authors": ["jrimmer"]}
+        self.assertIsNone(gen.derive_credit(by_app, None))
+        self.assertEqual(gen.derive_credit({**by_app, "authors": ["ConfoundedHermit"]}, None), "Community contribution")
 
     def test_an_issue_labelled_player_report_says_players(self):
         self.assertEqual(gen.derive_credit({"author": "jrimmer", "player_reported": True}, None), "Reported by players")

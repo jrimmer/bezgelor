@@ -159,12 +159,13 @@ def derive_credit(pr, explicit, owner=OWNER):
     """The credit of an item: the one the pull request wrote, else one worked out from the pull request.
 
     "Reported by players" when an issue it names carries the player-report label (`player_reported`);
-    "Community contribution" when its author, or the author of any of its commits, is not the owner.
+    "Community contribution" when its author, or the author of any of its commits, is not the owner. A bot is
+    nobody's contribution: `gh pr list` names it "app/<name>", the commits' API "<name>[bot]".
     """
     if explicit:
         return explicit
     people = {a for a in [pr.get("author"), *(pr.get("authors") or [])] if a}
-    community = any(a != owner and not a.endswith("[bot]") for a in people)
+    community = any(a != owner and not a.endswith("[bot]") and not a.startswith("app/") for a in people)
     players = bool(pr.get("player_reported"))
     if players and community:
         return "Reported by players, community contribution"
