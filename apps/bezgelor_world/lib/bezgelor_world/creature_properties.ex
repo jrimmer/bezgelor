@@ -27,10 +27,11 @@ defmodule BezgelorWorld.CreatureProperties do
   and Aethros (137,250) exactly. The 14 is in no client table; it is fitted from
   the captures (docs/design/semantic-registry.md, "Creature max health").
 
-  Of these defaults only BaseHealth and Stamina take their override: the other
-  override properties (interrupt armor, move speed, recharge times, ...) are not
-  yet checked against retail and keep the default (#240). `own_value/2` gives
-  any override; a Combat challenge kill reads XpMultiplier (131) with it.
+  BaseHealth, Stamina and the interrupt armor (threshold 44, its recharge time 45 and recharge
+  count 46) take their override; the other override properties (move speed, armor, regen, ...) are
+  not yet checked against retail and keep the default (#240). The threshold's override is what the
+  archived Jabbithole pages show (docs/research/2026-12-22-interrupt-armor-overrides.md).
+  `own_value/2` gives any override; a Combat challenge kill reads XpMultiplier (131) with it.
   """
 
   alias BezgelorData.{Derived, Store}
@@ -39,6 +40,9 @@ defmodule BezgelorWorld.CreatureProperties do
   @move_speed_multiplier 100
   @base_health 7
   @stamina 40
+  @interrupt_armor_threshold 44
+  @interrupt_armor_recharge_time 45
+  @interrupt_armor_recharge_count 46
   @static 0x01
 
   # Retail max health adds this much per point of (multiplied or overridden)
@@ -56,14 +60,20 @@ defmodule BezgelorWorld.CreatureProperties do
   }
 
   # Creature2OverrideProperties columns honoured so far (see the moduledoc).
-  @verified_overrides [@base_health, @stamina]
+  @verified_overrides [
+    @base_health,
+    @stamina,
+    @interrupt_armor_threshold,
+    @interrupt_armor_recharge_time,
+    @interrupt_armor_recharge_count
+  ]
 
   @doc """
   Every default property (`%{property_id => value}`) for a Creature2 id at a level.
 
   Worked out once and kept until the data is loaded again or this module is (`BezgelorData.Derived`):
   every creature unit asks for them, and working the 200 out takes 100 us or more. Creatures whose level,
-  archetype, difficulty, tier and own health and stamina are the same share one kept map.
+  archetype, difficulty, tier and own verified values are the same share one kept map.
   """
   @spec properties(non_neg_integer(), non_neg_integer()) :: %{non_neg_integer() => float()}
   def properties(creature_id, level) do
