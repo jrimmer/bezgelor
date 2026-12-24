@@ -35,11 +35,15 @@ defmodule BezgelorProtocol.Teleport do
   where it stood. Instanced worlds and a mounted player keep the full world change.
 
   A world change after login sends the map entry **without ServerPlayerCreate**
-  (NexusForever sends it on every map entry): the client keeps the character across
+  (as NexusForever, which sends it when there is no previous map): the client keeps the character across
   ServerChangeWorld, and fires `CharacterCreated` on every ServerPlayerCreate, which
   opened the Welcome window after every world change; retail showed it at login only
   (`BezgelorProtocol.MapEntry.add_to_map/5`).
   (docs/research/2026-10-14-teleport-arrival-and-welcome.md)
+
+  A world change gives the player's unit **another id** (`BezgelorCore.EntityId.next_player/1`): the
+  client's player frame takes a unit of the same id for the one it had, and showed no buff icon in
+  the new world. A move in place (`relocate/2`) keeps the unit and its id.
 
   Locations are `%{world_id, position, rotation, zone_id}`; `rotation` nil keeps
   the player's current facing (NexusForever only sets `Rotation` before
@@ -283,6 +287,9 @@ defmodule BezgelorProtocol.Teleport do
     character = reload_character(session)
     character = save_location(character, spawn)
 
+    # The unit of the world left behind is gone (`leave_map/2`); the one in the next world has another id.
+    BezgelorCore.EntityId.next_player(character.id)
+
     # No ServerPlayerCreate after login: the client keeps the character across the
     # world change, and each one would reopen the Welcome window (MapEntry.add_to_map/5).
     {add_packets, state} =
@@ -299,7 +306,9 @@ defmodule BezgelorProtocol.Teleport do
       charges: spell_state.charges,
       shared_cooldowns: spell_state.shared_cooldowns,
       shared_cooldown_resets: spell_state.shared_cooldown_resets,
-      cooldown_auras: spell_state.cooldown_auras
+      cooldown_auras: spell_state.cooldown_auras,
+      # The persistent buffs (`BezgelorWorld.Spell.CarriedBuffs`): their time runs on too.
+      carried_buffs: Map.get(spell_state, :carried_buffs, [])
     }
 
     state = put_in(state.session_data[:pending_teleport], pending)

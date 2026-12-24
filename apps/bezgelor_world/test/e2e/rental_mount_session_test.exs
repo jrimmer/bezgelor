@@ -11,17 +11,15 @@ defmodule BezgelorWorld.E2E.RentalMountSessionTest do
   use ExUnit.Case, async: false
 
   alias BezgelorDb.Inventory, as: Db
-  alias BezgelorDb.{Accounts, CharacterServices, Characters, Realms, Repo}
+  alias BezgelorDb.{Accounts, CharacterBuffs, Characters, Realms, Repo}
   alias BezgelorProtocol.{PacketWriter, TcpListener}
   alias BezgelorWorld.TestClient
-  alias BezgelorWorld.Zone.RentalMountHooks
 
   @moduletag :database
   @moduletag timeout: 600_000
 
   @licence 49_979
   @licence_spell 77_503
-  @buff_only 77_505
   @two_hours 7_200_000
   # Merchant Windsmith (68590), rented mounts, in Gallow (Algoroc, world 51).
   @windsmith_id 68_590
@@ -162,7 +160,7 @@ defmodule BezgelorWorld.E2E.RentalMountSessionTest do
   defp licence_auras(character_id) do
     guid = BezgelorCore.EntityId.player(character_id)
     state = BezgelorWorld.Zone.Instance.spell_state({51, 1}, guid)
-    Enum.filter(state.auras, &(&1.spell4_id in RentalMountHooks.spells()))
+    Enum.filter(state.auras, &(&1.spell4_id == @licence_spell))
   end
 
   defp mounted?(character_id) do
@@ -185,7 +183,7 @@ defmodule BezgelorWorld.E2E.RentalMountSessionTest do
     {client, _} = TestClient.expect(client, :server_item_add)
     %{slot: slot} = Enum.find(Db.get_items(p.character.id, :bag), &(&1.item_id == @licence))
 
-    # Use it: the mount is unlocked and the two-hour buff lands, kept on the character.
+    # Use it: the mount is unlocked and the two-hour buff lands.
     client = use_item(TestClient.clear(client), 1, slot)
     {client, _} = TestClient.expect(client, :server_unlock_mount, 10_000)
     {client, _} = TestClient.collect(client, 1_000)
@@ -193,28 +191,20 @@ defmodule BezgelorWorld.E2E.RentalMountSessionTest do
     assert [%{spell4_id: @licence_spell, remaining_ms: left}] = licence_auras(p.character.id)
     assert left > @two_hours - 60_000
 
-    services = CharacterServices.get(p.character.id)
-    assert services.rental_mount_spell == @licence_spell
-
-    assert_in_delta RentalMountHooks.remaining_ms(
-                      services.rental_mount_until,
-                      DateTime.utc_now()
-                    ),
-                    @two_hours,
-                    60_000
-
     # Summon it: it works.
     client = summon(TestClient.clear(client), 2)
     {client, _} = TestClient.expect(client, :server_vehicle_passenger_add, 15_000)
     assert mounted?(p.character.id)
+    zone = GenServer.whereis(BezgelorWorld.Zone.Instance.via_tuple(51, 1))
     TestClient.close(client)
 
-    # Log out, log back in.
+    # Log out, log back in. (A zone that crashes on the way out would come back empty, too.)
     Process.sleep(1_500)
+    assert GenServer.whereis(BezgelorWorld.Zone.Instance.via_tuple(51, 1)) == zone
     client = enter(ctx.port, p)
 
     # The buff is back for the time it had left (not a fresh two hours).
-    assert [%{spell4_id: @buff_only, remaining_ms: left}] = licence_auras(p.character.id)
+    assert [%{spell4_id: @licence_spell, remaining_ms: left}] = licence_auras(p.character.id)
     assert left < @two_hours and left > @two_hours - 120_000
 
     # Summon again: it still works.
@@ -227,8 +217,11 @@ defmodule BezgelorWorld.E2E.RentalMountSessionTest do
   @tag timeout: 600_000
   test "a licence buff whose time ran out does not come back", ctx do
     p = player()
-    past = DateTime.add(DateTime.utc_now(), -60, :second)
-    :ok = CharacterServices.set_rental_mount(p.character.id, @licence_spell, past)
+
+    :ok =
+      CharacterBuffs.put(p.character.id, [
+        %{spell4_id: @licence_spell, stacks: 1, rows: %{202_577 => 0}}
+      ])
 
     client = enter(ctx.port, p)
     {client, _} = TestClient.collect(client, 1_000)
