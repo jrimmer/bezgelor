@@ -725,6 +725,39 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert eventually(fn -> 38_465 in casts(zone) end, 9_000), "Vicious Barrage in the second boss phase"
     end
 
+    test "veteran: the big beams are Molten Torrent 39391 too; from the first boss phase small beams (63328) turn and keep turning, the other way, through the next laser phase" do
+      spec = spec(@mordechai_vet, abilities: [])
+      boss_at = {elem(@terraformer, 0) + 40.0, elem(@terraformer, 1), elem(@terraformer, 2)}
+      {zone, _player, guid} = fight(@mordechai_vet, spec, boss_at, {elem(@terraformer, 0) + 30.0, elem(@terraformer, 1), elem(@terraformer, 2) + 30.0}, level: 50) |> pull()
+      assert state_of(zone, guid).phase == "L1"
+      assert eventually(fn -> 39_391 in casts_at_spawned(zone) end, 6_000), "the big beam: #{inspect(casts_at_spawned(zone))}"
+      refute 63_328 in casts_at_spawned(zone), "no small beam before the first boss phase"
+
+      trigger(zone, script_name(zone, guid), :on_signal, [:phase, "B1"])
+      assert eventually(fn -> Enum.count(casts_at_spawned(zone), &(&1 == 63_328)) >= 2 end, 6_000), "small beams in the boss phase"
+      await_spell_start(63_328)
+      small_yaws = fn -> for {_, {:spawn, 56_572, _, %{tag: tag, yaw: yaw}}} <- actions(zone), String.starts_with?(Atom.to_string(tag), "small_beam"), do: yaw end
+      [a, b | _] = small_yaws.()
+      assert b > a, "they turn: #{inspect(small_yaws.())}"
+
+      trigger(zone, script_name(zone, guid), :on_signal, [:phase, "L2"])
+      big_yaws = fn -> for {_, {:spawn, 56_572, _, %{tag: tag, yaw: yaw}}} <- actions(zone), String.starts_with?(Atom.to_string(tag), "beam_"), do: yaw end
+      before = length(small_yaws.())
+      big_before = length(big_yaws.())
+      assert eventually(fn -> length(small_yaws.()) >= before + 2 and length(big_yaws.()) >= big_before + 2 end, 9_000), "still turning in the second laser phase"
+      [b1, b2] = big_yaws.() |> Enum.take(-2)
+      [y1, y2] = small_yaws.() |> Enum.take(-2)
+      assert (b2 - b1) * (y2 - y1) < 0, "the small beams turn the other way from the big ones: #{inspect({big_yaws.(), small_yaws.()})}"
+    end
+
+    test "normal: no small beams in the boss phase" do
+      spec = spec(@mordechai, abilities: [])
+      {zone, _player, guid} = fight(@mordechai, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}) |> pull()
+      trigger(zone, script_name(zone, guid), :on_signal, [:phase, "B1"])
+      Process.sleep(3_000)
+      refute 63_328 in casts_at_spawned(zone)
+    end
+
     test "the overcharge: whoever faces the Terraformer is blinded (944 lost); if he faces it too he is blinded and stands still; if not, 944 is lost as well" do
       capture_events()
       {x, y, z} = @terraformer
