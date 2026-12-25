@@ -26,6 +26,9 @@ foreach ($dir in 'archive','terrain','tbl_extractor','extract') {
     $dest = New-Item -Type Directory -Path "$root/tools/$dir"
     Copy-Item "tools/$dir/*.py" $dest.FullName
 }
+Copy-Item -Recurse tools/botkit/bezgelor_botkit "$root/tools"
+Copy-Item tools/botkit/LICENSE "$root/tools/bezgelor_botkit"
+Copy-Item "$PSScriptRoot/login.py" $root
 Copy-Item LICENSE,NOTICE $root
 Copy-Item "$PSScriptRoot/probe.exs","$PSScriptRoot/smoke.ps1" $root
 Push-Location $root

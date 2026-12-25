@@ -16,8 +16,16 @@ if (Get-Command erl,elixir,mix,psql,python -ErrorAction SilentlyContinue) {
 }
 & ./python/python.exe -I tools/extract/extract_all.py --help | Out-Null
 & ./python/python.exe -I tools/extract/test_extract_all.py
-$pg = "$PSScriptRoot/pgsql/bin"
+# initdb places the absolute share path in a UTF-8 bootstrap script using
+# the Windows code page. Give it an ASCII alias in this logon session only.
+$used = [Environment]::GetLogicalDrives()
+$drive = @(90..68 | ForEach-Object { "$([char]$_):" } | Where-Object { "$_\" -notin $used })[0]
+if (-not $drive) { throw 'No free letter for the private database' }
+subst.exe $drive $PSScriptRoot
+Set-Location "$drive\"
+$pg = "$drive/pgsql/bin"
 & "$pg/pg_ctl.exe" --version
+$env:PROOF_PASSWORD = [guid]::NewGuid().ToString('N')
 $env:PGPASSWORD = [guid]::NewGuid().ToString('N')
 $env:PGPORT = '55436'
 $env:PGUSER = 'dred'
@@ -65,11 +73,13 @@ function Test-Boot {
         $health = Invoke-RestMethod http://127.0.0.1:4002/health -TimeoutSec 15
         if ($health.database.status -ne 'up') { throw 'Database unavailable' }
         Write-Output "Health $($health.status), all six listeners on loopback, ready in $($clock.Elapsed.TotalSeconds)s"
+        Select-String -Path server.log -Pattern 'Verified account' | ForEach-Object { $_.Line }
+        & ./python/python.exe -I login.py
         Set-Content shutdown 'stop'
         if (-not $process.WaitForExit(60000) -or $process.ExitCode -ne 0) { throw 'Shutdown failed' }
         Remove-Item ready,shutdown
     } catch {
-        Get-Content server.log,error.log -Tail 32 | ForEach-Object { $_.Replace($env:PGPASSWORD, '[redacted]') }
+        Get-Content server.log,error.log -Tail 32 | ForEach-Object { $_.Replace($env:PGPASSWORD, '[redacted]').Replace($env:PROOF_PASSWORD, '[redacted]') }
         throw
     }
 }
@@ -79,22 +89,24 @@ function Invoke-Sql($Query) {
 foreach ($boot in 1,2) {
     & "$pg/pg_ctl.exe" -D world -l pg.log -o '-h 127.0.0.1 -p 55436' -w start
     try {
+        $env:PROOF_BOOT = "$boot"
         Test-Boot
         if ((Invoke-Sql "SELECT count(*) FROM realms") -ne '1' -or
             (Invoke-Sql "SELECT address FROM realms") -ne '127.0.0.1') { throw 'Wrong realm list' }
         if ($boot -eq 1) {
-            Invoke-Sql 'CREATE TABLE proof_save AS SELECT 3561 AS marker'
             & "$pg/pg_dump.exe" -Fc -f backup.dump
         } else {
-            if ((Invoke-Sql 'SELECT marker FROM proof_save') -ne '3561') { throw 'Restart lost the marker' }
+            if ((Invoke-Sql "SELECT name FROM characters") -ne 'TestHero') { throw 'Restart lost the character' }
             Invoke-Sql 'CREATE DATABASE restored'
             & "$pg/pg_restore.exe" --exit-on-error -d restored backup.dump
-            if ((& "$pg/psql.exe" -X -d restored -Atc 'SELECT marker FROM proof_save') -ne '3561') {
-                throw 'Restore lost the marker'
+            if ((& "$pg/psql.exe" -X -d restored -Atc "SELECT name FROM characters") -ne 'TestHero') {
+                throw 'Restore lost the character'
             }
         }
     } finally {
         & "$pg/pg_ctl.exe" -D world -m fast -w stop
     }
 }
+Set-Location $PSScriptRoot
+subst.exe $drive /D
 Write-Output 'PASS Windows release, restart and restore'
