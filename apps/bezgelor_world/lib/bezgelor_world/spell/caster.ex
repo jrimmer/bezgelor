@@ -5277,8 +5277,9 @@ defmodule BezgelorWorld.Spell.Caster do
   #
   # Detonate Detonator Projection (32900, Detonator Duplicates 6346) is a player's blast where they stand, whatever
   # they have targeted: no telegraph, its constraints (169) a 10 m circle of 10 units, for the hut's target unit
-  # (`AoeTargets`, `@aoe_groups`).
-  @round_player_spells [32_900]
+  # (`AoeTargets`, `@aoe_groups`). The tool 42792 of quest 8214 has the same shape: its mechanic starts the area at
+  # the caster, it has no telegraph, and its constraints hold the circle.
+  @round_player_spells [32_900, 42_792]
   defp round_caster(%{ground_position: nil, spell4: %{id: id}} = cast, %{type: :player, position: {_, _, _} = at})
        when id in @round_player_spells,
        do: Map.put(cast, :ground_position, at)

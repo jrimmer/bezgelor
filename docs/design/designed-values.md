@@ -7433,7 +7433,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     Vortex Bomb 40913 (7925) after 4 s, 41780 (8000) after 2 s, 76172 (9752, no giver) after 8 s. The Vortex Bomb can be
     cast in subzones 2035 and 2036 only (Prerequisite 31637); the step's three markers lie there. Of the creatures of
     9376's step 63524 and 63444 are not in the area group of its tool (65242); the others placed are enough for the 8 it asks for. A spell for an
-    area counts every unit it hits, also one it kills.
+    area counts every unit it hits, also one it kills. It takes only units of the area group its Spell4Base names:
+    40913 (7925) group 4763, 41754 (7722, 7723) group 12175, 65242 (9376) group 8865 and 42792 (8214) group 5540,
+    the last in a circle round the player, since its mechanic starts the area at the caster.
   - The kill no longer counts (ours). That the tool alone does these steps follows the steps' texts; no recording
     shows what a kill did. It holds for each step of the three types with a quest ability, for those linked before
     as well, and for three whose tool is an item the quest supplies (3769, 4748, 4766: `@item_tool_steps`).
