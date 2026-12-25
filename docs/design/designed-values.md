@@ -25740,3 +25740,16 @@ Spell4 83708 (Thayd) and 83709 (Illium) are the auras that give the two cities t
   units that are the player's alone, uncovered discoveries, used event units, scripts, public events) once, at the
   entry.** Why: the zone's records are keyed by unit id. Where:
   `BezgelorWorld.Zone.ReturningPlayer`. Status: designed.
+
+## Server modules (#2252)
+
+- **A module's event process drops events once 10,000 messages wait for it, and counts each drop.** Where:
+  `Bezgelor.Hooks.mailbox_limit/0`. Status: designed.
+- **Account-wide achievements shares completions only, never in-progress counts, and by default never realm
+  firsts, class-specific, path or PvP achievements.** Where: `BezgelorMod.AccountAchievements` (`exclude`).
+  Status: designed.
+- **Shared achievements grant their title too, and the completions already on a realm are read once when the module
+  is first enabled, 1,000 rows at a time.** Where: `BezgelorMod.AccountAchievements` (`share_titles`,
+  `backfill_on_enable`), `Backfill`. Status: designed.
+- **An achievement an account granted does not count towards a realm first, and does not appear in the
+  first-completions list.** Where: `BezgelorDb.Achievements` (`source`). Status: designed.
