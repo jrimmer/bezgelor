@@ -25765,3 +25765,8 @@ Spell4 83708 (Thayd) and 83709 (Illium) are the auras that give the two cities t
   `BezgelorMod.RuneBroker`. Status: designed.
 - **A shop keeps at most 200 entries after a `vendor_stock` filter.** Where: `Bezgelor.Hooks.VendorStock`. Status:
   designed.
+- **A module's daily mint caps are its own settings (`mint_items_per_day`, `mint_credits_per_day`); a module that
+  sets none mints nothing.** The day is the UTC date. Where: `BezgelorDb.Modules.mint/5`. Status: designed.
+- **A module character is an Exile Human of class 1 at the Veteran start, on an account of kind `module`.** It never
+  logs in, so the race, class and place are placeholders. Where: `BezgelorWorld.ModuleApi.character/2`. Status:
+  designed.
