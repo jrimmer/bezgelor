@@ -208,8 +208,9 @@ defmodule BezgelorWorld.AlphaSanctumPortalTest do
     :ok
   end
 
-  # A player at the breach with the quest at "Enter the Mysterious Portal": the two steps before it done.
-  defp at_the_breach(side) do
+  # A player at the breach with the quest at "Enter the Mysterious Portal": the two steps before it done. Or with
+  # `quest` in their log in its place (`nil` for none).
+  defp at_the_breach(side, quest \\ %{state: 1, objectives: [1, 1, 0, 0]}) do
     {:ok, account} =
       Accounts.create_account(
         "sanctum#{System.unique_integer([:positive])}@test.com",
@@ -266,13 +267,12 @@ defmodule BezgelorWorld.AlphaSanctumPortalTest do
       end
     end)
 
-    MemoryStore.save_quest(character.id, %{
-      id: side.quest,
-      state: 1,
-      flags: 2,
-      objectives: [1, 1, 0, 0],
-      reset: nil
-    })
+    if quest,
+      do:
+        MemoryStore.save_quest(
+          character.id,
+          Map.merge(%{id: side.quest, flags: 2, reset: nil}, quest)
+        )
 
     state = %Connection{
       connection_type: :world,
@@ -517,5 +517,107 @@ defmodule BezgelorWorld.AlphaSanctumPortalTest do
       assert_at_the_breach(state, character, @exile)
       assert objectives(character, @exile) == [1, 1, 1, 0]
     end
+
+    test "/c stuck typed deep inside leads to the arrival, and typed there out to the breach" do
+      previous = Application.get_env(:bezgelor_world, :stuck)
+      Application.put_env(:bezgelor_world, :stuck, wait_ms: 1_000)
+
+      {character, state} = at_the_breach(@exile)
+
+      on_exit(fn ->
+        if previous,
+          do: Application.put_env(:bezgelor_world, :stuck, previous),
+          else: Application.delete_env(:bezgelor_world, :stuck)
+
+        Stuck.Cooldowns.clear(character.id)
+      end)
+
+      Stuck.Cooldowns.clear(character.id)
+      state = state |> go_in(character, @exile) |> walk_through(character)
+      key = state.session_data.zone_key
+
+      assert ["Hold still for 1 seconds" <> _, _] =
+               Stuck.Chat.run("", stuck_session(state, character), bind: nil)
+
+      assert_receive {:teleport_to, %{world_id: @sanctum} = location}, 6_000
+      {:ok, _packets, state} = BezgelorProtocol.Teleport.teleport_to(state, location)
+      state = enter_world(state)
+      assert state.session_data.zone_key == key
+      assert distance(position(state, character), marker(@arrival)) < 0.5
+
+      Stuck.Cooldowns.clear(character.id)
+
+      assert ["Hold still for 1 seconds" <> _, _] =
+               Stuck.Chat.run("", stuck_session(state, character), bind: nil)
+
+      assert_receive {:run, _from, _ref, leave}, 6_000
+      {:ok, _packets, state} = leave.(state)
+      assert_at_the_breach(enter_world(state), character, @exile)
+      assert objectives(character, @exile) == [1, 1, 1, 0]
+    end
+
+    test "a player who drops the quest inside can leave, and nobody without the quest sees the portal" do
+      {character, state} = at_the_breach(@exile)
+      refute portal_hidden?(state, character, @exile)
+      state = go_in(state, character, @exile)
+
+      state = Connection.leave_world(state)
+      _ = Manager.call(:list)
+      MemoryStore.delete_quest(character.id, @exile.quest)
+      state = log_in(state, Characters.get_character(character.id))
+      assert {@sanctum, _} = state.session_data.zone_key
+
+      state = use_unit(state, character, @exit_panel, @exit_spell)
+      assert_at_the_breach(state, character, @exile)
+      wait_until(fn -> portal_hidden?(state, character, @exile) end)
+    end
+  end
+
+  # The quest used to be done at the portal, in the city: who has it done keeps it.
+  describe "a quest done before" do
+    for {label, state} <- [{"done and not handed in", :achieved}, {"handed in", :completed}] do
+      test "#{label}: it stays so" do
+        for side <- @sides do
+          was = QuestLog.state(unquote(state))
+          {character, state} = at_the_breach(side, %{state: was, objectives: [1, 1, 1, 1]})
+
+          # At the breach, away from it and back, and after another login
+          {x, y, z} = marker(side.marker)
+          state = walk(state, character, [{x + 3.0, y, z}, {x, y, z}])
+          assert quest_state(character, side) == was
+
+          state = Connection.leave_world(state)
+          _ = Manager.call(:list)
+          _state = log_in(state, Characters.get_character(character.id))
+          assert quest_state(character, side) == was
+          assert unquote(state) == :completed or objectives(character, side) == [1, 1, 1, 1]
+        end
+      end
+    end
+  end
+
+  defp stuck_session(state, character) do
+    {world_id, instance_id} = state.session_data.zone_key
+
+    %{
+      in_world: true,
+      entity_guid: guid(character),
+      world_id: world_id,
+      instance_id: instance_id,
+      character_id: character.id
+    }
+  end
+
+  # Is the side's portal out of the player's view (its Creature2 row shows it to a holder of the quest)?
+  defp portal_hidden?(state, character, side) do
+    zone = :sys.get_state(GenServer.whereis(Instance.via_tuple(side.world, 1)))
+    assert state.session_data.zone_key == {side.world, 1}
+
+    assert %{entity: %{guid: unit}} =
+             {side.world, 1}
+             |> Instance.creatures_in_range(marker(side.marker), 20.0, true)
+             |> Enum.find(&(&1.entity.creature_id == side.portal))
+
+    unit in Map.get(zone.player_info[guid(character)], :gated_units, MapSet.new())
   end
 end
