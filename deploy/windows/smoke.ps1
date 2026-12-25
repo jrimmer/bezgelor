@@ -91,7 +91,14 @@ function Invoke-Sql($Query) {
     & "$pg/psql.exe" -X -v ON_ERROR_STOP=1 -Atc $Query
 }
 foreach ($boot in 1,2) {
-    & "$pg/pg_ctl.exe" -D world -l pg.log -o '-h 127.0.0.1 -p 55436' -w start
+    # A captured native pipeline waits for EOF on handles inherited by the
+    # database daemon. Wait for pg_ctl itself, leaving the server running.
+    $ctl = Start-Process "$pg/pg_ctl.exe" -NoNewWindow -PassThru -ArgumentList `
+        '-D world -l pg.log -o "-h 127.0.0.1 -p 55436" -w start'
+    if (-not $ctl.WaitForExit(60000) -or $ctl.ExitCode -ne 0) {
+        Get-Content pg.log -Tail 10
+        throw 'PostgreSQL startup failed'
+    }
     try {
         $env:PROOF_BOOT = "$boot"
         Test-Boot
