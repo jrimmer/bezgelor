@@ -69,7 +69,8 @@ defmodule BezgelorWorld.Zone.Creatures do
             active: nil,
             autonomous: nil,
             by_creature: nil,
-            far_view: MapSet.new()
+            far_view: MapSet.new(),
+            instance: nil
 
   # Grid cell edge (metres, x/z) and the most cells one query may visit before
   # a full scan is cheaper (a 1 km radius is ~2,600 cells of 40 m).
@@ -145,6 +146,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   def load_spawns(%__MODULE__{loaded: true} = cs, _opts), do: {0, cs}
 
   def load_spawns(%__MODULE__{} = cs, opts) when is_list(opts) do
+    # `instance: %{world_id, kind, scale}` marks every spawn of an instanced map for the hook
+    # creature_spawn_stats (Zone.SpawnScaling); the spawn definition keeps it for respawns.
+    cs = %{cs | instance: opts[:instance]}
+
     case Keyword.fetch(opts, :spawns) do
       {:ok, spawns} ->
         spawns = BezgelorWorld.Quest.ChecklistIndex.assign(spawns)
@@ -2931,6 +2936,8 @@ defmodule BezgelorWorld.Zone.Creatures do
       # Units of an event the server doesn't run (Zone.SceneProps.unrun_event?/1) aren't spawned.
       |> Enum.reject(&BezgelorWorld.Zone.SceneProps.unrun_event?(Map.get(&1, :creature_id)))
       |> Enum.reduce({0, cs, %{}}, fn spawn_def, {count, cs, templates} ->
+        spawn_def = if cs.instance, do: Map.put(spawn_def, :instance, cs.instance), else: spawn_def
+
         case spawn_creature_from_def(spawn_def, cs.world_id, templates) do
           {:ok, creature_state, templates} ->
             {count + 1, put(cs, creature_state), templates}
@@ -2977,6 +2984,9 @@ defmodule BezgelorWorld.Zone.Creatures do
         max_health = if max_health > 0, do: max_health, else: template.max_health
         # A gathering node has the health captured with it.
         max_health = node_health(spawn_def) || max_health
+        # Hook creature_spawn_stats: a module's health and damage scale (dungeon scaling).
+        {max_health, scaled_properties, scaling} =
+          BezgelorWorld.Zone.SpawnScaling.stats(spawn_def, creature_id, level, max_health)
         # A unit there to be healed (A Healing Hand's Injured Radiant Guards) stands wounded.
         wounded_health =
           BezgelorWorld.Zone.WoundedUnits.health(creature_id, max_health, spawn_def)
@@ -2997,6 +3007,8 @@ defmodule BezgelorWorld.Zone.Creatures do
           health: wounded_health || max_health,
           max_health: max_health
         }
+
+        entity = if scaled_properties, do: Map.put(entity, :properties, scaled_properties), else: entity
 
         ai_opts =
           if static_entity?(spawn_def),
@@ -3022,6 +3034,8 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         # A door spawned open (an instance document's `open`: Fragment Zero's iris doors) is
         # created with StandState State1, as a script's `{:door, _, :open}` leaves it.
+        creature_state = if scaling, do: Map.put(creature_state, :scaling, scaling), else: creature_state
+
         creature_state =
           if spawn_def[:door_open] == true,
             do: Map.put(creature_state, :door_open, true),

@@ -25753,3 +25753,9 @@ Spell4 83708 (Thayd) and 83709 (Illium) are the auras that give the two cities t
   `backfill_on_enable`), `Backfill`. Status: designed.
 - **An achievement an account granted does not count towards a realm first, and does not appear in the
   first-completions list.** Where: `BezgelorDb.Achievements` (`source`). Status: designed.
+- **Dungeon scaling's default curves: health 25%, 50%, 70%, 85%, 100% and damage 40%, 60%, 80%, 90%, 100% for 1 to 5
+  players, for the kinds dungeon, adventure, expedition and raid; players' levels are not scaled.** A map for more
+  than five counts a group as its share of the map's size, out of five. Where: `BezgelorMod.DungeonScaling`. Status:
+  designed.
+- **A module may set an instance's capacity from 1 to 40 and a health or damage scale from 0.05 to 10.** Where:
+  `Bezgelor.Hooks.InstanceCreated`, `Bezgelor.Hooks.SpawnStats`. Status: designed.

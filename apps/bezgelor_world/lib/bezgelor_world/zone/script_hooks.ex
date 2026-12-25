@@ -1846,7 +1846,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
        when is_integer(value) and value > 0 do
     guids = units(state, key, who)
 
+    # A creature an instance scaled keeps its scale (hook creature_spawn_stats, `Zone.SpawnScaling`).
     for guid <- guids do
+      value = BezgelorWorld.Zone.SpawnScaling.max_health(creature(state, guid) || %{}, value)
+
       to_viewers(guid, %World.ServerEntityPropertiesUpdate{
         unit_id: guid,
         properties: [{@property_base_health, value / 1, value / 1}]
@@ -1856,6 +1859,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
 
     update_creatures(state, guids, fn c ->
+      value = BezgelorWorld.Zone.SpawnScaling.max_health(c, value)
       %{c | entity: %{c.entity | max_health: value, health: value}}
     end)
   end
@@ -1865,6 +1869,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:set_damage_scale, who, scale}, _e)
        when is_number(scale) and scale > 0 do
     update_creatures(state, units(state, key, who), fn c ->
+      scale = BezgelorWorld.Zone.SpawnScaling.damage_scale(c, scale)
+
       base =
         BezgelorWorld.CreatureProperties.properties(
           c.entity.creature_id || 0,
