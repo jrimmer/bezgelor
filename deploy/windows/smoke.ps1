@@ -42,21 +42,24 @@ foreach ($name in 'WORLD_PUBLIC_ADDRESS','AUTH_HOST','REALM_HOST','WORLD_HOST','
 }
 Set-Content pw.txt $env:PGPASSWORD -Encoding ascii
 try {
+    Write-Output "Initializing PostgreSQL from $drive"
     & "$pg/initdb.exe" -D world -U dred --auth=scram-sha-256 --pwfile=pw.txt --locale=C -E UTF8
 } finally {
     Remove-Item pw.txt
 }
 function Test-Boot {
     $clock = [Diagnostics.Stopwatch]::StartNew()
+    Write-Output "Starting release, boot $env:PROOF_BOOT"
     $process = Start-Process $env:ComSpec -ArgumentList '/d /c server\bin\bezgelor.bat eval "Code.eval_file(hd(System.argv()))" probe.exs' `
         -PassThru -NoNewWindow -RedirectStandardOutput server.log -RedirectStandardError error.log
     try {
         while (-not (Test-Path ready)) {
-            if ($process.HasExited -or $clock.Elapsed.TotalMinutes -gt 4) {
+            if ($process.HasExited -or $clock.Elapsed.TotalSeconds -gt 110) {
                 throw "Release failed before readiness, exit code $($process.ExitCode)"
             }
             Start-Sleep -Seconds 1
         }
+        Write-Output "Checking service listeners"
         $beam = [int](Get-Content ready)
         $db = [int](Get-Content world/postmaster.pid -First 1)
         $listeners = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
@@ -75,6 +78,7 @@ function Test-Boot {
         Write-Output "Health $($health.status), all six listeners on loopback, ready in $($clock.Elapsed.TotalSeconds)s"
         Select-String -Path server.log -Pattern 'Verified account' | ForEach-Object { $_.Line }
         & ./python/python.exe -I login.py
+        Write-Output 'Stopping release'
         Set-Content shutdown 'stop'
         if (-not $process.WaitForExit(60000) -or $process.ExitCode -ne 0) { throw 'Shutdown failed' }
         Remove-Item ready,shutdown
@@ -94,10 +98,12 @@ foreach ($boot in 1,2) {
         if ((Invoke-Sql "SELECT count(*) FROM realms") -ne '1' -or
             (Invoke-Sql "SELECT address FROM realms") -ne '127.0.0.1') { throw 'Wrong realm list' }
         if ($boot -eq 1) {
+            Write-Output 'Saving backup'
             & "$pg/pg_dump.exe" -Fc -f backup.dump
         } else {
             if ((Invoke-Sql "SELECT name FROM characters") -ne 'TestHero') { throw 'Restart lost the character' }
             Invoke-Sql 'CREATE DATABASE restored'
+            Write-Output 'Restoring backup'
             & "$pg/pg_restore.exe" --exit-on-error -d restored backup.dump
             if ((& "$pg/psql.exe" -X -d restored -Atc "SELECT name FROM characters") -ne 'TestHero') {
                 throw 'Restore lost the character'

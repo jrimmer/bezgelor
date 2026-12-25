@@ -17,8 +17,18 @@ try {
     $credential = [pscredential]::new("$env:COMPUTERNAME\$name", $pw)
     $run = Start-Process "$PSHOME/pwsh.exe" -Credential $credential -WorkingDirectory $root -LoadUserProfile `
         -ArgumentList '-NoProfile -NonInteractive -Command "try { ./smoke.ps1 *> transcript.txt } catch { $_ | Out-String >> transcript.txt; exit 1 }"' `
-        -PassThru -Wait
+        -PassThru
+    $done = $run.WaitForExit(200000)
     Get-Content "$root/transcript.txt" -Tail 100
+    if (-not $done) {
+        Get-Process -IncludeUserName | Where-Object UserName -like "*\$name" | Format-Table Id,ProcessName,CPU
+        foreach ($log in 'pg.log','server.log','error.log') {
+            if (Test-Path "$root/$log") {
+                Get-Content "$root/$log" -Tail 12 | ForEach-Object { $_ -replace '[A-Za-z0-9+/]{30,}={0,2}', '[redacted]' }
+            }
+        }
+        throw 'Timed out running the Windows proof'
+    }
     if ($run.ExitCode -ne 0 -or -not (Select-String 'PASS Windows release' "$root/transcript.txt" -Quiet)) {
         throw 'The standard user could not run the portable server'
     }
