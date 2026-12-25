@@ -51,7 +51,7 @@ IO.puts("Local services ready")
 File.write!("ready", System.pid())
 
 # Leave time for the parent to inspect the actual sockets, then exit through OTP.
-Enum.reduce_while(1..120, nil, fn _, _ ->
+Enum.reduce_while(1..300, nil, fn _, _ ->
   if File.exists?("shutdown") do
     {:halt, :ok}
   else

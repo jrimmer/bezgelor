@@ -32,6 +32,9 @@ $env:PGUSER = 'dred'
 $env:PGHOST = '127.0.0.1'
 $env:PGDATABASE = 'postgres'
 $env:DATABASE_URL = "postgres://dred:$($env:PGPASSWORD)@127.0.0.1:55436/postgres"
+# Without client tables the open zones report every absent creature template.
+# Keep output bounded so the login and shutdown diagnostics survive.
+$env:LOG_LEVEL = 'error'
 $env:PHX_SERVER = 'true'
 $env:RELEASE_DISTRIBUTION = 'none'
 $env:SECRET_KEY_BASE = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(64))
@@ -73,7 +76,12 @@ function Test-Boot {
         if (-not $sockets -or ($sockets | Where-Object { $_.Line -notmatch '^\s*TCP\s+127\.0\.0\.1:' })) {
             throw 'Unexpected database or server listener'
         }
-        $health = Invoke-RestMethod http://127.0.0.1:4002/health -TimeoutSec 15
+        do {
+            $health = Invoke-RestMethod http://127.0.0.1:4002/health -TimeoutSec 15
+            if ($health.status -ne 'starting') { break }
+            Start-Sleep -Seconds 1
+        } while ($clock.Elapsed.TotalSeconds -lt 90)
+        if ($health.status -eq 'starting') { throw 'Warmup did not finish' }
         if ($health.database.status -ne 'up') { throw 'Database unavailable' }
         Write-Output "Health $($health.status), all six listeners on loopback, ready in $($clock.Elapsed.TotalSeconds)s"
         Select-String -Path server.log -Pattern 'Verified account' | ForEach-Object { $_.Line }
@@ -83,7 +91,7 @@ function Test-Boot {
         if (-not $process.WaitForExit(60000) -or $process.ExitCode -ne 0) { throw 'Shutdown failed' }
         Remove-Item ready,shutdown
     } catch {
-        Get-Content server.log,error.log -Tail 32 | ForEach-Object { $_.Replace($env:PGPASSWORD, '[redacted]').Replace($env:PROOF_PASSWORD, '[redacted]') }
+        Get-Content server.log,error.log -Tail 50 | ForEach-Object { $_.Replace($env:PGPASSWORD, '[redacted]').Replace($env:PROOF_PASSWORD, '[redacted]') }
         throw
     }
 }
