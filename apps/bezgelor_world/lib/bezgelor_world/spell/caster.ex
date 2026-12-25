@@ -168,7 +168,7 @@ defmodule BezgelorWorld.Spell.Caster do
   alias BezgelorProtocol.{PacketWriter, Teleport}
   alias BezgelorWorld.Zone.HealThreat
   alias BezgelorWorld.Faction
-  alias BezgelorWorld.Zone.{ClientSideInteractions, Pets}
+  alias BezgelorWorld.Zone.{ClientSideInteractions, Pets, SpeedPads}
 
   alias BezgelorWorld.Spell.{
     AoeTargets,
@@ -5626,6 +5626,15 @@ defmodule BezgelorWorld.Spell.Caster do
           |> Map.put(:flags, Bitwise.bor(caster_target.flags, @target_telegraph))
           |> Map.put(:taken_by_area, true),
         else: caster_target
+
+    # The spell of a pad the rider stepped into (Zone.SpeedPads) whose rows aim at the units in its circle and which has
+    # no Spell4Telegraph row (31082, the Primal Air Vortices of the Bloodtalon Perch): the pad's trigger is that circle
+    # and the rider is in it.
+    caster_target =
+      if telegraphs == [] and Map.get(caster_target, :self_named, false) and
+           SpeedPads.pad_spell?(spell4_id_of(cast)),
+         do: Map.update!(caster_target, :flags, &Bitwise.bor(&1, @target_telegraph)),
+         else: caster_target
 
     {[caster_target | primary] ++ telegraphed, missed}
   end
