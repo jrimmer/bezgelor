@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Account.Items do
 
   An AccountItem row can grant, all at once: an item (`item2Id`, to the
   taking character's bags), an entitlement (`entitlementId` x `entitlementCount`,
-  by the entitlement's scope), an account currency (`accountCurrencyEnum` x
+  for the character or the account, by the row's own scope), an account currency (`accountCurrencyEnum` x
   `accountCurrencyAmount`) and a generic unlock set (`genericUnlockSetId`).
 
   **Take** (`ClientAccountItemTake`, the row id is the client's UserInventoryId):
@@ -320,10 +320,11 @@ defmodule BezgelorWorld.Account.Items do
     scope = Entitlements.item_scope(entry)
 
     case Entitlements.check_add(ctx, id, count, scope) do
+      :ok -> no_more_bank_slots_when_full(ctx, id, scope)
       {:error, :over_max} -> {:error, :max_entitlement_count}
       {:error, :unknown} -> {:error, :invalid_account_item}
-      {:error, :no_character} -> {:error, :generic_fail}
-      _ -> no_more_bank_slots_when_full(ctx, id, scope)
+      # (No character, or a disabled entitlement: nothing would be granted, so the item stays.)
+      {:error, _reason} -> {:error, :generic_fail}
     end
   end
 
@@ -364,7 +365,9 @@ defmodule BezgelorWorld.Account.Items do
   defp grant_entitlement(acc, _ctx, %{entitlementId: 0}), do: acc
 
   defp grant_entitlement(acc, ctx, %{entitlementId: id, entitlementCount: count} = entry) do
-    case Entitlements.add(ctx, id, count, scope: Entitlements.item_scope(entry)) do
+    opts = [scope: Entitlements.item_scope(entry), to: ctx[:character_id]]
+
+    case Entitlements.add(ctx, id, count, opts) do
       {:ok, _count, packets} -> %{acc | packets: acc.packets ++ packets}
       {:error, reason} -> log_failed("entitlement #{id}", reason, acc)
     end

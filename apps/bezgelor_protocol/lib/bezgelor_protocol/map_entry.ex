@@ -18,7 +18,7 @@ defmodule BezgelorProtocol.MapEntry do
 
   @compile {:no_warn_undefined,
             [
-              BezgelorWorld.Bank,
+              BezgelorWorld.Bank.Slots,
               BezgelorWorld.Recall,
               BezgelorWorld.Housing.Login,
               BezgelorWorld.LiveEvents.Plugs,

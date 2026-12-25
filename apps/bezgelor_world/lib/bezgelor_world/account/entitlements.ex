@@ -106,7 +106,8 @@ defmodule BezgelorWorld.Account.Entitlements do
   @doc """
   Change an entitlement's count by `delta` (positive or negative) in its scope
   (`:scope` in `opts` overrides the entitlement's own). Returns the new count in
-  that scope and the packets for the client.
+  that scope and the packets for the client: of the character `:to` in `opts`, else
+  of the account's character in the world.
   """
   @spec add(ctx(), integer(), integer(), keyword()) ::
           {:ok, non_neg_integer(), [struct()]} | {:error, error()}
@@ -115,7 +116,7 @@ defmodule BezgelorWorld.Account.Entitlements do
 
     with {:ok, _entry, scope} <- fetch(ctx, id, scope),
          :ok <- check_add(ctx, id, delta, scope) do
-      store(ctx, id, scope, stored(ctx, id, scope) + delta)
+      store(ctx, id, scope, stored(ctx, id, scope) + delta, opts[:to])
     end
   end
 
@@ -189,7 +190,7 @@ defmodule BezgelorWorld.Account.Entitlements do
     end
   end
 
-  defp store(ctx, id, scope, amount) do
+  defp store(ctx, id, scope, amount, to \\ nil) do
     packet =
       case scope do
         :account ->
@@ -208,7 +209,7 @@ defmodule BezgelorWorld.Account.Entitlements do
           %ServerEntitlement{entitlement: id, count: count}
       end
 
-    rewards = reward_packet(ctx, id)
+    rewards = reward_packet(ctx, id, to)
     packets = if rewards.properties == [], do: [packet], else: [packet, rewards]
 
     Logger.info("[Entitlement] #{scope} entitlement #{id} is now #{amount}",
@@ -221,9 +222,9 @@ defmodule BezgelorWorld.Account.Entitlements do
   end
 
   # The bank window's slots are the account's and the character's own together, so they come from
-  # the bank's own count, for the character that is in the world.
-  defp reward_packet(ctx, id) do
-    character_id = online_character(ctx.account_id) || ctx[:character_id]
+  # the bank's own count, for the character whose client is told.
+  defp reward_packet(ctx, id, to) do
+    character_id = to || online_character(ctx.account_id) || ctx[:character_id]
 
     if id == Bank.entitlement() and character_id != nil do
       Bank.Slots.packet(character_id)

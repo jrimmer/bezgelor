@@ -237,6 +237,20 @@ defmodule BezgelorWorld.Account.AccountLayerTest do
       assert length(AccountItems.list(account.id)) == 1
     end
 
+    test "an item whose entitlement is disabled is refused and kept", %{
+      ctx: ctx,
+      account: account
+    } do
+      # AccountItem 26: entitlement 10 x1, which Entitlement.tbl disables (flags 3).
+      {:ok, row} = AccountItems.add(account.id, 26)
+
+      assert {[%ServerAccountOperationResult{operation: 3, result: 1}], []} =
+               Items.take(ctx, row.id)
+
+      assert Enum.map(AccountItems.list(account.id), & &1.id) == [row.id]
+      assert Entitlements.list_account(account.id) == %{}
+    end
+
     test "another account's row or an unknown row is InvalidAccountItem", %{ctx: ctx} do
       other = create_account("other")
       {:ok, row} = AccountItems.add(other.id, 27)

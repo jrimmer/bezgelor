@@ -9,7 +9,7 @@ defmodule BezgelorWorld.ServicesDbTest do
   alias BezgelorDb.Inventory, as: Db
   alias BezgelorDb.{Accounts, CharacterServices, Characters, Realms, Repo}
   alias BezgelorProtocol.Packets.World.{ServerCombatLog, ServerItemDurabilityUpdate}
-  alias BezgelorWorld.{Bank, Durability, Recall, Services}
+  alias BezgelorWorld.{Bank, Durability, Recall, Services, WorldManager}
   alias BezgelorWorld.Durability.Service, as: DurabilityService
 
   alias BezgelorWorld.Account.{Entitlements, Items, Login, Rewards, Tier}
@@ -289,6 +289,42 @@ defmodule BezgelorWorld.ServicesDbTest do
       take_row(other, row)
       assert BezgelorDb.Entitlements.list_character(other.id) == %{27 => 1}
       assert BezgelorDb.AccountItems.list(c.account_id) == []
+    end
+
+    test "a slot bound to the character that bought it stays with it when the bank is full", %{
+      character: c
+    } do
+      other = sibling(c)
+      :ok = CharacterServices.set_bank_slots_bought(c.id, 8)
+      # As the store delivers what a character buys for itself.
+      {:ok, row} = BezgelorDb.AccountItems.add(c.account_id, 93, character_id: c.id)
+
+      refused = fn character ->
+        {[packet], []} =
+          Items.take(%{account_id: c.account_id, character_id: character.id}, row.id)
+
+        assert Enum.map(BezgelorDb.AccountItems.list(c.account_id), & &1.id) == [row.id]
+        assert BezgelorDb.Entitlements.list_character(character.id) == %{}
+        packet.result
+      end
+
+      # MaxEntitlementCount for its buyer, InvalidAccountItem for anybody else.
+      assert refused.(c) == 14
+      assert refused.(other) == 8
+    end
+
+    test "the client that takes a slot is told its own count, whoever else is in the world", %{
+      character: c
+    } do
+      other = sibling(c)
+      :ok = CharacterServices.set_bank_slots_bought(other.id, 5)
+      :ok = WorldManager.register_session(c.account_id, other.id, other.name, self())
+      on_exit(fn -> WorldManager.unregister_session(c.account_id, self()) end)
+
+      packets = take(c, 93)
+
+      assert BezgelorWorld.Bank.Slots.packet(c.id) in packets
+      refute BezgelorWorld.Bank.Slots.packet(other.id) in packets
     end
 
     test "a character that bought all eight with credits is refused, and the row stays", %{

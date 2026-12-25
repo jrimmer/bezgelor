@@ -13740,11 +13740,11 @@ vendor and bind prompts itself; the server supplies the data and the rules.
   (2026-12-25, #3223). AccountItem.tbl `entitlementScopeEnum`, the client's EntitlementScope (1 Character, 2 Account);
   0 goes by the Entitlement.tbl flag, as before. The store's single bank slot (AccountItem 93) is the character's, as its
   text says; the pack of three (92) and the costume slots (78, 88) are the account's. The client adds the two counts
-  together, and so does the server. A bank slot stored for the account before this rule stays and goes on counting for
-  each of its characters. Where: `account/entitlements.ex` `item_scope/1`, `count/2`, `account/rewards.ex`. Status:
+  together, and so does the server. Where: `account/entitlements.ex` `item_scope/1`, `count/2`, `account/rewards.ex`. Status:
   derived (client table and code).
 - **Bank bag slots from the store add to those a character bought with credits, ten in all** (#3223). A character that
-  has ten can't take another store slot of its own: the item stays in the account inventory for another character.
+  has ten can't take another store slot of its own: the item stays in the account inventory. An item bound to the
+  character that bought it can't go to another one.
   `/c bank buyslot` goes on costing by the character's own bought count, and with ten open it sells nothing and charges
   nothing. Where: `bank/slots.ex`, `account/items.ex`. Status: derived (the ten), designed (that the two kinds add up,
   the refusals).

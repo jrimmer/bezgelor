@@ -415,8 +415,6 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     close_and_wait(client, second)
   end
 
-  # A slot stored for the account before the item's scope was read goes on counting for each of
-  # its characters.
   @tag timeout: 600_000
   test "a bank slot stored for the account is open for each of its characters", ctx do
     first = player(@depositron)

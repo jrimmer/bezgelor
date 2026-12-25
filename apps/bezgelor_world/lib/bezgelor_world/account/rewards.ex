@@ -9,10 +9,10 @@ defmodule BezgelorWorld.Account.Rewards do
   rows for the account's tier plus the lower tiers' rows that fall through
   (flag 1). A row's value is a fixed number from the table (float for additive
   and multiplicative properties, integer for discrete ones), or, when the row
-  names an entitlement, that entitlement's count (an account's or a
-  character's, by the entitlement's scope; 0 for a disabled entitlement). The
-  rows of one property and data value add up: **CostumeSlots is the base 4
-  plus the character's CostumeSlots entitlement (3)**.
+  names an entitlement, that entitlement's count (the account's and the
+  character's together; 0 for a disabled entitlement). The rows of one property
+  and data value add up: **CostumeSlots is the base 4 plus both counts of the
+  CostumeSlots entitlement (3)**.
 
   Pure: callers supply the entitlement counts.
   """
