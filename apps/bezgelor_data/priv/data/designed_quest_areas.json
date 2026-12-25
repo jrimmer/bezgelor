@@ -256,7 +256,7 @@
    "world_locations": [50555],
    "replace": true,
    "provenance": "guess",
-   "basis": "Alpha Sanctum Expedition (Thayd, level 15): 'Make your way through the Alpha Sanctum' (ActivateEntity with no unit and no TargetGroup) carries only the marker of the step before it, WorldLocation2 50601 at the portal 71609, so it was done in the city by standing at the portal. WorldLocation2 50555 (world 3391, zone 4809 Temple of Perfection) is a marker of the last chamber of the way through the sanctum. That the step ends there is a guess: no table names its place inside."
+   "basis": "Step 19313 (Thayd, level 15; ActivateEntity with no unit and no TargetGroup) carries only the marker of the step before it, WorldLocation2 50601 at the portal 71609, so it was done in the city by standing at the portal. WorldLocation2 50555 (world 3391, zone 4809 Temple of Perfection) is a marker of the last chamber of the way through the sanctum. That the step ends there is a guess: no table names its place inside."
   },
   {
    "objective_id": 19318,
@@ -264,7 +264,7 @@
    "world_locations": [50555],
    "replace": true,
    "provenance": "guess",
-   "basis": "Alpha Sanctum Expedition (Illium, level 15): 'Make your way through the Alpha Sanctum' (ActivateEntity with no unit and no TargetGroup) carries only the marker of the step before it, WorldLocation2 50602 at the portal 71610, so it was done in the city by standing at the portal. WorldLocation2 50555 (world 3391, zone 4809 Temple of Perfection) is a marker of the last chamber of the way through the sanctum. That the step ends there is a guess: no table names its place inside."
+   "basis": "Step 19318 (Illium, level 15; ActivateEntity with no unit and no TargetGroup) carries only the marker of the step before it, WorldLocation2 50602 at the portal 71610, so it was done in the city by standing at the portal. WorldLocation2 50555 (world 3391, zone 4809 Temple of Perfection) is a marker of the last chamber of the way through the sanctum. That the step ends there is a guess: no table names its place inside."
   }
  ]
 }
