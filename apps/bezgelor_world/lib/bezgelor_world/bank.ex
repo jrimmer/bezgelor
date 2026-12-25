@@ -24,9 +24,10 @@ defmodule BezgelorWorld.Bank do
   Retail grants the slots by premium tier (RewardPropertyPremiumModifier,
   property 13: 2 for the free tiers, 3 to 9 for subscribers) plus the
   ExtraBankSlots entitlement (Entitlement 27, `maxCount` 8) bought from the
-  store, for every character of the account. A character has the free tier's
-  #{2} slots, the account's from the store, and those it bought itself with
-  credits at the designed price `slot_price/1`. Maximum #{10}: BankBag0-9.
+  store, for the character that takes it or for the whole account, as the
+  account item's row says. A character has the free tier's #{2} slots, those
+  from the store that are its own or its account's, and those it bought itself
+  with credits at the designed price `slot_price/1`. Maximum #{10}: BankBag0-9.
   `BezgelorWorld.Bank.Slots` is the one place that counts them.
 
   ## Access

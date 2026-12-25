@@ -58,7 +58,7 @@ defmodule BezgelorWorld.Account.Items do
   }
 
   alias BezgelorWorld.Account.{Currencies, Entitlements, Unlocks}
-  alias BezgelorWorld.Inventory
+  alias BezgelorWorld.{Bank, Inventory}
   alias BezgelorWorld.Spell.Prerequisite
 
   require Logger
@@ -316,17 +316,25 @@ defmodule BezgelorWorld.Account.Items do
 
   defp entitlement_plan(_ctx, %{entitlementId: 0}), do: :ok
 
-  defp entitlement_plan(ctx, %{entitlementId: id, entitlementCount: count}) do
-    case Store.get_entitlement(id) do
-      {:ok, %{maxCount: max}} ->
-        if Entitlements.count(ctx, id) + count > max,
-          do: {:error, :max_entitlement_count},
-          else: :ok
+  defp entitlement_plan(ctx, %{entitlementId: id, entitlementCount: count} = entry) do
+    scope = Entitlements.item_scope(entry)
 
-      :error ->
-        {:error, :invalid_account_item}
+    case Entitlements.check_add(ctx, id, count, scope) do
+      {:error, :over_max} -> {:error, :max_entitlement_count}
+      {:error, :unknown} -> {:error, :invalid_account_item}
+      {:error, :no_character} -> {:error, :generic_fail}
+      _ -> no_more_bank_slots_when_full(ctx, id, scope)
     end
   end
+
+  # A character's bank slots are capped by the bank itself, not by the entitlement's maximum.
+  defp no_more_bank_slots_when_full(ctx, id, :character) do
+    if id == Bank.entitlement() and Bank.Slots.of(ctx.character_id).total >= Bank.max_bag_slots(),
+      do: {:error, :max_entitlement_count},
+      else: :ok
+  end
+
+  defp no_more_bank_slots_when_full(_ctx, _id, _scope), do: :ok
 
   # -- grants ------------------------------------------------------------------------
 
@@ -355,8 +363,8 @@ defmodule BezgelorWorld.Account.Items do
 
   defp grant_entitlement(acc, _ctx, %{entitlementId: 0}), do: acc
 
-  defp grant_entitlement(acc, ctx, %{entitlementId: id, entitlementCount: count}) do
-    case Entitlements.add(ctx, id, count) do
+  defp grant_entitlement(acc, ctx, %{entitlementId: id, entitlementCount: count} = entry) do
+    case Entitlements.add(ctx, id, count, scope: Entitlements.item_scope(entry)) do
       {:ok, _count, packets} -> %{acc | packets: acc.packets ++ packets}
       {:error, reason} -> log_failed("entitlement #{id}", reason, acc)
     end

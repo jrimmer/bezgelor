@@ -102,7 +102,7 @@ defmodule BezgelorWorld.Services do
       free: Inventory.free_slots(model, @location_bank),
       base_slots: Bank.base_bag_slots(),
       bought: slots.own,
-      account_slots: slots.account,
+      account_slots: slots.account + slots.claimed,
       bag_slots: slots.total,
       max_bought: Bank.max_bought(),
       next_price: next_slot_price(slots)
@@ -196,7 +196,7 @@ defmodule BezgelorWorld.Services do
 
         Bezgelor.Events.emit(:bank_slot_bought, %{character_id: character_id, amount: price, slot: bought + 1})
 
-        packets = DurabilityService.encode(rewards ++ slot_packets(character_id, bought + 1))
+        packets = DurabilityService.encode(rewards ++ slot_packets(character_id))
         total = Bank.Slots.of(character_id).total
 
         {{:ok, %{bought: bought + 1, price: price, bag_slots: total}}, packets, state}
@@ -223,7 +223,7 @@ defmodule BezgelorWorld.Services do
           Logger.info("[Bank] character #{character_id}: bank slots bought set to #{count}")
 
           {{:ok, %{bought: count, bag_slots: Bank.Slots.of(character_id).total}},
-           DurabilityService.encode(slot_packets(character_id, count)), state}
+           DurabilityService.encode(slot_packets(character_id)), state}
 
         {:error, reason} ->
           {{:error, reason}, [], state}
@@ -247,9 +247,12 @@ defmodule BezgelorWorld.Services do
     do: if(total >= Bank.max_bag_slots(), do: :none, else: Bank.slot_price(own))
 
   # The packets that tell the client its bank bag slots changed.
-  defp slot_packets(character_id, bought) do
+  defp slot_packets(character_id) do
     [
-      %ServerEntitlement{entitlement: Bank.entitlement(), count: bought},
+      %ServerEntitlement{
+        entitlement: Bank.entitlement(),
+        count: Bank.Slots.client_count(character_id)
+      },
       Bank.Slots.packet(character_id)
     ]
   end

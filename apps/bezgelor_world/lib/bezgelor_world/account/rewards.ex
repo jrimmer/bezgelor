@@ -28,7 +28,6 @@ defmodule BezgelorWorld.Account.Rewards do
   # RewardPropertyPremiumModiferFlags.FallThrough
   @fall_through 1
   # EntitlementFlags
-  @character 1
   @disabled 2
 
   # RewardPropertyType
@@ -133,11 +132,11 @@ defmodule BezgelorWorld.Account.Rewards do
 
   defp modifier_value(%{entitlementIdModifierCount: id}, _type, entitlements) when id != 0 do
     case Store.get_entitlement(id) do
-      {:ok, %{flags: flags}} ->
-        cond do
-          (flags &&& @disabled) != 0 -> 0
-          (flags &&& @character) != 0 -> Map.get(entitlements.character, id, 0)
-          true -> Map.get(entitlements.account, id, 0)
+      {:ok, %{flags: flags, maxCount: max}} ->
+        if (flags &&& @disabled) != 0 do
+          0
+        else
+          min(Map.get(entitlements.account, id, 0) + Map.get(entitlements.character, id, 0), max)
         end
 
       :error ->

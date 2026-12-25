@@ -12,6 +12,9 @@ defmodule BezgelorWorld.ServicesDbTest do
   alias BezgelorWorld.{Bank, Durability, Recall, Services}
   alias BezgelorWorld.Durability.Service, as: DurabilityService
 
+  alias BezgelorWorld.Account.{Entitlements, Items, Login, Rewards, Tier}
+  alias BezgelorWorld.Appearance.Costumes
+
   @moduletag :database
 
   @chest 81359
@@ -66,6 +69,49 @@ defmodule BezgelorWorld.ServicesDbTest do
     })
     |> Repo.insert!()
   end
+
+  # A second character on the same account.
+  defp sibling(%{account_id: account_id, realm_id: realm_id}) do
+    {:ok, other} =
+      Characters.create_character(account_id, %{
+        realm_id: realm_id,
+        name: "Svc#{System.unique_integer([:positive])}",
+        sex: 0,
+        race: 1,
+        class: 1,
+        faction_id: 167,
+        world_id: 51,
+        world_zone_id: 21
+      })
+
+    other
+  end
+
+  # A row of the account inventory, as a gift or a purchase leaves it.
+  defp account_row(account_id, account_item_id) do
+    {:ok, [%{item: %{id: id}}]} = BezgelorWorld.Account.Items.grant(account_id, account_item_id)
+    Enum.find(BezgelorDb.AccountItems.list(account_id), &(&1.id == id))
+  end
+
+  # Take the account item `account_item_id` with `character`, as the client does.
+  defp take(character, account_item_id) do
+    take_row(character, account_row(character.account_id, account_item_id))
+  end
+
+  defp take_row(character, row) do
+    {packets, _effects} =
+      Items.take(%{account_id: character.account_id, character_id: character.id}, row.id)
+
+    packets
+  end
+
+  defp own_slots(character_id),
+    do: BezgelorDb.CharacterServices.bank_slots(character_id, Bank.entitlement())
+
+  defp bag_slots(character_id), do: Services.bank_state(character_id).bag_slots
+
+  defp count_ctx(character),
+    do: Entitlements.counts(%{account_id: character.account_id, character_id: character.id})
 
   describe "the character's service state" do
     test "defaults, bind point, bank slots and the recall cooldown persist", %{character: c} do
@@ -157,22 +203,13 @@ defmodule BezgelorWorld.ServicesDbTest do
     end
 
     test "slots of the store count for every character of the account (#3223)", %{character: c} do
+      # An old purchase: the row is the account's own, as the store wrote it before.
       :ok = BezgelorDb.Entitlements.set_account(c.account_id, 27, 1)
 
       assert %{bought: 0, account_slots: 1, bag_slots: 3, next_price: 50_000} =
                Services.bank_state(c.id)
 
-      {:ok, other} =
-        Characters.create_character(c.account_id, %{
-          realm_id: c.realm_id,
-          name: "Svc#{System.unique_integer([:positive])}",
-          sex: 0,
-          race: 1,
-          class: 1,
-          faction_id: 167,
-          world_id: 51,
-          world_zone_id: 21
-        })
+      other = sibling(c)
 
       assert Services.bank_state(other.id).bag_slots == 3
 
@@ -180,6 +217,132 @@ defmodule BezgelorWorld.ServicesDbTest do
       assert {:ok, %{bought: 1, price: 50_000, bag_slots: 4}} = Services.buy_bank_slot(c.id)
       assert Services.bank_state(c.id).bag_slots == 4
       assert Services.bank_state(other.id).bag_slots == 3
+    end
+
+    test "a slot the store gives a character is that character's, not its account's", %{
+      character: c
+    } do
+      other = sibling(c)
+
+      take(c, 93)
+
+      assert %{own: 0, account: 0, claimed: 1} = own_slots(c.id)
+      assert %{own: 0, account: 0, claimed: 0} = own_slots(other.id)
+      assert bag_slots(c.id) == 3
+      assert bag_slots(other.id) == 2
+      assert BezgelorDb.Entitlements.list_account(c.account_id) == %{}
+      assert BezgelorDb.Entitlements.list_character(c.id) == %{27 => 1}
+      assert BezgelorDb.Entitlements.list_character(other.id) == %{}
+    end
+
+    test "an account's slot adds to the character's own", %{character: c} do
+      other = sibling(c)
+      :ok = BezgelorDb.Entitlements.set_account(c.account_id, 27, 1)
+
+      take(c, 93)
+
+      assert own_slots(c.id) == %{own: 0, account: 1, claimed: 1}
+      assert bag_slots(c.id) == 4
+      assert bag_slots(other.id) == 3
+      assert BezgelorDb.Entitlements.list_account(c.account_id) == %{27 => 1}
+      assert BezgelorDb.Entitlements.list_character(c.id) == %{27 => 1}
+
+      # A second of the same is one more for the character, not two.
+      take(c, 93)
+      assert BezgelorDb.Entitlements.list_character(c.id) == %{27 => 2}
+      assert bag_slots(c.id) == 5
+    end
+
+    test "an account item of account scope is the same for every character", %{character: c} do
+      other = sibling(c)
+
+      take(c, 92)
+
+      assert BezgelorDb.Entitlements.list_account(c.account_id) == %{27 => 3}
+      assert BezgelorDb.Entitlements.list_character(c.id) == %{}
+      assert bag_slots(c.id) == 5
+      assert bag_slots(other.id) == 5
+    end
+
+    test "a character at the bank's ten slots is refused, and the row stays", %{character: c} do
+      other = sibling(c)
+      :ok = CharacterServices.set_bank_slots_bought(c.id, 5)
+      :ok = BezgelorDb.Entitlements.set_account(c.account_id, 27, 2)
+      :ok = BezgelorDb.Entitlements.set_character(c.id, 27, 6)
+
+      assert bag_slots(c.id) == 10
+
+      row = account_row(c.account_id, 93)
+
+      assert {[
+                %BezgelorProtocol.Packets.World.ServerAccountOperationResult{
+                  operation: 3,
+                  result: 14
+                }
+              ], []} =
+               Items.take(%{account_id: c.account_id, character_id: c.id}, row.id)
+
+      assert BezgelorDb.AccountItems.list(c.account_id) |> Enum.map(& &1.id) == [row.id]
+      assert BezgelorDb.Entitlements.list_character(c.id) == %{27 => 6}
+
+      # Anything else may still take it.
+      take_row(other, row)
+      assert BezgelorDb.Entitlements.list_character(other.id) == %{27 => 1}
+      assert BezgelorDb.AccountItems.list(c.account_id) == []
+    end
+
+    test "a character that bought all eight with credits is refused, and the row stays", %{
+      character: c
+    } do
+      :ok = CharacterServices.set_bank_slots_bought(c.id, 8)
+
+      row = account_row(c.account_id, 93)
+
+      assert {[
+                %BezgelorProtocol.Packets.World.ServerAccountOperationResult{
+                  operation: 3,
+                  result: 14
+                }
+              ], []} =
+               Items.take(%{account_id: c.account_id, character_id: c.id}, row.id)
+
+      assert length(BezgelorDb.AccountItems.list(c.account_id)) == 1
+      assert BezgelorDb.Entitlements.list_character(c.id) == %{}
+    end
+
+    test "a costume slot of account scope raises the cap of both characters", %{character: c} do
+      other = sibling(c)
+      :ok = BezgelorDb.Entitlements.set_character(other.id, 3, 3)
+      base = Costumes.cap(%{account_id: c.account_id, character: c})
+      base_other = Costumes.cap(%{account_id: c.account_id, character: other})
+
+      take(c, 78)
+
+      assert BezgelorDb.Entitlements.list_account(c.account_id) == %{3 => 1}
+      assert BezgelorDb.Entitlements.list_character(c.id) == %{}
+      assert Costumes.cap(%{account_id: c.account_id, character: c}) == base + 1
+      assert Costumes.cap(%{account_id: c.account_id, character: other}) == base_other + 1
+
+      # The other character's own old row still counts for it.
+      assert base_other == base + 3
+    end
+
+    test "a character's own reward count is its own, not its account's", %{character: c} do
+      other = sibling(c)
+
+      take(c, 2584)
+
+      assert BezgelorDb.Entitlements.list_character(c.id) == %{71 => 250}
+      assert Rewards.value(Tier.of(c.account_id), count_ctx(c), 25, 0) == 500
+      assert Rewards.value(Tier.of(other.account_id), count_ctx(other), 25, 0) == 250
+    end
+
+    test "the login lists the character's own slots with the ones it bought", %{character: c} do
+      :ok = CharacterServices.set_bank_slots_bought(c.id, 2)
+      :ok = BezgelorDb.Entitlements.set_character(c.id, 27, 3)
+      :ok = BezgelorDb.Entitlements.set_account(c.account_id, 27, 4)
+
+      assert {27, 5} = List.keyfind(Login.character_entitlements(c.id), 27, 0)
     end
 
     test "with all ten open no slot is sold for credits (#3223)", %{character: c} do

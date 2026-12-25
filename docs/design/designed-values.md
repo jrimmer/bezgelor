@@ -13736,14 +13736,18 @@ vendor and bind prompts itself; the server supplies the data and the rules.
   The choice of the free tier as the baseline is ours (subscriber tiers give
   3-9). Where: `bank.ex` `@base_bag_slots`, `@max_bought`. Status: designed
   (values from client tables).
-- **Bank bag slots from the store count for every character of the account, on top of those a character bought with
-  credits, ten in all** (2026-12-23, #3223). The client's sources disagree on whose the store's slot is: Entitlement 27
-  carries no character flag, while the store's text for the slot says that a single character claims it. The account is
-  our choice: it gives more, and the stored count names no character. The slots bought with `/c bank buyslot` are the
-  character's own. A character that already has ten gains nothing from another store slot; the account's other
-  characters do. `/c bank buyslot` goes on costing by the character's own count, and with ten open it sells nothing and
-  charges nothing. Where: `bank/slots.ex`. Status: derived (the ten), designed (the account scope, that the two kinds
-  add up).
+- **An account item's own row says whose its entitlement is: the character's that takes it, or the account's**
+  (2026-12-25, #3223). AccountItem.tbl `entitlementScopeEnum`, the client's EntitlementScope (1 Character, 2 Account);
+  0 goes by the Entitlement.tbl flag, as before. The store's single bank slot (AccountItem 93) is the character's, as its
+  text says; the pack of three (92) and the costume slots (78, 88) are the account's. The client adds the two counts
+  together, and so does the server. A bank slot stored for the account before this rule stays and goes on counting for
+  each of its characters. Where: `account/entitlements.ex` `item_scope/1`, `count/2`, `account/rewards.ex`. Status:
+  derived (client table and code).
+- **Bank bag slots from the store add to those a character bought with credits, ten in all** (#3223). A character that
+  has ten can't take another store slot of its own: the item stays in the account inventory for another character.
+  `/c bank buyslot` goes on costing by the character's own bought count, and with ten open it sells nothing and charges
+  nothing. Where: `bank/slots.ex`, `account/items.ex`. Status: derived (the ten), designed (that the two kinds add up,
+  the refusals).
 - **Price of the n-th bought bank bag slot: 5 gold x n** (5, 10 ... 40 gold,
   180 gold for all eight), paid in credits. Retail sold the slots through the
   store (`StorefrontLib.BankSlots` / the ExtraBankSlots entitlement); no price
