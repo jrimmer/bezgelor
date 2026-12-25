@@ -53,8 +53,13 @@ try {
 function Test-Boot {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     Write-Output "Starting release, boot $env:PROOF_BOOT"
+    $env:OPENSSL_MODULES = "$drive\openssl"
+    $path = $env:Path
+    $env:Path = "$env:OPENSSL_MODULES;$path"
     $process = Start-Process $env:ComSpec -ArgumentList '/d /c server\bin\bezgelor.bat eval "Code.eval_file(hd(System.argv()))" probe.exs' `
         -PassThru -NoNewWindow -RedirectStandardOutput server.log -RedirectStandardError error.log
+    $env:Path = $path
+    Remove-Item Env:OPENSSL_MODULES
     try {
         while (-not (Test-Path ready)) {
             if ($process.HasExited -or $clock.Elapsed.TotalSeconds -gt 110) {
@@ -91,7 +96,7 @@ function Test-Boot {
         if (-not $process.WaitForExit(60000) -or $process.ExitCode -ne 0) { throw 'Shutdown failed' }
         Remove-Item ready,shutdown
     } catch {
-        Get-Content server.log,error.log -Tail 50 | ForEach-Object { $_.Replace($env:PGPASSWORD, '[redacted]').Replace($env:PROOF_PASSWORD, '[redacted]') }
+        Get-Content server.log,error.log | Select-String '^(\*\*|Local health|Verified account)|\[error\]|\.exs?:[0-9]' | Select-Object -Last 12 | ForEach-Object { $_.Replace($env:PGPASSWORD, '[redacted]').Replace($env:PROOF_PASSWORD, '[redacted]') }
         throw
     }
 }

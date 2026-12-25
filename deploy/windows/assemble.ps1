@@ -19,6 +19,12 @@ function Get-CheckedZip($Url, $Digest, $Name) {
 $pg = Get-CheckedZip 'https://get.enterprisedb.com/postgresql/postgresql-16.16-4-windows-x64-binaries.zip' `
     '0e826c1a89861d42ebd2cbbb39a98a6ee500e5a4777851b28649351813a9dd96' 'pg16.zip'
 7z x $pg "-o$root" 'pgsql/bin/*' 'pgsql/lib/*' 'pgsql/share/*' 'pgsql/doc/*COPYRIGHT*' -y
+# Windows OTP 28.5.0.7 embeds OpenSSL 3.5.5 but omits its legacy
+# provider. WildStar's original STS protocol requires it. Extract only
+# the matching x64 OpenSSL components and their licence, never Git.
+$ssl = Get-CheckedZip 'https://github.com/git-for-windows/git/releases/download/v2.53.0.windows.1/MinGit-2.53.0-64-bit.zip' `
+    '82b562c918ec87b2ef5316ed79bb199e3a25719bb871a0f10294acf21ebd08cd' 'openssl-source.zip'
+7z e $ssl "-o$root/openssl" 'mingw64/lib/ossl-modules/legacy.dll' 'mingw64/bin/libcrypto-3-x64.dll' 'mingw64/share/licenses/openssl/LICENSE' -y
 $py = Get-CheckedZip 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip' `
     '4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3' 'python.zip'
 7z x $py "-o$root/python" -y

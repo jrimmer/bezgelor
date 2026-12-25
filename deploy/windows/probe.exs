@@ -6,6 +6,10 @@ email = "smoke@example.org"
 %URI{host: "127.0.0.1", port: 55436, path: "/postgres"} =
   URI.parse(System.fetch_env!("DATABASE_URL"))
 
+unless :rc4 in :crypto.supports(:ciphers) do
+  raise "Missing Windows OpenSSL provider for the WildStar login protocol"
+end
+
 :ok = BezgelorDb.Release.migrate()
 :ok = BezgelorDb.Release.seed()
 
