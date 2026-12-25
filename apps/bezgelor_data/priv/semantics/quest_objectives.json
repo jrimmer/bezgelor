@@ -880,7 +880,7 @@
       9589
      ],
      "issue": "#826",
-     "reason": "Designed (docs/design/designed-values.md, the effigy quests' torch): step 0 of the Shade's Eve quests 9588 and 9589 is advanced by the torch spell 72901's own QuestAdvanceObjective rows and also by its unit, so the unit's count is the one that stands (on; the setting effigy_torch: false takes the torch out)."
+     "reason": "Designed (docs/design/designed-values.md, the effigy quests' torch): step 0 of the Shade's Eve quests 9588 and 9589 is advanced by the torch spell 72901's own QuestAdvanceObjective rows and also by its unit, so the unit's count is the one that stands (switch effigy_torch, off)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",

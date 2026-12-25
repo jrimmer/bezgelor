@@ -384,10 +384,12 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   @doc false
   def with_designed(%{links: links, radii: radii, aimed: aimed, targets: targets} = data) do
     # `config :bezgelor_world, <key>, false` takes that designed link out (the links are read once, at load).
+    # `:effigy_torch`, the Shade's Eve torch (18322, 18324), is off by default: a designed ability the client has not
+    # been seen to use (docs/design/designed-values.md).
     off =
       for {key, ids, default} <- [
             {:fire_extinguisher, [6_619], true},
-            {:effigy_torch, [18_322, 18_324], true}
+            {:effigy_torch, [18_322, 18_324], false}
           ],
           Application.get_env(:bezgelor_world, key, default) != true,
           id <- ids,

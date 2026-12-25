@@ -6528,13 +6528,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   "Throw Torch", the `data` of QuestObjectives 18322 (9588) and 18324 (9589), is their quest ability, though no client
   table grants it. As for the other designed zone abilities, a press needs an unused Sinister Effigy (63228) within
   20 m (the spell's targetMaxRange), counts that one and takes it out of the player's view; the spell's own
-  QuestAdvanceObjective (through 76765/76771) is not counted on top. Until 2026-12-22 it was behind a setting that was
-  off, and 32 characters took 9588 without one burning an effigy; it is on now. The spells of the holograms of
-  Consumerism Converts (10416, 10417), 83225 and 83244, are on as well and are similar: the same target mechanic
-  (Spell4TargetMechanics 11), but Spell4Base targetingFlags 1 where the torch has 513, and Spell4ValidTargets 6
-  where it has 1. `config :bezgelor_world, :effigy_torch, false` takes the torch out. Where: `Quest.ZoneAbilities`.
-  Status: designed, not seen in a client (in particular whether the client sends the press for this ground-thrown
-  spell; the holograms do not settle it).
+  QuestAdvanceObjective (through 76765/76771) is not counted on top. Where: `Quest.ZoneAbilities`. Status: designed,
+  not checked in a client (in particular whether the client sends the press for this ground-thrown spell).
 - **The Lopp Egg Cooker of Over Easy** (2026-12-19, GitHub #923, report 3090): Spell4 42957 "Q7405 - Loop Egg
   Cooker" (Spell4Base 27142 "Lopp Egg Cooker": a 5 s channel pulsing every 500 ms, up to 20 targets within 15 m, AoE
   TargetGroup 5637 = the Falkrin Egg 36545 and the Falkrin brides) is granted by no table, and the eggs that
