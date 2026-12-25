@@ -19,6 +19,8 @@ defmodule Bezgelor.MixProject do
   # (docs/deploy/README.md). The portal renders docs/community and docs/players at compile
   # time, so build from a checkout that has them.
   defp releases do
+    windows? = match?({:win32, _}, :os.type())
+
     [
       bezgelor: [
         applications: [
@@ -35,8 +37,8 @@ defmodule Bezgelor.MixProject do
           bezgelor_bots: :permanent,
           bezgelor_portal: :permanent
         ],
-        include_executables_for: [:unix],
-        steps: [:assemble, &copy_release_info/1, :tar]
+        include_executables_for: if(windows?, do: [:windows], else: [:unix]),
+        steps: [:assemble, &copy_release_info/1] ++ if(windows?, do: [], else: [:tar])
       ]
     ]
   end

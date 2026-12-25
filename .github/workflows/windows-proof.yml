@@ -17,23 +17,56 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+      - name: Locate a release from the same sources
+        id: release
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: _build/prod/rel/bezgelor
+          key: win-release-v1-${{ hashFiles('mix.*', 'mise.toml', 'apps/**', 'config/**', 'rel/**') }}
+      - if: steps.release.outputs.cache-hit != 'true'
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
           otp-version: '28.5.0.7'
           elixir-version: '1.19.6'
       - name: Compile the production umbrella
+        if: steps.release.outputs.cache-hit != 'true'
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           mix deps.get --only prod --check-locked
           mix compile
       - name: Build the portal
         working-directory: apps/bezgelor_portal
+        if: steps.release.outputs.cache-hit != 'true'
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           mix assets.setup
           mix assets.deploy
-      - name: Check the assembled Windows release
+      - name: Assemble the Windows release
+        if: steps.release.outputs.cache-hit != 'true'
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           mix release bezgelor --overwrite
-          ./deploy/windows/check-release.ps1 _build/prod/rel/bezgelor
+      - name: Check launcher, VM and assets
+        run: |
+          $root = '_build/prod/rel/bezgelor'
+          ./deploy/windows/check-release.ps1 $root
+          Rename-Item "$root/bin/bezgelor.bat" hidden.bat
+          try {
+            ./deploy/windows/check-release.ps1 $root
+            throw 'Missing launcher went unnoticed'
+          } catch {
+            if ($_.Exception.Message -ne 'Incomplete Windows release, missing bin/bezgelor.bat') { throw }
+            Write-Host "Negative control passed. $_"
+          } finally {
+            Rename-Item "$root/bin/hidden.bat" bezgelor.bat
+          }
+      - name: Reuse the release when iterating on the proof scripts
+        if: steps.release.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: _build/prod/rel/bezgelor
+          key: ${{ steps.release.outputs.cache-primary-key }}
+      - name: Bundle the private database and extractor
+        run: ./deploy/windows/assemble.ps1 "$env:RUNNER_TEMP/staging"
+      - name: Unpack and boot as a standard user
+        run: ./deploy/windows/run-proof.ps1
