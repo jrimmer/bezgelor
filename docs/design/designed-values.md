@@ -6149,8 +6149,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   only while nothing can use it: no unfinished objective in their log, no open
   path mission target, no quest it gives that they have not taken, no unfinished
   quest holdout that starts with it (the consoles of 4853, the charge of 6900), no console of
-  "Terminated!" (5696) and no panel of "Symptoms May Include" (7754; `PlayerQuests.kept_when_used?/1`: they stay in the
-  recordings), and no active
+  "Terminated!" (5696) and no panel of "Symptoms May Include" (7754) and none of the four units of "Closing the Circuit" (4825;
+  `PlayerQuests.kept_when_used?/1`: they stay in the recordings), and no active
   kill objective that counts it (`Quest.Foes.targets/1`, bez-wcfo: the confrontation
   of 6591 spends Pyrius Octavian 51440 by an activation, and his kill is the next
   step, so he stays in view). It is shown again when that changes (accept, abandon,
@@ -8003,6 +8003,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   marker, and its QuestDirection 110 names two places on the same floor: the west wing (WorldLocation2 25459), which
   the server took, and the east wing (25993), with the same monitors and creatures. Both count now.
   `designed_quest_areas.json`. Status: derived, not checked in a client.
+- **Power Struggle (4826) and Closing the Circuit (4825): Rusty and Bolt outside Exo-Lab 14** (2026-12-26, #3602, report
+  3971; #1606, report 2275). Belle Walker's scanbots were gone for good once killed, and the Eldan Protector Mark II of the
+  Soldier mission "Kill the Protector" (1029), which our rule had stood on the mission's marker 13 m from them, killed both with
+  its area spells within 20 s of a fight. The mission's marker is the lab's door: its briefing (text 201996) and all 90
+  sightings of Jabbithole's users have the Protector on the upper floor inside, where it stood already, so it stands there only.
+  The bots stand where those users saw them (<https://datacube.nexus/#/creatures/7692> and 7647, whole metres); where in
+  that metre and their yaws (0.6 and -0.15) come
+  from laying frames of the client beside the recording's, from one camera. From a
+  recording (TheRealLink, 2018, <https://www.youtube.com/watch?v=yRHgZK6BuXQ&t=1236>):
+  - *Two talks of three lines* in the NPC chat, Rusty, Bolt and Rusty again, **6.0 s** apart (texts 198705 to 198707 and
+    198701 to 198703), and a second start of the talk 5.2 s after the first for who had walked off and come back.
+  - *The Caretaker of the neural compiler* says 199213 **3.5 s** after the Eldan Control Panel's step and 199214 as the core is
+    taken from it (199213 is left out for who takes it sooner: ours). The four units of the steps stay in view once used.
+
+  Ours: that the hand-in of Power Struggle parts the two talks (each was heard on one side of it only); the distance of
+  **10 m** (read off the frames, about 6 to 10 m); the rest of **5 s** before another talk.
+  Text 198704, the fourth of their run, is not in that recording and is not said. Where:
+  `BezgelorWorld.Scripts.ClosingTheCircuit`, `CORRECTED_PLACES` and `PLACED_ELSEWHERE` in `tools/designed_spawns/generate.py`.
+  Status: reference (the places, lines and times), designed (the rest).
 - **Artificial Mastermind (7212): RIX in the Wreck of the Novus** (2026-12-26, #3586, report 3949). The rogue AI of the
   quest is a hologram that the captures do not have. References, all 2015 and all by one uploader:
   [a Spellslinger](https://www.youtube.com/watch?v=PsMPumgQ570&t=525),
@@ -8048,7 +8067,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     ([5:49](https://www.youtube.com/watch?v=zleXBuwP5eE&t=349)), which 16814 alone gives. The text of 4508 names 16594.
     That he changes with the cage is our reading.
   - Prerequisite 6956 (4508 achieved or completed) is the gate of all five; no client table names it for them.
-  - The later Armin comes back 60 s after a death (`RESPAWNING_NPCS`; designed): a Dominion player can kill him, and the
+  - The later Armin comes back 60 s after a death (as everybody placed to speak with; designed): a Dominion player can kill him, and the
     first copy is hidden from the players who need him.
   - The first line of the recording comes as the player takes the quest, and the others at multiples of 15 s from there:
     so taking it within 10 m of the captive has it speak at once, and the 15 s start over.
@@ -8420,7 +8439,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     derived (the directions compared in the client).
   - Designed: those who come from one point stand 2.5 m apart there, across their way (`Holdout.abreast/2`; for every
     holdout); that he comes back 60 s after a death (`respawn_time_ms` in
-    `designed_scenery.json`; a talk target of the designed spawns does not come back); that a lost holdout waits
+    `designed_scenery.json`); that a lost holdout waits
     for him to be talked to again: standing on the rock does not start it, as for Holt in "Gallow's Departed".
   - The canimid go for the assistant (his target frame, 39:40 to 39:49: 22.8k, 21.6k, 21.4k, 20.4k, and 22.8k again within
     5 s after the wave is dead): reference. Designed: that a Yearling's hit costs him 5% and a Runt's 1%, one every 2 s,
@@ -10145,7 +10164,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Jabbithole's users saw Furlo Gre in both places. Vessa they saw in the later one and where she was captured, 78 m from her
   first receiver location (32167), so the captured place is her first one. A player of the quest's faction sees the one that
   holds; the other faction sees both. The units of the later camp come back **60 s** after a death, so that the quest can be
-  handed in. Where: `BezgelorWorld.Scripts.Swallowed`, `RESPAWNING_NPCS` in `tools/designed_spawns/generate.py`. Status:
+  handed in. Where: `BezgelorWorld.Scripts.Swallowed`, `BezgelorWorld.DesignedSpawns` (the respawn of people). Status:
   derived, designed (the 60 s).
 - **The Banner of Trials calls Deathbringer Kala** (2026-12-22, GitHub #2366; as recorded since 2026-12-25, #3312).
   "Enemy at the Gates" (6175 Exile, 6373 Dominion, Wilderrun), from two recordings of the retail quest (Dominion, 2016:
@@ -10878,8 +10897,13 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   The watchtower's ring (42238, objective 13219) stays: the map's tower stands 3 m from its marker, inside the ring.
   Which places retail used is not known. Status: derived (the camp from the client, the five nearest piles of two or
   more by our rule), not checked in a client.
-- **Kill targets and objects to use respawn after 60 s; NPCs don't**, except those in
-  `RESPAWNING_NPCS` of the generator, whom a player of the other faction can kill. The
+- **Kill targets and objects to use respawn after 60 s, and so do people** (2026-12-26, GitHub #3602): a unit
+  placed as a quest's giver, receiver or somebody to speak with comes back 60 s after its death
+  (`BezgelorWorld.DesignedSpawns`, `@people_respawn_ms`), where its entry gives no time of its own; a use of such a unit holds for the same 60 s. How long
+  retail's took is on no recording we know. Until then, of the units of `designed_spawns.json`, only the eleven of the generator's
+  `RESPAWNING_NPCS` came back; the others there were gone until the zone started again, killed by a player of the other faction or by
+  an area spell a creature aimed at a player beside it. A captured quest giver always came back.
+  Killed, these people give no loot and no experience (`put_unpaid/3`; what a quest wants of the kill still counts). The
   same creature is not placed twice within **40 units** (a creature that is
   both a receiver and a talk target). Status: designed.
 - **A kill target that hides in another unit stands beside that unit's

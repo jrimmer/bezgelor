@@ -1373,10 +1373,14 @@
       24931,
       24934,
       39272,
-      39273
+      39273,
+      19368,
+      19369,
+      19379,
+      23593
      ],
      "issue": "#1479",
-     "reason": "The two consoles of Terminated! (5696) and the two panels of Symptoms May Include (7754, #3344) stay in view once used, as the recording of each quest shows. 193 units an activate step names have a look of their own for the done step or quest, so a rule by that look would keep all of them; no recording was read for the others."
+     "reason": "The two consoles of Terminated! (5696), the two panels of Symptoms May Include (7754, #3344) and the four units of Closing the Circuit (4825, #3602) stay in view once used, as the recording of each quest shows. 193 units an activate step names have a look of their own for the done step or quest, so a rule by that look would keep all of them; no recording was read for the others."
     }
    ],
    "next_experiment": "Client test: follow the mist trail of \"Tracking Mistclaw\" (6584) in Ellevar; does the objective complete at the end of the trail?",

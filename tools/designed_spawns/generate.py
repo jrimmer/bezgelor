@@ -332,6 +332,8 @@ LEAD_SEEN = ("where Jabbithole's users saw them, in the camp of their faction (h
              "client's collision mesh; turned to the camp's stage, a guess")
 CAMP_FACING = "facing as its receiver location (WorldLocation2 %d) does"
 MARKER_FACING = "turned as the marker is, as the captured singers of the Exiles' quest are"
+BOTS_SEEN = ("where Jabbithole's users saw it outside Exo-Lab 14 (https://datacube.nexus/#/creatures/%d, whole metres); where in "
+             "that metre and how it is turned: matched in the client against a recording of the quest (#3602)")
 CORRECTED_PLACES = {
     # "An Ooze Ate My Brother!" and "An Ooze Ate My Lover!" (7964, 8044; GitHub #3158): the camp in Ghostwind Hollow after
     # the rescue. Furlo Gre's captured unit at the quest's other location faces as that row does (0.891), so these do.
@@ -343,6 +345,9 @@ CORRECTED_PLACES = {
                         "on the step's marker (WorldLocation2 21653), where a recording has the fire after the hand-in: the "
                         "camera of two of its frames, solved from the map's props in view, puts it there and not on one of "
                         "the three huts round it"),
+    # "Power Struggle" (4826) and "Closing the Circuit" (4825; GitHub #3602): Belle's two scanbots side by side.
+    (51, 23448, 4826): ((4837.9, -1071.215, -4219.6), BOTS_SEEN % 7692, 0.6, 'reference'),
+    (51, 23449, 4825): ((4835.1, -1071.215, -4218.4), BOTS_SEEN % 7647, -0.15, 'reference'),
     # "Pell Interrogation" (5500; GitHub #3443): its giver is the lit cage at the XAS Forward Camp, and Armin's later copy
     # takes it in. Each stands where the capture has the earlier copy, which it replaces (`Zone.VisibilityGates`).
     (51, 16838, 5500): ((5623.734, -1013.283, -2456.895),
@@ -657,6 +662,11 @@ SCRIPTED_UNITS = {(51, 21009, 4828), (51, 21571, 4828)}
 # placed for 4828 above); its marker is the lab's door on the surface, 160 m above, where a second Caretaker stood
 # (a client test).
 PLACED_ELSEWHERE = {(51, 18409, 4899)}
+# The target of the Soldier mission "Kill the Protector" (1029; a path mission's units have quest 0): Eldan Protector Mark II
+# walks the upper floor of Exo-Lab 14 (designed_scenery.json), as its briefing says ("Enter the exo-lab", text 201996) and where
+# Jabbithole's users saw it 90 times (https://datacube.nexus/#/creatures/8477), never outside. The mission's marker is the lab's
+# door on the surface; the one the rule stood there killed Rusty and Bolt, 13 m away, with its area spells (#3602).
+PLACED_ELSEWHERE |= {(51, 23850, 0)}
 # Perfect Blemishes (9002) and its Exile twin Components for Life (8994): what comes out of a used Terrain Tremor. The
 # "Grimwort - Base" 52631 is an invisible unit, the ground it grows from (BezgelorWorld.Scripts.TerrainTremors).
 SCRIPTED_UNITS |= {(1061, creature, quest) for creature in (52631, 52647, 53452) for quest in (8994, 9002)}

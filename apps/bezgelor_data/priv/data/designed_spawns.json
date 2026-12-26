@@ -15619,31 +15619,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 23850,
-   "entity_type": 0,
-   "position": [
-    4840.359,
-    -1071.216,
-    -4207.437
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 786,
-   "display_info": 24399,
-   "faction1": 763,
-   "faction2": 763,
-   "level": 14,
-   "respawn_time_ms": 60000,
-   "quest_id": 0,
-   "role": "kill",
-   "basis": "path mission 1029 location WorldLocation2 28072 (1 of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
    "creature_id": 24734,
    "entity_type": 10,
    "position": [
@@ -24690,12 +24665,12 @@
    "creature_id": 23449,
    "entity_type": 0,
    "position": [
-    4838.6,
+    4835.1,
     -1071.215,
-    -4220.77
+    -4218.4
    ],
    "rotation": [
-    0.0,
+    -0.15,
     0.0,
     0.0
    ],
@@ -24707,20 +24682,20 @@
    "respawn_time_ms": 0,
    "quest_id": 4825,
    "role": "receiver",
-   "basis": "quest 4825 receiver location (WorldLocation2 16973): no receiver of the quest within 50 m of it",
-   "provenance": "derived"
+   "basis": "quest 4825 receiver location (WorldLocation2 16973): no receiver of the quest within 50 m of it; corrected by hand: where Jabbithole's users saw it outside Exo-Lab 14 (https://datacube.nexus/#/creatures/7647, whole metres); where in that metre and how it is turned: matched in the client against a recording of the quest (#3602)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
    "creature_id": 23448,
    "entity_type": 0,
    "position": [
-    4835.6,
+    4837.9,
     -1071.215,
-    -4220.77
+    -4219.6
    ],
    "rotation": [
-    0.0,
+    0.6,
     0.0,
     0.0
    ],
@@ -24732,8 +24707,8 @@
    "respawn_time_ms": 0,
    "quest_id": 4826,
    "role": "receiver",
-   "basis": "quest 4826 receiver location (WorldLocation2 16973)",
-   "provenance": "derived"
+   "basis": "quest 4826 receiver location (WorldLocation2 16973); corrected by hand: where Jabbithole's users saw it outside Exo-Lab 14 (https://datacube.nexus/#/creatures/7692, whole metres); where in that metre and how it is turned: matched in the client against a recording of the quest (#3602)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,

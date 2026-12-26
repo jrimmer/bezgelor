@@ -2978,14 +2978,17 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   # The Eldan Power Controller and the Eldan Fail-Safe of "Terminated!" (5696); the Molecular Reconstructor and the
-  # Mutagenic Deconstructor of "Symptoms May Include" (7754).
-  @kept_when_used [24_931, 24_934, 39_272, 39_273]
+  # Mutagenic Deconstructor of "Symptoms May Include" (7754); the Eldan Control Panel, the Eldan Switch, the Eldan Circuit and the
+  # Caretaker of "Closing the Circuit" (4825).
+  @kept_when_used [24_931, 24_934, 39_272, 39_273, 19_368, 19_369, 19_379, 23_593]
 
   @doc """
   Does the unit stay in the view of the player who has used it and has nothing left to do with it? The two consoles of
   "Terminated!" (5696) do in the recording of the quest: the client draws each done by a gate of its own (Creature2
   `prerequisiteIdPriority00`: 8346, the first step of 5696; 12091, the quest achieved), and it offers no use of them.
-  So do the two panels of "Symptoms May Include" (7754) in the recording of that quest, until after the hand-in.
+  So do the two panels of "Symptoms May Include" (7754) in the recording of that quest, until after the hand-in, and the
+  switch, the circuit, the panel and the Caretaker of "Closing the Circuit" (4825) in that of theirs (7031, 7032 and 7846),
+  the Caretaker with its last line over it.
   """
   @spec kept_when_used?(non_neg_integer()) :: boolean()
   def kept_when_used?(creature_id), do: creature_id in @kept_when_used
