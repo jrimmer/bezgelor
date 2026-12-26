@@ -8,19 +8,20 @@ use std::{
     io::{BufRead, BufReader, Write},
     net::{TcpListener, TcpStream},
     path::Path,
-    process::Command,
     thread,
     time::{Duration, Instant},
 };
 
 async fn install(root: &Path, binary: &str) {
-    let upgrade = binary == "new-fixture.exe";
+    let upgrade = matches!(binary, "new-fixture.exe" | "new.bin");
+    let target = format!("{}-{}", env::consts::OS, env::consts::ARCH);
+    let prefix = format!("/{target}/");
     let version = if upgrade { "0.1.1" } else { "0.1.0" };
     let bytes = fs::read(binary).unwrap();
     let digest = hex::encode(Sha256::digest(&bytes));
     let key = SigningKey::from_bytes(&[41; 32]); // Debug-only loopback feed.
     let manifest = serde_json::to_vec(&serde_json::json!({
-        "protocol":1, "version":version, "target":"windows-x86_64",
+        "protocol":1, "version":version, "target":target,
         "min_dred":"0.2.0", "client_build":16042, "helper_size":bytes.len(), "helper_sha256":digest
     }))
     .unwrap();
@@ -48,7 +49,7 @@ async fn install(root: &Path, binary: &str) {
                 .split_whitespace()
                 .nth(1)
                 .unwrap()
-                .strip_prefix("/windows-x86_64/")
+                .strip_prefix(&prefix)
                 .unwrap();
             let body: &[u8] = match path {
                 "manifest.json" => &manifest,
@@ -75,16 +76,22 @@ async fn install(root: &Path, binary: &str) {
         local::install(root, offer).await.unwrap();
     }
     serve.join().unwrap();
-    println!("Verified manifest and installed signed Windows helper through DRED");
+    println!("Verified manifest and installed signed {target} helper through DRED");
 }
 
 fn run(rt: &mut Runtime, root: &Path, action: Action) -> Status {
-    let folder = matches!(action, Action::Setup).then_some(root);
+    #[cfg(windows)]
+    let client = root;
+    #[cfg(target_os = "linux")]
+    let folder_name = env::var_os("WILDSTAR_CLIENT_DIR").expect("Set WILDSTAR_CLIENT_DIR");
+    #[cfg(target_os = "linux")]
+    let client = Path::new(&folder_name);
+    let folder = matches!(action, Action::Setup).then_some(client);
     let mut state = rt.request(root, action, folder).unwrap();
     let start = Instant::now();
     println!("{:?} {}", state.stage, state.message);
     while matches!(state.stage, Stage::Busy | Stage::Starting | Stage::Stopping) {
-        assert!(start.elapsed().as_secs() < 220);
+        assert!(start.elapsed().as_secs() < if cfg!(windows) { 220 } else { 900 });
         thread::sleep(Duration::from_millis(500));
         let next = rt.request(root, Action::Status, None).unwrap();
         if next.message != state.message {
@@ -95,8 +102,10 @@ fn run(rt: &mut Runtime, root: &Path, action: Action) -> Status {
     state
 }
 
+#[cfg(windows)]
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
+    use std::process::Command;
     // Exercise the real package before substituting the CI-only client.
     let clean = env::current_dir().unwrap().join("clean");
     install(&clean, "bezgelor-local.exe").await;
@@ -170,4 +179,43 @@ async fn main() {
         }
     }
     println!("PASS signed DRED install, setup, local administrator, login, save, restart, upgrade and quit");
+}
+
+// Interactive Linux proof. Both packages contain the real worker and no fixture.
+// Run in an empty disposable directory with a private copy of the client.
+#[cfg(target_os = "linux")]
+#[tokio::main(flavor = "current_thread")]
+async fn main() {
+    let root = env::current_dir().unwrap().join("local-server");
+    assert!(!root.exists(), "Use a fresh directory");
+    let mut rt = Runtime::default();
+    install(&root, "base.bin").await;
+    run(&mut rt, &root, Action::Status);
+    run(&mut rt, &root, Action::Setup);
+    run(&mut rt, &root, Action::CreateAccount);
+    assert!(matches!(
+        run(&mut rt, &root, Action::Start).stage,
+        Stage::Running
+    ));
+    rt.shutdown(&root).unwrap();
+    install(&root, "new.bin").await;
+    assert_eq!(run(&mut rt, &root, Action::Status).version, "0.1.1");
+    assert!(root.join("personal/db/PG_VERSION").is_file());
+    assert!(matches!(
+        run(&mut rt, &root, Action::Start).stage,
+        Stage::Running
+    ));
+    run(&mut rt, &root, Action::Play);
+    println!("Verify login in WildStar, then create a file named quit in this directory.");
+    for _ in 0..1800 {
+        if Path::new("quit").exists() {
+            break;
+        }
+        thread::sleep(Duration::from_secs(1));
+    }
+    rt.shutdown(&root).unwrap();
+    for port in [6600, 23115, 24000, 4000, 4002, 55436] {
+        assert!(TcpStream::connect(("127.0.0.1", port)).is_err());
+    }
+    println!("PASS signed Linux install, account, startup, upgrade and quit");
 }

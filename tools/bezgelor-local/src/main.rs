@@ -34,7 +34,7 @@ fn quiet(path: PathBuf) -> Command {
     cmd
 }
 
-// The signed executable ends with a ZIP followed by its little-endian length.
+// The signed executable ends with an archive followed by its little-endian length.
 // Never unpack into a saved world or reuse a partially extracted installation.
 fn unpack() -> io::Result<()> {
     if Path::new("package").is_dir() {
@@ -53,24 +53,34 @@ fn unpack() -> io::Result<()> {
         fs::remove_dir_all(stage)?;
     }
     fs::create_dir(stage)?;
-    let mut zip = fs::File::create_new("unpacking/payload.zip")?;
+    let mut zip = fs::File::create_new("unpacking/payload.archive")?;
     io::copy(&mut exe.take(size), &mut zip)?;
     drop(zip);
-    let root = env::var_os("SystemRoot").ok_or(io::ErrorKind::NotFound)?;
-    if !quiet(PathBuf::from(root).join("System32/tar.exe"))
-        .args(["-xf", "payload.zip"])
+    #[cfg(windows)]
+    let tar = PathBuf::from(env::var_os("SystemRoot").ok_or(io::ErrorKind::NotFound)?)
+        .join("System32/tar.exe");
+    #[cfg(not(windows))]
+    let tar = PathBuf::from("/usr/bin/tar");
+    let mut extract = quiet(tar);
+    #[cfg(not(windows))]
+    extract.env_clear().env("PATH", "/usr/bin:/bin");
+    if !extract
+        .args(["-xf", "payload.archive"])
         .current_dir(stage)
         .status()?
         .success()
     {
         return Err(io::ErrorKind::InvalidData.into());
     }
-    fs::remove_file("unpacking/payload.zip")?;
+    fs::remove_file("unpacking/payload.archive")?;
     fs::rename(stage, "package")
 }
 
 fn python(op: &str) -> io::Result<Command> {
+    #[cfg(windows)]
     let mut cmd = quiet(env::current_dir()?.join("package/python/python.exe"));
+    #[cfg(not(windows))]
+    let mut cmd = quiet(PathBuf::from("/usr/bin/python3"));
     cmd.args(["-I", "-B", "package/local.py", op]);
     Ok(cmd)
 }
@@ -244,7 +254,7 @@ impl Server {
                 match fs::read_to_string("step").unwrap_or_default().as_str() {
                     "extract" => "Extracting game data and terrain…",
                     "database" => "Preparing your private database…",
-                    _ => "Preparing the Windows package…",
+                    _ => "Preparing the server package…",
                 },
             ),
         };

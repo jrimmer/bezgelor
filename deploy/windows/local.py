@@ -1,4 +1,4 @@
-"""Windows worker for one fixed supervisor operation. The control pipe stays in Rust."""
+"""Native worker for one fixed supervisor operation. The control pipe stays in Rust."""
 import base64
 from contextlib import contextmanager
 import http.client
@@ -14,7 +14,8 @@ import threading
 import time
 
 RUNTIME = Path.cwd()
-SYSTEM = Path(os.environ["SystemRoot"]) / "System32"
+WINDOWS = os.name == "nt"
+SYSTEM = Path(os.environ["SystemRoot"]) / "System32" if WINDOWS else Path("/usr/bin")
 HOST = "127.0.0.1"
 sys.path.insert(0, str(RUNTIME / "package"))
 import account
@@ -29,12 +30,22 @@ def check_ports():
     step("ports")
     for port in (55436, 4000, 4002, 6600, 23115, 24000):
         with socket.socket() as s:
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            if WINDOWS:
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            else:
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             s.bind((HOST, port))
 
 
 @contextmanager
 def drive():
+    if not WINDOWS:
+        try:
+            os.chdir(RUNTIME / "package")
+            yield RUNTIME.parent
+        finally:
+            os.chdir(RUNTIME)
+        return
     # initdb needs an ASCII path even for profiles with a non-ASCII name.
     subst = SYSTEM / "subst.exe"
     for letter in "ZYXWVUTSRQPONMLKJIHGFED":
@@ -57,7 +68,11 @@ def environment(world):
     env = {k: os.environ[k] for k in ("SystemRoot", "TEMP", "TMP", "USERPROFILE",
                                      "APPDATA", "LOCALAPPDATA", "COMSPEC", "USERNAME",
                                      "COMPUTERNAME", "PATHEXT") if k in os.environ}
-    env.update(PATH=str(SYSTEM) + ";" + env["SystemRoot"], PGUSER="dred", PGPORT="55436",
+    if WINDOWS:
+        env["PATH"] = str(SYSTEM) + ";" + env["SystemRoot"]
+    else:
+        env = dict(PATH="/usr/bin:/bin", LANG="C.UTF-8", HOME=str(world))
+    env.update(PGUSER="dred", PGPORT="55436",
                PGHOST=HOST, PGDATABASE="postgres", PHX_SERVER="true", LOG_LEVEL="error",
                RELEASE_DISTRIBUTION="none", RESEND_API_KEY="offline",
                BEZGELOR_DATA_DIR=str(world / "data"), BEZGELOR_TERRAIN_DIR=str(world / "terrain"))
@@ -71,7 +86,10 @@ def environment(world):
 
 
 def postgres(tool, env, *args):
-    subprocess.run([Path.cwd() / "pgsql/bin" / (tool + ".exe"), *args], env=env,
+    pg = Path.cwd() / "pgsql"
+    if not WINDOWS:
+        env = dict(env, LD_LIBRARY_PATH=str(pg / "lib"))
+    subprocess.run([pg / "bin" / (tool + ".exe" if WINDOWS else tool), *args], env=env,
                    stdin=subprocess.DEVNULL, check=True)
 
 
@@ -87,8 +105,10 @@ def database(world, env, new):
                      "--pwfile=" + str(pw), "--locale=C", "-E", "UTF8")
         finally:
             pw.unlink(missing_ok=True)
-    postgres("pg_ctl", env, "-D", db, "-l", world / "pg.log",
-             "-o", "-h 127.0.0.1 -p 55436", "-w", "start")
+    options = "-h 127.0.0.1 -p 55436"
+    if not WINDOWS:
+        options += " -c unix_socket_directories=''"
+    postgres("pg_ctl", env, "-D", db, "-l", world / "pg.log", "-o", options, "-w", "start")
     try:
         yield
     finally:
@@ -110,13 +130,19 @@ def healthy():
 
 
 def release(op, env, probe=False):
-    ssl = str(Path.cwd() / "openssl")
-    env.update(OPENSSL_MODULES=ssl, PATH=ssl + ";" + env["PATH"], LOCAL_OPERATION=op)
-    command = r'cmd.exe /d /c server\bin\bezgelor.bat eval "Code.eval_file(hd(System.argv()))" local.exs'
+    env["LOCAL_OPERATION"] = op
+    if WINDOWS:
+        ssl = str(Path.cwd() / "openssl")
+        env.update(OPENSSL_MODULES=ssl, PATH=ssl + ";" + env["PATH"])
+        command = r'cmd.exe /d /c server\bin\bezgelor.bat eval "Code.eval_file(hd(System.argv()))" local.exs'
+        executable = str(SYSTEM / "cmd.exe")
+    else:
+        command = ["server/bin/bezgelor", "eval", 'Code.eval_file(hd(System.argv()))', "local.exs"]
+        executable = None
     ready, shutdown = Path("beam.ready"), Path("shutdown")
     ready.unlink(missing_ok=True)
     shutdown.unlink(missing_ok=True)
-    proc = subprocess.Popen(command, executable=str(SYSTEM / "cmd.exe"), env=env, stdin=subprocess.DEVNULL)
+    proc = subprocess.Popen(command, executable=executable, env=env, stdin=subprocess.DEVNULL)
     if op != "start":
         if proc.wait():
             raise RuntimeError(op)
@@ -161,18 +187,26 @@ def copy_stopped_world(source, dest):
     def reject_links(directory, names):
         for name in names:
             path = Path(directory) / name
-            if path.is_symlink() or path.is_junction():
+            if path.is_symlink() or (WINDOWS and path.is_junction()):
                 raise ValueError("Linked world files are unsupported")
         return []
 
-    if source.is_symlink() or source.is_junction():
+    if source.is_symlink() or (WINDOWS and source.is_junction()):
         raise ValueError("Linked world is unsupported")
     shutil.copytree(source, dest, ignore=reject_links)
 
 
+def open_page(url):
+    if WINDOWS:
+        return os.startfile(url)
+    subprocess.Popen(["xdg-open", url])
+
+
 def main(op):
+    if not WINDOWS:
+        os.umask(0o077)
     if op == "portal":
-        return os.startfile("http://127.0.0.1:4000/")
+        return open_page("http://127.0.0.1:4000/")
     if op == "play":
         return client.play(Path((RUNTIME.parent / "personal/client.txt").read_text(encoding="utf8")))
     chosen = json.loads(sys.stdin.buffer.readline())
@@ -183,7 +217,7 @@ def main(op):
         client.check(folder)
     elif op == "create_account":
         step("account")
-        email, password = account.credentials(os.startfile)
+        email, password = account.credentials(open_page)
     elif op not in ("start", "upgrade"):
         raise ValueError(op)
     check_ports()
