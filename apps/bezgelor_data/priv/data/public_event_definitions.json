@@ -326,6 +326,15 @@
       }
     },
     {
+      "id": 512,
+      "name": "Revelations of Power (Power by Proxy, world 2967)",
+      "provenance": "derived", "basis": "the event of quests 9086 and 9089 in Drusera's micro instance: its steps are the client's PublicEventObjective rows; 2223 'Meet with Drusera' is the one the client marks as initial. The map script Scripts.PowerByProxy starts it. That the whole instance shares one run is a guess (docs/design/designed-values.md, Power by Proxy)",
+      "start": {"kind": "script"},
+      "scope": "instance",
+      "no_reward": true,
+      "sequence": [[2223]]
+    },
+    {
       "id": 733,
       "name": "Snowtron Smash (Illium)",
       "provenance": "guess",

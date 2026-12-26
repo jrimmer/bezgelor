@@ -11673,6 +11673,37 @@ and no capture has her there, so the key could not be received.
 - **"If you ever lose it, you can return here to recover it"**: The Key to Nexus (10507 Exile, 10508 Dominion), once a day,
   for a player with neither of the newer keys (83765, 83766). The client's rule, unchanged. Status: reference.
 
+## Power by Proxy (quests 9086 and 9089)
+
+The fourth chapter of Drusera's story (Exile 9086, Dominion 9089, level 40 and up) takes the player through her portal in
+Thayd or Illium into World 2967 (`Map/DruseraInstance4`), where the client's public event 512 "Revelations of Power" lists its
+steps. No capture has the map, so its units, their order and what each step waits for come from the client's tables. The
+instance document is `instances/power-by-proxy.json`, the script `BezgelorWorld.Scripts.PowerByProxy`.
+
+- **The portals**: Creature2 56259 (Exile, InstancePortal 108) and 56258 (Dominion, 107) stand on the markers both the quest's
+  travel step and its last step's direction name (WorldLocation2 40023 in Thayd, 40027 in Illium), 3 m off their middle beside
+  the portals of the earlier chapters. The client shows them while the quest is accepted (prerequisite 26094). They are clicked
+  and open no dialog. Where: `tools/designed_spawns/generate.py`. Status: derived.
+- **The arrival**: WorldLocation2 41310 in the glade (WorldZone 2898), with its own facing, which looks at the place of the
+  first step ("Meet with Drusera", 42025) 14.5 m ahead. No table links the portal to it, and the map's zones have no exit
+  location, which the earlier chapters arrive on. Status: derived.
+- **Arriving is entering WorldZone 2894**, the `data` of "Enter Drusera's portal" (16419, 16425): the map has no zone file the
+  server could read, as in the Dust Stalker above. Status: designed.
+- **"Learn more about Drusera" (16420, 16426) is the whole chapter.** The step has no unit, and its direction leads to a place
+  500 m wide (48762) that the arrival stands in; read as a place it would be done on arrival. The script owns both objectives. Status: designed.
+- **One run for the instance**: the event starts when the first player with the open quest comes in, everybody in the instance
+  takes part, and a relog or a second member joins the run as it stands. A player who has not taken the quest, or has finished
+  it, starts nothing. The event itself pays no reward; the quest does. Status: guess.
+- **The way out**: the client has an Escape Rift for this world (Creature2 54352, activate spell 70176 with the yes/no window
+  1082, "Enter the Portal?"). One stands 8 m behind the arrival from the start, so that a player can leave early; it is clicked
+  and confirmed, never walked into. It returns the player to where they came in, as `/c leave` does. The rift is the client's,
+  its place and its standing there from the start are ours. Status: guess.
+- **Five players, no lockout**: a micro instance's defaults (`Instances.Rules`), as for the earlier chapters. A player who
+  leaves and comes back within the empty instance's 10 minutes finds the run as they left it. Status: guess.
+- **Dying**: Wake Here, or the Holo-Crypt, which is the arrival (`HoloCrypt.instance/2`). Status: guess.
+- **Drusera in the glade** (53461) stands at 42025, the place of the event's three glade steps that name her (TargetGroup 8138),
+  turned as the marker is, toward the arrival. Status: derived.
+
 ## Combat Training Room (#103)
 
 The four level 6 "Support Training" quests (Healing 10043/10072, Tanking
@@ -13193,7 +13224,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   destination) of "The Ascendant Champion" 8051, and the spaceport transport terminals (no destinations) of "Just
   the Beginning" 21196 and 21198; those thirteen steps are gaps now, and each gap's `unknown` names what stands there
   and why it moves nobody, including a portal the client shows on the quest that has no spawn (the Drusera
-  instances' Mysterious Portals 50377/50402, 50431/50439, 50853/50854, 56258/56259, 56260/56261). Status: derived
+  instances' Mysterious Portals 50377/50402, 50431/50439, 50853/50854, 56260/56261). (The portals of "Power by Proxy", 9086 and
+  9089, lead into world 2967 since its instance exists: "Power by Proxy" above.) Status: derived
   (from the client's prerequisites and the server's portal data). Uncovered steps get a generated entry (levels
   1-15 at first; every level since 2026-12-02):
   * "Revealing the Source" 6960 / 13949 ("Use the teleporter to return to Darkwhisper Enclave") to WorldLocation2

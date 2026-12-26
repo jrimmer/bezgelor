@@ -12236,6 +12236,31 @@
   },
   {
    "world_id": 22,
+   "creature_id": 56258,
+   "entity_type": 14,
+   "position": [
+    -3682.903,
+    -851.298,
+    -1049.875
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2191,
+   "display_info": 29834,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9089,
+   "role": "entrance",
+   "basis": "quest 9089 shows this instance entrance (Creature2 prerequisiteIdVisibility 26094); its objective 16426 has QuestDirection 2317, whose location in world 22 (WorldLocation2 40027) is where the client points the player; the world database has no object spawn of it",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
    "creature_id": 53610,
    "entity_type": 32,
    "position": [
@@ -41090,6 +41115,31 @@
    "quest_id": 9084,
    "role": "entrance",
    "basis": "quest 9084 shows this instance entrance (Creature2 prerequisiteIdVisibility 23605); its objective 16411 has QuestDirection 2316, whose location in world 51 (WorldLocation2 40023) is where the client points the player; the world database has no object spawn of it",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 56259,
+   "entity_type": 14,
+   "position": [
+    3955.989,
+    -817.664,
+    -2666.221
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2957,
+   "display_info": 29834,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9086,
+   "role": "entrance",
+   "basis": "quest 9086 shows this instance entrance (Creature2 prerequisiteIdVisibility 26094); its objective 16420 has QuestDirection 2317, whose location in world 51 (WorldLocation2 40023) is where the client points the player; the world database has no object spawn of it",
    "provenance": "derived"
   },
   {
