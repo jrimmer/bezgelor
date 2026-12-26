@@ -3473,8 +3473,754 @@
    "respawn_time_ms": 60000,
    "quest_id": 5263,
    "role": "exit",
-   "basis": "The Emissary (5263; GitHub #2880): Special Agent Boyd 'Inside Avra's Lair' (Creature2 21971, 'Leave Avra's Lair? - Yes/No' Spell4 32349), on the first marker of 'Leave Black Hoods Secret Hideout' (15610, WorldLocation2 15954, the lair's exit marker 20731), facing as the marker does, towards the arrival (WorldLocation2 15903). In no capture; that he stood on this marker is our reading",
-   "provenance": "derived"
+   "basis": "The Emissary (5263; GitHub #2880): Special Agent Boyd 'Inside Avra's Lair' (Creature2 21971, 'Leave Avra's Lair? - Yes/No' Spell4 32349), on the first marker of 'Leave Black Hoods Secret Hideout' (15610, WorldLocation2 15954, the lair's exit marker 20731), facing as the marker does, towards the arrival (WorldLocation2 15903). In no capture; a recording of the live game shows him there (https://www.youtube.com/watch?v=hVUE_kVAb2I&t=36), and Jabbithole's users saw a Boyd at (4559, -1186)",
+   "provenance": "reference",
+   "outfit_info": 8991
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 33465,
+   "position": [
+    4459.5,
+    -1066.7,
+    -1183.5
+   ],
+   "rotation": [
+    1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 23560,
+   "outfit_info": 8123,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 24,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "exit",
+   "basis": "Exit Guide ('Exit Guide - Inside Avra's Lair'), who asks a player to leave the lair (Spell4 32349, text 235532): one with Escape from Junction Snowshadow (5112) completed (its own gate, prerequisite 12212). Jabbithole's users saw her at (4459, -1183), in the corridor between Avra's hall and the entrance; the height is that of the captured guards there (22014 at -1066.7) and she looks towards the hall: derived.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22014,
+   "position": [
+    4578.5,
+    -1069.27,
+    -1186.5
+   ],
+   "rotation": [
+    -1.661456,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29947,
+   "outfit_info": 8991,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4578, -1186), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22014,
+   "position": [
+    4578.5,
+    -1069.27,
+    -1182.5
+   ],
+   "rotation": [
+    -1.480136,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29946,
+   "outfit_info": 8991,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4578, -1182), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22014,
+   "position": [
+    4563.5,
+    -1069.23,
+    -1178.5
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29943,
+   "outfit_info": 8991,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it; the recording shows the two by the entrance there, not which way they look); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4563, -1178), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22014,
+   "position": [
+    4561.5,
+    -1069.23,
+    -1177.5
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29944,
+   "outfit_info": 8991,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it; the recording shows the two by the entrance there, not which way they look); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4561, -1177), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4539.5,
+    -1069.44,
+    -1180.5
+   ],
+   "rotation": [
+    -1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29241,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4539, -1180), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22014,
+   "position": [
+    4539.5,
+    -1069.44,
+    -1187.5
+   ],
+   "rotation": [
+    -1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29157,
+   "outfit_info": 8991,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4539, -1187), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4506.5,
+    -1066.65,
+    -1186.5
+   ],
+   "rotation": [
+    -1.670465,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29242,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4506, -1186), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4506.5,
+    -1066.65,
+    -1181.5
+   ],
+   "rotation": [
+    -1.421906,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29244,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4506, -1181), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22014,
+   "position": [
+    4535.5,
+    -1069.44,
+    -1193.5
+   ],
+   "rotation": [
+    2.356194,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29158,
+   "outfit_info": 8991,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4535, -1193), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4535.5,
+    -1069.44,
+    -1174.5
+   ],
+   "rotation": [
+    0.732815,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29241,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4535, -1174), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4524.5,
+    -1069.44,
+    -1171.5
+   ],
+   "rotation": [
+    -0.152649,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29242,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4524, -1171), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4528.5,
+    -1069.44,
+    -1171.5
+   ],
+   "rotation": [
+    0.152649,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29244,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4528, -1171), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4517.5,
+    -1069.44,
+    -1174.5
+   ],
+   "rotation": [
+    -0.732815,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29241,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4517, -1174), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4517.5,
+    -1069.44,
+    -1193.5
+   ],
+   "rotation": [
+    -2.356194,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29242,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4517, -1193), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4489.5,
+    -1066.62,
+    -1177.5
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29244,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4489, -1177), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22007,
+   "position": [
+    4491.5,
+    -1066.62,
+    -1177.5
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29241,
+   "outfit_info": 8991,
+   "faction1": 836,
+   "faction2": 836,
+   "level": 60,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way this guard faces is a guess (a view of them in a recording would settle it); the place is Jabbithole's. Black Hoods Guard of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576). Jabbithole's users saw a guard at (4491, -1177), one of 26 places (Datacube creatures 12114 and 30849); ten of the others are where the capture has a guard, and it has none in this end of the lair. The height is the floor of the client's map. Which of the two guard creatures stands here is taken from the archive's record.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 10,
+   "creature_id": 22264,
+   "position": [
+    4526.5,
+    -1069.44,
+    -1168.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 21397,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 30,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The cage ('Scary Cage - Avra's Lair Flavor') in the first hall of Avra's Lair (GitHub #3576): the recording (https://www.youtube.com/watch?v=hVUE_kVAb2I&t=53, also at 0:45) shows one on the hall's south side with a guard at each side of it, the two Jabbithole's users saw at (4524, -1171) and (4528, -1171). Placed by eye from those two views. The hall's seven captives are entries of their own.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22078,
+   "position": [
+    4542.675,
+    -1066.132,
+    -1164.538
+   ],
+   "rotation": [
+    2.063161,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 25769,
+   "outfit_info": 9041,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6197,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Dominion Captive of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has seven of them without a place and seven closed paths (Spline2 6197 to 6199 and 6203 to 6206) in the corners of the lair's first hall.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22104,
+   "position": [
+    4511.042,
+    -1066.171,
+    -1166.017
+   ],
+   "rotation": [
+    2.508811,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 25897,
+   "outfit_info": 9041,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6198,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Dominion Captive of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has seven of them without a place and seven closed paths (Spline2 6197 to 6199 and 6203 to 6206) in the corners of the lair's first hall.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22106,
+   "position": [
+    4528.229,
+    -1065.957,
+    -1210.139
+   ],
+   "rotation": [
+    0.767575,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 29399,
+   "outfit_info": 9041,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6199,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Dominion Captive of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has seven of them without a place and seven closed paths (Spline2 6197 to 6199 and 6203 to 6206) in the corners of the lair's first hall.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22107,
+   "position": [
+    4509.011,
+    -1066.059,
+    -1203.994
+   ],
+   "rotation": [
+    -1.000312,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 26143,
+   "outfit_info": 9041,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6203,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Dominion Captive of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has seven of them without a place and seven closed paths (Spline2 6197 to 6199 and 6203 to 6206) in the corners of the lair's first hall.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22108,
+   "position": [
+    4542.583,
+    -1066.215,
+    -1198.284
+   ],
+   "rotation": [
+    -2.47547,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 30639,
+   "outfit_info": 9041,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6204,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Dominion Captive of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has seven of them without a place and seven closed paths (Spline2 6197 to 6199 and 6203 to 6206) in the corners of the lair's first hall.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22261,
+   "position": [
+    4543.551,
+    -1065.989,
+    -1206.66
+   ],
+   "rotation": [
+    0.852926,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 25913,
+   "outfit_info": 9041,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6205,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Dominion Captive of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has seven of them without a place and seven closed paths (Spline2 6197 to 6199 and 6203 to 6206) in the corners of the lair's first hall.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22262,
+   "position": [
+    4544.542,
+    -1066.166,
+    -1199.229
+   ],
+   "rotation": [
+    -1.461968,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 25914,
+   "outfit_info": 9041,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6206,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Dominion Captive of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has seven of them without a place and seven closed paths (Spline2 6197 to 6199 and 6203 to 6206) in the corners of the lair's first hall.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22032,
+   "position": [
+    4537.226,
+    -1066.3,
+    -1165.469
+   ],
+   "rotation": [
+    -2.297264,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 24677,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 30,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6200,
+   "patrol_mode": 3,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Black Hoods Scanner Bot of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has one such bot, and two sweeping paths (Spline2 6200 and 6202) in the corners of the lair's first hall, which it goes up and down.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "entity_type": 0,
+   "creature_id": 22032,
+   "position": [
+    4516.161,
+    -1066.294,
+    -1203.057
+   ],
+   "rotation": [
+    1.004787,
+    0.0,
+    0.0
+   ],
+   "area_id": 1117,
+   "display_info": 24677,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 30,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "patrol_path_id": 6202,
+   "patrol_mode": 3,
+   "patrol_speed": 3.0,
+   "basis": "Which of them goes which way is a guess, in the order of the ids, and so is the pace (3 m/s, as the captured Black Hoods Assistant of the lair). Black Hoods Scanner Bot of Avra's Lair ('Avra's Lair Flavor'; GitHub #3576), in no capture: the client has one such bot, and two sweeping paths (Spline2 6200 and 6202) in the corners of the lair's first hall, which it goes up and down.",
+   "provenance": "guess"
   },
   {
    "world_id": 22,

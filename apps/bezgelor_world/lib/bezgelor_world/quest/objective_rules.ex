@@ -1022,12 +1022,22 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # (7654), one for each of the three episodes that lead to the quest. Quest2 `preq_flags` 1 opens it after any one
   # of them (5260, 5162, 5054), its text sends the player to meet one agent ("him") at "the designated location", and
   # each agent's only use is "Go to Avra's Lair?" (Spell4 40565) (docs/design/designed-values.md, Quests).
-  @alternative_steps [[7_652, 7_653, 7_654]]
-  @alternatives for steps <- @alternative_steps, id <- steps, into: %{}, do: {id, steps -- [id]}
+  # Each step with the quest that opens The Emissary at that agent's place: in a recording of the live game the two other
+  # steps are done as the quest is accepted (https://www.youtube.com/watch?v=dW2jEQ4te-E&t=1807; `QuestLog`).
+  @alternative_steps [%{7_652 => 5260, 7_653 => 5162, 7_654 => 5054}]
+  @alternatives for steps <- @alternative_steps,
+                    id <- Map.keys(steps),
+                    into: %{},
+                    do: {id, Enum.sort(Map.keys(steps)) -- [id]}
+  @alternative_openers Enum.reduce(@alternative_steps, %{}, &Map.merge(&2, &1))
 
   @doc "The objectives that stand for QuestObjective `objective_id`: when one of them is done, so is it."
   @spec alternatives(non_neg_integer()) :: [non_neg_integer()]
   def alternatives(objective_id), do: Map.get(@alternatives, objective_id, [])
+
+  @doc "The quest that leads to QuestObjective `objective_id`, one of several steps that stand for each other, or nil."
+  @spec alternative_opener(non_neg_integer()) :: non_neg_integer() | nil
+  def alternative_opener(objective_id), do: Map.get(@alternative_openers, objective_id)
 
   @doc """
   Is QuestObjective `objective_id` a step that the kill which opened it does as well: the kill after a "Check on" step
@@ -1505,9 +1515,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # "Check on Research Assistant Jayna" (Taken Away 4508, 6159; reports 1059, 1457) and "Listen to Varonia
   # Cazalon" (Trial of Courage 6339, 9737 and 14639; reports 934, 1836): ActivateEntity steps on units the client
   # offers nothing on, so as it stands nobody can do them. Training the XAS (4621, 6342: demonstrate weapon
-  # skills, count 5) is not listed: it is done with its demonstrations bar (`Zone.StepBars`). "Meet with Avra Darkos" (The Emissary 5263, QuestObjective 7655, level 23):
-  # Avra Darkos 21678, no activate spell or gossip, Beloved to the Exile (167 -> 171, level 10), the step after
-  # objectives 0-2; no reports, but players stop at this step.
+  # skills, count 5) is not listed: it is done with its demonstrations bar (`Zone.StepBars`).
   # "Meet Agent Lazilo by the docks" (The Black Hoods 5070, 7460, level 23; GitHub #2466): Agent Lazilo 19924, faction
   # 171, no activate spell or gossip; the one quest he has, Bug Sweep 5074, opens no dialog for a player who has it
   # done or can't take it yet. The step's text names another creature of his name (20305).
@@ -1522,7 +1530,6 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @listed_approach_units %{
     6_159 => [16_595],
     7_460 => [19_924],
-    7_655 => [21_678],
     9_737 => [28_198],
     14_042 => [38_456],
     14_573 => [40_419],

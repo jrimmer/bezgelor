@@ -644,6 +644,7 @@ CORRECTED_PLACES = {
 # Quest units a map script spawns, for the quest's player alone: (creature, quest) -> the reason written to `unplaced`.
 # `leave_to_scripts` takes out the ones a rule has placed.
 SCRIPT_SPAWNED = {
+    (21678, 5263): 'BezgelorWorld.Scripts.AvrasLair spawns her for the player who comes to meet her (GitHub #3576)',
     (56244, 9188): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns her for the player who frees her (GitHub #3060)',
     # (Jabbithole's two sightings of him are the cocoon's place and one on his way out: the rule stood him between them.)
     (56098, 9191): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns him for the player who frees him (GitHub #3060)',

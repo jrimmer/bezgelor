@@ -6640,41 +6640,81 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   28198) get it above that level, by id. Training the XAS (4621, 6342, count 5, "demonstrate weapon skills") is not
   listed: it is done with its demonstrations bar (above, "The demonstrations of Training the XAS"). Where:
   `Quest.ObjectiveRules.approach_unit?/1`. Status: designed, not checked in a client.
-- **"Meet with Avra Darkos" listed** (2026-12-12, no reports; players stop at this step):
-  The Emissary (5263, level 23), QuestObjective 7655, is an ActivateEntity whose TargetGroup 7593 is Avra Darkos 21678,
-  with no activate spell, gossip or quest link, and Beloved to the Exile (Faction2Relationship 771: 167 -> 171 level
-  10). Her activation prompt text 185728 is a blank string; `prompt?/1` still counts it as a prompt, so the unit is not
-  an `inert_step?/1` by that rule, and she is listed the same way as the three above. It is the fourth entry of the
-  list. Coming up to her (the approach reach,
-  4 m past her hit radius) does the step. Her marker (WorldLocation2 15949) is in WorldZone 1117 (Avra's Lair,
-  `zones.json`, parent 138), about 265 m below the ground; the special agents take the player there (next entry).
-  Status: designed, not checked in a client.
 - **The Emissary: one of the three special agents, and the way out of Avra's Lair** (2026-12-22, GitHub #2880, reports
-  3378, 3396, 3433, 3456): "Speak with the Black Hoods Secret Agent" stands three times in 5263, near the Chronicle House
-  (7652), Locus Dawn (7653) and Snowfade Grounds (7654). Speaking with one does the other two
-  (`ObjectiveRules.alternatives/1`), and a quest saved with one of them done goes on to Avra. Basis: the quest opens after
-  any one of three quests (Quest2 `preq_flags` 1: 5260, 5162, 5054), one for each place; its text (185280) speaks of one
-  agent who "asked you to meet him", and sends the player to "the designated location", and the giver says "Meet me
-  there" (191964); an agent's only use is "Go to Avra's Lair?" (Spell4 40565), so the first one already takes the player
-  to Avra. No recording or table states the rule itself. The quest also has a hidden objective (7699, count 4, "DATA STORAGE
-  FOR QUEST"); what it counts is not known, and three agents and Avra would make four.
+  3378, 3396, 3433, 3456): "Speak with the Black Hoods Secret Agent" stands three times in 5263, near the Chronicle
+  House (7652), Locus Dawn (7653) and Snowfade Grounds (7654). Speaking with one does the other two
+  (`ObjectiveRules.alternatives/1`), and a quest saved with one of them done goes on to Avra. Basis: the quest opens
+  after any one of three quests (Quest2 `preq_flags` 1: 5260, 5162, 5054), one for each place; its text (185280)
+  speaks of one agent who "asked you to meet him", and sends the player to "the designated location", and the giver
+  says "Meet me there" (191964); an agent's only use is "Go to Avra's Lair?" (Spell4 40565), so the first one already
+  takes the player to Avra. A recording of the live game shows the rule: as the quest is accepted after Immediate
+  Report (5260) the two other steps are done at once (https://www.youtube.com/watch?v=dW2jEQ4te-E&t=1807, 30:07), and
+  the one agent leads on to Avra (https://www.youtube.com/watch?v=hVUE_kVAb2I, 0:00 to 0:36). So the accept does the
+  steps of the quests the player did not complete, and an agent's step the others where they are still open. Our
+  guess: with several of the three completed the first agent in the order of the steps is left. The quest also has a
+  hidden objective (7699, count 4, "DATA STORAGE FOR QUEST"); what it counts is not known, and three agents and Avra
+  would make four.
   The player arrives at WorldLocation2 15903, not on the exit marker (15954, the same spot as 20731): 15903 faces into
-  the lair, 15954 is 7.8 m in front of it and faces it. Special Agent Boyd "Inside Avra's Lair" (21971), whom no capture has,
-  stands on 15954, the first marker of "Leave Black Hoods Secret Hideout" (15610), and his "Leave Avra's Lair?" (Spell4
-  32349, a client Yes/No with no teleport) takes anyone to Thermock Hold (WorldLocation2 15882, a guess: his text says
-  only "Returning to Whitevale", and 15882 is where pad 44594 leads, the one pad that asks for Avra's step alone,
-  Prerequisite 17823; the two others ask for the state of 5054 or 5162 as well). Leaving with him after the
-  debriefing does 15610, as the pads' spells do. The Boyd of Escape from Junction Snowshadow (5112, unit 21969) has the
-  same prompt, and takes a player on that quest to the same arrival: it is handed in to Avra in the lair. Where:
-  `Quest.ObjectiveRules`, `Quest.QuestLog`, `objective_teleports.json`, `designed_scenery.json`. Status: derived (that one
-  agent is enough, the arrival, where Boyd stands), guess (where he takes the player), designed (that leaving with him
-  counts); not checked in a client.
+  the lair, 15954 is 7.8 m in front of it and faces it. Special Agent Boyd "Inside Avra's Lair" (21971), whom no
+  capture has, stands on 15954, the first marker of "Leave Black Hoods Secret Hideout" (15610), and his "Leave Avra's
+  Lair?" (Spell4 32349, a client Yes/No with no teleport) takes anyone to Thermock Hold (WorldLocation2 15882, a
+  guess: his text says only "Returning to Whitevale", and 15882 is where pad 44594 leads, the one pad that asks for
+  Avra's step alone, Prerequisite 17823; the two others ask for the state of 5054 or 5162 as well). Leaving with him
+  after the debriefing does 15610, as the pads' spells do. The Boyd of Escape from Junction Snowshadow (5112, unit
+  21969) has the same prompt, and takes a player on that quest to the same arrival: it is handed in to Avra in the
+  lair. Where: `Quest.ObjectiveRules`, `Quest.QuestLog`, `objective_teleports.json`, `designed_scenery.json`. Status:
+  reference (that one agent is enough, the arrival, where Boyd stands: the second recording at 0:26 and 0:36), guess
+  (where he takes the player), designed (that leaving with him counts); checked in a client. The Exit Guide (33465),
+  for a player who completed 5112, has the same prompt and leads to the same place (guess).
+- **Avra's Lair** (2026-12-26, GitHub #3576, #2473, #2558, #2880): the trip of The Emissary (5263, Exile) to WorldZone
+  1117, under Thermock Hold on the same map, and the hand-in of Escape from Junction Snowshadow (5112) there. The
+  agents' moves and the ways out are rows of `objective_teleports.json` (the entry above); this is the scene round
+  them, in place of the listed approach step 7655. Where: `BezgelorWorld.Scripts.AvrasLair`, `Spell.AuraEffects`
+  (28992 is one of the scene spells). Status: checked in a client beside the recording, the three agents and 5112.
+  - `reference` (https://www.youtube.com/watch?v=hVUE_kVAb2I, 0:00 to 6:20, and
+    https://www.youtube.com/watch?v=dW2jEQ4te-E&t=1807, the live game, 2018; only Thermock Hold's agent): the blow and
+    its line come 0.3 s after the Yes, the player slumps after 0.9 s, black after 7.1 s, the loading screen after 8.6
+    s. Boyd inside speaks 3 s after the player has come to and the daze ends 9 s after it; the client's camera looks
+    down the corridor then. Avra's seven lines come at 0, 5.5, 12, 18.75, 25.5, 31 and 36.5 s; the player slumps again
+    4.5 s before the last (no striker is seen), the step is done with it, black comes 7.2 s after it and the loading
+    screen 9.5 s after it. The player comes back to Thermock Hold, dazed for some 5 s more. The black screen is the
+    window type of the client's own rows for the two texts (StoryPanel 1700 and 1701: FullScreen), for 5 s as in the
+    recording (the rows say 7 s). Read at a quarter to half a second.
+  - `derived`: the places of return at Locus Dawn and Snowfade Grounds, WorldLocation2 15881 and 15883: those of the
+    lair's own pads (Spell4 43999 and 43998). Avra's round: Spline2 6138, in the middle of her hall and named by no
+    table, at 3.4 m/s; her way to the player's side, read by eye from the frames. Her speeches for the two other hubs,
+    taken for each by their words (the Freebots; Vikmos and the flowers of 5054). The blow for the player of 5112: the
+    same prompt of the same agent.
+  - `guess`: a Yes to any agent does the step that is open, and so does Avra's last line for a player who logged out in
+    the lair with one agent's step open and another's done. The blow is Spell4 35622, an unarmed strike by its name.
+    Avra begins at 8 m and walks to the player's side at 2.4 m/s. Her other two speeches have the times of Thermock
+    Hold's; the one of Locus Dawn ends with Thermock Hold's farewell, and the order of the lines of Snowfade Grounds
+    is ours. A move that no change of zone confirms is looked at after 12 s on the way in and 4 s on the way out.
+- **The rooms of Avra's Lair** (2026-12-26, GitHub #3576): what goes on around the player of The Emissary. Where:
+  `BezgelorWorld.Scripts.AvrasLairRooms`, `designed_scenery.json`. Status: checked in a client beside the recording.
+  - `reference` (https://www.youtube.com/watch?v=hVUE_kVAb2I, 1:10 to 2:48 and 2:57 to 3:56): the lines of the
+    interrogation and of the jabbit test and their times, read at half a second. The places of sixteen guards:
+    Jabbithole's sightings (Datacube creatures 12114 and 30849). The path of the jabbit: the client's Spline2 6139, at
+    the captured 10 m/s.
+  - `derived`: the jabbit stops where its path has an event, 5.9 s after it sets off, and goes on 4.8 s later: so it
+    is at the controller as the recording's blast comes. The cage's place, by eye from two views of the recording.
+  - `guess`: the exchanges of the interrogation follow each other in the recording's order; 17 s between its last line
+    and the next round, 24 s in the weapons room (the recording allows 12 to 26.5 s); the interrogation begins at 28 m
+    from the Researcher (in the recording as the player comes up to the journal there), the weapons room at 10 m from
+    the Specialist (as the player walks in), and a room rests when nobody is within 60 m (nothing of them is heard in
+    Avra's hall); the assistant's 5 s at each end of her walk, about as in the recording; the way the guards face; the
+    spells, chosen by their look among some forty in a client: the shock is 46717 (blue-white arcs for 4.4 s, 4.3 s in
+    the recording, where they are denser) with the start of 54038, which throws the captive up; the blast is 27783, cast
+    by the jabbit, which is gone 0.7 s later, in the smoke. The seven captives and
+    the scanner bot (twice) of the first hall: the units are the client's, and so are the seven closed and two sweeping
+    paths there (Spline2 6197 to 6206), but who goes which way, in the order of the ids, and the pace of 3 m/s are ours. Left
+    out: three lines the recording does not have (188145, 188153, 188155).
 - **Agent Lazilo and the priests of the Litany of Korol listed** (2026-12-22, GitHub #2466): "Meet Agent Lazilo by the
   docks" (The Black Hoods 5070, level 23, QuestObjective 7460: Agent Lazilo 19924, faction 171) and "Listen to the
   priests recite the Litany of Korol" (Trial of Devotion 6342, level 35, 15974: the Vigilant Priests 49414 and 49415,
   faction 170, one beside each of the quest's two statues) are ActivateEntity steps on people with no activate spell,
-  prompt or gossip, friendly to the player. They are the fifth and sixth entries of the list: coming up to one (4 m
-  past the hit radius) does the step. Lazilo stays in view (he gives and takes Bug Sweep 5074). Where:
+  prompt or gossip, friendly to the player. Coming up to one (4 m past the hit radius) does
+  the step. Lazilo stays in view (he gives and takes Bug Sweep 5074). Where:
   `Quest.ObjectiveRules.approach_unit?/1`. Status: designed, not checked in a client.
 - **The bomb of the Squirg Cave, the Rally and the Bomb Beacon** (2026-12-22, GitHub #2480, #1162, #1227): three client
   spells that no client table grants, each the only thing in the tables that does its step, whose units have no activate
@@ -6696,7 +6736,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   count 3 whose TargetGroup (7796 / 7797) holds only the Flank Point (40419 / 38456), a plain unit with no activate
   spell, prompt or gossip, so the client offers nothing on it and the step never advanced. Its six designed spawns
   per side stand on the places of the step's QuestDirection (the next entry). Coming up to a Flank Point (the approach
-  reach, 4 m past its hit radius) secures it, once per point. The seventh and eighth entries of the list. In the Flank
+  reach, 4 m past its hit radius) secures it, once per point. In the Flank
   Tank this is what recordings show (the next entry); that a point also counts on foot is ours.
   Where: `Quest.ObjectiveRules.approach_unit?/1`. Status: designed (on foot), client check pending.
 - **The Volatile Field (7149 "Buried Shinies! Exploding Mines!", both factions; GitHub #3465).** Evidence: a retail

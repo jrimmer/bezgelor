@@ -28171,31 +28171,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 21678,
-   "entity_type": 0,
-   "position": [
-    4404.067,
-    -1066.733,
-    -1183.603
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1117,
-   "display_info": 23187,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 50,
-   "respawn_time_ms": 60000,
-   "quest_id": 5263,
-   "role": "activate",
-   "basis": "objective 7655 marker WorldLocation2 15949 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
    "creature_id": 21688,
    "entity_type": 0,
    "position": [
@@ -72214,6 +72189,12 @@
    "role": "talk",
    "quest_id": 5070,
    "reason": "objective 8848 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 21678,
+   "role": "activate",
+   "quest_id": 5263,
+   "reason": "BezgelorWorld.Scripts.AvrasLair spawns her for the player who comes to meet her (GitHub #3576)"
   },
   {
    "creature_id": 21861,
