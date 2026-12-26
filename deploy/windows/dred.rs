@@ -1,0 +1,133 @@
+//! Built as an example against the pinned DRED core, never linked into the helper.
+use base64::{engine::general_purpose::STANDARD, Engine};
+use dred_core::local::{self, Action, Runtime, Stage, Status};
+use ed25519_dalek::{Signer, SigningKey};
+use sha2::{Digest, Sha256};
+use std::{
+    env, fs,
+    io::{BufRead, BufReader, Write},
+    net::{TcpListener, TcpStream},
+    path::Path,
+    process::Command,
+    thread,
+    time::{Duration, Instant},
+};
+
+async fn install(root: &Path, binary: &str) {
+    let bytes = fs::read(binary).unwrap();
+    let digest = hex::encode(Sha256::digest(&bytes));
+    let key = SigningKey::from_bytes(&[41; 32]); // Debug-only loopback feed.
+    let manifest = serde_json::to_vec(&serde_json::json!({
+        "protocol":1, "version":"0.1.0", "target":"windows-x86_64",
+        "min_dred":"0.2.0", "client_build":16042, "helper_size":bytes.len(), "helper_sha256":digest
+    }))
+    .unwrap();
+    let sig = key.sign(&manifest).to_bytes();
+    let feed = TcpListener::bind("127.0.0.1:0").unwrap();
+    env::set_var(
+        "DRED_DEV_RUNTIME_PUBLIC_KEY",
+        STANDARD.encode(key.verifying_key().as_bytes()),
+    );
+    env::set_var(
+        "DRED_DEV_RUNTIME_FEED",
+        format!("http://{}", feed.local_addr().unwrap()),
+    );
+    let serve = thread::spawn(move || {
+        for stream in feed.incoming().take(5) {
+            let mut stream = stream.unwrap();
+            let mut input = BufReader::new(&stream).lines().map(Result::unwrap);
+            let req = input.next().unwrap();
+            for line in input {
+                if line.is_empty() {
+                    break;
+                }
+            }
+            let path = req
+                .split_whitespace()
+                .nth(1)
+                .unwrap()
+                .strip_prefix("/windows-x86_64/")
+                .unwrap();
+            let body: &[u8] = match path {
+                "manifest.json" => &manifest,
+                "manifest.sig" => &sig,
+                _ => {
+                    assert_eq!(path, digest);
+                    &bytes
+                }
+            };
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n",
+                body.len()
+            )
+            .unwrap();
+            stream.write_all(body).unwrap();
+        }
+    });
+    let offer = local::offer().await.unwrap();
+    local::install(root, offer).await.unwrap();
+    serve.join().unwrap();
+    println!("Verified manifest and installed signed Windows helper through DRED");
+}
+
+fn run(rt: &mut Runtime, root: &Path, action: Action) -> Status {
+    let folder = matches!(action, Action::Setup).then_some(root);
+    let mut state = rt.request(root, action, folder).unwrap();
+    let start = Instant::now();
+    println!("{:?} {}", state.stage, state.message);
+    while matches!(state.stage, Stage::Busy | Stage::Starting | Stage::Stopping) {
+        assert!(start.elapsed().as_secs() < 220);
+        thread::sleep(Duration::from_millis(500));
+        let next = rt.request(root, Action::Status, None).unwrap();
+        if next.message != state.message {
+            println!("{:?} {}", next.stage, next.message);
+        }
+        state = next;
+    }
+    state
+}
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() {
+    let root = env::current_dir().unwrap().join("local-server");
+    let mut rt = Runtime::default();
+    install(&root, "fixture.exe").await;
+    assert!(matches!(
+        run(&mut rt, &root, Action::Status).stage,
+        Stage::Missing
+    ));
+    let mut other = Runtime::default();
+    let err = other.request(&root, Action::Status, None).unwrap_err();
+    assert!(err.to_string().contains("Another Local Server"));
+    drop(other);
+    assert!(run(&mut rt, &root, Action::Setup)
+        .capabilities
+        .contains(&"create_account".into()));
+    assert!(run(&mut rt, &root, Action::CreateAccount)
+        .capabilities
+        .contains(&"start".into()));
+    for boot in 1..=2 {
+        assert!(matches!(
+            run(&mut rt, &root, Action::Start).stage,
+            Stage::Running
+        ));
+        assert!(Command::new("python/python.exe")
+            .args(["-I", "login.py"])
+            .status()
+            .unwrap()
+            .success());
+        if boot == 1 {
+            assert!(matches!(
+                run(&mut rt, &root, Action::Stop).stage,
+                Stage::Stopped
+            ));
+        } else {
+            rt.shutdown(&root).unwrap();
+        }
+        for port in [6600, 23115, 24000, 4000, 4002, 55436] {
+            assert!(TcpStream::connect(("127.0.0.1", port)).is_err());
+        }
+    }
+    println!("PASS signed DRED install, setup, local administrator, login, save, restart and quit");
+}

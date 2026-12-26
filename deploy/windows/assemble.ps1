@@ -32,10 +32,28 @@ foreach ($dir in 'archive','terrain','tbl_extractor','extract') {
     $dest = New-Item -Type Directory -Path "$root/tools/$dir"
     Copy-Item "tools/$dir/*.py" $dest.FullName
 }
+Copy-Item LICENSE,NOTICE $root
+foreach ($file in 'local.py','local.exs','account.py','client.py') {
+    Copy-Item "$PSScriptRoot/$file" $root
+}
+& "$PSScriptRoot/package.ps1" $root "$env:RUNNER_TEMP/bezgelor-local.exe"
+
+# Everything below is exclusive to the test bundle. No player archives on CI.
+Get-Content "$PSScriptRoot/fixture.py" | Add-Content "$root/client.py"
+$fixture = @'
+        {:ok, _} = BezgelorDb.Characters.create_character(account.id, %{
+          realm_id: 1, name: "TestHero", sex: 0, race: 1, class: 0,
+          faction_id: 166, world_id: 1, world_zone_id: 1
+        })
+        :created
+'@
+$source = Get-Content "$root/local.exs" -Raw
+Set-Content "$root/local.exs" ($source.Replace("        :created", $fixture))
+& "$PSScriptRoot/package.ps1" $root "$env:RUNNER_TEMP/fixture.exe"
+
 Copy-Item -Recurse tools/botkit/bezgelor_botkit "$root/tools"
 Copy-Item tools/botkit/LICENSE "$root/tools/bezgelor_botkit"
 Copy-Item "$PSScriptRoot/login.py" $root
-Copy-Item LICENSE,NOTICE $root
 Copy-Item "$PSScriptRoot/probe.exs","$PSScriptRoot/smoke.ps1" $root
 Push-Location $root
 try {

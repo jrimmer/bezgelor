@@ -66,6 +66,20 @@ jobs:
         with:
           path: _build/prod/rel/bezgelor
           key: ${{ steps.release.outputs.cache-primary-key }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Bezgelor/dred
+          ref: 665d5c216a639786fbb08d3c766e44223b3a4f52
+          path: dred
+          persist-credentials: false
+      - name: Build native supervisor and DRED protocol driver
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cargo test --manifest-path tools/bezgelor-local/Cargo.toml --locked
+          cargo build --manifest-path tools/bezgelor-local/Cargo.toml --locked --release
+          New-Item -ItemType Directory -Force dred/app/core/examples | Out-Null
+          Copy-Item deploy/windows/dred.rs dred/app/core/examples/
+          cargo build --manifest-path dred/app/Cargo.toml -p dred-core --example dred --locked
       - name: Bundle the private database and extractor
         run: ./deploy/windows/assemble.ps1 "$env:RUNNER_TEMP/staging"
       - name: Unpack and boot as a standard user

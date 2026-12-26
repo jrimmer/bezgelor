@@ -1,0 +1,202 @@
+"""Windows worker for one fixed supervisor operation. The control pipe stays in Rust."""
+import base64
+from contextlib import contextmanager
+import http.client
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+import time
+
+RUNTIME = Path.cwd()
+SYSTEM = Path(os.environ["SystemRoot"]) / "System32"
+HOST = "127.0.0.1"
+sys.path.insert(0, str(RUNTIME / "package"))
+import account
+import client
+
+
+def step(name):
+    (RUNTIME / "step").write_text(name, encoding="ascii")
+
+
+def check_ports():
+    step("ports")
+    for port in (55436, 4000, 4002, 6600, 23115, 24000):
+        with socket.socket() as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            s.bind((HOST, port))
+
+
+@contextmanager
+def drive():
+    # initdb needs an ASCII path even for profiles with a non-ASCII name.
+    subst = SYSTEM / "subst.exe"
+    for letter in "ZYXWVUTSRQPONMLKJIHGFED":
+        alias = letter + ":"
+        if subprocess.run([subst, alias, str(RUNTIME.parent)]).returncode == 0:
+            break
+    else:
+        raise OSError("No free drive")
+    try:
+        root = Path(alias + "\\")
+        os.chdir(root / "runtime/package")
+        yield root
+    finally:
+        os.chdir(RUNTIME)
+        subprocess.run([subst, alias, "/D"], check=True)
+
+
+def environment(world):
+    # Do not inherit a developer's database, public host, cookie or mail settings.
+    env = {k: os.environ[k] for k in ("SystemRoot", "TEMP", "TMP", "USERPROFILE",
+                                     "APPDATA", "LOCALAPPDATA", "COMSPEC", "USERNAME",
+                                     "COMPUTERNAME", "PATHEXT") if k in os.environ}
+    env.update(PATH=str(SYSTEM) + ";" + env["SystemRoot"], PGUSER="dred", PGPORT="55436",
+               PGHOST=HOST, PGDATABASE="postgres", PHX_SERVER="true", LOG_LEVEL="error",
+               RELEASE_DISTRIBUTION="none", RESEND_API_KEY="offline",
+               BEZGELOR_DATA_DIR=str(world / "data"), BEZGELOR_TERRAIN_DIR=str(world / "terrain"))
+    for key in ("WORLD_PUBLIC_ADDRESS", "AUTH_HOST", "REALM_HOST", "WORLD_HOST",
+                "PHX_HOST", "PHX_IP", "API_IP"):
+        env[key] = HOST
+    keys = json.loads((world / "keys.json").read_text())
+    env.update(PGPASSWORD=keys["postgres"], SECRET_KEY_BASE=keys["secret"], CLOAK_KEY=keys["cloak"],
+               DATABASE_URL=f"postgres://dred:{keys['postgres']}@127.0.0.1:55436/postgres")
+    return env
+
+
+def postgres(tool, env, *args):
+    subprocess.run([Path.cwd() / "pgsql/bin" / (tool + ".exe"), *args], env=env,
+                   stdin=subprocess.DEVNULL, check=True)
+
+
+@contextmanager
+def database(world, env, new):
+    step("database")
+    db = world / "db"
+    if new:
+        pw = world / "init.txt"
+        try:
+            pw.write_text(env["PGPASSWORD"], encoding="ascii")
+            postgres("initdb", env, "-D", db, "-U", "dred", "--auth=scram-sha-256",
+                     "--pwfile=" + str(pw), "--locale=C", "-E", "UTF8")
+        finally:
+            pw.unlink(missing_ok=True)
+    postgres("pg_ctl", env, "-D", db, "-l", world / "pg.log",
+             "-o", "-h 127.0.0.1 -p 55436", "-w", "start")
+    try:
+        yield
+    finally:
+        postgres("pg_ctl", env, "-D", db, "-m", "fast", "-w", "stop")
+
+
+def healthy():
+    for port in (4000, 6600, 23115, 24000):
+        with socket.create_connection((HOST, port), timeout=2):
+            pass
+    conn = http.client.HTTPConnection(HOST, 4002, timeout=5)
+    try:
+        conn.request("GET", "/health")
+        response = conn.getresponse()
+        body = json.load(response)
+        return response.status == 200 and body["status"] != "starting" and body["database"]["status"] == "up"
+    finally:
+        conn.close()
+
+
+def release(op, env):
+    ssl = str(Path.cwd() / "openssl")
+    env.update(OPENSSL_MODULES=ssl, PATH=ssl + ";" + env["PATH"], LOCAL_OPERATION=op)
+    command = r'cmd.exe /d /c server\bin\bezgelor.bat eval "Code.eval_file(hd(System.argv()))" local.exs'
+    ready, shutdown = Path("beam.ready"), Path("shutdown")
+    ready.unlink(missing_ok=True)
+    shutdown.unlink(missing_ok=True)
+    proc = subprocess.Popen(command, executable=str(SYSTEM / "cmd.exe"), env=env, stdin=subprocess.DEVNULL)
+    if op != "start":
+        if proc.wait():
+            raise RuntimeError(op)
+        return
+    step("server")
+    ended = threading.Event()
+    def wait_for_stop():
+        sys.stdin.buffer.read()
+        ended.set()
+    threading.Thread(target=wait_for_stop, daemon=True).start()
+    try:
+        deadline = time.monotonic() + 180
+        while not ended.wait(0.5):
+            if proc.poll() is not None or time.monotonic() > deadline:
+                raise RuntimeError("Startup failed")
+            if ready.exists() and healthy():
+                (RUNTIME / "ready").touch()
+                break
+        while not ended.wait(1):
+            if proc.poll() is not None:
+                raise RuntimeError("Server exited")
+    finally:
+        (RUNTIME / "ready").unlink(missing_ok=True)
+        shutdown.touch()
+        if proc.wait(timeout=90):
+            raise RuntimeError("Shutdown failed")
+
+
+def main(op):
+    if op == "portal":
+        return os.startfile("http://127.0.0.1:4000/")
+    if op == "play":
+        return client.play(Path((RUNTIME.parent / "personal/client.txt").read_text(encoding="utf8")))
+    chosen = json.loads(sys.stdin.buffer.readline())
+    new = op == "setup"
+    if new:
+        step("client")
+        folder = Path(chosen)
+        client.check(folder)
+    elif op == "create_account":
+        step("account")
+        email, password = account.credentials(os.startfile)
+    elif op != "start":
+        raise ValueError(op)
+    check_ports()
+    with drive() as root:
+        saved = root / "personal"
+        world = root / "preparing" if new else saved
+        if new:
+            if saved.exists():
+                raise FileExistsError()
+            if world.exists():
+                shutil.rmtree(world)
+            world.mkdir()
+            step("extract")
+            client.extract(folder, world)
+            (world / "client.txt").write_text(str(folder), encoding="utf8")
+            keys = {"postgres": secrets.token_hex(32),
+                    "secret": base64.b64encode(secrets.token_bytes(64)).decode(),
+                    "cloak": base64.b64encode(secrets.token_bytes(32)).decode()}
+            (world / "keys.json").write_text(json.dumps(keys))
+        env = environment(world)
+        with database(world, env, new):
+            if op == "create_account":
+                step("account")
+                env.update(LOCAL_EMAIL=email, LOCAL_PASSWORD=password)
+            release(op, env.copy())
+            if op == "create_account":
+                (world / "account").touch()
+        if new:
+            world.rename(saved)
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1])
+    except Exception as exc:
+        # Record only the failure location and class. Arguments can contain credentials.
+        import traceback
+        frames = traceback.extract_tb(exc.__traceback__)
+        trace = " ".join(f"{frame.name}:{frame.lineno}" for frame in frames)
+        (RUNTIME / "failure.txt").write_text(type(exc).__name__ + " " + trace)
+        raise

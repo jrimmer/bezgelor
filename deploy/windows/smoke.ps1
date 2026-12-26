@@ -136,3 +136,8 @@ foreach ($boot in 1,2) {
 Set-Location $PSScriptRoot
 subst.exe $drive /D
 Write-Output 'PASS Windows release, restart and restore'
+try {
+    & ./dred.exe
+} finally {
+    if (Test-Path local-server/runtime/failure.txt) { Get-Content local-server/runtime/failure.txt }
+}
