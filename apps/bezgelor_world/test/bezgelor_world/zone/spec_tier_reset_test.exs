@@ -75,6 +75,11 @@ defmodule BezgelorWorld.Zone.SpecTierResetTest do
       {:changes,
        %ClientRequestActionSetChanges{action_set_index: spec, actions: actions, action_tiers: tiers, amps: []}}
     )
+
+    # (a cast: the zone has done it, and sent its packets, when it answers this. `sent/0` waits for a pause between
+    # packets only, and the first save of a fresh VM took longer than that.)
+    _ = Instance.info(zone)
+    :ok
   end
 
   defp spec(pid), do: :sys.get_state(pid).player_info[@guid].spec
