@@ -14585,14 +14585,26 @@ vendor and bind prompts itself; the server supplies the data and the rules.
   The choice of the free tier as the baseline is ours (subscriber tiers give
   3-9). Where: `bank.ex` `@base_bag_slots`, `@max_bought`. Status: designed
   (values from client tables).
+- **An account item's own row says whose its entitlement is: the character's that takes it, or the account's**
+  (2026-12-25, #3223). AccountItem.tbl `entitlementScopeEnum`, the client's EntitlementScope (1 Character, 2 Account);
+  0 goes by the Entitlement.tbl flag, as before. The store's single bank slot (AccountItem 93) is the character's, as its
+  text says; the pack of three (92) and the costume slots (78, 88) are the account's. The client adds the two counts
+  together, and so does the server. Where: `account/entitlements.ex` `item_scope/1`, `count/2`, `account/rewards.ex`. Status:
+  derived (client table and code).
+- **Bank bag slots from the store add to those a character bought with credits, ten in all** (#3223). A character that
+  has ten can't take another store slot of its own: the item stays in the account inventory. An item bound to the
+  character that bought it can't go to another one.
+  `/c bank buyslot` goes on costing by the character's own bought count, and with ten open it sells nothing and charges
+  nothing. Where: `bank/slots.ex`, `account/items.ex`. Status: derived (the ten), designed (that the two kinds add up,
+  the refusals).
 - **Price of the n-th bought bank bag slot: 5 gold x n** (5, 10 ... 40 gold,
   180 gold for all eight), paid in credits. Retail sold the slots through the
   store (`StorefrontLib.BankSlots` / the ExtraBankSlots entitlement); no price
-  table exists on the client and we have no storefront until Wave D, so this is
-  the stand-in, bought with `!bank buyslot` (any player) and granted from the
+  table exists on the client. This is a second way, for credits and one
+  character, bought with `!bank buyslot` (any player) and granted from the
   portal. Where: `bank.ex` `@slot_price_step`, `services.ex`
   `buy_bank_slot/1`; config key `:bank_slot_price_step` (copper per step).
-  Status: designed, to tune; replaced by the storefront.
+  Status: designed, to tune.
 - **Bank access: the player must have opened a banker** (interaction 0x42 on a
   creature whose Creature2 `activationFlags` has bit 0) **within 20 units**
   (GameFormula 237, the mailbox range), and every move into or out of the bank,
