@@ -416,6 +416,11 @@ CORRECTED_PLACES = {
     (51, 21844, 4806): ((5293.542, -820.443, -3503.491),
                         "faces as WorldLocation2 16053 says, down the ramp to who comes up to him, as a recording "
                         "of \"Striking Morale\" shows (#1741)", -2.748515),
+    # "Deadly Gas" (4801), after "Leave No Man Behind" (4799): Kendra Fellrock, free, stands on her marker beside Corporal
+    # Fellrock (17766) and faces as he was captured facing, to who comes up to them (#3035).
+    (51, 17800, 4801): ((4706.394, -870.989, -3001.623),
+                        "faces as Corporal Fellrock beside her does, to who comes up to them, as a recording of the "
+                        "retail quests shows (#3035)", -2.550223),
     # "Expedition: The Starchaser" (8794, Exile): Captain Tero (46027) gives it at Touchdown Site Bravo, and its step's marker
     # (WorldLocation2 37726) is the Transport to Space Station Venture's place, where Jabbithole's users saw it (4424, -5587).
     # They saw Captain Tero 10 m from it, at (4424, -5597); the archive has one entry for the captains of both factions, loaded
@@ -871,12 +876,18 @@ MAX_SPAWNS_PER_OBJECTIVE = 12
 CHECKLIST_TYPES = (14,)
 PATH_CHECKLIST_TYPES = (14, 17)
 MAX_CHECKLIST_UNITS = 32
+# A unit that counts for several of its objective: objective -> how many (`BezgelorWorld.Quest.ObjectiveRules.pieces/1`).
+# "Leave No Man Behind" (4799): each Fence Control Panel opens a pen of four captives and three do the step of ten, as a
+# recording of the retail quest shows; the capture has all six panels.
+COUNTED_PER_UNIT = {6692: 4}
 
 
 def spawn_target(o, count):
     """How many units an objective of `count` gets: `count`, at most MAX_SPAWNS_PER_OBJECTIVE (a longer count is
     covered by the respawn), or all of `count` for a checklist objective of at most MAX_CHECKLIST_UNITS, which a respawn
-    cannot cover."""
+    cannot cover. A unit that counts for several (COUNTED_PER_UNIT) is needed that much less often."""
+    if o['ID'] in COUNTED_PER_UNIT:
+        return math.ceil(count / COUNTED_PER_UNIT[o['ID']])
     if o.get('type') in CHECKLIST_TYPES and count <= MAX_CHECKLIST_UNITS:
         return count
     return min(count, MAX_SPAWNS_PER_OBJECTIVE)
@@ -1486,7 +1497,8 @@ def main():
     # spawned here when any exists).
     # (per world: a creature the capture put on another continent is still missing here)
     # A captured Platform unit (11) with a pad record stands too (`Zone.Creatures`, `placed_platform?`): the Airshrooms.
-    pads = {p['creature_id'] for p in json.load(open(DATA + 'speed_pads.json'))['speed_pads']}
+    # So does Kendra Fellrock's cage (`@standing_platforms`), the unit a step of "Leave No Man Behind" (4799) uses.
+    pads = {p['creature_id'] for p in json.load(open(DATA + 'speed_pads.json'))['speed_pads']} | {17917}
 
     def stands(kind, s):
         return (kind == 'creature_spawns' or s.get('entity_type') in (8, 12, 19, 14, 5)

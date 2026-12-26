@@ -479,6 +479,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @nests %{53_549 => 2, 53_550 => 3}
 
+  # The Fence Control Panels of "Leave No Man Behind" (4799): the step counts the captives freed, and each panel opens a
+  # pen with four.
+  @captives_freed %{22_429 => 4}
+
   # The primal crystals of Tanglevine Village and the VirtualItem each is made of: Focus, Power and Life.
   @crystals %{38_425 => 443, 38_445 => 444, 38_446 => 445}
   @crystal_items Map.values(@crystals)
@@ -499,15 +503,25 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   def crystal?(_objective), do: false
 
   @doc """
-  How many of its virtual item a used object gives a VirtualCollect (32) step: 1, but for the nests of "Eager Egg Hunt"
+  How many a used object counts for a step that counts what it holds (`counts_pieces?/1`): 1, but for the nests of "Eager Egg Hunt"
   (9304), whose Creature2 rows the client describes as "Vind Eggs (1)", "(2)" and "(3)" (53548, 53549, 53550). The
   archive has four places of the first and six of the others, which share the name "Vind Eggs"; taken as the second they
   make the sixteen eggs the step asks for (derived). A primal crystal holds all ten fragments of its step
   (`crystal_item/1`).
+
+  The Fence Control Panel (22429) of "Leave No Man Behind" (4799) counts four for its step, which is of another type
+  (`counts_pieces?/1`): "Free captive Exiles" goes to 40 % and 80 % and is done with the third panel in a recording of the
+  retail quest (https://www.youtube.com/watch?v=YF28O2IInvY&t=6463), and the capture has six panels, each at a pen of four.
   """
   @spec pieces(non_neg_integer()) :: pos_integer()
   def pieces(creature_id) when is_map_key(@crystals, creature_id), do: @crystal_pieces
-  def pieces(creature_id), do: Map.get(@nests, creature_id, 1)
+  def pieces(creature_id), do: Map.get(@nests, creature_id) || Map.get(@captives_freed, creature_id, 1)
+
+  @doc "Does `objective` count what a used unit holds (`pieces/1`) and not the use as one?"
+  @spec counts_pieces?(map()) :: boolean()
+  def counts_pieces?(%{type: @virtual_collect}), do: true
+  def counts_pieces?(%{type: @succeed_csi, data: data}), do: is_map_key(@captives_freed, data)
+  def counts_pieces?(_objective), do: false
 
   @doc """
   The units Jabbithole recorded for the quest of a VirtualCollect (32) objective that names none (no

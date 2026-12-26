@@ -1360,6 +1360,25 @@
      "reason": "Derived: the Flank Tank of each side of Gates of Fire, where it takes the player, its commander and his lines; the quest tags name the parts, recordings of both quests show how they go together, no client table does."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "in [22_429, 17_917]",
+     "ids": [
+      22429,
+      17917
+     ],
+     "issue": "#3035",
+     "reason": "The Fence Control Panels and Kendra's cage of Leave No Man Behind (4799) stay in view once used, as the recording of the quest shows."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@captives_freed",
+     "ids": [
+      22429
+     ],
+     "issue": "#3035",
+     "reason": "A Fence Control Panel of Leave No Man Behind (4799) counts the four captives of its pen; the number is read off a recording of the quest."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/flank_tanks.ex",
      "match": "@call_steps",
      "ids": [14042, 14043, 14573, 14574],
