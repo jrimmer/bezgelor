@@ -811,6 +811,18 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   defp lines(_plan, _on), do: []
 
+  # The Datachron calls of its start, for who joins the run later: a recording of "A Rose Forgotten" has "Holdout
+  # starting!" and the call as its player walks up to a run somebody else had begun. (One that is still to come reaches
+  # them with the others.)
+  defp start_calls(%{plan: %{lines: lines}} = s, guids, ctx) do
+    for %{on: :start, message: message, at_ms: at_ms} = line when is_integer(message) <- lines,
+        now(ctx) - s.started_at >= Holdout.scale(at_ms),
+        guid <- guids,
+        do: line |> Map.put(:to, [guid]) |> QuestHoldouts.say()
+  end
+
+  defp start_calls(_s, _guids, _ctx), do: []
+
   # What is said as a wave's last attacker dies.
   defp cleared_lines(%{plan: %{lines: lines}, wave: wave} = s, ctx) do
     cleared = {:cleared, wave - 1}
@@ -1096,7 +1108,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       true ->
         joined =
           for(guid <- new, do: {:packet, guid, status_packet(s, ctx, guid)}) ++
-            starter_in_use(s, come, true) ++ hidden(s, come, :hide_from)
+            starter_in_use(s, come, true) ++ hidden(s, come, :hide_from) ++ start_calls(s, come, ctx)
 
         {leave_packets ++ joined ++ vigor(s, s.participants, ctx) ++ engage(s) ++ [{:timer, :area, @area_check_ms}], s}
     end
@@ -1183,7 +1195,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       # (the step is theirs, and they stand farther off than the area check looks, or it has not looked yet)
       match?(%{alive?: true}, Context.player(ctx, guid)) and taking_part?(s, ctx, guid) ->
         s = %{s | participants: MapSet.put(s.participants, guid), helpers: MapSet.delete(s.helpers, guid)}
-        {window ++ vigor(s, [guid], ctx) ++ starter_in_use(s, [guid], true) ++ hidden(s, [guid], :hide_from), s}
+        {window ++ vigor(s, [guid], ctx) ++ starter_in_use(s, [guid], true) ++ hidden(s, [guid], :hide_from) ++ start_calls(s, [guid], ctx),
+         s}
 
       window == [] or Context.player(ctx, guid) == nil ->
         :ok

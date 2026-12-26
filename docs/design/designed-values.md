@@ -6793,6 +6793,34 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   parts keep theirs above the ground (`KEEP_HEIGHT`), and the Holoprojector of WorldLocation2 44243, 1.4 m over the floor, is
   lowered onto it by the client itself. The baseline of `tools/placement_check` has that Holoprojector and two of the parts as
   floating. Where: `tools/designed_spawns/generate.py` (`UNITS_OF_DIRECTION`). Status: reference.
+- **A Rose Forgotten (Exile 9614, Dominion 9615; The Defile, GitHub #3574, report 3943).** Evidence: the client's rows tagged
+  Q9614 and Q9615, and a recording of the Exiles' quest on the live servers, from the cryo pod to the hand-in
+  (https://www.youtube.com/watch?v=wH6_A-pAxMw&t=5532, 1:32:12 to 1:40:22, 360 lines). No recording of the Dominion's quest is
+  known: it has the same units, places and rules, a `guess`, with its own rows for its calls.
+  - *Four journals* (63334), each of which does its own step alone: a use is recorded per step, and the pod's journal did the
+    next ones as it was read again. The first is on its step's marker, the others on WorldLocation2 46687, 46707 and 46708, which no other
+    table names; the Jabbithole archive's users saw a journal at all four (reference). A journal leaves its
+    reader's view as its step is done (recording) and stays out of it while the quest is in progress, until the player enters the
+    world again (designed). Where: `BezgelorWorld.Quest.StepPlaces`, `OWN_POINTS` of `tools/designed_spawns/generate.py`.
+  - *The Holographic Tracking Device* (Spell4 73101, 73110, 73111, 73112): the quest ability of the four steps "Track down Doctor
+    Rose", which it does not do (recording). It works in the areas of its step's markers alone: prerequisites 31473 to 31476, type
+    141, read as the client reads it (0x14049e540; reference). Its hologram (63462) runs for up to 10 s along one of the client's
+    splines 20525, 20526, 20528 and 20529 (derived: each leads from one of the quest's places to the next), from the point nearest
+    to the player, at 12 m/s (derived: in the recording it draws 2 to 5 m ahead of a running player in that time, and one runs
+    about 11.4 m/s in the client); only its user sees it (designed).
+  - *The wave defence* of the fourth journal (PathSoldierEvent 606): `designed_quest_holdouts.json` has the reading of the
+    recording and marks each field. Its attackers' abilities are Jabbithole's (`creature_abilities.json`), and the wild ones of their
+    kind have them too (reference).
+  - *The last search* is done within 35 m of Doctor Rose, in the mouth of her cave (read from the recording, to a few metres), not in
+    the 100 to 160 m circles of its markers, one of which reaches the fourth journal (reference for the Exiles, a guess for the
+    Dominion).
+  - *Doctor Rose* sits on the ground (StandState 1, from the recording), with six Squirgs (63618) about her: that there are some is the
+    recording's, how many, where and how far they wander (3 m) is ours.
+  - *Doctor Rose's lines* (LocalizedText 595954, 595959, 595960, 595963, 595970) come 6.9 s apart from the talk on (recording: 6.6,
+    7.0, 7.4 and 6.6 s), and who does the last step of the same quest meanwhile starts nothing (designed).
+  - *A Datachron call of a holdout's start* also reaches who joins the run later (recording: the player walks up to another's run).
+  Where: `BezgelorWorld.Scripts.RoseForgotten`, `designed_quest_areas.json`, `designed_scenery.json`. Status: as marked at each point
+  and in the records it names.
 - **Psi-pository drones (9062, 9121).** "Rocket Surgery" (Dominion 9062, Exile 9121; Blighthaven, GitHub #1256). Evidence: the
   client's rows tagged Q9062 and Q9121, and one recording of the whole Exile quest
   (https://www.youtube.com/watch?v=QpPGjBrFrPQ&t=254, August 2015). No recording of the Dominion's quest is known: its side has the same

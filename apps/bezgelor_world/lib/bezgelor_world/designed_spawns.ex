@@ -113,6 +113,8 @@ defmodule BezgelorWorld.DesignedSpawns do
       hit_radius: e["hit_radius"] && e["hit_radius"] * 1.0,
       position: Enum.map(e["position"], &(&1 * 1.0)),
       rotation: Enum.map(e["rotation"] || [0.0, 0.0, 0.0], &(&1 * 1.0)),
+      # It stands still unless the entry says how far from its place it wanders (metres).
+      wander: e["wander"] || false,
       area_id: e["area_id"] || 0,
       display_info: e["display_info"] || 0,
       outfit_info: e["outfit_info"] || 0,

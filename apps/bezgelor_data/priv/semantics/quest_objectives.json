@@ -910,6 +910,18 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@tracking_devices",
+     "issue": "#3574",
+     "reason": "A Rose Forgotten (9614, 9615): the Holographic Tracking Device of the four steps \"Track down Doctor Rose\" is Spell4 73101, 73110, 73111 and 73112, described \"Q9614/Q9615 Objective 1\" to \"4\" and granted by no table. A recording has its button on the step's line. The link from spell to step is read from the descriptions, which no rule reads."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/step_places.ex",
+     "match": "@quests",
+     "issue": "#3574",
+     "reason": "A Rose Forgotten (9614, 9615): four steps name one creature, the journal 63334, and each is done by the journal at its own place. The places are WorldLocation2 rows; the first is its step's marker, and no table ties the other three (46687, 46707, 46708) to their steps."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
      "match": "@costume_lines",
      "issue": "#2962",
      "reason": "Designed after recordings: the Marauder costume of So, Ye Wanna Be a Pirate (10587, 10592) is Spell4 87513, granted by no table. Its button does no step; its line on the blimp ride is from the recordings, its line on the invitation once the ride is done is our choice."

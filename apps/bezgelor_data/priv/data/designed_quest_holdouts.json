@@ -35,6 +35,104 @@
    "basis": "A recording of the released game, read at 2 to 10 frames a second: Ghost Ravenstorm, WildStar - Questing - Malgrave - Aristar Windwalker (captured 2016 to 2018), https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=6880 (1:54:40 to 1:56:20), a Dominion character. The holdout starts as the Deactivated Probe (36163) is investigated; three Flamedancer Probes, then a Flamedancer Executioner and two Probes, then a Flamedancer Defender and two Probes, then an Eldan Execution, a Neutralization and a Termination Probe. The names are read from the length of the name plates and from the quest's mark, which the client gives to the creatures of TargetGroup 8807 (37490, 36140, 36141, 36144) and not to the Executioner (37492) and the Defender (37493); the Creature2 rows are described \"Q7372 Holdout\". The fourth wave came 15.3 s after the third was dead, with 5 s left on the window's clock; the second and the third came when the clock ran out, 12.7 s and 13.3 s after the wave before was dead. Every wave appears at the same three places in front of the machine, 8 to 11.5 m from the probe: WorldLocation2 28385 (north), 28383 (middle) and 28384 (south), three rows in a row that no quest step names; who comes from which is as in the recording. The Flamedancer ones appear in a burst of green light with sparks that follow them: Spell4 29569, \"Exo-Lab - Teleport In - Fluff Spell\", plays the two visuals (11757, 11770) of the Probe's own Creature2ActionSet 979, \"Teleport In\"; the tall beam it draws as well does not show in the recording (360 lines). The client draws the arrival of the Eldan ones by itself (Creature2ActionSet 3217, whose action 7425 is described \"Envelop_DeRez_Reverse_GRN.m3 (In/Birth)\"): seen in the game client, a burst of green light round each as it appears (2026-12-21). The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
+   "objective_id": 18396,
+   "quest_id": 9614,
+   "name": "A Rose Forgotten",
+   "start": {
+    "on": "use",
+    "creature_id": 63334,
+    "goes": true
+   },
+   "place": [
+    5544.12,
+    -883.87,
+    -4829.79
+   ],
+   "ring": 16585,
+   "first_wave_ms": 1000,
+   "clear_pause_ms": 4500,
+   "points": {
+    "east": [
+     5572.11,
+     -883.16,
+     -4844.7
+    ],
+    "south": [
+     5529.45,
+     -887.32,
+     -4800.32
+    ],
+    "west": [
+     5517.17,
+     -884.71,
+     -4854.31
+    ]
+   },
+   "waves": [
+    [
+     [
+      54916,
+      1,
+      "east"
+     ],
+     [
+      54916,
+      1,
+      "south"
+     ],
+     [
+      54916,
+      1,
+      "west"
+     ]
+    ],
+    [
+     [
+      54914,
+      2,
+      "east"
+     ],
+     [
+      54914,
+      2,
+      "south"
+     ],
+     [
+      54914,
+      2,
+      "west"
+     ]
+    ],
+    {
+     "boss": 63558,
+     "spawns": [
+      [
+       63558,
+       1,
+       "east"
+      ]
+     ]
+    }
+   ],
+   "lines": [
+    {
+     "message": 7132,
+     "at_ms": 0
+    }
+   ],
+   "field_provenance": {
+    "start": "derived",
+    "waves": "reference",
+    "points": "derived",
+    "first_wave_ms": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "lines": "reference"
+   },
+   "provenance": "reference",
+   "basis": "A recording of the released game, an Exile (wH6_A-pAxMw, https://www.youtube.com/watch?v=wH6_A-pAxMw&t=5814, 1:36:54 to 1:37:51), read at 2 to 4 frames a second. The recorder walks up to a run another player had begun: \"Holdout starting!\" and the call 7132 come as they do. The holdout is round the last of Doctor Rose's journals (WorldLocation2 46708), not at the step's markers, which are the areas of the device. Its start by reading the journal is derived: the step's reward pane (TargetGroup 10902) names the journal, and it stays in view through the fight and goes at the victory. First wave: three Highland Brightplumes (54916, 23.5 thousand health); second: five to seven Highland Hooks (54914, 29.3 thousand) at once, six here; third, \"BOSS!\": Bonebreaker (63558, 'Q9614/Q9615 Holdout Boss', 46.5 thousand), whose death is the victory. A Highland Grabber that comes in with him is taken for the captured one that stands 21 m from where he appears: it fights on after the victory, which no attacker of a holdout does, and Jabbithole's users saw crowds of Hooks and Brightplumes round the journal and no Grabber. The clocks of the window (0:32 of the wave's 45 s at 1:37:06, 9:19 of the event's 10 min at 1:37:33) put the first wave 1 s after the start; a wave comes 4.3 and 4.7 s after the last death of the one before. The points are WorldLocation2 46773 to 46775, three rows in a row that no other table names, 30 to 37 m round the journal; Jabbithole's sightings of Bonebreaker lie on the line from 46773 to the journal. How the others share the points is not seen."
+  },
+  {
    "objective_id": 13601,
    "quest_id": 7372,
    "name": "Heresy Cubed",

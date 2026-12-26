@@ -65243,7 +65243,82 @@
    "respawn_time_ms": 60000,
    "quest_id": 9614,
    "role": "activate",
-   "basis": "objective 18375 marker WorldLocation2 46689 (activate of 1)",
+   "basis": "WorldLocation2 46689, a point of the client for this unit",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63334,
+   "entity_type": 10,
+   "position": [
+    4767.496,
+    -895.908,
+    -4963.128
+   ],
+   "rotation": [
+    2.051835,
+    0.0,
+    0.0
+   ],
+   "area_id": 3018,
+   "display_info": 27128,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9614,
+   "role": "activate",
+   "basis": "WorldLocation2 46687, a point of the client for this unit",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63334,
+   "entity_type": 10,
+   "position": [
+    5130.969,
+    -861.345,
+    -5253.32
+   ],
+   "rotation": [
+    1.293539,
+    0.0,
+    0.0
+   ],
+   "area_id": 3018,
+   "display_info": 27128,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9614,
+   "role": "activate",
+   "basis": "WorldLocation2 46707, a point of the client for this unit",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63334,
+   "entity_type": 10,
+   "position": [
+    5544.123,
+    -883.874,
+    -4829.786
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3018,
+   "display_info": 27128,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9614,
+   "role": "activate",
+   "basis": "WorldLocation2 46708, a point of the client for this unit",
    "provenance": "derived"
   },
   {
@@ -65268,8 +65343,9 @@
    "respawn_time_ms": 0,
    "quest_id": 9614,
    "role": "talk",
-   "basis": "objective 18422 marker WorldLocation2 46790 (talk of 1)",
-   "provenance": "derived"
+   "basis": "objective 18422 marker WorldLocation2 46790 (talk of 1); corrected by hand: where Jabbithole's users saw Doctor Rose, on her marker (WorldLocation2 46790), sitting on the ground as in a recording of the retail quest (#3574)",
+   "provenance": "reference",
+   "stand_state": 1
   },
   {
    "world_id": 1061,
