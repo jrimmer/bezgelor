@@ -73,7 +73,6 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
     hack(c, pen)
     assert eventually(fn -> hd(objectives(c.id)) == 4 end, @patience)
     refute hidden?(c, panel(c, pen))
-    # (longer than the global cooldown refuses it)
     for _ <- 1..3, do: refute(press(c, panel(c, pen), 1))
     assert hd(objectives(c.id)) == 4
     assert length(own(c, @gate)) == 1
@@ -88,7 +87,7 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
     shut = {:shut, c.guid, panel(c, pen)}
     assert Enum.any?(actions(c.zone), &match?({_, {:timer, ^shut, 300_000}}, &1))
     trigger(c.zone, map_script(c), :on_timer, [shut, nil])
-    refute in_use(panel(c, pen))
+    assert released?(panel(c, pen))
     assert open(c) == %{} and own(c, @gate) == []
     refute Enum.any?(inside, &hidden?(c, &1))
   end
@@ -138,6 +137,8 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
     for guid <- [c.guid, other], do: open_pen(c, guid, pen)
     assert eventually(fn -> length(runners(%{c | guid: other})) == 4 end, @patience)
     assert length(runners(c)) == 4
+    # Their copies are drawn a moment after they are made: until then the captives stay in view.
+    refute Enum.any?(captives(c, pen), &hidden?(c, &1.entity.guid))
   end
 
   test "Kendra thanks the player from the open cage and runs off, and the Warden calls", c do
@@ -150,7 +151,7 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
     assert eventually(fn -> Enum.at(objectives(c.id), 1) == 1 end, @patience)
     kendra = eventually(fn -> List.first(own(c, @kendra)) end, @patience)
     assert kendra
-    assert near?(kendra, caged.entity.position, 0.1)
+    assert Context.distance(kendra.spawn_position, caged.entity.position) <= 0.1
     assert Enum.any?(actions(c.zone), &match?({_, {:say, _, {:text_id, 307_178}}}, &1))
 
     assert Enum.any?(
@@ -179,6 +180,8 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
   test "a failed hack sets off the alarm: a light at the panel and one sentry, who attacks", c do
     pen = hd(LeaveNoManBehind.pens())
     {x, z} = pen.panel
+    # (the sentry's own minute is ended here)
+    hold_timers(c.zone, script(c.zone, "LeaveNoManBehind").id, 20_000)
     fail = fn -> hack(c, pen, 0) end
     fail.()
     at = {x, -879.9, z}
@@ -195,6 +198,15 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
     fail.()
     Process.sleep(500)
     refute Enum.any?(creatures_of(c.zone, 23_357, at, 60.0), &(&1.ai.state != :dead))
+    idle = {:idle, {:sentry, c.guid, panel(c, pen)}}
+    trigger(c.zone, map_script(c), :on_timer, [idle, nil])
+    fail.()
+
+    assert eventually(
+             fn -> Enum.any?(creatures_of(c.zone, 23_357, at, 60.0), &(&1.ai.state != :dead)) end,
+             @patience
+           )
+
     assert hd(objectives(c.id)) == 0
     assert script_errors(c.zone) == []
   end
@@ -246,6 +258,9 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
     assert eventually(fn -> Enum.all?(inside, &hidden?(c, &1)) end, @patience)
     assert in_use(panel(c, pen))
     Instance.leave(c.zone, c.guid)
+    # (what it was told before the leave is not the word on coming back)
+    _ = Instance.info(c.zone)
+    collect_packets(100)
 
     c = %{
       c
@@ -276,7 +291,7 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
   defp hack(c, pen, answer \\ 1) do
     {x, z} = pen.panel
     Instance.player_moved(c.zone, c.guid, {x, -881.8, z}, nil)
-    # (a press within the global cooldown of the hack before opens no window)
+    # (a press while the window before is still being answered opens none)
     assert eventually(fn -> press(c, panel(c, pen), answer) end, @patience)
   end
 
@@ -305,6 +320,10 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
       500 -> nil
     end
   end
+
+  # Is the client told that `unit` is no longer in use? (It can have been told twice before that it is: by the hack, and by
+  # the panel as it notices the player.)
+  defp released?(unit), do: Enum.any?(1..5, fn _ -> not in_use(unit) end)
 
   # The next word the player's client gets on whether `unit` is in use (ServerUnitInUse: unit 32, 1 bit).
   defp in_use(unit) do
