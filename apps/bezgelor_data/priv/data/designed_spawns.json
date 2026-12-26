@@ -58815,7 +58815,8 @@
    "quest_id": 9015,
    "role": "kill",
    "basis": "Jabbithole's database (Datacube creatures 21618 and nine more of the name): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (as many for each sighting as in the Nursery Checkpoint, where the captures are fullest): a recording of its minimap would settle it",
-   "provenance": "guess"
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
@@ -58840,7 +58841,8 @@
    "quest_id": 9015,
    "role": "kill",
    "basis": "Jabbithole's database (Datacube creatures 21618 and nine more of the name): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (five beside the captured eight, for the sightings that lie apart from those): a recording of its minimap would settle it",
-   "provenance": "guess"
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
@@ -58865,7 +58867,8 @@
    "quest_id": 9015,
    "role": "kill",
    "basis": "Jabbithole's database (Datacube creatures 21618 and nine more of the name): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (five beside the captured eight, for the sightings that lie apart from those): a recording of its minimap would settle it",
-   "provenance": "guess"
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
@@ -58890,7 +58893,8 @@
    "quest_id": 9015,
    "role": "kill",
    "basis": "Jabbithole's database (Datacube creatures 21618 and nine more of the name): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (as many for each sighting as in the Nursery Checkpoint, where the captures are fullest): a recording of its minimap would settle it",
-   "provenance": "guess"
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
@@ -58915,7 +58919,8 @@
    "quest_id": 9015,
    "role": "kill",
    "basis": "Jabbithole's database (Datacube creatures 21618 and nine more of the name): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (as many for each sighting as in the Nursery Checkpoint, where the captures are fullest): a recording of its minimap would settle it",
-   "provenance": "guess"
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
@@ -59415,7 +59420,8 @@
    "quest_id": 9015,
    "role": "kill",
    "basis": "Jabbithole's database (Datacube creatures 21684 and eleven more of the name): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (five beside the captured eight, for the sightings that lie apart from those): a recording of its minimap would settle it",
-   "provenance": "guess"
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
@@ -59440,7 +59446,8 @@
    "quest_id": 9015,
    "role": "kill",
    "basis": "Jabbithole's database (Datacube creatures 21684 and eleven more of the name): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (as many for each sighting as in the Nursery Checkpoint, where the captures are fullest): a recording of its minimap would settle it",
-   "provenance": "guess"
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
@@ -59815,7 +59822,8 @@
    "quest_id": 9015,
    "role": "kill",
    "basis": "Jabbithole's database (Datacube creatures 22132 and nine more of the name): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (five beside the captured eight, for the sightings that lie apart from those): a recording of its minimap would settle it",
-   "provenance": "guess"
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
@@ -59840,7 +59848,8 @@
    "quest_id": 9015,
    "role": "kill",
    "basis": "Jabbithole's database (Datacube creatures 22132 and nine more of the name): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (as many for each sighting as in the Nursery Checkpoint, where the captures are fullest): a recording of its minimap would settle it",
-   "provenance": "guess"
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
@@ -59865,7 +59874,8 @@
    "quest_id": 9015,
    "role": "kill",
    "basis": "Jabbithole's database (Datacube creatures 22132 and nine more of the name): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (as many for each sighting as in the Nursery Checkpoint, where the captures are fullest): a recording of its minimap would settle it",
-   "provenance": "guess"
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
@@ -60015,7 +60025,8 @@
    "quest_id": 9015,
    "role": "kill",
    "basis": "Jabbithole's database (Datacube creatures 21619 and ten more of the name): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (five beside the captured eight, for the sightings that lie apart from those): a recording of its minimap would settle it",
-   "provenance": "guess"
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
@@ -60040,7 +60051,8 @@
    "quest_id": 9015,
    "role": "kill",
    "basis": "Jabbithole's database (Datacube creatures 21619 and ten more of the name): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (as many for each sighting as in the Nursery Checkpoint, where the captures are fullest): a recording of its minimap would settle it",
-   "provenance": "guess"
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
@@ -60065,7 +60077,8 @@
    "quest_id": 9015,
    "role": "kill",
    "basis": "Jabbithole's database (Datacube creatures 21619 and ten more of the name): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (as many for each sighting as in the Nursery Checkpoint, where the captures are fullest): a recording of its minimap would settle it",
-   "provenance": "guess"
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,

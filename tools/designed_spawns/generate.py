@@ -1096,6 +1096,7 @@ SIGHTED_ROOM_UNITS = {
     ]),
 }
 # Rooms of SIGHTED_ROOM_UNITS whose number of units is our count: (quest, area id) -> why, and what would settle it.
+# Their kill targets attack on sight (`stand_in` false below), so a room belongs here only when it is the enemy's own ground.
 COUNTED_ROOMS = {
     (9015, 2860): 'as many for each sighting as in the Nursery Checkpoint, where the captures are fullest',
     (9015, 2859): 'five beside the captured eight, for the sightings that lie apart from those',
@@ -2579,6 +2580,10 @@ def main():
                 if not place(world, cid, pos, area, qid, role, label, RESPAWN_MS, repeat=True,
                              provenance='guess' if counted else 'reference'):
                     sys.exit('SIGHTED_ROOM_UNITS: creature %d at %s stands on another unit' % (cid, (pos,)))
+                if counted and role == 'kill':
+                    # Only their number is a guess: they stand on their own ground and attack on sight like the others
+                    # (a guessed kill target holds its fire: `stand_in` of designed_spawns.ex).
+                    out[-1]['stand_in'] = False
     for qid, cid, role, area, mark in OWN_POINTS:
         m = wl[mark]
         if not place(m['worldId'], cid, (m['position0'], m['position1'], m['position2']), area, qid, role,
