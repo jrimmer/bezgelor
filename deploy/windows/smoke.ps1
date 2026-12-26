@@ -16,6 +16,7 @@ if (Get-Command erl,elixir,mix,psql,python -ErrorAction SilentlyContinue) {
 }
 & ./python/python.exe -I tools/extract/extract_all.py --help | Out-Null
 & ./python/python.exe -I tools/extract/test_extract_all.py
+& ./python/python.exe -I -c "import sys; sys.path.insert(0, 'tools/terrain'); import extract_terrain as t; t.map_names = lambda: {i:'Example' for i in t.event_worlds()}; assert t.maps_with_spawns() == ['Example']"
 # initdb places the absolute share path in a UTF-8 bootstrap script using
 # the Windows code page. Give it an ASCII alias in this logon session only.
 $used = [Environment]::GetLogicalDrives()

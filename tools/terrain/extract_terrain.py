@@ -62,6 +62,7 @@ each world comes from World.json, read from $BEZGELOR_DATA_DIR (else $XDG_DATA_H
 the output of tools/extract/extract_all.py) and then from apps/bezgelor_data/priv/data.
 """
 import argparse
+from pathlib import Path
 import json
 import os
 import re
@@ -72,6 +73,11 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(REPO, 'apps', 'bezgelor_data', 'priv', 'data')
+# Native bundles carry the same public tables inside the OTP release.
+if not os.path.isdir(DATA):
+    packaged = list((Path(REPO) / 'server' / 'lib').glob('bezgelor_data-*/priv/data'))
+    if len(packaged) == 1:
+        DATA = str(packaged[0])
 XDG_DATA = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.join(os.path.expanduser('~'), '.local', 'share'),
                         'bezgelor')
 DEFAULT_OUT = os.environ.get('BEZGELOR_TERRAIN_DIR') or os.path.join(XDG_DATA, 'terrain')
@@ -295,8 +301,7 @@ def maps_with_spawns():
 
 def event_worlds():
     """The worlds only a live event opens (apps/bezgelor_data/priv/data/designed_live_events.json)."""
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..',
-                        'apps', 'bezgelor_data', 'priv', 'data', 'designed_live_events.json')
+    path = os.path.join(DATA, 'designed_live_events.json')
     with open(path) as f:
         return [w for e in json.load(f)['events'] for w in e.get('world_ids', [])]
 

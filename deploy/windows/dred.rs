@@ -14,11 +14,13 @@ use std::{
 };
 
 async fn install(root: &Path, binary: &str) {
+    let upgrade = binary == "new-fixture.exe";
+    let version = if upgrade { "0.1.1" } else { "0.1.0" };
     let bytes = fs::read(binary).unwrap();
     let digest = hex::encode(Sha256::digest(&bytes));
     let key = SigningKey::from_bytes(&[41; 32]); // Debug-only loopback feed.
     let manifest = serde_json::to_vec(&serde_json::json!({
-        "protocol":1, "version":"0.1.0", "target":"windows-x86_64",
+        "protocol":1, "version":version, "target":"windows-x86_64",
         "min_dred":"0.2.0", "client_build":16042, "helper_size":bytes.len(), "helper_sha256":digest
     }))
     .unwrap();
@@ -65,8 +67,13 @@ async fn install(root: &Path, binary: &str) {
             stream.write_all(body).unwrap();
         }
     });
-    let offer = local::offer().await.unwrap();
-    local::install(root, offer).await.unwrap();
+    if upgrade {
+        let reviewed = local::check_upgrade(root).await.unwrap().unwrap();
+        local::upgrade(root, reviewed).await.unwrap();
+    } else {
+        let offer = local::offer().await.unwrap();
+        local::install(root, offer).await.unwrap();
+    }
     serve.join().unwrap();
     println!("Verified manifest and installed signed Windows helper through DRED");
 }
@@ -133,7 +140,14 @@ async fn main() {
     assert!(run(&mut rt, &root, Action::CreateAccount)
         .capabilities
         .contains(&"start".into()));
-    for boot in 1..=2 {
+    for boot in 1..=3 {
+        if boot == 3 {
+            install(&root, "new-fixture.exe").await;
+            let state = run(&mut rt, &root, Action::Status);
+            assert_eq!(state.version, "0.1.1");
+            assert!(root.join("personal/db/PG_VERSION").is_file());
+            println!("Selected updated helper and retained the original world");
+        }
         assert!(matches!(
             run(&mut rt, &root, Action::Start).stage,
             Stage::Running
@@ -155,5 +169,5 @@ async fn main() {
             assert!(TcpStream::connect(("127.0.0.1", port)).is_err());
         }
     }
-    println!("PASS signed DRED install, setup, local administrator, login, save, restart and quit");
+    println!("PASS signed DRED install, setup, local administrator, login, save, restart, upgrade and quit");
 }

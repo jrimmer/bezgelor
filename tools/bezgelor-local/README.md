@@ -53,8 +53,23 @@ also requests shutdown. The proof requires free loopback ports 6600, 23115,
 
 Keep the sibling `personal` directory private. It contains the player's world,
 database credentials, encryption key, saved client path and extracted game
-files. The proof has no upgrade, recovery or backup controls yet. Use a new
-test directory. Do not point it at existing saves.
+files. Upgrades retain prior installations. Use a new test directory. Do not point it at existing saves.
+
+## Testing a server upgrade
+
+Set `BEZGELOR_SERVER_VERSION` at build time to match the signed distribution's
+three-part version. Only a higher version on the configured runtime feed is
+offered. Publishing a new catalogue plugin and publishing a new server are
+independent operations. The CI driver exercises both server versions using
+the same DRED plugin protocol, then logs back in to check the saved character.
+
+DRED locks the stopped installation and verifies the new package. It starts
+the candidate with `--prepare-update` in a fresh runtime directory and supplies
+the previous personal directory on stdin. The worker copies the offline
+PostgreSQL 16 world, runs migrations on the copy and checks the server before
+shutting it down. Only then can DRED select the candidate. No test or public
+login is required. Leave room for the old and new installations including
+extracted game data. Major database changes require a separate migration.
 
 ## Before distribution
 

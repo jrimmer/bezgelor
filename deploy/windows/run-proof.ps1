@@ -14,12 +14,12 @@ try {
     New-Item -Type Directory -Path $root | Out-Null
     icacls.exe $root /grant "*${sid}:(OI)(CI)M"
     7z x "$env:RUNNER_TEMP/proof.zip" "-o$root" -y
-    Copy-Item "dred/app/target/debug/examples/dred.exe","$env:RUNNER_TEMP/fixture.exe","$env:RUNNER_TEMP/bezgelor-local.exe" $root
+    Copy-Item "dred/app/target/debug/examples/dred.exe","$env:RUNNER_TEMP/fixture.exe","$env:RUNNER_TEMP/new-fixture.exe","$env:RUNNER_TEMP/bezgelor-local.exe" $root
     $credential = [pscredential]::new("$env:COMPUTERNAME\$name", $pw)
     $run = Start-Process "$PSHOME/pwsh.exe" -Credential $credential -WorkingDirectory $root -LoadUserProfile `
         -ArgumentList '-NoProfile -NonInteractive -Command "try { ./smoke.ps1 *> transcript.txt } catch { $_ | Out-String >> transcript.txt; exit 1 }"' `
         -PassThru
-    $done = $run.WaitForExit(560000)
+    $done = $run.WaitForExit(780000)
     Get-Content "$root/transcript.txt" -Tail 100
     if (-not $done) {
         Get-Process -IncludeUserName | Where-Object UserName -like "*\$name" | Format-Table Id,ProcessName,CPU

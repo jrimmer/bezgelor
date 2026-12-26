@@ -51,6 +51,15 @@ $source = Get-Content "$root/local.exs" -Raw
 Set-Content "$root/local.exs" ($source.Replace("        :created", $fixture))
 & "$PSScriptRoot/package.ps1" $root "$env:RUNNER_TEMP/fixture.exe"
 
+# A second signed version exercises the actual upgrade and health probe.
+$env:BEZGELOR_SERVER_VERSION = '0.1.1'
+try {
+    cargo build --manifest-path tools/bezgelor-local/Cargo.toml --locked --release
+    & "$PSScriptRoot/package.ps1" $root "$env:RUNNER_TEMP/new-fixture.exe"
+} finally {
+    Remove-Item Env:BEZGELOR_SERVER_VERSION
+}
+
 Copy-Item -Recurse tools/botkit/bezgelor_botkit "$root/tools"
 Copy-Item tools/botkit/LICENSE "$root/tools/bezgelor_botkit"
 Copy-Item "$PSScriptRoot/login.py" $root

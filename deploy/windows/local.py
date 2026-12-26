@@ -109,7 +109,7 @@ def healthy():
         conn.close()
 
 
-def release(op, env):
+def release(op, env, probe=False):
     ssl = str(Path.cwd() / "openssl")
     env.update(OPENSSL_MODULES=ssl, PATH=ssl + ";" + env["PATH"], LOCAL_OPERATION=op)
     command = r'cmd.exe /d /c server\bin\bezgelor.bat eval "Code.eval_file(hd(System.argv()))" local.exs'
@@ -129,13 +129,16 @@ def release(op, env):
         os.read(sys.stdin.fileno(), 1)
         ended.set()
 
-    threading.Thread(target=wait_for_stop, daemon=True).start()
+    if not probe:
+        threading.Thread(target=wait_for_stop, daemon=True).start()
     try:
         deadline = time.monotonic() + 180
         while not ended.wait(0.5):
             if proc.poll() is not None or time.monotonic() > deadline:
                 raise RuntimeError("Startup failed")
             if ready.exists() and healthy():
+                if probe:
+                    return
                 (RUNTIME / "ready").touch()
                 break
         while not ended.wait(1):
@@ -146,6 +149,25 @@ def release(op, env):
         shutdown.touch()
         if proc.wait(timeout=90):
             raise RuntimeError("Shutdown failed")
+
+
+def copy_stopped_world(source, dest):
+    # A physical copy is only valid with a stopped cluster on the same major.
+    if (source / "db/postmaster.pid").exists():
+        raise RuntimeError("Database still in use")
+    if (source / "db/PG_VERSION").read_text().strip() != "16":
+        raise RuntimeError("Database version requires an export and restore")
+
+    def reject_links(directory, names):
+        for name in names:
+            path = Path(directory) / name
+            if path.is_symlink() or path.is_junction():
+                raise ValueError("Linked world files are unsupported")
+        return []
+
+    if source.is_symlink() or source.is_junction():
+        raise ValueError("Linked world is unsupported")
+    shutil.copytree(source, dest, ignore=reject_links)
 
 
 def main(op):
@@ -162,7 +184,7 @@ def main(op):
     elif op == "create_account":
         step("account")
         email, password = account.credentials(os.startfile)
-    elif op != "start":
+    elif op not in ("start", "upgrade"):
         raise ValueError(op)
     check_ports()
     with drive() as root:
@@ -181,12 +203,18 @@ def main(op):
                     "secret": base64.b64encode(secrets.token_bytes(64)).decode(),
                     "cloak": base64.b64encode(secrets.token_bytes(32)).decode()}
             (world / "keys.json").write_text(json.dumps(keys))
+        if op == "upgrade":
+            copy_stopped_world(Path(chosen), world)
         env = environment(world)
         with database(world, env, new):
             if op == "create_account":
                 step("account")
                 env.update(LOCAL_EMAIL=email, LOCAL_PASSWORD=password)
-            release(op, env.copy())
+            if op == "upgrade":
+                release("setup", env.copy())
+                release("start", env.copy(), probe=True)
+            else:
+                release(op, env.copy())
             if op == "create_account":
                 (world / "account").touch()
         if new:

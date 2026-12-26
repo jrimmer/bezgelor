@@ -15,7 +15,10 @@ use std::{
 };
 
 const LIMIT: u64 = 128 * 1024;
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+const VERSION: &str = match option_env!("BEZGELOR_SERVER_VERSION") {
+    Some(value) => value,
+    None => env!("CARGO_PKG_VERSION"),
+};
 const BAD: &str = "Local Server could not complete the request. Check disk space and try again.";
 
 fn quiet(path: PathBuf) -> Command {
@@ -73,7 +76,7 @@ fn python(op: &str) -> io::Result<Command> {
 }
 
 fn worker(op: String, folder: Value, stop: Arc<AtomicBool>) -> io::Result<bool> {
-    if op == "setup" {
+    if matches!(op.as_str(), "setup" | "upgrade") {
         unpack()?;
     }
     let mut child = python(&op)?.stdin(Stdio::piped()).spawn()?;
@@ -262,7 +265,8 @@ impl Drop for Server {
 }
 
 fn main() -> io::Result<()> {
-    if env::args().skip(1).ne(["--control-stdio"]) {
+    let preparing = env::args().skip(1).eq(["--prepare-update"]);
+    if !preparing && env::args().skip(1).ne(["--control-stdio"]) {
         return Err(io::ErrorKind::InvalidInput.into());
     }
     env::set_current_dir(env::current_exe()?.parent().unwrap())?;
@@ -272,6 +276,28 @@ fn main() -> io::Result<()> {
         .truncate(false)
         .open("../personal.lock")?;
     let exclusive = lock.try_lock().is_ok();
+    if preparing {
+        // The host holds the old supervisor lock. Work only in a fresh directory.
+        let source: PathBuf = serde_json::from_reader(io::stdin().lock().take(LIMIT))?;
+        if !exclusive
+            || !source.is_absolute()
+            || !source.ends_with("personal")
+            || Path::new("../personal").try_exists()?
+        {
+            return Err(io::ErrorKind::InvalidInput.into());
+        }
+        if source.try_exists()?
+            && !worker(
+                "upgrade".into(),
+                json!(source),
+                Arc::new(AtomicBool::new(false)),
+            )?
+        {
+            return Err(io::Error::other("Server upgrade failed"));
+        }
+        io::stdout().write_all(b"prepared-v1\n")?;
+        return Ok(());
+    }
     let mut server = Server::default();
     let mut input = io::stdin().lock();
     for seq in 1u64.. {

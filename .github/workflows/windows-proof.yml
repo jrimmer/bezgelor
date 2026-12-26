@@ -69,12 +69,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Bezgelor/dred
-          ref: edace11f738bafc63ff7a9267a460f599816a360
+          ref: 0d1eaf07e25446e494df5c7872ef0be4ef0d103e
           path: dred
           persist-credentials: false
       - name: Build native supervisor and DRED protocol driver
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
+          python -IB deploy/windows/test_update.py
           cargo test --manifest-path tools/bezgelor-local/Cargo.toml --locked
           cargo build --manifest-path tools/bezgelor-local/Cargo.toml --locked --release
           New-Item -ItemType Directory -Force dred/app/core/examples | Out-Null
