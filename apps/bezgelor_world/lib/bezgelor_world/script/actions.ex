@@ -221,6 +221,7 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:give_item, player, item_id, count}` - the items go into the player's bags (as a
       GiveItemToPlayer spell effect: a collect step counts them)
     * `{:give_credits, player, amount}` - credits (copper), as a public event's reward pays them
+    * `{:give_currency, player, currency, amount}` - another currency of the character's (CurrencyType: 2 renown), the same way
     * `{:mail, player, opts}` - a system mail to the player's character, with the options of
       `BezgelorWorld.Mail.send_system/2` (`sender: {:creature, id}`, `subject_text_id:`,
       `message_text_id:`, `credits:`, ...)
@@ -394,7 +395,7 @@ defmodule BezgelorWorld.Script.Actions do
             evade set_health kill door advance_objective reset_objective quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect creation_effects_end fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit spent give_item give_credits mail stand_state keep_stand_state keep_scale
+            set_max_health set_damage_scale talking_head use_unit spent give_item give_credits give_currency mail stand_state keep_stand_state keep_scale
             award touch settle pose face turn mount dismount halt_platform launch_platform residence_keeps)a
 
   @doc "Every action verb."

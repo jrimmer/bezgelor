@@ -122,7 +122,8 @@ defmodule BezgelorWorld.Housing.Plugs do
       (`BezgelorWorld.Scripts.Housing.RefugeeCamp`).
     * **The Dueling Arena** (356): its two gates and the unseen units before and behind them
       (`BezgelorWorld.Scripts.Housing.DuelingArena`).
-
+    * **The expeditions** (503 and the others of `BezgelorWorld.Housing.Expeditions`): the portal into the
+      plot's small dungeon.
     * **The Geyser Gully** (537): an unseen unit in the vent of each of its three geysers
       (`BezgelorWorld.Scripts.Housing.GeyserGully`).
     * **The Hedge Maze** (98): three Gnawing Jabbits, and **the Zen Pond** (290): four fish
@@ -1452,6 +1453,8 @@ defmodule BezgelorWorld.Housing.Plugs do
   @prop_units @prop_units
               |> Map.merge(@biome_portal_units)
               |> Map.merge(@festival_units)
+              # (the ways into the plots' expeditions)
+              |> Map.merge(BezgelorWorld.Housing.Expeditions.plug_units())
               |> Map.merge(@small_plug_units)
               |> Map.merge(@seat_units, fn _world, units, seats -> units ++ seats end)
               |> Map.merge(@room_units, fn _world, units, room -> room ++ units end)
