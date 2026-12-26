@@ -261,6 +261,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   @doc "The state of the instance `key`, or nil when none is loaded."
   def run_state(state, key), do: with(%{state: s} <- Scripts.get(scripts(state), key), do: s)
 
+  @doc "The key of the zone's map script `module`, or nil."
+  def map_script(state, module), do: Enum.find(Scripts.keys(scripts(state), :map), &match?({:map, ^module, _}, &1))
+
   @doc "Fire a hook on one instance (on-demand scripts: `on_signal`)."
   def signal(state, key, name, data, effect),
     do: fire(state, key, :on_signal, [name, data], effect)
@@ -1112,8 +1115,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
   end
 
-  @doc "A player's cast of `spell4_id` executed: the spell's scripts' `on_cast`."
+  @doc """
+  A player's cast of `spell4_id` executed: the map scripts' `on_player_spell(player, spell4_id, hit, aimed, ctx)`,
+  then the spell's scripts' `on_cast`.
+  """
   def spell_cast(state, caster, spell4_id, hit, effect) do
+    state = player_spell(state, caster, spell4_id, hit, effect)
     s = scripts(state)
 
     if Scripts.any?(s, :spell) and MapSet.member?(Scripts.bound_ids(s, :spell), spell4_id) do
@@ -1121,6 +1128,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       Enum.reduce(keys, state, &fire(&2, &1, :on_cast, [caster, spell4_id, hit], effect))
     else
       state
+    end
+  end
+
+  defp player_spell(state, caster, spell4_id, hit, effect) do
+    for {:map, module, _} = key <- Scripts.keys(scripts(state), :map),
+        function_exported?(module, :on_player_spell, 5),
+        %{} = player <- [player_view(state, caster)],
+        reduce: state do
+      state ->
+        aimed = get_in(state.player_info, [caster, :aimed_at])
+        fire(state, key, :on_player_spell, [player, spell4_id, hit, aimed], effect)
     end
   end
 
@@ -2751,6 +2769,16 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  # What a player of a warplot battle may do there and pay with: `{:pvp, :warplot, who, %{nano_paks, permissions, bar}}`.
+  defp apply_action(state, key, {:pvp, :warplot, who, fields}, _e),
+    do: Enum.reduce(units(state, key, who), state, &BezgelorWorld.Zone.PvpHooks.set_warplot(&2, &1, fields))
+
+  defp apply_action(state, key, {:pvp, :warplot_token, who, item_id}, _e),
+    do: Enum.reduce(units(state, key, who), state, &BezgelorWorld.Zone.PvpHooks.warplot_token(&2, &1, item_id))
+
+  defp apply_action(state, _key, {:pvp, :warplot_result, winner, destroyed}, _e),
+    do: BezgelorWorld.Zone.PvpHooks.warplot_result(state, winner, destroyed)
+
   # Between rounds of a battleground (Halls of the Bloodsworn): a truce (nobody can
   # be hurt), a team's start moved, everybody sent to their start.
   defp apply_action(state, _key, {:pvp, :truce, on?}, _e),
@@ -2975,7 +3003,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         |> then(
           &Map.merge(
             &1,
-            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :socket_id, :quest_checklist_idx, :keep_height, :floor, :aggro_height, :scale, :script_data, :far_view, :experience, :yields_at, :training_dummy])
+            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :socket_id, :quest_checklist_idx, :keep_height, :floor, :aggro_height, :scale, :script_data, :far_view, :experience, :yields_at, :training_dummy, :plug_tier, :plug_info_id])
           )
         )
         # A creature script's spawn is its owner's add: it drops no loot (`Zone.Loot`) unless it says `loot: true`.

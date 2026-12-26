@@ -31,7 +31,8 @@ defmodule BezgelorWorld.Loot.Roller do
       item2IdResource00-02) an archived Jabbithole page lists for this
       creature, each at that page's recorded share (count / of). These are
       reference drops, not a designed rate; Item2 has no field that requires
-      a player path, so any looter can get one.
+      a player path, so any looter can get one;
+    * a **warplot boss token**, from the six dungeon and raid bosses that have one.
 
   Quest items aren't rolled here: `BezgelorWorld.Zone.PlayerQuests.quest_drops/2`.
   """
@@ -44,7 +45,7 @@ defmodule BezgelorWorld.Loot.Roller do
           item_id: non_neg_integer(),
           count: pos_integer(),
           quality: non_neg_integer(),
-          source: :credits | :junk | :material | :sign | :gear | :path_resource | :decor
+          source: :credits | :junk | :material | :sign | :gear | :path_resource | :decor | :boss_token
         }
 
   @doc """
@@ -70,7 +71,8 @@ defmodule BezgelorWorld.Loot.Roller do
         sign(profile, tier, m, rand),
         gear(profile, config, tier, m, classes, rand),
         path_resource_drops(profile, rand),
-        DecorFinds.kill(profile, tier, Map.get(m, :gear, 1.0), DecorFinds.scale(config), rand)
+        DecorFinds.kill(profile, tier, Map.get(m, :gear, 1.0), DecorFinds.scale(config), rand),
+        boss_token_drops(profile, rand)
       ])
     else
       []
@@ -288,6 +290,13 @@ defmodule BezgelorWorld.Loot.Roller do
     for row <- Loot.path_resource_drops(creature_id),
         rand.() < row.chance,
         do: item_drop(%{id: row.item_id, q: row.quality}, 1, :path_resource)
+  end
+
+  # The warplot boss token of a dungeon or raid boss (`BezgelorData.Warplots.token_drops/1`).
+  defp boss_token_drops(%Profile{creature_id: creature_id}, rand) do
+    for %{item_id: item_id, chance: chance} <- BezgelorData.Warplots.token_drops(creature_id),
+        rand.() < chance,
+        do: item_drop(%{id: item_id}, 1, :boss_token)
   end
 
   # -- helpers -----------------------------------------------------------------------
