@@ -127,6 +127,13 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       the opening damage (127215) and pull to 53597, which no row casts.
       Cast it once around the caster at the first pulse (`on_cast/1`).
 
+    * Whirlwind's Swiftness (Spell4Base 19778, Warrior, every tier; issue 2911): its tooltips
+      (251682, 452850 to 452860) say "While channeling, gain `$(spell=79695.cTooltip)`". 79695,
+      "Warrior - Whirlwind - Swiftness", has one row, 25% movement speed for 3 s, and no row casts
+      it. Nor does one cast "Remove Swiftness" (79696), which force-removes it. Cast on the caster
+      with its press (`on_start/1`) and taken off when the channel ends, however it ends
+      (`while_channeling/1`): the row's 3 s outlast the 2.5 s channel.
+
     * Meditate (Spell4Base 19028, Esper, issues 1122 and 2911): from Tier 4 its tooltips say "Damage taken
       while channeling reduced by `$(eff=131893.data02pctSub)`", a row of "Esper - Meditate - T4 Damage
       Reduction" (Spell4 55281: properties 159-161 times 0.5, 5 s), which no row casts. Cast on the caster
@@ -542,11 +549,13 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     # The Medic's Dematerialize: 79746 (its purge, 79747, casts 52498, +1 Actuator).
     25_735 => [{5, 79_746}],
     # The Medic's Quantum Cascade: 79268 (+3% damage dealt while it channels, `while_channeling/1`).
-    26_061 => [{9, 79_268}]
+    26_061 => [{9, 79_268}],
+    # The Warrior's Whirlwind, every tier: 79695 (+25% movement speed while it channels, `while_channeling/1`).
+    19_778 => [{1, 79_695}]
   }
 
   # Those that last only while the ability channels (their tooltips say "while channeling").
-  @while_channeling [55_281, 79_268, 42_872]
+  @while_channeling [55_281, 79_268, 42_872, 79_695]
 
   # A channel (Spell4) => the one of those its hits give (`on_hit/1`), not its press: Tier 8 Frenzy's
   # Defense.
@@ -599,6 +608,8 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   damage dealt) that last until removed, and no client row casts it. "T8 Removal" (69428) force-removes its
   Spell4Base (row 208409); only the deprecated counter (60094) casts that. It goes on with the channel's
   first phase, which has no tick, and comes off when the channel ends, however it ends (`while_channeling/1`).
+
+  The Warrior's Whirlwind at every tier (issue 2911): its Swiftness (79695), for as long as it channels.
   """
   @spec on_start(map() | nil) :: [non_neg_integer()]
   def on_start(%{base_spell_id: base} = root),
