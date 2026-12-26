@@ -3,7 +3,7 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
   "Leave No Man Behind" (Quest2 4799, Exile, Noxbane Prison Camp in Galeras; GitHub #3035): what hacking a Fence Control
   Panel and opening Kendra's cage do, as a recording of the retail quest shows it ([Ghost Ravenstorm, captured 2016 to
   2018](https://www.youtube.com/watch?v=YF28O2IInvY&t=6459), 107:39 to 109:17; docs/design/designed-values.md, Quests).
-  The uses and their credit are the general rules' (a panel frees the four captives of its pen and counts four,
+  The credit of a use is the general rules' (a panel frees the four captives of its pen and counts four,
   `Quest.ObjectiveRules.pieces/1`).
 
     * **The pen** has a panel (22429), a gate (17803) and four Captive Exiles (17767 to 17770). The gate swings open as
@@ -28,7 +28,7 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
   """
   use BezgelorWorld.Script, map: 51
 
-  alias BezgelorProtocol.Packets.World.ServerUnitInUse
+  alias BezgelorProtocol.Packets.World.{ServerEntityStandState, ServerUnitInUse}
   alias BezgelorWorld.Script.Context
 
   @quest 4799
@@ -53,6 +53,7 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
   # Read from the recording: the first captive starts 1.0 to 1.3 s after the hack, the others within the next second.
   @first_ms 1_000
   @next_ms 300
+  @swap_ms 400
   @kendra_ms 3_700
   # They cross the 5 to 10 m to the player in about a second.
   @run_speed 8.0
@@ -154,9 +155,14 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
   @doc "The six pens: panel and gate as captured, the middle of the pen and the way its captives run."
   def pens, do: @pens
 
-  # `open`: the pens each player opened, `%{{player, panel} => the captives who were in it}`.
+  @doc "Is a press refused before its cast? The panel of a pen the player has open answers them no more."
+  def refuses_unit?(player, unit, %{open: open}), do: is_map_key(open, {player, unit})
+  def refuses_unit?(_player, _unit, _state), do: false
+
+  # `open`: the pens each player opened, `%{{player, panel} => the captives who were in it}`. `alarms`: the panels at which
+  # a failed hack of the player's has brought its sentry, for as long as the sentry has.
   @impl true
-  def on_load(_ctx), do: {[], %{open: %{}}}
+  def on_load(_ctx), do: {[], %{open: %{}, alarms: %{}}}
 
   @impl true
   def on_activate(%{guid: player}, %{creature_id: @panel, guid: panel} = unit, kind, ctx)
@@ -190,16 +196,25 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
   def on_timer({:run, tag}, way, _ctx),
     do: [{:move_path, {:spawned, tag}, way, @run_speed}, {:timer, {:gone, tag}, run_ms(way)}]
 
+  def on_timer({:swap, player, panel}, _data, ctx),
+    do:
+      for(
+        captive <- Map.get(state(ctx).open, {player, panel}, []),
+        do: {:hide_from, player, captive}
+      )
+
   def on_timer({:gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
 
-  def on_timer({:idle, tag} = name, _data, ctx) do
+  def on_timer({:idle, {:sentry, player, panel} = tag} = name, _data, ctx) do
+    s = state(ctx)
+    over = %{s | alarms: Map.delete(s.alarms, {player, panel})}
     living = living(ctx, tag)
 
     cond do
       # (its body decays as any other)
-      living == [] -> :ok
+      living == [] -> {[], over}
       Enum.any?(living, & &1.in_combat?) -> [{:timer, name, @sentry_ms}]
-      true -> [{:despawn, {:spawned, tag}}]
+      true -> {[{:despawn, {:spawned, tag}}], over}
     end
   end
 
@@ -209,7 +224,7 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
   # Dropped: the pens are shut again. (Handed in, they stay as they are until their time.)
   @impl true
   def on_quest_state_change(%{guid: player}, @quest, nil, _old, ctx),
-    do: shut(state(ctx), pens_of(ctx, player))
+    do: drop(ctx, player)
 
   def on_quest_state_change(_player, _quest, _new, _old, _ctx), do: :ok
 
@@ -229,37 +244,26 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
               for(captive <- state(ctx).open[key], do: {:hide_from, player, captive}),
           do: action
     else
-      shut(state(ctx), pens)
+      drop(ctx, player)
     end
   end
 
   def on_add_to_map(_entity, _ctx), do: :ok
 
-  # Told by the panel's own script below. One sentry at a time for each player at each panel.
+  # Told by the panel's own script below. The light comes with every failed hack, the sentry once a minute for each player
+  # at each panel, dead or alive.
   @impl true
   def on_signal(:hack_failed, {player, panel}, ctx) do
-    light = {:alarm, player, panel}
-    sentry = {:sentry, player, panel}
+    s = state(ctx)
+    key = {player, panel}
 
     with true <- Context.quest_state(ctx, player, @quest) in @on_quest,
-         false <- is_map_key(state(ctx).open, {player, panel}),
-         %{position: at} = unit <- Context.creature(ctx, panel),
+         false <- is_map_key(s.open, key),
+         %{} = unit <- Context.creature(ctx, panel),
          %{way: [outside | _]} <- pen_of(unit) do
-      if(Context.spawned(ctx, light) == [],
-        do: [
-          {:spawn, @alarm_light, at, %{tag: light, level: unit.level, keep_height: true}},
-          {:timer, {:gone, light}, @light_ms}
-        ],
-        else: []
-      ) ++
-        if(living(ctx, sentry) == [],
-          do: [
-            {:spawn, @alarm_sentry, outside, %{tag: sentry, level: @sentry_level}},
-            {:engage, {:spawned, sentry}, player},
-            {:timer, {:idle, sentry}, @sentry_ms}
-          ],
-          else: []
-        )
+      if is_map_key(s.alarms, key),
+        do: light(ctx, key, unit),
+        else: {light(ctx, key, unit) ++ sentry(key, outside), put_in(s.alarms[key], true)}
     else
       _ -> :ok
     end
@@ -279,6 +283,34 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
 
   defp pen_of(%{position: {x, _y, z}}),
     do: Enum.find(@pens, fn %{panel: {px, pz}} -> abs(px - x) < 1.0 and abs(pz - z) < 1.0 end)
+
+  # Lit (State1 of its model), as the alarm lights whose Creature2 rows give an animation are.
+  defp light(ctx, {player, panel}, unit) do
+    tag = {:alarm, player, panel}
+
+    if Context.spawned(ctx, tag) == [],
+      do: [
+        {:spawn, @alarm_light, unit.position,
+         %{
+           tag: tag,
+           level: unit.level,
+           keep_height: true,
+           stand_state: ServerEntityStandState.state1()
+         }},
+        {:timer, {:gone, tag}, @light_ms}
+      ],
+      else: []
+  end
+
+  defp sentry({player, panel}, outside) do
+    tag = {:sentry, player, panel}
+
+    [
+      {:spawn, @alarm_sentry, outside, %{tag: tag, level: @sentry_level}},
+      {:engage, {:spawned, tag}, player},
+      {:timer, {:idle, tag}, @sentry_ms}
+    ]
+  end
 
   # The nearest to the gate first. (Not the copies that run for another player who hacked the panel a moment ago.)
   defp captives_in(ctx, pen) do
@@ -310,27 +342,31 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
     ]
   end
 
-  # A copy of the player's own takes each captive's place at once: the client fades the one out as it fades the other in
-  # (0.6 s), and by the time they run nobody is left behind.
+  # A copy of the player's own takes each captive's place. The client shows it about 0.6 s after it is sent and fades what
+  # it is told to take away over 0.6 s: the captives go in between, and by the time the copies run nobody is left behind.
   defp run_out(player, panel, pen, captives) do
-    for {captive, i} <- Enum.with_index(captives),
-        tag = {:captive, player, panel, i},
-        action <- [
-          {:spawn, captive.creature_id, captive.position,
-           %{
-             tag: tag,
-             only_for: player,
-             yaw: yaw(captive),
-             display_info: captive.display_info,
-             outfit_info: @captive_outfit,
-             faction: captive.faction,
-             level: captive.level
-           }},
-          {:set_flags, {:spawned, tag}, %{passive: true}},
-          {:hide_from, player, captive.guid},
-          {:timer, {:run, tag}, @first_ms + i * @next_ms, [through(pen) | pen.way]}
-        ],
-        do: action
+    swap = {:timer, {:swap, player, panel}, @swap_ms}
+
+    runs =
+      for {captive, i} <- Enum.with_index(captives),
+          tag = {:captive, player, panel, i},
+          action <- [
+            {:spawn, captive.creature_id, captive.position,
+             %{
+               tag: tag,
+               only_for: player,
+               yaw: yaw(captive),
+               display_info: captive.display_info,
+               outfit_info: @captive_outfit,
+               faction: captive.faction,
+               level: captive.level
+             }},
+            {:set_flags, {:spawned, tag}, %{passive: true}},
+            {:timer, {:run, tag}, @first_ms + i * @next_ms, [through(pen) | pen.way]}
+          ],
+          do: action
+
+    [swap | runs]
   end
 
   # The middle of the gate, on the floor.
@@ -362,6 +398,16 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
     ]
   end
 
+  # The quest is gone: the pens are shut, and nobody runs on beside the captives who are back.
+  defp drop(ctx, player) do
+    tag = {:kendra, player}
+    {actions, s} = shut(state(ctx), pens_of(ctx, player))
+
+    {actions ++
+       [{:cancel_timer, {:run, tag}}, {:cancel_timer, {:gone, tag}}, {:despawn, {:spawned, tag}}],
+     s}
+  end
+
   defp shut(s, pens) do
     actions =
       for {player, panel} = key <- pens,
@@ -369,6 +415,7 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
           action <-
             [
               {:cancel_timer, {:shut, player, panel}},
+              {:cancel_timer, {:swap, player, panel}},
               {:despawn, {:spawned, {:gate, player, panel}}},
               in_use(player, panel, false)
             ] ++

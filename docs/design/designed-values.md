@@ -6566,8 +6566,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     panel's respawn time in the capture, or as the quest is dropped; that the gate, the run and Kendra's scene are the
     player's alone.
   - A failed hack: the tables have an "Alarm Light - CSI Fail" (23352) and an "ICI Sentry - CSI Fail Spawn, cleans up on
-    timer" (23357); no recording shows them. Designed: the light at the panel for 10 s, one sentry outside the gate, who
-    attacks the player and goes at the first full minute at which it does not fight; both are seen by everybody.
+    timer" (23357); no recording shows them. Designed: the light, lit, at the panel for 10 s; one sentry a
+    minute for each player at each panel, outside the gate, who attacks the player and goes at the first full minute at
+    which it does not fight; both are seen by everybody.
   Where: `Scripts.LeaveNoManBehind`, `ObjectiveRules.pieces/1`, `COUNTED_PER_UNIT` of `tools/designed_spawns/generate.py`.
   Status: reference (what the recording and the tables show), guess (the designed values).
 - **Who is freed in An Eight-Legged Heel-Turn** (2026-12-23, #3060): Kit Brinny (56244), who takes "An Eight-Legged

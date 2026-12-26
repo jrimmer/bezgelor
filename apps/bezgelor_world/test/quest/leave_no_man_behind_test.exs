@@ -68,14 +68,29 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
     assert script_errors(c.zone) == []
   end
 
-  test "a panel hacked again while its pen is open counts nothing", c do
+  test "a used panel stays in view, and answers no second hack while its pen is open", c do
     pen = hd(LeaveNoManBehind.pens())
     hack(c, pen)
     assert eventually(fn -> hd(objectives(c.id)) == 4 end, @patience)
-    hack(c, pen)
-    Process.sleep(500)
+    refute hidden?(c, panel(c, pen))
+    # (longer than the global cooldown refuses it)
+    for _ <- 1..3, do: refute(press(c, panel(c, pen), 1))
     assert hd(objectives(c.id)) == 4
     assert length(own(c, @gate)) == 1
+  end
+
+  test "a pen shuts when its 300 s are over", c do
+    pen = hd(LeaveNoManBehind.pens())
+    inside = for u <- captives(c, pen), do: u.entity.guid
+    hack(c, pen)
+    assert in_use(panel(c, pen))
+    assert eventually(fn -> Enum.all?(inside, &hidden?(c, &1)) end, @patience)
+    shut = {:shut, c.guid, panel(c, pen)}
+    assert Enum.any?(actions(c.zone), &match?({_, {:timer, ^shut, 300_000}}, &1))
+    trigger(c.zone, map_script(c), :on_timer, [shut, nil])
+    refute in_use(panel(c, pen))
+    assert open(c) == %{} and own(c, @gate) == []
+    refute Enum.any?(inside, &hidden?(c, &1))
   end
 
   test "the gate opens for the player, and the captives run out through it and are gone", c do
@@ -97,7 +112,7 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
       for r <- runners(c),
           do: assert(Enum.any?(captives(c, pen), &near?(&1, r.spawn_position, 0.1)))
 
-      assert Enum.all?(inside, &hidden?(c, &1))
+      assert eventually(fn -> Enum.all?(inside, &hidden?(c, &1)) end, @patience)
       last = List.last(pen.way)
       assert eventually(fn -> Enum.all?(runners(c), &near?(&1, last, 0.1)) end, @patience)
 
@@ -111,7 +126,6 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
       assert length(captives(c, pen)) == 4
     end
 
-    refute Enum.any?(LeaveNoManBehind.pens(), &hidden?(c, panel(c, &1)))
     assert script_errors(c.zone) == []
   end
 
@@ -175,9 +189,12 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
              @patience
            )
 
+    # Another failed one within the minute brings no second sentry, also with the first one dead.
+    [sentry] = creatures_of(c.zone, 23_357, at, 30.0)
+    Instance.damage_creature(c.zone, sentry.entity.guid, c.guid, 1_000_000)
     fail.()
-    Process.sleep(300)
-    assert length(creatures_of(c.zone, 23_357, at, 30.0)) == 1
+    Process.sleep(500)
+    refute Enum.any?(creatures_of(c.zone, 23_357, at, 60.0), &(&1.ai.state != :dead))
     assert hd(objectives(c.id)) == 0
     assert script_errors(c.zone) == []
   end
@@ -185,6 +202,7 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
   test "a dropped quest shuts the pens, also one dropped away from the zone", c do
     pen = hd(LeaveNoManBehind.pens())
     inside = for u <- captives(c, pen), do: u.entity.guid
+    hold_timers(c.zone, script(c.zone, "LeaveNoManBehind").id, 4_000)
     hack(c, pen)
     assert eventually(fn -> Enum.all?(inside, &hidden?(c, &1)) end, @patience)
     Instance.quest_abandon(c.zone, c.guid, @quest)
@@ -195,7 +213,8 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
            )
 
     assert open(c) == %{}
-    # (in one step with the gate: nobody runs on beside the captives who are back)
+
+    # (in one step with the gate, their own ends held back: nobody runs on beside the captives who are back)
     assert runners(c) == []
 
     accept(c.id)
