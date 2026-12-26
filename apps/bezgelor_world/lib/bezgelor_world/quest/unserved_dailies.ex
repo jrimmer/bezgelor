@@ -27,10 +27,6 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
   @quests %{
     # Graylight's Golden Rule
     6252 => {:uncounted, 9543},
-    # Dungeon: Prime Sanctuary of the Swordmaiden (Exile)
-    9849 => {:uncounted, 18_829},
-    # Dungeon: Prime Sanctuary of the Swordmaiden (Dominion)
-    9850 => {:uncounted, 18_841},
     # PvP: Battle for Daggerstone Pass (Exile)
     9855 => {:uncounted, 18_852},
     # PvP: Battle for Daggerstone Pass (Dominion)
