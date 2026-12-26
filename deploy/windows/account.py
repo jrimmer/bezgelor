@@ -34,10 +34,10 @@ def credentials(open_page):
             if not self.allowed():
                 return self.send_error(404)
             self.send_page("""<p>This login is just for this computer. No email is sent.
-                Choose a new password. You’ll be the local administrator.</p>
+                Choose a new password of 10 to 16 characters. You’ll be the local administrator.</p>
                 <form method="post"><label>Email<input name="email" type="email" required></label>
                 <label>New password<input name="password" type="password" minlength="10"
-                maxlength="64" autocomplete="new-password" required></label>
+                maxlength="16" autocomplete="new-password" required></label>
                 <button>Create local account</button></form>""")
 
         def do_POST(self):
@@ -49,7 +49,7 @@ def credentials(open_page):
             fields = parse_qs(self.rfile.read(int(length)).decode(), max_num_fields=3)
             email = fields.get("email", [""])[0].strip().lower()
             password = fields.get("password", [""])[0]
-            if "@" not in email or not 10 <= len(password) <= 64 or "\0" in email + password:
+            if "@" not in email or not 10 <= len(password) <= 16 or "\0" in email + password:
                 return self.send_error(400)
             result.append((email, password))
             self.send_page("<p>Return to DRED to check that your account was created. "

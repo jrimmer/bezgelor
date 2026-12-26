@@ -26,7 +26,7 @@ subst.exe $drive $PSScriptRoot
 Set-Location "$drive\"
 $pg = "$drive/pgsql/bin"
 & "$pg/pg_ctl.exe" --version
-$env:PROOF_PASSWORD = [guid]::NewGuid().ToString('N')
+$env:PROOF_PASSWORD = [guid]::NewGuid().ToString('N').Substring(0, 16)
 $env:PGPASSWORD = [guid]::NewGuid().ToString('N')
 $env:PGPORT = '55436'
 $env:PGUSER = 'dred'

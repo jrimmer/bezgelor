@@ -1,5 +1,8 @@
 """Check the offline world-copy boundary without a game or database."""
 import importlib.util
+import http.client
+import threading
+import urllib.parse
 import os
 import sys
 from pathlib import Path
@@ -14,6 +17,32 @@ spec.loader.exec_module(worker)
 
 
 class UpgradeTest(unittest.TestCase):
+    def test_setup_respects_the_game_password_limit(self):
+        statuses = []
+        email = "player@example.org"
+
+        def submit(url):
+            target = urllib.parse.urlsplit(url)
+            for length in (17, 16):
+                conn = http.client.HTTPConnection(target.hostname, target.port, timeout=3)
+                body = urllib.parse.urlencode({"email": email, "password": "a" * length})
+                conn.request("POST", target.path, body, {"Origin": "http://" + target.netloc})
+                response = conn.getresponse()
+                response.read()
+                conn.close()
+                statuses.append(response.status)
+                if response.status == 200:
+                    return
+
+        def browse(url):
+            self.browser = threading.Thread(target=submit, args=(url,))
+            self.browser.start()
+
+        login = worker.account.credentials(browse)
+        self.browser.join()
+        self.assertEqual(statuses, [400, 200])
+        self.assertEqual(login, (email, "a" * 16))
+
     def test_copy_requires_stopped_compatible_database(self):
         with tempfile.TemporaryDirectory() as tmp:
             source, dest = Path(tmp) / "personal", Path(tmp) / "new"

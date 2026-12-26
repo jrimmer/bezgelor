@@ -16,6 +16,7 @@ case System.fetch_env!("LOCAL_OPERATION") do
     {:ok, _} = Application.ensure_all_started(:bezgelor_db)
     email = System.fetch_env!("LOCAL_EMAIL")
     password = System.fetch_env!("LOCAL_PASSWORD")
+    true = String.length(password) in 10..Accounts.max_password_length()
 
     # Never let a missing marker file promote a second player.
     {:ok, :created} =
