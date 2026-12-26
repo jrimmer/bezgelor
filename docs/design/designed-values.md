@@ -6549,6 +6549,26 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     dagun along with them, which everybody sees.
   Where: `Scripts.ReleaseTheHounds`, `zone/pets.ex` `companion/4`, `zone/instance.ex` `hide_spent_unit/4`. Status:
   reference (what the recording shows), derived (which dagun comes out), guess (the designed values).
+- **The captives of Leave No Man Behind** (2026-12-26, #3035): what hacking a Fence Control Panel (Creature2 22429) and
+  opening Kendra Fellrock's cage (17917) in the Noxbane Prison Camp of Galeras do ("Leave No Man Behind", 4799) is read
+  off [a recording of the retail quest](https://www.youtube.com/watch?v=YF28O2IInvY&t=6459) (captured 2016 to 2018, at a
+  tenth to a quarter of a second). Before, the captives stayed where they were, a panel counted one of ten, and four more
+  panels stood in the open to make up the ten.
+  - From the recording: each hack counts four ("Free captive Exiles" 40 %, 80 %, done with the third); the gate swings
+    open at once, the captives run out one after the other from 1.0 s later at about 8 m/s, and the pen stays open and
+    empty for the three to four minutes it is seen; the used panel stays in its place. Kendra calls "Help! Get me out of here!"
+    (her GossipSet 482) from the shut cage; once it is open she says 307178 and runs off after 3.7 s, while Warden Ranix's
+    call 169156 is on the screen.
+  - From the client's tables and the capture: six panels, gates and pens of four captives, and one cage; Kendra's copy
+    17802 "Quest Giver - Vignette"; the captives are hidden from who has achieved the quest (Prerequisite 12922).
+  - Designed: 0.3 s between two captives' starts, the nearest to the gate first; where they and Kendra run once out of the
+    picture (the nodes of the camp's patrol splines 10525, 10526 and 10529) and vanish; that a pen shuts after 300 s, its
+    panel's respawn time in the capture, or as the quest is dropped; that all of it is the player's alone.
+  - A failed hack: the tables have an "Alarm Light - CSI Fail" (23352) and an "ICI Sentry - CSI Fail Spawn, cleans up on
+    timer" (23357); no recording shows them. Designed: the light at the panel for 10 s, one sentry outside the gate, who
+    attacks the player and goes after a minute without a fight.
+  Where: `Scripts.LeaveNoManBehind`, `ObjectiveRules.pieces/1`, `COUNTED_PER_UNIT` of `tools/designed_spawns/generate.py`.
+  Status: reference (what the recording and the tables show), guess (the designed values).
 - **Who is freed in An Eight-Legged Heel-Turn** (2026-12-23, #3060): Kit Brinny (56244), who takes "An Eight-Legged
   Heel-Turn" (9188, The Defile) in, stood in no world, so the quest could not be handed in. Corrigan Doon (56098), who
   takes the Dominion's twin 9191 in, stood in the den for everybody, freed or not.

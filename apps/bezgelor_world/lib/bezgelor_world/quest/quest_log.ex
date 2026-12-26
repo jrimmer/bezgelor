@@ -1305,9 +1305,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
     end
   end
 
-  # (type 32: VirtualCollect)
   defp apply_progress(objective, current, {:pieces, n}),
-    do: apply_progress(objective, current, if(objective.type == 32, do: n, else: 1))
+    do: apply_progress(objective, current, if(ObjectiveRules.counts_pieces?(objective), do: n, else: 1))
 
   # Dynamic objectives are per mille of `count` (see the moduledoc deviation).
   defp apply_progress(objective, current, update) do

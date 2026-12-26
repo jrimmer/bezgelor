@@ -1,0 +1,394 @@
+defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
+  @moduledoc """
+  "Leave No Man Behind" (Quest2 4799, Exile, Noxbane Prison Camp in Galeras; GitHub #3035): what hacking a Fence Control
+  Panel and opening Kendra's cage do, as a recording of the retail quest shows it ([Ghost Ravenstorm, captured 2016 to
+  2018](https://www.youtube.com/watch?v=YF28O2IInvY&t=6459), 107:39 to 109:17; docs/design/designed-values.md, Quests).
+  The uses and their credit are the general rules' (a panel frees the four captives of its pen and counts four,
+  `Quest.ObjectiveRules.pieces/1`).
+
+    * **The pen** has a panel (22429), a gate (17803) and four Captive Exiles (17767 to 17770). The gate swings open as
+      the panel is hacked. A second later the captives start to run, one after the other, out through the gate and away.
+      The pen stays open and empty, and its panel stays in its place, no longer offered.
+    * **Kendra Fellrock** (17799) goes from the player's view as the step is done: her Creature2 visibility prerequisite
+      5370 is that step. The quest's copy of her (17802, "Quest Giver - Vignette") stands in the open cage in her place,
+      thanks the player, and runs off 3.7 s later. Warden Ranix's call comes at once. The cage (17917) opens in the
+      client by itself (its animation priorities read the step).
+    * **A failed hack** (the panel's window: two presses at 1 s and 2 s) sets off an alarm. No recording shows one; the
+      client's tables have the two units it brings: 23352 "Q4799 - Alarm Light - ... - CSI Fail" and 23357 "ICI Sentry -
+      CSI Fail Spawn, cleans up on timer". The light stands at the panel, the sentry comes at the player from the gate.
+      Places and times are designed.
+
+  All of it is the player's alone: for everybody else the pens are shut and the captives in them. A pen shuts again after
+  its panel's respawn time (300 s), when a hack of it counts again; dropping the quest shuts them at once. Once the quest
+  is achieved the client data hides every captive from the player (Creature2 visibility prerequisite 12922).
+
+  Where the runners go once out of the recording's picture is designed: along the camp's patrol ways (Spline2 10525,
+  10526 and 10529) towards its edge, where they vanish.
+  """
+  use BezgelorWorld.Script, map: 51
+
+  alias BezgelorProtocol.Packets.World.ServerUnitInUse
+  alias BezgelorWorld.Script.Context
+
+  @quest 4799
+  # QuestState: accepted, and achieved (the last use is counted before this hears of it).
+  @on_quest [1, 2]
+  @completed 3
+  @panel 22_429
+  @gate 17_803
+  @gate_display 23_431
+  @captives [17_767, 17_768, 17_769, 17_770]
+  @captive_outfit 8_980
+  @cage 17_917
+  @caged 17_799
+  @kendra 17_802
+  @kendra_outfit 9_170
+  @thanks 307_178
+  @ranix 17_921
+  @ranix_call 169_156
+
+  # The panels' respawn time in the capture.
+  @open_ms 300_000
+  # Read from the recording: the first captive starts 1.0 to 1.3 s after the hack, the others within the next second.
+  @first_ms 1_000
+  @next_ms 300
+  @kendra_ms 3_700
+  # They cross the 5 to 10 m to the player in about a second.
+  @run_speed 8.0
+
+  # The ways out: the nodes of the camp's own patrol splines.
+  @west_way [{4669.3, -881.7, -3069.1}, {4664.3, -881.4, -3064.0}, {4651.5, -879.9, -3058.3}]
+  @east_way [
+    {4701.2, -881.9, -3075.4},
+    {4708.7, -883.6, -3067.9},
+    {4716.0, -885.8, -3061.6},
+    {4723.3, -887.9, -3057.4}
+  ]
+  @floor -881.84
+
+  # The six pens: the panel's and the gate's captured places, the gate's facing and its prop in the client's map, the
+  # middle of the pen, and the way from the gate.
+  @pens [
+    %{
+      panel: {4664.879, -3079.58},
+      gate: {4665.12, -881.839, -3084.125},
+      yaw: -1.570797,
+      prop: 911_644,
+      middle: {4658.7, @floor, -3084.4},
+      way: [{4667.2, @floor, -3083.5}, {4668.5, @floor, -3076.0} | @west_way]
+    },
+    %{
+      panel: {4663.58, -3115.88},
+      gate: {4658.688, -881.8391, -3115.738},
+      yaw: -3.141593,
+      prop: 911_648,
+      middle: {4658.0, @floor, -3124.4},
+      way: [
+        {4659.5, @floor, -3112.5},
+        {4664.0, @floor, -3103.0},
+        {4669.5, @floor, -3093.0} | @west_way
+      ]
+    },
+    %{
+      panel: {4688.94, -3114.73},
+      gate: {4684.338, -881.839, -3115.046},
+      yaw: 0.006928749,
+      prop: 918_913,
+      middle: {4684.6, @floor, -3110.0},
+      way: [
+        {4684.3, @floor, -3118.0},
+        {4677.0, @floor, -3118.5},
+        {4671.4, @floor, -3103.5},
+        {4671.2, @floor, -3093.8} | @west_way
+      ]
+    },
+    %{
+      panel: {4690.59, -3078.96},
+      gate: {4690.874, -881.839, -3083.399},
+      yaw: -1.570797,
+      prop: 911_641,
+      middle: {4684.2, @floor, -3082.3},
+      way: [{4693.5, @floor, -3082.5} | @east_way]
+    },
+    %{
+      panel: {4702.7, -3091.89},
+      gate: {4702.316, -881.839, -3096.671},
+      yaw: 1.570797,
+      prop: 911_654,
+      middle: {4709.6, @floor, -3095.4},
+      way: [{4700.3, @floor, -3095.8}, {4699.8, @floor, -3089.0} | @east_way]
+    },
+    %{
+      panel: {4704.28, -3115.41},
+      gate: {4708.858, -881.839, -3115.102},
+      yaw: -3.141593,
+      prop: 911_652,
+      middle: {4709.7, @floor, -3122.5},
+      way: [
+        {4708.0, @floor, -3111.5},
+        {4697.1, @floor, -3103.9},
+        {4695.0, @floor, -3093.8},
+        {4695.9, @floor, -3085.1} | @east_way
+      ]
+    }
+  ]
+  @in_pen 6.0
+
+  @alarm_light 23_352
+  @alarm_sentry 23_357
+  # The light goes after 10 s, a sentry nobody fights after a minute.
+  @light_ms 10_000
+  @sentry_ms 60_000
+
+  @kendra_way [
+    {4743.0, @floor, -3181.5},
+    {4737.0, @floor, -3171.0},
+    {4732.3, @floor, -3158.9},
+    {4721.9, @floor, -3157.9},
+    {4706.9, @floor, -3149.1}
+  ]
+
+  @doc "The six pens: panel and gate as captured, the middle of the pen and the way its captives run."
+  def pens, do: @pens
+
+  # `open`: the pens each player opened, `%{{player, panel} => the captives who were in it}`.
+  @impl true
+  def on_load(_ctx), do: {[], %{open: %{}}}
+
+  @impl true
+  def on_activate(%{guid: player}, %{creature_id: @panel, guid: panel} = unit, kind, ctx)
+      when kind in [:activate, :plain] do
+    s = state(ctx)
+
+    with true <- Context.quest_state(ctx, player, @quest) in @on_quest,
+         false <- is_map_key(s.open, {player, panel}),
+         %{} = pen <- pen_of(unit) do
+      captives = captives_in(ctx, pen)
+
+      {[in_use(player, panel, true), {:timer, {:shut, player, panel}, @open_ms}] ++
+         open_gate(player, panel, pen) ++ run_out(player, panel, pen, captives),
+       put_in(s.open[{player, panel}], Enum.map(captives, & &1.guid))}
+    else
+      _ -> :ok
+    end
+  end
+
+  def on_activate(%{guid: player}, %{creature_id: @cage} = cage, kind, ctx)
+      when kind in [:activate, :plain] do
+    if Context.quest_state(ctx, player, @quest) in @on_quest and
+         Context.spawned(ctx, {:kendra, player}) == [],
+       do: free_kendra(ctx, player, cage),
+       else: :ok
+  end
+
+  def on_activate(_player, _unit, _kind, _ctx), do: :ok
+
+  @impl true
+  def on_timer({:run, tag}, way, _ctx),
+    do: [{:move_path, {:spawned, tag}, way, @run_speed}, {:timer, {:gone, tag}, run_ms(way)}]
+
+  def on_timer({:gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
+
+  def on_timer({:idle, tag} = name, _data, ctx) do
+    if Enum.any?(living(ctx, tag), & &1.in_combat?),
+      do: [{:timer, name, @sentry_ms}],
+      else: [{:despawn, {:spawned, tag}}]
+  end
+
+  def on_timer({:shut, player, panel}, _data, ctx), do: shut(state(ctx), [{player, panel}])
+  def on_timer(_name, _data, _ctx), do: :ok
+
+  # Dropped: the pens are shut again. (Handed in, they stay as they are until their time.)
+  @impl true
+  def on_quest_state_change(%{guid: player}, @quest, nil, _old, ctx),
+    do: shut(state(ctx), pens_of(ctx, player))
+
+  def on_quest_state_change(_player, _quest, _new, _old, _ctx), do: :ok
+
+  # Back in the zone within the time of a pen the player opened: it is open and empty still, unless the quest was dropped
+  # meanwhile.
+  @impl true
+  def on_add_to_map(%{type: :player, guid: player}, ctx) do
+    pens = pens_of(ctx, player)
+
+    if Context.quest_state(ctx, player, @quest) in [@completed | @on_quest] do
+      for {_player, panel} = key <- pens,
+          %{} = unit <- [Context.creature(ctx, panel)],
+          %{} = pen <- [pen_of(unit)],
+          action <-
+            [{:despawn, {:spawned, {:gate, player, panel}}}] ++
+              open_gate(player, panel, pen) ++
+              for(captive <- state(ctx).open[key], do: {:hide_from, player, captive}),
+          do: action
+    else
+      shut(state(ctx), pens)
+    end
+  end
+
+  def on_add_to_map(_entity, _ctx), do: :ok
+
+  # Told by the panel's own script below. One sentry at a time for each player at each panel.
+  @impl true
+  def on_signal(:hack_failed, {player, panel}, ctx) do
+    light = {:alarm, player, panel}
+    sentry = {:sentry, player, panel}
+
+    with true <- Context.quest_state(ctx, player, @quest) in @on_quest,
+         %{position: at} = unit <- Context.creature(ctx, panel),
+         %{way: [outside | _]} <- pen_of(unit) do
+      if(Context.spawned(ctx, light) == [],
+        do: [
+          {:spawn, @alarm_light, at, %{tag: light, keep_height: true}},
+          {:timer, {:gone, light}, @light_ms}
+        ],
+        else: []
+      ) ++
+        if(living(ctx, sentry) == [],
+          do: [
+            {:spawn, @alarm_sentry, outside, %{tag: sentry}},
+            {:engage, {:spawned, sentry}, player},
+            {:timer, {:idle, sentry}, @sentry_ms}
+          ],
+          else: []
+        )
+    else
+      _ -> :ok
+    end
+  end
+
+  def on_signal(_name, _data, _ctx), do: :ok
+
+  # -- helpers -------------------------------------------------------------------------------------
+
+  defp pens_of(ctx, player),
+    do: for({{^player, _panel} = key, _captives} <- state(ctx).open, do: key)
+
+  defp pen_of(%{position: {x, _y, z}}),
+    do: Enum.find(@pens, fn %{panel: {px, pz}} -> abs(px - x) < 1.0 and abs(pz - z) < 1.0 end)
+
+  # The nearest to the gate first.
+  defp captives_in(ctx, pen) do
+    ctx
+    |> Context.creatures_in_range(pen.middle, @in_pen)
+    |> Enum.filter(&(&1.creature_id in @captives))
+    |> Enum.sort_by(&Context.distance(&1.position, pen.gate))
+  end
+
+  # A gate of the player's own, bound to the map's: the client draws it in place of that one, shut, and swings it open.
+  defp open_gate(player, panel, pen) do
+    tag = {:gate, player, panel}
+
+    [
+      {:spawn, @gate, pen.gate,
+       %{
+         tag: tag,
+         only_for: player,
+         door: true,
+         yaw: pen.yaw,
+         display_info: @gate_display,
+         active_prop_id: pen.prop,
+         keep_height: true
+       }},
+      {:door, {:spawned, tag}, :open}
+    ]
+  end
+
+  # A copy of the player's own takes each captive's place at once: the client fades the one out as it fades the other in
+  # (0.6 s), and by the time they run nobody is left behind.
+  defp run_out(player, panel, pen, captives) do
+    for {captive, i} <- Enum.with_index(captives),
+        tag = {:captive, player, panel, i},
+        action <- [
+          {:spawn, captive.creature_id, captive.position,
+           %{
+             tag: tag,
+             only_for: player,
+             yaw: yaw(captive),
+             display_info: captive.display_info,
+             outfit_info: @captive_outfit,
+             faction: captive.faction,
+             level: captive.level
+           }},
+          {:set_flags, {:spawned, tag}, %{passive: true}},
+          {:hide_from, player, captive.guid},
+          {:timer, {:run, tag}, @first_ms + i * @next_ms, [through(pen) | pen.way]}
+        ],
+        do: action
+  end
+
+  # The middle of the gate, on the floor.
+  defp through(%{gate: {x, _y, z}}), do: {x, @floor, z}
+
+  defp free_kendra(ctx, player, cage) do
+    tag = {:kendra, player}
+
+    caged =
+      Enum.find(Context.creatures_in_range(ctx, cage.position, 3.0), &(&1.creature_id == @caged))
+
+    from = caged || cage
+
+    [
+      {:spawn, @kendra, from.position,
+       %{
+         tag: tag,
+         only_for: player,
+         yaw: yaw(from),
+         display_info: caged && caged.display_info,
+         outfit_info: @kendra_outfit,
+         keep_height: true
+       }},
+      {:set_flags, {:spawned, tag}, %{passive: true}},
+      {:say, {:spawned, tag}, {:text_id, @thanks}},
+      {:talking_head, player, {:text, @ranix_call, @ranix}},
+      {:timer, {:run, tag}, @kendra_ms, @kendra_way}
+    ]
+  end
+
+  defp shut(s, pens) do
+    actions =
+      for {player, panel} = key <- pens,
+          is_map_key(s.open, key),
+          action <-
+            [
+              {:cancel_timer, {:shut, player, panel}},
+              {:despawn, {:spawned, {:gate, player, panel}}},
+              in_use(player, panel, false)
+            ] ++ for(captive <- s.open[key], do: {:show_to, player, captive}),
+          do: action
+
+    {actions, %{s | open: Map.drop(s.open, pens)}}
+  end
+
+  defp in_use(player, panel, used?),
+    do: {:packet, player, %ServerUnitInUse{unit_id: panel, in_use: used?}}
+
+  defp run_ms([first | rest]) do
+    {length, _} =
+      Enum.reduce(rest, {0.0, first}, fn p, {sum, from} ->
+        {sum + Context.distance(from, p), p}
+      end)
+
+    # (and the way to the first point, at most 9 m inside a pen)
+    round(1_000 * (length + 9.0) / @run_speed)
+  end
+
+  defp living(ctx, tag),
+    do:
+      for(
+        guid <- Context.spawned(ctx, tag),
+        %{alive?: true} = unit <- [Context.creature(ctx, guid)],
+        do: unit
+      )
+
+  defp yaw(%{rotation: {yaw, _, _}}), do: yaw
+  defp yaw(_unit), do: 0.0
+
+  defmodule Panel do
+    @moduledoc "A Fence Control Panel (22429): a failed hack is told to the map script."
+    use BezgelorWorld.Script, creature: 22_429
+
+    @impl true
+    def on_interaction_failed(%{guid: player}, %{guid: panel}, _spell4_id, _ctx),
+      do: [{:signal, :map, :hack_failed, {player, panel}}]
+  end
+end

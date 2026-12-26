@@ -2988,6 +2988,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   So do the two panels of "Symptoms May Include" (7754) in the recording of that quest, until after the hand-in.
   """
   @spec kept_when_used?(non_neg_integer()) :: boolean()
+  # The Fence Control Panels and Kendra's cage of "Leave No Man Behind" (4799): in the recording of the quest the used
+  # panels stay lit at their pens and the cage stays, open (its Creature2 animation priorities read the step).
+  def kept_when_used?(creature_id) when creature_id in [22_429, 17_917], do: true
   def kept_when_used?(creature_id), do: creature_id in @kept_when_used
 
   @doc """

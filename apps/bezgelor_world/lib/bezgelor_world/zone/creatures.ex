@@ -525,7 +525,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # (16853, "Cage - Q4510 - Empty"), which the cage with the captive (16838) takes the place of (`VisibilityGates`).
   # The nine Pumera Training Pens of Wilderrun (39795), scan targets of the Scientist's "Torine Culture" (2341), are
   # Platforms in the capture too, most of them bound to the map's own pen.
-  @standing_platforms [33_300, 48_939, 16_853, 39_795]
+  # And Kendra Fellrock's cage in the Noxbane Prison Camp (17917, "Leave No Man Behind" 4799), bound to the map's own cage.
+  @standing_platforms [33_300, 48_939, 16_853, 39_795, 17_917]
   @plain_object_types [@mailbox, @bind_point, @instance_portal, @harvest_unit]
   # A harvest node's creature has no activate spell in the client's tables
   # (Creature2 spell4IdActivate00 = 0), so the client builds no "F" entry for it.

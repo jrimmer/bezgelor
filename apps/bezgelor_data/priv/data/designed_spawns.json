@@ -24462,131 +24462,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 17917,
-   "entity_type": 0,
-   "position": [
-    4747.457,
-    -880.872,
-    -3185.565
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1018,
-   "display_info": 23766,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 16,
-   "respawn_time_ms": 60000,
-   "quest_id": 4799,
-   "role": "activate",
-   "basis": "objective 6693 marker WorldLocation2 13076 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 22429,
-   "entity_type": 10,
-   "position": [
-    4683.568,
-    -881.875,
-    -3108.292
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1018,
-   "display_info": 23431,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 16,
-   "respawn_time_ms": 60000,
-   "quest_id": 4799,
-   "role": "activate",
-   "basis": "top-up to count 10 for objective 6692 (marker WorldLocation2 13088)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 22429,
-   "entity_type": 10,
-   "position": [
-    4690.985,
-    -881.875,
-    -3108.292
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1018,
-   "display_info": 23431,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 16,
-   "respawn_time_ms": 60000,
-   "quest_id": 4799,
-   "role": "activate",
-   "basis": "top-up to count 10 for objective 6692 (marker WorldLocation2 13088)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 22429,
-   "entity_type": 10,
-   "position": [
-    4696.985,
-    -881.875,
-    -3112.652
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1018,
-   "display_info": 23431,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 16,
-   "respawn_time_ms": 60000,
-   "quest_id": 4799,
-   "role": "activate",
-   "basis": "top-up to count 10 for objective 6692 (marker WorldLocation2 13088)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 22429,
-   "entity_type": 10,
-   "position": [
-    4699.276,
-    -881.875,
-    -3119.705
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1018,
-   "display_info": 23431,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 16,
-   "respawn_time_ms": 60000,
-   "quest_id": 4799,
-   "role": "activate",
-   "basis": "top-up to count 10 for objective 6692 (marker WorldLocation2 13088)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
    "creature_id": 17800,
    "entity_type": 0,
    "position": [
@@ -24595,7 +24470,7 @@
     -3001.623
    ],
    "rotation": [
-    0.0,
+    -2.550223,
     0.0,
     0.0
    ],
@@ -24607,7 +24482,7 @@
    "respawn_time_ms": 0,
    "quest_id": 4801,
    "role": "giver",
-   "basis": "quest 4801 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 13071), after quest 4799",
+   "basis": "quest 4801 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 13071), after quest 4799; corrected by hand: faces as Corporal Fellrock beside her does, to who comes up to them, as a recording of the retail quests shows (#3035)",
    "provenance": "derived"
   },
   {
