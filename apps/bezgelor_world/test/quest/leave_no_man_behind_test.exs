@@ -64,6 +64,7 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
              inspect(objectives(c.id))
     end
 
+    assert eventually(fn -> runners(c) == [] end, @patience)
     assert script_errors(c.zone) == []
   end
 
@@ -78,23 +79,33 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
   end
 
   test "the gate opens for the player, and the captives run out through it and are gone", c do
+    # (the runs start; the timers that end them, 6 s and more, wait to be fired here)
+    hold_timers(c.zone, script(c.zone, "LeaveNoManBehind").id, 4_000)
+
     for pen <- LeaveNoManBehind.pens() do
       inside = for u <- captives(c, pen), do: u.entity.guid
-
-      # (told to the script itself: with the step done by three panels, the other three are no longer offered)
-      panel = Map.take(panel_unit(c, pen).entity, [:guid, :creature_id, :position])
-      trigger(c.zone, map_script(c), :on_activate, [%{guid: c.guid}, panel, :activate])
+      open_pen(c, c.guid, pen)
 
       assert eventually(
                fn -> Enum.any?(own(c, @gate), &(near?(&1, pen.gate, 0.1) and &1[:door_open])) end,
                @patience
              )
 
-      runners = eventually(fn -> (r = runners(c)) |> length() == 4 && r end, @patience)
-      assert runners
-      # They stand where the captives stood, and then leave the pen by the gate.
-      for r <- runners, do: assert(Enum.any?(captives(c, pen), &near?(&1, r.spawn_position, 0.1)))
-      assert eventually(fn -> Enum.all?(inside, &hidden?(c, &1)) end, @patience)
+      assert length(runners(c)) == 4
+
+      # They stand where the captives stood, who are out of the player's view, and then run the pen's way.
+      for r <- runners(c),
+          do: assert(Enum.any?(captives(c, pen), &near?(&1, r.spawn_position, 0.1)))
+
+      assert Enum.all?(inside, &hidden?(c, &1))
+      last = List.last(pen.way)
+      assert eventually(fn -> Enum.all?(runners(c), &near?(&1, last, 0.1)) end, @patience)
+
+      for n <- 0..3 do
+        tag = {:captive, c.guid, panel(c, pen), n}
+        trigger(c.zone, map_script(c), :on_timer, [{:gone, tag}, nil])
+      end
+
       assert eventually(fn -> runners(c) == [] end, @patience)
       # For everybody else they are there still.
       assert length(captives(c, pen)) == 4
@@ -104,11 +115,23 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
     assert script_errors(c.zone) == []
   end
 
+  test "two players who hack one panel at the same moment each see its four run", c do
+    hold_timers(c.zone, script(c.zone, "LeaveNoManBehind").id, 1)
+    pen = hd(LeaveNoManBehind.pens())
+    accept(c.id + 1)
+    on_exit(fn -> MemoryStore.reset(c.id + 1) end)
+    other = enter(c.zone, connection(), id: c.id + 1, position: @middle, character: [level: 16])
+    for guid <- [c.guid, other], do: open_pen(c, guid, pen)
+    assert eventually(fn -> length(runners(%{c | guid: other})) == 4 end, @patience)
+    assert length(runners(c)) == 4
+  end
+
   test "Kendra thanks the player from the open cage and runs off, and the Warden calls", c do
     Instance.player_moved(c.zone, c.guid, @at_cage, nil)
     [cage] = creatures_of(c.zone, @cage, @at_cage, 10.0)
     [caged] = creatures_of(c.zone, @caged, @at_cage, 10.0)
-    Instance.activate_unit(c.zone, c.guid, cage.entity.guid)
+    # (no activate spell: the client's plain use)
+    Instance.activate_unit(c.zone, c.guid, cage.entity.guid, :plain)
 
     assert eventually(fn -> Enum.at(objectives(c.id), 1) == 1 end, @patience)
     kendra = eventually(fn -> List.first(own(c, @kendra)) end, @patience)
@@ -132,6 +155,7 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
     Instance.leave(c.zone, c.guid)
     guid = enter(c.zone, connection(), id: c.id, position: @middle, character: [level: 16])
     c = %{c | guid: guid}
+    hold_timers(c.zone, script(c.zone, "LeaveNoManBehind").id, 1)
     hack(c, hd(LeaveNoManBehind.pens()))
     assert eventually(fn -> quest(c.id).state == 2 end, @patience)
     assert eventually(fn -> length(runners(c)) == 4 end, @patience)
@@ -171,6 +195,8 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
            )
 
     assert open(c) == %{}
+    # (in one step with the gate: nobody runs on beside the captives who are back)
+    assert runners(c) == []
 
     accept(c.id)
     Instance.leave(c.zone, c.guid)
@@ -199,12 +225,15 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
     zone = zone_pid(c.zone)
     hack(c, pen)
     assert eventually(fn -> Enum.all?(inside, &hidden?(c, &1)) end, @patience)
+    assert in_use(panel(c, pen))
     Instance.leave(c.zone, c.guid)
 
     c = %{
       c
       | guid: enter(c.zone, connection(), id: c.id, position: @middle, character: [level: 16])
     }
+
+    assert in_use(panel(c, pen)), "the panel of the open pen is offered again"
 
     assert eventually(
              fn -> Enum.all?(inside, &hidden?(c, &1)) and length(own(c, @gate)) == 1 end,
@@ -256,6 +285,20 @@ defmodule BezgelorWorld.Quest.LeaveNoManBehindTest do
     after
       500 -> nil
     end
+  end
+
+  # The next word the player's client gets on whether `unit` is in use (ServerUnitInUse: unit 32, 1 bit).
+  defp in_use(unit) do
+    r = PacketReader.new(await_packet(:server_unit_in_use, @patience))
+    {:ok, of, r} = PacketReader.read_bits(r, 32)
+    {:ok, in_use, _} = PacketReader.read_bits(r, 1)
+    if of == unit, do: in_use == 1, else: in_use(unit)
+  end
+
+  # The hack as the script hears it: with the step done by three panels, the other three are no longer offered.
+  defp open_pen(c, guid, pen) do
+    panel = Map.take(panel_unit(c, pen).entity, [:guid, :creature_id, :position, :level])
+    trigger(c.zone, map_script(c), :on_activate, [%{guid: guid}, panel, :activate])
   end
 
   defp panel(c, pen), do: panel_unit(c, pen).entity.guid

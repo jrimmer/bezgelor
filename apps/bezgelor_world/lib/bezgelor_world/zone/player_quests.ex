@@ -1047,7 +1047,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp credit_unit(info, kind, creature_id, match?, unit_key, checklist_bit) do
     # A kill carries its creature: a dynamic kill objective weighs it by the creature's
     # rank, its XpMultiplier (`BezgelorWorld.Quest.KillCredit`); everything else counts it as 1, but for a used
-    # object that holds several of a virtual item (`ObjectiveRules.pieces/1`).
+    # object that holds several (`ObjectiveRules.pieces/1`).
     progress = if kind == :kill, do: {:kill, creature_id}, else: use_progress(creature_id)
 
     result =

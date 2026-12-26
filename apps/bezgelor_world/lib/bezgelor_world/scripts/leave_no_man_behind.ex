@@ -18,7 +18,8 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
       CSI Fail Spawn, cleans up on timer". The light stands at the panel, the sentry comes at the player from the gate.
       Places and times are designed.
 
-  All of it is the player's alone: for everybody else the pens are shut and the captives in them. A pen shuts again after
+  The gate, the captives' run and Kendra's scene are the player's alone: for everybody else the pens are shut and the
+  captives in them. A pen shuts again after
   its panel's respawn time (300 s), when a hack of it counts again; dropping the quest shuts them at once. Once the quest
   is achieved the client data hides every captive from the player (Creature2 visibility prerequisite 12922).
 
@@ -136,6 +137,8 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
 
   @alarm_light 23_352
   @alarm_sentry 23_357
+  # As the camp's other sentries were captured; the row says 15 to 18.
+  @sentry_level 17
   # The light goes after 10 s, a sentry nobody fights after a minute.
   @light_ms 10_000
   @sentry_ms 60_000
@@ -166,7 +169,7 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
       captives = captives_in(ctx, pen)
 
       {[in_use(player, panel, true), {:timer, {:shut, player, panel}, @open_ms}] ++
-         open_gate(player, panel, pen) ++ run_out(player, panel, pen, captives),
+         open_gate(player, unit, pen) ++ run_out(player, panel, pen, captives),
        put_in(s.open[{player, panel}], Enum.map(captives, & &1.guid))}
     else
       _ -> :ok
@@ -190,9 +193,14 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
   def on_timer({:gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
 
   def on_timer({:idle, tag} = name, _data, ctx) do
-    if Enum.any?(living(ctx, tag), & &1.in_combat?),
-      do: [{:timer, name, @sentry_ms}],
-      else: [{:despawn, {:spawned, tag}}]
+    living = living(ctx, tag)
+
+    cond do
+      # (its body decays as any other)
+      living == [] -> :ok
+      Enum.any?(living, & &1.in_combat?) -> [{:timer, name, @sentry_ms}]
+      true -> [{:despawn, {:spawned, tag}}]
+    end
   end
 
   def on_timer({:shut, player, panel}, _data, ctx), do: shut(state(ctx), [{player, panel}])
@@ -217,7 +225,7 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
           %{} = pen <- [pen_of(unit)],
           action <-
             [{:despawn, {:spawned, {:gate, player, panel}}}] ++
-              open_gate(player, panel, pen) ++
+              open_gate(player, unit, pen) ++
               for(captive <- state(ctx).open[key], do: {:hide_from, player, captive}),
           do: action
     else
@@ -234,18 +242,19 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
     sentry = {:sentry, player, panel}
 
     with true <- Context.quest_state(ctx, player, @quest) in @on_quest,
+         false <- is_map_key(state(ctx).open, {player, panel}),
          %{position: at} = unit <- Context.creature(ctx, panel),
          %{way: [outside | _]} <- pen_of(unit) do
       if(Context.spawned(ctx, light) == [],
         do: [
-          {:spawn, @alarm_light, at, %{tag: light, keep_height: true}},
+          {:spawn, @alarm_light, at, %{tag: light, level: unit.level, keep_height: true}},
           {:timer, {:gone, light}, @light_ms}
         ],
         else: []
       ) ++
         if(living(ctx, sentry) == [],
           do: [
-            {:spawn, @alarm_sentry, outside, %{tag: sentry}},
+            {:spawn, @alarm_sentry, outside, %{tag: sentry, level: @sentry_level}},
             {:engage, {:spawned, sentry}, player},
             {:timer, {:idle, sentry}, @sentry_ms}
           ],
@@ -254,6 +263,11 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
     else
       _ -> :ok
     end
+  end
+
+  # Who comes back to the panel of a pen they opened is not offered it: the client was told so for the unit it had then.
+  def on_signal(:at_panel, {player, panel}, ctx) do
+    if is_map_key(state(ctx).open, {player, panel}), do: [in_use(player, panel, true)], else: :ok
   end
 
   def on_signal(_name, _data, _ctx), do: :ok
@@ -266,16 +280,18 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
   defp pen_of(%{position: {x, _y, z}}),
     do: Enum.find(@pens, fn %{panel: {px, pz}} -> abs(px - x) < 1.0 and abs(pz - z) < 1.0 end)
 
-  # The nearest to the gate first.
+  # The nearest to the gate first. (Not the copies that run for another player who hacked the panel a moment ago.)
   defp captives_in(ctx, pen) do
+    copies = ctx.spawned |> Map.values() |> List.flatten()
+
     ctx
     |> Context.creatures_in_range(pen.middle, @in_pen)
-    |> Enum.filter(&(&1.creature_id in @captives))
+    |> Enum.filter(&(&1.creature_id in @captives and &1.guid not in copies))
     |> Enum.sort_by(&Context.distance(&1.position, pen.gate))
   end
 
   # A gate of the player's own, bound to the map's: the client draws it in place of that one, shut, and swings it open.
-  defp open_gate(player, panel, pen) do
+  defp open_gate(player, %{guid: panel, level: level}, pen) do
     tag = {:gate, player, panel}
 
     [
@@ -285,6 +301,7 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
          only_for: player,
          door: true,
          yaw: pen.yaw,
+         level: level,
          display_info: @gate_display,
          active_prop_id: pen.prop,
          keep_height: true
@@ -333,6 +350,7 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
          tag: tag,
          only_for: player,
          yaw: yaw(from),
+         level: from.level,
          display_info: caged && caged.display_info,
          outfit_info: @kendra_outfit,
          keep_height: true
@@ -353,10 +371,24 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
               {:cancel_timer, {:shut, player, panel}},
               {:despawn, {:spawned, {:gate, player, panel}}},
               in_use(player, panel, false)
-            ] ++ for(captive <- s.open[key], do: {:show_to, player, captive}),
+            ] ++
+              stop_runners(player, panel, s.open[key]) ++
+              for(captive <- s.open[key], do: {:show_to, player, captive}),
           do: action
 
     {actions, %{s | open: Map.drop(s.open, pens)}}
+  end
+
+  # Those still on their way as the quest is dropped.
+  defp stop_runners(player, panel, captives) do
+    for i <- 0..(length(captives) - 1)//1,
+        tag = {:captive, player, panel, i},
+        action <- [
+          {:cancel_timer, {:run, tag}},
+          {:cancel_timer, {:gone, tag}},
+          {:despawn, {:spawned, tag}}
+        ],
+        do: action
   end
 
   defp in_use(player, panel, used?),
@@ -384,8 +416,14 @@ defmodule BezgelorWorld.Scripts.LeaveNoManBehind do
   defp yaw(_unit), do: 0.0
 
   defmodule Panel do
-    @moduledoc "A Fence Control Panel (22429): a failed hack is told to the map script."
-    use BezgelorWorld.Script, creature: 22_429
+    @moduledoc "A Fence Control Panel (22429): a failed hack, and who comes near, are told to the map script."
+    use BezgelorWorld.Script, creature: 22_429, range: 30.0
+
+    @impl true
+    def on_enter_range(%{type: :player, guid: player}, ctx),
+      do: [{:signal, :map, :at_panel, {player, owner(ctx).guid}}]
+
+    def on_enter_range(_entity, _ctx), do: :ok
 
     @impl true
     def on_interaction_failed(%{guid: player}, %{guid: panel}, _spell4_id, _ctx),

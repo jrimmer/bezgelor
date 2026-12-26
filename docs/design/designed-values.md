@@ -6563,10 +6563,11 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     17802 "Quest Giver - Vignette"; the captives are hidden from who has achieved the quest (Prerequisite 12922).
   - Designed: 0.3 s between two captives' starts, the nearest to the gate first; where they and Kendra run once out of the
     picture (the nodes of the camp's patrol splines 10525, 10526 and 10529) and vanish; that a pen shuts after 300 s, its
-    panel's respawn time in the capture, or as the quest is dropped; that all of it is the player's alone.
+    panel's respawn time in the capture, or as the quest is dropped; that the gate, the run and Kendra's scene are the
+    player's alone.
   - A failed hack: the tables have an "Alarm Light - CSI Fail" (23352) and an "ICI Sentry - CSI Fail Spawn, cleans up on
     timer" (23357); no recording shows them. Designed: the light at the panel for 10 s, one sentry outside the gate, who
-    attacks the player and goes after a minute without a fight.
+    attacks the player and goes at the first full minute at which it does not fight; both are seen by everybody.
   Where: `Scripts.LeaveNoManBehind`, `ObjectiveRules.pieces/1`, `COUNTED_PER_UNIT` of `tools/designed_spawns/generate.py`.
   Status: reference (what the recording and the tables show), guess (the designed values).
 - **Who is freed in An Eight-Legged Heel-Turn** (2026-12-23, #3060): Kit Brinny (56244), who takes "An Eight-Legged

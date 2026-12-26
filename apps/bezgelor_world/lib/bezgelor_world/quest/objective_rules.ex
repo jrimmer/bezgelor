@@ -503,7 +503,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   def crystal?(_objective), do: false
 
   @doc """
-  How many of its virtual item a used object gives a VirtualCollect (32) step: 1, but for the nests of "Eager Egg Hunt"
+  How many a used object counts for a step that counts what it holds (`counts_pieces?/1`): 1, but for the nests of "Eager Egg Hunt"
   (9304), whose Creature2 rows the client describes as "Vind Eggs (1)", "(2)" and "(3)" (53548, 53549, 53550). The
   archive has four places of the first and six of the others, which share the name "Vind Eggs"; taken as the second they
   make the sixteen eggs the step asks for (derived). A primal crystal holds all ten fragments of its step
