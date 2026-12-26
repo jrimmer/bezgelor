@@ -52,7 +52,7 @@ defmodule BezgelorWorld.Zone.SpecTierResetTest do
     end)
   end
 
-  defp enter(zone) do
+  defp enter(zone, class \\ 1) do
     player = %Entity{
       guid: @guid,
       type: :player,
@@ -64,7 +64,7 @@ defmodule BezgelorWorld.Zone.SpecTierResetTest do
       max_health: 1000
     }
 
-    character = %{id: @id, name: "Tiers", race: 1, sex: 0, class: 1, level: 15, faction_id: 167}
+    character = %{id: @id, name: "Tiers", race: 1, sex: 0, class: class, level: 15, faction_id: 167}
     :ok = Instance.enter(zone, player, character, connection())
   end
 
@@ -103,6 +103,19 @@ defmodule BezgelorWorld.Zone.SpecTierResetTest do
     {:ok, tier, reader} = BezgelorProtocol.PacketReader.read_bits(reader, 4)
     {:ok, spec, _reader} = BezgelorProtocol.PacketReader.read_bits(reader, 3)
     {base, tier, spec}
+  end
+
+  test "a bot's tier goes to the client for the summon and for the ability its button becomes", %{
+    zone: zone
+  } do
+    enter(zone, 2)
+    _ = sent()
+
+    # Artillerybot (27002) and its Barrage (34051): the client keeps a book tier for each.
+    save(zone, 0, [27_002], [{27_002, 2}])
+    updates = for({:server_spell_update, d} <- sent(), do: spell_update(d))
+    assert {27_002, 2, 0} in updates
+    assert {34_051, 2, 0} in updates
   end
 
   test "on set 2, removing a tiered ability (and Clear All) saves, refunds and leaves set 1 alone",

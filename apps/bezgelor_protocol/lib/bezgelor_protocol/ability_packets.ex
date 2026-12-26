@@ -815,15 +815,60 @@ defmodule BezgelorProtocol.AbilityPackets do
   The ServerAbilityBook of a state: every ability once, class abilities once
   per action set at the tier that set holds them at. The `locked` abilities
   (locked_abilities/2) are listed at tier 0 in every set: in the book, not active.
+
+  With an Engineer's bot goes the ability its button becomes (pet_switch_base/1), at the bot's
+  tier. The client swaps the button only for a spell of the book: it looks its Spell4Base up
+  there (0x140565020, 0x1403bad30) and keeps the summon when it is missing. The ability builder
+  does not list it, as it asks by spell tag and these have none.
   """
   @spec ability_book([non_neg_integer()], ActionSets.state(), [non_neg_integer()]) ::
           %ServerAbilityBook{}
   def ability_book(bases, state, locked \\ []) do
     %ServerAbilityBook{
       spells:
-        Enum.flat_map(bases, &book_entries(&1, state)) ++
+        Enum.flat_map(bases, &with_pet_switch(&1, book_entries(&1, state))) ++
           Enum.flat_map(locked, &book_entries(&1, state, 0))
     }
+  end
+
+  defp with_pet_switch(base, entries) do
+    case pet_switch_base(base) do
+      nil -> entries
+      switch -> entries ++ Enum.map(entries, &%{&1 | spell4_base_id: switch})
+    end
+  end
+
+  @doc """
+  The Spell4Base id of the ability a summon's button becomes while its pet is out
+  (Spell4.spell4IdPetSwitch: Artillerybot 27002, Barrage 34051), or nil.
+  """
+  @spec pet_switch_base(non_neg_integer()) :: non_neg_integer() | nil
+  def pet_switch_base(base) do
+    with {:ok, %{id: summon}} <- Store.get_spell4_for_tier(base, 1),
+         switch when is_integer(switch) and switch > 0 <-
+           Map.get(Store.get_spell4_aura(summon), :spell4IdPetSwitch) do
+      spell4_base_id(switch)
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
+  The ServerSpellUpdates that put ability `base` in the client's book at `tier` in one action
+  set, with the ability its button becomes (pet_switch_base/1).
+  """
+  @spec tier_updates(non_neg_integer(), pos_integer(), non_neg_integer()) :: [
+          %ServerSpellUpdate{}
+        ]
+  def tier_updates(base, tier, spec \\ 0) do
+    for id <- [base, pet_switch_base(base)],
+        id != nil,
+        do: %ServerSpellUpdate{
+          spell4_base_id: id,
+          tier_index: tier,
+          spec_index: spec,
+          activated: true
+        }
   end
 
   @doc """
@@ -949,12 +994,8 @@ defmodule BezgelorProtocol.AbilityPackets do
           bag_index: index,
           stack_count: 1,
           durability: 0.0
-        }),
-        encode(%BezgelorProtocol.Packets.World.ServerSpellUpdate{
-          spell4_base_id: base,
-          tier_index: 1,
-          activated: true
         })
+        | Enum.map(tier_updates(base, 1), &encode/1)
       ]
     end)
   end
