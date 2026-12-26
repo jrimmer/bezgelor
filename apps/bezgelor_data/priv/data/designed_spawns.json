@@ -13513,31 +13513,6 @@
   },
   {
    "world_id": 22,
-   "creature_id": 48664,
-   "entity_type": 0,
-   "position": [
-    -3679.949,
-    -851.298,
-    -1049.352
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2191,
-   "display_info": 29337,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 8873,
-   "role": "giver",
-   "basis": "quest 8873 giver at the first objective marker (WorldLocation2 40027)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
    "creature_id": 50439,
    "entity_type": 14,
    "position": [
@@ -13560,31 +13535,6 @@
    "role": "entrance",
    "basis": "quest 8873 shows this instance entrance (Creature2 prerequisiteIdVisibility 20645); its objective 15942 has QuestDirection 2180, whose location in world 22 (WorldLocation2 40027) is where the client points the player; the world database has no object spawn of it",
    "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 61415,
-   "entity_type": 0,
-   "position": [
-    -3675.949,
-    -851.298,
-    -1045.352
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 34802,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 8873,
-   "role": "receiver",
-   "basis": "beside the quest giver 48664 (no receiver location in Quest2): guess",
-   "provenance": "guess"
   },
   {
    "world_id": 22,

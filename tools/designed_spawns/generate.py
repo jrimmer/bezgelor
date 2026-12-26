@@ -679,10 +679,19 @@ PLACED_ELSEWHERE |= {(1061, 59879, 8094)}
 # Drusera (52445) offers "The Never-Ending Corruption" (9013) and takes it in by her calls (CommunicatorMessages 5134; "Report
 # to Drusera via your Datachron"). Its first marker is the floor that breaks, where a recording shows nobody (GitHub #3265).
 PLACED_ELSEWHERE |= {(1061, 52445, 9013)}
+# Drusera of the call that offers "Straining to be Heard" (8873; CommunicatorMessages 4998 delivers it), "Quest Giver (Comm
+# Only)" in the client's own words: nobody stands at the Mysterious Portal in Illium in a recording of "Opening Doors"
+# (https://www.youtube.com/watch?v=E7QR8vuJqHA&t=173s, and &t=1224s after it).
+PLACED_ELSEWHERE |= {(22, 48664, 8873)}
 # The same for one of several units a quest's rules placed: (world, creature, quest, (x, z)). "An Ooze Ate My Lover!"
 # (8044): Vessa Farwander 40081 was captured at (1720.9, -649.6), where Jabbithole's users saw her too (Datacube
 # creatures/12894); its alternate receiver location 32167 is 78 m from there, and nobody saw her on it.
-PLACED_ELSEWHERE_AT = {(1061, 40081, 8044, (1660.714, -698.906))}
+# Chancellor Juro Takigurian (61415) takes "Opening Doors" (8870) in the Enigma Chamber, where he stands; the guess beside
+# that Drusera put a second one at the portal, where the same recording shows none.
+PLACED_ELSEWHERE_AT = {
+    (1061, 40081, 8044, (1660.714, -698.906)),
+    (22, 61415, 8873, (-3675.949, -1045.352)),
+}
 
 # Elyona the Mad (9017): dead at 2:08 and back at 3:21 of a recording that shows her alive at 0:31
 # (https://www.youtube.com/watch?v=4hUPQHcs774), so 73 to 170 s after her death. Two minutes is a guess in between.
