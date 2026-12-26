@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Quest.RoseForgottenTest do
   @moduletag timeout: 300_000
 
   # {quest, faction, its call as the defence starts}
-  @quests [{9614, 167, 7132}]
+  @quests [{9614, 167, 7132}, {9615, 166, 7148}]
   @journal 63_334
   @rose 63_359
   @hologram 63_462

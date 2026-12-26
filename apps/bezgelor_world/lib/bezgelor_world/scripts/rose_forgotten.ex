@@ -63,7 +63,7 @@ defmodule BezgelorWorld.Scripts.RoseForgotten.Secret do
   (wH6_A-pAxMw, 1:39:30.4, 37.0, 44.0, 51.4 and 58.0). She says them whether the quest is handed in meanwhile or not.
   Who does the last step of the same quest while she speaks starts nothing (designed).
   """
-  use BezgelorWorld.Script, quest: 9614
+  use BezgelorWorld.Script, quest: [9614, 9615]
 
   @rose 63_359
   @talk_index 5

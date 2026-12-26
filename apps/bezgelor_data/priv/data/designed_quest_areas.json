@@ -18,6 +18,15 @@
    "basis": "A Rose Forgotten (Exile, level 50; GitHub #3574): the last 'Use the Holographic Tracking Device to locate Doctor Rose' (EnterArea, data = TriggerVolume2 7554) has three wide markers, 46728 to 46730 (radius 100 to 160), the areas the device works in: the first reaches the place of the step before, so the step was done as it opened. A recording on the retail servers (youtube wH6_A-pAxMw, 1:39:23.5) has it done as the player comes into the mouth of the cave with Doctor Rose in view ahead, at the end of the device's way (spline 20529). The area is hers (WorldLocation2 46790), as wide as that."
   },
   {
+   "objective_id": 18401,
+   "quest_id": 9615,
+   "world_locations": [46790],
+   "replace": true,
+   "radius": 35.0,
+   "provenance": "guess",
+   "basis": "A Rose Forgotten (Dominion), the twin of 18397: the same markers, trigger volume and cave; no recording of the Dominion's quest is known."
+  },
+  {
    "objective_id": 13714,
    "quest_id": 6897,
    "world_locations": [26357],

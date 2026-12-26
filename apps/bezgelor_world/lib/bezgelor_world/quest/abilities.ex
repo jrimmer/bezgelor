@@ -112,9 +112,13 @@ defmodule BezgelorWorld.Quest.Abilities do
   # (`BezgelorWorld.Scripts.RoseForgotten`: a hologram runs ahead to the next place).
   @tracking_devices %{
     18_377 => 73_101,
+    18_379 => 73_101,
     18_395 => 73_110,
+    18_399 => 73_110,
     18_396 => 73_111,
-    18_397 => 73_112
+    18_400 => 73_111,
+    18_397 => 73_112,
+    18_401 => 73_112
   }
 
   # Quest2's objective columns.
