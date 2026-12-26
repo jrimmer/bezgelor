@@ -86,14 +86,25 @@ fn run(rt: &mut Runtime, root: &Path, action: Action) -> Status {
     let folder_name = env::var_os("WILDSTAR_CLIENT_DIR").expect("Set WILDSTAR_CLIENT_DIR");
     #[cfg(target_os = "linux")]
     let client = Path::new(&folder_name);
-    let folder = matches!(action, Action::Setup).then_some(client);
+    let test = action.developer();
+    let folder = matches!(action, Action::Setup | Action::CreateTest).then_some(client);
     let mut state = rt.request(root, action, folder).unwrap();
     let start = Instant::now();
     println!("{:?} {}", state.stage, state.message);
     while matches!(state.stage, Stage::Busy | Stage::Starting | Stage::Stopping) {
         assert!(start.elapsed().as_secs() < if cfg!(windows) { 220 } else { 900 });
         thread::sleep(Duration::from_millis(500));
-        let next = rt.request(root, Action::Status, None).unwrap();
+        let next = rt
+            .request(
+                root,
+                if test {
+                    Action::TestStatus
+                } else {
+                    Action::Status
+                },
+                None,
+            )
+            .unwrap();
         if next.message != state.message {
             println!("{:?} {}", next.stage, next.message);
         }
@@ -149,13 +160,48 @@ async fn main() {
     assert!(run(&mut rt, &root, Action::CreateAccount)
         .capabilities
         .contains(&"start".into()));
+    // Separate databases, distinct credentials and independent recovery points.
+    let backup = run(&mut rt, &root, Action::Backup).points[0].id;
+    run(&mut rt, &root, Action::Restore { id: backup });
+    assert!(!root.join("disposable").exists());
+    run(&mut rt, &root, Action::TestStatus);
+    assert!(!root.join("disposable").exists());
+    run(&mut rt, &root, Action::CreateTest);
+    run(&mut rt, &root, Action::TestAccount);
+    assert!(
+        fs::read(root.join("personal/keys.json")).unwrap()
+            != fs::read(root.join("disposable/keys.json")).unwrap()
+    );
+    let snap = run(&mut rt, &root, Action::Snapshot).points[0].id;
+    run(&mut rt, &root, Action::Reset { id: snap });
+    assert!(matches!(
+        run(&mut rt, &root, Action::StartTest).stage,
+        Stage::Running
+    ));
+    assert!(run(&mut rt, &root, Action::Status).capabilities.is_empty());
+    run(&mut rt, &root, Action::Smoke);
+    run(&mut rt, &root, Action::Report);
+    assert_eq!(rt.report().unwrap().matches("Pass").count(), 4);
+    assert!(Command::new("python/python.exe")
+        .args(["-I", "login.py"])
+        .status()
+        .unwrap()
+        .success());
+    run(&mut rt, &root, Action::EndTest);
+    run(&mut rt, &root, Action::Status);
+    println!("PASS personal backup and restore, disposable setup, reset, smoke, report, login and shutdown");
     for boot in 1..=3 {
         if boot == 3 {
             install(&root, "new-fixture.exe").await;
             let state = run(&mut rt, &root, Action::Status);
             assert_eq!(state.version, "0.1.1");
             assert!(root.join("personal/db/PG_VERSION").is_file());
-            println!("Selected updated helper and retained the original world");
+            let active = fs::read_to_string(root.join("current")).unwrap();
+            assert!(root
+                .join(active.trim())
+                .join("disposable/account")
+                .is_file());
+            println!("Selected updated helper and retained both worlds");
         }
         assert!(matches!(
             run(&mut rt, &root, Action::Start).stage,

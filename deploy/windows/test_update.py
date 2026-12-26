@@ -64,5 +64,30 @@ class UpgradeTest(unittest.TestCase):
             self.assertEqual(major.read_text(), "16")
 
 
+    def test_isolated_recovery_points(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("personal", "disposable"):
+                db = root / name / "db"
+                db.mkdir(parents=True)
+                (db / "PG_VERSION").write_text("16")
+                (db / "marker").write_text(name)
+            (root / "disposable/disposable").touch()
+            worker.checkpoint(root, "snapshot", 1)
+            marker = root / "disposable/db/marker"
+            marker.write_text("changed")
+            worker.checkpoint(root, "reset", 1)
+            self.assertEqual(marker.read_text(), "disposable")
+            personal = root / "personal/db/marker"
+            self.assertEqual(personal.read_text(), "personal")
+            with self.assertRaises(FileNotFoundError):
+                worker.checkpoint(root, "restore", 1)
+            worker.checkpoint(root, "backup", 2)
+            personal.write_text("new")
+            worker.checkpoint(root, "restore", 2)
+            self.assertEqual(personal.read_text(), "personal")
+            self.assertEqual((root / "backups/3/db/marker").read_text(), "new")
+            self.assertEqual(marker.read_text(), "disposable")
+
 if __name__ == "__main__":
     unittest.main()

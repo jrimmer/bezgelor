@@ -196,19 +196,77 @@ def copy_stopped_world(source, dest):
     shutil.copytree(source, dest, ignore=reject_links)
 
 
+def checkpoint(root, op, number):
+    """Create a complete offline copy before publishing a point or swapping worlds."""
+    if type(number) is not int or not 0 < number < 2**32:
+        raise ValueError("Bad recovery point")
+    test = op in ("snapshot", "reset")
+    saved = root / ("disposable" if test else "personal")
+    points = root / ("snapshots" if test else "backups")
+    points.mkdir(exist_ok=True)
+    if points.is_symlink() or (WINDOWS and points.is_junction()):
+        raise ValueError("Linked recovery directory")
+    point = points / str(number)
+    stage = points / ("pending-" + secrets.token_hex(12))
+    if op in ("backup", "snapshot"):
+        copy_stopped_world(saved, stage)
+        os.utime(stage)
+        stage.rename(point)
+        return
+    if op not in ("restore", "reset"):
+        raise ValueError(op)
+    if (saved / "db/postmaster.pid").exists():
+        raise RuntimeError("Database still in use")
+    if (point / "disposable").exists() != test or (saved / "disposable").exists() != test:
+        raise ValueError("Wrong world")
+    copy_stopped_world(point, stage)
+    # Retain the old copy as another recovery point. Do not overwrite it
+    # if either rename fails. All paths are on the same volume.
+    previous = points / str(1 + max(int(f.name) for f in points.iterdir() if f.name.isdecimal()))
+    saved.rename(previous)
+    try:
+        stage.rename(saved)
+    except OSError:
+        previous.rename(saved)
+        raise
+
+
 def open_page(url):
     if WINDOWS:
         return os.startfile(url)
     subprocess.Popen(["xdg-open", url])
 
 
+def upgrade(root, previous):
+    # Old recovery points belong to their original schema. Carry the active
+    # worlds forward independently and keep the previous installation intact.
+    for name in ("personal", "disposable"):
+        source = previous / name
+        if not source.exists():
+            continue
+        world = root / name
+        copy_stopped_world(source, world)
+        if (world / "disposable").exists() != (name == "disposable"):
+            raise ValueError("Wrong world")
+        env = environment(world)
+        with database(world, env, False):
+            release("setup", env.copy())
+            release("start", env.copy(), probe=True)
+
+
 def main(op):
     if not WINDOWS:
         os.umask(0o077)
+    if op in ("backup", "snapshot", "restore", "reset"):
+        return checkpoint(RUNTIME.parent, op, json.loads(sys.stdin.buffer.readline()))
+    test = op in ("create_test", "test_account", "start_test", "play_test")
+    name = "disposable" if test else "personal"
+    op = {"create_test": "setup", "test_account": "create_account",
+          "start_test": "start", "play_test": "play"}.get(op, op)
     if op == "portal":
         return open_page("http://127.0.0.1:4000/")
     if op == "play":
-        return client.play(Path((RUNTIME.parent / "personal/client.txt").read_text(encoding="utf8")))
+        return client.play(Path((RUNTIME.parent / name / "client.txt").read_text(encoding="utf8")))
     chosen = json.loads(sys.stdin.buffer.readline())
     new = op == "setup"
     if new:
@@ -222,8 +280,10 @@ def main(op):
         raise ValueError(op)
     check_ports()
     with drive() as root:
-        saved = root / "personal"
-        world = root / "preparing" if new else saved
+        if op == "upgrade":
+            return upgrade(root, Path(chosen).parent)
+        saved = root / name
+        world = root / ("preparing-" + name) if new else saved
         if new:
             if saved.exists():
                 raise FileExistsError()
@@ -237,18 +297,16 @@ def main(op):
                     "secret": base64.b64encode(secrets.token_bytes(64)).decode(),
                     "cloak": base64.b64encode(secrets.token_bytes(32)).decode()}
             (world / "keys.json").write_text(json.dumps(keys))
-        if op == "upgrade":
-            copy_stopped_world(Path(chosen), world)
+            if test:
+                (world / "disposable").touch()
+        if (world / "disposable").exists() != test:
+            raise ValueError("Wrong world")
         env = environment(world)
         with database(world, env, new):
             if op == "create_account":
                 step("account")
                 env.update(LOCAL_EMAIL=email, LOCAL_PASSWORD=password)
-            if op == "upgrade":
-                release("setup", env.copy())
-                release("start", env.copy(), probe=True)
-            else:
-                release(op, env.copy())
+            release(op, env.copy())
             if op == "create_account":
                 (world / "account").touch()
         if new:

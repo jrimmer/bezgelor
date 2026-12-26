@@ -77,3 +77,19 @@ Validate extraction, character creation, entering the world and persistence
 with a real 16042 client on Windows. The CI fixture cannot prove those steps.
 Review licenses, storage requirements and recovery, then configure production
 package signing and a distribution feed. The proof does not publish a package.
+
+## Contributor workspace
+
+Open Developer and choose Check status to ask the helper about the disposable
+world. Creating it extracts the selected client into a new directory and
+initialises a fresh database and secrets. Create its login separately. Only
+one world can use the local services at a time. Stop that world before
+starting the other one. A test snapshot and a personal backup use separate
+directories and can only be made or restored with the database stopped.
+Restoring keeps the previous world as another recovery point.
+
+Check local services probes the HTTP health port and the auth, realm and world
+listeners. These results describe local connectivity. The separate Windows
+integration test uses BotKit to verify login and character selection.
+Upgrades migrate a copy of each active world. Recovery points remain with
+the runtime version that created them.

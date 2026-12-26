@@ -1,4 +1,4 @@
-//! Personal-world supervisor. Only the host owns the control pipe. Long operations
+//! Local world supervisor. Only the host owns the control pipe. Long operations
 //! run off that pipe, and only one worker can hold the private database at a time.
 use serde_json::{json, Value};
 use std::{
@@ -86,7 +86,7 @@ fn python(op: &str) -> io::Result<Command> {
 }
 
 fn worker(op: String, folder: Value, stop: Arc<AtomicBool>) -> io::Result<bool> {
-    if matches!(op.as_str(), "setup" | "upgrade") {
+    if matches!(op.as_str(), "setup" | "create_test" | "upgrade") {
         unpack()?;
     }
     let mut child = python(&op)?.stdin(Stdio::piped()).spawn()?;
@@ -98,7 +98,7 @@ fn worker(op: String, folder: Value, stop: Arc<AtomicBool>) -> io::Result<bool> 
     }
     while !stop.load(Ordering::Acquire) {
         if let Some(status) = child.try_wait()? {
-            return Ok(status.success() && op != "start");
+            return Ok(status.success() && !matches!(op.as_str(), "start" | "start_test"));
         }
         thread::sleep(Duration::from_millis(150));
     }
@@ -107,6 +107,7 @@ fn worker(op: String, folder: Value, stop: Arc<AtomicBool>) -> io::Result<bool> 
 }
 
 struct Job {
+    test: bool,
     op: String,
     stop: Arc<AtomicBool>,
     thread: JoinHandle<io::Result<bool>>,
@@ -117,6 +118,7 @@ struct Server {
     job: Option<Job>,
     since: Option<Instant>,
     events: Vec<String>,
+    checks: Option<Value>,
 }
 
 fn idle(installed: bool, account: bool) -> (&'static str, &'static str, &'static str) {
@@ -138,11 +140,29 @@ fn idle(installed: bool, account: bool) -> (&'static str, &'static str, &'static
 }
 
 fn valid(req: &Value, seq: u64) -> bool {
+    let action = &req["action"];
+    let Some(op) = action["op"].as_str() else {
+        return false;
+    };
+    let world = match op {
+        "test_status" | "create_test" | "start_test" | "test_account" | "play_test"
+        | "end_test" | "smoke" | "report" | "snapshot" | "reset" => "disposable",
+        "setup" | "create_account" | "start" | "stop" | "play" | "portal" | "status" | "logs"
+        | "backup" | "restore" => "personal",
+        _ => return false,
+    };
+    let point = matches!(op, "restore" | "reset");
     req["protocol"] == 1
-        && req["world"] == "personal"
+        && req["world"] == world
         && req["request"] == seq
-        && req["action"].as_object().is_some_and(|a| a.len() == 1)
-        && if req["action"]["op"] == "setup" {
+        && action
+            .as_object()
+            .is_some_and(|a| a.len() == if point { 2 } else { 1 })
+        && (!point
+            || action["id"]
+                .as_u64()
+                .is_some_and(|n| (1..=u32::MAX as u64).contains(&n)))
+        && if matches!(op, "setup" | "create_test") {
             req["selected"]
                 .as_str()
                 .is_some_and(|p| Path::new(p).is_absolute())
@@ -151,12 +171,62 @@ fn valid(req: &Value, seq: u64) -> bool {
         }
 }
 
+// Only numeric, complete snapshots can be selected. Never accept paths on the pipe.
+fn points(test: bool) -> Vec<Value> {
+    let folder = if test { "../snapshots" } else { "../backups" };
+    let mut rows = vec![];
+    if let Ok(entries) = fs::read_dir(folder) {
+        for entry in entries.flatten() {
+            let Ok(id) = entry.file_name().to_string_lossy().parse::<u32>() else {
+                continue;
+            };
+            let Ok(meta) = entry.metadata() else {
+                continue;
+            };
+            if !meta.is_dir() || !entry.path().join("db/PG_VERSION").is_file() {
+                continue;
+            }
+            let time = meta
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map_or(0, |d| d.as_secs());
+            rows.push(json!({"id":id,"time":time,"size":0}));
+        }
+    }
+    rows.sort_by_key(|r| std::cmp::Reverse(r["id"].as_u64()));
+    rows.truncate(100);
+    rows
+}
+
+fn smoke() -> Value {
+    use std::net::{Ipv4Addr, TcpStream};
+    let mut results = Vec::new();
+    for (step, port) in [
+        ("ready", 4002),
+        ("auth_listener", 6600),
+        ("realm_listener", 23115),
+        ("world_listener", 24000),
+    ] {
+        let start = Instant::now();
+        let ok =
+            TcpStream::connect_timeout(&(Ipv4Addr::LOCALHOST, port).into(), Duration::from_secs(1))
+                .is_ok();
+        results.push(json!({"step":step,"outcome":if ok {"pass"} else {"fail"},"ms":start.elapsed().as_millis()}));
+    }
+    json!(results)
+}
+
 impl Server {
     fn finish(&mut self) -> bool {
         self.since = None;
         let job = self.job.take().unwrap();
         let ok = matches!(job.thread.join(), Ok(Ok(true)));
         let event = match (ok, job.op.as_str()) {
+            (true, "snapshot" | "backup") => "Recovery point saved.",
+            (true, "reset" | "restore") => "World restored.",
+            (true, "create_test") => "Test world prepared.",
+            (true, "test_account") => "Test login created.",
             (true, "setup") => "World prepared.",
             (true, "create_account") => "Local account created.",
             (true, _) => "Server stopped.",
@@ -185,29 +255,77 @@ impl Server {
                 _ => BAD,
             });
         }
-        let (stage, next, message) = idle(
-            Path::new("../personal").is_dir(),
-            Path::new("../personal/account").is_file(),
-        );
-        if !matches!(op, "status" | "logs") {
+        let test = req["world"] == "disposable";
+        let stopped = if test { "end_test" } else { "stop" };
+        let play = if test { "play_test" } else { "play" };
+        let save = if test { "snapshot" } else { "backup" };
+        let restore = if test { "reset" } else { "restore" };
+        let dir = Path::new(if test { "../disposable" } else { "../personal" });
+        let (stage, next, message) = idle(dir.is_dir(), dir.join("account").is_file());
+        let next = match (test, next) {
+            (true, "setup") => "create_test",
+            (true, "create_account") => "test_account",
+            (true, _) => "start_test",
+            _ => next,
+        };
+        if self.job.as_ref().is_some_and(|job| job.test != test) {
+            if matches!(op, "status" | "test_status" | "logs") {
+                return Ok(
+                    json!({"stage":stage,"message":"Stop the other world before using this one."}),
+                );
+            }
+            return Err("The other world is active.");
+        }
+        let rows = points(test);
+        let ready = matches!(next, "start" | "start_test");
+        let point = req["action"]["id"].as_u64();
+        if !matches!(op, "status" | "logs" | "test_status") {
             match (&self.job, op) {
-                (None, action) if action == next => {
+                (None, action)
+                    if action == next
+                        || (ready
+                            && (action == save
+                                || (action == restore
+                                    && rows.iter().any(|r| r["id"].as_u64() == point)))) =>
+                {
+                    let selected = if action == save {
+                        let id = rows.first().and_then(|p| p["id"].as_u64()).unwrap_or(0) + 1;
+                        json!(id)
+                    } else if action == restore {
+                        json!(point)
+                    } else {
+                        req["selected"].clone()
+                    };
+                    if test {
+                        self.checks = None;
+                    }
                     for path in ["ready", "step"] {
                         if Path::new(path).try_exists().map_err(|_| BAD)? {
                             fs::remove_file(path).map_err(|_| BAD)?;
                         }
                     }
                     let stop = Arc::new(AtomicBool::new(false));
-                    let args = (op.to_owned(), req["selected"].clone(), stop.clone());
+                    let args = (op.to_owned(), selected, stop.clone());
                     let thread = thread::spawn(move || worker(args.0, args.1, args.2));
                     self.job = Some(Job {
+                        test,
                         op: op.into(),
                         stop,
                         thread,
                     });
                 }
-                (Some(job), "stop") if job.op == "start" => job.stop.store(true, Ordering::Release),
-                (Some(job), "play" | "portal")
+                (Some(job), action)
+                    if action == stopped && matches!(job.op.as_str(), "start" | "start_test") =>
+                {
+                    job.stop.store(true, Ordering::Release)
+                }
+                (Some(job), "smoke")
+                    if test && self.since.is_some() && !job.stop.load(Ordering::Acquire) =>
+                {
+                    self.checks = Some(smoke())
+                }
+                (_, "report") if test && self.checks.is_some() => {}
+                (Some(job), "play" | "play_test" | "portal")
                     if self.since.is_some() && !job.stop.load(Ordering::Acquire) =>
                 {
                     if !python(op)
@@ -220,23 +338,29 @@ impl Server {
                 _ => return Err("This operation is unavailable in the current server state."),
             }
         }
-        let mut caps = vec!["logs"];
+        let mut caps = if test { vec![] } else { vec!["logs"] };
         let (stage, message) = match &self.job {
             None => {
                 caps.push(next);
+                if ready {
+                    caps.push(save);
+                    if !rows.is_empty() {
+                        caps.push(restore);
+                    }
+                }
                 (stage, message)
             }
             Some(j) if j.stop.load(Ordering::Acquire) => {
                 ("stopping", "Saving the world and stopping local services…")
             }
-            Some(j) if j.op == "start" => {
-                caps.push("stop");
+            Some(j) if matches!(j.op.as_str(), "start" | "start_test") => {
+                caps.push(stopped);
                 if Path::new("ready").is_file() {
                     if self.since.is_none() {
                         self.since = Some(Instant::now());
                         self.events.push("Server ready on this computer.".into());
                     }
-                    caps.extend(["play", "portal"]);
+                    caps.extend([play, if test { "smoke" } else { "portal" }]);
                     ("running", "Ready to play on this computer.")
                 } else {
                     (
@@ -245,7 +369,13 @@ impl Server {
                     )
                 }
             }
-            Some(j) if j.op == "create_account" => (
+            Some(j) if matches!(j.op.as_str(), "backup" | "snapshot") => {
+                ("busy", "Saving a recovery point…")
+            }
+            Some(j) if matches!(j.op.as_str(), "restore" | "reset") => {
+                ("busy", "Restoring the selected copy…")
+            }
+            Some(j) if matches!(j.op.as_str(), "create_account" | "test_account") => (
                 "busy",
                 "Finish creating your account in the browser within five minutes.",
             ),
@@ -258,8 +388,12 @@ impl Server {
                 },
             ),
         };
+        let results = if test { self.checks.as_ref() } else { None };
+        if results.is_some() {
+            caps.push("report");
+        }
         Ok(
-            json!({"stage":stage,"message":message,"capabilities":caps,"events":self.events,
+            json!({"points":rows,"results":results.cloned().unwrap_or_else(||json!([])),"run":seq,"stage":stage,"message":message,"capabilities":caps,"events":self.events,
             "uptime":self.since.map(|s|s.elapsed().as_secs())}),
         )
     }
@@ -293,10 +427,11 @@ fn main() -> io::Result<()> {
             || !source.is_absolute()
             || !source.ends_with("personal")
             || Path::new("../personal").try_exists()?
+            || Path::new("../disposable").try_exists()?
         {
             return Err(io::ErrorKind::InvalidInput.into());
         }
-        if source.try_exists()?
+        if (source.try_exists()? || source.with_file_name("disposable").try_exists()?)
             && !worker(
                 "upgrade".into(),
                 json!(source),
@@ -341,7 +476,15 @@ mod tests {
         assert!(!valid(&r, 2));
         r["world"] = "disposable".into();
         assert!(!valid(&r, 1));
+        r["action"]["op"] = "test_status".into();
+        assert!(valid(&r, 1));
+        r["action"] = json!({"op":"reset","id":42});
+        assert!(valid(&r, 1));
+        r["action"]["id"] = "../personal".into();
+        assert!(!valid(&r, 1));
+        r["action"] = json!({"op":"snapshot"});
         r["world"] = "personal".into();
+        assert!(!valid(&r, 1));
         r["action"]["op"] = "setup".into();
         assert!(!valid(&r, 1));
         r["selected"] = "relative".into();
