@@ -19,7 +19,8 @@ defmodule BezgelorWorld.Scripts.BossKit do
   (properties 141 physical, 142 tech, 143 magic: where the encounter's
   `damage_scale` lives) x GameFormula 1266, before the player's armor of that
   school, the same rule the damage calculator applies to a creature's Damage
-  row; it has no variance and cannot crit (designed).
+  row, the difference of level included (`DamageCalculator.level_factor/2`); it
+  has no variance and cannot crit (designed).
 
   A zone is a map in the module's `zones` state:
 
@@ -35,6 +36,7 @@ defmodule BezgelorWorld.Scripts.BossKit do
 
   alias BezgelorCore.Telegraph
   alias BezgelorData.Store
+  alias BezgelorWorld.LevelScaling
   alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Spell.DamageCalculator
 
@@ -89,10 +91,17 @@ defmodule BezgelorWorld.Scripts.BossKit do
     end
   end
 
-  @doc "`{:hurt, ...}` actions for each of `players`: `power` x assault power, after each one's armor."
+  # The boss's level against the one the player plays at.
+  defp level_factor(ctx, player) do
+    boss = ctx.z.zone_creatures.creatures[ctx.owner].entity.level || 50
+    level = LevelScaling.effective_level(ctx.z.player_info[player.guid] || %{}) || player.level
+    DamageCalculator.level_factor(%{type: :creature, level: boss}, %{type: :player, level: level})
+  end
+
+  @doc "`{:hurt, ...}` actions for each of `players`: `power` x assault power, by the difference of level, after each one's armor."
   def hurt_list(ctx, players, power, school \\ @physical) do
     raw = raw_damage(ctx, power, school)
-    for p <- players, raw > 0, do: {:hurt, p.guid, max(mitigated(ctx, p, raw, school), 1), :self}
+    for p <- players, raw > 0, do: {:hurt, p.guid, max(mitigated(ctx, p, round(raw * level_factor(ctx, p)), school), 1), :self}
   end
 
   @doc """
