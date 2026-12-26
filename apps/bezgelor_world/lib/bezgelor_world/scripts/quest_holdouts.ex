@@ -53,12 +53,17 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   the scene mutters while a player whose step is not done is within that range, and the people of the scene leaving their
   poses.
 
+  With a use that starts it later (`after_ms`) come the lines on it (`used`) and what flies over (`flyover`): the call and
+  the ship of "Supply Drop" (7443, 7442), whose two flares have a holdout each. Winning one does the other's steps too
+  (`also_does`).
+
   A player whose client can still be on the loading screen (`BezgelorWorld.Zone.Arrival`) does not start one by standing
   at its place.
   """
   use BezgelorWorld.Script, map: [22, 51, 1061, 1658, 2997]
 
-  alias BezgelorData.QuestHoldouts
+  alias BezgelorCore.Spline
+  alias BezgelorData.{QuestHoldouts, Store}
   alias BezgelorProtocol.Packets.World.{ServerSpellVisualEffectRemoveList, ServerSpellVisualListAdd, ServerStoryPanelCustomShow}
   alias BezgelorWorld.Cinematic.TreacherousTerritory
   alias BezgelorWorld.CreatureProperties
@@ -208,13 +213,11 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     s = state(ctx)
 
     # (one that is on already, or about to begin, is not begun again)
-    waits =
-      for %{objective_id: id} = h <- later,
-          id not in s.waiting,
-          not Context.running?(ctx, {:quest_holdout, id}),
-          do: {:timer, {:begin, id}, Holdout.scale(h.start_after_ms), guid}
+    begins = for %{objective_id: id} = h <- later, id not in s.waiting, not Context.running?(ctx, {:quest_holdout, id}), do: h
 
-    waiting = for {:timer, {:begin, id}, _ms, _guid} <- waits, into: s.waiting, do: id
+    waits = for h <- begins, action <- open(h, guid), do: action
+
+    waiting = for h <- begins, into: s.waiting, do: h.objective_id
     {starts ++ waits ++ round_up(ctx, guid, unit, kind), %{s | waiting: waiting}}
   end
 
@@ -268,13 +271,21 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
       for h <- QuestHoldouts.in_world(ctx.world_id),
           do: {h, Enum.filter(players(ctx, h, @return_range), &past_loading?(ctx, &1))}
 
-    starts =
+    due =
       for {h, guids} <- here,
           h.objective_id not in s.waiting,
           rested?(s.ended[h.objective_id], now(ctx)),
           guid = Enum.find(guids, &begun?(ctx, &1, h)),
-          action <- start(ctx, h, guid),
-          do: action
+          not Context.running?(ctx, {:quest_holdout, h.objective_id}),
+          do: {h, guid}
+
+    {opened, plain} = Enum.split_with(due, fn {h, _guid} -> opening?(h) end)
+
+    starts =
+      for({h, guid} <- opened, action <- open(h, guid), do: action) ++
+        for {h, guid} <- plain, action <- start(ctx, h, guid), do: action
+
+    waiting = for {h, _guid} <- opened, into: s.waiting, do: h.objective_id
 
     # (nobody is greeted while the holdout runs, nor within `@retry_ms` of the last greeting, whoever it was for)
     greeted =
@@ -290,7 +301,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     {muttered, mutters} = mutter(ctx, s.mutters)
 
     {[{:timer, :check, @check_ms} | starts ++ greetings ++ muttered],
-     %{s | near: near, greeted: said, mutters: mutters}}
+     %{s | near: near, greeted: said, mutters: mutters, waiting: waiting}}
   end
 
   # One that begins some time after its unit was used (`start_after_ms`). If who used it is not there any more, dead or
@@ -433,6 +444,11 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     do: [{:move_path, {:spawned, tag}, way, speed}, {:timer, tag, ms, :there}]
 
   def on_timer({:delivery, _objective_id, _number} = tag, :there, _ctx), do: [{:despawn, {:spawned, tag}}]
+
+  def on_timer({:flyover, _objective_id} = tag, {way, ms, speed}, _ctx),
+    do: [{:move_path, {:spawned, tag}, way, speed}, {:timer, tag, ms, :there}]
+
+  def on_timer({:flyover, _objective_id} = tag, :there, _ctx), do: [{:despawn, {:spawned, tag}}]
 
   def on_timer({:machine, _objective_id} = tag, {:come, machine}, _ctx),
     do: [{:visual_effect, {:spawned, tag}, machine.comes}, {:timer, tag, Holdout.scale(machine.opens_ms), :open}]
@@ -643,6 +659,41 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   defp onlookers(%{leavers: leavers, objective_id: objective_id}),
     do: for(%{on: :start} = l <- leavers, do: {l, {:leaver, objective_id, l.creature_id, :everybody}})
+
+  # What comes before one that begins some time after the use, and its beginning.
+  defp open(h, guid),
+    do: [{:timer, {:begin, h.objective_id}, Holdout.scale(h.start_after_ms), guid} | lines(h, :used, [guid])] ++ fly_over(h)
+
+  # Do players see something before it begins (the call and the ship of "Supply Drop")? Then one that starts again by itself has that too.
+  defp opening?(%{start_after_ms: ms, flyover: flyover, lines: lines}),
+    do: ms > 0 and (flyover != nil or Enum.any?(lines, &(&1.on == :used)))
+
+  # What flies over from the use on (one still on its way from the use before goes first), along the curve of its spline.
+  defp fly_over(%{flyover: nil}), do: []
+
+  defp fly_over(%{flyover: %{creature_id: creature_id, spline: spline, speed: speed}, objective_id: objective_id}) do
+    [from, to | _] = points = curve(spline, speed)
+    tag = {:flyover, objective_id}
+
+    [
+      {:cancel_timer, tag},
+      {:despawn, {:spawned, tag}},
+      {:spawn, creature_id, from, Map.merge(%{tag: tag, keep_height: true, far_view: true}, facing(from, to))},
+      {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}},
+      # (once its viewers have it)
+      {:timer, tag, 1, {tl(points), way_ms(points, speed), speed}}
+    ]
+  end
+
+  # The points of a Spline2 row's way, `@curve_ms` apart at a speed.
+  @curve_ms 250
+  defp curve(spline_id, speed) do
+    {:ok, row} = Store.get_spline(spline_id)
+    nodes = for n <- row.nodes, do: %{position: {n.position0, n.position1, n.position2}, delay: 0.0}
+    {:ok, spline} = Spline.new(spline_id, nodes, row.spline_type || 1, 0, speed)
+    steps = ceil(spline.cycle_ms / @curve_ms)
+    for i <- 0..steps, do: Spline.position_at(spline, i * spline.cycle_ms / steps)
+  end
 
   defp deliver(%{deliveries: nil}), do: []
 

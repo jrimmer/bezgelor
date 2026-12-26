@@ -9130,6 +9130,45 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `designed_quest_holdouts.json` (`deliveries`), `creature_abilities.json`, `Scripts.QuestHoldouts`,
   `Quest.WelcomingCommitteeTest`. Status: guess (the choices above), the rest from the client's tables and the
   archive.
+- **Quest holdouts "Supply Drop" (2026-12-26):** the hidden steps of 7443 (Exile: 13820 and 13816) and of its Dominion twin
+  7442 (13818 and 13819), Crimson Badlands, run as the quest holdouts above, one at each of the two Rations Flares. The
+  victory at either does the shown step (13539, 13538) and the hidden ones of the other flare (`also_does`): one flare is
+  enough in both recordings, though the client marks 7443's hidden steps as required.
+  - From the client: events 374 (Defend, 4 waves) and 388 (StopTheThieves, 3 waves) with their times; which flare is
+    which: the spell of 36985 says "Point 2", its crates (37015) "Holdout 2", and the map's props beside the recorded flare
+    stand only at the western marker (WorldLocation2 29269); the places of the crates and the attackers (29238 to 29243,
+    28635 to 28641, rows no table names); the ship's ways (Spline2 11151 and 10996) and the eastern crates' (10987, 10998,
+    10999); the spell on a thief (40060 "Stolen Rations - Supply Drop Holdout"): reference and derived.
+  - From recordings of the western flare ([Kaos Sverige, 2015](https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1083), 18:03 to
+    19:02, read at 2 to 10 frames a second; [illpoet13, 2014](https://www.youtube.com/watch?v=XrEiFKCtpe0&t=914)): the
+    giver's call at the use, the ship over the flare, "Holdout starting!" with the ring and the crates **6 s** after the use;
+    the attackers and their sides; the next wave at the last kill (**0 s**), the second's attackers **4.5 s** after it is
+    announced, the first's Raider **5 s** after the Scavenger; that the Scavengers alone carry and do not fight, and a crate
+    lies where he falls: reference. The ship's speed, **25 m/s**, brings it over the western flare when the recording has it
+    there: derived. **26 m/s** in the east: guess. After a lost run the next one opens again by itself, with the call and
+    the ship: guess.
+  - The thieves' rule (`BezgelorWorld.Scripts.PathHoldout.Thieves`), for every StopTheThieves holdout (PathSoldierEventType 7
+    and 8) whose record names its `items`: a thief takes an item within **1.5 m**, a dropped one first, then the nearest
+    (the recording's three thieves); he is looked at every **250 ms**; he runs to the record's `exit`, else to where he came
+    in; there he is gone with the item, counts as beaten, and the last item loses the holdout: guess, no recording shows an
+    item carried off to the end. With no item free he fights. The Soldier missions of these kinds name neither the items'
+    places nor, for three (1274, 1564, 1577), the items: they keep their kill waves (1274, 1564, 1577, 1727, 1743, 2079, 2318, 2319).
+  - The eastern holdout has no recording. Its times are the western one's; who comes in its four waves, the last with the
+    Meatfiend, which the archive saw only there, is ours; a hit's share of a crate's health (**0.023**) and the **2 s** between two are those of
+    "Frozen Dinners"; its crates come down at **20 m/s**: guess.
+  - The Dominion's is the Exile's with its giver's words. [A recording](https://www.youtube.com/watch?v=rqEOnaL9mio&t=295) of
+    it at the western flare shows the start (4:55 to 5:05): reference; the rest is a guess by the mirror.
+  - Before a flare is lit, the ground round it is empty (`EMPTY_PLACES` of `tools/spawn_importer/jabbithole_spawns.py`,
+    **17.5 m** in the west by the recordings, **20 m** in the east by the mirror, but for a Palehusk Reaver at its edge), and the holdouts' Dregs and crates stand
+    nowhere else (`WRONG_ROWS`): derived.
+  - The pile, one 36533 and six 56650, stands at the step's markers (43943, 43942), and a laborer of the player's faction kneels
+    beside it (`designed_scenery.json`, `designed_spawn_moves.json`), both shown from the victory on (`BezgelorWorld.Zone.VisibilityGates`). That there are
+    about seven crates, two on top, is seen in two recordings; how they lie is by eye: derived. Which laborer is at which
+    flare is known for the Exile's west (56732, by his words) and a guess for the others. He says one of his lines **0.4 s**
+    after the rations are collected (`BezgelorWorld.Scripts.SupplyDrop`): the recording; that his lines are those with
+    neighbouring numbers is our reading. The pose is the Emotes row 42: guess.
+  Where: `designed_quest_holdouts.json`, the rest as above. Status: the client and the recordings; the eastern flare and most
+  of the twin a guess.
 - **Quest holdout "We Built This Sentry" (2026-12-21, #1424):** the four repair points of the Eldan sentry turret in
   Western Grimvault, in 8574 (Dominion: steps 15272, 15273, 15307 and 15308, events 485, 487, 488 and 489) and in 8984
   (Exile: steps 16176 to 16179, events 561 to 564), run as the quest holdouts above, of the Defend kind
@@ -12289,7 +12328,7 @@ messages; everything below is ours.
   when every participant died or left 80 units (who died does not hold it alone: when the last one alive leaves, also by
   a teleport inside the zone, it is lost); Soldiers within 60 units with
   the mission open join at the start, others by activating the beacon.
-  WhackAMole, StopTheThieves and TowerDefense run as kill waves. Defaults
+  WhackAMole, TowerDefense and a StopTheThieves kind whose items are not known run as kill waves. Defaults
   10 s first wave and 30 s between waves when the row has 0. A non-timed
   holdout whose last wave has no attacker (5 of 97 holdouts, all on test maps,
   have no creature for any wave) is won when that wave is released and nothing earlier is

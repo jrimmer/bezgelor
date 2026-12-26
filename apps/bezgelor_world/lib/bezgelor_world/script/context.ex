@@ -400,6 +400,11 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc "The pace a creature runs at now, less the strongest Snare on it (m/s), or nil."
+  def running_pace(%__MODULE__{z: z, now: now}, guid) do
+    with %{} = c <- z.zone_creatures.creatures[guid], do: CreatureCombat.running_pace(c, now)
+  end
+
   @doc "Does a creature stand for a cast of its own now (not over, nor stopped by an interrupt)?"
   def casting?(%__MODULE__{z: z, now: now}, guid) do
     case z.zone_creatures.creatures[guid] do

@@ -12467,6 +12467,410 @@
   },
   {
    "world_id": 2997,
+   "creature_id": 36533,
+   "entity_type": 10,
+   "position": [
+    -22135.52,
+    -991.27,
+    -28020.77
+   ],
+   "rotation": [
+    0.15,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), western drop zone: the Daily Rations of the collecting step (36533). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43943. Two recordings (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1136, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=987) show about seven crates, two of them on top; how each lies is read by eye.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -22135.32,
+    -991.27,
+    -28019.27
+   ],
+   "rotation": [
+    -0.1,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), western drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43943. Two recordings (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1136, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=987) show about seven crates, two of them on top; how each lies is read by eye.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -22134.22,
+    -991.27,
+    -28022.12
+   ],
+   "rotation": [
+    0.3,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), western drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43943. Two recordings (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1136, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=987) show about seven crates, two of them on top; how each lies is read by eye.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -22133.87,
+    -991.27,
+    -28020.42
+   ],
+   "rotation": [
+    -0.2,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), western drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43943. Two recordings (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1136, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=987) show about seven crates, two of them on top; how each lies is read by eye.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -22133.77,
+    -991.27,
+    -28018.97
+   ],
+   "rotation": [
+    0.1,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), western drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43943. Two recordings (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1136, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=987) show about seven crates, two of them on top; how each lies is read by eye.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -22134.97,
+    -989.92,
+    -28021.47
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), western drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43943. Two recordings (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1136, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=987) show about seven crates, two of them on top; how each lies is read by eye.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -22133.67,
+    -989.92,
+    -28021.17
+   ],
+   "rotation": [
+    0.25,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), western drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43943. Two recordings (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1136, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=987) show about seven crates, two of them on top; how each lies is read by eye.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36533,
+   "entity_type": 10,
+   "position": [
+    -21996.98,
+    -993.59,
+    -27947.55
+   ],
+   "rotation": [
+    0.15,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), eastern drop zone: the Daily Rations of the collecting step (36533). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43942. As the western pile, which two recordings show.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -21996.78,
+    -993.59,
+    -27946.05
+   ],
+   "rotation": [
+    -0.1,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), eastern drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43942. As the western pile, which two recordings show.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -21995.68,
+    -993.59,
+    -27948.9
+   ],
+   "rotation": [
+    0.3,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), eastern drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43942. As the western pile, which two recordings show.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -21995.33,
+    -993.59,
+    -27947.2
+   ],
+   "rotation": [
+    -0.2,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), eastern drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43942. As the western pile, which two recordings show.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -21995.23,
+    -993.59,
+    -27945.75
+   ],
+   "rotation": [
+    0.1,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), eastern drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43942. As the western pile, which two recordings show.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -21996.43,
+    -992.24,
+    -27948.25
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), eastern drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43942. As the western pile, which two recordings show.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56650,
+   "entity_type": 10,
+   "position": [
+    -21995.13,
+    -992.24,
+    -27947.95
+   ],
+   "rotation": [
+    0.25,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The pile of rations of 'Supply Drop' (7442, 7443), eastern drop zone: a crate of the pile round them (56650, 'Rations - Q7442/Q7443 Flavor'). Its client gate (26368) shows it once the holdout is won. It stands at the step's marker, WorldLocation2 43942. As the western pile, which two recordings show.",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56732,
+   "entity_type": 0,
+   "position": [
+    -22134.02,
+    -991.27,
+    -28023.37
+   ],
+   "rotation": [
+    3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 25769,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 7443,
+   "role": "scenery",
+   "basis": "The Bloodstone Laborer who takes over the rations of 'Supply Drop' (7443), western drop zone, beside the pile. Two recordings (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1137, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=998) have his bubbles there, by their words those of 56732, and one shows him low beside the crates.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56729,
+   "entity_type": 0,
+   "position": [
+    -22134.02,
+    -991.27,
+    -28023.37
+   ],
+   "rotation": [
+    3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 1970,
+   "display_info": 25913,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 7442,
+   "role": "scenery",
+   "basis": "The Crimson Laborer who takes over the rations of 'Supply Drop' (7442), western drop zone, beside the pile. The Dominion's counterpart of the one two recordings show for 7443; which of the two laborers is at which drop zone is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
    "creature_id": 36580,
    "entity_type": 10,
    "position": [
