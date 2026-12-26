@@ -1698,6 +1698,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     update_creatures(state, units(state, key, who), &Map.put(&1, :next_attack_at, max(Map.get(&1, :next_attack_at) || at, at)))
   end
 
+  # Along a client spline, once, from its point nearest to where the creature stands; the client moves it by itself.
+  defp apply_action(state, key, {:follow_spline, who, spline_id, speed}, _e),
+    do: update_creatures(state, units(state, key, who), &Creatures.launch_spline(&1, spline_id, speed))
+
   defp apply_action(state, key, {:patrol, who, points, opts}, _e) do
     opts = Map.new(opts)
     # `ground: true`: the patrol walks on the terrain (BezgelorData.Terrain) under each point of its legs,

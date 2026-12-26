@@ -17,6 +17,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   "Frozen Dinners" when the Signal Flare is used, "Electrical Disturbance" after the World Destroyer Control Panel is
   used, not at once (its record's `after_ms`, 2.75 s; until that is over neither another use nor a player at its place
   starts it),
+  "A Rose Forgotten" when the last of her journals is read,
   "Darkspur Karaoke" when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
   loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
   them when the last wave has come and every attacker is beaten (dead, or gone after it gave up) or the last wave's `boss` is dead, or, for a timed one ("Striking Morale", "Terminated!"),
@@ -39,7 +40,9 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   It is bound to worlds 22, 51, 1061, 1658 and 2997; in a world with no record it does nothing.
 
-  A unit used out of its turn (the second console before the first one's attackers are dead) starts nothing.
+  A unit used out of its turn (the second console before the first one's attackers are dead) starts nothing, nor does
+  another unit of the creature where the step has a place of its own (`BezgelorWorld.Quest.StepPlaces`: the last of the
+  four journals of "A Rose Forgotten").
 
   A unit of the record's `followers` that a player on the step uses (the cast of the step's quest ability: "Rowsdower
   Roundup") gets them a follower in its place, seen by them alone, up to as many as the run defends. A follower walks
@@ -63,7 +66,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   alias BezgelorWorld.Cinematic.TreacherousTerritory
   alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.Path.Holdout
-  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog}
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, StepPlaces}
   alias BezgelorWorld.Script.{Context, Registry}
   alias BezgelorWorld.Scripts.PathHoldout
 
@@ -200,6 +203,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     begun =
       for %{start: {how, ^creature_id}} = h <- QuestHoldouts.in_world(ctx.world_id),
           kind in kinds(how),
+          not StepPlaces.elsewhere?(h.objective_id, unit[:position]),
           in_turn?(ctx, guid, h),
           do: h
 
@@ -859,7 +863,11 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     event = if how == :talk, do: :interact, else: :activate
 
     with {:ok, info} <- Info.get(quest_id) do
-      Enum.find_index(info.objectives, &ObjectiveRules.matches?(&1, {event, creature_id}, MapSet.new()))
+      # (a step with a place of its own is done by another unit of the creature: the first journals of "A Rose Forgotten")
+      Enum.find_index(
+        info.objectives,
+        &(StepPlaces.place(&1.id) == nil and ObjectiveRules.matches?(&1, {event, creature_id}, MapSet.new()))
+      )
     else
       _ -> nil
     end

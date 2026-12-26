@@ -119,6 +119,8 @@ defmodule BezgelorWorld.Script.Actions do
       `mode: :cyclic | :back_and_forth`, `pause_ms:` at each point, and `ground: true` to walk on the terrain
       of the map under every point of every leg, at the point's own height where the map has none: for
       units that walk outdoors; indoors the terrain is not the floor)
+    * `{:follow_spline, who, spline_id, speed}` - along that spline of the client's once, at `speed` (m/s), from its point
+      nearest to where the creature stands, and it stays at the end (the hologram of `BezgelorWorld.Scripts.RoseForgotten`)
     * `{:pose, who, [{ms, position, look}]}` - a scene's track (`BezgelorWorld.Script.Scene`): one
       sample puts it at the position looking at the point; several are one motion through them;
       `{:pose, who, samples, :still}` carries it (no movement animation of its own)

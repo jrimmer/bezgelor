@@ -49,6 +49,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     ResidenceSteps,
     ScanSteps,
     StarterItems,
+    StepPlaces,
     Store
   }
 
@@ -985,7 +986,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     # (A step whose item the use leaves as loot moves at the pickup: `use_drops/3`, `virtual_looted/4`.)
     match? = fn quest_id, o ->
       ObjectiveRules.matches?(o, event, groups) and imbuement_worn?(info, quest_id) and
-        not (kind == :activate and KillDrops.use_leaves?(o, creature_id))
+        not (kind == :activate and KillDrops.use_leaves?(o, creature_id)) and
+        not StepPlaces.elsewhere?(o.id, unit_key)
     end
 
     {info, out} = credit_unit(info, kind, creature_id, match?, unit_key, checklist_bit)
@@ -3033,10 +3035,16 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
-  @doc "Has the unit `unit_key` a live record in any quest of the player's log (`quest.used_units`)?"
+  @doc """
+  Has the unit `unit_key` a live record in any quest of the player's log (`quest.used_units`), or is it the unit of a
+  step's own place whose step is done (`StepPlaces.done?/2`: a journal of "A Rose Forgotten", also for who joined its
+  wave defence without reading it)?
+  """
   @spec unit_recorded?(map(), term()) :: boolean()
   def unit_recorded?(info, unit_key),
-    do: Enum.any?(log(info).quests, fn {_id, quest} -> QuestLog.unit_recorded?(quest, unit_key) end)
+    do:
+      Enum.any?(log(info).quests, fn {_id, quest} -> QuestLog.unit_recorded?(quest, unit_key) end) or
+        StepPlaces.done?(log(info), unit_key)
 
   @doc """
   The virtual items using `creature_id` drops for the player: those of the active steps of their
@@ -3166,6 +3174,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         |> Enum.any?(fn {o, index} ->
           Enum.at(quest.objectives, index, 0) < Info.max_progress(o) and
             not Info.checklist_follower?(o, info_q.objectives) and
+            not StepPlaces.elsewhere?(o.id, unit_key) and
             (((Info.counts_again?(o) or not QuestLog.unit_used?(quest, o.id, unit_key)) and
                 (ObjectiveRules.matches?(o, {:activate, creature_id}, groups) or
                    BezgelorWorld.Escorts.ride_vehicle(o.id) == creature_id)) or

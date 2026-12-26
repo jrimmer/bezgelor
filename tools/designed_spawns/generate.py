@@ -352,6 +352,11 @@ CORRECTED_PLACES = {
     (51, 16814, 4509): ((5612.047, -1012.37, -2435.099),
                         "stands on the captured earlier copy (16594) and turned as it is: a recording has one Armin, on one "
                         "spot before and after 'Taken Away' (#3443)", -2.679376),
+    # "A Rose Forgotten" (9614, 9615; GitHub #3574): Doctor Rose sits on the ground of her cave, as in a recording
+    # (wH6_A-pAxMw, 1:39:29 and 1:40:19): the pose of the client's /sit, told from ten others by photographs from the same two sides.
+    (1061, 63359, 9614): ((5924.346, -834.96, -5135.893),
+                         "where Jabbithole's users saw Doctor Rose, on her marker (WorldLocation2 46790), sitting on the ground as in a "
+                         "recording of the retail quest (#3574)", 2.129402, 'reference', {'stand_state': 1}),
     # "Fallen Stars" (Exile 9621, Dominion 9618; GitHub #3061): the last step's target group holds the leads of both factions,
     # so the first of the two quests, 9618, places all six, on one ring round its camp's marker. Jabbithole's users saw each of them in the
     # camp of their own faction; the height is the floor's in the client's collision mesh. Each looks to the camp's stage
@@ -1104,6 +1109,13 @@ COUNTED_ROOMS = {
 OWN_POINTS = [
     (9016, 51956, 'kill', 2863, 46060),   # Paradox, in the middle of the Chamber of Primal Logic
     (9016, 51955, 'kill', 2864, 46059),   # Grove, Chamber of Primal Life
+    # "A Rose Forgotten" (Exile 9614, Dominion 9615; GitHub #3574): the pages Doctor Rose left on her way from the cryo pod.
+    # Jabbithole's users saw a journal at each of the four places. The first is the first step's marker, named here because the
+    # rule for a step's unit places none at a marker once the unit stands elsewhere.
+    (9614, 63334, 'activate', 2228, 46689),   # at the cryo pod
+    (9614, 63334, 'activate', 3018, 46687),   # at her camp fire
+    (9614, 63334, 'activate', 3018, 46707),
+    (9614, 63334, 'activate', 3018, 46708),   # among the dead Highland Grabbers
 ]
 # Quest units the capture has none of, each a prop of the client's map where the Jabbithole archive saw the unit:
 # objective -> (quest, creature, area id, how the archive is cited, places). A place is (the prop's position, facing, prop
@@ -3877,7 +3889,8 @@ def main():
         element is the unit's rotation (a yaw alone, or yaw, pitch, roll in radians), for a unit whose facing was checked in the game, or
         a list of rotations, one for each position of a list.
         A correction may end with its provenance ('reference' for a retail sighting; derived otherwise), and may name the
-        WorldZone it moves the unit to as {'area': id}, and the entity type to create it as {'type': n}.
+        WorldZone it moves the unit to as {'area': id}, the entity type to create it as {'type': n}, and the StandState it
+        rests in as {'stand_state': n} (1 sits).
         A unit named in ACTIVE_PROPS is bound to that prop of the map."""
         if missing := set(ACTIVE_PROPS) - {key[:3] for key in CORRECTED_PLACES}:
             sys.exit('ACTIVE_PROPS: no CORRECTED_PLACES entry for %s' % sorted(missing))
@@ -3885,6 +3898,7 @@ def main():
             how = [x for x in extra if isinstance(x, str)]
             area = next((x['area'] for x in extra if isinstance(x, dict) and 'area' in x), None)
             kind = next((x['type'] for x in extra if isinstance(x, dict) and 'type' in x), None)
+            stand = next((x['stand_state'] for x in extra if isinstance(x, dict) and 'stand_state' in x), None)
             turn = [x for x in extra if not isinstance(x, (str, dict))]
             world, cid, qid = key[:3]
             targets = target if isinstance(target, list) else [target]
@@ -3904,6 +3918,8 @@ def main():
                     e['area_id'] = area
                 if kind is not None:
                     e['entity_type'] = kind
+                if stand is not None:
+                    e['stand_state'] = stand
                 if rotation:
                     e.update(rotation=[round(v, 6) for v in rotation], faced=True)
                 if (world, cid, qid) in ACTIVE_PROPS:
