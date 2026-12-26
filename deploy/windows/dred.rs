@@ -90,6 +90,32 @@ fn run(rt: &mut Runtime, root: &Path, action: Action) -> Status {
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
+    // Exercise the real package before substituting the CI-only client.
+    let clean = env::current_dir().unwrap().join("clean");
+    install(&clean, "bezgelor-local.exe").await;
+    let mut probe = Runtime::default();
+    run(&mut probe, &clean, Action::Status);
+    probe.request(&clean, Action::Setup, Some(&clean)).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(90);
+    loop {
+        assert!(Instant::now() < deadline);
+        thread::sleep(Duration::from_millis(500));
+        match probe.request(&clean, Action::Status, None) {
+            Ok(status) => assert!(matches!(status.stage, Stage::Busy)),
+            Err(err) => {
+                assert!(err.to_string().contains("16042"), "{err}");
+                break;
+            }
+        }
+    }
+    assert!(!clean.join("personal").exists());
+    assert!(matches!(
+        run(&mut probe, &clean, Action::Status).stage,
+        Stage::Missing
+    ));
+    probe.disconnect().unwrap();
+    println!("Clean package refused a missing game client without creating a world");
+
     let root = env::current_dir().unwrap().join("local-server");
     let mut rt = Runtime::default();
     install(&root, "fixture.exe").await;

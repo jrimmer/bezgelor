@@ -27,7 +27,7 @@ def extract(folder, world):
     subprocess.run([sys.executable, "-I", "tools/extract/extract_all.py",
                     "--client-dir", str(folder.parent / "Patch"), "--out", str(world / "data"),
                     "--terrain", "--terrain-out", str(world / "terrain")], check=True)
-    if not (world / "data/manifest.json").is_file() or not any((world / "terrain").iterdir()):
+    if not (world / "data/manifest.json").is_file() or not any((world / "terrain").glob("*.bzt")):
         raise ValueError("Incomplete extraction")
 
 

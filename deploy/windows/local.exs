@@ -34,6 +34,10 @@ case System.fetch_env!("LOCAL_OPERATION") do
     end
 
     Application.put_env(:bezgelor_portal, BezgelorPortal.Mailer, adapter: OfflineMail)
+    endpoint = BezgelorPortalWeb.Endpoint
+    config = Application.fetch_env!(:bezgelor_portal, endpoint)
+    url = [host: "127.0.0.1", port: 4000, scheme: "http"]
+    Application.put_env(:bezgelor_portal, endpoint, Keyword.put(config, :url, url))
 
     for app <- [:bezgelor_portal, :bezgelor_api] do
       {:ok, _} = Application.ensure_all_started(app)

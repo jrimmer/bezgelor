@@ -69,7 +69,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Bezgelor/dred
-          ref: 665d5c216a639786fbb08d3c766e44223b3a4f52
+          ref: edace11f738bafc63ff7a9267a460f599816a360
           path: dred
           persist-credentials: false
       - name: Build native supervisor and DRED protocol driver

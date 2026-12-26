@@ -123,9 +123,12 @@ def release(op, env):
         return
     step("server")
     ended = threading.Event()
+
     def wait_for_stop():
-        sys.stdin.buffer.read()
+        # Avoid holding the buffered reader lock if the release exits unexpectedly.
+        os.read(sys.stdin.fileno(), 1)
         ended.set()
+
     threading.Thread(target=wait_for_stop, daemon=True).start()
     try:
         deadline = time.monotonic() + 180
