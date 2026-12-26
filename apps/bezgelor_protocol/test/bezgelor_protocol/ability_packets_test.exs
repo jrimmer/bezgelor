@@ -75,6 +75,7 @@ defmodule BezgelorProtocol.AbilityPacketsTest do
 
   describe "built from a saved state" do
     alias BezgelorDb.ActionSets
+    alias BezgelorProtocol.Packets.World.{ServerAbilityBook, ServerSpellUpdate}
 
     @relentless 18309
 
@@ -127,10 +128,32 @@ defmodule BezgelorProtocol.AbilityPacketsTest do
     test "a bot learned at a new level brings its button's ability along" do
       {[27_002], packets} = AbilityPackets.level_up_packets(%{id: 1, class: 2, level: 4}, 3, [])
 
-      updates = for {:server_spell_update, data} <- packets, do: data
-      both = AbilityPackets.tier_updates(27_002, 1)
-      assert Enum.map(both, & &1.spell4_base_id) == [27_002, 34_051]
-      assert updates == Enum.map(both, &elem(AbilityPackets.encode(&1), 1))
+      # Its item adds the bot to the client's book. An update can't add Barrage, which has no item: a book does.
+      assert [:server_item_add, :server_spell_update, :server_ability_book] == Enum.map(packets, &elem(&1, 0))
+
+      book = %ServerAbilityBook{
+        spells: for(id <- [27_002, 34_051], set <- 0..3, do: %{spell4_base_id: id, tier: 1, spec_index: set})
+      }
+
+      assert AbilityPackets.encode(book) == List.last(packets)
+      # An ability that keeps its button needs no book.
+      {_, _, plain} = AbilityPackets.grant_abilities(%{id: 1}, [], [@relentless])
+      assert [:server_item_add, :server_spell_update] == Enum.map(plain, &elem(&1, 0))
+    end
+
+    test "a bot taken away takes its button's ability out of the book" do
+      gone =
+        for id <- [26_998, 21_307],
+            do:
+              AbilityPackets.encode(%ServerSpellUpdate{
+                spell4_base_id: id,
+                tier_index: 0,
+                spec_index: 4,
+                activated: false
+              })
+
+      assert [{:server_ability_remove, _} | ^gone] = AbilityPackets.removal_packets(%{id: 1}, [{3, 26_998}])
+      assert length(AbilityPackets.removal_packets(%{id: 1}, [{3, @relentless}])) == 2
     end
 
     test "ability points are the active set's: total from the level and bonus, less what its tiers hold" do

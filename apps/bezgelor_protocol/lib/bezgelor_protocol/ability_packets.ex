@@ -854,22 +854,20 @@ defmodule BezgelorProtocol.AbilityPackets do
   end
 
   @doc """
-  The ServerSpellUpdates that put ability `base` in the client's book at `tier` in one action
-  set, with the ability its button becomes (pet_switch_base/1).
+  The ServerSpellUpdates that set ability `base` to `tier` in one action set of the client's
+  book, with the ability its button becomes (pet_switch_base/1). Both must be in the book.
   """
   @spec tier_updates(non_neg_integer(), pos_integer(), non_neg_integer()) :: [
           %ServerSpellUpdate{}
         ]
   def tier_updates(base, tier, spec \\ 0) do
-    for id <- [base, pet_switch_base(base)],
-        id != nil,
-        do: %ServerSpellUpdate{
-          spell4_base_id: id,
-          tier_index: tier,
-          spec_index: spec,
-          activated: true
-        }
+    for id <- book_bases(base) do
+      %ServerSpellUpdate{spell4_base_id: id, tier_index: tier, spec_index: spec, activated: true}
+    end
   end
+
+  # An ability's own Spell4Base and, for a summon, that of what its button becomes.
+  defp book_bases(base), do: Enum.reject([base, pet_switch_base(base)], &is_nil/1)
 
   @doc """
   Packets for the abilities a character gains on reaching its current level
@@ -923,14 +921,17 @@ defmodule BezgelorProtocol.AbilityPackets do
     * the ability's book entries are unlearned in every set (ServerSpellUpdate not activated,
       set index #{@all_specs}: handler 0x1403b9410 sets their tier to 0). ServerAbilityBook
       only adds and updates entries, so without this the ability builder would go on offering
-      the ability, and a set saved with it would be refused.
+      the ability, and a set saved with it would be refused. What a summon's button becomes
+      (pet_switch_base/1) goes with it.
   """
   @spec removal_packets(map(), [{non_neg_integer(), non_neg_integer()}]) :: [{atom(), binary()}]
   def removal_packets(_character, positions) do
     for {index, base} <- positions,
         packet <- [
-          %ServerAbilityRemove{bag_index: index},
-          %ServerSpellUpdate{spell4_base_id: base, tier_index: 0, spec_index: @all_specs, activated: false}
+          %ServerAbilityRemove{bag_index: index}
+          | Enum.map(book_bases(base), fn id ->
+              %ServerSpellUpdate{spell4_base_id: id, tier_index: 0, spec_index: @all_specs, activated: false}
+            end)
         ],
         do: encode(packet)
   end
@@ -955,7 +956,8 @@ defmodule BezgelorProtocol.AbilityPackets do
   Grant learned abilities in play without moving occupied slots. A vacated
   slot can only be filled by its former spell. New spells use never-assigned
   slots below the mount range. Return the new slot list, the bases actually
-  placed, and their ServerItemAdd and ServerSpellUpdate packets.
+  placed, and their ServerItemAdd and ServerSpellUpdate packets, with a
+  ServerAbilityBook for a summon whose button changes (pet_switch_base/1).
   """
   @spec grant_abilities(map(), [learned_slot()], [non_neg_integer()]) ::
           {[learned_slot()], [non_neg_integer()], [{atom(), binary()}]}
@@ -994,10 +996,17 @@ defmodule BezgelorProtocol.AbilityPackets do
           bag_index: index,
           stack_count: 1,
           durability: 0.0
-        })
-        | Enum.map(tier_updates(base, 1), &encode/1)
+        }),
+        encode(%ServerSpellUpdate{spell4_base_id: base, tier_index: 1, activated: true})
+        | switch_book(base)
       ]
     end)
+  end
+
+  # The client ignores a ServerSpellUpdate for a spell its book lacks (0x1403b9410): the summon's
+  # ability item adds the summon, but what its button becomes has no item, so a book must add it.
+  defp switch_book(base) do
+    if pet_switch_base(base), do: [encode(ability_book([base], %{}))], else: []
   end
 
   @doc "The Spell4Base id of a Spell4 id (nil when unknown)."
