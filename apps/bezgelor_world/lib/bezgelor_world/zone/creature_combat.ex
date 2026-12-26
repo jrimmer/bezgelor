@@ -2433,7 +2433,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
          true <- Map.has_key?(ready, id) do
       Map.put(ready, id, now + @opener_ms)
     else
-      _ -> ready
+      # (Any other creature: the ability recordings show it begin with, if its record names one.)
+      _ -> CreatureAbilityRotation.opening(ready, BezgelorData.CreatureAbilities.opens(c.entity.creature_id), now)
     end
   end
 

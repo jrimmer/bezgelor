@@ -362,6 +362,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     # The Primal Life Anomalies of Sylvan Test of Heart: while the energy is collected or delivered (#2396).
     33_564 => @primal_anomaly_gate,
     51_857 => @primal_anomaly_gate,
+    # Marcel Vinos of Fort Dominus, who takes "Blood for Brew" (7176) in: there once the giver (34746, gate 16476) goes, as
+    # the quest is achieved. The gate of his own row (16469) also asks that none of the three quests before it is
+    # completed, which 7176 needs, so nobody would ever see him.
+    41_904 => {:not, 16_476},
     # The holograms of the two Sim Core quests: while their kill (index 4) is the step.
     47_368 => {:objective_active, 8833, 4},
     47_371 => {:objective_active, 8833, 4},

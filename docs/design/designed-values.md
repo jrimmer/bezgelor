@@ -4195,7 +4195,9 @@ Within each area the most gameplay-relevant entries come first.
     whichever is longer; the creature stands for the cast bar
     (`CastMethod.stand_ms/1`), as script casts do;
   - each ability first comes up 4 to 8 s (at random) after the creature first
-    reaches its target in a fight;
+    reaches its target in a fight; one that recordings show it begin with is up
+    first, at 4 s (`opens` of its record in `creature_abilities.json`; the first is
+    Merciless Mek's Bad Weather, 2026-12-26: derived from two fights of two);
   - an ability's cooldown is its Spell4 `spellCoolDown`, at least 10 s, plus
     0 to 3 s at random, so a pack does not cast in step;
   - two abilities of one creature are at least 5 s apart; of those that are
@@ -13224,6 +13226,28 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   9 to 10 m from it and the next door is more than 60 m away (derived). A door shuts 60 seconds after the last use, as
   the Botcave Door does (our choice; retail's delay is not known). Nothing holds it open while a player stands in
   the doorway. Where: `scripts/panel_doors.ex`. Status: derived (the pairing) / designed (the time).
+- **The hidden pathway of Slushstill Plateau** (2026-12-26, issue 3642). A use of either Secret Rock (Creature2 35186)
+  of "Blood for Brew" (7176) and "Revenge on the Rocks" (7180) brings five Secret Stepstones (35183) between the two.
+  Their places and facings are measured from two recordings of 7180
+  ([A](https://www.youtube.com/watch?v=uXxhM7Rkci8&t=1780), [B](https://www.youtube.com/watch?v=PsMPumgQ570&t=2230)),
+  to about half a metre: derived. They stand for 30 s: in A they are there 10 s after the use and gone 53 s after it,
+  and two of the client's explorer platforms name a time, "30 sec" (49966) and "60 sec" (49967). Guesses: the 30 s
+  between those two times, that a use while they stand starts the time again, and that everybody near sees them (each
+  recording has one player alone). The rocks stay in view and usable, as both recordings show: reference. While a
+  client has not heard that the platform under its player is gone, the server keeps the player's last place, for 2 s at
+  most (`EntityCommandHandler`): our choice. A platform the zone does not know when the client names it counts as gone
+  when the position is less than 30 m from the map's origin on each axis (40 m in height) and more than 40 m from that
+  last place: our choice too. Merciless Mek (34862) walks a round of seven points at 2 m/s with rests of
+  4 s: that he walks about is derived (he stands in two places 8 m apart in the recordings, and Jabbithole's 67
+  sightings lie round his marker), the round, the speed and the rests are guesses. Where: `scripts/secret_rock.ex`.
+  Status: derived / guess as named.
+- **Marcel Vinos after "Blood for Brew"** (2026-12-26, issue 3642). The giver (34746) and his guard (41851) leave the view
+  as 7176 is achieved (their gate, 16476: reference). A second Vinos (41904, "Fort Dominus version") has the hand-in
+  of 7176 in his row and thanks the player in his greeting. The gate of his own row (16469) cannot hold for a player who
+  has the quest: it asks that 7173, 7174 and 7175 are not completed. So after the quest nobody stood there. He is shown
+  to whoever no longer sees the first (`Zone.VisibilityGates`, `@designed`: `{:not, 16476}`), at the quest's receiver
+  marker (WorldLocation2 28033). Basis: his row and texts, the marker, and one of Jabbithole's four sightings of a
+  Marcel Vinos, 13 m from the giver's place. Status: derived; no recording shows him.
 - **Containment fields of Western Grimvault** (2026-12-23, issue 3228). The fields round Megawatt (51559) and Gigawatt
   (51771) of "Power Corrupts" (8600) are captured door objects (Creature2 51768 and 51770), spawned shut on their map
   props. Eldan Circuit Alpha (51758) and Beta (51765) lower them: which circuit belongs to which field is in the unit
