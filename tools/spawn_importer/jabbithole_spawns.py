@@ -138,6 +138,28 @@ units per captured spawn there):
       of the other worlds 10 have such a description. A unit a quest step counts stays, and so does what players set up
       and others can use: Settlers' campfires and stations, Soldiers' supply drops, a dance device. It runs before
       step 5: these units have no sightings to give away.
+      The same goes for the plants a harvest brings out now and then ("Budding Stoutroot - Harvesting - Farming - Random
+      Add"; `HARVEST_ADD`, 20 rows): the archive saw them on the farming nodes, in three of the worlds up to four kinds on
+      one. No capture has one, though the captured worlds have some 1,540 farming nodes. They are neutral, so one that
+      stands is a yellow dot on the minimap. In Farside's Beryl Forest (1421) four recordings show none within 4 m of 17
+      to 28 places each; at Megatech Station in the Crimson Badlands (2997) one shows none where the archive's places
+      make 4 to 7. The rest of Farside, 1658 and 2979 were not checked in a recording: there only the description and
+      the captures say it. No recording shows what brings one out, and the server never does.
+
+  13. Of the animals of the Beryl Forest that walk more than a quarter did not stand there (`UNSEEN`, `leave_out_unseen`). Four recordings of
+      the live game (2014, 2015, 2017 and 2018, both sides) were followed on the minimap, which is north up and has a red
+      dot for each hostile unit: 1,622 frames, one a second, each put on the zone's map by its farming icons (to about
+      2 m). In each frame every dot went to the nearest of our spawns within 15 m. The check: the Fungal Spores, which do
+      not walk, have a dot on 18 of their 19 places, in 78 % of the frames; the other hostile units had one in 27 %, and the
+      same ones lacked it in different years. A spawn is left out when it has a dot in less than a fifth of the frames of
+      every recording and either two recordings or 100 frames of one have it in view. Rare ones with several places on
+      purpose (Maw 62005, Kalifa 50623), the ravenok and the Banespore of the quests there stay. A dot has no name, so
+      which kind stood at a place is the archive's word. The attackers of the forest's Soldier holdout (`HOLDOUT_2223`)
+      stood round its beacon for good; the holdout brings them itself.
+      The same goes for the attackers of Farside's other defence fights (`HOLDOUT_ATTACKERS`: two Soldier missions and four pairs
+      of quests, 69 rows, each with what it rests on). Recordings of both sides show nobody at the place of a fight that has
+      not begun; of "Skeech Security" (2248, 2349) none was found. Left as they are: the Farside Scrounger (28214) of "Alien
+      Ambush" (1565, 1607), which "Aggressive Aliens" counts too and no recording shows missing; what starts a fight (40031, 43720).
 
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
@@ -149,7 +171,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-with steps 6 to 8, 10 and 11 on the file as it is, without the extract, and changes nothing the second time:
+with steps 6 to 8 and 10 to 13 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -207,6 +229,12 @@ EVENT_UNITS = frozenset({
 
 # Units an ability makes for a while (step 10): how the Creature2 descriptions call them.
 TRANSIENT = re.compile(r"\[(SUMMON|SPELL|TELEGRAPH)\]|^\(ct\)")
+# The plants a harvest brings out now and then, as their descriptions call them ("Random Add", "Global Add", "Add").
+HARVEST_ADD = re.compile(r"Harvesting - Farming - (?:\w+ )?Add\b")
+HARVEST_BASIS = {      # what says so besides the description, by world
+    1421: "no capture has one, and four recordings of the Beryl Forest show none standing; the rest of Farside not checked in one",
+    2997: "no capture has one, and a recording of Megatech Station shows none standing; the rest not checked in one",
+}
 # The same, where the description has no such mark.
 TRANSIENT_UNITS = {
     33916: "the anchor of a Tether (GameFormula 646)",
@@ -899,7 +927,8 @@ WRONG_ROWS = [
      "unit 28108 under the name of 6180's hostile one, at the stops of the two ways, Spline2 7817 and 8062; "
      "BezgelorWorld.Scripts.BringingBackTheBounty walks him"),
     (1421, 28119, None, None, "\"Darkspur Doubledealer\" at the same stops: the escort's ambushes, which its script brings"),
-    (1421, 28120, None, (-6095.0, -5990.0), "\"Darkspur Swindler\" there: the same; those of the caves stay"),
+    (1421, 28120, None, (-6095.0, -5990.0), "\"Darkspur Swindler\" there: the same; those of the two holds "
+     "are the attackers of \"Element of Surprise\" (`HOLDOUT_ATTACKERS`)"),
     (1421, 28309, None, (-6100.0, -5970.0), "\"Multi Explosive Trap\" at the same stops: the escort's; those of 6178 stay"),
     (1421, 28483, None, None, "\"Darkspur Destroyerbot\", the escort's boss, which its script brings"),
     (1421, 28493, None, None, "\"Battlebot Trap - Q6182\": the boss's traps, the same"),
@@ -1223,6 +1252,189 @@ def share_places(zone, shared=SHARED_PLACES):
     return done
 
 
+# Step 13: where the recordings show nobody, or somebody for less than a fifth of the time. (unit, x, z, the frames with a dot of those that have the place in view, by
+# recording with 15 or more of them). The recordings of the Beryl Forest: O youtube.com/watch?v=OO2921jQOzE (SuperParsonian, 2014,
+# Exile, 1:14 to 3:45), K swK4CKh8wYY (Kirsti, 2015, Exile, 0:28 to 13:42), W WGG_5i44250 (BezScemy, 2017, Dominion, 3:08 to
+# 7:42), M iitphxQv5mI (Mofi, 2018, Exile, 12:15 to 19:45).
+UNSEEN = {
+    1421: [
+        # Fungal Spore
+        (19193, 2110, -1772, "K 0/100"),
+        # Woodland Wildcat
+        (38110, 1812, -1359, "O 0/26, M 0/302"),
+        (38110, 1891, -1540, "K 13/159, O 14/119, M 14/78, W 15/90"),
+        (38110, 1898, -1412, "K 7/42, O 0/17, M 20/305"),
+        (38110, 1946, -1558, "K 6/77, M 1/27, W 0/45"),
+        (38110, 1956, -1775, "K 0/116, W 0/53"),
+        (38110, 1992, -1468, "M 0/327"),
+        (38110, 2015, -1419, "M 0/366"),
+        # Wildwood Entangler
+        (38115, 1848, -1586, "K 0/60, O 0/112, W 0/112"),
+        (38115, 1891, -1312, "K 25/165, O 0/18, M 78/409"),
+        (38115, 1920, -1464, "K 0/100, O 0/96, M 0/366, W 0/16"),
+        (38115, 1932, -1647, "K 0/69, W 0/29"),
+        # Savage Bloodtail
+        (38127, 1851, -1629, "K 11/82, O 0/106, W 0/95"),
+        (38127, 1873, -1445, "K 0/96, O 0/122, M 4/368"),
+        (38127, 1901, -1370, "K 10/155, O 0/20, M 0/323"),
+        (38127, 1918, -1540, "K 25/168, O 1/119, M 0/113, W 10/55"),
+        (38127, 1934, -1697, "K 8/83, W 0/27"),
+        (38127, 2000, -1751, "K 0/163, W 5/61"),
+        # Savage Grimtail
+        (38136, 1851, -1589, "K 0/65, O 0/111, W 0/108"),
+        # Fungal Crawler
+        (44206, 1960, -1700, "K 17/156, W 0/26"),
+        (44206, 1967, -1729, "K 0/133, W 1/44"),
+        (44206, 2063, -1780, "K 30/173, W 3/21"),
+        # Fungal Slimer
+        (44207, 2064, -1765, "K 2/156, W 0/18"),
+        (44207, 2080, -1786, "K 0/145, W 0/19"),
+        (44207, 2110, -1771, "K 12/101"),
+        # Woodland Saberclaw
+        (61766, 1805, -1342, "O 0/27, M 1/292"),
+        (61766, 1887, -1481, "K 1/72, O 0/123, M 0/322, W 0/54"),
+        (61766, 1916, -1294, "K 0/202, O 0/18, M 0/409"),
+        (61766, 1922, -1697, "K 0/82, W 0/35"),
+        (61766, 1926, -1658, "K 0/23, W 0/29"),
+        (61766, 1955, -1252, "K 0/85, M 0/265"),
+        (61766, 1957, -1222, "K 0/59, M 0/165"),
+        (61766, 1969, -1662, "K 0/168, W 0/23"),
+        (61766, 1990, -1425, "M 41/354"),
+        (61766, 1996, -1370, "K 0/118, M 0/398"),
+        (61766, 2007, -1594, "K 3/110"),
+        # Woodland Direpaw
+        (62002, 1892, -1470, "K 0/101, O 0/123, M 0/342, W 0/41"),
+        # Tanglevine Menace
+        (62024, 1916, -1525, "K 22/140, O 8/120, M 0/183, W 11/59"),
+        (62024, 1926, -1549, "K 17/156, O 0/99, M 5/75, W 0/61"),
+        (62024, 1972, -1608, "K 1/119, W 0/19"),
+        (62024, 1999, -1598, "K 0/113"),
+        # Guardian Redtail
+        (39219, 1977, -1659, "K 0/182, W 0/17"),
+        (39219, 1984, -1684, "K 0/190, W 0/15"),
+        # Treetopper Scratchtail
+        (39221, 1978, -1655, "K 0/136, W 0/17"),
+        (39221, 1980, -1680, "K 0/185, W 0/16"),
+        # Treetopper Bloodtail
+        (39229, 1972, -1657, "K 0/169, W 0/18"),
+        (39229, 1980, -1681, "K 0/175"),
+        # Treetopper Grimtail
+        (39230, 1974, -1658, "K 0/179, W 0/19"),
+        # Treetopper Clawtail
+        (43517, 1971, -1658, "K 0/180, W 0/19"),
+        (43517, 1997, -1650, "K 0/95"),
+    ],
+}
+# The attackers of the Soldier holdout "Grimtail Ambush" ("M2223 - Guardian Redtail - D5 - Farside Holdout"): it brings them.
+HOLDOUT_2223 = frozenset({39219, 39221, 39229, 39230, 43517})
+# The attackers of Farside's other defence fights, and what they steal: (unit, x, z, the missions or quests, what the row rests on).
+# The archive saw them while somebody fought there; with no fight on, a recording shows nobody at the place. Every unit's
+# Creature2 description names its fight ("M1536 M1604 - Darktide Infester - Farside - Soldier holdout"), or calls it a holdout's,
+# but for three Darkspur of "Element of Surprise": their name plates in the recording of that fight do (28120 and 28948 name 6182 as
+# well, whose own come with its script, in Fatalis Fields; 29710 names none).
+_INFESTATION = "recording: the Exiles' beacon before the fight, youtube.com/watch?v=RNgAII7nko8&t=1822 (2015)"
+_INFESTATION_TWIN = "recording: as at the Exiles' beacon of the same fight, 81 m off, youtube.com/watch?v=RNgAII7nko8&t=1822 (2015); none of this place found"
+_SKEECH = "client text and our own holdout, no recording found"
+_DISHONOR = "recording: both sides, youtube.com/watch?v=vepsji3-5TI&t=530 (2015), youtube.com/watch?v=qH9foYuzoBc&t=4498 (2018)"
+_SURPRISE = "recording: both sides, youtube.com/watch?v=0TpuU-roO4M&t=1908 (2015), youtube.com/watch?v=qH9foYuzoBc&t=2190 (2018)"
+_THIRD_GROUP_X = "recording: Exile, youtube.com/watch?v=MZImxQcGYB4&t=314 (2015)"
+_THIRD_GROUP_D = "recording: Dominion, youtube.com/watch?v=7yKLNXQ9EcU&t=6111 (2018)"
+_RITUAL_X = "recording: Exile, youtube.com/watch?v=H9FYIfKf7dA&t=636 (2015)"
+_RITUAL_D = "recording: Dominion, youtube.com/watch?v=qH9foYuzoBc&t=436 (2018)"
+HOLDOUT_ATTACKERS = {
+    1421: [
+        # Darktide Engineer, Invader, Infester, Infecter
+        (43971, 3393, -5118, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (43971, 3358, -5132, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (43971, 3359, -5104, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (43971, 3388, -5145, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (28809, 3376, -5112, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (28809, 3399, -5123, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (28813, 3379, -5124, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (28814, 3377, -5123, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        # the same, at the Dominion's beacon
+        (43971, 3441, -5077, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (43971, 3459, -5125, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (43971, 3440, -5106, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (43971, 3471, -5096, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (28809, 3458, -5092, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (28809, 3480, -5123, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (28813, 3451, -5089, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (28814, 3458, -5093, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        # Tanglevine Hag, Grunt, Charger, Scout
+        (43403, 1196, -1701, "M2248/M2349 Skeech Security", _SKEECH),
+        (43403, 1215, -1720, "M2248/M2349 Skeech Security", _SKEECH),
+        (43403, 1098, -1400, "M2248/M2349 Skeech Security", _SKEECH),
+        (43403, 1124, -1407, "M2248/M2349 Skeech Security", _SKEECH),
+        (43403, 1079, -1422, "M2248/M2349 Skeech Security", _SKEECH),
+        (39365, 1107, -1399, "M2248/M2349 Skeech Security", _SKEECH),
+        (39365, 1210, -1716, "M2248/M2349 Skeech Security", _SKEECH),
+        (39366, 1108, -1398, "M2248/M2349 Skeech Security", _SKEECH),
+        (39366, 1211, -1718, "M2248/M2349 Skeech Security", _SKEECH),
+        (39368, 1106, -1397, "M2248/M2349 Skeech Security", _SKEECH),
+        (39368, 1213, -1715, "M2248/M2349 Skeech Security", _SKEECH),
+        # Darktide Swarmer, Bodyguard
+        (28505, 2898, -6476, "Q6164/Q6496 To the Dishonor", _DISHONOR),
+        (28508, 2901, -6477, "Q6164/Q6496 To the Dishonor", _DISHONOR),
+        (28508, 2915, -6456, "Q6164/Q6496 To the Dishonor", _DISHONOR),
+        # Darkspur Swindler, Mugger and Chomper: every one the archive has in Farside is in one of the two holds
+        (28120, 3531, -5933, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28120, 3557, -5926, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3540, -5930, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3531, -5933, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3557, -5923, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3532, -5933, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3530, -5934, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28120, 3358, -5658, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3356, -5657, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3350, -5662, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3374, -5651, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3354, -5659, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3348, -5663, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3369, -5649, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        # Darkspur Safecracker, and the Brilliant Loftite it steals
+        (28950, 3536, -5933, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3535, -5931, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3559, -5917, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3559, -5922, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3356, -5658, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3359, -5657, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3385, -5645, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28204, 3540, -5929, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28204, 3530, -5934, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28204, 3359, -5656, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28204, 3361, -5656, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        # Aggravated Snapperling, Charging Sandhoof, Burrowing Spinedragon
+        (38712, 4274, -1377, "Q7744/Q7745 Staying Hydrated", _THIRD_GROUP_X),
+        (38713, 4272, -1379, "Q7744/Q7745 Staying Hydrated", _THIRD_GROUP_X),
+        (38714, 4271, -1375, "Q7744/Q7745 Staying Hydrated", _THIRD_GROUP_X),
+        (38714, 4274, -1400, "Q7744/Q7745 Staying Hydrated", _THIRD_GROUP_X),
+        # the same, at the Dominion's settlers
+        (38712, 4264, -1710, "Q7744/Q7745 Surveyor Support", _THIRD_GROUP_D),
+        (38713, 4264, -1726, "Q7744/Q7745 Surveyor Support", _THIRD_GROUP_D),
+        (38713, 4262, -1701, "Q7744/Q7745 Surveyor Support", _THIRD_GROUP_D),
+        (38714, 4263, -1706, "Q7744/Q7745 Surveyor Support", _THIRD_GROUP_D),
+        # Flamewalker Scorch-Foot, Ember, Acolyte Smoke-Seeker
+        (38658, 5055, -1291, "Q7940/Q8006 No More Pellementals", _RITUAL_X),
+        (44516, 5049, -1291, "Q7940/Q8006 No More Pellementals", _RITUAL_X),
+        (38675, 5051, -1289, "Q7940/Q8006 No More Pellementals", _RITUAL_X),
+        # the same, at the other ritual
+        (38658, 5071, -1815, "Q7940/Q8006 Summoning Shutdown", _RITUAL_D),
+        (44516, 5067, -1813, "Q7940/Q8006 Summoning Shutdown", _RITUAL_D),
+        (38675, 5057, -1810, "Q7940/Q8006 Summoning Shutdown", _RITUAL_D),
+    ],
+}
+
+
+def leave_out_unseen(zone, *tables):
+    """Step 13 on `zone` (changed in place), by the given tables or both of its own. Returns how many spawns of each unit went."""
+    rows = {row[:3] for table in tables or (UNSEEN, HOLDOUT_ATTACKERS) for row in table.get(zone["world_id"], ())}
+    gone = [s for s in zone["creature_spawns"]
+            if (s["creature_id"], s["position"][0], s["position"][2]) in rows]
+    zone["creature_spawns"][:] = [s for s in zone["creature_spawns"] if s not in gone]
+    return collections.Counter(s["creature_id"] for s in gone)
+
+
 def still_left_out(skipped, plural=PLURAL_NAMES):
     """The left-out list without the archive's rows step 10 has a unit for."""
     found = {(world, jh_id) for (world, _unit), (archive, _spots) in plural.items() for jh_id in archive}
@@ -1235,12 +1447,15 @@ def counted(tables):
                      for c in step_units(o, tables["creatures"], tables["groups"]))
 
 
-def transient(creature_id, row):
-    """Why a unit is one an ability makes for a while, or None."""
+def transient(creature_id, row, world_id=None):
+    """Why a unit is one an ability or a harvest makes for a while, or None."""
     if creature_id in TRANSIENT_UNITS:
         return "made for a while: " + TRANSIENT_UNITS[creature_id]
     if TRANSIENT.search(row.get("description") or ""):
         return "made for a while by an ability (description)"
+    if HARVEST_ADD.search(row.get("description") or ""):
+        return ("comes out of a farming node now and then (description; %s)"
+                % HARVEST_BASIS.get(world_id, "no capture has one; not checked in a recording"))
     return None
 
 
@@ -1249,7 +1464,7 @@ def leave_out_transients(zone, tables):
     keep, reasons = counted(tables), {}
     for s in zone["creature_spawns"] + zone["object_spawns"]:
         c = s["creature_id"]
-        reason = None if c in keep else transient(c, tables["creatures"].get(c, {}))
+        reason = None if c in keep else transient(c, tables["creatures"].get(c, {}), zone["world_id"])
         if reason:
             reasons[c] = reason
     for kind in ("creature_spawns", "object_spawns"):
@@ -1311,7 +1526,7 @@ def right_units(world_id, wrong=WRONG_ROWS):
 
 
 def finish(zone, tables):
-    """Steps 5, 7, 8, 6, 10 and 11 on `zone`, with a line for each change."""
+    """Steps 5, 7, 8, 6, 10, 11 and 13 on `zone`, with a line for each change."""
     placed = designed_units(zone["world_id"]) | right_units(zone["world_id"])
     for unit, other, rule, n in share_sightings(zone, tables, placed):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
@@ -1328,13 +1543,15 @@ def finish(zone, tables):
     for units, n, moved in share_places(zone):
         print("world %d: %s share their places: %d spawn(s) left out, %d put on their spot"
               % (zone["world_id"], list(units), n, moved))
+    for unit, n in sorted(leave_out_unseen(zone).items()):
+        print("world %d: %d %s: %d spawn(s) the recordings show nobody at" % (zone["world_id"], unit, tables["name"](unit), n))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
     ap.add_argument("--share-only", action="store_true",
-                    help="only step 12 and steps 5 to 8, 10 and 11, on every world of the file as it is")
+                    help="only step 12 and steps 5 to 8, 10, 11 and 13, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")

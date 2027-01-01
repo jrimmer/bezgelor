@@ -14164,6 +14164,52 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   show, those rules say who walks.
   Status: reference (the middle room's places, how many stand on one and who stands, KEL), derived (the outer rooms, the
   heights), guess (which of the two kinds has which corner, who walks in the outer rooms, and the facing, 0).
+- **No harvest add stands beside a farming node** (Farside, the Northern Wastes, Star-Comm Basin and the Crimson Badlands;
+  2026-12-31). The Jabbithole import had put 339 plants there for good, eight kinds ("Budding Stoutroot"), whose Creature2
+  descriptions say "Harvesting - Farming - Random Add", "- Global Add" or "- Add" (20 rows do): 147, 47, 38 and 107 by world, up to
+  four kinds on one node. Step 12 of `tools/spawn_importer/jabbithole_spawns.py` (`HARVEST_ADD`) leaves them out. Basis for all four worlds:
+  the description, and that no capture has one, though the captured worlds hold some 1,540 farming nodes. They are neutral, so one
+  that stands is a yellow dot on the minimap: in the Beryl Forest four recordings (named below) show none within 4 m of the 17 to
+  28 of these places each has in view; in the Crimson Badlands [one](https://www.youtube.com/watch?v=cK2sqiyaDn8&t=190) (3:10 to 5:00,
+  Megatech Station) shows none in 104 of 110 frames where 4 to 7 would be in view, and one in 6. The rest of Farside, the Northern
+  Wastes and Star-Comm Basin were not checked in a recording. What brings one out on the live servers no recording shows, and here
+  nothing does: open. Status: derived.
+- **The animals of the Beryl Forest** (Farside, Bio-Dome 3, zone 2034; 2026-12-31). The import gave the forest 183 hostile wild
+  units; 50 of them are left out (step 13 of `tools/spawn_importer/jabbithole_spawns.py`, `UNSEEN`, each row with its count). Basis:
+  the minimaps of four recordings of the live game, which show a red dot for each hostile unit:
+  [2014](https://www.youtube.com/watch?v=OO2921jQOzE&t=74), [2015](https://www.youtube.com/watch?v=swK4CKh8wYY&t=28) and
+  [2018](https://www.youtube.com/watch?v=iitphxQv5mI&t=735) by Exiles, [2017](https://www.youtube.com/watch?v=WGG_5i44250&t=188) by a
+  Dominion player; 1,622 frames, one a second, each laid on the zone's map by the farming icons (11 of 12 within 1.6 m of our nodes).
+  In a frame every dot goes to the nearest of our spawns within 15 m. The Fungal Spores, which do not walk, prove the method: a dot
+  on 18 of 19 places, in 78 % of the frames. The other hostile units had one in 27 %, and the same ones lacked it in different years and on both
+  sides. **The rule:** a spawn goes when it has a dot in under 20 % of the frames of every recording, and two recordings, or 100
+  frames of one, had it in view. With what the method misses counted in, the forest had 1.6, 1.4, 1.8 and 2.4 times the units of the
+  2015, 2014, 2017 and 2018 recordings, and has 1.1, 1.1, 1.4 and 1.9 times now: it stays on the full side. Left as they are: Maw and Kalifa
+  (rare, several places on purpose), the Banespore and the Timber ravenok of its quests, eight units no recording had in view. Nine
+  of the 50 are the attackers of the Soldier holdout "Grimtail Ambush" (2223), which brings them itself, so they go in any case. For "Alchemical Potential"
+  and "Destructive Potential" (7854, 7855) 81 of 111 animals are left. Of world 1421's creatures
+  1,655 walk now, 1,681 before (`idle_wander.json`). A dot has no name, so which kind stood at a place is the archive's word. Status: reference (that nobody, or seldom anybody, stood
+  there), designed (15 m, 20 %, 100 frames).
+- **The attackers of Farside's defence fights come with the fight** (world 1421; 2027-01-01). The import let 69 units stand for
+  good that the archive had seen while somebody fought them: 16 at "Ikthian Infestation" (missions 1536, 1604), 11 at "Skeech
+  Security" (2248, 2349), and those of four pairs of quests: 3 of "To the Dishonor" (6164, 6496), 8 of "Staying Hydrated" and
+  "Surveyor Support" (7744, 7745), 6 of "No More Pellementals" and "Summoning Shutdown" (7940, 8006), 25 of "Element of Surprise"
+  (6179, 6471): 7 thieves, 4 crystals, and 14 Darkspur who fight beside the thieves (28120, 28948, 29710), all that stood in the
+  two holds. Step 13 of `tools/spawn_importer/jabbithole_spawns.py` leaves them out (`HOLDOUT_ATTACKERS`, each row with its
+  basis). Basis: the client's descriptions, which name the fight, and recordings that show nobody at the place before it, of each
+  side: [1536](https://www.youtube.com/watch?v=RNgAII7nko8&t=1822), [6164](https://www.youtube.com/watch?v=vepsji3-5TI&t=530),
+  [6496](https://www.youtube.com/watch?v=qH9foYuzoBc&t=4498), [6179](https://www.youtube.com/watch?v=0TpuU-roO4M&t=1908),
+  [6471](https://www.youtube.com/watch?v=qH9foYuzoBc&t=2190), [7744](https://www.youtube.com/watch?v=MZImxQcGYB4&t=314),
+  [7745](https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=6111), [7940](https://www.youtube.com/watch?v=H9FYIfKf7dA&t=636),
+  [8006](https://www.youtube.com/watch?v=qH9foYuzoBc&t=436). The descriptions of 28120 and 28948 name 6182 instead, whose Darkspur
+  come with its script in Fatalis Fields, and that of 29710 names none: the name plates of the fight's recording do. No recording
+  of the Dominion's beacon of 1604 (its Exile twin stands 81 m off) or of 2248 and 2349 was found: there the description says it,
+  and that the mission brings the same units itself. Of those left out other quests count two: the Aggravated Snapperling (7746,
+  7747: 136 units are left for 16 kills) and the Acolyte Smoke-Seeker (7944, 8010: 181 for 22). Scan mission 1561 takes the
+  Darktide Bodyguard as one of 15 kinds. Left standing for want of a proof: the eight Farside Scroungers (28214) of "Alien Ambush"
+  (1565, 1607), whom "Aggressive Aliens" (6183, 6546) counts as well, and the third Acolyte, 44 m from the ritual. Of world 1421's
+  creatures 1,631 walk now, 24 fewer (`idle_wander.json`). Status: reference (the places with a recording), derived (1604, 2248,
+  2349).
 - **The Risen and the Released of the Ghostpyre Plains** (Northern Wastes, "Moodie Mash", 7083 Dominion and 7084 Exile;
   2026-12-29). The quest counts the Risen Granok (33978) and the Risen Aurin (33988). The Aurin stood nowhere, for the
   reason the Shards of Aggregor did not: the client's name is "Risen Aurin{p:Risen Aurin}". They have 14 places now (step
